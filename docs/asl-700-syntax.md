@@ -27,7 +27,7 @@ The engine reads every `.qv` file in the folder into one world. The split into f
 ```
 // Cloak of Darkness, written in the ASL 700 draft syntax.
 
-asl 700
+qv 700
 
 game "Cloak of Darkness"
   language: English
@@ -390,7 +390,8 @@ These are proposals. Each one is open to change, but the draft needs some answer
 
 - **Source files use `.qv`.** It goes with the `qv` tool, and no earlier Quest version uses it (`.asl`, `.aslx` and `.quest` are all taken). A version number in the extension, like `.q7`, would date badly. Nothing well known uses it (checked November 2026). GitHub's Linguist has no language for it, so GitHub would show `.qv` files as plain text until Quest Viva adds one (Linguist wants an extension in use in 200 repositories first). On GitHub, `.qv` files are mostly data files and a few small hobby languages. The largest is Quiver (quiver.run), a 4-star repository. The old IBM Rational Quantify profiler also used `.qv`, for binary run files. Qlik's files are `.qvw`, `.qvd` and `.qvs`, not `.qv`. (For comparison, Linguist already gives `.asl` to ACPI Source Language.)
 - **Published games stay `.quest`.** A package is a zip, as today. A v7 one has `.qv` files inside, and the player picks the engine by what the zip contains. The player, textadventures.co.uk and the catalog keep dealing with one package extension, and authors upload the same kind of file as before.
-- **The game file and each library start with `asl 7xx`**, on a line of its own before any element (comments can come first). The extension says which engine to use, and the number says which revision of the language within 7, as `<asl version="610">` does today (610 is what picks the v2 UI). A library that needs newer features says so, and the engine can report "this library needs ASL 710" in place of a parse error. It's a header line, not an attribute of `game`, because the parser needs the version before it reads anything else.
+- **The game file and each library start with `qv 7xx`**, on a line of its own before any element (comments can come first). The extension says which engine to use, and the number says which revision of the language within 7, as `<asl version="610">` does today (610 is what picks the v2 UI). A library that needs newer features says so, and the engine can report "this library needs qv 710" in place of a parse error. It's a header line, not an attribute of `game`, because the parser needs the version before it reads anything else.
+- **The header word is `qv`, not `asl`.** "ASL" (Adventure Scripting Language) goes back to Quest 1, but a v7 author never otherwise meets it: they see `.qv` files and the `qv` tool. The numbers carry on from `asl version` (580, 610, 700) and stay three-digit integers, so they compare simply. Plain `version` was ruled out because `game` already has a `version` attribute, the game's own release number. "ASL 700" stays as the working name for the project.
 - **Other files in a game have no header.** They belong to whichever game's folder they're in, so a file copied into another game takes that game's version.
 
 ### Names
