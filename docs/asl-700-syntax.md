@@ -1,0 +1,454 @@
+# ASL 700 syntax
+
+Status: first draft, for discussion. Part of [asl-700.md](asl-700.md) (tracking issue #2997).
+
+This works out the ASL 700 file syntax by writing real games in it. The first is Cloak of Darkness, rewritten by hand from `site/public/examples/cloak_of_darkness.aslx`. It's written the way an author would write it in ASL 700, not as the converter's output, so it uses the new language where that's clearer. The differences from a mechanical conversion are noted.
+
+Cloak of Darkness covers rooms, exits, objects, commands, a function, turn scripts, game settings, text processor use and a walkthrough. It doesn't cover types, verbs, functions with parameters, timers, dictionaries, script dictionaries, libraries or an `editor` definition. Those need a larger game (see Next).
+
+## The game
+
+### Layout
+
+```
+cloak-of-darkness/
+  game.qv
+  foyer.qv
+  cloakroom.qv
+  bar.qv
+  everywhere.qv
+  commands.qv
+```
+
+The engine reads every `.qv` file in the folder into one world. The split into files is the author's choice. A game this size could just as well be one file.
+
+### game.qv
+
+```
+// Cloak of Darkness, written in the ASL 700 draft syntax.
+
+game "Cloak of Darkness"
+  language: English
+  gameid: "18ad63b5-78e2-4846-872b-9177d78cc5e6"
+  version: "1.0"
+  firstpublished: 2018
+  author: "The Pixie"
+  description: """
+    The worked example from the Quest Viva tutorial. Originally written for
+    Quest 5 by The Pixie, from Roger Firth's Cloak of Darkness specification
+    (https://www.ifwiki.org/Cloak_of_Darkness)
+    """
+
+  feature_advancedscripts
+  feature_devmode
+
+  // Interface
+  showpanes: false
+  showlocation: false
+  showcommandbar
+  enablehyperlinks: false
+  colourblend: false
+  classiclocation: false
+  borderlesscursor
+  customlocationcolour: "Black"
+  customlocationtextcolour: "White"
+  defaultwebfont: "Kavivanar"
+  defaultforeground: "Pink"
+  defaultbackground: "#333"
+  marginscolour: "#333"
+
+  // Room descriptions
+  autodescription_description: 2
+  autodescription_youcansee: 4
+  autodescription_youcango: 0
+  autodescription_youarein_useprefix: false
+  autodescription_youcango_newline: false
+
+  unresolvedcommandhandler(command) {
+    msg("Sorry, I do not understand '{command}'.")
+    SuppressTurnscripts()
+  }
+
+  scopebackdrop(items) {
+    for (o in GetAllChildObjects(everywhere)) {
+      items.add(o)
+    }
+  }
+
+turnscript reset_background_sounds
+  enabled
+  script {
+    player.suppress_background_sounds = false
+  }
+
+function CloakHere(): boolean {
+  return cloak.parent == player.parent or cloak.parent.parent == player.parent
+}
+
+walkthrough test
+  steps: [
+    "l", "west", "west", "i", "x hook",
+    "put cloak on hook", "east", "south", "x message",
+  ]
+```
+
+### foyer.qv
+
+```
+room foyer
+  usedefaultprefix: false
+  description: """
+    There is something oppressive about the {either CloakHere(): dark | dingy}
+    {once: room}{notfirst: foyer}; a presence in the air that almost suffocates
+    you. It's former glory has all but faded, the walls still sport old posters
+    from productions that ended over twenty years ago. Paint is peeling, dust is
+    everywhere and it smells decidedly musty. You can see doors to the north,
+    west and south.
+    """
+  listen: "You can hear the rain pounding against the windows."
+
+  beforefirstenter {
+    msg("You hurry through the night, keen to get out of the rain. Ahead, you can see the old opera house, a brightly lit beacon of safety.")
+    msg("Moments later you are pushing though the doors into a foyer. Now that you are here it does not seem so bright. The door closes behind you with an ominous finality...")
+    msg("")
+  }
+
+  exit north to bar
+    locked
+    lockmessage: "You try the doors out of the opera house, but they are locked. {once: {i: How did that happen?} you wonder.}"
+  exit south to bar
+  exit west to cloakroom
+
+object player in foyer
+
+object cloak in player
+  alt: ["cape", "mantle", "robe"]
+  take
+  worn: true
+  look: "The cloak is black... Very black... So black it seems to absorb light."
+
+  changedparent {
+    this.worn = false
+  }
+
+object posters in foyer
+  scenery
+  usedefaultprefix: false
+  look: "The posters are ripped and peeling off the wall."
+```
+
+### cloakroom.qv
+
+```
+room cloakroom
+  usedefaultprefix: false
+
+  description {
+    s = "The cloakroom is {either CloakHere(): dimly | brightly} lit, and is little more than a cupboard. "
+    if (cloak.parent == hook) {
+      s += "Your cloak is hung from the only hook."
+    }
+    else if (cloak.parent == this) {
+      s += "There is a single hook, which apparently was not good enough for you, to judge from the cloak on the floor."
+    }
+    else {
+      s += "There is a single hook, which strikes you as strange for a cloakroom."
+    }
+    msg(s + " The only way out is back to the east.")
+  }
+
+  exit east to foyer
+
+object hook in cloakroom is surface
+  alt: ["peg"]
+  scenery
+  look: "An ornate brass hook, {either cloak.parent == hook: with a cloak hanging from it | ideal for hanging cloaks on}."
+```
+
+### bar.qv
+
+```
+room bar
+  usedefaultprefix: false
+  listen: "Is there something moving?"
+
+  description {
+    if (CloakHere()) {
+      msg("It is too dark to see anything except the door to the north.")
+    }
+    else {
+      msg("The bar is dark, and somehow brooding. It is also thick with dust. So much so that someone has scrawled a message in the dust on the floor. The only exit is north.")
+    }
+  }
+
+  enter {
+    message.visible = not CloakHere()
+  }
+
+  onexit {
+    message.count = 0
+  }
+
+  exit north to foyer
+
+  turnscript disturbance
+    enabled
+    script {
+      message.count += 1
+      if (CloakHere() and message.count > 1) {
+        message.disturbed += 1
+        firsttime {
+          msg("You think it might be a bad idea to disturb things in the dark.")
+        }
+        otherwise {
+          if (not player.suppress_background_sounds) {
+            msg("You can hear {random: scratching | something moving in the dark | rasping breathing}.")
+          }
+        }
+      }
+    }
+
+object message in bar
+  alt: ["note", "writing"]
+  scenery
+  count: 0
+  disturbed: 0
+
+  look {
+    if (this.disturbed < 3) {
+      msg("The message in the dust says 'You have won!'")
+    }
+    else {
+      msg("The message in the dust says 'You have lost!'")
+    }
+    finish
+  }
+
+  read {
+    this.look()
+  }
+```
+
+### everywhere.qv
+
+```
+// Never visited. The game's scopebackdrop puts its contents in every room.
+room everywhere
+
+object walls in everywhere
+  scenery
+  look {
+    if (CloakHere() and player.parent == bar) {
+      msg("It is too dark to see the walls.")
+    }
+    else {
+      msg("The walls are covered in a faded red and gold wallpaper, that is showing signs of damp.")
+    }
+  }
+
+object ceiling in everywhere
+  look: "{either CloakHere() and player.parent == bar: It is too dark to see the ceiling. | The ceiling is - or was - white. Now it is a dirty grey.}"
+
+object floor in everywhere
+  alt: ["carpet"]
+  look: "{either CloakHere() and player.parent == bar: It is too dark to see the floor. | A red carpet covers the floor, worn almost though in places.}"
+```
+
+### commands.qv
+
+```
+command HangOnHook
+  pattern: hang [up] {object}
+  script {
+    if (object.parent != player) {
+      msg("You aren't carrying {object.article}.")
+    }
+    else if (player.parent != cloakroom) {
+      msg("Hang {object.article} where, exactly?")
+    }
+    else {
+      object.parent = hook
+      msg("You hang the {GetDisplayAlias(object)} on the hook.")
+    }
+  }
+
+command HangOn
+  pattern: hang {object1} on {object2}
+  script {
+    if (object1.parent != player) {
+      msg("You aren't carrying {object1.article}.")
+    }
+    else if (object2 != hook) {
+      msg("You can't hang stuff on {GetDisplayName(object2)}.")
+    }
+    else {
+      object1.parent = object2
+      msg("You hang the {GetDisplayAlias(object1)} on the {GetDisplayAlias(object2)}.")
+    }
+  }
+
+command NewHelp
+  pattern: help | ?
+  script {
+    msg("Just type stuff at the prompt!")
+    SuppressTurnscripts()
+  }
+
+command About
+  pattern: about
+  script {
+    msg("This game was created by The Pixie, following the Cloak of Darkness specification by Roger Firth. Thats to KV for beta-testing.")
+    SuppressTurnscripts()
+  }
+
+command Listen
+  pattern: listen
+  script {
+    msg(player.parent.listen ?? "It is quiet as the grave...")
+    player.suppress_background_sounds = true
+  }
+
+command Smell
+  pattern: smell | sniff
+  script {
+    switch (player.parent) {
+      case foyer {
+        msg("It smells of damp and neglect in here.")
+      }
+      case bar {
+        msg("There is a musty smell, but behind that, something else, something that reminds you of the zoo, perhaps?")
+      }
+      default {
+        msg("It smells slightly musty.")
+      }
+    }
+  }
+
+command Wear
+  pattern: wear {object} | put {object} on | put on {object} | don {object}
+  scope: inventory
+  unresolved: "You want to wear what?"
+  script {
+    if (not HasBoolean(object, "worn")) {
+      msg("That's not something you can wear.")
+    }
+    else if (object.worn) {
+      msg("You're already wearing {object.article}.")
+    }
+    else {
+      msg("You put {object.article} on.")
+      object.parent = player
+      object.worn = true
+    }
+  }
+
+command Remove
+  pattern: remove {object} | take {object} off | take off {object} | doff {object}
+  scope: inventory
+  script {
+    if (not object.worn) {
+      msg("You're not wearing {object.article}.")
+    }
+    else {
+      msg("You take {object.article} off.")
+      object.worn = false
+    }
+  }
+
+command Inventory
+  pattern: i | inv | inventory
+  script {
+    carried = ScopeInventory().filter(o => not o.worn)
+    worn = ScopeInventory().filter(o => o.worn)
+    if (carried.count == 0) {
+      if (worn.count == 0) {
+        msg("You are not carrying anything.")
+      }
+      else {
+        msg("You are wearing {FormatList(worn, ",", "and", "nothing")}.")
+      }
+    }
+    else {
+      s = "You are carrying {FormatList(carried, ",", "and", "nothing")}"
+      if (worn.count == 0) {
+        msg(s + ".")
+      }
+      else {
+        msg(s + ", and wearing {FormatList(worn, ",", "and", "nothing")}.")
+      }
+    }
+  }
+```
+
+## What the draft decides
+
+These are proposals. Each one is open to change, but the draft needs some answer to be written at all.
+
+### Elements
+
+- **An element starts at the beginning of a line**, with a keyword and a name: `room foyer`, `object cloak`, `command Wear`, `function CloakHere`, `turnscript disturbance`, `walkthrough test`. Its attributes are indented beneath it, and the next line that starts at the margin ends it. The `game` element's name is the game's title, as a string.
+- **The header can say where an element is and what it inherits**: `object cloak in player`, `object hook in cloakroom is surface`. Several types are separated by commas.
+- **`room` means an object that's a room.** It sets `isroom`, as the editor's room type does today.
+- **Exits and turn scripts are written inside their room**, as indented blocks under its attributes. Exits have no names of their own, so writing them where they belong is clearer than `in`. Objects use `in`, which keeps every object at the margin however deep it is (the cloak is in the player, who is in the foyer).
+- **`editor_room`, `editor_object` and `editor_player` are gone.** They only tell today's editor which tabs to show, and the v7 editor can work that out. So is `feature_startscript`, along with the `_initialise_` script it enables: plain attributes and scripts do the same job (see below).
+
+### Attributes
+
+- **`name: value`** sets an attribute. Values use the script language's literal syntax: strings in double quotes, numbers, `true` and `false`, lists in `[...]`, dictionaries in `{...}`, and bare names for objects (`to bar`, `language: English`).
+- **A name on its own is `true`**: `scenery`, `take`, `locked`. This matches `<scenery />` in `.aslx`, and most flags are written this way.
+- **Long strings use `"""`.** The indentation of the closing `"""` is removed from every line, so text can be indented with the element.
+- **`name { ... }` is a script attribute**, and `name(params) { ... }` is one that takes parameters. **Scripts declare their parameters.** Today they arrive as unnamed variables (`command` in `unresolvedcommandhandler`, `items` in `scopebackdrop`), which nothing tells the author about. The engine passes them by position.
+- **`//` comments** work everywhere, in data and in scripts.
+
+### Commands
+
+- **`pattern:` is a grammar line** (#3004): words, `[optional]` parts, `|` between alternatives, and `{slot}`s. Nothing else is special, so `help | ?` matches a question mark. Each slot's name becomes a local variable in the command's script, as `#object#` does today.
+- With the new parser (#2852), `hang [up] {object}` and `hang {object1} on {object2}` don't compete the way they would today. HANG CLOAK ON HOOK matches both, but "cloak on hook" doesn't resolve as one object, so the reading with two slots wins.
+
+### Scripts
+
+- **`==` compares and `=` assigns.** `not`, `and` and `or` stay as words.
+- **`+=`, `-=` and `??`** (use the left side unless it's null) are new.
+- **Lists and other values have methods**: `items.add(o)`, `worn.count`, `ScopeInventory().filter(o => o.worn)`. These are standard library methods the spec defines, not host methods reached by reflection. Today's functions (`ListCount`, `FilterByAttribute`, `list add`) would still exist, at least for the converter's output.
+- **A script attribute is called like a method**: `this.look()` in place of `do (this, "look")`.
+- **`for (o in list)`** in place of `foreach (o, list)`, and `case foyer` in place of `case (foyer)`.
+- **Function return types are optional**: `function CloakHere(): boolean`.
+
+### Text
+
+- **`{expression}` in a string is interpolation**: `"You aren't carrying {object.article}."` It's evaluated when the string is, in the current scope, so local variables and parameters work (#2668). An interpolated value is inserted as text and never parsed for more markup, so a command the player typed can't run text processor commands.
+- **Text processor commands use the same braces**, with text after a colon and `|` between alternatives: `{once: room}`, `{i: How did that happen?}`, `{random: scratching | something moving in the dark}`. A command can take an expression before the colon: `{either CloakHere(): dark | dingy}`. The alternatives are text, and can contain more braces.
+- This lets simple conditional text stay as text where today it needs a script, like the hook's `look`.
+
+## What a converter would do differently
+
+A mechanical conversion keeps everything that affects behaviour, so its output would differ from the hand-written draft:
+
+- The cloak's `_initialise_` script sets `worn` and assigns `changedparent` while the game starts. The draft declares both as attributes. The converter can't tell that's equivalent in general, so it would keep an `initialise` script.
+- The game's `start` script sets `message.count = 0`, which the message's own initialisation also does. The draft drops it.
+- The hook has `isroom` and `feature_container` set in the original. The draft drops them, and the converter would keep them.
+- Text processor commands are converted from today's syntax (`{either CloakHere():dark|dingy}`), and scripts get `==`, explicit parameters and the other syntax changes. Today's functions are kept as they are, not turned into methods.
+
+It also found two mistakes in the original's command patterns, the kind the converter should report:
+
+- `Remove`'s pattern starts with `> `, which makes its first alternative match only `> take cloak off`.
+- `Wear`'s pattern has `wear #object#` twice.
+
+## Questions the draft raises
+
+- **Indentation or braces for elements?** The draft uses indentation for elements and braces for scripts. That's light to read, but it makes whitespace significant in the data part, which affects copying and pasting and the editor's round-trip. The alternative is braces for both.
+- **Should objects nest under rooms too**, like exits do? Then there would be two ways to say where an object is. The draft allows only `in` for objects.
+- **Do turn scripts and commands need names?** The draft gives every element a name except exits. `.aslx` allows unnamed ones and makes up names.
+- **How text commands are told apart from interpolation.** `{once: room}` is a text command and `{object.article}` is interpolation. The rule could be "a known text command name followed by a colon or an expression", which means text commands are declared as such. Escaping for a literal `{` or `|` in text also needs a rule.
+- **Quotes inside interpolation.** `"You are wearing {FormatList(worn, ",", "and", "nothing")}."` has strings inside a string. The lexer can handle that, as C# and JavaScript do for interpolated strings, but it should be checked that it reads clearly. The alternative is to disallow it and use a variable.
+- **Line breaks in text.** In the draft's long descriptions, a single line break should read as a space and a blank line as a paragraph break, like Markdown. That's a rule for how output treats text, not for strings, so the walkthrough steps can still be a plain list.
+- **Reading an unset attribute.** `not player.suppress_background_sounds` assumes an unset attribute reads as null, and that null counts as false. That's a semantics decision for the language spec.
+- **Methods or functions?** The draft uses methods for lists (`.add`, `.count`, `.filter`). That's familiar to anyone who knows a modern language, but it's a second way to do what today's functions do. Should the standard library be mostly methods, with the old functions kept only for converted games?
+- **Interface settings.** The game element carries many UI attributes (`showpanes`, `defaultforeground`, `autodescription_*`). They could move into a nested `interface` block, or stay flat for the converter's sake.
+- **The file extension.** The draft uses `.qv`.
+
+## Next
+
+- Settle the questions above, and update the draft.
+- Write a larger game in the syntax, chosen from the corpus to cover types and inheritance, verbs, functions with parameters, timers, dictionaries and script dictionaries, a library, and an `editor` definition.
+- Then write the grammar for the data part of the format, so the vertical slice can parse it.
