@@ -27,6 +27,8 @@ The engine reads every `.qv` file in the folder into one world. The split into f
 ```
 // Cloak of Darkness, written in the ASL 700 draft syntax.
 
+asl 700
+
 game "Cloak of Darkness"
   language: English
   gameid: "18ad63b5-78e2-4846-872b-9177d78cc5e6"
@@ -384,6 +386,20 @@ command Inventory
 
 These are proposals. Each one is open to change, but the draft needs some answer to be written at all.
 
+### Files
+
+- **Source files use `.qv`.** It goes with the `qv` tool, and no earlier Quest version uses it (`.asl`, `.aslx` and `.quest` are all taken). A version number in the extension, like `.q7`, would date badly. Before this is final, check that no other common tool uses `.qv`.
+- **Published games stay `.quest`.** A package is a zip, as today. A v7 one has `.qv` files inside, and the player picks the engine by what the zip contains. The player, textadventures.co.uk and the catalog keep dealing with one package extension, and authors upload the same kind of file as before.
+- **The game file and each library start with `asl 7xx`**, on a line of its own before any element (comments can come first). The extension says which engine to use, and the number says which revision of the language within 7, as `<asl version="610">` does today (610 is what picks the v2 UI). A library that needs newer features says so, and the engine can report "this library needs ASL 710" in place of a parse error. It's a header line, not an attribute of `game`, because the parser needs the version before it reads anything else.
+- **Other files in a game have no header.** They belong to whichever game's folder they're in, so a file copied into another game takes that game's version.
+
+### Names
+
+- **A name is an identifier**: letters, digits and `_`, not starting with a digit. Letters include any Unicode letter, so names can be in the author's language, as `\w` allows today. This applies to elements and attributes alike.
+- **Names can't contain spaces.** Today they can, through a workaround: `Utility.EncodeIdentifierSpaces` joins adjacent words in an expression with `___SPACE___` before evaluating it, unless one of them is a keyword. That's why an attribute name can't contain `and` or `not`, and why `a b` is read as one name rather than reported as an error. A single grammar can't keep that without the same ambiguity.
+- **The alias holds what the player sees**, so "brass lantern" is still what the player reads. The editor suggests a name from the alias as the author types it (`brass lantern` gives `brass_lantern`) and shows the name less prominently, so most authors never pick one.
+- **There's no syntax for quoting an unusual name**, like backticks in SQL. Old games have the converter, and new ones don't need it.
+
 ### Elements
 
 - **An element starts at the beginning of a line**, with a keyword and a name: `room foyer`, `object cloak`, `command Wear`, `function CloakHere`, `turnscript disturbance`, `walkthrough test`. Its attributes are indented beneath it, and the next line that starts at the margin ends it. The `game` element's name is the game's title, as a string.
@@ -427,6 +443,7 @@ A mechanical conversion keeps everything that affects behaviour, so its output w
 - The cloak's `_initialise_` script sets `worn` and assigns `changedparent` while the game starts. The draft declares both as attributes. The converter can't tell that's equivalent in general, so it would keep an `initialise` script.
 - The game's `start` script sets `message.count = 0`, which the message's own initialisation also does. The draft drops it.
 - The hook has `isroom` and `feature_container` set in the original. The draft drops them, and the converter would keep them.
+- Names with spaces are renamed, `brass lantern` to `brass_lantern`, with references in scripts and attributes updated. Names inside strings are the risky part, like `GetObject("brass lantern")` or `{object:brass lantern}` in text. The converter rewrites the ones it's sure of and reports the rest. (Cloak of Darkness has none apart from the game's title, which is a string anyway.)
 - Text processor commands are converted from today's syntax (`{either CloakHere():dark|dingy}`), and scripts get `==`, explicit parameters and the other syntax changes. Today's functions are kept as they are, not turned into methods.
 
 It also found two mistakes in the original's command patterns, the kind the converter should report:
@@ -445,7 +462,6 @@ It also found two mistakes in the original's command patterns, the kind the conv
 - **Reading an unset attribute.** `not player.suppress_background_sounds` assumes an unset attribute reads as null, and that null counts as false. That's a semantics decision for the language spec.
 - **Methods or functions?** The draft uses methods for lists (`.add`, `.count`, `.filter`). That's familiar to anyone who knows a modern language, but it's a second way to do what today's functions do. Should the standard library be mostly methods, with the old functions kept only for converted games?
 - **Interface settings.** The game element carries many UI attributes (`showpanes`, `defaultforeground`, `autodescription_*`). They could move into a nested `interface` block, or stay flat for the converter's sake.
-- **The file extension.** The draft uses `.qv`.
 
 ## Next
 
