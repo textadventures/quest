@@ -461,6 +461,16 @@ These are proposals. Each one is open to change, but the draft needs some answer
 - **`{expression}` in a string is interpolation**: `"You aren't carrying {object.article}."` It's evaluated when the string is, in the current scope, so local variables and parameters work (#2668). An interpolated value is inserted as text and never parsed for more markup, so a command the player typed can't run text processor commands.
 - **Text processor commands use the same braces**, with text after a colon and `|` between alternatives: `{once: room}`, `{i: How did that happen?}`, `{random: scratching | something moving in the dark}`. A command can take an expression before the colon: `{either CloakHere(): dark | dingy}`. The alternatives are text, and can contain more braces.
 - This lets simple conditional text stay as text where today it needs a script, like the hook's `look`.
+- **The shape inside the braces says which it is**, so text commands don't need declaring before text can be read:
+  - `{name: ...}`, a name right after the brace and then a colon, is a text command: `{once: room}`, `{img: "cloak.png"}`.
+  - `{name expression: ...}`, a name, an expression, then a colon, is a text command that takes an expression: `{if player.dark: ...}`, `{either CloakHere(): dark | dingy}`.
+  - Anything else is an expression to insert: `{player.alias}`, `{FormatList(worn, ...)}`.
+
+  This works because names have no spaces, so a name followed by a space and more text can't be an expression, and no expression starts with `name:`. A command name the engine doesn't know is reported as an unknown text command when the game is checked. Games and libraries can add text commands, as `game.textprocessorcommands` allows today. The corpus fits this: 585 games already write `{object.attribute}`, and the common text commands (`img`, `object`, `once`, `random`, `if`) already have the command shape.
+- **Escaping:**
+  - `{{` and `}}` are a literal brace, as in C# and Python interpolated strings. Braces in prose are rare in the corpus.
+  - `|` is only special between a command's alternatives, and `:` only after the command's name and expression. Elsewhere both are ordinary text. A literal `|` inside an alternative is written `{"|"}`.
+  - A raw string, `r"..."` or `r"""..."""`, has no interpolation at all. It's for CSS and JavaScript, which is what most of the corpus's stray braces turn out to be. Better still, they go in their own files, and the converter moves them there where it can.
 
 ## What a converter would do differently
 
@@ -471,7 +481,7 @@ A mechanical conversion keeps everything that affects behaviour, so its output w
 - The hook has `isroom` and `feature_container` set in the original. The draft drops them, and the converter would keep them.
 - Metadata and the language move from the `game` element to `qv.json` (`English.aslx` becomes `"language": "en"`), and libraries the game includes are copied into `libraries/`, including ones `<include ref>` found in Quest's own folder.
 - Names with spaces are renamed, `brass lantern` to `brass_lantern`, with references in scripts and attributes updated. Names inside strings are the risky part, like `GetObject("brass lantern")` or `{object:brass lantern}` in text. The converter rewrites the ones it's sure of and reports the rest. (Cloak of Darkness has none apart from the game's title, which is a string anyway.)
-- Text processor commands are converted from today's syntax (`{either CloakHere():dark|dingy}`), and scripts get `==`, explicit parameters and the other syntax changes. Today's functions are kept as they are, not turned into methods.
+- Text processor commands are converted from today's syntax (`{either CloakHere():dark|dingy}`, and `{random:a:b:c}` becomes `{random: a | b | c}`), literal braces are doubled, and strings holding CSS or JavaScript become raw strings, and scripts get `==`, explicit parameters and the other syntax changes. Today's functions are kept as they are, not turned into methods.
 
 It also found two mistakes in the original's command patterns, the kind the converter should report:
 
@@ -502,7 +512,6 @@ The corpus also bears on #2918: gamebooks are 46% of these uploads.
 
 ## Questions the draft raises
 
-- **How text commands are told apart from interpolation.** `{once: room}` is a text command and `{object.article}` is interpolation. The rule could be "a known text command name followed by a colon or an expression", which means text commands are declared as such. Escaping for a literal `{` or `|` in text also needs a rule.
 - **Quotes inside interpolation.** `"You are wearing {FormatList(worn, ",", "and", "nothing")}."` has strings inside a string. The lexer can handle that, as C# and JavaScript do for interpolated strings, but it should be checked that it reads clearly. The alternative is to disallow it and use a variable.
 - **Line breaks in text.** In the draft's long descriptions, a single line break should read as a space and a blank line as a paragraph break, like Markdown. That's a rule for how output treats text, not for strings, so the walkthrough steps can still be a plain list.
 - **Reading an unset attribute.** `not player.suppress_background_sounds` assumes an unset attribute reads as null, and that null counts as false. That's a semantics decision for the language spec.
