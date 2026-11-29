@@ -28,6 +28,7 @@ cloak-of-darkness/
 ```json
 {
   "qv": 700,
+  "language": "en",
   "title": "Cloak of Darkness",
   "id": "18ad63b5-78e2-4846-872b-9177d78cc5e6",
   "version": "1.0",
@@ -43,8 +44,6 @@ cloak-of-darkness/
 // Cloak of Darkness, written in the ASL 700 draft syntax.
 
 game
-  language: English
-
   feature_advancedscripts
   feature_devmode
 
@@ -405,7 +404,15 @@ These are proposals. Each one is open to change, but the draft needs some answer
 - **Nothing lists them.** A library is part of the game because it's in the folder, so there's no `include` or `use` line.
 - **A library is a folder with its own `qv.json`**, giving its name, its version and the `qv` version it needs. If the game's `qv` version is older than that, the author gets "this library needs qv 710", not a parse error. Its `.qv` files are read with the game's, and the editor treats them as the library's, not the author's.
 - **Updating a library is a deliberate step for each game**, done by copying in the new version (`qv update`, or the editor).
-- **Core is the exception.** It comes with the engine, not the game folder, and is frozen into the `.quest` when the game is published, as now.
+- **Core is the exception** (see below).
+
+### Core and the language library
+
+- **Core isn't referenced.** Every game gets it from the engine, so nothing in the folder names it. A game being written gets the engine's current Core, so fixes reach games that aren't published yet, as `.aslx` games do today. A published `.quest` has Core frozen into it. So `qv.json` doesn't pin a Core version: a pin would stop fixes reaching unpublished games, and publishing already freezes it. The `qv` number says which language revision a game needs, not which Core release.
+- **`"language"` in `qv.json` picks the language library**, as a language tag: `"en"`, `"de"`, `"pt-PT"`. Leaving it out means `"en"`. It's in the project file because the engine needs it before it reads any `.qv` file (the language library supplies the parser's vocabulary and the templates), and because the catalog wants to know a game's language without reading the game. Today's libraries in `src/Engine/Core/Languages/` ship with the engine, keyed by tag.
+- **A language that doesn't ship with the engine is a library** in `libraries/` whose `qv.json` says which tag it provides. Community translations then work without an engine release.
+- **The editor's language follows the editor's own interface setting**, not the game's. Today a game's language also brings in its editor strings (`EditorDeutsch.aslx` and the rest), so a German author writing an English game gets an English editor.
+- **There's one Core.** v7 has no gamebook mode, so there's no `GamebookCore` to choose in its place. Gamebooks stay on 6.x, and new ones are written in Squiffy (#2918). Pages in text adventure mode (#2040) are part of Core and carry over.
 
 ### Names
 
@@ -424,7 +431,7 @@ These are proposals. Each one is open to change, but the draft needs some answer
 
 ### Attributes
 
-- **`name: value`** sets an attribute. Values use the script language's literal syntax: strings in double quotes, numbers, `true` and `false`, lists in `[...]`, dictionaries in `{...}`, and bare names for objects (`to bar`, `language: English`).
+- **`name: value`** sets an attribute. Values use the script language's literal syntax: strings in double quotes, numbers, `true` and `false`, lists in `[...]`, dictionaries in `{...}`, and bare names for objects (`to bar`, `exit north to bar`).
 - **A name on its own is `true`**: `scenery`, `take`, `locked`. This matches `<scenery />` in `.aslx`, and most flags are written this way.
 - **Long strings use `"""`.** The indentation of the closing `"""` is removed from every line, so text can be indented with the element.
 - **`name { ... }` is a script attribute**, and `name(params) { ... }` is one that takes parameters. **Scripts declare their parameters.** Today they arrive as unnamed variables (`command` in `unresolvedcommandhandler`, `items` in `scopebackdrop`), which nothing tells the author about. The engine passes them by position.
@@ -457,7 +464,7 @@ A mechanical conversion keeps everything that affects behaviour, so its output w
 - The cloak's `_initialise_` script sets `worn` and assigns `changedparent` while the game starts. The draft declares both as attributes. The converter can't tell that's equivalent in general, so it would keep an `initialise` script.
 - The game's `start` script sets `message.count = 0`, which the message's own initialisation also does. The draft drops it.
 - The hook has `isroom` and `feature_container` set in the original. The draft drops them, and the converter would keep them.
-- Metadata moves from the `game` element to `qv.json`, and libraries the game includes are copied into `libraries/`, including ones `<include ref>` found in Quest's own folder.
+- Metadata and the language move from the `game` element to `qv.json` (`English.aslx` becomes `"language": "en"`), and libraries the game includes are copied into `libraries/`, including ones `<include ref>` found in Quest's own folder.
 - Names with spaces are renamed, `brass lantern` to `brass_lantern`, with references in scripts and attributes updated. Names inside strings are the risky part, like `GetObject("brass lantern")` or `{object:brass lantern}` in text. The converter rewrites the ones it's sure of and reports the rest. (Cloak of Darkness has none apart from the game's title, which is a string anyway.)
 - Text processor commands are converted from today's syntax (`{either CloakHere():dark|dingy}`), and scripts get `==`, explicit parameters and the other syntax changes. Today's functions are kept as they are, not turned into methods.
 
@@ -467,6 +474,8 @@ It also found two mistakes in the original's command patterns, the kind the conv
 - `Wear`'s pattern has `wear #object#` twice.
 
 ## Questions the draft raises
+
+- **How an author overrides a Core function.** Today editing a Core function in the editor makes a local copy that shadows it. Core is never in the game folder in v7, so an override has to be written in source. It should say so, perhaps `override function X`, so that a name that happens to clash isn't silently treated as an override.
 
 - **Indentation or braces for elements?** The draft uses indentation for elements and braces for scripts. That's light to read, but it makes whitespace significant in the data part, which affects copying and pasting and the editor's round-trip. The alternative is braces for both.
 - **Should objects nest under rooms too**, like exits do? Then there would be two ways to say where an object is. The draft allows only `in` for objects.
