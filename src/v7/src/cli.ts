@@ -13,15 +13,26 @@ import type { OutputLine } from "./game.ts";
 import { Element } from "./runtime/world.ts";
 import { List, isText, plainText } from "./runtime/values.ts";
 
+// The transcript and summary follow `qv walkthrough` (src/Cli/WalkthroughCommand.cs and
+// src/PlayerCore/HeadlessWalkthrough.cs) line for line, so the two engines' output can be
+// compared directly: the corpus conformance checks rely on it.
+
 export interface WalkthroughResult {
+  name: string;
   transcript: string[];
   passed: boolean;
+  /** Every step, labels and asserts included, as qv counts them. */
+  stepCount: number;
+  /** The 1-based step it failed at, when the failure belongs to one. */
+  failedStep?: number;
   failure?: string;
 }
 
 function print(lines: OutputLine[], into: string[]): void {
   for (const line of lines) into.push(line.text);
 }
+
+const NOT_COMMANDS = ["menu:", "answer:", "assert:", "label:", "delay:", "event:", "runtime:"];
 
 /** Run a walkthrough element's steps on a fresh game (gap 13: `assert:` is an expression). */
 export function runWalkthrough(game: Game, name?: string): WalkthroughResult {
@@ -32,17 +43,38 @@ export function runWalkthrough(game: Game, name?: string): WalkthroughResult {
   if (!(steps instanceof List)) throw new Error(`${walkthrough.name} has no steps`);
 
   const transcript: string[] = [];
-  const fail = (failure: string): WalkthroughResult => ({ transcript, passed: false, failure });
+  const stepCount = steps.items.length;
+  const result = (extra: Partial<WalkthroughResult> = {}): WalkthroughResult => ({
+    name: walkthrough.name, transcript, passed: extra.failure === undefined, stepCount, ...extra,
+  });
   game.start();
   print(game.takeOutput(), transcript);
-  for (const step of steps.items) {
-    if (!isText(step)) return fail(`A step isn't a string`);
+  for (let i = 0; i < stepCount; i++) {
+    const step = steps.items[i];
+    const number = i + 1;
+    if (!isText(step)) return result({ failedStep: number, failure: "The step isn't a string." });
     const text = plainText(step);
-    if (game.finished) return fail(`The game ended before the step "${text}"`);
-    if (text.startsWith("label:")) continue;
+    if (game.finished) {
+      const left = stepCount - i;
+      return result({ failure: `The game ended after step ${i}, with ${left} ${left === 1 ? "step" : "steps"} left.` });
+    }
     if (text.startsWith("assert:")) {
-      const result = game.evaluate(text.slice("assert:".length).trim());
-      if (result !== true) return fail(`Assert failed: ${text}`);
+      let value;
+      try {
+        value = game.evaluate(text.slice("assert:".length).trim());
+      } catch (e) {
+        transcript.push(`[${text}]`);
+        return result({ failedStep: number, failure: `The assert couldn't be evaluated: ${(e as Error).message}` });
+      }
+      transcript.push(`[${text}: ${value === true ? "passed" : "FAILED"}]`);
+      if (value !== true) return result({ failedStep: number, failure: `Assert failed: ${text.slice(7)}` });
+      continue;
+    }
+    if (NOT_COMMANDS.some((prefix) => text.startsWith(prefix))) {
+      if (!text.startsWith("label:") && !text.startsWith("runtime:")) {
+        return result({ failedStep: number, failure: `The slice doesn't run '${text.split(":")[0]}:' steps yet.` });
+      }
+      transcript.push(`[${text}]`);
       continue;
     }
     transcript.push(`> ${text}`);
@@ -50,10 +82,20 @@ export function runWalkthrough(game: Game, name?: string): WalkthroughResult {
     const output = game.takeOutput();
     print(output, transcript);
     const error = output.find((l) => l.kind === "error");
-    if (error) return fail(error.text);
+    if (error) return result({ failedStep: number, failure: `Script error: ${error.text.replace(/^Error: /, "")}` });
   }
-  if (game.finished) transcript.push("", "The game has ended.");
-  return { transcript, passed: true };
+  return result();
+}
+
+export function walkthroughSummary(r: WalkthroughResult): string {
+  if (r.passed) return `PASS ${r.name} (${r.stepCount} steps)`;
+  if (r.failedStep !== undefined) return `FAIL ${r.name} at step ${r.failedStep} of ${r.stepCount}: ${r.failure}`;
+  return `FAIL ${r.name}: ${r.failure}`;
+}
+
+/** What `walkthrough` prints for one walkthrough, as `qv walkthrough` does. */
+export function formatWalkthrough(r: WalkthroughResult): string {
+  return [`=== ${r.name} ===`, "", ...r.transcript, "", walkthroughSummary(r)].join("\n") + "\n";
 }
 
 function parseArgs(argv: string[]): { positional: string[]; seed?: number } {
@@ -109,10 +151,7 @@ async function main(): Promise<number> {
   }
   const name = positional[1] ?? (game.world.ofKind("walkthrough")[0] as Element | undefined)?.name;
   const result = runWalkthrough(game, name);
-  console.log(`=== ${name} ===\n`);
-  for (const line of result.transcript) console.log(line);
-  console.log("");
-  console.log(result.passed ? `PASS ${name}` : `FAIL ${name}: ${result.failure}`);
+  process.stdout.write(formatWalkthrough(result));
   return result.passed ? 0 : 1;
 }
 

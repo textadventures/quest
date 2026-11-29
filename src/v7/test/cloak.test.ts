@@ -1,8 +1,8 @@
-// Cloak of Darkness, end to end: the game's own walkthrough, and three
-// longer runs that between them use every command the game and the slice's
-// Core have.
+// Cloak of Darkness, end to end: the game's own walkthrough, checked against
+// the 6.x engine's output, and three longer runs that between them use every
+// command the game and the slice's Core have.
 //
-// The expected transcripts are this engine's output. When they were made
+// The longer runs' expected transcripts are this engine's output. When they were made
 // (November 2026), each was compared line by line with the C# engine's for
 // site/public/examples/cloak_of_darkness.aslx (`qv walkthrough`, and
 // `qv play --seed 1234` with the same commands). They matched except where
@@ -15,7 +15,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { loadGameFolder } from "../src/game.ts";
-import { runWalkthrough } from "../src/cli.ts";
+import { formatWalkthrough, runWalkthrough } from "../src/cli.ts";
 
 const GAME = fileURLToPath(new URL("../examples/cloak-of-darkness/", import.meta.url));
 const TRANSCRIPTS = fileURLToPath(new URL("./transcripts/", import.meta.url));
@@ -26,11 +26,13 @@ function checkTranscript(name: string, actual: string): void {
   assert.equal(actual, readFileSync(path, "utf8"));
 }
 
-test("the game's walkthrough passes, with the expected transcript", () => {
+test("the walkthrough's output is the same as the 6.x engine's for the original game", () => {
+  // walkthrough.6x.txt is `qv walkthrough site/public/examples/cloak_of_darkness.aslx` on
+  // the C# engine. The game has no {random: ...} in its walkthrough's path, so the two
+  // engines agree exactly, down to the runner's summary line.
   const result = runWalkthrough(loadGameFolder(GAME));
-  assert.equal(result.failure, undefined);
-  assert.ok(result.passed);
-  checkTranscript("walkthrough", result.transcript.join("\n") + "\n");
+  assert.ok(result.passed, result.failure);
+  assert.equal(formatWalkthrough(result), readFileSync(TRANSCRIPTS + "walkthrough.6x.txt", "utf8"));
 });
 
 for (const name of ["explore", "hook", "lose"]) {
@@ -59,4 +61,19 @@ test("the same seed gives the same game", () => {
     return game.takeOutput().map((l) => l.text);
   };
   assert.deepEqual(run(), run());
+});
+
+test("walkthrough failures are summarised as qv summarises them", async () => {
+  const { loadGame } = await import("../src/game.ts");
+  const { walkthroughSummary } = await import("../src/cli.ts");
+  const run = (steps: string) => {
+    const game = loadGame({ qv: 700, title: "T" }, [{
+      path: "game.qv",
+      text: `game\nroom hall\nobject player in hall\ncommand\n  pattern: p"end"\n  script {\n    finish\n  }\nwalkthrough w\n  steps: [${steps}]\n`,
+    }]);
+    return walkthroughSummary(runWalkthrough(game));
+  };
+  assert.equal(run(`"label: start", "look", "assert:player.parent == hall"`), "PASS w (3 steps)");
+  assert.equal(run(`"look", "assert:player.parent == null"`), "FAIL w at step 2 of 2: Assert failed: player.parent == null");
+  assert.equal(run(`"end", "look", "look"`), "FAIL w: The game ended after step 1, with 2 steps left.");
 });

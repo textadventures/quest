@@ -1,3 +1,5 @@
+=== test ===
+
 Cloak of Darkness
 
 by The Pixie
@@ -30,4 +32,4 @@ The bar is dark, and somehow brooding. It is also thick with dust. So much so th
 > x message
 The message in the dust says 'You have won!'
 
-The game has ended.
+PASS test (9 steps)
