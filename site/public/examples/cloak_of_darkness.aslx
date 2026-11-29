@@ -7,11 +7,9 @@
     <firstpublished>2018</firstpublished>
     <description><![CDATA[The worked example from the Quest Viva tutorial. Originally written for Quest 5 by The Pixie, from Roger Firth's Cloak of Darkness specification (https://www.ifwiki.org/Cloak_of_Darkness)]]></description>
     <author>The Pixie</author>
-    <attr name="feature_advancedwearables" type="boolean">false</attr>
     <feature_advancedscripts />
     <showpanes type="boolean">false</showpanes>
     <enablehyperlinks type="boolean">false</enablehyperlinks>
-    <colourblend type="boolean">false</colourblend>
     <borderlesscursor />
     <classiclocation type="boolean">false</classiclocation>
     <showlocation type="boolean">false</showlocation>
@@ -27,7 +25,6 @@
     <attr name="autodescription_description" type="int">2</attr>
     <attr name="autodescription_youcansee" type="int">4</attr>
     <attr name="autodescription_youcango" type="int">0</attr>
-    <feature_devmode />
     <start type="script">
       message.count = 0
     </start>
@@ -45,11 +42,11 @@
     <inherit name="editor_room" />
     <isroom />
     <usedefaultprefix type="boolean">false</usedefaultprefix>
-    <description>There is something oppressive about the {either CloakHere():dark|dingy} {once:room}{notfirst:foyer}; a presence in the air that almost suffocates you. It's former glory has all but faded, the walls still sport old posters from productions that ended over twenty years ago. Paint is peeling, dust is everywhere and it smells decidedly musty. You can see doors to the north, west and south.</description>
+    <description>There is something oppressive about the {either CloakHere():dark|dingy} {once:room}{notfirst:foyer}; a presence in the air that almost suffocates you. Very much faded glory, the walls sport posters from productions that ended over twenty years ago. Paint is peeling, dust is everywhere and it smells decidedly musty. You can see doors to the north, west and south.</description>
     <listen>You can hear the rain pounding against the windows.</listen>
     <beforefirstenter type="script">
       msg ("You hurry through the night, keen to get out of the rain. Ahead, you can see the old opera house, a brightly lit beacon of safety.")
-      msg ("Moments later you are pushing though the doors into a foyer. Now that you are here it does not seem so bright. The door closes behind you with an ominous finality...")
+      msg ("Moments later you are pushing through the doors into a foyer. Now that you are here it does not seem so bright. The door closes behind you with an ominous finality...")
       msg ("")
     </beforefirstenter>
     <object name="player">
@@ -65,7 +62,6 @@
           <value>robe</value>
         </alt>
         <usedefaultprefix />
-        <attr name="feature_wearable" type="boolean">false</attr>
         <feature_startscript />
         <attr name="_initialise_" type="script"><![CDATA[
           this.worn = true
@@ -73,8 +69,6 @@
             this.worn = false
           }
         ]]></attr>
-        <attr name="changed_initialise_" type="script">
-        </attr>
       </object>
     </object>
     <exit alias="north" to="bar">
@@ -109,7 +103,7 @@
       else {
         s = s + "There is a single hook, which strikes you as strange for a cloakroom."
       }
-      msg (s + " The only way out is back to the east. ")
+      msg (s + " The only way out is back to the east.")
     </description>
     <exit alias="east" to="foyer">
       <inherit name="eastdirection" />
@@ -161,7 +155,6 @@
         <value>note</value>
         <value>writing</value>
       </alt>
-      <isroom type="boolean">false</isroom>
       <usedefaultprefix />
       <feature_startscript />
       <scenery />
@@ -211,7 +204,7 @@
       }
       else {
         object.parent = hook
-        msg ("You hang the " + GetDisplayAlias(object) + " on the hook.")
+        msg ("You hang " + GetDefiniteName(object) + " on the hook.")
       }
     </script>
   </command>
@@ -226,7 +219,7 @@
       }
       else {
         object1.parent = object2
-        msg ("You hang the " + GetDisplayAlias(object1) + " on the " + GetDisplayAlias(object2) + ".")
+        msg ("You hang " + GetDefiniteName(object1) + " on " + GetDefiniteName(object2) + ".")
       }
     </script>
   </command>
@@ -240,7 +233,7 @@
   <command name="About">
     <pattern>about</pattern>
     <script>
-      msg ("This game was created by The Pixie, following the Cloak of Darkness specification by Roger Firth. Thats to KV for beta-testing.")
+      msg ("This game was created by The Pixie, following the Cloak of Darkness specification by Roger Firth. Thanks to KV for beta-testing.")
       SuppressTurnscripts
     </script>
   </command>
@@ -260,6 +253,7 @@
     </object>
     <object name="ceiling">
       <inherit name="editor_object" />
+      <scenery />
       <look type="script">
         if (CloakHere() and player.parent = bar) {
           msg ("It is too dark to see the ceiling.")
@@ -271,6 +265,7 @@
     </object>
     <object name="floor">
       <inherit name="editor_object" />
+      <scenery />
       <alt type="stringlist">
         <value>carpet</value>
       </alt>
@@ -279,7 +274,7 @@
           msg ("It is too dark to see the floor.")
         }
         else {
-          msg ("A red carpet covers the floor, worn almost though in places.")
+          msg ("A red carpet covers the floor, worn almost through in places.")
         }
       </look>
     </object>
@@ -312,14 +307,14 @@
       }
     </script>
   </command>
-  <turnscript>
+  <turnscript name="z_endturn">
     <enabled />
     <script>
       player.suppress_background_sounds = false
     </script>
   </turnscript>
   <command name="Wear">
-    <pattern>put #object# on; wear #object#; put on #object#; don #object#; wear #object#</pattern>
+    <pattern>put #object# on; wear #object#; put on #object#; don #object#</pattern>
     <unresolved>You want to wear what?</unresolved>
     <scope>inventory</scope>
     <script>
@@ -337,7 +332,7 @@
     </script>
   </command>
   <command name="Remove">
-    <pattern><![CDATA[> take #object# off; remove #object#; take off #object#; doff #object#]]></pattern>
+    <pattern>take #object# off; remove #object#; take off #object#; doff #object#</pattern>
     <scope>inventory</scope>
     <script>
       if (not object.worn) {
@@ -376,17 +371,30 @@
   <function name="CloakHere" type="boolean">
     return (cloak.parent = player.parent or cloak.parent.parent = player.parent)
   </function>
-  <walkthrough name="test">
+  <walkthrough name="win">
     <steps type="simplestringlist">
-l
+look
 west
-west
-i
-x hook
-put cloak on hook
+hang cloak on hook
 east
 south
-x message
+assert:message.disturbed &lt; 3
+read message
+</steps>
+  </walkthrough>
+  <walkthrough name="lose">
+    <steps type="simplestringlist">
+south
+look
+listen
+smell
+north
+west
+hang cloak on hook
+east
+south
+assert:message.disturbed &gt;= 3
+read message
 </steps>
   </walkthrough>
 </asl>
