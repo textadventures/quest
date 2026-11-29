@@ -48,6 +48,23 @@ export class LoadError extends Error {
 
 // --- Loading ---
 
+/**
+ * An unnamed command's key: `command:` and its pattern, normalised (spaces
+ * collapsed, and lowercased, since patterns match without regard to case),
+ * with the room or object it's in first if it has one. A pattern that refers
+ * to a strings entry is keyed by the reference. Null if it has no pattern.
+ */
+export function commandKey(node: ElementNode): string | null {
+  const attr = node.body.find((a) => a.kind === "value" && a.name === "pattern");
+  if (!attr || attr.kind !== "value") return null;
+  const v = attr.value;
+  let text: string;
+  if (v.kind === "pattern") text = v.text.trim().replace(/\s+/g, " ").toLowerCase();
+  else if (v.kind === "member" && v.object.kind === "name") text = `${v.object.name}.${v.name}`;
+  else return null;
+  return `command:${node.parent ? node.parent + ":" : ""}${text}`;
+}
+
 interface Pending {
   element: Element;
   node: ElementNode | { exit: true; body: AttributeNode[] };
@@ -68,11 +85,27 @@ class Loader {
     this.errors.push(new SyntaxError(source, offset, detail).message);
   }
 
-  /** Names for elements without one. They aren't identifiers, so they can't clash with an author's. */
-  private generatedName(prefix: string): string {
-    const n = (this.unnamed.get(prefix) ?? 0) + 1;
-    this.unnamed.set(prefix, n);
-    return `${prefix}#${n}`;
+  /**
+   * Names for elements without one. They aren't identifiers, so they can't
+   * clash with an author's. A save refers to elements by name, and `firsttime`
+   * state is keyed by it, so a name should stay the same when the game changes.
+   * An unnamed command is named by its pattern (and where it is, if it's `in`
+   * a room or object), which other commands being added doesn't change. Two
+   * with the same pattern fall back to their order among themselves, which
+   * `check` warns about. Anything else unnamed has nothing better to go on
+   * than its order.
+   */
+  private generatedName(node: ElementNode): string {
+    const key = node.kind === "command" ? commandKey(node) : null;
+    if (key === null) {
+      const n = (this.unnamed.get(node.kind) ?? 0) + 1;
+      this.unnamed.set(node.kind, n);
+      return `${node.kind}#${n}`;
+    }
+    if (!this.world.get(key)) return key;
+    const n = (this.unnamed.get(key) ?? 1) + 1;
+    this.unnamed.set(key, n);
+    return `${key}#${n}`;
   }
 
   addFile(file: ParsedFile, origin: "core" | "game"): void {
@@ -80,7 +113,7 @@ class Loader {
     for (const node of file.elements) {
       let name = node.name;
       if (node.kind === "game" || node.kind === "interface") name = node.kind;
-      if (name === null) name = this.generatedName(node.kind);
+      if (name === null) name = this.generatedName(node);
 
       if (node.kind === "strings") {
         // Strings merge entry by entry, with no override (tutorial draft, translated text).
@@ -107,6 +140,8 @@ class Loader {
       }
 
       const element = new Element(name, node.kind === "room" ? "object" : node.kind, origin);
+      const at = source.position(node.start);
+      element.where = `${source.path}:${at.line}:${at.column}`;
       this.world.add(element);
       this.pending.push({ element, node, file, source });
       if (node.kind === "room") element.attrs.set("isroom", { kind: "value", value: true });

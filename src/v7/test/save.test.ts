@@ -133,3 +133,60 @@ test("a save for another game, or one that isn't a save, is refused", () => {
   const junk = loadSave(fresh(VERSION_1), new TextEncoder().encode("<save/>"));
   assert.equal(junk.ok ? "" : junk.reason, "not-a-save");
 });
+
+test("an unnamed command is known by its pattern, so adding another before it keeps its firsttime state", () => {
+  const before = `
+game
+room hall
+object player in hall
+command
+  pattern: p"sing"
+  script {
+    firsttime {
+      msg("You sing for the first time.")
+    }
+    otherwise {
+      msg("You sing again.")
+    }
+  }
+`;
+  // 1.1 adds an unnamed command earlier in the file.
+  const after = before.replace("command\n  pattern: p\"sing\"", "command\n  pattern: p\"hum\"\n  script {\n    msg(\"You hum.\")\n  }\ncommand\n  pattern:   p\"SING\"");
+  const first = start(before);
+  assert.deepEqual(play(first, "sing"), ["You sing for the first time."]);
+  const bytes = makeSave(first, "");
+
+  const second = fresh(after, "1.1");
+  assert.ok(second.world.get("command:sing"), "the command's key is its pattern, normalised");
+  assert.equal(loadSave(second, bytes).ok, true);
+  assert.deepEqual(play(second, "hum"), ["You hum."]);
+  assert.deepEqual(play(second, "sing"), ["You sing again."]);
+});
+
+test("check warns about unnamed commands with the same pattern", async () => {
+  const { checkGame } = await import("../src/check.ts");
+  const game = fresh(`
+game
+room hall
+object player in hall
+command
+  pattern: p"sing"
+  script {
+    msg("One.")
+  }
+command
+  pattern: p"sing"
+  script {
+    msg("Two.")
+  }
+command in hall
+  pattern: p"sing"
+  script {
+    msg("Three.")
+  }
+`);
+  // The one in the hall has a key of its own (command:hall:sing), so only the second warns.
+  assert.deepEqual(checkGame(game), [
+    "game.qv:10:1: this unnamed command has the same pattern as another, so a saved game can tell them apart only by their order. Give one of them a name",
+  ]);
+});

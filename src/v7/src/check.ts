@@ -33,6 +33,16 @@ export function checkExits(game: Game): string[] {
   return warnings;
 }
 
+/**
+ * Unnamed commands with the same pattern: a save tells them apart only by
+ * their order, so adding one before the other would mix up their state.
+ */
+export function checkCommandKeys(game: Game): string[] {
+  return game.world.ofKind("command")
+    .filter((c) => c.origin === "game" && /^command:.*#\d+$/.test(c.name))
+    .map((c) => `${c.where}: this unnamed command has the same pattern as another, so a saved game can tell them apart only by their order. Give one of them a name`);
+}
+
 export function checkGame(game: Game): string[] {
-  return [...checkExits(game)];
+  return [...checkExits(game), ...checkCommandKeys(game)];
 }

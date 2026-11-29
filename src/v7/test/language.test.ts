@@ -158,7 +158,7 @@ function Greet(greeting: string): string {
   // The whole turn is waiting, as frames: Core's parser (HandleInput, Proceed and
   // RunReading, which runs EndTurn once the command is done), the command's
   // script, and Greet, inside its loop.
-  assert.deepEqual(first.vm.frames.map((f) => f.chunk.id), ["HandleInput", "Proceed", "RunReading", "command#1.script", "Greet"]);
+  assert.deepEqual(first.vm.frames.map((f) => f.chunk.id), ["HandleInput", "Proceed", "RunReading", "command:ask.script", "Greet"]);
   const json = JSON.stringify(saveState(first));
 
   const second = game(source);
