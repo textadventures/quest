@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { readQvFiles } from "../src/game.ts";
+import { readQvFiles } from "../src/node.ts";
 import { parseExpression, parseFile } from "../src/syntax/parser.ts";
 import { printTokens } from "../src/syntax/print.ts";
 import type { Expr, TextNode } from "../src/syntax/ast.ts";

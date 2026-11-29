@@ -47,6 +47,12 @@ export function natives(): Map<string, NativeFunction> {
     vm.output.paragraph(v instanceof RichText ? v : (vm.toText(v) as string | RichText));
     return null;
   });
+  // EchoCommand(text) shows the command the player typed, as 6.x's Core does when game.echocommand is set.
+  f.set("EchoCommand", (vm, args) => {
+    vm.guardWrite("Printing");
+    vm.output.command(text(vm, arg(vm, args, 0, "EchoCommand"), "EchoCommand"));
+    return null;
+  });
   f.set("error", (vm, args) => vm.fail(text(vm, arg(vm, args, 0, "error"), "error")));
   f.set("TypeOf", (vm, args) => typeName(arg(vm, args, 0, "TypeOf")));
   f.set("GetObject", (vm, args) => vm.world.get(text(vm, arg(vm, args, 0, "GetObject"), "GetObject")) ?? null);

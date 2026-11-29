@@ -10,6 +10,7 @@ npm run check                                             # typecheck
 node src/cli.ts walkthrough examples/cloak-of-darkness    # the game's walkthrough
 node src/cli.ts play examples/cloak-of-darkness           # play it
 node src/bench.ts                                         # time a turn
+node src/cli.ts publish examples/cloak-of-darkness        # make a .qvg package
 ```
 
 Node 24 or later runs the `.ts` files directly (type stripping), so there's no build step. That's why the code sticks to erasable TypeScript: no enums, namespaces or parameter properties.
@@ -27,5 +28,7 @@ The engine is shared by every host that will run ASL 700 games (the player, `qv`
 - `examples/cloak-of-darkness/`: the game, exactly as written in [docs/asl-700-syntax.md](../../docs/asl-700-syntax.md).
 - `examples/two-keys/`: a small game for testing the parser's questions and hooks.
 - `src/bench.ts`: how long a turn takes (`node src/bench.ts`).
+- `src/package.ts`: `.qvg` packages (`node src/cli.ts publish <folder>` makes one), and `src/browser.ts`: the engine in the browser. WasmPlayer bundles it into `wwwroot/v7/qv-engine.js` and loads it for ASL 700 games instead of the .NET runtime. To play Cloak of Darkness there, run `node src/WasmPlayer/dev-server.mjs` and open `http://localhost:5175/?url=/v7-examples/cloak-of-darkness.qvg`.
+- `src/node.ts`: reading games and Core from disk, for Node. The rest of the engine doesn't touch the file system.
 
 The transcripts in `test/transcripts/` were checked line by line against the C# engine playing `site/public/examples/cloak_of_darkness.aslx` (see `test/cloak.test.ts`).

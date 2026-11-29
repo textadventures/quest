@@ -82,6 +82,8 @@ export type NativeFunction = (vm: VM, args: Value[], named: Map<string, Value>, 
 export interface Output {
   /** One msg: a paragraph of text. */
   paragraph(text: string | RichText): void;
+  /** The command the player typed, echoed: a host shows it its own way. */
+  command(text: string): void;
   error(message: string): void;
 }
 

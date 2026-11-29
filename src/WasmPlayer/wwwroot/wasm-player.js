@@ -1086,8 +1086,8 @@ function loadPlayerUi(name) {
 //
 // #qv-start is a fixed, full-viewport overlay (see chrome.css), so it still covers the
 // freshly swapped-in UI until the game has started.
-async function preparePlayerUi(choice) {
-    const name = playerUiOverride() ?? choice;
+async function preparePlayerUi(choice, allowOverride = true) {
+    const name = (allowOverride ? playerUiOverride() : null) ?? choice;
     currentPlayerUiName = name;
     const { adapter, html } = await loadPlayerUi(name);
     // The host's dialogs (chrome.css) follow the game's light or dark scheme, which v2 sets on
@@ -1209,7 +1209,91 @@ function preloadRuntime() {
     loadRuntimeBuilder().then(builder => builder.download()).then(() => markLoad('runtimeDownloaded')).catch(() => {});
 }
 
+// ── ASL 700 games (docs/asl-700.md, Engine in TypeScript) ───────────────────
+//
+// Each game picks its engine, as it picks its UI, by its file's extension: an ASL 700 game is a
+// .qvg package (src/v7/src/package.ts), which plays on the TypeScript engine in v7/qv-engine.js,
+// built from src/v7 by `npm run build`, and talks to the v2 UI directly. Everything else
+// (.quest, .aslx, .asl, .cas) plays on the .NET runtime as before. The .NET runtime is never
+// loaded for an ASL 700 game, and the extension says which engine a game needs before anything
+// has downloaded.
+
+function isQvGameFile(filename) {
+    return /\.qvg$/i.test(filename ?? '');
+}
+
+const qvEngineUrl = () => versioned(wasmPlayerScriptUrl
+    ? new URL('v7/qv-engine.js', wasmPlayerScriptUrl).href
+    : './v7/qv-engine.js');
+
+async function initQvPlayer(gameBytes) {
+    const engine = await import(qvEngineUrl());
+    markLoad('runtimeReady');
+    // The engine writes to whichever adapter is current: preparePlayerUi below sets it.
+    const ui = {
+        addTextAndScroll: (html) => playerUi.addTextAndScroll(html),
+        gameFinished: () => playerUi.gameFinished(),
+    };
+    const seed = Number.parseInt(new URLSearchParams(window.location.search).get('seed') ?? '', 10);
+    let session;
+    try {
+        session = await engine.QvSession.load(gameBytes, ui, Number.isInteger(seed) ? seed : undefined);
+    } catch (err) {
+        const errors = err?.errors ?? [err?.message ?? String(err)];
+        console.error('[Quest] Failed to load game', errors);
+        showGameLoadError(errors, true, gameFromPickedFiles);
+        reportProgress('failed', errors.join(' '));
+        return false;
+    }
+    markLoad('initialised');
+    // ASL 700 games have only the v2 UI: ?ui=legacy doesn't apply.
+    await preparePlayerUi('v2', false);
+    currentGameName = session.title;
+    playerUi.setGameName(session.title);
+    showGameInfo({ name: session.title });
+
+    // The UI calls WebPlayer for each command (ui-v2/src/engine.ts). A turn runs synchronously
+    // on the engine, so it's over when input() returns.
+    WebPlayer.sendCommand = async (command) => {
+        window.notifyQuestUITurn?.(true);
+        try {
+            session.input(command);
+        } finally {
+            window.notifyQuestUITurn?.(false);
+            canSendCommand = true;
+        }
+        recordStep(command);
+    };
+    // No timers, events, menus or questions yet: the slice's Core has none.
+    WebPlayer.uiSendEvent = async () => { canSendCommand = true; };
+    WebPlayer.uiTick = async () => {};
+    // Saving an ASL 700 game isn't wired to game-saver.js yet.
+    WebPlayer.onSaveClick = null;
+    await WebPlayer.initUI();
+    WebPlayer.setCanSave(false);
+    WebPlayer.setCanDebug(false);
+    wireTranscriptsButton();
+
+    session.start();
+    markLoad('begun');
+    bootStartScreenEl?.remove();
+    bootStartScreenEl = null;
+    reportProgress('started');
+    // For tests: the engine session, and how long a list of commands takes in this browser.
+    window.QuestVivaTest = {
+        engine: 'qv',
+        session,
+        timeCommands(commands) {
+            const start = performance.now();
+            for (const c of commands) session.input(c);
+            return performance.now() - start;
+        },
+    };
+    return true;
+}
+
 async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, isPreview = false, recordWalkthrough = null, runWalkthrough = null, adjacentFiles = null, allowDebug = false) {
+    if (isQvGameFile(filename)) return initQvPlayer(gameBytes);
     currentIsPreview = isPreview;
     currentAllowDebug = allowDebug;
     prefetchPlayerUi(playerUiOverride() ?? (isPreview ? 'v2' : 'legacy'));
@@ -3441,8 +3525,9 @@ async function fetchGameBytes(url) {
     }
 
     if (gameUrl) {
-        // Start fetch immediately; wire DOM once it's ready.
-        preloadRuntime();
+        // Start fetch immediately; wire DOM once it's ready. The .NET runtime downloads alongside
+        // it, except for an ASL 700 game (.qvg), which doesn't use it.
+        if (!isQvGameFile(new URL(gameUrl, window.location.href).pathname)) preloadRuntime();
         const gamePromise = fetchGameBytes(gameUrl);
 
         document.addEventListener('DOMContentLoaded', async () => {

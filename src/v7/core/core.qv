@@ -12,6 +12,8 @@ type defaultgame
   autodescription_description: 4
   autodescription_youarein_useprefix
   suppressturnscripts: false
+  // Show each command the player types, as 6.x does.
+  echocommand
   // A word this long or longer matches the start of a name (#2841).
   partialmatchlength: 3
 

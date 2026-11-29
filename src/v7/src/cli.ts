@@ -3,13 +3,17 @@
 //   node src/cli.ts play <game-folder> [--seed N]
 //   node src/cli.ts walkthrough <game-folder> [name] [--seed N]
 //   node src/cli.ts check <game-folder>
+//   node src/cli.ts publish <game-folder> [out.qvg]
 //
 // Output is plain text. A walkthrough prints a transcript in the same shape
 // as `qv walkthrough` (docs/qv.md), so the two engines' transcripts can be
 // compared line by line.
 
 import { createInterface } from "node:readline";
-import { Game, LoadError, loadGameFolder } from "./game.ts";
+import { Game, LoadError } from "./game.ts";
+import { writeFileSync } from "node:fs";
+import { basename, resolve } from "node:path";
+import { loadGameFolder, packageGame } from "./node.ts";
 import { checkGame } from "./check.ts";
 import type { OutputLine } from "./game.ts";
 import { Element } from "./runtime/world.ts";
@@ -133,8 +137,14 @@ async function play(game: Game): Promise<void> {
 async function main(): Promise<number> {
   const [command, ...rest] = process.argv.slice(2);
   const { positional, seed } = parseArgs(rest);
+  if (command === "publish" && positional[0]) {
+    const out = positional[1] ?? `${basename(resolve(positional[0]))}.qvg`;
+    writeFileSync(out, packageGame(positional[0]));
+    console.log(`Wrote ${out}`);
+    return 0;
+  }
   if (!command || !positional[0] || !["play", "walkthrough", "check"].includes(command)) {
-    console.error("Usage: node src/cli.ts play|walkthrough|check <game-folder> [walkthrough] [--seed N]");
+    console.error("Usage: node src/cli.ts play|walkthrough|check|publish <game-folder> [walkthrough | out.qvg] [--seed N]");
     return 2;
   }
   let game: Game;

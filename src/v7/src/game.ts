@@ -1,4 +1,6 @@
-// Loading a game folder into a world, and playing it turn by turn.
+// Loading a game into a world, and playing it turn by turn. This module runs
+// anywhere: node.ts reads game folders from disk, and package.ts reads .qvg
+// packages, in Node or the browser.
 //
 // A game is a folder with a qv.json at its root (asl-700-syntax.md, Files).
 // Every .qv file under it is read, in path order by code point, after Core
@@ -8,9 +10,6 @@
 // at the end, so a typo is a load error with a line and column, not a
 // surprise in the middle of play.
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
 import type { AttributeNode, Block, ElementNode, Expr, Param, ParsedFile } from "./syntax/ast.ts";
 import { SourceFile, SyntaxError } from "./syntax/lexer.ts";
 import { parseExpression, parseFile } from "./syntax/parser.ts";
@@ -26,7 +25,13 @@ import type { AttrSlot } from "./runtime/world.ts";
 import { parsePattern } from "./runtime/grammar.ts";
 import type { Pattern } from "./runtime/grammar.ts";
 
-export const CORE_DIR = fileURLToPath(new URL("../core/", import.meta.url));
+/** Compares paths by code point, so the order doesn't depend on the machine (decision 7). */
+export function byCodePoint(a: string, b: string): number {
+  const x = [...a].map((c) => c.codePointAt(0)!);
+  const y = [...b].map((c) => c.codePointAt(0)!);
+  for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i] - y[i];
+  return x.length - y.length;
+}
 
 export interface SourceText {
   path: string;
@@ -39,49 +44,6 @@ export class LoadError extends Error {
     super(errors.join("\n"));
     this.errors = errors;
   }
-}
-
-/** Every .qv file under a folder, in path order by code point. */
-export function readQvFiles(dir: string, root = dir): SourceText[] {
-  const files: SourceText[] = [];
-  const walk = (d: string) => {
-    for (const name of readdirSync(d).sort(byCodePoint)) {
-      if (name.startsWith(".")) continue;
-      const full = join(d, name);
-      if (statSync(full).isDirectory()) walk(full);
-      else if (name.endsWith(".qv")) files.push({ path: relative(root, full), text: readFileSync(full, "utf8") });
-    }
-  };
-  walk(dir);
-  return files.sort((a, b) => byCodePoint(a.path, b.path));
-}
-
-function byCodePoint(a: string, b: string): number {
-  const x = [...a].map((c) => c.codePointAt(0)!);
-  const y = [...b].map((c) => c.codePointAt(0)!);
-  for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i] - y[i];
-  return x.length - y.length;
-}
-
-export interface GameFolder {
-  meta: Record<string, unknown>;
-  files: SourceText[];
-}
-
-export function readGameFolder(dir: string): GameFolder {
-  const meta = JSON.parse(readFileSync(join(dir, "qv.json"), "utf8")) as Record<string, unknown>;
-  if (meta.qv !== 700) throw new LoadError([`${join(dir, "qv.json")}: this engine plays "qv": 700 games`]);
-  return { meta, files: readQvFiles(dir) };
-}
-
-export function readCore(language = "en"): SourceText[] {
-  // Core's own files, then the language library's (core/<tag>/), each in path order.
-  const all = readQvFiles(CORE_DIR);
-  const isLanguage = (p: string) => /^[a-z]{2}(-[A-Z]{2})?[\\/]/.test(p);
-  return [
-    ...all.filter((f) => !isLanguage(f.path)),
-    ...all.filter((f) => f.path.startsWith(language + "/") || f.path.startsWith(language + "\\")),
-  ].map((f) => ({ path: "core/" + f.path, text: f.text }));
 }
 
 // --- Loading ---
@@ -454,6 +416,7 @@ export class Game {
     this.world = world;
     const output: Output = {
       paragraph: (text) => this.lines.push(...paragraphs(text)),
+      command: (text) => this.lines.push({ kind: "command", text }),
       error: (message) => this.lines.push({ kind: "error", text: `Error: ${message}` }),
     };
     this.vm = new VM(world, output, natives(), methods(), options.seed ?? 1234);
@@ -469,10 +432,14 @@ export class Game {
   }
 
   /** Output since the last call. */
-  takeOutput(): OutputLine[] {
+  /**
+   * Output since the last call. The echoed commands are left out unless
+   * asked for, since a text transcript shows each command its own way.
+   */
+  takeOutput(includeCommands = false): OutputLine[] {
     const out = this.lines;
     this.lines = [];
-    return out;
+    return includeCommands ? out : out.filter((l) => l.kind !== "command");
   }
 
   start(): void {
@@ -506,9 +473,8 @@ export class Game {
 }
 
 /** Load a game from source text: Core first, then the game's own files. */
-export function loadGame(meta: Record<string, unknown>, files: SourceText[], options: GameOptions = {}): Game {
+export function loadGameWithCore(meta: Record<string, unknown>, files: SourceText[], core: SourceText[], options: GameOptions = {}): Game {
   const loader = new Loader();
-  const core = readCore(typeof meta.language === "string" ? meta.language : "en");
   for (const [list, origin] of [[core, "core"], [files, "game"]] as const) {
     for (const f of list) {
       try {
@@ -522,9 +488,4 @@ export function loadGame(meta: Record<string, unknown>, files: SourceText[], opt
   if (loader.errors.length === 0) loader.finish(meta);
   if (loader.errors.length > 0) throw new LoadError(loader.errors);
   return new Game(loader.world, loader.chunks, options);
-}
-
-export function loadGameFolder(dir: string, options: GameOptions = {}): Game {
-  const { meta, files } = readGameFolder(dir);
-  return loadGame(meta, files, options);
 }

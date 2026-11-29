@@ -14,7 +14,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { loadGameFolder } from "../src/game.ts";
+import { loadGameFolder } from "../src/node.ts";
 import { formatWalkthrough, runWalkthrough } from "../src/cli.ts";
 
 const GAME = fileURLToPath(new URL("../examples/cloak-of-darkness/", import.meta.url));
@@ -64,7 +64,7 @@ test("the same seed gives the same game", () => {
 });
 
 test("walkthrough failures are summarised as qv summarises them", async () => {
-  const { loadGame } = await import("../src/game.ts");
+  const { loadGame } = await import("../src/node.ts");
   const { walkthroughSummary } = await import("../src/cli.ts");
   const run = (steps: string) => {
     const game = loadGame({ qv: 700, title: "T" }, [{
@@ -76,4 +76,15 @@ test("walkthrough failures are summarised as qv summarises them", async () => {
   assert.equal(run(`"label: start", "look", "assert:player.parent == hall"`), "PASS w (3 steps)");
   assert.equal(run(`"look", "assert:player.parent == null"`), "FAIL w at step 2 of 2: Assert failed: player.parent == null");
   assert.equal(run(`"end", "look", "look"`), "FAIL w: The game ended after step 1, with 2 steps left.");
+});
+
+test("a published .qvg package plays the same, with Core frozen into it", async () => {
+  const { packageGame } = await import("../src/node.ts");
+  const { loadPackage, readZip } = await import("../src/package.ts");
+  const bytes = packageGame(GAME);
+  const paths = (await readZip(bytes)).map((e) => e.path);
+  assert.equal(paths[0], "qv.json");
+  assert.ok(paths.includes("foyer.qv") && paths.includes(".qv/core/parser.qv") && paths.includes(".qv/core/en/english.qv"));
+  const result = runWalkthrough(await loadPackage(bytes));
+  assert.equal(formatWalkthrough(result), readFileSync(TRANSCRIPTS + "walkthrough.6x.txt", "utf8"));
 });

@@ -68,6 +68,9 @@ record ParserQuestion
 
 function HandleInput(text: string) {
   tokens = Tokenise(text)
+  if (game.echocommand and tokens.count > 0) {
+    EchoCommand(text)
+  }
   question = game.pov.parserquestion
   if (question != null) {
     game.pov.parserquestion = null

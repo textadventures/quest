@@ -14,16 +14,29 @@
     <meta property="og:site_name" content="Quest Viva" />
     <meta property="og:title" content="Quest Viva" />
     <meta property="og:description" content="Play and create text adventure games in your browser." />
-    <!-- Lets the preload scanner start the runtime loader before the parser has
+    <!-- Starts the runtime loader downloading before the parser has
          even reached wasm-player.js, which as the last script in this head only
          executes once jQuery/jQuery UI/paper.js have all downloaded *and* run.
-         It's 37 KB, so it's unconditional rather than gated on a game actually
-         being on its way — the ~10.6 MB the loader then pulls is what's gated,
+         It's 37 KB, so it's preloaded even before it's known a game is
+         on its way — the ~10.6 MB the loader then pulls is what's gated,
          in wasm-player.js's boot IIFE. Stamped with ?v= like every other asset
          here (scripts/inject-version.mjs), which is also what makes the
          preload and wasm-player.js's own import() agree on one URL and share a
-         single fetch. -->
-    <link rel="modulepreload" href="_framework/dotnet.js" />
+         single fetch.
+         The URL sits on an inert link (an unknown rel fetches nothing), so the stamping still
+         applies to it, and the script below adds the real modulepreload, except for a ?url= of
+         an ASL 700 game (.qvg), which never uses the .NET runtime. -->
+    <link rel="x-qv-dotnet-loader" id="qv-dotnet-loader" href="_framework/dotnet.js" />
+    <script type="text/javascript">
+        (function () {
+            var url = new URLSearchParams(window.location.search).get('url');
+            if (url && /\.qvg$/i.test(new URL(url, window.location.href).pathname)) return;
+            var link = document.createElement('link');
+            link.rel = 'modulepreload';
+            link.href = document.getElementById('qv-dotnet-loader').getAttribute('href');
+            document.head.appendChild(link);
+        })();
+    </script>
     <script type="text/javascript" src="quest-config.js"></script>
     <script type="text/javascript">
         // Runs before the start screen is parsed, so when a game is specified via the

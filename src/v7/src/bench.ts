@@ -10,7 +10,7 @@
 // compiled the interpreter by then.
 
 import { fileURLToPath } from "node:url";
-import { loadGame, loadGameFolder } from "./game.ts";
+import { loadGame, loadGameFolder } from "./node.ts";
 import type { Game } from "./game.ts";
 
 const ADJECTIVES = ["red", "blue", "green", "small", "large", "old", "new", "brass", "wooden", "silver"];

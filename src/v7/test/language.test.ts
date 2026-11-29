@@ -2,7 +2,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LoadError, loadGame } from "../src/game.ts";
+import { LoadError } from "../src/game.ts";
+import { loadGame } from "../src/node.ts";
 import type { Game } from "../src/game.ts";
 import { Decimal, List } from "../src/runtime/values.ts";
 import type { Value } from "../src/runtime/values.ts";
