@@ -1,4 +1,4 @@
-<asl version="600">
+<asl version="610">
   <include ref="English.aslx" />
   <include ref="Core.aslx" />
   <game name="Cloak of Darkness">
@@ -11,11 +11,8 @@
     <showpanes type="boolean">false</showpanes>
     <enablehyperlinks type="boolean">false</enablehyperlinks>
     <borderlesscursor />
-    <classiclocation type="boolean">false</classiclocation>
     <showlocation type="boolean">false</showlocation>
     <showcommandbar />
-    <customlocationcolour>Black</customlocationcolour>
-    <customlocationtextcolour>White</customlocationtextcolour>
     <defaultwebfont>Kavivanar</defaultwebfont>
     <defaultforeground>Pink</defaultforeground>
     <defaultbackground>#333</defaultbackground>
