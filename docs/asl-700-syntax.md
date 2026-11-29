@@ -451,7 +451,8 @@ These are proposals. Each one is open to change, but the draft needs some answer
 
 - **`==` compares and `=` assigns.** `not`, `and` and `or` stay as words.
 - **`+=`, `-=` and `??`** (use the left side unless it's null) are new.
-- **Lists and other values have methods**: `items.add(o)`, `worn.count`, `ScopeInventory().filter(o => o.worn)`. These are standard library methods the spec defines, not host methods reached by reflection. Today's functions (`ListCount`, `FilterByAttribute`, `list add`) would still exist, at least for the converter's output.
+- **Values have methods, and the game world has functions.** Lists, dictionaries and strings use methods: `items.add(o)`, `worn.count`, `name.startsWith("x")`, `ScopeInventory().filter(o => o.worn)`. They chain, and the editor can offer completion after the dot. These are standard library methods the spec defines, not host methods reached by reflection. Anything that acts on the game world stays a function: `msg`, `MoveObject`, `ScopeVisible()`, `FormatList`. There's one way to do each: today's value functions (`ListCount`, `ListContains`, `StringLength`, `list add`) don't exist in v7, and the converter rewrites them as methods, since most map one to one.
+- **An unset attribute reads as null, and null counts as false** in `if`, `not`, `and` and `or`, so `not player.suppress_background_sounds` needs no `GetBoolean`. Arithmetic, string operations or a method call on null is an error that names the attribute, as an arithmetic error on an unset attribute does today. `??` gives a default: `player.score ?? 0`. The risk with null as false is a typo that's silently false (`if (door.lokced)`), so the editor and `qv check` warn about any attribute that's read somewhere and set nowhere: not in source, not in a type and not by any script.
 - **A script attribute is called like a method**: `this.look()` in place of `do (this, "look")`.
 - **`for (o in list)`** in place of `foreach (o, list)`, and `case foyer` in place of `case (foyer)`.
 - **Function return types are optional**: `function CloakHere(): boolean`.
@@ -483,7 +484,7 @@ A mechanical conversion keeps everything that affects behaviour, so its output w
 - The hook has `isroom` and `feature_container` set in the original. The draft drops them, and the converter would keep them.
 - Metadata and the language move from the `game` element to `qv.json` (`English.aslx` becomes `"language": "en"`), and libraries the game includes are copied into `libraries/`, including ones `<include ref>` found in Quest's own folder.
 - Names with spaces are renamed, `brass lantern` to `brass_lantern`, with references in scripts and attributes updated. Names inside strings are the risky part, like `GetObject("brass lantern")` or `{object:brass lantern}` in text. The converter rewrites the ones it's sure of and reports the rest. (Cloak of Darkness has none apart from the game's title, which is a string anyway.)
-- Text processor commands are converted from today's syntax (`{either CloakHere():dark|dingy}`, and `{random:a:b:c}` becomes `{random: a | b | c}`), literal braces are doubled, `<br/><br/>` becomes a blank line and a single `<br/>` becomes `{br}`, and strings holding CSS or JavaScript become raw strings, and scripts get `==`, explicit parameters and the other syntax changes. Today's functions are kept as they are, not turned into methods.
+- Text processor commands are converted from today's syntax (`{either CloakHere():dark|dingy}`, and `{random:a:b:c}` becomes `{random: a | b | c}`), literal braces are doubled, `<br/><br/>` becomes a blank line and a single `<br/>` becomes `{br}`, and strings holding CSS or JavaScript become raw strings. Scripts get `==`, explicit parameters and the other syntax changes, and today's value functions become methods (`ListCount(x)` becomes `x.count`). `GetBoolean(o, "a")` becomes `o.a`.
 
 It also found two mistakes in the original's command patterns, the kind the converter should report:
 
@@ -512,13 +513,11 @@ Measured in November 2026 over 21,704 games uploaded to textadventures.co.uk up 
 
 The corpus also bears on #2918: gamebooks are 46% of these uploads.
 
-## Questions the draft raises
+## Questions the draft raised
 
-- **Reading an unset attribute.** `not player.suppress_background_sounds` assumes an unset attribute reads as null, and that null counts as false. That's a semantics decision for the language spec.
-- **Methods or functions?** The draft uses methods for lists (`.add`, `.count`, `.filter`). That's familiar to anyone who knows a modern language, but it's a second way to do what today's functions do. Should the standard library be mostly methods, with the old functions kept only for converted games?
+All of them are settled above (November 2026), several with help from the corpus: names with spaces, unnamed elements, nesting, overriding Core, interface settings, indentation, text commands and escaping, strings inside interpolation, line breaks, unset attributes, and methods or functions.
 
 ## Next
 
-- Settle the questions above, and update the draft.
 - Write a larger game in the syntax, chosen from the corpus to cover types and inheritance, verbs, functions with parameters, timers, dictionaries and script dictionaries, a library, and an `editor` definition.
 - Then write the grammar for the data part of the format, so the vertical slice can parse it.
