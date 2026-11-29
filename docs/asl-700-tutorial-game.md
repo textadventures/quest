@@ -541,7 +541,7 @@ To check the three editor element kinds against something larger than the baking
 - the start of the Container tab (`CoreEditorObjectContainer.aslx`), for controls shown by type
 - three of the visual script editor's statement definitions (`CoreEditorScriptsOutput.aslx`, `CoreEditorScriptsObjects.aslx` and `CoreEditorScriptsScripts.aslx`)
 
-Captions come from the editor's string table, so they're written `editortext.ObjectSetupName` here. That's a proposal, explained below.
+Captions come from the editor's strings in its own language, so they're written `editortext.ObjectSetupName` (see `strings` below).
 
 ### The Setup tab
 
@@ -807,8 +807,24 @@ control in firsttime
 - **`editor_room` becomes `this.isroom`**, since the editor-only types are gone. The Setup tab's first control, which picks between `editor_room`, `editor_object` and "room and/or object", becomes a checkbox for `isroom`.
 - **Everything else carries over as attributes.** Flags (`advanced`, `nullable`, `expand`, `multiline`, `bold`, `breakbefore`), numbers (`width`, `minimum`) and dictionaries (`choices`, `types`, `editors`) need nothing new. The 33 control kinds Core uses today, from `label` (294 controls) to `csseditor` (1), stay names the TypeScript editor implements.
 - **Dictionary keys can be keywords.** `null:` in the `multi` control's `types` is a key, not a value, as JavaScript allows.
+- **Translated text is a `strings` element.** Each language library defines `strings editortext` and `strings gametext`, whose attributes are the strings:
 
-## Questions the draft raises
+  ```
+  strings editortext
+    ObjectSetupName: "Name"
+    ObjectSetupAlias: "Alias"
+  ```
 
-- **Translated captions.** Core's captions are `[Template]` references today, resolved in the editor's language. The proposal is an `editortext` object per language, whose attributes are the strings, so `caption: editortext.ObjectSetupName` is an ordinary attribute read. Each language library defines `editortext`, and the editor uses the one for its own language, not the game's. `Editor` is dropped from the start of each name, since `editortext` already says it. The alternative is new syntax for a translated string.
-- **Extending another definition.** The Setup tab's type choices include `[LanguageSpecificObjectTypes]`, a template that a language library fills with its own types, such as a neuter gender. In ASL 700 that's a language library adding entries to Core's `objecttype` control. It could do this with `extend control objecttype` and a `choices` dictionary to merge in. Or the choices could come from the types themselves, each type saying whether it's offered and with what caption. Either way the control needs a name, which is why `objecttype` has one.
+  `editortext.X` reads the editor's language, and `gametext.X` the game's. Strings aren't objects: they aren't game state, aren't saved and aren't listed with the game's objects. They replace templates: `Template("DefaultHelp")` and `[DefaultHelp]` both become `gametext.DefaultHelp`, and `Editor` is dropped from the start of the editor's names. A game changes a default message by writing its own `strings gametext` with just the entries it wants. Entries merge one at a time, and replacing one doesn't need `override`, because changing a message is customisation, not a clash. A library can ship its own strings in several languages, such as `strings bakingtext for de` in a file of its own.
+- **A choice can be added to another definition's control**, the same way objects go in rooms and controls in tabs:
+
+  ```
+  choice neuter in objecttype
+    caption: editortext.TypeNeuter
+  ```
+
+  This is how a language library adds its own gender types to Core's Setup tab, which `[LanguageSpecificObjectTypes]` does today, and any library can do the same. A control's own `choices` dictionary still defines its starting list. There's no general `extend`, which would let a library patch any definition, and types don't carry editor details. The control needs a name to be added to, which is why `objecttype` has one.
+
+## Questions the draft raised
+
+All of them are settled above (November 2026): trailing script blocks, slot kinds, arguments by name, library attributes, the editor definition against Core's, translated text, and extending another definition.
