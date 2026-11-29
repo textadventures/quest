@@ -513,6 +513,77 @@ Measured in November 2026 over 21,704 games uploaded to textadventures.co.uk up 
 
 The corpus also bears on #2918: gamebooks are 46% of these uploads.
 
+## Coverage of 6.x
+
+A check that the two drafts cover everything 6.x games can contain, made in November 2026 after dynamic templates had been missed. The lists come from the loader (the `AppliesTo` element and attribute loaders in `src/Engine/GameLoader/`) and the script parser (each `Keyword` in `src/Engine/Scripts/`). The counts are text adventures in the corpus (11,423) that use each thing in their own code, measured the same way as above. Below, "Cloak" is this doc and "tutorial" is [asl-700-tutorial-game.md](asl-700-tutorial-game.md).
+
+### Elements
+
+| 6.x element | Where it's covered |
+|---|---|
+| `game`, `object`, `exit`, `command`, `turnscript`, `timer`, `function`, `walkthrough` | Cloak and tutorial |
+| `type` (376 games) | tutorial (`ingredient`, `recipe`) |
+| `verb` | tutorial (`verb watch`, and `defaulttemplate`) |
+| `template`, `dynamictemplate` (208 games), `verbtemplate` | tutorial (`strings gametext`, and `strings patterns`) |
+| `include`, `library` | [Libraries](#libraries) |
+| `editor`, `tab`, `control` | tutorial (`statement`, `tab`, `control`, `feature`, `choice`) |
+| `asl` | `qv.json` ([Files](#files)) |
+| `delegate` (28 games) | **gap 1** |
+| `implied` | **gap 2** |
+| `javascript` (247 games) | **gap 3** |
+| `resource` | **gap 4** |
+| `output` | Not an author's element: it holds the output log for saved games, which is part of the interpreter's saveable state. |
+
+### Attribute types
+
+Every 6.x attribute type maps to a literal: `string`, `int`, `double`, `boolean`, `object` (a bare name, 4,394 games), the list types (`stringlist`, `simplestringlist`, `objectlist`, `list`), the dictionary types (`stringdictionary`, `simplestringdictionary`, `objectdictionary`, `dictionary`), `script` and `scriptdictionary` (4,595 games). `simplepattern` is a command's `pattern:`. Delegate-typed attributes (`type="script_returns_object"`) are gap 1. `listextend` is **gap 5**.
+
+### Where elements go
+
+Objects, exits and turn scripts in rooms are covered. **Commands inside a room or object** (887 games), which only work there, are **gap 6**.
+
+### Statements and common functions
+
+| 6.x | In ASL 700 |
+|---|---|
+| `msg` (8,514 games), `if`, `else if`, `switch`/`case`, `return`, `finish`, `error` | the same, with `==` (Cloak) |
+| `firsttime` (1,990) and `otherwise` (2,057) | the same (tutorial) |
+| `foreach` (782), `while` (271) | `for (o in list)`, `while` (Cloak) |
+| `for (i, 1, 10)` (312) | **gap 7** |
+| `list add`/`list remove`, `dictionary add`/`dictionary remove` | methods: `items.add(o)` |
+| `set` (930), and `GetAttribute`, `HasAttribute` or `do` with a computed name (about 290) | **gap 8** |
+| `do`, `invoke`, `rundelegate` | method calls: `this.look()` (Cloak), and gap 1 |
+| `get input`, `ask`, `show menu`, `wait`, `ShowMenu` with a callback | the blocking forms (tutorial) |
+| `on ready` (164) | **gap 9** |
+| `SetTimeout` (1,636), `SetTurnTimeout` (515) | trailing script blocks (tutorial) |
+| `DoesInherit` (302) | `is` (tutorial) |
+| `Template` (189), `DynamicTemplate` (486) | `gametext.X` (tutorial) |
+| `create`, `destroy`, `CloneObject` (435), `create exit` (385), `create timer`, `create turnscript` | **gap 10** |
+| `undo` (195), `start transaction` (3) | **gap 11** |
+| `picture` (2,280), `play sound` (1,567), `stop sound`, `insert` (5) | **gap 12** |
+| `JS.` calls (720), `JS.eval` (512), `request` (373) | gap 3 |
+| `Eval` (131), `GetObject` (446), `IsDefined` (175) | stay as functions. `Eval` is in [asl-700.md](asl-700.md#9-portability). `IsDefined` is mostly used in callbacks, which the converter removes. |
+| `SetObjectFlagOn`/`Off` (2,112) | `o.flag = true`, by the converter |
+| walkthrough steps (`menu:`, `answer:`, `assert:`, `label:`, `delay:`, `event:`) | **gap 13** |
+
+### The gaps
+
+Each has a proposal to settle.
+
+1. **Delegates.** A delegate gives a script attribute parameters and a return type (`<delegate name="script_returns_object" type="object"/>`), and `rundelegate` or `RunDelegateFunction` calls it. ASL 700 script attributes already declare their parameters, so delegates go: a script attribute can declare a return type as functions do (`price(): int { ... }`), and `rundelegate(o, "price")` becomes `o.price()`.
+2. **Implied types.** `<implied element="object" property="alt" type="simplestringlist"/>` tells the 6.x loader what type an attribute has when the XML doesn't say. ASL 700 values carry their type in their syntax (`alt: [...]`, `look { ... }`), so implied types go. The editor learns what an attribute holds from the control that edits it.
+3. **JavaScript and other browser code.** Today a game adds `.js` files with `<javascript src="...">`, calls them with `JS.` (or `JS.eval` on a string of code), and sends `request` commands to the 6.x UI. The proposal: `.js` and `.css` files are listed in `qv.json` (`"scripts": ["ui.js"]`, `"styles": ["game.css"]`), which also declares the browser capabilities [asl-700.md](asl-700.md#browser-capabilities) describes. `JS.f(args)` stays as a call to a function in those files. `JS.eval` with a string of code is reported by the converter, to be moved into a file. Each `request` type maps to a function of the v2 UI, or is reported if there isn't one. This overlaps with the text processor redesign (#2398) and the v2 UI.
+4. **Resources.** Images, sounds and other files sit in the game folder and go into the `.quest` package with it. Today `publishfileextensions` decides which go in. In ASL 700, every file under the folder goes in except those an ignore list in `qv.json` names. `GetFileURL` stays.
+5. **`listextend`.** It adds to a list inherited from a type, rather than replacing it, as when Core's `openable` type adds Open and Close to `displayverbs`. In ASL 700 that's `+=` in data: `displayverbs += ["Open", "Close"]`. `name: [...]` replaces the inherited list and `name += [...]` extends it, matching what `+=` means in scripts.
+6. **Commands in a room or object.** They're placed with `in`, as objects are: `command in kitchen`, then the pattern and script indented as usual. That matches how objects are placed, and a command elsewhere stays at the margin.
+7. **Counting loops.** `for (i, 1, 10)` becomes `for (i in 1..10)`, with `..` an inclusive range. A step, if needed, is `for (i in range(1, 10, 2))`.
+8. **Attributes by computed name.** `set(obj, name, value)`, `GetAttribute(obj, name)` and `do(obj, name)` with `name` in a variable become `obj[name] = value`, `obj[name]` and `obj[name]()`. That's the same square brackets a dictionary uses, and a static check (like the "read but never set" warning) can't see these, so they're worth keeping visible in the code.
+9. **`on ready`.** It waits for pending UI work before going on. With blocking input there's nothing for it to wait for, so the converter drops the wrapper and keeps its body in place. If any case needs it, that's found by running the corpus.
+10. **Creating elements while playing.** `create`, `CloneObject`, `create exit`, `create timer` and `create turnscript` become functions that return the new element (`CloneObject(o)`, `CreateExit(...)`). Elements made this way are part of the saveable state, as now. The converter keeps the names a game gives them.
+11. **Undo.** Every game has the UNDO command, and 195 call `undo` from scripts. The interpreter's state is already saveable as data, so undo restores the state as it was at the start of the turn, keeping the last few turns. `undo` becomes `Undo()`. `start transaction` (3 games) marks a point to undo back to within a turn, and is dropped unless the corpus shows a need for it.
+12. **Pictures and sounds.** `picture`, `play sound` and `stop sound` become functions (`ShowPicture`, `PlaySound`, `StopSound`), which output to the UI as semantic output (#2398), with sound as a browser capability. `insert`, which inserts an HTML file, is reported by the converter.
+13. **Walkthrough steps.** Steps stay a list of strings, with the prefixes kept, but `assert:` is an ASL 700 expression, parsed and checked like any other, instead of a string evaluated when the step runs. `menu:` and `answer:` answer the blocking `ShowMenu` and `GetInput`.
+
 ## Questions the draft raised
 
 All of them are settled above (November 2026), several with help from the corpus: names with spaces, unnamed elements, nesting, overriding Core, interface settings, indentation, text commands and escaping, strings inside interpolation, line breaks, unset attributes, and methods or functions.
@@ -520,4 +591,5 @@ All of them are settled above (November 2026), several with help from the corpus
 ## Next
 
 - The second draft, [asl-700-tutorial-game.md](asl-700-tutorial-game.md), writes the Quest Viva tutorial game and a small library in this syntax, covering types, verbs, functions with parameters, timers, dictionaries, script dictionaries, a library and an editor definition. Its questions are settled too.
+- Settle the 13 gaps in [Coverage of 6.x](#coverage-of-6x).
 - Then write the grammar for the data part of the format, so the vertical slice can parse it.
