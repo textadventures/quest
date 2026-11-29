@@ -5,9 +5,24 @@
     import { trapFocus } from "#lib/actions/trapFocus.js";
     import { theme, setTheme, type ThemePreference } from "#lib/theme-store.js";
     import { defaultCodeView, setDefaultCodeView } from "#lib/code-view-store.js";
+    import { isElectron } from "#lib/runtime.js";
 
     let dialogEl = $state<HTMLDivElement>();
     $effect(() => { if ($settingsModalOpen) dialogEl?.focus(); });
+
+    // Desktop only: in a browser, people bookmark whichever tab they want.
+    // Read from main each time the modal opens, since main owns the value.
+    const showStartTab = isElectron();
+    let startTab = $state<"play" | "create">("play");
+    $effect(() => {
+        if (!$settingsModalOpen || !showStartTab) return;
+        void window.electronApp!.startTab.get().then((tab) => { startTab = tab; }).catch(() => {});
+    });
+
+    function handleStartTabChange(e: Event) {
+        startTab = (e.target as HTMLSelectElement).value as "play" | "create";
+        void window.electronApp!.startTab.set(startTab).catch(() => {});
+    }
 
     function displayName(code: string): string {
         let name: string;
@@ -94,6 +109,21 @@
                     <option value="system">{t("settingsModal.themeSystem")}</option>
                 </select>
             </div>
+
+            {#if showStartTab}
+                <div class="flex flex-col gap-1">
+                    <label for="settings-start-tab" class="text-xs text-surface-600-400">{t("settingsModal.startTab")}</label>
+                    <select
+                        id="settings-start-tab"
+                        class="select bg-surface-50-950 px-2 py-1 text-sm"
+                        value={startTab}
+                        onchange={handleStartTabChange}
+                    >
+                        <option value="play">{t("homeTabs.play")}</option>
+                        <option value="create">{t("homeTabs.create")}</option>
+                    </select>
+                </div>
+            {/if}
 
             <div class="flex flex-col gap-1">
                 <Switch
