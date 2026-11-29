@@ -328,3 +328,9 @@ export interface ProblemText {
   args: Record<string, string>
   reason: ProblemText | null
 }
+
+// An item in an "orderedlist" control (WasmEditorBridge.GetOrderedList)
+export interface OrderedListItem {
+  id: string
+  shown: boolean
+}

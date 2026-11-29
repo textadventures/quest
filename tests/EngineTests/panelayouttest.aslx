@@ -1,0 +1,19 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- A game whose Interface tab numbers its panes (AuthorHookTests): status hidden, and the
+       compass first. paneorder replaces statusandcompassattop. -->
+  <game name="PaneLayoutTest">
+    <paneorder>compass;inventory;objects;status;commands;customstatus</paneorder>
+    <turnoffstatus />
+    <statusandcompassattop />
+  </game>
+
+  <object name="room">
+    <isroom />
+    <object name="player" />
+  </object>
+
+</asl>

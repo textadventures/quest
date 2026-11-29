@@ -37,6 +37,7 @@
     import { gameFonts } from "#lib/fonts.js";
     import AppearancePreview from "./AppearancePreview.svelte";
     import InterfacePreview from "./InterfacePreview.svelte";
+    import OrderedList from "./OrderedList.svelte";
     import { CLASSIC_COLOURS, computeAppearance } from "#lib/appearance.js";
     import CodeEditor from "./CodeEditor.svelte";
     import DropdownMenu from "./DropdownMenu.svelte";
@@ -1342,6 +1343,14 @@
             <AppearancePreview get={attrValue} gamebook={$isGamebook} />
         {:else if ctrl.controlType === "interfacepreview"}
             <InterfacePreview get={attrValue} onselect={focusAttribute} />
+        {:else if ctrl.controlType === "orderedlist" && ctrl.options && ctrl.source && $selectedKey}
+            <OrderedList
+                elementKey={$selectedKey}
+                source={ctrl.source}
+                labels={ctrl.options}
+                caption={ctrl.caption}
+                onresult={(result) => recordResult(ctrl.attribute ?? ctrl.source!, result)}
+            />
         {:else if ctrl.controlType === "exits" && $selectedKey}
             <ExitsEditor elementKey={$selectedKey} />
         {:else if ctrl.controlType === "verbs" && $selectedKey}

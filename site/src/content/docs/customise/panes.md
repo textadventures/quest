@@ -23,13 +23,14 @@ Select the `game` object and go to the _Interface_ tab. **Show panes (inventory,
 
 - choose **Where the panes go**: **Beside the game (in a drawer on a phone)**, the default; **In a sheet opened from beside the command bar**, which keeps the text full width; or **No panes**
 - choose differently for a narrow screen with **On a phone**: **Same as above**, the default, **In a drawer opened from the top bar**, the sheet, or none
-- hide individual panes, with **Hide the compass**, **Hide the inventory** and **Hide places and objects**
-- put Status and Compass above the inventory, so they don't move up and down as the inventory grows (for any other order, see [Changing the order of the panes](#changing-the-order-of-the-panes))
-- add the command pane and custom status pane, below
+- put the panes in the order you want in the **Panes** list, by dragging one by its handle or using its arrow buttons (or Alt+↑ and Alt+↓ on its checkbox)
+- untick a pane to hide it. The command pane and custom status pane start unticked, as they're off until you want them (see below).
 
 [Look and feel](/customise/look-and-feel#the-interface-tab) describes each option. The classic interface always has its panes beside the game, in a drawer on a phone.
 
-The Status pane appears by itself whenever there is something to show in it: the built-in [score, health and money](/howto/score/score-health-money), and any status attributes you add.
+The Status pane appears by itself whenever there is something to show in it: the built-in [score, health and money](/howto/score/score-health-money), and any status attributes you add. Untick it to keep it hidden even then.
+
+To keep Status and Compass from moving up and down as the inventory grows, move them above the Inventory.
 
 ### Pane headings
 
@@ -43,15 +44,16 @@ The other headings are `StatusLabel`, `PlacesObjectsLabel` and `CompassLabel`. A
 
 To change the headings' colours rather than their text, set `--qv-pane-heading-fg` and `--qv-pane-heading-bg` in your stylesheet (see [Custom properties](/customise/css#custom-properties)).
 
-### Changing the order of the panes
+### Putting your own panes first
 
-For any order other than the one **Put status and compass above the inventory** gives, call `JS.QuestUI.setPaneOrder` from the user interface initialisation script, the same as for the headings above. It moves the panes you list to the top, in that order, and leaves the rest where they were, after them:
+[Your own panes](#adding-your-own-panes) come after the standard ones. To put one among them, call `JS.QuestUI.setPaneOrder` from the user interface initialisation script, the same as for the headings above. It moves the panes you list to the top, in that order, and leaves the rest where they were, after them:
 
 ```quest
-JS.QuestUI.setPaneOrder (Split("inventory;objects;compass;status", ";"))
+AddPane ("notes", "Notes")
+JS.QuestUI.setPaneOrder (Split("inventory;notes", ";"))
 ```
 
-The standard panes are called `inventory`, `objects` (places and objects), `status`, `compass`, `commands` (the command pane) and `customstatus` (the custom status pane). You can list [your own panes](#adding-your-own-panes) by their IDs too. If you do, add them in the same script before this line, so they're there to move the first time the script runs. Adding a pane that's already there does nothing, so this is safe.
+The standard panes are called `inventory`, `objects` (places and objects), `status`, `compass`, `commands` (the command pane) and `customstatus` (the custom status pane), and your own by their IDs. Add your panes in the same script, before this line, so they're there to move the first time the script runs. Adding a pane that's already there does nothing, so this is safe.
 
 The order lasts until the player loads a saved game or reloads the page, when the interface starts again. That's why this goes in the user interface initialisation script, which runs again then, and not in the start script.
 
@@ -79,7 +81,7 @@ The bar updates itself at the end of every turn, like any status attribute. The 
 
 The command pane shows a row of commands the player can click instead of typing, such as LOOK and WAIT.
 
-Tick **Show a command pane** on the game's _Interface_ tab. Then set its commands with the "Set the command pane" script command, in the Interface category - in the game's start script, on the _Scripts_ tab, for example. In code:
+Tick **Command pane** in the **Panes** list on the game's _Interface_ tab. Then set its commands with the "Set the command pane" script command, in the Interface category - in the game's start script, on the _Scripts_ tab, for example. In code:
 
 ```quest
 SetCommandPane ("Look;Wait")
@@ -109,7 +111,7 @@ SetCommandPane ("Look;Wait")
 
 ## The custom status pane
 
-The custom status pane shows whatever HTML you give it, so you can lay out information any way you like. Tick **Show a custom status pane** on the game's _Interface_ tab, then fill it with the "Set the content of a pane" script command, using the ID `customstatus`:
+The custom status pane shows whatever HTML you give it, so you can lay out information any way you like. Tick **Custom status pane** in the **Panes** list on the game's _Interface_ tab, then fill it with the "Set the content of a pane" script command, using the ID `customstatus`:
 
 ```quest
 SetPaneContent ("customstatus", "<b>Condition</b><br/>Poisoned")

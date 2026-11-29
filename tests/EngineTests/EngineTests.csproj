@@ -43,6 +43,9 @@
         <None Update="authorhookstest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
+        <None Update="panelayouttest.aslx">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
         <None Update="inlinestyletest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>

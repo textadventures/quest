@@ -159,7 +159,19 @@
       if (game.turnoffplacesandobjects) {
         JS.QuestUI.setVisible ("objects", false)
       }
-      if (game.statusandcompassattop) {
+      if (GetBoolean(game, "turnoffstatus")) {
+        JS.QuestUI.setVisible ("status", false)
+      }
+      // paneorder is every standard pane in the order the Interface tab's numbers put them,
+      // replacing statusandcompassattop once the author has set one
+      paneorder = ""
+      if (HasString(game, "paneorder")) {
+        paneorder = game.paneorder
+      }
+      if (paneorder <> "") {
+        JS.QuestUI.setPaneOrder (Split(paneorder, ";"))
+      }
+      else if (game.statusandcompassattop) {
         JS.QuestUI.setPaneOrder (Split("commands;customstatus;status;compass", ";"))
       }
       if (game.showpanes and game.commandpane) {

@@ -1073,6 +1073,9 @@
         case ("objects") {
           game.turnoffplacesandobjects = not visible
         }
+        case ("status") {
+          game.turnoffstatus = not visible
+        }
         case ("commands") {
           game.commandpane = visible
         }

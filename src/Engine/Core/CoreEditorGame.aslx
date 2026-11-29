@@ -816,38 +816,20 @@
         <onlydisplayif>game.showpanes and not GetBoolean(game, "classicinterface")</onlydisplayif>
       </control>
 
+      <!-- The standard panes in order, each shown or hidden (OrderedList.svelte), made from
+           turnoffinventory, turnoffcompass, commandpane, ... and paneorder (EditorCore's PaneLayout) -->
       <control>
-        <controltype>checkbox</controltype>
-        <caption>[EditorGameTurnOffCompass]</caption>
-        <attribute>turnoffcompass</attribute>
+        <controltype>label</controltype>
+        <caption>[EditorGamePaneOrderHelp]</caption>
         <onlydisplayif>game.showpanes</onlydisplayif>
       </control>
 
       <control>
-        <controltype>checkbox</controltype>
-        <caption>[EditorGameTurnOffInventory]</caption>
-        <attribute>turnoffinventory</attribute>
-        <onlydisplayif>game.showpanes</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>checkbox</controltype>
-        <caption>[EditorGameTurnOffPlacesAndObjects]</caption>
-        <attribute>turnoffplacesandobjects</attribute>
-        <onlydisplayif>game.showpanes</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>checkbox</controltype>
-        <caption>[EditorGameAltPaneOrder]</caption>
-        <attribute>statusandcompassattop</attribute>
-        <onlydisplayif>game.showpanes</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>checkbox</controltype>
-        <caption>[EditorGameShowCommandPane]</caption>
-        <attribute>commandpane</attribute>
+        <controltype>orderedlist</controltype>
+        <source>panes</source>
+        <caption>[EditorGamePaneOrder]</caption>
+        <attribute>paneorder</attribute>
+        <validvalues type="simplestringdictionary">inventory=[EditorGamePaneInventory]; objects=[EditorGamePaneObjects]; status=[EditorGamePaneStatus]; compass=[EditorGamePaneCompass]; commands=[EditorGamePaneCommands]; customstatus=[EditorGamePaneCustomStatus]</validvalues>
         <onlydisplayif>game.showpanes</onlydisplayif>
       </control>
 
@@ -855,13 +837,6 @@
         <controltype>label</controltype>
         <caption>[EditorGameShowCommandPaneHelp]</caption>
         <onlydisplayif>game.showpanes and game.commandpane</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>checkbox</controltype>
-        <caption>[EditorGameShowCustomStatusPane]</caption>
-        <attribute>customstatuspane</attribute>
-        <onlydisplayif>game.showpanes</onlydisplayif>
       </control>
 
       <control>
@@ -1128,45 +1103,19 @@
         <onlydisplayif>game.autodescription</onlydisplayif>
       </control>
 
+      <!-- The lines in order, each shown or hidden (OrderedList.svelte), made from the
+           autodescription_ numbers (EditorCore's RoomDescriptionLayout) -->
       <control>
         <controltype>label</controltype>
-        <caption>[EditorGameUsethenumbers]</caption>
+        <caption>[EditorGameRoomDescriptionOrderHelp]</caption>
         <onlydisplayif>game.autodescription</onlydisplayif>
       </control>
 
       <control>
-        <controltype>number</controltype>
-        <attribute>autodescription_youarein</attribute>
-        <caption>[EditorGameRoomname]</caption>
-        <minimum>0</minimum>
-        <maximum>4</maximum>
-        <onlydisplayif>game.autodescription</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>number</controltype>
-        <attribute>autodescription_youcansee</attribute>
-        <caption>[EditorGameObjectslist]</caption>
-        <minimum>0</minimum>
-        <maximum>4</maximum>
-        <onlydisplayif>game.autodescription</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>number</controltype>
-        <attribute>autodescription_youcango</attribute>
-        <caption>[EditorGameExitslist]</caption>
-        <minimum>0</minimum>
-        <maximum>4</maximum>
-        <onlydisplayif>game.autodescription</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>number</controltype>
-        <attribute>autodescription_description</attribute>
-        <caption>[EditorGameDescription]</caption>
-        <minimum>0</minimum>
-        <maximum>4</maximum>
+        <controltype>orderedlist</controltype>
+        <source>roomdescription</source>
+        <caption>[EditorGameRoomDescriptionOrder]</caption>
+        <validvalues type="simplestringdictionary">youarein=[EditorGameRoomname]; youcansee=[EditorGameObjectslist]; youcango=[EditorGameExitslist]; description=[EditorGameDescription]</validvalues>
         <onlydisplayif>game.autodescription</onlydisplayif>
       </control>
 

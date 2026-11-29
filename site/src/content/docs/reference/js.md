@@ -62,7 +62,7 @@ A `<script>` element in the HTML given to `addText`, or printed with `msg`, does
 | Member | What it does | Instead, use |
 |---|---|---|
 | `setVisible(part, visible)` | Shows or hides a part of the interface: see [Changing the interface during play](/customise/interface-scripts#showing-and-hiding-parts) for the names | [SetPaneVisible](/reference/functions/user-interface#setpanevisible) |
-| `setPaneOrder(parts)` | Moves the named panes to the top of the panes, in that order | |
+| `setPaneOrder(parts)` | Moves the named panes to the top of the panes, in that order | The Interface tab's **Panes** list, except for [your own panes](/customise/panes#putting-your-own-panes-first) |
 | `setLayoutPreset(name, narrow)` | Where the panes go: `sidepanes`, `bottombar` or `nopanes`, with `narrow` for a phone if different | The Interface tab's **Where the panes go** and **On a phone** |
 | `setMapPosition(position)` | Where the map goes: `header` or `panes` | The Interface tab's **Map position** |
 | `setPictureFrame(html)` | Sets what's in the picture frame | [SetFramePicture](/reference/functions/user-interface#setframepicture) |

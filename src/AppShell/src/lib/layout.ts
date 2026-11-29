@@ -29,6 +29,14 @@ const DEFAULT_ORDER: PaneId[] = ["inventory", "objects", "status", "compass", "c
 // statusandcompassattop (Core's setPaneOrder): these first, the rest after in their places
 const STATUS_FIRST: PaneId[] = ["commands", "customstatus", "status", "compass", "inventory", "objects"];
 
+// The Interface tab's pane numbers (EditorCore's PaneLayout): paneorder's panes first, the rest after
+// in their places, or without one, statusandcompassattop's order
+function paneOrder(order: string, statusFirst: boolean): PaneId[] {
+    if (order === "") return statusFirst ? STATUS_FIRST : DEFAULT_ORDER;
+    const listed = order.split(";").map(p => p.trim()).filter((p): p is PaneId => DEFAULT_ORDER.includes(p as PaneId));
+    return [...new Set([...listed, ...DEFAULT_ORDER])];
+}
+
 function preset(value: string): Preset | null {
     return value === "sidepanes" || value === "bottombar" || value === "nopanes" ? value : null;
 }
@@ -47,12 +55,12 @@ export function computeLayout(get: (attribute: string) => string | null): Layout
         map: false,
         inventory: !bool("turnoffinventory"),
         objects: !bool("turnoffplacesandobjects"),
-        status,
+        status: status && !bool("turnoffstatus"),
         compass: !bool("turnoffcompass"),
         commands: bool("commandpane"),
         customstatus: bool("customstatuspane"),
     };
-    let panes = (bool("statusandcompassattop") ? STATUS_FIRST : DEFAULT_ORDER).filter(p => shown[p]);
+    let panes = paneOrder(str("paneorder"), bool("statusandcompassattop")).filter(p => shown[p]);
 
     // The map goes in the panes only while there are panes to put it in, else above the game
     let map: LayoutLook["map"] = null;

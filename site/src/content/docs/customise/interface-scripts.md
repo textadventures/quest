@@ -7,10 +7,10 @@ The game's Interface tab sets up the interface at the start of the game. To chan
 
 | Script command | Function | Does the same as this Interface tab option |
 |---|---|---|
-| Show/hide part of the interface | `SetPaneVisible (part, visible)` | **Show panes**, **Show location bar** and the like |
+| Show/hide part of the interface | `SetPaneVisible (part, visible)` | **Show panes**, **Show location bar**, the **Panes** list and the like |
 | Add a pane | `AddPane (id, title)` | |
 | Set the content of a pane | `SetPaneContent (id, html)` | |
-| Set the command pane | `SetCommandPane (commands)` | **Show a command pane** |
+| Set the command pane | `SetCommandPane (commands)` | **Command pane**, in the **Panes** list |
 | Set the command bar hint | `SetCommandPlaceholder (text)` | **Hint shown in the empty command bar** |
 | Scroll to new output | `SetAutoScroll (on)` | **Scroll to new text as it appears** |
 | Continue on a click anywhere | `SetContinueOnClick (on)` | **A click anywhere continues after a wait** |

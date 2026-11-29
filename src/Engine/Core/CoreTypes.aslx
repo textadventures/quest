@@ -26,6 +26,7 @@
     <turnoffcompass type="boolean">false</turnoffcompass>
     <turnoffinventory type="boolean">false</turnoffinventory>
     <turnoffplacesandobjects type="boolean">false</turnoffplacesandobjects>
+    <turnoffstatus type="boolean">false</turnoffstatus>
     <borderlesscursor type="boolean">false</borderlesscursor>
     <colourblend type="boolean">false</colourblend>
     <commandpane type="boolean">false</commandpane>

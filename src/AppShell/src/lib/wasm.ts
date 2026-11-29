@@ -92,6 +92,8 @@ export interface WasmBridge {
   RemoveAttribute(elementKey: string, attribute: string): string
   GetFeatureLeftovers(elementKey: string, featureAttribute: string): string
   TurnOffFeature(elementKey: string, featureAttribute: string, removeLeftovers: boolean): string
+  GetOrderedList(elementKey: string, source: string): string
+  SetOrderedList(elementKey: string, source: string, itemsJson: string): string
   RemoveFeatureLeftovers(elementKey: string, featureAttribute: string): string
   AddInheritedType(elementKey: string, typeName: string): string
   RemoveInheritedType(elementKey: string, typeName: string): string
