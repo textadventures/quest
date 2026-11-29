@@ -15,7 +15,7 @@
 // fresh random port) checks the stored theme survived via BOTH the async IPC
 // getter AND the synchronous pre-paint getSync (the one app.html's inline
 // script uses, which must agree or there'd be a flash of the wrong theme).
-import { test } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { _electron as electron } from 'playwright';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -72,9 +72,15 @@ test('theme-persist', async () => {
             if (!s.dark) throw new Error('Expected .dark class after selecting Dark');
             if (s.colorScheme !== 'dark') throw new Error(`Expected colorScheme dark after selecting Dark, got ${s.colorScheme}`);
 
-            const stored = await win.evaluate(() => window.electronApp.theme.get());
+            // AppShell doesn't await theme.set(), so the userData write can
+            // still be in flight here: poll rather than read once.
+            let stored;
+            try {
+                await expect.poll(async () => (stored = await win.evaluate(() => window.electronApp.theme.get())), { timeout: 5000 }).toBe('dark');
+            } catch {
+                throw new Error(`Expected theme store to read 'dark' after selecting it, got ${JSON.stringify(stored)}`);
+            }
             console.log('[launch 1] theme.get() after set:', stored);
-            if (stored !== 'dark') throw new Error(`Expected theme store to read 'dark' after selecting it, got ${JSON.stringify(stored)}`);
             console.log('PASS: theme persisted to userData store within the same launch');
 
             await app.close();
