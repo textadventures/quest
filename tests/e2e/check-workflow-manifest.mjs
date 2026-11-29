@@ -12,7 +12,10 @@
 //   Playwright's signature is waitForFunction(pageFunction, arg, options), so
 //   waitForFunction(fn, { timeout: N }) hands that object to fn as its argument and no
 //   timeout applies: a stuck wait hangs until the whole test times out instead of
-//   failing fast. The options go third: waitForFunction(fn, null, { timeout: N }).
+//   failing fast. The options go third: waitForFunction(fn, null, { timeout: N });
+// - a script passes waitForFunction an async function. Playwright doesn't await the
+//   predicate, and a Promise is truthy, so the wait ends at the first poll with
+//   whatever the Promise resolves to. Poll an async check from the test instead.
 // Runs on every PR as the required check_e2e_manifest job, with no npm install, so it
 // reads the config as text rather than importing it.
 //
@@ -106,17 +109,21 @@ function scriptsUnder(dir) {
     });
 }
 
-const misplacedOptions = scriptsUnder(here).flatMap(path => {
+const misplacedOptions = [], asyncPredicates = [];
+for (const path of scriptsUnder(here)) {
     const src = readFileSync(path, 'utf8');
-    return [...src.matchAll(/\bwaitForFunction\s*\(/g)].flatMap(m => {
+    for (const m of src.matchAll(/\bwaitForFunction\s*\(/g)) {
         const args = callArgs(src, m.index + m[0].length - 1);
-        if (args.length !== 2 || !/^\{\s*(timeout|polling)\b/.test(args[1])) return [];
-        const line = src.slice(0, m.index).split('\n').length;
-        return [`${relative(here, path).split(sep).join('/')}:${line}`];
-    });
-});
+        const where = `${relative(here, path).split(sep).join('/')}:${src.slice(0, m.index).split('\n').length}`;
+        if (args.length === 2 && /^\{\s*(timeout|polling)\b/.test(args[1])) misplacedOptions.push(where);
+        if (/^async\b/.test(args[0] ?? '')) asyncPredicates.push(where);
+    }
+}
 if (misplacedOptions.length) {
     problems.push(`waitForFunction(fn, { timeout }) hands the options to fn as its argument, so no timeout applies; pass them third, as waitForFunction(fn, null, { timeout }):\n  ${misplacedOptions.join('\n  ')}`);
+}
+if (asyncPredicates.length) {
+    problems.push(`waitForFunction doesn't await an async predicate, and a Promise is truthy, so it stops at the first poll; poll the async check from the test instead:\n  ${asyncPredicates.join('\n  ')}`);
 }
 
 if (problems.length) {
