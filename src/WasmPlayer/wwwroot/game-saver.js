@@ -166,13 +166,27 @@ const GameSaver = (() => {
 
     let persistenceRequested = false;
 
+    // The transcript to put in a save: the output as it is, less the UIs' "Game saved." notices
+    // (marked data-qv-save-notice by playerUi.gameSaved). A save shouldn't record its own
+    // announcement, and a typed `save` prints it before the snapshot while the Save button
+    // prints it after, so leaving them in would make the restored transcript depend on how the
+    // game was saved (#3027). Earlier saves' notices go too, so every save leaves out all of them.
+    function outputHtmlForSave() {
+        const html = playerUi.getOutputHtml();
+        if (!html.includes('data-qv-save-notice')) return html;
+        const template = document.createElement('template');
+        template.innerHTML = html;
+        template.content.querySelectorAll('[data-qv-save-notice]').forEach(notice => notice.remove());
+        return template.innerHTML;
+    }
+
     // Saves the game as it is now into slotIndex, or a new slot. A save with no name is shown by
     // where the player was and when (see renderSavesList in wasm-player.js), so none is made up.
     // announced: the caller already showed "Game saved." (saveRequested), so only clear the
     // unsaved-progress flag.
     async function saveCurrentGame(slotIndex, name, announced = false) {
         const gameId = WebPlayer.gameId;
-        const saveData = playerUi.getOutputHtml();
+        const saveData = outputHtmlForSave();
         const result = await WebPlayer.uiSaveGame(saveData);
         slotIndex ??= await nextSlotIndex(gameId);
         await saveGame(gameId, slotIndex, result, name, playerUi.getLocation?.() || null);
@@ -191,6 +205,7 @@ const GameSaver = (() => {
     }
 
     return {
+        outputHtmlForSave,
         save: async (name) => saveCurrentGame(null, name),
         // request (RequestSave, "") from a game's script, which the bridge passes on in order with
         // the turn's output. "Game saved." goes there and then, after what the script printed

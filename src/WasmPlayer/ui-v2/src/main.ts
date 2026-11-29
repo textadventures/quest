@@ -175,7 +175,7 @@ const adapter: PlayerUiAdapter = {
     getOutputHtml: () => output()?.getHtml() ?? '',
     getLocation: () => player()?.location?.textContent?.trim() ?? '',
     gameSaved() {
-        output()?.addText(`${WebPlayer.chromeStrings?.GameSaved ?? 'Game saved.'}<br>`);
+        output()?.addText(`<span data-qv-save-notice>${WebPlayer.chromeStrings?.GameSaved ?? 'Game saved.'}<br></span>`);
         state.hasUnsavedProgress = false;
     },
     clearUnsavedProgress() {
