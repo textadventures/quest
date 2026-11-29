@@ -828,6 +828,14 @@
         cursor: pointer;
     }
 
+    /* 44px is a touch target. With a mouse, a list item is as tall as its line of text and its
+       padding, still above WCAG 2.5.8's 24px, so a long inventory fits without scrolling. */
+    @media (pointer: fine) {
+        .qv-pane-item {
+            min-height: 0;
+        }
+    }
+
     .qv-pane-item:hover,
     .qv-pane-item[aria-expanded="true"] {
         background-color: color-mix(in srgb, currentColor 8%, transparent);
