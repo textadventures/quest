@@ -2353,7 +2353,12 @@ export function deleteChildElements(keys: string[]) {
 export function swapElements(key1: string, key2: string): string {
     if (!_bridge) return "error";
     const result = _bridge.SwapElements(key1, key2);
-    if (result === "ok") refreshTree();
+    if (result === "ok") {
+        refreshTree();
+        // The swap is an undoable transaction that marks the game dirty, so pick that up here
+        // too, or nothing autosaves it and closing the editor doesn't offer to save it.
+        refreshUndoRedo();
+    }
     return result;
 }
 
