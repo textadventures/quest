@@ -181,6 +181,12 @@ contextBridge.exposeInMainWorld("electronApp", {
         get: (): Promise<boolean | null> => ipcRenderer.invoke("defaultCodeView:get"),
         set: (enabled: boolean): Promise<void> => ipcRenderer.invoke("defaultCodeView:set", enabled),
     },
+    startTab: {
+        // Which home tab (Play or Create) the app opens on — see ElectronApp's
+        // start-tab-store.ts. Desktop-only, so there's no localStorage fallback.
+        get: (): Promise<"play" | "create"> => ipcRenderer.invoke("startTab:get"),
+        set: (tab: "play" | "create"): Promise<void> => ipcRenderer.invoke("startTab:set", tab),
+    },
     publishTarget: {
         // Per-game last-used Publish dialog target, keyed by the game's
         // <gameid> — see ElectronApp's publish-target-store.ts for why this
