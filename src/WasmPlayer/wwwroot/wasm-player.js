@@ -1978,7 +1978,7 @@ function downloadSaveBytes(bytes) {
 }
 
 async function downloadSaveToFile() {
-    const bytes = await WebPlayer.uiSaveGame(playerUi.getOutputHtml());
+    const bytes = await WebPlayer.uiSaveGame(GameSaver.outputHtmlForSave());
     downloadSaveBytes(bytes);
     playerUi.clearUnsavedProgress();
     stepsSinceSave = 0;
