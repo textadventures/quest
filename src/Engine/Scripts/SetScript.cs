@@ -283,16 +283,20 @@ public class SetScriptScript : SetScriptBase
 
     public override async Task ExecuteAsync(Context c)
     {
+        // Each assignment gets its own copy, as a firsttime inside it remembers whether it has run. Otherwise every
+        // object given this script would share one firsttime, until a saved game loaded them as separate scripts.
+        var script = (IScript) _script.Clone();
+
         if (AppliesTo != null)
         {
             // we're setting an object property
             var obj = await AppliesTo.ExecuteAsync(c);
-            await obj.SetFieldAsync(Property, _script);
+            await obj.SetFieldAsync(Property, script);
         }
         else
         {
             // we're setting a local variable
-            c.Parameters![Property] = _script;
+            c.Parameters![Property] = script;
         }
     }
 
