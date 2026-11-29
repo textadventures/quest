@@ -568,7 +568,7 @@ Objects, exits and turn scripts in rooms are covered. **Commands inside a room o
 
 ### The gaps
 
-Twelve are settled (November 2026). Gap 11, undo, still has a proposal to settle.
+All thirteen are settled (November 2026).
 
 1. **Delegates.** A delegate gives a script attribute parameters and a return type (`<delegate name="script_returns_object" type="object"/>`), and `rundelegate` or `RunDelegateFunction` calls it. ASL 700 script attributes already declare their parameters, so delegates go. **Settled:** a script attribute declares a return type as functions do (`price(): int { ... }`), a type can give the default, and `rundelegate(o, "price")` becomes `o.price()`.
 2. **Implied types.** `<implied element="object" property="alt" type="simplestringlist"/>` tells the 6.x loader what type an attribute has when the XML doesn't say. ASL 700 values carry their type in their syntax (`alt: [...]`, `look { ... }`), so implied types go. **Settled:** the editor learns what an attribute holds from the control that edits it.
@@ -580,7 +580,13 @@ Twelve are settled (November 2026). Gap 11, undo, still has a proposal to settle
 8. **Attributes by computed name.** About 290 games use `set(obj, name, value)`, or `GetAttribute`, `HasAttribute` or `do` with the name in a variable. **Settled:** `obj[name]` reads an attribute by computed name, `obj[name] = value` sets one, and `obj[name]()` calls a script attribute. That's the same brackets as a dictionary entry, and as `useon[defibrillator] { ... }` in data. With a literal name the converter writes plain access (`GetAttribute(o, "weight")` becomes `o.weight`, `HasAttribute(o, "weight")` becomes `o.weight != null`). A computed write could set anything, so in a game that has one, the "read but never set" check skips any attribute whose name appears as a string literal somewhere in the game, since computed names are nearly always built from literals. Games without computed writes, about 97%, keep the full check. `GetAttributeNames(o)` becomes `o.attributes`.
 9. **`on ready`.** It waits for pending UI work before going on. With blocking input there's nothing for it to wait for. **Settled:** the converter drops the wrapper and keeps its body in place. If any case needs it, running the corpus will find it.
 10. **Creating elements while playing.** `create`, `CloneObject`, `create exit`, `create timer` and `create turnscript` **Settled:** they become functions that return the new element (`CloneObject(o)`, `CreateExit(...)`, `CreateTimer(...)`). The engine names clones uniquely, as now, the converter keeps the names a game gives what it creates, and everything created is part of the saveable state.
-11. **Undo.** Every game has the UNDO command, and 195 call `undo` from scripts. The interpreter's state is already saveable as data, so undo restores the state as it was at the start of the turn, keeping the last few turns. `undo` becomes `Undo()`. `start transaction` (3 games) marks a point to undo back to within a turn, and is dropped unless the corpus shows a need for it.
+11. **Undo.** Every game has the UNDO command, and 195 call `undo` from scripts. 6.x keeps a change log for each turn (`UndoLogger`: an undo stack and a redo stack, unlimited, and not saved with the game). **Settled:**
+    - **The same model: a change log for each turn.** As attributes change and elements are created or destroyed, the interpreter records each change and its old value, and undo plays one turn's changes back in reverse. It costs what a turn changed, not a copy of the world. The redo stack stays, for the editor's live Preview.
+    - **A turn runs from a command to the next prompt**, including any blocking `ShowMenu` or `GetInput` in it. Suspended scripts are part of the state, so undoing while a question is waiting cancels it and goes back to the start of the turn.
+    - **The undo history is saved with the game, for the last 20 turns**, so a player who loads a save can still undo. The number can be tuned.
+    - **The random number state is undone too**, so undoing and typing the same command gives the same result, as in Inform. That keeps walkthroughs and transcript tests deterministic. It's a change from 6.x, where undo can retry a random outcome, so a game can opt out with a `game` setting.
+    - **Output isn't undone**: the transcript keeps what was printed and shows the undo, as now.
+    - **`undo` becomes `Undo()`.** `start transaction` (3 games) is dropped, and the converter reports it.
 12. **Pictures and sounds.** **Settled:** `picture` becomes `ShowPicture(file)`, `play sound` becomes `PlaySound(file, wait: false, loop: false)` with its options passed by name, and `stop sound` becomes `StopSound()`. They produce semantic output (#2398), so the UI decides how a picture is shown, and sound is a browser capability, so a runtime without it can tell the player rather than fail. `insert`, which inserts an HTML file (5 games), is reported by the converter.
 13. **Walkthrough steps.** **Settled:** steps stay a list of strings, with the prefixes kept, but `assert:` is an ASL 700 expression, parsed and checked like any other, instead of a string evaluated when the step runs. `menu:` and `answer:` answer the blocking `ShowMenu` and `GetInput`.
 
@@ -591,5 +597,4 @@ All of them are settled above (November 2026), several with help from the corpus
 ## Next
 
 - The second draft, [asl-700-tutorial-game.md](asl-700-tutorial-game.md), writes the Quest Viva tutorial game and a small library in this syntax, covering types, verbs, functions with parameters, timers, dictionaries, script dictionaries, a library and an editor definition. Its questions are settled too.
-- Settle gap 11, undo, in [Coverage of 6.x](#coverage-of-6x).
 - Then write the grammar for the data part of the format, so the vertical slice can parse it.
