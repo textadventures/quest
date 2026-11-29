@@ -12,6 +12,7 @@ Cloak of Darkness covers rooms, exits, objects, commands, a function, turn scrip
 
 ```
 cloak-of-darkness/
+  qv.json
   game.qv
   foyer.qv
   cloakroom.qv
@@ -20,26 +21,29 @@ cloak-of-darkness/
   commands.qv
 ```
 
-The engine reads every `.qv` file in the folder into one world. The split into files is the author's choice. A game this size could just as well be one file.
+`qv.json` makes the folder a game. The engine reads every `.qv` file in it, at any depth, into one world. No `.qv` file is special: `game.qv` is only the name the editor would give the file holding the `game` element. The split into files is the author's choice. A game this size could just as well be one `.qv` file.
+
+### qv.json
+
+```json
+{
+  "qv": 700,
+  "title": "Cloak of Darkness",
+  "id": "18ad63b5-78e2-4846-872b-9177d78cc5e6",
+  "version": "1.0",
+  "author": "The Pixie",
+  "firstPublished": 2018,
+  "description": "The worked example from the Quest Viva tutorial. Originally written for Quest 5 by The Pixie, from Roger Firth's Cloak of Darkness specification (https://www.ifwiki.org/Cloak_of_Darkness)"
+}
+```
 
 ### game.qv
 
 ```
 // Cloak of Darkness, written in the ASL 700 draft syntax.
 
-qv 700
-
-game "Cloak of Darkness"
+game
   language: English
-  gameid: "18ad63b5-78e2-4846-872b-9177d78cc5e6"
-  version: "1.0"
-  firstpublished: 2018
-  author: "The Pixie"
-  description: """
-    The worked example from the Quest Viva tutorial. Originally written for
-    Quest 5 by The Pixie, from Roger Firth's Cloak of Darkness specification
-    (https://www.ifwiki.org/Cloak_of_Darkness)
-    """
 
   feature_advancedscripts
   feature_devmode
@@ -390,9 +394,18 @@ These are proposals. Each one is open to change, but the draft needs some answer
 
 - **Source files use `.qv`.** It goes with the `qv` tool, and no earlier Quest version uses it (`.asl`, `.aslx` and `.quest` are all taken). A version number in the extension, like `.q7`, would date badly. Nothing well known uses it (checked November 2026). GitHub's Linguist has no language for it, so GitHub would show `.qv` files as plain text until Quest Viva adds one (Linguist wants an extension in use in 200 repositories first). On GitHub, `.qv` files are mostly data files and a few small hobby languages. The largest is Quiver (quiver.run), a 4-star repository. The old IBM Rational Quantify profiler also used `.qv`, for binary run files. Qlik's files are `.qvw`, `.qvd` and `.qvs`, not `.qv`. (For comparison, Linguist already gives `.asl` to ACPI Source Language.)
 - **Published games stay `.quest`.** A package is a zip, as today. A v7 one has `.qv` files inside, and the player picks the engine by what the zip contains. The player, textadventures.co.uk and the catalog keep dealing with one package extension, and authors upload the same kind of file as before.
-- **The game file and each library start with `qv 7xx`**, on a line of its own before any element (comments can come first). The extension says which engine to use, and the number says which revision of the language within 7, as `<asl version="610">` does today (610 is what picks the v2 UI). A library that needs newer features says so, and the engine can report "this library needs qv 710" in place of a parse error. It's a header line, not an attribute of `game`, because the parser needs the version before it reads anything else.
-- **The header word is `qv`, not `asl`.** "ASL" (Adventure Scripting Language) goes back to Quest 1, but a v7 author never otherwise meets it: they see `.qv` files and the `qv` tool. The numbers carry on from `asl version` (580, 610, 700) and stay three-digit integers, so they compare simply. Plain `version` was ruled out because `game` already has a `version` attribute, the game's own release number. "ASL 700" stays as the working name for the project.
-- **Other files in a game have no header.** They belong to whichever game's folder they're in, so a file copied into another game takes that game's version.
+- **A game is a folder with a `qv.json` at its root.** It's the project file, like `package.json`, `Cargo.toml` or `go.mod`. It holds the format version and the game's metadata: title, game ID, the game's own version, author, first published year, description and cover. Every `.qv` file under the folder is part of the game, and none is special, so the engine never has to work out which file is "the game file".
+- **`"qv": 700` is the format version.** Scripting languages don't usually put a version in each source file. The ones that record one put it in the project file: Rust's `edition` in `Cargo.toml`, Go's `go` line in `go.mod`, C#'s `LangVersion` in the `.csproj`. The number says which revision of the language within 7, as `<asl version="610">` does today (610 is what picks the v2 UI). It's `qv`, not `asl`: "ASL" (Adventure Scripting Language) goes back to Quest 1, but a v7 author never otherwise meets it, since they see `.qv` files and the `qv` tool. The numbers carry on from `asl version` (580, 610, 700) and stay three-digit integers, so they compare simply. It isn't called `version`, because that's the game's own release number, which sits in the same file. "ASL 700" stays as the working name for the project.
+- **Metadata is in JSON so tools don't need the engine.** textadventures.co.uk's `GameQuery` opens the `.quest` zip and reads `qv.json`, with no `.qv` parser. JSON has no comments, which is acceptable for a short file that's mostly written by the editor and `qv`.
+- **A game is always at least two files.** One `.qv` file posted on a forum doesn't run on its own. Players get `.quest` packages, so this mostly affects authors sharing code. If it turns out to matter, a lone `.qv` file could be opened as a game later, with a warning that its version is assumed.
+
+### Libraries
+
+- **A game's libraries are in its folder**, under `libraries/` by convention. Adding one copies it in (`qv add`, or the editor), the way vendoring works in other languages. A game can't refer to a library elsewhere on the author's machine, as `<include ref>` can today by looking in Quest's own folder. That would make a game that works for its author and not for anyone they send the folder to, and updating a shared library would quietly change every game that uses it. A published `.quest` already freezes its libraries, and the folder now behaves the same way.
+- **Nothing lists them.** A library is part of the game because it's in the folder, so there's no `include` or `use` line.
+- **A library is a folder with its own `qv.json`**, giving its name, its version and the `qv` version it needs. If the game's `qv` version is older than that, the author gets "this library needs qv 710", not a parse error. Its `.qv` files are read with the game's, and the editor treats them as the library's, not the author's.
+- **Updating a library is a deliberate step for each game**, done by copying in the new version (`qv update`, or the editor).
+- **Core is the exception.** It comes with the engine, not the game folder, and is frozen into the `.quest` when the game is published, as now.
 
 ### Names
 
@@ -403,7 +416,7 @@ These are proposals. Each one is open to change, but the draft needs some answer
 
 ### Elements
 
-- **An element starts at the beginning of a line**, with a keyword and a name: `room foyer`, `object cloak`, `command Wear`, `function CloakHere`, `turnscript disturbance`, `walkthrough test`. Its attributes are indented beneath it, and the next line that starts at the margin ends it. The `game` element's name is the game's title, as a string.
+- **An element starts at the beginning of a line**, with a keyword and a name: `room foyer`, `object cloak`, `command Wear`, `function CloakHere`, `turnscript disturbance`, `walkthrough test`. Its attributes are indented beneath it, and the next line that starts at the margin ends it. `game` has no name, since there's only one, and its title is in `qv.json`.
 - **The header can say where an element is and what it inherits**: `object cloak in player`, `object hook in cloakroom is surface`. Several types are separated by commas.
 - **`room` means an object that's a room.** It sets `isroom`, as the editor's room type does today.
 - **Exits and turn scripts are written inside their room**, as indented blocks under its attributes. Exits have no names of their own, so writing them where they belong is clearer than `in`. Objects use `in`, which keeps every object at the margin however deep it is (the cloak is in the player, who is in the foyer).
@@ -444,6 +457,7 @@ A mechanical conversion keeps everything that affects behaviour, so its output w
 - The cloak's `_initialise_` script sets `worn` and assigns `changedparent` while the game starts. The draft declares both as attributes. The converter can't tell that's equivalent in general, so it would keep an `initialise` script.
 - The game's `start` script sets `message.count = 0`, which the message's own initialisation also does. The draft drops it.
 - The hook has `isroom` and `feature_container` set in the original. The draft drops them, and the converter would keep them.
+- Metadata moves from the `game` element to `qv.json`, and libraries the game includes are copied into `libraries/`, including ones `<include ref>` found in Quest's own folder.
 - Names with spaces are renamed, `brass lantern` to `brass_lantern`, with references in scripts and attributes updated. Names inside strings are the risky part, like `GetObject("brass lantern")` or `{object:brass lantern}` in text. The converter rewrites the ones it's sure of and reports the rest. (Cloak of Darkness has none apart from the game's title, which is a string anyway.)
 - Text processor commands are converted from today's syntax (`{either CloakHere():dark|dingy}`), and scripts get `==`, explicit parameters and the other syntax changes. Today's functions are kept as they are, not turned into methods.
 
