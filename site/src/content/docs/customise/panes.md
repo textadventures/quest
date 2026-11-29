@@ -24,7 +24,7 @@ Select the `game` object and go to the _Interface_ tab. **Show panes (inventory,
 - choose **Where the panes go**: **Beside the game (in a drawer on a phone)**, the default; **In a sheet opened from beside the command bar**, which keeps the text full width; or **No panes**
 - choose differently for a narrow screen with **On a phone**: **Same as above**, the default, **In a drawer opened from the top bar**, the sheet, or none
 - hide individual panes, with **Hide the compass**, **Hide the inventory** and **Hide places and objects**
-- put Status and Compass above the inventory, so they don't move up and down as the inventory grows
+- put Status and Compass above the inventory, so they don't move up and down as the inventory grows (for any other order, see [Changing the order of the panes](#changing-the-order-of-the-panes))
 - add the command pane and custom status pane, below
 
 [Look and feel](/customise/look-and-feel#the-interface-tab) describes each option. The classic interface always has its panes beside the game, in a drawer on a phone.
@@ -40,6 +40,20 @@ JS.QuestUI.setInterfaceString ("InventoryLabel", "You are holding")
 ```
 
 The other headings are `StatusLabel`, `PlacesObjectsLabel` and `CompassLabel`. A game in another language gets these from its [language library](/customise/other-languages).
+
+To change the headings' colours rather than their text, set `--qv-pane-heading-fg` and `--qv-pane-heading-bg` in your stylesheet (see [Custom properties](/customise/css#custom-properties)).
+
+### Changing the order of the panes
+
+For any order other than the one **Put status and compass above the inventory** gives, call `JS.QuestUI.setPaneOrder` from the user interface initialisation script, the same as for the headings above. It moves the panes you list to the top, in that order, and leaves the rest where they were, after them:
+
+```quest
+JS.QuestUI.setPaneOrder (Split("inventory;objects;compass;status", ";"))
+```
+
+The standard panes are called `inventory`, `objects` (places and objects), `status`, `compass`, `commands` (the command pane) and `customstatus` (the custom status pane). You can list [your own panes](#adding-your-own-panes) by their IDs too. If you do, add them in the same script before this line, so they're there to move the first time the script runs. Adding a pane that's already there does nothing, so this is safe.
+
+The order lasts until the player loads a saved game or reloads the page, when the interface starts again. That's why this goes in the user interface initialisation script, which runs again then, and not in the start script.
 
 ### Panes on a phone
 
