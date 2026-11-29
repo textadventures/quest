@@ -22,7 +22,7 @@ export interface ParsedFile {
 
 export type ElementKind =
   | "game" | "interface" | "object" | "room" | "type" | "command" | "turnscript"
-  | "timer" | "verb" | "walkthrough" | "function" | "strings";
+  | "timer" | "verb" | "walkthrough" | "function" | "strings" | "record";
 
 export interface ElementNode extends Span {
   kind: ElementKind;

@@ -8,18 +8,24 @@
 //
 // A script calling a script pushes a frame; it never recurses in TypeScript.
 // The exception is a standard library function that calls back into a script
-// (`list.filter(o => ...)`) or the temporary command matcher reading
-// attributes: those run a nested loop (callSync), in which a script can't
-// suspend, since its frames would then sit under host code.
+// (`list.filter(o => ...)`, `ReadOnly(...)`): those run a nested loop
+// (callSync), in which a script can't suspend, since its frames would then sit
+// under host code. A native that wants to run a script as an ordinary frame,
+// one that can suspend, returns a TailCall instead.
+//
+// Every change to the world goes through setAttribute or mutating(), which log
+// it for undo, and refuse it in read-only mode, which the parser runs in while
+// it matches, resolves and scores (asl-700-parser.md, The pipeline).
 
 import type { Chunk, Instr } from "./compiler.ts";
 import {
-  Closure, Decimal, Dictionary, List, Native, RichText, deepCopy, equals, isNumber, isText,
-  numberValue, plainText, typeName,
+  Closure, Decimal, Dictionary, GrammarLine, List, Native, RecordValue, RichText, deepCopy, equals,
+  isNumber, isText, numberValue, plainText, setOwner, typeName,
 } from "./values.ts";
-import type { TextSegment, Value } from "./values.ts";
+import type { Container, TextSegment, Value } from "./values.ts";
 import { Element, World } from "./world.ts";
-import type { AttrSlot } from "./world.ts";
+import type { AttrSlot, Change, TurnLog } from "./world.ts";
+import { grammarAlternatives } from "./grammar.ts";
 
 /** Returned by attribute reads that pushed a frame to compute the value. */
 const PUSHED: unique symbol = Symbol("pushed");
@@ -52,7 +58,25 @@ export class ScriptError extends Error {
 /** Returned by a native function to suspend the script, e.g. to wait for input. */
 export const SUSPEND = { suspend: true } as const;
 
-export type NativeResult = Value | typeof SUSPEND;
+/** Returned by a native function to run a script as an ordinary frame, whose result is the native's. */
+export class TailCall {
+  callee: Value;
+  args: Value[];
+  named: Map<string, Value>;
+  /** Missing arguments are null and extra ones dropped, as for the engine's own calls. */
+  lenient: boolean;
+  constructor(callee: Value, args: Value[], named: Map<string, Value>, lenient = false) {
+    this.callee = callee;
+    this.args = args;
+    this.named = named;
+    this.lenient = lenient;
+  }
+}
+
+export type NativeResult = Value | typeof SUSPEND | TailCall;
+
+/** How many turns undo keeps (gap 11). */
+export const UNDO_TURNS = 20;
 export type NativeFunction = (vm: VM, args: Value[], named: Map<string, Value>, receiver: Value) => NativeResult;
 
 export interface Output {
@@ -95,6 +119,8 @@ export class VM {
   chunks = new Map<string, Chunk>();
   private hostResult: Value = null;
   private nested = 0;
+  /** Above 0 while the parser resolves a command: changing the world or printing is an error. */
+  readOnly = 0;
 
   constructor(world: World, output: Output, natives: Map<string, NativeFunction>, methods: Map<string, Map<string, NativeFunction>>, seed: number) {
     this.world = world;
@@ -167,6 +193,7 @@ export class VM {
     if (callee instanceof Native) {
       const result = this.invokeNative(callee, args, new Map());
       if (result === SUSPEND) this.fail(`${callee.name} can't wait for input here`);
+      if (result instanceof TailCall) return this.callSync(result.callee, result.args);
       return result as Value;
     }
     if (!(callee instanceof Closure)) this.fail(`${describe(callee)} isn't a script`);
@@ -224,7 +251,7 @@ export class VM {
     this.frames.push({ chunk, pc: 0, locals, stack: [], self: self ?? closure.self, onReturn });
   }
 
-  private invokeNative(native: Native, args: Value[], named: Map<string, Value>): Value | typeof SUSPEND {
+  private invokeNative(native: Native, args: Value[], named: Map<string, Value>): NativeResult {
     let fn: NativeFunction | undefined;
     if (native.receiver === null) fn = this.natives.get(native.name);
     else fn = this.methods.get(typeName(native.receiver))?.get(native.name);
@@ -244,7 +271,14 @@ export class VM {
         this.status = "waiting";
         return;
       }
+      if (result instanceof TailCall) {
+        if (result.callee instanceof Closure) this.pushFrame(result.callee, result.args, result.named, "push", result.lenient);
+        else this.call(result.callee, result.args, result.named, frame);
+        return;
+      }
       frame.stack.push(result as Value);
+    } else if (callee instanceof Element && callee.recordType) {
+      frame.stack.push(this.makeRecord(callee, args, named));
     } else {
       this.fail(`${describe(callee)} isn't a script, so it can't be called`);
     }
@@ -294,6 +328,10 @@ export class VM {
       case "SET": {
         const value = stack.pop()!;
         const target = stack.pop()!;
+        if (target instanceof RecordValue) {
+          this.setField(target, a as string, value);
+          return;
+        }
         if (!(target instanceof Element)) this.fail(`Can't set .${a} on ${describe(target)}`);
         this.setAttribute(target, a as string, value);
         return;
@@ -367,6 +405,10 @@ export class VM {
       case "IS": {
         const v = stack.pop()!;
         const type = this.world.get(a as string);
+        if (type?.recordType) {
+          stack.push(v instanceof RecordValue && v.type === type.recordType);
+          return;
+        }
         if (!type || type.kind !== "type") this.fail(`'${a}' isn't a type`);
         stack.push(v instanceof Element && v.inherits(type));
         return;
@@ -424,17 +466,18 @@ export class VM {
       case "ONCE": {
         const key = a as string;
         const first = !this.world.seen.has(key);
-        this.world.seen.add(key);
+        this.markSeen(key);
         stack.push(first);
         return;
       }
       case "NOTFIRST": {
         const key = a as string;
         stack.push(this.world.seen.has(key));
-        this.world.seen.add(key);
+        this.markSeen(key);
         return;
       }
       case "RANDOM":
+        this.guardWrite("Choosing at random");
         stack.push(this.random.int(a as number));
         return;
       case "SWITCHJ":
@@ -472,6 +515,12 @@ export class VM {
   /** Read `.name` from any value. Returns PUSHED if a frame was pushed to compute it. */
   private get(target: Value, name: string, onReturn: Frame["onReturn"]): Value | typeof PUSHED {
     if (target instanceof Element) return this.readAttribute(target, name, onReturn);
+    if (target instanceof RecordValue) {
+      if (!target.fields.has(name)) this.fail(`A ${target.type.name} has no field '${name}'`);
+      return target.fields.get(name)!;
+    }
+    if (target instanceof GrammarLine && name === "alternatives") return grammarAlternatives(target);
+    if (target instanceof GrammarLine && name === "text") return target.text;
     if (target instanceof List && name === "count") return target.items.length;
     if (target instanceof Dictionary && name === "count") return target.map.size;
     if (isText(target) && name === "length") return [...plainText(target)].length;
@@ -489,9 +538,12 @@ export class VM {
     if (slot.kind === "alias") return this.readAttribute(slot.element, slot.attribute, onReturn);
     if (slot.kind === "value") {
       // An inherited list or dictionary is copied on first use, so changing it changes only this element's (decision 5).
-      if (!own && (slot.value instanceof List || slot.value instanceof Dictionary)) {
+      // In read-only mode the inherited value itself is returned, and changing it is an error.
+      if (!own && this.readOnly === 0 && (slot.value instanceof List || slot.value instanceof Dictionary || slot.value instanceof RecordValue)) {
         const copy = deepCopy(slot.value);
+        this.log({ kind: "attr", element, name, old: undefined });
         element.attrs.set(name, { kind: "value", value: copy });
+        setOwner(copy, { element, attribute: name });
         return copy;
       }
       return slot.value;
@@ -504,9 +556,13 @@ export class VM {
 
   setAttribute(element: Element, name: string, value: Value): void {
     if (name === "name") this.fail("An element's name can't be changed");
+    this.guardWrite(`Setting ${element.name}.${name}`);
     const old = element.lookup(name);
     const oldValue = old?.slot.kind === "value" ? old.slot.value : null;
-    element.attrs.set(name, { kind: "value", value: deepCopy(value) });
+    this.log({ kind: "attr", element, name, old: element.attrs.get(name) });
+    const copy = deepCopy(value);
+    setOwner(copy, { element, attribute: name });
+    element.attrs.set(name, { kind: "value", value: copy });
     // As in 6.x, a script attribute called changed<name> runs after the change, given the old value.
     const changed = element.lookup("changed" + name);
     if (changed?.slot.kind === "code" && changed.slot.mode === "callable") {
@@ -556,9 +612,11 @@ export class VM {
   private setIndex(target: Value, index: Value, value: Value): void {
     if (target instanceof List) {
       if (typeof index !== "number" || index < 0 || index >= target.items.length) this.fail(`Index ${describe(index)} is outside the list`);
+      this.mutating(target);
       target.items[index] = value;
     } else if (target instanceof Dictionary) {
       if (!isText(index)) this.fail(`A dictionary key must be a string, not ${describe(index)}`);
+      this.mutating(target);
       target.map.set(plainText(index), value);
     } else if (target instanceof Element) {
       if (!isText(index)) this.fail(`An attribute name must be a string, not ${describe(index)}`);
@@ -566,6 +624,104 @@ export class VM {
     } else {
       this.fail(`Can't index ${describe(target)}`);
     }
+  }
+
+  // --- Records ---
+
+  /** `Candidate(object: key, rank: 1)`: a record type's name, called, makes a record. */
+  private makeRecord(element: Element, args: Value[], named: Map<string, Value>): RecordValue {
+    const type = element.recordType!;
+    if (args.length > type.fields.length) this.fail(`A ${type.name} has ${type.fields.length} fields, but was given ${args.length} values`);
+    const fields = new Map<string, Value>();
+    type.fields.forEach((f, i) => fields.set(f, i < args.length ? args[i] : deepCopy(type.defaults.get(f)!)));
+    for (const [name, value] of named) {
+      if (!fields.has(name)) this.fail(`A ${type.name} has no field '${name}'`);
+      fields.set(name, value);
+    }
+    return new RecordValue(type, fields);
+  }
+
+  private setField(target: RecordValue, name: string, value: Value): void {
+    if (!target.fields.has(name)) this.fail(`A ${target.type.name} has no field '${name}'`);
+    this.mutating(target);
+    target.fields.set(name, value);
+  }
+
+  // --- Changes, read-only mode and undo ---
+
+  guardWrite(what: string): void {
+    if (this.readOnly > 0) this.fail(`${what} isn't allowed while the parser is resolving a command`);
+  }
+
+  private log(change: Change): void {
+    this.world.turns[this.world.turns.length - 1]?.changes.push(change);
+  }
+
+  private markSeen(key: string): void {
+    // Reading text in read-only mode doesn't use up a {once: ...}.
+    if (this.readOnly > 0 || this.world.seen.has(key)) return;
+    this.world.seen.add(key);
+    this.log({ kind: "seen", key });
+  }
+
+  /**
+   * Called before a list, dictionary or record is changed in place. One that
+   * belongs to an attribute is part of the world, so its old value is logged.
+   */
+  mutating(container: Container): void {
+    const owner = container.owner;
+    if (owner === null) return;
+    if (owner === "frozen") this.fail(`This ${typeName(container)} belongs to the engine and can't be changed`);
+    this.guardWrite(`Changing ${owner.element.name}.${owner.attribute}`);
+    const slot = owner.element.attrs.get(owner.attribute);
+    if (slot?.kind === "value") {
+      this.log({ kind: "attr", element: owner.element, name: owner.attribute, old: { kind: "value", value: deepCopy(slot.value) } });
+    }
+  }
+
+  /** Start a turn's change log. The host calls it for each line of input. */
+  beginTurn(input: string, start = false): void {
+    const turns = this.world.turns;
+    if (turns[turns.length - 1]?.discard) turns.pop();
+    turns.push({ input, random: this.random.state, changes: [], start });
+    // Keep the start (which can't be undone) out of the count.
+    while (turns.length > UNDO_TURNS + 1) turns.splice(turns[0].start ? 1 : 0, 1);
+  }
+
+  private revert(turn: TurnLog): void {
+    for (const change of [...turn.changes].reverse()) {
+      if (change.kind === "seen") {
+        this.world.seen.delete(change.key);
+      } else if (change.old === undefined) {
+        change.element.attrs.delete(change.name);
+      } else {
+        change.element.attrs.set(change.name, change.old);
+        if (change.old.kind === "value") setOwner(change.old.value, { element: change.element, attribute: change.name });
+      }
+    }
+  }
+
+  /**
+   * Undo the turn before this one, returning its input, or null if there's
+   * nothing to undo. This turn (the UNDO itself) is undone too, and dropped.
+   */
+  undo(): string | null {
+    this.guardWrite("Undo");
+    const turns = this.world.turns;
+    const previous = turns[turns.length - 2];
+    if (!previous || previous.start) {
+      // Even with nothing to undo, an UNDO isn't a turn to undo later.
+      const current = turns[turns.length - 1];
+      if (current && !current.start) current.discard = true;
+      return null;
+    }
+    const current = turns.pop()!;
+    this.revert(current);
+    turns.pop();
+    this.revert(previous);
+    this.random.state = previous.random;
+    turns.push({ input: current.input, random: this.random.state, changes: [], discard: true });
+    return previous.input;
   }
 
   // --- Operators (asl-700-language.md) ---

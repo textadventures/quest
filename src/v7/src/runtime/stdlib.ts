@@ -6,10 +6,10 @@
 // This is only what the slice uses. The full list comes with the spec.
 
 import {
-  Closure, Dictionary, List, Native, RichText, equals, isCallable, isText, plainText, typeName,
+  Closure, Dictionary, List, Native, RichText, deepCopy, equals, isCallable, isText, plainText, typeName,
 } from "./values.ts";
 import type { Value } from "./values.ts";
-import { SUSPEND, describe } from "./vm.ts";
+import { SUSPEND, TailCall, describe } from "./vm.ts";
 import type { NativeFunction, VM } from "./vm.ts";
 import { Element } from "./world.ts";
 
@@ -42,6 +42,7 @@ export function natives(): Map<string, NativeFunction> {
   const f = new Map<string, NativeFunction>();
 
   f.set("msg", (vm, args) => {
+    vm.guardWrite("Printing");
     const v = arg(vm, args, 0, "msg");
     vm.output.paragraph(v instanceof RichText ? v : (vm.toText(v) as string | RichText));
     return null;
@@ -84,8 +85,31 @@ export function natives(): Map<string, NativeFunction> {
   });
   f.set("GetExits", (vm, args) => new List(vm.world.children(element(vm, arg(vm, args, 0, "GetExits"), "GetExits"), "exit")));
   f.set("AllTurnScripts", (vm) => new List(vm.world.ofKind("turnscript")));
+  f.set("AllCommands", (vm) => new List(vm.world.ofKind("command")));
+
+  // The parser's support from the engine (asl-700-parser.md).
+  // ReadOnly(script) runs a script in which changing the world or printing is an error, and returns its result.
+  f.set("ReadOnly", (vm, args) => {
+    const fn = script(vm, arg(vm, args, 0, "ReadOnly"), "ReadOnly");
+    vm.readOnly++;
+    try {
+      return vm.callSync(fn, []);
+    } finally {
+      vm.readOnly--;
+    }
+  });
+  // Run(script, arguments) calls a script with a dictionary of named arguments, as an ordinary frame.
+  f.set("Run", (vm, args) => {
+    const fn = script(vm, arg(vm, args, 0, "Run"), "Run");
+    const named = args[1] ?? new Dictionary();
+    if (!(named instanceof Dictionary)) vm.fail(`Run needs a dictionary of arguments, not ${describe(named)}`);
+    return new TailCall(fn, [], new Map((named as Dictionary).map), true);
+  });
+  // Undo() undoes the last turn and returns what the player typed for it, or null if there's nothing to undo.
+  f.set("Undo", (vm) => vm.undo());
 
   f.set("RandomInt", (vm, args) => {
+    vm.guardWrite("Choosing at random");
     const min = int(vm, arg(vm, args, 0, "RandomInt"), "RandomInt");
     const max = int(vm, arg(vm, args, 1, "RandomInt"), "RandomInt");
     return min + vm.random.int(max - min + 1);
@@ -104,16 +128,28 @@ export function methods(): Map<string, Map<string, NativeFunction>> {
   const list = new Map<string, NativeFunction>();
   const asList = (r: Value) => r as List;
   list.set("add", (vm, args, _n, r) => {
-    asList(r).items.push(arg(vm, args, 0, "add"));
+    const x = arg(vm, args, 0, "add");
+    vm.mutating(asList(r));
+    asList(r).items.push(x);
     return null;
   });
   list.set("remove", (vm, args, _n, r) => {
     const x = arg(vm, args, 0, "remove");
     const items = asList(r).items;
     const i = items.findIndex((v) => equals(v, x));
-    if (i >= 0) items.splice(i, 1);
+    if (i >= 0) {
+      vm.mutating(asList(r));
+      items.splice(i, 1);
+    }
     return null;
   });
+  list.set("slice", (vm, args, _n, r) => {
+    const items = asList(r).items;
+    const start = int(vm, arg(vm, args, 0, "slice"), "slice");
+    const end = args.length > 1 ? int(vm, args[1], "slice") : items.length;
+    return new List(items.slice(start, end));
+  });
+  list.set("copy", (_vm, _a, _n, r) => deepCopy(r));
   list.set("contains", (vm, args, _n, r) => asList(r).items.some((v) => equals(v, arg(vm, args, 0, "contains"))));
   list.set("indexOf", (vm, args, _n, r) => asList(r).items.findIndex((v) => equals(v, arg(vm, args, 0, "indexOf"))));
   list.set("filter", (vm, args, _n, r) => {
@@ -133,9 +169,12 @@ export function methods(): Map<string, Map<string, NativeFunction>> {
   const asDict = (r: Value) => r as Dictionary;
   dictionary.set("contains", (vm, args, _n, r) => asDict(r).map.has(text(vm, arg(vm, args, 0, "contains"), "contains")));
   dictionary.set("remove", (vm, args, _n, r) => {
-    asDict(r).map.delete(text(vm, arg(vm, args, 0, "remove"), "remove"));
+    const key = text(vm, arg(vm, args, 0, "remove"), "remove");
+    vm.mutating(asDict(r));
+    asDict(r).map.delete(key);
     return null;
   });
+  dictionary.set("copy", (_vm, _a, _n, r) => deepCopy(r));
   dictionary.set("keys", (_vm, _a, _n, r) => new List([...asDict(r).map.keys()]));
   dictionary.set("values", (_vm, _a, _n, r) => new List([...asDict(r).map.values()]));
 
@@ -156,5 +195,8 @@ export function methods(): Map<string, Map<string, NativeFunction>> {
   string.set("contains", (vm, args, _n, r) => plainText(r as string).includes(text(vm, arg(vm, args, 0, "contains"), "contains")));
   string.set("split", (vm, args, _n, r) => new List(plainText(r as string).split(text(vm, arg(vm, args, 0, "split"), "split"))));
 
-  return new Map([["list", list], ["dictionary", dictionary], ["string", string]]);
+  const record = new Map<string, NativeFunction>();
+  record.set("copy", (_vm, _a, _n, r) => deepCopy(r));
+
+  return new Map([["list", list], ["dictionary", dictionary], ["string", string], ["record", record]]);
 }

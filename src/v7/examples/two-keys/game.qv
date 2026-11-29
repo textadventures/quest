@@ -1,0 +1,120 @@
+// A small game for testing the command parser: two keys that differ only by
+// colour, so the parser has to ask which one is meant, and a door one of them
+// opens, so a disambiguate hook can answer for it.
+
+game
+
+// Counts turns, so the walkthrough can check which lines took one.
+turnscript
+  enabled
+  script {
+    player.turns += 1
+  }
+
+room hall
+  description: "A bare hall. A door leads north."
+
+  exit north to study as hall_door
+    locked
+    lockmessage: "The door is locked."
+
+room study
+  description: "A small, dusty study. The only way out is south."
+
+  // StopCommand() ends a command before its script runs.
+  beforecommand(command, slots) {
+    if (command == drop) {
+      msg("You'd rather not leave anything in here.")
+      StopCommand()
+    }
+  }
+
+  exit south to hall
+
+object player in hall
+  turns: 0
+
+type key
+  take
+  fits: null
+
+  // UNLOCK DOOR WITH KEY prefers the key that fits the door. The hook sees
+  // the whole reading, so it can look at object1 while ranking object2.
+  disambiguate(candidates, command, slot, reading) {
+    target = reading.slots["object1"]?.value
+    if (command == unlock and slot == "object2" and target != null) {
+      for (c in candidates) {
+        if (c.object == this and this.fits == target) {
+          c.rank += 1
+        }
+      }
+    }
+  }
+
+object red_key in hall is key
+  alias: "red key"
+  look: "A small key, painted red."
+
+object blue_key in hall is key
+  alias: "blue key"
+  look: "A small key, painted blue."
+  fits: door
+
+object door in hall
+  scenery
+  locked
+  look: "A heavy door. {either this.locked: It's locked. | It's unlocked.}"
+
+command unlock
+  pattern: p"unlock {object1} with {object2}"
+  unresolved: "Unlock what with what?"
+  script {
+    if (object2.fits != object1) {
+      msg("The {GetDisplayAlias(object2)} doesn't fit.")
+    }
+    else if (not object1.locked) {
+      msg("It's already unlocked.")
+    }
+    else {
+      object1.locked = false
+      hall_door.locked = false
+      msg("You unlock the door with the {GetDisplayAlias(object2)}.")
+    }
+  }
+
+walkthrough test
+  steps: [
+    // Two keys match, so the parser asks, and asking takes no turn.
+    "x key",
+    "assert:player.parserquestion != null and player.turns == 0",
+    // The answer is a noun phrase against just the question's candidates.
+    "red",
+    "assert:player.parserquestion == null and player.turns == 1",
+    // The red key is IT now, so it's the likelier key: no question.
+    "take key",
+    // TAKE's own disambiguate prefers the key you aren't holding.
+    "take key",
+    "assert:red_key.parent == player and blue_key.parent == player",
+    // Both are held, and neither is IT once the door is, so DROP asks.
+    "x door",
+    "drop key",
+    // A new command instead of an answer drops the question.
+    "look",
+    "assert:player.parserquestion == null",
+    "drop the blue one",
+    // The keys' disambiguate picks the one that fits the door.
+    "unlock door with key",
+    "x door",
+    "unlock box with key",
+    "n",
+    "drop red key",
+    "assert:red_key.parent == player",
+    "s",
+    // Undo takes back the question along with the turn that asked it.
+    "x door",
+    "x key",
+    "undo",
+    "assert:player.parserquestion == null",
+    "blue",
+    "x it",
+  ]

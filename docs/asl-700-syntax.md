@@ -59,7 +59,7 @@ game
     SuppressTurnscripts()
   }
 
-  scopebackdrop(items) {
+  extendscope(items, command, slot) {
     for (o in GetAllChildObjects(everywhere)) {
       items.add(o)
     }
@@ -237,7 +237,7 @@ object message in bar
 ### everywhere.qv
 
 ```
-// Never visited. The game's scopebackdrop puts its contents in every room.
+// Never visited. The game's extendscope puts its contents in every room.
 room everywhere
 
 object walls in everywhere

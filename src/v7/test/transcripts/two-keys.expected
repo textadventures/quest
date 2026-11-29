@@ -1,0 +1,63 @@
+=== test ===
+
+Two Keys
+
+by Quest Viva
+
+You are in a hall.
+You can see a red key and a blue key.
+You can go north.
+A bare hall. A door leads north.
+> x key
+Which do you mean, the red key or the blue key?
+[assert:player.parserquestion != null and player.turns == 0: passed]
+> red
+A small key, painted red.
+[assert:player.parserquestion == null and player.turns == 1: passed]
+> take key
+You pick it up.
+> take key
+You pick it up.
+[assert:red_key.parent == player and blue_key.parent == player: passed]
+> x door
+A heavy door. It's locked.
+> drop key
+Which do you mean, the red key or the blue key?
+> look
+You are in a hall.
+You can go north.
+A bare hall. A door leads north.
+[assert:player.parserquestion == null: passed]
+> drop the blue one
+You drop it.
+> unlock door with key
+You unlock the door with the blue key.
+> x door
+A heavy door. It's unlocked.
+> unlock box with key
+Unlock what with what?
+> n
+You are in a study.
+You can go south.
+A small, dusty study. The only way out is south.
+> drop red key
+You'd rather not leave anything in here.
+[assert:red_key.parent == player: passed]
+> s
+You are in a hall.
+You can see a blue key.
+You can go north.
+A bare hall. A door leads north.
+> x door
+A heavy door. It's unlocked.
+> x key
+Which do you mean, the red key or the blue key?
+> undo
+Undo: x key
+[assert:player.parserquestion == null: passed]
+> blue
+I don't understand your command.
+> x it
+A heavy door. It's unlocked.
+
+PASS test (25 steps)

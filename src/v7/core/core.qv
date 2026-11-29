@@ -1,7 +1,6 @@
 // Core for the ASL 700 vertical slice: just enough to play Cloak of Darkness.
 // Each part follows its 6.x counterpart in src/Engine/Core, simplified. The
-// command parser isn't here yet: the slice's matcher (src/matcher.ts) stands
-// in for it until #2852's parser is written in ASL 700.
+// command parser is in parser.qv.
 
 // The engine adds these default types after any an element lists, as 6.x
 // does (CoreTypes.aslx): defaultgame to game, defaultobject to every object
@@ -13,6 +12,8 @@ type defaultgame
   autodescription_description: 4
   autodescription_youarein_useprefix
   suppressturnscripts: false
+  // A word this long or longer matches the start of a name (#2841).
+  partialmatchlength: 3
 
   // Core's directions. The language library gives each one its words
   // (patterns.north), and `exit north` gives an exit the direction north.

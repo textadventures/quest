@@ -17,14 +17,14 @@ import { parseExpression, parseFile } from "./syntax/parser.ts";
 import { compile } from "./runtime/compiler.ts";
 import type { Chunk } from "./runtime/compiler.ts";
 import { natives, methods } from "./runtime/stdlib.ts";
-import { Closure, Decimal, Dictionary, GrammarLine, List, RichText, equals, isText, plainText } from "./runtime/values.ts";
+import { Closure, Decimal, Dictionary, GrammarLine, List, RecordType, RichText, equals, setOwner } from "./runtime/values.ts";
 import type { Value } from "./runtime/values.ts";
-import { ScriptError, VM } from "./runtime/vm.ts";
+import { VM } from "./runtime/vm.ts";
 import type { Output } from "./runtime/vm.ts";
 import { Element, World } from "./runtime/world.ts";
 import type { AttrSlot } from "./runtime/world.ts";
-import { Matcher, parsePattern } from "./matcher.ts";
-import type { Pattern } from "./matcher.ts";
+import { parsePattern } from "./runtime/grammar.ts";
+import type { Pattern } from "./runtime/grammar.ts";
 
 export const CORE_DIR = fileURLToPath(new URL("../core/", import.meta.url));
 
@@ -211,7 +211,26 @@ class Loader {
       }
       for (const attr of p.node.body) if (attr.kind !== "exit" && !isData(attr)) this.attribute(p, attr);
     }
+    for (const element of this.world.ofKind("record")) this.addRecordType(element);
     this.checkGlobals();
+    // Lists, dictionaries and records in attributes belong to them (see values.ts, Owner).
+    for (const element of this.world.elements) {
+      for (const [name, slot] of element.attrs) if (slot.kind === "value") setOwner(slot.value, { element, attribute: name });
+    }
+  }
+
+  /** A `record` element's attributes are its fields, with their defaults. */
+  private addRecordType(element: Element): void {
+    const p = this.pending.find((x) => x.element === element)!;
+    const defaults = new Map<string, Value>();
+    for (const [name, slot] of element.attrs) {
+      if (slot.kind !== "value") {
+        this.error(p.source, (p.node as ElementNode).start, `A record's fields have plain values, but ${element.name}.${name} doesn't`);
+        continue;
+      }
+      defaults.set(name, slot.value);
+    }
+    element.recordType = new RecordType(element.name, defaults);
   }
 
   private addDefaultType(element: Element, name: string): void {
@@ -428,9 +447,8 @@ export class Game {
   world: World;
   vm: VM;
   lines: OutputLine[] = [];
-  private matcher: Matcher;
 
-  constructor(world: World, chunks: Chunk[], patterns: Map<Element, Pattern>, options: GameOptions = {}) {
+  constructor(world: World, chunks: Chunk[], options: GameOptions = {}) {
     this.world = world;
     const output: Output = {
       paragraph: (text) => this.lines.push(...paragraphs(text)),
@@ -438,11 +456,6 @@ export class Game {
     };
     this.vm = new VM(world, output, natives(), methods(), options.seed ?? 1234);
     for (const chunk of chunks) this.vm.register(chunk);
-    const commands = world.ofKind("command").flatMap((element) => {
-      const pattern = patterns.get(element);
-      return pattern ? [{ element, pattern }] : [];
-    });
-    this.matcher = new Matcher(this.vm, commands);
   }
 
   get finished(): boolean {
@@ -461,52 +474,24 @@ export class Game {
   }
 
   start(): void {
+    this.vm.beginTurn("", true);
     this.vm.schedule(this.vm.global("StartGame"), []);
     this.vm.run();
   }
 
-  /** One line of player input: an answer to a waiting script, or a command. */
+  /**
+   * One line of player input: an answer to a waiting script, or a new turn,
+   * which Core's parser (core/parser.qv) handles from start to finish.
+   */
   input(text: string): void {
     if (this.finished) return;
     if (this.waiting) {
       this.vm.resume(text);
       return;
     }
-    let result;
-    try {
-      result = this.matcher.match(text);
-    } catch (e) {
-      if (!(e instanceof ScriptError)) throw e;
-      this.lines.push({ kind: "error", text: `Error: ${e.message}` });
-      return;
-    }
-    const game = this.world.get("game")!;
-    const gametext = this.world.get("gametext")!;
-    const say = (entry: string) => this.vm.output.paragraph(this.vm.readSync(gametext, entry) as string);
-    if (result.kind === "command") {
-      // The turn's continuation is frames too: EndTurn waits under the command's script.
-      this.vm.schedule(this.vm.global("EndTurn"), []);
-      const script = this.vm.readSync(result.command, "script");
-      this.vm.schedule(script, result.args);
-      this.vm.run();
-    } else if (result.kind === "unresolved") {
-      // As in 6.x, a command whose object can't be found takes no turn.
-      const own = this.vm.readSync(result.command, "unresolved");
-      if (isText(own)) this.vm.output.paragraph(own);
-      else if (result.slotKind === "exit" || result.slotKind === "direction") say("UnresolvedLocation");
-      else if (result.slotCount > 1) {
-        this.vm.output.paragraph(`${plainText(this.vm.readSync(gametext, "UnresolvedObject") as string)} (${result.words.join(" ")})`);
-      } else say("UnresolvedObject");
-    } else {
-      const handler = this.vm.readSync(game, "unresolvedcommandhandler");
-      if (handler instanceof Closure) {
-        this.vm.schedule(this.vm.global("EndTurn"), []);
-        this.vm.schedule(handler, [text]);
-        this.vm.run();
-      } else {
-        say("UnrecognisedCommand");
-      }
-    }
+    this.vm.beginTurn(text);
+    this.vm.schedule(this.vm.global("HandleInput"), [text]);
+    this.vm.run();
   }
 
   /** Evaluate an expression against the world, for walkthrough asserts. */
@@ -534,7 +519,7 @@ export function loadGame(meta: Record<string, unknown>, files: SourceText[], opt
   }
   if (loader.errors.length === 0) loader.finish(meta);
   if (loader.errors.length > 0) throw new LoadError(loader.errors);
-  return new Game(loader.world, loader.chunks, loader.patterns, options);
+  return new Game(loader.world, loader.chunks, options);
 }
 
 export function loadGameFolder(dir: string, options: GameOptions = {}): Game {

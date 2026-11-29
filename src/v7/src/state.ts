@@ -2,14 +2,17 @@
 // generator and the interpreter's frames, including a script suspended in the
 // middle of a turn. This isn't the save format (asl-700-language.md, decision
 // 1, has what a save must do across game versions); it shows that nothing in
-// the interpreter's state lives on the host's stack.
+// the interpreter's state lives on the host's stack. The undo history goes
+// with it (gap 11), so undo works after loading.
 //
 // Code isn't saved: frames and closures refer to chunks by their stable ids,
 // so state only loads into the same version of the game.
 
 import type { Game } from "./game.ts";
-import { Closure, Decimal, Dictionary, GrammarLine, List, Native, RichText } from "./runtime/values.ts";
-import type { Value } from "./runtime/values.ts";
+import { Closure, Decimal, Dictionary, GrammarLine, List, Native, RecordValue, RichText, setOwner } from "./runtime/values.ts";
+import type { RecordType, Value } from "./runtime/values.ts";
+import { GRAMMAR_PART } from "./runtime/grammar.ts";
+import type { AttrSlot, Change, TurnLog } from "./runtime/world.ts";
 import { UNSET } from "./runtime/vm.ts";
 import type { Frame, Iteration, Slot } from "./runtime/vm.ts";
 import { Element } from "./runtime/world.ts";
@@ -23,6 +26,7 @@ export interface GameState {
   status: string;
   waiting: Json;
   frames: Json[];
+  turns: Json[];
 }
 
 function encode(v: Slot): Json {
@@ -33,11 +37,25 @@ function encode(v: Slot): Json {
   if (v instanceof GrammarLine) return { $pattern: v.text };
   if (v instanceof List) return { $list: v.items.map(encode) };
   if (v instanceof Dictionary) return { $dictionary: [...v.map].map(([k, x]) => [k, encode(x)]) };
+  if (v instanceof RecordValue) return { $record: v.type.name, fields: [...v.fields].map(([k, x]) => [k, encode(x)]) };
   if (v instanceof Element) return { $element: v.name };
   if (v instanceof Closure) return { $closure: v.chunk.id, self: encode(v.self), captures: v.captures.map(encode) };
   if (v instanceof Native) return { $native: v.name, receiver: encode(v.receiver) };
   const it = v as Iteration;
   return { $iteration: it.iterate.map(encode), index: it.index };
+}
+
+function encodeSlot(slot: AttrSlot | undefined): Json {
+  if (slot === undefined) return { absent: true };
+  if (slot.kind === "value") return { value: encode(slot.value) };
+  if (slot.kind === "code") return { code: slot.chunk.id, mode: slot.mode };
+  return { alias: slot.element.name, attribute: slot.attribute };
+}
+
+function encodeTurn(t: TurnLog): Json {
+  const changes = t.changes.map((c: Change): Json =>
+    c.kind === "seen" ? { seen: c.key } : { element: c.element.name, name: c.name, old: encodeSlot(c.old) });
+  return { input: t.input, random: t.random, start: !!t.start, discard: !!t.discard, changes };
 }
 
 export function saveState(game: Game): GameState {
@@ -56,6 +74,7 @@ export function saveState(game: Game): GameState {
     attributes, seen: [...game.world.seen], random: vm.random.state, status: vm.status,
     waiting: vm.waiting ? { kind: vm.waiting.kind, prompt: encode(vm.waiting.prompt ?? null) } : null,
     frames,
+    turns: game.world.turns.map(encodeTurn),
   };
 }
 
@@ -75,6 +94,12 @@ export function loadState(game: Game, state: GameState): void {
     if ("$pattern" in j) return new GrammarLine(j.$pattern as string);
     if ("$list" in j) return new List((j.$list as Json[]).map(decode) as Value[]);
     if ("$dictionary" in j) return new Dictionary(new Map((j.$dictionary as [string, Json][]).map(([k, x]) => [k, decode(x) as Value])));
+    if ("$record" in j) {
+      const name = j.$record as string;
+      const type: RecordType | undefined = name === GRAMMAR_PART.name ? GRAMMAR_PART : game.world.get(name)?.recordType;
+      if (!type) throw new Error(`The saved state refers to a record type this game doesn't have (${name})`);
+      return new RecordValue(type, new Map((j.fields as [string, Json][]).map(([k, x]) => [k, decode(x) as Value])));
+    }
     if ("$element" in j) {
       const e = game.world.get(j.$element as string);
       if (!e) throw new Error(`The saved state refers to an element this game doesn't have (${j.$element})`);
@@ -85,11 +110,33 @@ export function loadState(game: Game, state: GameState): void {
     if ("$iteration" in j) return { iterate: (j.$iteration as Json[]).map(decode) as Value[], index: j.index as number };
     throw new Error("Unknown value in saved state");
   };
+  const element = (name: string) => {
+    const e = game.world.get(name);
+    if (!e) throw new Error(`The saved state refers to an element this game doesn't have (${name})`);
+    return e;
+  };
   for (const [name, attrs] of Object.entries(state.attributes)) {
-    const element = game.world.get(name);
-    if (!element) continue;
-    for (const [attr, value] of Object.entries(attrs)) element.attrs.set(attr, { kind: "value", value: decode(value) as Value });
+    const e = game.world.get(name);
+    if (!e) continue;
+    for (const [attr, slot] of [...e.attrs]) if (slot.kind === "value" && !(attr in attrs)) e.attrs.delete(attr);
+    for (const [attr, value] of Object.entries(attrs)) {
+      const v = decode(value) as Value;
+      setOwner(v, { element: e, attribute: attr });
+      e.attrs.set(attr, { kind: "value", value: v });
+    }
   }
+  const decodeSlot = (j: { [k: string]: Json }): AttrSlot | undefined => {
+    if ("absent" in j) return undefined;
+    if ("value" in j) return { kind: "value", value: decode(j.value) as Value };
+    if ("code" in j) return { kind: "code", chunk: chunk(j.code as string), mode: j.mode as "eval" | "callable" };
+    return { kind: "alias", element: element(j.alias as string), attribute: j.attribute as string };
+  };
+  game.world.turns = (state.turns as { [k: string]: Json }[]).map((t): TurnLog => ({
+    input: t.input as string, random: t.random as number, start: t.start as boolean, discard: t.discard as boolean,
+    changes: (t.changes as { [k: string]: Json }[]).map((c): Change => "seen" in c
+      ? { kind: "seen", key: c.seen as string }
+      : { kind: "attr", element: element(c.element as string), name: c.name as string, old: decodeSlot(c.old as { [k: string]: Json }) }),
+  }));
   game.world.seen = new Set(state.seen);
   vm.random.state = state.random;
   vm.status = state.status as typeof vm.status;

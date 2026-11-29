@@ -53,6 +53,7 @@ header = "game"
        | "timer" name
        | "verb" name
        | "walkthrough" name
+       | "record" name
        | "function" name "(" [ params ] ")" [ ":" type ] BLOCK
        | "strings" name [ "for" langtag ]
        | ( "tab" | "feature" ) name "on" editorkind
@@ -68,7 +69,8 @@ param  = name [ ":" type ] [ "=" EXPR ]
 - **`in` means "belongs to"**: the room or object an object, command or turn script is in, or the tab, statement or control that a control or choice is added to. They're different kinds of target, so they can't be confused, and the parser checks each one.
 - **`function` takes a block, not a body.** It's the only element whose content is code.
 - **Exits are the one header that doesn't start with a name**: the direction comes first, `to` is optional (an exit without it leads nowhere), `as` names it, and `oneway` says it has no way back on purpose ([Elements](asl-700-syntax.md#elements)).
-- **Element keywords can't be attribute names.** A body line that starts with `exit` is an exit, so no attribute can be called `exit`, and the same goes for the other keywords, which keeps `scenery` (a flag) and `turnscript` (a keyword) apart by rule.
+- **`exit` can't be an attribute name**, since a body line that starts with `exit` is an exit. Other element keywords can be: an element always starts at the margin, so `command` indented under an element is an attribute. The sketch first reserved every keyword, to keep a flag apart from a nested turn script, but turn scripts don't nest (decision 3), and the parser's records need fields called `command` and `object` ([Settled by the vertical slice](#settled-by-the-vertical-slice)).
+- **`record` declares a record type**: its body lines are the fields, each with its default value ([asl-700-language.md](asl-700-language.md#settled-by-the-vertical-slice)).
 
 ## Attributes
 
@@ -131,7 +133,7 @@ Writing the parser for Cloak of Darkness (`src/v7/src/syntax/parser.ts`) settled
 - **Statements end at a newline** that isn't inside brackets, braces of a dictionary, or a string, so an operator at the start of the next line doesn't continue the expression above. Each statement starts on its own line. `else` and `otherwise` can start the line after a `}`, as the drafts write them. A trailing block (`SetTurnTimeout(3) { ... }`) has to start on the call's own line, and only a call that's a statement takes one.
 - **A text value with `{}` in it is code**, run each time it's read with `this` as the element it's read from (an inherited one too). Plain text, numbers, lists and dictionaries are data. Text with `{}` in it can't be an item in a list or dictionary value, since those are fixed when the game loads.
 - **Elements without names get ones that aren't identifiers**, so they can't clash with an author's: an exit is `foyer/north` (or its `as` name), and an unnamed command or turn script is `command#1`, `turnscript#2` and so on, numbered in load order. Saves need some name for them. Numbering isn't stable when an author adds one, so the save format still has to decide how a save made with one version finds them in the next.
-- **Attribute names that are element keywords** are only reserved at the start of a body line. A script can have a local called `exit` (Core's `go` command does) or `object`.
+- **Element keywords as names.** Only `exit` is reserved as an attribute name, since only exits nest, so the parser's `Reading` record can have a `command` field and `Candidate` an `object` field. This changes the sketch's rule, which reserved every keyword. In scripts no keyword of the format is reserved, so a local can be called `exit` (Core's `go` command has one) or `object`.
 
 ## Not covered here
 

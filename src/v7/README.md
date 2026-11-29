@@ -9,6 +9,7 @@ npm test                                                  # tests, including the
 npm run check                                             # typecheck
 node src/cli.ts walkthrough examples/cloak-of-darkness    # the game's walkthrough
 node src/cli.ts play examples/cloak-of-darkness           # play it
+node src/bench.ts                                         # time a turn
 ```
 
 Node 24 or later runs the `.ts` files directly (type stripping), so there's no build step. That's why the code sticks to erasable TypeScript: no enums, namespaces or parameter properties.
@@ -22,8 +23,9 @@ The engine is shared by every host that will run ASL 700 games (the player, `qv`
 - `src/syntax/`: the lexer, the parser for the format and the language (one hand-written recursive-descent parser), the syntax tree, and a printer. Every token keeps its whitespace and comments as trivia, so a parsed file prints back exactly as written, which is what the editor will need to change one element without reformatting the rest.
 - `src/runtime/`: the compiler, the interpreter (`vm.ts`), values, the world model and the standard library. Scripts compile to instructions, and the interpreter keeps its own stack of frames as plain data (chunk, instruction index, locals, operand stack), never the host's call stack. So a script waiting for input in the middle of a turn is just data: `src/state.ts` writes it out as JSON and a fresh engine resumes it, which `test/language.test.ts` checks.
 - `src/game.ts`: loads a game folder (`qv.json` and every `.qv` file, after Core), checks every name a script uses, and plays turn by turn.
-- `src/matcher.ts`: a **temporary** command matcher. The real parser is #2852's, written in ASL 700 as part of Core. This one matches grammar lines and resolves objects by exact name, and should be deleted when the parser lands.
-- `core/`: Core in ASL 700, with the English language library in `core/en/`.
+- `core/`: Core in ASL 700, with the English language library in `core/en/`. `core/parser.qv` is the command parser ([docs/asl-700-parser.md](../../docs/asl-700-parser.md)): matching, resolving and scoring run in the engine's read-only mode, and a question is an attribute, not a waiting script.
 - `examples/cloak-of-darkness/`: the game, exactly as written in [docs/asl-700-syntax.md](../../docs/asl-700-syntax.md).
+- `examples/two-keys/`: a small game for testing the parser's questions and hooks.
+- `src/bench.ts`: how long a turn takes (`node src/bench.ts`).
 
 The transcripts in `test/transcripts/` were checked line by line against the C# engine playing `site/public/examples/cloak_of_darkness.aslx` (see `test/cloak.test.ts`).

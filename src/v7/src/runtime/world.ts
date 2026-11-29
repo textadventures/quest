@@ -9,7 +9,7 @@
 //   which reads as that entry does.
 
 import type { Chunk } from "./compiler.ts";
-import type { Value } from "./values.ts";
+import type { RecordType, Value } from "./values.ts";
 import type { ElementKind } from "../syntax/ast.ts";
 
 export type AttrSlot =
@@ -19,12 +19,34 @@ export type AttrSlot =
 
 export type RuntimeKind = ElementKind | "exit";
 
+/** One change to the world, with what it replaced, so undo can put it back. */
+export type Change =
+  | { kind: "attr"; element: Element; name: string; old: AttrSlot | undefined }
+  | { kind: "seen"; key: string };
+
+/**
+ * A turn's change log (gap 11): from one input to the next prompt. Undo plays
+ * the last turn's changes back in reverse, and restores the random number
+ * state the turn started with.
+ */
+export interface TurnLog {
+  input: string;
+  random: number;
+  changes: Change[];
+  /** The game's start, which can't be undone. */
+  start?: boolean;
+  /** An UNDO's own turn, dropped rather than kept as a turn to undo. */
+  discard?: boolean;
+}
+
 export class Element {
   name: string;
   kind: RuntimeKind;
   /** Types in the order the header lists them, then the implicit default type. */
   types: Element[] = [];
   attrs = new Map<string, AttrSlot>();
+  /** For a `record` element: the record type it defines. */
+  recordType?: RecordType;
   /** Where it was defined: "core", or the game. Redefining a Core element needs `override`. */
   origin: "core" | "game";
 
@@ -60,6 +82,8 @@ export class World {
   private byName = new Map<string, Element>();
   /** `firsttime`, `once` and `notfirst` state, by stable key. */
   seen = new Set<string>();
+  /** The undo history: the last turns' change logs, newest last. */
+  turns: TurnLog[] = [];
 
   add(element: Element): void {
     this.elements.push(element);

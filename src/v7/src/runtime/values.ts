@@ -39,13 +39,24 @@ export class RichText {
 /** A grammar line (#3004), written p"...": the command parser reads it. */
 export class GrammarLine {
   text: string;
+  /** Its parts, parsed once (grammar.ts). Shared, so frozen. */
+  parsed: List | null = null;
   constructor(text: string) {
     this.text = text;
   }
 }
 
+/**
+ * Who a list, dictionary or record belongs to. One stored in an attribute
+ * belongs to that attribute, so changing it in place is a change to the world:
+ * it's undoable, and an error while the parser is resolving (read-only mode).
+ * "frozen" is for values the engine shares, which can't be changed at all.
+ */
+export type Owner = { element: Element; attribute: string } | "frozen" | null;
+
 export class List {
   items: Value[];
+  owner: Owner = null;
   constructor(items: Value[] = []) {
     this.items = items;
   }
@@ -54,8 +65,45 @@ export class List {
 /** Keys are strings, and iterate in the order they were added. */
 export class Dictionary {
   map: Map<string, Value>;
+  owner: Owner = null;
   constructor(map = new Map<string, Value>()) {
     this.map = map;
+  }
+}
+
+/** A record type: a `record` element's fields and their defaults, or one the engine defines. */
+export class RecordType {
+  name: string;
+  fields: string[];
+  defaults: Map<string, Value>;
+  constructor(name: string, defaults: Map<string, Value>) {
+    this.name = name;
+    this.fields = [...defaults.keys()];
+    this.defaults = defaults;
+  }
+}
+
+/** A value of a record type: fixed fields, read and set with a dot. */
+export class RecordValue {
+  type: RecordType;
+  fields: Map<string, Value>;
+  owner: Owner = null;
+  constructor(type: RecordType, fields: Map<string, Value>) {
+    this.type = type;
+    this.fields = fields;
+  }
+}
+
+export type Container = List | Dictionary | RecordValue;
+
+/** Mark a value and everything inside it as belonging to an owner. */
+export function setOwner(v: Value, owner: Owner): void {
+  if (v instanceof List) {
+    v.owner = owner;
+    for (const x of v.items) setOwner(x, owner);
+  } else if (v instanceof Dictionary || v instanceof RecordValue) {
+    v.owner = owner;
+    for (const x of (v instanceof RecordValue ? v.fields : v.map).values()) setOwner(x, owner);
   }
 }
 
@@ -83,7 +131,7 @@ export class Native {
 
 export type Value =
   | null | boolean | number | string
-  | Decimal | RichText | GrammarLine | List | Dictionary | Element | Closure | Native;
+  | Decimal | RichText | GrammarLine | List | Dictionary | RecordValue | Element | Closure | Native;
 
 export function isText(v: Value): v is string | RichText {
   return typeof v === "string" || v instanceof RichText;
@@ -115,6 +163,7 @@ export function typeName(v: Value): string {
   if (v instanceof GrammarLine) return "pattern";
   if (v instanceof List) return "list";
   if (v instanceof Dictionary) return "dictionary";
+  if (v instanceof RecordValue) return "record";
   if (v instanceof Closure || v instanceof Native) return "script";
   return "object";
 }
@@ -134,6 +183,9 @@ export function equals(a: Value, b: Value): boolean {
     }
     return true;
   }
+  if (a instanceof RecordValue && b instanceof RecordValue) {
+    return a.type === b.type && a.type.fields.every((f) => equals(a.fields.get(f)!, b.fields.get(f)!));
+  }
   return a === b;
 }
 
@@ -141,5 +193,6 @@ export function equals(a: Value, b: Value): boolean {
 export function deepCopy(v: Value): Value {
   if (v instanceof List) return new List(v.items.map(deepCopy));
   if (v instanceof Dictionary) return new Dictionary(new Map([...v.map].map(([k, x]) => [k, deepCopy(x)])));
+  if (v instanceof RecordValue) return new RecordValue(v.type, new Map([...v.fields].map(([k, x]) => [k, deepCopy(x)])));
   return v;
 }

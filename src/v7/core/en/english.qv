@@ -4,7 +4,6 @@
 // these are fixed to "you" until the rest of Core comes across.
 
 strings gametext
-  UnresolvedObject: "I can't see that."
   UnresolvedLocation: "You can't go there."
   UnrecognisedCommand: "I don't understand your command."
   DefaultObjectDescription: "Nothing out of the ordinary."
@@ -26,6 +25,11 @@ strings gametext
   NotCarrying(object): "You are not carrying {object.article}."
   DefaultRead(object): "You can't read {object.article}."
   CannotPutOn(object): "You can't put things on {object.article}."
+  ObjectNotFound(text): "I can't see that."
+  ObjectNotFoundIn(text): "I can't see that. ({text})"
+  WhichDoYouMean(objects): "Which do you mean, {JoinList(objects.map(o => "the " + GetDisplayAlias(o)), ",", gametext.Or)}?"
+  NothingToUndo: "Nothing to undo!"
+  UndoTurn(text): "Undo: {text}"
 
 strings patterns
   look: p"look | l"
@@ -36,6 +40,11 @@ strings patterns
   put: p"put {object1} on {object2}"
   go: p"go [to] {exit: exit} | {exit: direction}"
   inventory: p"i | inv | inventory"
+  undo: p"undo"
+  // The parser's grammar words.
+  determiner: p"the | a | an | some"
+  it: p"it"
+  one: p"one"
   north: p"north | n"
   northeast: p"northeast | ne"
   east: p"east | e"
@@ -48,6 +57,17 @@ strings patterns
   down: p"down | d"
   in: p"in"
   out: p"out | o"
+
+// English names: the last word is the noun, and the words before it adjectives.
+function NameNouns(name: string): list {
+  words = name.split(" ")
+  return [words[words.count - 1]]
+}
+
+function NameAdjectives(name: string): list {
+  words = name.split(" ")
+  return words.slice(0, words.count - 1)
+}
 
 function IndefiniteArticle(word: string): string {
   if (word.length > 0 and "aeiou".contains(word.substring(0, 1).lower())) {

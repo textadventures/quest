@@ -1,6 +1,6 @@
 # ASL 700 command parser: data model and hooks
 
-Status: first draft, for discussion. Part of [asl-700.md](asl-700.md) (tracking issue #2997). It turns #2852's sketch of a new parser into a design: the data the parser works with, the order it works in, how it scores, the hooks authors use, and how a question is held as state. The parser is part of Core, written in ASL 700 ([Where it lives](asl-700.md#where-it-lives-core-written-in-asl-700)). The vertical slice (`src/v7/`) is what tests it, starting with the subset at the end of this doc.
+Status: first draft, with its subset built in the vertical slice (`src/v7/core/parser.qv`), which answered its open questions (see [Settled by the vertical slice](#settled-by-the-vertical-slice)). Part of [asl-700.md](asl-700.md) (tracking issue #2997). It turns #2852's sketch of a new parser into a design: the data the parser works with, the order it works in, how it scores, the hooks authors use, and how a question is held as state. The parser is part of Core, written in ASL 700 ([Where it lives](asl-700.md#where-it-lives-core-written-in-asl-700)). The vertical slice (`src/v7/`) is what tests it, starting with the subset at the end of this doc.
 
 ## How games use the 6.x parser
 
@@ -40,7 +40,7 @@ For each line the player types:
 
 ## Data
 
-The parser's data are plain ASL 700 values: dictionaries with fixed keys, and lists. None of it is saved except the [question](#questions) and the pronoun and AGAIN state, and those are saved as ordinary attributes on `game.pov`.
+The parser's data are plain ASL 700 values: records, which have fixed fields ([Records](#settled-by-the-vertical-slice)), dictionaries and lists. None of it is saved except the [question](#questions) and the pronoun and AGAIN state, and those are saved as ordinary attributes on `game.pov`.
 
 ### Grammar lines
 
@@ -218,9 +218,27 @@ Enough to replace the slice's temporary matcher, and to test the shape of the ho
 
 Quantities, lists, EXCEPT, interchangeable groups, orders to actors, `multiplecommands`, OOPS and AGAIN come after the slice.
 
-## Open questions
+## Settled by the vertical slice
 
-- **Records.** Readings and noun phrases are dictionaries here. A record type with fixed fields would let `qv check` catch a misspelt key and make the parser faster. Does the language need one, or are dictionaries enough?
-- **How a hook says it doesn't apply.** `disambiguate` changes ranks. Is a rank change of 0 "no opinion", or does a hook need to say it doesn't care, as TADS's `verify` distinguishes "logical" from "no objection"?
-- **Language words.** Determiners, pronouns and conjunctions as `strings` entries, or as a structure of their own in the language library?
-- **Speed.** The slice measures this. If resolution is too slow when written in ASL 700, the first candidates for engine functions are the tokeniser, an index from words to objects, and grammar matching, as [asl-700.md](asl-700.md#where-it-lives-core-written-in-asl-700) allows.
+The slice's subset is built in `src/v7/core/parser.qv` (November 2026), written in ASL 700, with nothing parser-specific in the engine beyond read-only mode and grammar lines parsed once. The slice's temporary TypeScript matcher is gone. Cloak of Darkness's walkthrough still matches the 6.x engine's transcript byte for byte, and so do the slice's three longer Cloak runs, apart from random choices. A small game with two keys (`src/v7/examples/two-keys/`) tests asking, answering, ignoring the question with a new command, both kinds of `disambiguate` hook, `beforecommand`, a command's `unresolved` message, IT, saving and loading with a question open, and undo.
+
+### The four open questions
+
+- **Records: yes.** The parser's data are records, a value type with fixed fields, declared as an element: `record Candidate` with each field and its default indented beneath it, as an object's attributes are. Calling the name makes one (`Candidate(object: o, match: 3)`, positional in declaration order, then by name), fields are read and set with a dot (`c.rank += 1`), a field that doesn't exist is an error that names it, and `c is Candidate` tests the type. Like lists and dictionaries, a record stored in an attribute is a copy, and `.copy()` copies one. Dictionaries stay for data keyed by something variable: a reading's `slots` is a dictionary from slot name to a `Slot` record. The deciding reason is the hooks: authors write `c.object` and `c.rank` in `disambiguate`, and a dictionary would make that `c["rank"]`, or need dot access on dictionaries, which clashes with `.count` and the methods. Records also let `qv check` catch a misspelt field once it knows a local's type. See [asl-700-language.md](asl-700-language.md#settled-by-the-vertical-slice).
+- **"No opinion" is leaving the rank alone.** Ranks are integers starting at 0, and every hook the slice needed only adds or subtracts 1: TAKE preferring what isn't held, DROP what is, and a key preferring the door it fits. A TADS-style split between "logical" and "no objection" hasn't been needed. If one is, it can be a second field on the candidate without changing the hook's signature.
+- **Language words are grammar lines in `strings patterns`**: `determiner: p"the | a | an | some"`, `it: p"it"`, `one: p"one"`, and each direction's words (`north: p"north | n"`). The parser reads the words from the lines' alternatives, so a language library writes them the way it writes commands, and there's no second kind of word list. How a name splits into nouns and adjectives is a pair of functions in the language library, `NameNouns(name)` and `NameAdjectives(name)` (in English, the last word and the rest).
+- **Speed is fine in ASL 700**, with no engine functions needed yet. In Node 24 on an Apple M1 Pro (`node src/bench.ts`), a turn takes about 0.3 ms in Cloak of Darkness, about 0.4 ms in a generated game of 100 rooms with 10 objects each and a 20-object backdrop from `extendscope`, and about 2 ms with 200 objects in scope in one room. That's every grammar line matched, every reading resolved and scored, and the hooks run, read-only. The browser figure waits for the v2 UI to host the engine. The engine's only parser support is `p"..."` lines parsed once into records of a built-in `GrammarPart` type, `ReadOnly(script)`, and `Run(script, slots)`, which runs a command's script with its slots as an ordinary frame, so the script can still wait for input.
+
+### Other points
+
+- **A command's scope is where the parser looks first, not a limit.** If nothing in the command's scope matches, it looks at everything visible, as 6.x does. Cloak of Darkness relies on it: WEAR CLOAK works while the cloak hangs on the hook, although `Wear` has `scope: inventory`. A scope that excludes, for commands that need it, is still to be designed.
+- **Factors 2 to 4 for a reading with a slot that found nothing** count only the slots that did resolve, and a reading where none did is worst. That's what picks `hang {object1} on {object2}` over `hang {object}` for HANG CLOAK ON POSTERS when the posters aren't there, so the message is 6.x's "I can't see that. (posters)". A reading with no noun-phrase slots at all counts as certain.
+- **`ObjectNotFound(text)` has a twin**, `ObjectNotFoundIn(text)`, used when the command has more than one object slot, which is how English keeps 6.x's "(posters)".
+- **Recency within a slot avoids questions**, as factor 6 says, and it's noticeable: after X RED KEY, TAKE KEY takes the red key without asking. The two-keys walkthrough examines the door before the questions it wants, so that neither key is IT.
+- **Asking takes no turn**, and the answer runs the original reading as that turn. An answer drops a determiner and a trailing ONE (THE BLUE ONE), and so does any noun phrase. If an answer still matches several candidates, the parser asks again between those.
+- **Every extent of a slot is tried**, rather than ending a slot at the next literal word. The readings are the same, and it covers a slot followed by an optional part.
+- **`|` separates alternatives of a whole grammar line, or of an optional part**, as Cloak of Darkness's lines use it (`wear {object} | put {object} on`), not single words. `put | place {object}` is "put" or "place {object}". Word alternatives inside a line would need grouping, such as `(put | place) {object}`, which the slice hasn't needed.
+- **`beforecommand` hooks that call `StopCommand()` stop the command's script, but the turn still passes**, so turn scripts run. IT is set before the hooks run, since the player named the object either way.
+- **Read-only mode covers random numbers too**, and reading text with `{once: ...}` in it during parsing doesn't use it up. A hook that sets an attribute, changes a list in one, or prints gets an error naming what it tried, and the game stays playable.
+- **The question isn't yet a set of links.** The slice's output is plain text, so `WhichDoYouMean` lists the names, and links wait for the v2 UI.
+- **Undo** is built as [gap 11](asl-700-syntax.md#the-gaps) describes: a change log for each turn, kept for the last 20 turns, saved with the game, with the random number state restored too. UNDO's own turn isn't a turn to undo, and turn scripts don't run for it. 6.x's messages are kept: "Undo: x key" and "Nothing to undo!".

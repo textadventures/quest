@@ -16,7 +16,7 @@ game
     SuppressTurnscripts()
   }
 
-  scopebackdrop(items) {
+  extendscope(items, command, slot) {
     for (o in GetAllChildObjects(everywhere)) {
       items.add(o)
     }

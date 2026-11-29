@@ -42,14 +42,11 @@ function JoinList(words: list, separator: string, conjunction: string): string {
   return s
 }
 
-// What the player can see: what's in the room, what's in or on anything
-// they can see into, and whatever the game's scopebackdrop adds.
+// What the player can see: what's in the room, and what's in or on anything
+// they can see into. The parser adds what extendscope hooks add.
 function ScopeVisible(): list {
   items = []
   AddVisibleContents(game.pov.parent, items)
-  if (game.scopebackdrop != null) {
-    game.scopebackdrop(items)
-  }
   return items
 }
 

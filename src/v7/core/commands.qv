@@ -40,6 +40,14 @@ command read
 
 command take
   pattern: patterns.take
+  // TAKE prefers what you aren't holding already.
+  disambiguate(candidates, command, slot, reading) {
+    for (c in candidates) {
+      if (c.object.parent == game.pov) {
+        c.rank -= 1
+      }
+    }
+  }
   script {
     if (object.parent == game.pov) {
       msg(gametext.AlreadyTaken(object))
@@ -55,6 +63,14 @@ command take
 
 command drop
   pattern: patterns.drop
+  // DROP prefers what you're holding.
+  disambiguate(candidates, command, slot, reading) {
+    for (c in candidates) {
+      if (c.object.parent != game.pov) {
+        c.rank -= 1
+      }
+    }
+  }
   script {
     if (object.parent != game.pov) {
       msg(gametext.NotCarrying(object))
@@ -104,4 +120,18 @@ command inventory
     else {
       msg("{gametext.CarryingListHeader} {FormatList(items, ",", gametext.And, "")}.")
     }
+  }
+
+// UNDO takes back the last turn (gap 11), including an open question.
+command undo
+  pattern: patterns.undo
+  script {
+    undone = Undo()
+    if (undone == null) {
+      msg(gametext.NothingToUndo)
+    }
+    else {
+      msg(gametext.UndoTurn(undone))
+    }
+    SuppressTurnscripts()
   }

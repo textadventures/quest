@@ -16,11 +16,16 @@ import type {
 
 const ELEMENT_KEYWORDS = new Set<string>([
   "game", "interface", "object", "room", "type", "command", "turnscript", "timer", "verb",
-  "walkthrough", "function", "strings",
+  "walkthrough", "function", "strings", "record",
 ]);
 
-/** Body lines that start with one of these aren't attributes. */
-const RESERVED_IN_BODY = new Set<string>([...ELEMENT_KEYWORDS, "exit", "override"]);
+/**
+ * Body lines that start with one of these aren't attributes. Only exits nest,
+ * so only `exit` is reserved: other element keywords can be attribute names
+ * (a record's `command` and `object` fields), since an element always starts
+ * at the margin.
+ */
+const RESERVED_IN_BODY = new Set<string>(["exit", "override"]);
 
 const STATEMENT_KEYWORDS = new Set([
   "if", "else", "switch", "case", "default", "for", "while", "firsttime", "otherwise", "return", "finish",
@@ -189,6 +194,7 @@ class Parser {
       case "timer":
       case "verb":
       case "walkthrough":
+      case "record":
         element.name = this.expectName().text;
         break;
       case "strings":
