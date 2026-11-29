@@ -152,6 +152,8 @@ class Loader {
       for (const exit of node.body) {
         if (exit.kind !== "exit") continue;
         const exitElement = new Element(exit.as ?? `${name}/${exit.direction}`, "exit", origin);
+        const at = source.position(exit.start);
+        exitElement.where = `${source.path}:${at.line}:${at.column}`;
         if (this.world.get(exitElement.name)) {
           this.error(source, exit.start, `'${exitElement.name}' is defined twice`);
           continue;

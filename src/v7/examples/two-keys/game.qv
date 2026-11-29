@@ -90,9 +90,11 @@ walkthrough test
     // The answer is a noun phrase against just the question's candidates.
     "red",
     "assert:player.parserquestion == null and player.turns == 1",
-    // The red key is IT now, so it's the likelier key: no question.
+    // The red key is IT now, so it's the likelier key: no question, and the
+    // parser says which it chose, "(the red key)".
     "take key",
-    // TAKE's own disambiguate prefers the key you aren't holding.
+    // TAKE's own disambiguate prefers the key you aren't holding, and the
+    // parser says so again.
     "take key",
     "assert:red_key.parent == player and blue_key.parent == player",
     // Both are held, and neither is IT once the door is, so DROP asks.
@@ -102,7 +104,7 @@ walkthrough test
     "look",
     "assert:player.parserquestion == null",
     "drop the blue one",
-    // The keys' disambiguate picks the one that fits the door.
+    // The keys' disambiguate picks the one that fits the door: "(the blue key)".
     "unlock door with key",
     "x door",
     "unlock box with key",
@@ -116,5 +118,6 @@ walkthrough test
     "undo",
     "assert:player.parserquestion == null",
     "blue",
+    // IT says what it meant, as in 6.x: "(the door)".
     "x it",
   ]

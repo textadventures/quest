@@ -32,6 +32,10 @@ record Slot
   candidates: []
   // The object (or exit, or text) once there's only one.
   value: null
+  // Whether the parser chose the object for the player: IT, or recency or a
+  // disambiguate hook choosing between objects the words matched equally well.
+  // The player is told what it chose: "(the red key)".
+  chosen: false
 
 // An object a noun phrase might mean.
 record Candidate
@@ -225,13 +229,31 @@ function ResolveReading(reading): boolean {
     slot = reading.slots[name]
     if (slot.kind != "text") {
       Disambiguate(reading, name, slot)
+      equal = BestMatches(slot.candidates)
       slot.candidates = BestCandidates(slot.candidates)
       if (slot.candidates.count == 1) {
         slot.value = slot.candidates[0].object
+        slot.chosen = slot.kind == "object" and (equal > 1 or IsPronoun(slot.words))
       }
     }
   }
   return true
+}
+
+// How many candidates the words match as well as the best of them.
+function BestMatches(candidates: list): int {
+  best = -1
+  for (c in candidates) {
+    if (c.match > best) {
+      best = c.match
+    }
+  }
+  return candidates.filter(c => c.match == best).count
+}
+
+function IsPronoun(words: list): boolean {
+  words = NounPhraseWords(words)
+  return words.count == 1 and IsGrammarWord(patterns.it, words[0])
 }
 
 // disambiguate(candidates, command, slot, reading) on the command, then on
@@ -252,7 +274,7 @@ function Disambiguate(reading, name: string, slot) {
 function ObjectCandidates(words: list, command: object, slot: string): list {
   words = NounPhraseWords(words)
   scope = ScopeName(command, slot)
-  if (words.count == 1 and IsGrammarWord(patterns.it, words[0])) {
+  if (IsPronoun(words)) {
     it = game.pov.pronoun_it
     if (it != null and (ParserScope(command, slot, scope).contains(it) or ParserScope(command, slot, "visible").contains(it))) {
       return [Candidate(object: it, match: 3, recent: true)]
@@ -567,6 +589,9 @@ function RunReading(reading) {
     values[name] = slot.value
     if (it == null and slot.kind == "object") {
       it = slot.value
+    }
+    if (slot.chosen) {
+      msg(gametext.PronounResolved(slot.value))
     }
   }
   // The command's object is what IT means from now on.

@@ -78,7 +78,7 @@ test('""" strings lose their closing quotes\' indentation', () => {
 test("errors give the file, line and column", () => {
   assert.throws(() => parseFile("bad.qv", "room r\n  look {\n    msg(\"x\"\n  }\n"), /^SyntaxError: bad\.qv:4:3: Expected '\)'/);
   assert.throws(() => parseFile("bad.qv", "  look: 1\n"), /bad\.qv:1:3: Expected an element at the start of the line/);
-  assert.throws(() => parseFile("bad.qv", "object o\n  exit: 1\n"), /bad\.qv:2:7: Expected a direction/);
+
   assert.throws(() => parseFile("bad.qv", "object o\n  look {\n    a = 1 b = 2\n  }\n"), /bad\.qv:3:11: Expected a new line/);
 });
 
@@ -94,4 +94,12 @@ test('a grammar line is a p"..." literal, where { is a slot and nothing else is 
   assert.equal(printTokens(file), source);
   assert.equal(show(parseExpression('p"x {y}"')), "pattern");
   assert.throws(() => parseFile("t.qv", "command\n  pattern: take {object}\n"), /t\.qv:2:17: Unexpected '\{' after the value of 'pattern'\. A grammar line is written p"\.\.\."/);
+});
+
+test("an exit is told apart from an attribute called exit by its shape", () => {
+  const file = parseFile("t.qv", "room r\n  exit north to r\n    exit: 2\n  exit: 1\n  exit\n  exit {\n    msg(\"x\")\n  }\n");
+  const body = file.elements[0].body;
+  assert.deepEqual(body.map((b) => b.kind), ["exit", "value", "flag", "script"]);
+  const exit = body[0] as Extract<typeof body[number], { kind: "exit" }>;
+  assert.deepEqual(exit.body.map((b) => [b.kind, b.name]), [["value", "exit"]]);
 });

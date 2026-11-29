@@ -49,6 +49,8 @@ export class Element {
   recordType?: RecordType;
   /** Where it was defined: "core", or the game. Redefining a Core element needs `override`. */
   origin: "core" | "game";
+  /** Where it's written, as file:line:column, for checks that report it. */
+  where = "";
 
   constructor(name: string, kind: RuntimeKind, origin: "core" | "game") {
     this.name = name;

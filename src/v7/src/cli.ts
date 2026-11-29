@@ -2,6 +2,7 @@
 //
 //   node src/cli.ts play <game-folder> [--seed N]
 //   node src/cli.ts walkthrough <game-folder> [name] [--seed N]
+//   node src/cli.ts check <game-folder>
 //
 // Output is plain text. A walkthrough prints a transcript in the same shape
 // as `qv walkthrough` (docs/qv.md), so the two engines' transcripts can be
@@ -9,6 +10,7 @@
 
 import { createInterface } from "node:readline";
 import { Game, LoadError, loadGameFolder } from "./game.ts";
+import { checkGame } from "./check.ts";
 import type { OutputLine } from "./game.ts";
 import { Element } from "./runtime/world.ts";
 import { List, isText, plainText } from "./runtime/values.ts";
@@ -131,8 +133,8 @@ async function play(game: Game): Promise<void> {
 async function main(): Promise<number> {
   const [command, ...rest] = process.argv.slice(2);
   const { positional, seed } = parseArgs(rest);
-  if (!command || !positional[0] || !["play", "walkthrough"].includes(command)) {
-    console.error("Usage: node src/cli.ts play|walkthrough <game-folder> [walkthrough] [--seed N]");
+  if (!command || !positional[0] || !["play", "walkthrough", "check"].includes(command)) {
+    console.error("Usage: node src/cli.ts play|walkthrough|check <game-folder> [walkthrough] [--seed N]");
     return 2;
   }
   let game: Game;
@@ -144,6 +146,12 @@ async function main(): Promise<number> {
       return 1;
     }
     throw e;
+  }
+  if (command === "check") {
+    const warnings = checkGame(game);
+    for (const w of warnings) console.log(w);
+    if (warnings.length === 0) console.log("No problems found.");
+    return warnings.length === 0 ? 0 : 1;
   }
   if (command === "play") {
     await play(game);

@@ -15,8 +15,10 @@ Which do you mean, the red key or the blue key?
 A small key, painted red.
 [assert:player.parserquestion == null and player.turns == 1: passed]
 > take key
+(the red key)
 You pick it up.
 > take key
+(the blue key)
 You pick it up.
 [assert:red_key.parent == player and blue_key.parent == player: passed]
 > x door
@@ -31,6 +33,7 @@ A bare hall. A door leads north.
 > drop the blue one
 You drop it.
 > unlock door with key
+(the blue key)
 You unlock the door with the blue key.
 > x door
 A heavy door. It's unlocked.
@@ -58,6 +61,7 @@ Undo: x key
 > blue
 I don't understand your command.
 > x it
+(the door)
 A heavy door. It's unlocked.
 
 PASS test (25 steps)

@@ -27,7 +27,9 @@ strings gametext
   CannotPutOn(object): "You can't put things on {object.article}."
   ObjectNotFound(text): "I can't see that."
   ObjectNotFoundIn(text): "I can't see that. ({text})"
-  WhichDoYouMean(objects): "Which do you mean, {JoinList(objects.map(o => "the " + GetDisplayAlias(o)), ",", gametext.Or)}?"
+  WhichDoYouMean(objects): "Which do you mean, {JoinList(objects.map(o => GetDefiniteName(o)), ",", gametext.Or)}?"
+  // When the parser chose between objects, or what IT meant: "(the red key)".
+  PronounResolved(object): "({GetDefiniteName(object)})"
   NothingToUndo: "Nothing to undo!"
   UndoTurn(text): "Undo: {text}"
 
@@ -67,6 +69,14 @@ function NameNouns(name: string): list {
 function NameAdjectives(name: string): list {
   words = name.split(" ")
   return words.slice(0, words.count - 1)
+}
+
+// "the red key", or the name as it is for one with its own prefix.
+function GetDefiniteName(o: object): string {
+  if (o.usedefaultprefix) {
+    return "the " + GetDisplayAlias(o)
+  }
+  return GetDisplayName(o)
 }
 
 function IndefiniteArticle(word: string): string {

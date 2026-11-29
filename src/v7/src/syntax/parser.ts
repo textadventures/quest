@@ -19,13 +19,6 @@ const ELEMENT_KEYWORDS = new Set<string>([
   "walkthrough", "function", "strings", "record",
 ]);
 
-/**
- * Body lines that start with one of these aren't attributes. Only exits nest,
- * so only `exit` is reserved: other element keywords can be attribute names
- * (a record's `command` and `object` fields), since an element always starts
- * at the margin.
- */
-const RESERVED_IN_BODY = new Set<string>(["exit", "override"]);
 
 const STATEMENT_KEYWORDS = new Set([
   "if", "else", "switch", "case", "default", "for", "while", "firsttime", "otherwise", "return", "finish",
@@ -244,12 +237,14 @@ class Parser {
     if (!first.newlineBefore) throw this.error(first, `Expected a new line but found ${describe(first)}`);
     if (first.kind !== "name") throw this.error(first, `Expected an attribute name but found ${describe(first)}`);
 
-    if (first.text === "exit") {
+    // No attribute names are reserved. An exit is told apart by its shape:
+    // `exit`, whitespace and another word (`exit north to bar`). No attribute
+    // form has a name, a space and another word, so `exit: 1`, `exit { ... }`
+    // or a bare `exit` flag is an attribute called exit.
+    const next = this.peek(1);
+    if (first.text === "exit" && next.kind === "name" && !next.newlineBefore && next.leading.length > 0) {
       if (exitIndent !== null) throw this.error(first, "Exits can't be nested inside exits");
       return this.parseExit(element);
-    }
-    if (RESERVED_IN_BODY.has(first.text)) {
-      throw this.error(first, `'${first.text}' is an element keyword, so it can't be an attribute name. If it's a new element, start it at the margin`);
     }
     const name = this.advance();
     const span = { start: name.start };

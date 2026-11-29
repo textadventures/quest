@@ -117,7 +117,7 @@ An author changes any of these with `nouns:`, `adjectives:` and `plural:` when t
 
 ## Scope
 
-A command's `scope` names where each slot's candidates come from, as in 6.x: `visible` (the default), `reachable`, `inventory`, `notheld`, `room`, `world` or `none`, or an element whose contents are the scope. It can differ per slot: `scope: {object1: "inventory", object2: "visible"}`, which replaces 6.x's `object1=inventory|object2=visible` string.
+A command's `scope` says where the parser looks first for each slot's candidates, as in 6.x: `visible` (the default), `reachable`, `inventory`, `notheld`, `room`, `world` or `none`, or an element whose contents are the scope. It can differ per slot: `scope: {object1: "inventory", object2: "visible"}`, which replaces 6.x's `object1=inventory|object2=visible` string. **It's a preference, not a limit**: if nothing in the command's scope matches, the parser looks at everything visible, as 6.x does. So WEAR CLOAK finds the cloak hanging on the hook although `wear` prefers the inventory, and the command's script decides what to say about it.
 
 **`extendscope(items, command, slot)`** adds to a scope. It replaces both `scopebackdrop` and `changecommandscope`. It's a script attribute on `game`, on rooms, on commands and on objects, and the parser runs each that applies: the game's, the room's and its parents', the command's, then the objects already in scope. The converter turns `scopebackdrop(items)` into `extendscope(items, command, slot)`, and `changecommandscope` the same way.
 
@@ -231,10 +231,10 @@ The slice's subset is built in `src/v7/core/parser.qv` (November 2026), written 
 
 ### Other points
 
-- **A command's scope is where the parser looks first, not a limit.** If nothing in the command's scope matches, it looks at everything visible, as 6.x does. Cloak of Darkness relies on it: WEAR CLOAK works while the cloak hangs on the hook, although `Wear` has `scope: inventory`. A scope that excludes, for commands that need it, is still to be designed.
+- **A command's scope is a preference, not a limit**, as [Scope](#scope) now says. Cloak of Darkness relies on it: WEAR CLOAK works while the cloak hangs on the hook, although `Wear` has `scope: inventory`.
 - **Factors 2 to 4 for a reading with a slot that found nothing** count only the slots that did resolve, and a reading where none did is worst. That's what picks `hang {object1} on {object2}` over `hang {object}` for HANG CLOAK ON POSTERS when the posters aren't there, so the message is 6.x's "I can't see that. (posters)". A reading with no noun-phrase slots at all counts as certain.
 - **`ObjectNotFound(text)` has a twin**, `ObjectNotFoundIn(text)`, used when the command has more than one object slot, which is how English keeps 6.x's "(posters)".
-- **Recency within a slot avoids questions**, as factor 6 says, and it's noticeable: after X RED KEY, TAKE KEY takes the red key without asking. The two-keys walkthrough examines the door before the questions it wants, so that neither key is IT.
+- **Recency breaks ties without asking**, as factor 6 says: after X RED KEY, TAKE KEY takes the red key. **The parser says what it chose**, before the command's output, when recency or a `disambiguate` hook chose between candidates the words matched equally well, and when IT resolves, as 6.x does: "(the red key)". It's `gametext.PronounResolved(object)`, 6.x's name for it, and a language or game can make it empty. The two-keys walkthrough has all three cases, and examines the door before the questions it wants, so that neither key is IT.
 - **Asking takes no turn**, and the answer runs the original reading as that turn. An answer drops a determiner and a trailing ONE (THE BLUE ONE), and so does any noun phrase. If an answer still matches several candidates, the parser asks again between those.
 - **Every extent of a slot is tried**, rather than ending a slot at the next literal word. The readings are the same, and it covers a slot followed by an optional part.
 - **`|` separates alternatives of a whole grammar line, or of an optional part**, as Cloak of Darkness's lines use it (`wear {object} | put {object} on`), not single words. `put | place {object}` is "put" or "place {object}". Word alternatives inside a line would need grouping, such as `(put | place) {object}`, which the slice hasn't needed.

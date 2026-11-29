@@ -132,3 +132,17 @@ function Make() {
     (e: unknown) => e instanceof LoadError && /A record's fields have plain values/.test(e.message),
   );
 });
+
+test("the exit check reports an exit with no way back, unless it's oneway, look-only or leads nowhere", async () => {
+  const { checkGame } = await import("../src/check.ts");
+  const game = loadGame(META, [{
+    path: "game.qv",
+    text: [
+      "game", "room hall", "  exit north to cellar", "  exit down to cellar oneway", "  exit east to garden",
+      "    lookonly", "  exit west", "room cellar", "room garden", "object player in hall", "",
+    ].join("\n"),
+  }]);
+  assert.deepEqual(checkGame(game), ["game.qv:3:3: no exit leads back from cellar to hall. If that's intended, mark this exit oneway"]);
+  assert.deepEqual(checkGame(loadGameFolder(TWO_KEYS)), []);
+  assert.deepEqual(checkGame(loadGameFolder(fileURLToPath(new URL("../examples/cloak-of-darkness/", import.meta.url)))), []);
+});
