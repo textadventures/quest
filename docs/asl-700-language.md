@@ -10,6 +10,7 @@ Status: sketch, being tested by the vertical slice's interpreter (`src/v7/src/ru
 | `int` | `42`, `-1` | |
 | `decimal` | `2.5` | |
 | `string` | `"..."`, `"""..."""`, `r"..."` | Interpolation and text commands: [Text](asl-700-syntax.md#text). Text from a text effect (`{i: ...}`) is still a string, with styles that only the output sees |
+| `pattern` | `p"take {object} \| get {object}"` | A grammar line (#3004), read by the command parser |
 | `list` | `[a, b]` | |
 | `dictionary` | `{key: value}` | Keys are strings |
 | `object` | an element's name | Any element: object, room, exit, command, timer |

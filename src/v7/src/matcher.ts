@@ -9,7 +9,7 @@
 // lists, disambiguation questions or hooks. Delete it when the parser lands.
 
 import type { Value } from "./runtime/values.ts";
-import { List, isText, plainText } from "./runtime/values.ts";
+import { GrammarLine, List, isText, plainText } from "./runtime/values.ts";
 import type { VM } from "./runtime/vm.ts";
 import { Element } from "./runtime/world.ts";
 
@@ -228,8 +228,8 @@ export class Matcher {
   private directionWords(direction: string): string[] {
     const patterns = this.vm.world.get("patterns");
     const line = patterns ? this.vm.readSync(patterns, direction) : null;
-    if (!isText(line)) return [direction.toLowerCase()];
-    return parsePattern(plainText(line)).alternatives.map((alt) => alt.map((i) => (i.kind === "word" ? i.word : "")).join(" "));
+    if (!(line instanceof GrammarLine)) return [direction.toLowerCase()];
+    return parsePattern(line.text).alternatives.map((alt) => alt.map((i) => (i.kind === "word" ? i.word : "")).join(" "));
   }
 }
 

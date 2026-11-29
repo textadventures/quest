@@ -17,7 +17,7 @@ import { parseExpression, parseFile } from "./syntax/parser.ts";
 import { compile } from "./runtime/compiler.ts";
 import type { Chunk } from "./runtime/compiler.ts";
 import { natives, methods } from "./runtime/stdlib.ts";
-import { Closure, Decimal, Dictionary, List, RichText, equals, isText, plainText } from "./runtime/values.ts";
+import { Closure, Decimal, Dictionary, GrammarLine, List, RichText, equals, isText, plainText } from "./runtime/values.ts";
 import type { Value } from "./runtime/values.ts";
 import { ScriptError, VM } from "./runtime/vm.ts";
 import type { Output } from "./runtime/vm.ts";
@@ -197,20 +197,19 @@ class Loader {
         if (typeof value === "string" || typeof value === "number") game.attrs.set(key, { kind: "value", value });
       }
     }
-    // Patterns before scripts, since a command's slots are its script's locals,
-    // and `strings patterns` before the commands that refer to its entries.
-    const isStrings = (p: Pending) => p.element.kind === "strings";
-    for (const p of [...this.pending.filter(isStrings), ...this.pending.filter((x) => !isStrings(x))]) {
-      const body = "exit" in p.node ? p.node.body : p.node.body;
-      for (const attr of body) if (attr.kind === "pattern") this.attribute(p, attr);
+    // Data before scripts, since a command's grammar line says what its script's
+    // slot locals are.
+    const isData = (a: AttributeNode | { kind: "exit" }) => a.kind === "flag" || a.kind === "value" || a.kind === "extend";
+    for (const p of this.pending) {
+      for (const attr of p.node.body) if (attr.kind !== "exit" && isData(attr)) this.attribute(p, attr);
     }
+    for (const command of this.world.ofKind("command")) this.addPattern(command);
     for (const p of this.pending) {
       if (!("exit" in p.node) && p.node.kind === "function" && p.node.func) {
         const chunk = this.compile(p, p.element.name, { params: p.node.func.params, body: p.node.func.body });
         if (chunk) p.element.attrs.set("script", { kind: "code", mode: "callable", chunk });
       }
-      const body = "exit" in p.node ? p.node.body : p.node.body;
-      for (const attr of body) if (attr.kind !== "exit" && attr.kind !== "pattern") this.attribute(p, attr);
+      for (const attr of p.node.body) if (attr.kind !== "exit" && !isData(attr)) this.attribute(p, attr);
     }
     this.checkGlobals();
   }
@@ -286,35 +285,24 @@ class Loader {
         set({ kind: "value", value: dict });
         return;
       }
-      case "pattern": {
-        if (attr.ref) {
-          const target = this.world.get(attr.ref[0]);
-          if (!target) {
-            this.error(source, attr.start, `There's no element called '${attr.ref[0]}'`);
-            return;
-          }
-          set({ kind: "alias", element: target, attribute: attr.ref.slice(1).join(".") });
-          const line = target.attrs.get(attr.ref[1]);
-          if (line?.kind !== "value" || !isText(line.value)) {
-            this.error(source, attr.start, `${attr.text} isn't a grammar line`);
-            return;
-          }
-          this.addPattern(element, plainText(line.value), source, attr.start);
-        } else {
-          set({ kind: "value", value: attr.text });
-          this.addPattern(element, attr.text, source, attr.start);
-        }
-        return;
-      }
     }
   }
 
-  private addPattern(element: Element, text: string, source: SourceFile, offset: number): void {
-    if (element.kind !== "command") return; // strings patterns entries are grammar lines, but not commands
+  /** A command's grammar line: p"..." or a reference to one (`pattern: patterns.take`). */
+  private addPattern(command: Element): void {
+    const p = this.pending.find((x) => x.element === command)!;
+    const node = "exit" in p.node ? null : p.node.body.find((a) => a.kind !== "exit" && a.name === "pattern");
+    const offset = node?.start ?? (p.node as ElementNode).start;
+    let slot = command.lookup("pattern")?.slot;
+    while (slot?.kind === "alias") slot = slot.element.lookup(slot.attribute)?.slot;
+    if (slot?.kind !== "value" || !(slot.value instanceof GrammarLine)) {
+      this.error(p.source, offset, `The command needs a pattern, written p"..." or a reference to one`);
+      return;
+    }
     try {
-      this.patterns.set(element, parsePattern(text));
+      this.patterns.set(command, parsePattern(slot.value.text));
     } catch (e) {
-      this.error(source, offset, (e as Error).message);
+      this.error(p.source, offset, (e as Error).message);
     }
   }
 
@@ -328,6 +316,8 @@ class Loader {
           return e.value;
         case "null":
           return null;
+        case "pattern":
+          return new GrammarLine(e.text);
         case "string":
           if (e.parts.every((x) => x.kind === "text")) return e.parts.map((x) => (x.kind === "text" ? x.text : "")).join("");
           return undefined;

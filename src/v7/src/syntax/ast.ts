@@ -54,8 +54,6 @@ export type AttributeNode = Span & { name: string } & (
   | { kind: "script"; params: Param[]; returnType: string | null; body: Block }
   | { kind: "deferred"; params: Param[]; expr: Expr }
   | { kind: "entry"; key: string; script: Block | null; value: Expr | null }
-  /** A command grammar line, or a reference to a `strings patterns` entry. */
-  | { kind: "pattern"; text: string; ref: string[] | null }
 );
 
 export interface ExitNode extends Span {
@@ -77,6 +75,8 @@ export type TextNode =
 export type Expr = Span & (
   | { kind: "number"; value: number; decimal: boolean }
   | { kind: "string"; parts: TextNode[]; raw: boolean }
+  /** A grammar line (#3004), parsed by the command parser: p"hang [up] {object}". */
+  | { kind: "pattern"; text: string }
   | { kind: "boolean"; value: boolean }
   | { kind: "null" }
   | { kind: "this" }

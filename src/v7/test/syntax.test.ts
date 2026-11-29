@@ -82,10 +82,16 @@ test("errors give the file, line and column", () => {
   assert.throws(() => parseFile("bad.qv", "object o\n  look {\n    a = 1 b = 2\n  }\n"), /bad\.qv:3:11: Expected a new line/);
 });
 
-test("a grammar line is the rest of the line, and a dotted name is a reference", () => {
-  const file = parseFile("t.qv", "command\n  pattern: hang [up] {object} | ? // a comment\ncommand look\n  pattern: patterns.look\n");
+test('a grammar line is a p"..." literal, where { is a slot and nothing else is special', () => {
+  const source = 'command\n  pattern: p"hang [up] {object} | ?" // a comment\ncommand look\n  pattern: patterns.look\n';
+  const file = parseFile("t.qv", source);
   const [a, b] = file.elements.map((e) => e.body[0]);
-  assert.deepEqual([a.kind, (a as { text: string }).text, (a as { ref: unknown }).ref], ["pattern", "hang [up] {object} | ?", null]);
-  assert.deepEqual((b as { ref: unknown }).ref, ["patterns", "look"]);
-  assert.equal(printTokens(file), "command\n  pattern: hang [up] {object} | ? // a comment\ncommand look\n  pattern: patterns.look\n");
+  assert.equal(a.kind, "value");
+  assert.deepEqual((a as { value: Expr }).value.kind, "pattern");
+  assert.equal(((a as { value: Expr }).value as Extract<Expr, { kind: "pattern" }>).text, "hang [up] {object} | ?");
+  // A reference to a strings entry is an ordinary dotted value.
+  assert.equal(show((b as { value: Expr }).value), "patterns.look");
+  assert.equal(printTokens(file), source);
+  assert.equal(show(parseExpression('p"x {y}"')), "pattern");
+  assert.throws(() => parseFile("t.qv", "command\n  pattern: take {object}\n"), /t\.qv:2:17: Unexpected '\{' after the value of 'pattern'\. A grammar line is written p"\.\.\."/);
 });

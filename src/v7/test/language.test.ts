@@ -116,7 +116,7 @@ test("defining an element Core has needs override", () => {
 });
 
 test("an error stops the script for this turn and leaves the game playable (decision 9)", () => {
-  const g = game("command\n  pattern: boom\n  script {\n    msg(\"before\")\n    error(\"bang\")\n    msg(\"after\")\n  }\n");
+  const g = game("command\n  pattern: p\"boom\"\n  script {\n    msg(\"before\")\n    error(\"bang\")\n    msg(\"after\")\n  }\n");
   g.input("boom");
   const out = g.takeOutput().map((l) => l.text);
   assert.deepEqual(out, ["before", "Error: game.qv:8:5: bang"]);
@@ -133,7 +133,7 @@ turnscript
   }
 
 command
-  pattern: ask
+  pattern: p"ask"
   script {
     msg("What's your name?")
     answer = Greet("Hello")

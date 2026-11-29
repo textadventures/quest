@@ -9,7 +9,7 @@
 
 import type { Block, Expr, Param, Stmt, TextNode } from "../syntax/ast.ts";
 import { SourceFile, SyntaxError } from "../syntax/lexer.ts";
-import { Decimal } from "./values.ts";
+import { Decimal, GrammarLine } from "./values.ts";
 import type { Value } from "./values.ts";
 
 export type Op =
@@ -350,6 +350,9 @@ class ChunkCompiler {
         return;
       case "string":
         return this.text(e.parts);
+      case "pattern":
+        this.emit("CONST", new GrammarLine(e.text));
+        return;
       case "boolean":
         this.emit("CONST", e.value);
         return;

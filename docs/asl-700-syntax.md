@@ -263,7 +263,7 @@ object floor in everywhere
 
 ```
 command HangOnHook
-  pattern: hang [up] {object}
+  pattern: p"hang [up] {object}"
   script {
     if (object.parent != player) {
       msg("You aren't carrying {object.article}.")
@@ -278,7 +278,7 @@ command HangOnHook
   }
 
 command HangOn
-  pattern: hang {object1} on {object2}
+  pattern: p"hang {object1} on {object2}"
   script {
     if (object1.parent != player) {
       msg("You aren't carrying {object1.article}.")
@@ -293,28 +293,28 @@ command HangOn
   }
 
 command NewHelp
-  pattern: help | ?
+  pattern: p"help | ?"
   script {
     msg("Just type stuff at the prompt!")
     SuppressTurnscripts()
   }
 
 command About
-  pattern: about
+  pattern: p"about"
   script {
     msg("This game was created by The Pixie, following the Cloak of Darkness specification by Roger Firth. Thats to KV for beta-testing.")
     SuppressTurnscripts()
   }
 
 command Listen
-  pattern: listen
+  pattern: p"listen"
   script {
     msg(player.parent.listen ?? "It is quiet as the grave...")
     player.suppress_background_sounds = true
   }
 
 command Smell
-  pattern: smell | sniff
+  pattern: p"smell | sniff"
   script {
     switch (player.parent) {
       case foyer {
@@ -330,7 +330,7 @@ command Smell
   }
 
 command Wear
-  pattern: wear {object} | put {object} on | put on {object} | don {object}
+  pattern: p"wear {object} | put {object} on | put on {object} | don {object}"
   scope: inventory
   unresolved: "You want to wear what?"
   script {
@@ -348,7 +348,7 @@ command Wear
   }
 
 command Remove
-  pattern: remove {object} | take {object} off | take off {object} | doff {object}
+  pattern: p"remove {object} | take {object} off | take off {object} | doff {object}"
   scope: inventory
   script {
     if (not object.worn) {
@@ -361,7 +361,7 @@ command Remove
   }
 
 command Inventory
-  pattern: i | inv | inventory
+  pattern: p"i | inv | inventory"
   script {
     carried = ScopeInventory().filter(o => not o.worn)
     worn = ScopeInventory().filter(o => o.worn)
@@ -446,6 +446,7 @@ These are proposals. Each one is open to change, but the draft needs some answer
 ### Commands
 
 - **`pattern:` is a grammar line** (#3004): words, `[optional]` parts, `|` between alternatives, and `{slot}`s. Nothing else is special, so `help | ?` matches a question mark. Each slot's name becomes a local variable in the command's script, as `#object#` does today.
+- **A grammar line is written `p"..."`**, a literal of its own like `r"..."`, in which `{` starts a slot rather than an interpolation. Values carry their type in their syntax (coverage gap 2, below), so a grammar line can't be told apart by the attribute it's in. That also keeps `pattern: patterns.take`, a language library's grammar line, an ordinary reference to a strings entry ([grammar](asl-700-grammar.md#lexical-rules)).
 - With the new parser (#2852), `hang [up] {object}` and `hang {object1} on {object2}` don't compete the way they would today. HANG CLOAK ON HOOK matches both, but "cloak on hook" doesn't resolve as one object, so the reading with two slots wins.
 
 ### Scripts

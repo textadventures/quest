@@ -12,11 +12,11 @@ number      = [ "-" ] digit { digit } [ "." digit { digit } ]
 string      = '"' { textchar | escape | interp } '"'
             | '"""' newline { line } indent '"""'
             | 'r"' { rawchar } '"'  |  'r"""' newline { line } indent '"""'
+            | 'p"' { patternchar } '"'                (* a grammar line *)
 escape      = '\"' | '\\' | '\n' | '{{' | '}}'
 interp      = "{" ( EXPR | textcommand ) "}"
 textcommand = name [ ws EXPR ] [ ":" text { "|" text } ]
 comment     = "//" { anychar } newline
-grammarline = { anychar }                            (* to the end of the line, before any " //" comment *)
 ```
 
 - **A line's indentation is its leading spaces or tabs**, counted only outside brackets, braces and strings. A line inside an open `{`, `[`, `(` or string never starts or ends an element, so a script can be laid out however the author likes, and a list or dictionary can span lines.
@@ -25,6 +25,7 @@ grammarline = { anychar }                            (* to the end of the line, 
 - **`{name: ...}` and `{name EXPR ...}` are text commands, and anything else is an expression** ([Text](asl-700-syntax.md#text)). A name followed by whitespace and more can't start an expression, so the lexer needs no list of command names. Precisely: the brace is a text command when its first token is a name that isn't `and`, `or`, `not`, `is`, `true`, `false`, `null` or `this`, and the next token is `:`, or comes after whitespace and isn't one that continues an expression (a binary operator, `.`, `?.`, `)`, `]`, `,` or `}`). So `{a + b}` and `{x is recipe}` are expressions, and `{either (a or b): ...}` is a command. A command's expression ends at the first `:` or `}` outside brackets.
 - **Whitespace right after a text command's colon, either side of each `|` and before its closing brace isn't part of the text**: `{either CloakHere(): dark | dingy}` chooses between `dark` and `dingy`. Text that needs a leading or trailing space puts it outside the braces.
 - **A raw string has no escapes and no interpolation.**
+- **A grammar line is `p"..."`**, a literal of its own, read by the command parser (#3004). Inside it, `{` starts a slot (`{object}`, `{text: text}`), not an interpolation, and nothing else is special: no escapes, and `|`, `[` and `]` are the grammar's own. It's one line, and can't contain `"`. It's a value like any other, so it can go in an attribute, a list, a local or an argument, and the editor, highlighter and `qv check` know it's a grammar line wherever it appears.
 - **Comments run to the end of the line**, and can go anywhere a line can, including at the margin inside an element. Blank lines and comment lines never end an element. For round-tripping, a comment at the margin belongs to the element after it, and an indented one to the element it's in.
 - **Tabs and spaces can't be mixed** in the indentation of one element's lines.
 
@@ -73,13 +74,12 @@ param  = name [ ":" type ] [ "=" EXPR ]
 
 ```
 attribute = name                                      (* true *)
-          | "pattern" ":" ( grammarline | name "." name )  (* a command's grammar line *)
           | name ":" value
           | name ( "+=" | "-=" ) value                (* extend or reduce an inherited list *)
           | name [ "(" [ params ] ")" ] [ ":" type ] BLOCK    (* a script *)
           | name "(" [ params ] ")" ":" EXPR          (* a deferred value *)
           | name "[" key "]" ( BLOCK | ":" value )    (* one dictionary entry *)
-value     = string | number | "true" | "false" | "null"
+value     = string | pattern | number | "true" | "false" | "null"
           | name { "." name }                         (* an element, or a strings entry *)
           | "[" [ value { "," value } [ "," ] ] "]"
           | "{" [ key ":" value { "," key ":" value } [ "," ] ] "}"
@@ -87,8 +87,6 @@ key       = name | string | keyword
 ```
 
 The forms are told apart by what follows the name: nothing, `:`, `+=` or `-=`, `{`, `(` or `[`. `name {` is always a script, since a dictionary value needs a colon first (`name: {...}`). After `name(params):`, a type name followed by `{` on the same line is a script's return type (`price(): int { ... }`); anything else is a deferred value's expression.
-
-`pattern:` is the exception to "a value, not an expression": a grammar line is neither, so the rest of the line is read as raw text and parsed by the command parser ([Settled by the vertical slice](#settled-by-the-vertical-slice)). Every entry of `strings patterns` is read the same way.
 
 ## The decisions it forces
 
@@ -128,7 +126,7 @@ Cloak of Darkness's bar is updated.
 
 Writing the parser for Cloak of Darkness (`src/v7/src/syntax/parser.ts`) settled these, which the sketch left open or got wrong (November 2026).
 
-- **Grammar lines are the rest of the line.** Both drafts write `pattern:` unquoted (`pattern: hang [up] {object}`, `pattern: help | ?`), which the sketch's `value` didn't allow, and quoting one wouldn't work, since `{object}` would be interpolation. So `pattern:`, and every entry in `strings patterns`, takes the rest of the line as raw text, up to a ` //` comment. A value that's exactly a dotted name (`pattern: patterns.take`) is a reference to a strings entry instead, since a grammar line has no reason to contain `word.word`. *Proposed by the slice; to be confirmed.*
+- **Grammar lines are `p"..."` literals.** Both drafts wrote `pattern:` unquoted (`pattern: hang [up] {object}`), which the sketch's `value` didn't allow, and an ordinary string wouldn't work, since `{object}` would be interpolation. Reading the rest of the line as a grammar line because the attribute is called `pattern` was tried first and rejected: values carry their type in their syntax, which is why 6.x's implied types went (coverage gap 2 in [asl-700-syntax.md](asl-700-syntax.md#the-gaps)), and a type decided by an attribute's name would bring them back. So a grammar line is a literal of its own, `p"..."`, alongside `r"..."` (see Lexical rules), and `pattern: patterns.take` stays an ordinary reference. The drafts are updated.
 - **Text command whitespace** is trimmed as above, and the rule for telling a command from an expression is the precise one under Lexical rules.
 - **Statements end at a newline** that isn't inside brackets, braces of a dictionary, or a string, so an operator at the start of the next line doesn't continue the expression above. Each statement starts on its own line. `else` and `otherwise` can start the line after a `}`, as the drafts write them. A trailing block (`SetTurnTimeout(3) { ... }`) has to start on the call's own line, and only a call that's a statement takes one.
 - **A text value with `{}` in it is code**, run each time it's read with `this` as the element it's read from (an inherited one too). Plain text, numbers, lists and dictionaries are data. Text with `{}` in it can't be an item in a list or dictionary value, since those are fixed when the game loads.
@@ -140,4 +138,4 @@ Writing the parser for Cloak of Darkness (`src/v7/src/syntax/parser.ts`) settled
 - Expressions and statements: operators and their precedence, lambdas, `for`, `firsttime ... otherwise`, trailing script blocks, `is`, ranges, `obj[name]`. Those are the language spec's.
 - Types in parameters and return values (`items: list`, `: int`): which type names exist is the language spec's too.
 - Language tags (`for de`): BCP 47, as in `qv.json`.
-- Command patterns: a `pattern:` value is a string in the #3004 grammar, parsed by the command parser, not here.
+- What's inside a grammar line: a `p"..."` literal holds a line in the #3004 grammar, parsed by the command parser, not here.

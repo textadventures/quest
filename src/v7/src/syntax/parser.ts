@@ -4,9 +4,8 @@
 // margin, its body lines are indented, and only exits nest a second level.
 // Scripts, expressions and interpolated text are parsed by the same parser.
 //
-// Tokens are pulled from the lexer as needed rather than lexed up front,
-// because a `pattern:` value is a grammar line, which the parser asks the
-// lexer to read as raw text (see parseBodyLine).
+// Tokens are pulled from the lexer as needed, with as much lookahead as the
+// parser asks for.
 
 import { Lexer, SourceFile, SyntaxError } from "./lexer.ts";
 import type { StringLiteral, TextPart, Token } from "./lexer.ts";
@@ -32,8 +31,6 @@ const RESERVED_WORDS = new Set([
 ]);
 
 const COMPARISON = new Set(["==", "!=", "<", "<=", ">", ">="]);
-
-const DOTTED_REFERENCE = /^[\p{L}_][\p{L}\p{N}_]*(\.[\p{L}_][\p{L}\p{N}_]*)+$/u;
 
 export function parseFile(path: string, source: string): ParsedFile {
   const file = new SourceFile(path, source);
@@ -256,18 +253,13 @@ class Parser {
     if (!sameLine || this.peek().kind === "eof") {
       return done({ kind: "flag", name: name.text }) as AttributeNode;
     }
-    const isPattern = name.text === "pattern" || (element.kind === "strings" && element.name === "patterns");
-    if (this.is(":") && isPattern) {
-      this.advance();
-      if (this.buffer.length > 0 || !this.lexer) throw this.error(name, "Internal error: grammar line after lookahead");
-      const rest = this.lexer.restOfLine();
-      this.consumed.push(rest);
-      if (rest.text === "") throw this.error(rest, "Expected a grammar line after 'pattern:'");
-      const ref = DOTTED_REFERENCE.test(rest.text) ? rest.text.split(".") : null;
-      return done({ kind: "pattern", name: name.text, text: rest.text, ref }) as AttributeNode;
-    }
     if (this.accept(":")) {
       const value = this.parseValue();
+      const after = this.peek();
+      if (!after.newlineBefore && after.kind !== "eof") {
+        const hint = name.text === "pattern" ? `. A grammar line is written p"...": pattern: p"take {object}"` : "";
+        throw this.error(after, `Unexpected ${describe(after)} after the value of '${name.text}'${hint}`);
+      }
       return done({ kind: "value", name: name.text, value }) as AttributeNode;
     }
     if (this.is("+=") || this.is("-=")) {
@@ -688,6 +680,10 @@ class Parser {
     }
     if (t.kind === "string") {
       this.advance();
+      if (t.string!.pattern) {
+        const text = t.string!.parts.map((p) => (p.kind === "text" ? p.text : "")).join("");
+        return { kind: "pattern", text, start: t.start, end: t.end };
+      }
       return { kind: "string", parts: this.convertText(t.string!.parts), raw: t.string!.raw, start: t.start, end: t.end };
     }
     if (t.kind === "name") {

@@ -319,13 +319,13 @@ room garden
 
 ```
 command
-  pattern: say {text: text} | shout {text: text} | yell {text: text}
+  pattern: p"say {text: text} | shout {text: text} | yell {text: text}"
   script {
     msg("You say \"{text}\", but nobody replies.")
   }
 
 command
-  pattern: sit
+  pattern: p"sit"
   script {
     if (sofa.parent == player.parent) {
       sofa.sit()
@@ -398,7 +398,7 @@ function Bake(recipe: object) {
 }
 
 command
-  pattern: weigh {object}
+  pattern: p"weigh {object}"
   script {
     if (object.weight == null) {
       msg("You can't weigh that.")
@@ -409,7 +409,7 @@ command
   }
 
 command
-  pattern: bake [{object}]
+  pattern: p"bake [{object}]"
   script {
     if (object == null) {
       recipes = ScopeInventory().filter(o => o is recipe)
@@ -827,7 +827,13 @@ control in firsttime
 
   English has 89 of them today, written as expressions such as `WriteVerb(game.pov, "pick") + " " + object.article + " up."`, and called with `DynamicTemplate("TakeSuccessful", obj)`. The engine gives them parameters with fixed names: `object`, or `object1`, `object2` and so on, or `text` (`Templates.cs`, `GetDynamicTextAsync`). In ASL 700 they're called `gametext.TakeSuccessful(obj)`, in scripts and in text, and declare their parameters, as scripts do. A game changes one entry by entry, as with plain strings. Changing Core's messages, like "You pick it up", is probably the commonest reason to touch these, but the corpus pass didn't measure it, because it counted anything with a Core template name as Core.
 - **A strings entry can be kept in an attribute and called later.** Verbs need this. Today a verb holds a dynamic template's name as a string (`defaulttemplate`), and Core runs it with `DynamicTemplate(this.defaulttemplate, object)`. In ASL 700 the verb holds the entry itself (`defaulttemplate: gametext.CantWatch`), and Core calls `this.defaulttemplate(object)`. A verb whose message is written inline, like `watch` above, has a deferred value that takes the object: `default(object): "..."`.
-- **Command templates become grammar lines in a third table, `strings patterns`.** Templates marked `templatetype="command"`, such as `take` (`take #object#; get #object#; pick up #object#`), are the patterns a language library gives Core's commands, not messages. Core's `take` command says `pattern: patterns.take`, so a language library translates commands the way it translates messages, and the new parser (#2852) works from the translated grammar.
+- **Command templates become grammar lines in a third table, `strings patterns`.** Templates marked `templatetype="command"`, such as `take` (`take #object#; get #object#; pick up #object#`), are the patterns a language library gives Core's commands, not messages. Core's `take` command says `pattern: patterns.take`, so a language library translates commands the way it translates messages, and the new parser (#2852) works from the translated grammar. Its entries are grammar lines, written `p"..."` as any grammar line is:
+
+  ```
+  strings patterns
+    take: p"take {object} | get {object} | pick up {object}"
+    drop: p"drop {object} | put down {object} | put {object} down"
+  ```
 - **The converter** turns each dynamic template's expression into interpolated text with its parameters declared, `DynamicTemplate("X", obj)` into `gametext.X(obj)`, and a game's own changed templates and dynamic templates into entries in its `strings gametext`.
 - **A choice can be added to another definition's control**, the same way objects go in rooms and controls in tabs:
 

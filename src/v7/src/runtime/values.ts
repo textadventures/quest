@@ -36,6 +36,14 @@ export class RichText {
   }
 }
 
+/** A grammar line (#3004), written p"...": the command parser reads it. */
+export class GrammarLine {
+  text: string;
+  constructor(text: string) {
+    this.text = text;
+  }
+}
+
 export class List {
   items: Value[];
   constructor(items: Value[] = []) {
@@ -75,7 +83,7 @@ export class Native {
 
 export type Value =
   | null | boolean | number | string
-  | Decimal | RichText | List | Dictionary | Element | Closure | Native;
+  | Decimal | RichText | GrammarLine | List | Dictionary | Element | Closure | Native;
 
 export function isText(v: Value): v is string | RichText {
   return typeof v === "string" || v instanceof RichText;
@@ -104,6 +112,7 @@ export function typeName(v: Value): string {
   if (typeof v === "number") return "int";
   if (typeof v === "string" || v instanceof RichText) return "string";
   if (v instanceof Decimal) return "decimal";
+  if (v instanceof GrammarLine) return "pattern";
   if (v instanceof List) return "list";
   if (v instanceof Dictionary) return "dictionary";
   if (v instanceof Closure || v instanceof Native) return "script";
@@ -114,6 +123,7 @@ export function typeName(v: Value): string {
 export function equals(a: Value, b: Value): boolean {
   if (isNumber(a) && isNumber(b)) return numberValue(a) === numberValue(b);
   if (isText(a) && isText(b)) return plainText(a) === plainText(b);
+  if (a instanceof GrammarLine && b instanceof GrammarLine) return a.text === b.text;
   if (a instanceof List && b instanceof List) {
     return a.items.length === b.items.length && a.items.every((x, i) => equals(x, b.items[i]));
   }

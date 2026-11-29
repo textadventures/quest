@@ -22,7 +22,7 @@ export interface Trivia {
   text: string;
 }
 
-export type TokenKind = "name" | "number" | "string" | "punct" | "rest" | "eof";
+export type TokenKind = "name" | "number" | "string" | "punct" | "eof";
 
 export interface Token {
   kind: TokenKind;
@@ -42,6 +42,8 @@ export interface Token {
 
 export interface StringLiteral {
   raw: boolean;
+  /** A grammar line, p"...": `{` starts a slot, not interpolation, and nothing else is special. */
+  pattern: boolean;
   triple: boolean;
   parts: TextPart[];
 }
@@ -157,40 +159,6 @@ export class Lexer {
     }
   }
 
-  /** The current offset, for the parser's rest-of-line reads. */
-  get offset(): number {
-    return this.pos;
-  }
-
-  /**
-   * Read the rest of the current line as one "rest" token: used for grammar
-   * lines (`pattern: hang [up] {object}`), which aren't values. A trailing
-   * `//` comment is left for the next token's trivia.
-   */
-  restOfLine(): Token {
-    const leading = this.readInlineTrivia();
-    const start = this.pos;
-    let end = this.src.indexOf("\n", start);
-    if (end < 0) end = this.src.length;
-    const comment = this.src.indexOf(" //", start);
-    if (comment >= 0 && comment < end) end = comment;
-    let textEnd = end;
-    while (textEnd > start && /[ \t\r]/.test(this.src[textEnd - 1])) textEnd--;
-    this.pos = textEnd;
-    return {
-      kind: "rest", text: this.src.slice(start, textEnd), start, end: textEnd,
-      leading, newlineBefore: false, indent: "",
-    };
-  }
-
-  private readInlineTrivia(): Trivia[] {
-    const trivia: Trivia[] = [];
-    const start = this.pos;
-    while (this.pos < this.src.length && (this.src[this.pos] === " " || this.src[this.pos] === "\t")) this.pos++;
-    if (this.pos > start) trivia.push({ kind: "whitespace", text: this.src.slice(start, this.pos) });
-    return trivia;
-  }
-
   private readTrivia(atFileStart: boolean): { trivia: Trivia[]; newlineBefore: boolean; indent: string } {
     const trivia: Trivia[] = [];
     let newlineBefore = atFileStart;
@@ -238,6 +206,11 @@ export class Lexer {
       const string = this.readString(start, true);
       return make("string", { string });
     }
+    if (c === "p" && this.src[this.pos + 1] === '"') {
+      this.pos += 2;
+      const parts = this.readRawText(start, '"');
+      return make("string", { string: { raw: true, pattern: true, triple: false, parts } });
+    }
     if (c === '"') {
       const string = this.readString(start, false);
       return make("string", { string });
@@ -279,7 +252,7 @@ export class Lexer {
     const terminator = triple ? '"""' : '"';
     const parts = raw ? this.readRawText(tokenStart, terminator) : this.readText(tokenStart, terminator, false);
     if (triple) dedent(this, parts, tokenStart);
-    return { raw, triple, parts: mergeText(parts) };
+    return { raw, pattern: false, triple, parts: mergeText(parts) };
   }
 
   private readRawText(tokenStart: number, terminator: string): TextPart[] {

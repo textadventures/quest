@@ -28,26 +28,26 @@ strings gametext
   CannotPutOn(object): "You can't put things on {object.article}."
 
 strings patterns
-  look: look | l
-  examine: examine {object} | x {object} | look at {object}
-  read: read {object}
-  take: take {object} | get {object} | pick up {object} | pick {object} up
-  drop: drop {object} | put down {object} | put {object} down
-  put: put {object1} on {object2}
-  go: go [to] {exit: exit} | {exit: direction}
-  inventory: i | inv | inventory
-  north: north | n
-  northeast: northeast | ne
-  east: east | e
-  southeast: southeast | se
-  south: south | s
-  southwest: southwest | sw
-  west: west | w
-  northwest: northwest | nw
-  up: up | u
-  down: down | d
-  in: in
-  out: out | o
+  look: p"look | l"
+  examine: p"examine {object} | x {object} | look at {object}"
+  read: p"read {object}"
+  take: p"take {object} | get {object} | pick up {object} | pick {object} up"
+  drop: p"drop {object} | put down {object} | put {object} down"
+  put: p"put {object1} on {object2}"
+  go: p"go [to] {exit: exit} | {exit: direction}"
+  inventory: p"i | inv | inventory"
+  north: p"north | n"
+  northeast: p"northeast | ne"
+  east: p"east | e"
+  southeast: p"southeast | se"
+  south: p"south | s"
+  southwest: p"southwest | sw"
+  west: p"west | w"
+  northwest: p"northwest | nw"
+  up: p"up | u"
+  down: p"down | d"
+  in: p"in"
+  out: p"out | o"
 
 function IndefiniteArticle(word: string): string {
   if (word.length > 0 and "aeiou".contains(word.substring(0, 1).lower())) {

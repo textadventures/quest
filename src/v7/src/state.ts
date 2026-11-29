@@ -8,7 +8,7 @@
 // so state only loads into the same version of the game.
 
 import type { Game } from "./game.ts";
-import { Closure, Decimal, Dictionary, List, Native, RichText } from "./runtime/values.ts";
+import { Closure, Decimal, Dictionary, GrammarLine, List, Native, RichText } from "./runtime/values.ts";
 import type { Value } from "./runtime/values.ts";
 import { UNSET } from "./runtime/vm.ts";
 import type { Frame, Iteration, Slot } from "./runtime/vm.ts";
@@ -30,6 +30,7 @@ function encode(v: Slot): Json {
   if (v === null || typeof v === "boolean" || typeof v === "number" || typeof v === "string") return v;
   if (v instanceof Decimal) return { $decimal: v.value };
   if (v instanceof RichText) return { $text: v.segments.map((s) => ({ text: s.text, styles: s.styles })) };
+  if (v instanceof GrammarLine) return { $pattern: v.text };
   if (v instanceof List) return { $list: v.items.map(encode) };
   if (v instanceof Dictionary) return { $dictionary: [...v.map].map(([k, x]) => [k, encode(x)]) };
   if (v instanceof Element) return { $element: v.name };
@@ -71,6 +72,7 @@ export function loadState(game: Game, state: GameState): void {
     if ("$unset" in j) return UNSET;
     if ("$decimal" in j) return new Decimal(j.$decimal as number);
     if ("$text" in j) return new RichText(j.$text as { text: string; styles: string[] }[]);
+    if ("$pattern" in j) return new GrammarLine(j.$pattern as string);
     if ("$list" in j) return new List((j.$list as Json[]).map(decode) as Value[]);
     if ("$dictionary" in j) return new Dictionary(new Map((j.$dictionary as [string, Json][]).map(([k, x]) => [k, decode(x) as Value])));
     if ("$element" in j) {
