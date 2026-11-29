@@ -56,7 +56,7 @@ header = "game"
        | "statement" name
        | "control" [ name ] "in" name
        | "choice" name "in" name
-exit   = "exit" name [ "to" name ] [ "as" name ]
+exit   = "exit" name [ "to" name ] [ "as" name ] [ "oneway" ]
 types  = name { "," name }
 params = param { "," param }
 param  = name [ ":" type ] [ "=" EXPR ]
@@ -64,7 +64,7 @@ param  = name [ ":" type ] [ "=" EXPR ]
 
 - **`in` means "belongs to"**: the room or object an object, command or turn script is in, or the tab, statement or control that a control or choice is added to. They're different kinds of target, so they can't be confused, and the parser checks each one.
 - **`function` takes a block, not a body.** It's the only element whose content is code.
-- **Exits are the one header that doesn't start with a name**: the direction comes first, `to` is optional (an exit without it leads nowhere), and `as` names it.
+- **Exits are the one header that doesn't start with a name**: the direction comes first, `to` is optional (an exit without it leads nowhere), `as` names it, and `oneway` says it has no way back on purpose ([Elements](asl-700-syntax.md#elements)).
 - **Element keywords can't be attribute names.** A body line that starts with `exit` is an exit, so no attribute can be called `exit`, and the same goes for the other keywords, which keeps `scenery` (a flag) and `turnscript` (a keyword) apart by rule.
 
 ## Attributes
