@@ -211,12 +211,15 @@ public partial class V4Game
             }
         }
 
-        var opNum = 0;
+        int opNum;
 
         var result = default(double);
         do
         {
-            // Go through the Operators array to find next calculation to perform
+            // Go through the Operators array to find next calculation to perform. Quest 4 didn't reset this, so
+            // once a * or / had been done a later pass skipped the + and - search and read past the end of the
+            // arrays: 2*3+4 worked but 2+3*4 failed.
+            opNum = 0;
 
             for (int i = 1, loopTo3 = numOperators; i <= loopTo3; i++)
             {
