@@ -32,7 +32,7 @@
 //
 // Requires the WasmPlayer dev server running locally:
 //   node src/WasmPlayer/dev-server.mjs
-import { test } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { chromium } from 'playwright';
 
 test('onready-recursive-getinput', async ({ baseURL }) => {
@@ -56,9 +56,15 @@ test('onready-recursive-getinput', async ({ baseURL }) => {
         return await page.$eval('#location', el => el.textContent.trim());
     }
 
+    // Polls rather than reading once after a fixed sleep: the location update
+    // lands asynchronously after the command, and on a busy CI runner it can
+    // take longer than any fixed wait. The bug this guards against leaves the
+    // location stuck until the *next* command, so a timeout still catches it.
     async function assertLocation(expected, label) {
-        const actual = await locationText();
-        if (actual !== expected) {
+        let actual;
+        try {
+            await expect.poll(async () => (actual = await locationText()), { timeout: 5000 }).toBe(expected);
+        } catch {
             throw new Error(`${label}: expected location "${expected}", got "${actual}"`);
         }
         console.log(`PASS: ${label} (location="${actual}")`);
@@ -69,18 +75,15 @@ test('onready-recursive-getinput', async ({ baseURL }) => {
         await page.waitForSelector('#txtCommand', { timeout: 30000, state: 'attached' });
 
         await sendCommand('startloop');
-        await page.waitForTimeout(300);
         await assertLocation('A RoomA', 'location updates on the first move (top-level command, count starts at 0)');
 
         // This is the buggy transition: resolving the puzzle loop's get input opens
         // the *next* get input before this callback's own finally decrements the
         // count, so it never returns to 0 while the loop keeps running.
         await sendCommand('b');
-        await page.waitForTimeout(300);
         await assertLocation('A RoomB', 'location updates on a move made from inside the recursive get-input loop');
 
         await sendCommand('a');
-        await page.waitForTimeout(300);
         await assertLocation('A RoomA', 'location updates on a second nested-loop move');
 
         await sendCommand('stop');

@@ -16,10 +16,12 @@ import { removeTempDirs } from '../lib/electron-cleanup.mjs';
 
 const SETTINGS_BUTTON = 'header button.home-header-link';
 
-// Small enough to fit on any CI display, and away from the centre, so a
-// position that wasn't restored (Electron centres by default) shows up.
-// Offset from the primary display's work area (set in launch 1): macOS moves
-// a new window that starts outside it, e.g. under a Dock on the left.
+// Away from the centre, so a position that wasn't restored (Electron centres
+// by default) shows up. Placed inside the primary display's work area (in
+// launch 1), shrunk to fit it if the display is small: macOS moves a new
+// window that starts partly outside it, e.g. under a Dock on the left, or
+// hanging below the work area's bottom edge on a small CI display, so a
+// window that doesn't fit wouldn't reopen exactly where it was left.
 const OFFSET = { x: 40, y: 40, width: 900, height: 640 };
 let BOUNDS;
 
@@ -60,7 +62,12 @@ test('window-state-persist', async () => {
 
             BOUNDS = await app.evaluate(({ BrowserWindow, screen }, offset) => {
                 const { workArea } = screen.getPrimaryDisplay();
-                const bounds = { ...offset, x: workArea.x + offset.x, y: workArea.y + offset.y };
+                const bounds = {
+                    x: workArea.x + offset.x,
+                    y: workArea.y + offset.y,
+                    width: Math.min(offset.width, workArea.width - 2 * offset.x),
+                    height: Math.min(offset.height, workArea.height - 2 * offset.y),
+                };
                 BrowserWindow.getAllWindows()[0].setBounds(bounds);
                 return bounds;
             }, OFFSET);
