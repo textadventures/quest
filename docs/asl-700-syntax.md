@@ -519,5 +519,5 @@ All of them are settled above (November 2026), several with help from the corpus
 
 ## Next
 
-- Write a larger game in the syntax, chosen from the corpus to cover types and inheritance, verbs, functions with parameters, timers, dictionaries and script dictionaries, a library, and an `editor` definition.
+- The second draft, [asl-700-tutorial-game.md](asl-700-tutorial-game.md), writes the Quest Viva tutorial game and a small library in this syntax, covering types, verbs, functions with parameters, timers, dictionaries, script dictionaries, a library and an editor definition. Its questions are the next to settle.
 - Then write the grammar for the data part of the format, so the vertical slice can parse it.
