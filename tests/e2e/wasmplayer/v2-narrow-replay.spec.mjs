@@ -5,10 +5,10 @@
 // - The exits strip: in and out work from it, it's gone while a get input is pending so a tap
 //   can't become the answer, it doesn't widen the page, and a game with its compass turned off
 //   doesn't get one. v2-compass.spec.mjs covers the rest of the strip.
-// - Touch targets: the top bar's buttons, the rows in the panes and the verb menu's items are at
-//   least 44px, with 16px text. An author's larger menu font is kept. Nothing overhangs the
-//   window, the text clears the top bar, and the open drawer stays inside the window and closes
-//   when tapped outside.
+// - Touch targets: on a touchscreen, the top bar's buttons, the rows in the panes and the verb
+//   menu's items are at least 44px, with 16px text, and with a mouse the pane rows are shorter.
+//   An author's larger menu font is kept. Nothing overhangs the window, the text clears the top
+//   bar, and the open drawer stays inside the window and closes when tapped outside.
 // - ?clock=manual stops real-time timers, which then only move through QuestVivaTest's tick and
 //   fireNextTimeout, and evaluate and assert work against the running game.
 // - ?seed=N makes game randomness reproducible, and ?transcript=1 records the engine's text and
@@ -33,8 +33,10 @@ test('v2-narrow-replay', async ({ baseURL }) => {
 
     let browser;
 
-    async function open(url, viewport = PHONE) {
-        const page = await browser.newPage({ viewport });
+    // hasTouch makes the primary pointer coarse, as on a real phone: the player keeps its 44px
+    // targets for a touchscreen and lets some of them shrink with a mouse.
+    async function open(url, viewport = PHONE, { hasTouch = false } = {}) {
+        const page = await browser.newPage({ viewport, hasTouch });
         page.on('pageerror', err => console.log('[pageerror]', err.message));
         await page.goto(`${baseUrl}/?url=${url}&ui=v2`);
         await page.waitForSelector(input, { state: 'visible', timeout: 60000 });
@@ -90,7 +92,7 @@ test('v2-narrow-replay', async ({ baseURL }) => {
     }
 
     async function touchTargets() {
-        let page = await open('/e2e-fixtures/mobile-touch-targets-test.aslx');
+        let page = await open('/e2e-fixtures/mobile-touch-targets-test.aslx', PHONE, { hasTouch: true });
         await page.waitForSelector('qv-output .elementmenu', { timeout: 15000 });
         const height = selector => page.$eval(selector, el => el.getBoundingClientRect().height);
 
@@ -146,6 +148,14 @@ test('v2-narrow-replay', async ({ baseURL }) => {
         const items = await verbMenu();
         check(items.every(i => i.height >= MIN_TARGET), `the verb menu's items are 44px targets (${items[0].height}px)`);
         check(items.every(i => i.font >= MIN_TEXT), `a game's default menu font is lifted to 16px (${items[0].font}px)`);
+        await page.close();
+
+        // With a mouse, a pane row is only as tall as its text, but still at least WCAG 2.5.8's 24px.
+        page = await open('/e2e-fixtures/mobile-touch-targets-test.aslx', { width: 1280, height: 900 });
+        await page.waitForSelector('[data-qv-part="panes"] .qv-pane-item', { state: 'visible', timeout: 15000 });
+        const rows = await page.$$eval('[data-qv-part="panes"] .qv-pane-item', els =>
+            els.filter(el => el.checkVisibility()).map(el => el.getBoundingClientRect().height));
+        check(rows.length > 0 && rows.every(h => h >= 24 && h < MIN_TARGET), `with a mouse, pane rows are shorter (${rows[0]}px)`);
         await page.close();
 
         page = await open('/e2e-fixtures/mobile-touch-targets-large-menu-test.aslx');
