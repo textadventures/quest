@@ -60,6 +60,10 @@ export interface PlayerUiAdapter {
     getOutputHtml(): string;
     /** The location bar's text, for the Save/Load dialog to show beside a save. Empty when there's none. */
     getLocation(): string;
+    /**
+     * Shows "Game saved." and clears the unsaved-progress flag. The message goes in an element
+     * marked data-qv-save-notice, which GameSaver leaves out of the saved transcript.
+     */
     gameSaved(): void;
     clearUnsavedProgress(): void;
     setCanSave(value: boolean): void;
