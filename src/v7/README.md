@@ -8,12 +8,26 @@ npm install
 npm test                                                  # tests, including the transcripts
 npm run check                                             # typecheck
 node src/cli.ts walkthrough examples/cloak-of-darkness    # the game's walkthrough
-node src/cli.ts play examples/cloak-of-darkness           # play it
+node src/cli.ts play examples/cloak-of-darkness           # play it as text in the terminal
 node src/bench.ts                                         # time a turn
 node src/cli.ts publish examples/cloak-of-darkness        # make a .qvg package
 ```
 
 Node 24 or later runs the `.ts` files directly (type stripping), so there's no build step. That's why the code sticks to erasable TypeScript: no enums, namespaces or parameter properties.
+
+## Playing in the browser
+
+`play` above is the terminal. To play in the v2 UI, as players will, build WasmPlayer, which bundles this engine into `wwwroot/v7/qv-engine.js`, and run its dev server. From the repository root:
+
+```bash
+(cd src/WasmPlayer && npm ci)
+dotnet build src/WasmPlayer/WasmPlayer.csproj
+node src/WasmPlayer/dev-server.mjs
+```
+
+Then open http://localhost:5175/?url=/v7-examples/cloak-of-darkness.qvg, or `two-keys.qvg` for the game that shows the panes and the parser's questions. The dev server packages `examples/<name>/` as a `.qvg` on each request, so a change to an example shows when you reload. Rebuild WasmPlayer after changing the engine or Core.
+
+If port 5175 is taken, set another: `WASM_PLAYER_PORT=5185 node src/WasmPlayer/dev-server.mjs`. If the page doesn't show your changes after a rebuild, `dotnet build --no-incremental` copies the bundle again.
 
 ## Why `src/v7`
 
