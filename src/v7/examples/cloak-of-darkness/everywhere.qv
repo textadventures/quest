@@ -1,0 +1,20 @@
+// Never visited. The game's scopebackdrop puts its contents in every room.
+room everywhere
+
+object walls in everywhere
+  scenery
+  look {
+    if (CloakHere() and player.parent == bar) {
+      msg("It is too dark to see the walls.")
+    }
+    else {
+      msg("The walls are covered in a faded red and gold wallpaper, that is showing signs of damp.")
+    }
+  }
+
+object ceiling in everywhere
+  look: "{either CloakHere() and player.parent == bar: It is too dark to see the ceiling. | The ceiling is - or was - white. Now it is a dirty grey.}"
+
+object floor in everywhere
+  alt: ["carpet"]
+  look: "{either CloakHere() and player.parent == bar: It is too dark to see the floor. | A red carpet covers the floor, worn almost though in places.}"

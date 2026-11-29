@@ -1,0 +1,121 @@
+command HangOnHook
+  pattern: hang [up] {object}
+  script {
+    if (object.parent != player) {
+      msg("You aren't carrying {object.article}.")
+    }
+    else if (player.parent != cloakroom) {
+      msg("Hang {object.article} where, exactly?")
+    }
+    else {
+      object.parent = hook
+      msg("You hang the {GetDisplayAlias(object)} on the hook.")
+    }
+  }
+
+command HangOn
+  pattern: hang {object1} on {object2}
+  script {
+    if (object1.parent != player) {
+      msg("You aren't carrying {object1.article}.")
+    }
+    else if (object2 != hook) {
+      msg("You can't hang stuff on {GetDisplayName(object2)}.")
+    }
+    else {
+      object1.parent = object2
+      msg("You hang the {GetDisplayAlias(object1)} on the {GetDisplayAlias(object2)}.")
+    }
+  }
+
+command NewHelp
+  pattern: help | ?
+  script {
+    msg("Just type stuff at the prompt!")
+    SuppressTurnscripts()
+  }
+
+command About
+  pattern: about
+  script {
+    msg("This game was created by The Pixie, following the Cloak of Darkness specification by Roger Firth. Thats to KV for beta-testing.")
+    SuppressTurnscripts()
+  }
+
+command Listen
+  pattern: listen
+  script {
+    msg(player.parent.listen ?? "It is quiet as the grave...")
+    player.suppress_background_sounds = true
+  }
+
+command Smell
+  pattern: smell | sniff
+  script {
+    switch (player.parent) {
+      case foyer {
+        msg("It smells of damp and neglect in here.")
+      }
+      case bar {
+        msg("There is a musty smell, but behind that, something else, something that reminds you of the zoo, perhaps?")
+      }
+      default {
+        msg("It smells slightly musty.")
+      }
+    }
+  }
+
+command Wear
+  pattern: wear {object} | put {object} on | put on {object} | don {object}
+  scope: inventory
+  unresolved: "You want to wear what?"
+  script {
+    if (not HasBoolean(object, "worn")) {
+      msg("That's not something you can wear.")
+    }
+    else if (object.worn) {
+      msg("You're already wearing {object.article}.")
+    }
+    else {
+      msg("You put {object.article} on.")
+      object.parent = player
+      object.worn = true
+    }
+  }
+
+command Remove
+  pattern: remove {object} | take {object} off | take off {object} | doff {object}
+  scope: inventory
+  script {
+    if (not object.worn) {
+      msg("You're not wearing {object.article}.")
+    }
+    else {
+      msg("You take {object.article} off.")
+      object.worn = false
+    }
+  }
+
+command Inventory
+  pattern: i | inv | inventory
+  script {
+    carried = ScopeInventory().filter(o => not o.worn)
+    worn = ScopeInventory().filter(o => o.worn)
+    if (carried.count == 0) {
+      if (worn.count == 0) {
+        msg("You are not carrying anything.")
+      }
+      else {
+        msg("You are wearing {FormatList(worn, ",", "and", "nothing")}.")
+      }
+    }
+    else {
+      s = "You are carrying {FormatList(carried, ",", "and", "nothing")}"
+      if (worn.count == 0) {
+        msg(s + ".")
+      }
+      else {
+        msg(s + ", and wearing {FormatList(worn, ",", "and", "nothing")}.")
+      }
+    }
+  }

@@ -1,0 +1,20 @@
+{
+    // Type-checking only. Node runs the .ts files directly (type stripping), so
+    // only erasable syntax is allowed: no enums, namespaces or parameter properties.
+    "compilerOptions": {
+        "target": "ES2024",
+        "module": "NodeNext",
+        "moduleResolution": "NodeNext",
+        "lib": ["ES2024"],
+        "strict": true,
+        "noEmit": true,
+        "allowImportingTsExtensions": true,
+        "erasableSyntaxOnly": true,
+        "verbatimModuleSyntax": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "noFallthroughCasesInSwitch": true,
+        "types": ["node"]
+    },
+    "include": ["src", "test"]
+}

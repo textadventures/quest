@@ -1,0 +1,23 @@
+room cloakroom
+  usedefaultprefix: false
+
+  description {
+    s = "The cloakroom is {either CloakHere(): dimly | brightly} lit, and is little more than a cupboard. "
+    if (cloak.parent == hook) {
+      s += "Your cloak is hung from the only hook."
+    }
+    else if (cloak.parent == this) {
+      s += "There is a single hook, which apparently was not good enough for you, to judge from the cloak on the floor."
+    }
+    else {
+      s += "There is a single hook, which strikes you as strange for a cloakroom."
+    }
+    msg(s + " The only way out is back to the east.")
+  }
+
+  exit east to foyer
+
+object hook in cloakroom is surface
+  alt: ["peg"]
+  scenery
+  look: "An ornate brass hook, {either cloak.parent == hook: with a cloak hanging from it | ideal for hanging cloaks on}."

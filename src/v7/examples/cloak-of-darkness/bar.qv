@@ -1,0 +1,59 @@
+room bar
+  usedefaultprefix: false
+  listen: "Is there something moving?"
+
+  description {
+    if (CloakHere()) {
+      msg("It is too dark to see anything except the door to the north.")
+    }
+    else {
+      msg("The bar is dark, and somehow brooding. It is also thick with dust. So much so that someone has scrawled a message in the dust on the floor. The only exit is north.")
+    }
+  }
+
+  enter {
+    message.visible = not CloakHere()
+  }
+
+  onexit {
+    message.count = 0
+  }
+
+  exit north to foyer
+
+turnscript disturbance in bar
+  enabled
+  script {
+    message.count += 1
+    if (CloakHere() and message.count > 1) {
+      message.disturbed += 1
+      firsttime {
+        msg("You think it might be a bad idea to disturb things in the dark.")
+      }
+      otherwise {
+        if (not player.suppress_background_sounds) {
+          msg("You can hear {random: scratching | something moving in the dark | rasping breathing}.")
+        }
+      }
+    }
+  }
+
+object message in bar
+  alt: ["note", "writing"]
+  scenery
+  count: 0
+  disturbed: 0
+
+  look {
+    if (this.disturbed < 3) {
+      msg("The message in the dust says 'You have won!'")
+    }
+    else {
+      msg("The message in the dust says 'You have lost!'")
+    }
+    finish
+  }
+
+  read {
+    this.look()
+  }

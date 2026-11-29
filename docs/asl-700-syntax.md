@@ -596,6 +596,20 @@ All thirteen are settled (November 2026).
 
 All of them are settled above (November 2026), several with help from the corpus: names with spaces, unnamed elements, nesting, overriding Core, interface settings, indentation, text commands and escaping, strings inside interpolation, line breaks, unset attributes, and methods or functions.
 
+## Settled by the vertical slice
+
+The vertical slice (`src/v7/`) plays this draft of Cloak of Darkness, unchanged, from its `.qv` files, and its transcripts match the 6.x game's line for line apart from random choices. It settled these points about the format and Core (November 2026). The grammar and language docs list theirs.
+
+- **`qv.json`'s metadata is readable as attributes of `game`**: `game.title`, `game.author`, `game.version` and the rest, by the names `qv.json` uses. Core's start-up prints the title and author from them.
+- **Default types, as in 6.x.** The engine adds Core's `defaultgame` type to `game`, `defaultobject` to every object and room, and `defaultexit` to every exit, after any types the header lists. That's where defaults such as `visible`, `usedefaultprefix`, `article` and the `autodescription_*` settings come from.
+- **`exit north` gives the exit the alias `north`.** Core lists its directions (`game.directions`) and the language library gives each its words in `strings patterns` (`north: north | n`), so a command slot of kind `direction` (`{exit: direction}`, as #3004 proposes) matches only those words. That keeps Core's bare-direction command from swallowing every unknown word, as 6.x's direction list does. How directions are translated, and whether `exit nord` in a German game is the same direction, belongs to the parser work in #2852.
+- **A command with a slot that doesn't resolve takes no turn**, as in 6.x: "I can't see that." and no turn scripts. An unrecognised command that the game's `unresolvedcommandhandler` handles does take one, which is why Cloak's handler calls `SuppressTurnscripts()`.
+- **Core's messages are `strings gametext` entries, and its grammar lines `strings patterns` entries**, as the tutorial draft proposes, in `core/en/`. Only the messages the slice needs are there, without 6.x's `WriteVerb` point of view.
+
+Still open:
+
+- **`{br}` and other text commands with no colon and no expression** read as an expression to insert by the rule in [Text](#text), since `{name}` alone is how a variable is inserted. The slice doesn't need one. Either a few commands like `br` are reserved names, or they're written differently (`{br:}`).
+
 ## Next
 
 - The second draft, [asl-700-tutorial-game.md](asl-700-tutorial-game.md), writes the Quest Viva tutorial game and a small library in this syntax, covering types, verbs, functions with parameters, timers, dictionaries, script dictionaries, a library and an editor definition. Its questions are settled too.

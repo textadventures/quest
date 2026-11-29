@@ -1,6 +1,6 @@
 # ASL 700 format grammar: a sketch
 
-Status: sketch. Its four decisions are settled. Part of [asl-700.md](asl-700.md) (tracking issue #2997). It writes down the data part of the format that [asl-700-syntax.md](asl-700-syntax.md) and [asl-700-tutorial-game.md](asl-700-tutorial-game.md) use in prose, to find where the drafts are ambiguous or inconsistent. Expressions and statements belong to the language spec, and appear here only where data refers to them (`EXPR`, `BLOCK`). The full grammar is written alongside the vertical slice's parser, where it's tested against real files.
+Status: sketch, being tested by the vertical slice's parser (`src/v7/src/syntax/`). Its four decisions are settled, and so are the points the slice settled (see [Settled by the vertical slice](#settled-by-the-vertical-slice)). Part of [asl-700.md](asl-700.md) (tracking issue #2997). It writes down the data part of the format that [asl-700-syntax.md](asl-700-syntax.md) and [asl-700-tutorial-game.md](asl-700-tutorial-game.md) use in prose, to find where the drafts are ambiguous or inconsistent. Expressions and statements belong to the language spec, and appear here only where data refers to them (`EXPR`, `BLOCK`). The full grammar grows here as the slice's parser settles each part against real files.
 
 The notation is EBNF: `{ x }` is zero or more, `[ x ]` is optional, `|` separates alternatives, and quoted text is literal.
 
@@ -16,12 +16,14 @@ escape      = '\"' | '\\' | '\n' | '{{' | '}}'
 interp      = "{" ( EXPR | textcommand ) "}"
 textcommand = name [ ws EXPR ] [ ":" text { "|" text } ]
 comment     = "//" { anychar } newline
+grammarline = { anychar }                            (* to the end of the line, before any " //" comment *)
 ```
 
 - **A line's indentation is its leading spaces or tabs**, counted only outside brackets, braces and strings. A line inside an open `{`, `[`, `(` or string never starts or ends an element, so a script can be laid out however the author likes, and a list or dictionary can span lines.
 - **A `"""` string drops the newline after its opening quotes**, and removes the indentation of its closing `"""` from every line. A line indented less than the closing quotes is an error.
 - **Inside a string, `{` starts an interpolation** unless it's doubled. The lexer reads an expression up to the matching `}`, counting nested brackets and strings, so `{FormatList(worn, ",", "and", "nothing")}` and a dictionary literal inside braces both work. A text command switches back to text after its `:`, and its `|`s split alternatives only at its own level, so `{either a: x | {once: y}}` nests.
-- **`{name: ...}` and `{name EXPR ...}` are text commands, and anything else is an expression** ([Text](asl-700-syntax.md#text)). A name followed by whitespace and more can't start an expression, so the lexer needs no list of command names.
+- **`{name: ...}` and `{name EXPR ...}` are text commands, and anything else is an expression** ([Text](asl-700-syntax.md#text)). A name followed by whitespace and more can't start an expression, so the lexer needs no list of command names. Precisely: the brace is a text command when its first token is a name that isn't `and`, `or`, `not`, `is`, `true`, `false`, `null` or `this`, and the next token is `:`, or comes after whitespace and isn't one that continues an expression (a binary operator, `.`, `?.`, `)`, `]`, `,` or `}`). So `{a + b}` and `{x is recipe}` are expressions, and `{either (a or b): ...}` is a command. A command's expression ends at the first `:` or `}` outside brackets.
+- **Whitespace right after a text command's colon, either side of each `|` and before its closing brace isn't part of the text**: `{either CloakHere(): dark | dingy}` chooses between `dark` and `dingy`. Text that needs a leading or trailing space puts it outside the braces.
 - **A raw string has no escapes and no interpolation.**
 - **Comments run to the end of the line**, and can go anywhere a line can, including at the margin inside an element. Blank lines and comment lines never end an element. For round-tripping, a comment at the margin belongs to the element after it, and an indented one to the element it's in.
 - **Tabs and spaces can't be mixed** in the indentation of one element's lines.
@@ -71,6 +73,7 @@ param  = name [ ":" type ] [ "=" EXPR ]
 
 ```
 attribute = name                                      (* true *)
+          | "pattern" ":" ( grammarline | name "." name )  (* a command's grammar line *)
           | name ":" value
           | name ( "+=" | "-=" ) value                (* extend or reduce an inherited list *)
           | name [ "(" [ params ] ")" ] [ ":" type ] BLOCK    (* a script *)
@@ -83,7 +86,9 @@ value     = string | number | "true" | "false" | "null"
 key       = name | string | keyword
 ```
 
-The forms are told apart by what follows the name: nothing, `:`, `+=` or `-=`, `{`, `(` or `[`. `name {` is always a script, since a dictionary value needs a colon first (`name: {...}`).
+The forms are told apart by what follows the name: nothing, `:`, `+=` or `-=`, `{`, `(` or `[`. `name {` is always a script, since a dictionary value needs a colon first (`name: {...}`). After `name(params):`, a type name followed by `{` on the same line is a script's return type (`price(): int { ... }`); anything else is a deferred value's expression.
+
+`pattern:` is the exception to "a value, not an expression": a grammar line is neither, so the rest of the line is read as raw text and parsed by the command parser ([Settled by the vertical slice](#settled-by-the-vertical-slice)). Every entry of `strings patterns` is read the same way.
 
 ## The decisions it forces
 
@@ -118,6 +123,17 @@ Cloak of Darkness's bar is updated.
 `useon[defibrillator] { ... }` writes one script dictionary entry. The grammar allows `name[key]: value` for any dictionary too, so `statusattributes[turns]: "Turns: !"` is the same as `statusattributes: {turns: "Turns: !"}`.
 
 **Settled:** keep both. Entry by entry suits dictionaries that grow over a file, like `ask` topics. A whole literal suits short ones. A key is a name, a string, or a keyword (`null:` in the Setup tab's `types`).
+
+## Settled by the vertical slice
+
+Writing the parser for Cloak of Darkness (`src/v7/src/syntax/parser.ts`) settled these, which the sketch left open or got wrong (November 2026).
+
+- **Grammar lines are the rest of the line.** Both drafts write `pattern:` unquoted (`pattern: hang [up] {object}`, `pattern: help | ?`), which the sketch's `value` didn't allow, and quoting one wouldn't work, since `{object}` would be interpolation. So `pattern:`, and every entry in `strings patterns`, takes the rest of the line as raw text, up to a ` //` comment. A value that's exactly a dotted name (`pattern: patterns.take`) is a reference to a strings entry instead, since a grammar line has no reason to contain `word.word`. *Proposed by the slice; to be confirmed.*
+- **Text command whitespace** is trimmed as above, and the rule for telling a command from an expression is the precise one under Lexical rules.
+- **Statements end at a newline** that isn't inside brackets, braces of a dictionary, or a string, so an operator at the start of the next line doesn't continue the expression above. Each statement starts on its own line. `else` and `otherwise` can start the line after a `}`, as the drafts write them. A trailing block (`SetTurnTimeout(3) { ... }`) has to start on the call's own line, and only a call that's a statement takes one.
+- **A text value with `{}` in it is code**, run each time it's read with `this` as the element it's read from (an inherited one too). Plain text, numbers, lists and dictionaries are data. Text with `{}` in it can't be an item in a list or dictionary value, since those are fixed when the game loads.
+- **Elements without names get ones that aren't identifiers**, so they can't clash with an author's: an exit is `foyer/north` (or its `as` name), and an unnamed command or turn script is `command#1`, `turnscript#2` and so on, numbered in load order. Saves need some name for them. Numbering isn't stable when an author adds one, so the save format still has to decide how a save made with one version finds them in the next.
+- **Attribute names that are element keywords** are only reserved at the start of a body line. A script can have a local called `exit` (Core's `go` command does) or `object`.
 
 ## Not covered here
 

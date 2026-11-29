@@ -1,0 +1,33 @@
+Cloak of Darkness
+
+by The Pixie
+
+You hurry through the night, keen to get out of the rain. Ahead, you can see the old opera house, a brightly lit beacon of safety.
+Moments later you are pushing though the doors into a foyer. Now that you are here it does not seem so bright. The door closes behind you with an ominous finality...
+
+Foyer
+There is something oppressive about the dark room; a presence in the air that almost suffocates you. It's former glory has all but faded, the walls still sport old posters from productions that ended over twenty years ago. Paint is peeling, dust is everywhere and it smells decidedly musty. You can see doors to the north, west and south.
+> l
+Foyer
+There is something oppressive about the dark foyer; a presence in the air that almost suffocates you. It's former glory has all but faded, the walls still sport old posters from productions that ended over twenty years ago. Paint is peeling, dust is everywhere and it smells decidedly musty. You can see doors to the north, west and south.
+> west
+Cloakroom
+The cloakroom is dimly lit, and is little more than a cupboard. There is a single hook, which strikes you as strange for a cloakroom. The only way out is back to the east.
+> west
+You can't go there.
+> i
+You are wearing a cloak.
+> x hook
+An ornate brass hook, ideal for hanging cloaks on.
+> put cloak on hook
+Done.
+> east
+Foyer
+There is something oppressive about the dingy foyer; a presence in the air that almost suffocates you. It's former glory has all but faded, the walls still sport old posters from productions that ended over twenty years ago. Paint is peeling, dust is everywhere and it smells decidedly musty. You can see doors to the north, west and south.
+> south
+Bar
+The bar is dark, and somehow brooding. It is also thick with dust. So much so that someone has scrawled a message in the dust on the floor. The only exit is north.
+> x message
+The message in the dust says 'You have won!'
+
+The game has ended.

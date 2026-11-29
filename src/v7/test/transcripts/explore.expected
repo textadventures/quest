@@ -1,0 +1,102 @@
+Cloak of Darkness
+
+by The Pixie
+
+You hurry through the night, keen to get out of the rain. Ahead, you can see the old opera house, a brightly lit beacon of safety.
+Moments later you are pushing though the doors into a foyer. Now that you are here it does not seem so bright. The door closes behind you with an ominous finality...
+
+Foyer
+There is something oppressive about the dark room; a presence in the air that almost suffocates you. It's former glory has all but faded, the walls still sport old posters from productions that ended over twenty years ago. Paint is peeling, dust is everywhere and it smells decidedly musty. You can see doors to the north, west and south.
+> help
+Just type stuff at the prompt!
+> about
+This game was created by The Pixie, following the Cloak of Darkness specification by Roger Firth. Thats to KV for beta-testing.
+> listen
+You can hear the rain pounding against the windows.
+> smell
+It smells of damp and neglect in here.
+> look at posters
+The posters are ripped and peeling off the wall.
+> x walls
+The walls are covered in a faded red and gold wallpaper, that is showing signs of damp.
+> x ceiling
+The ceiling is - or was - white. Now it is a dirty grey.
+> x carpet
+A red carpet covers the floor, worn almost though in places.
+> x cloak
+The cloak is black... Very black... So black it seems to absorb light.
+> north
+You try the doors out of the opera house, but they are locked. How did that happen? you wonder.
+> inventory
+You are wearing a cloak.
+> take off cloak
+You take it off.
+> i
+You are carrying a cloak.
+> wear cloak
+You put it on.
+> wear cloak
+You're already wearing it.
+> remove cloak
+You take it off.
+> remove cloak
+You're not wearing it.
+> put on cloak
+You put it on.
+> south
+Bar
+It is too dark to see anything except the door to the north.
+> listen
+Is there something moving?
+You think it might be a bad idea to disturb things in the dark.
+> smell
+There is a musty smell, but behind that, something else, something that reminds you of the zoo, perhaps?
+You can hear scratching.
+> x floor
+It is too dark to see the floor.
+You can hear rasping breathing.
+> look
+Bar
+It is too dark to see anything except the door to the north.
+You can hear rasping breathing.
+> west
+You can't go there.
+> listen
+Is there something moving?
+> inv
+You are wearing a cloak.
+You can hear rasping breathing.
+> x peg
+I can't see that.
+> drop cloak
+You drop it.
+You can hear scratching.
+> look
+Bar
+It is too dark to see anything except the door to the north.
+You can see a cloak.
+You can hear scratching.
+> take cloak
+You pick it up.
+You can hear scratching.
+> hang cloak on posters
+I can't see that. (posters)
+> hang up cloak
+Hang it where, exactly?
+You can hear rasping breathing.
+> x hook
+I can't see that.
+> look
+Bar
+It is too dark to see anything except the door to the north.
+You can hear something moving in the dark.
+> e
+You can't go there.
+> s
+You can't go there.
+> look
+Bar
+It is too dark to see anything except the door to the north.
+You can hear scratching.
+> x message
+I can't see that.

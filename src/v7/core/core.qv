@@ -1,0 +1,80 @@
+// Core for the ASL 700 vertical slice: just enough to play Cloak of Darkness.
+// Each part follows its 6.x counterpart in src/Engine/Core, simplified. The
+// command parser isn't here yet: the slice's matcher (src/matcher.ts) stands
+// in for it until #2852's parser is written in ASL 700.
+
+// The engine adds these default types after any an element lists, as 6.x
+// does (CoreTypes.aslx): defaultgame to game, defaultobject to every object
+// and room, defaultexit to every exit.
+type defaultgame
+  autodescription_youarein: 1
+  autodescription_youcansee: 2
+  autodescription_youcango: 3
+  autodescription_description: 4
+  autodescription_youarein_useprefix
+  suppressturnscripts: false
+
+  // Core's directions. The language library gives each one its words
+  // (patterns.north), and `exit north` gives an exit the direction north.
+  directions: [
+    "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest",
+    "up", "down", "in", "out",
+  ]
+
+type defaultobject
+  visible
+  usedefaultprefix
+  article: gametext.NeutralArticle
+  gender: gametext.NeutralGender
+
+  // Moving the player into a room describes it, as in 6.x.
+  changedparent(oldparent) {
+    if (this == game.pov) {
+      OnEnterRoom(oldparent)
+    }
+  }
+
+type defaultexit
+  visible
+
+// Things can be put on a surface, and what's on it can be seen.
+type surface
+
+function StartGame() {
+  if (game.pov == null) {
+    game.pov = GetObject("player")
+  }
+  msg("{b: {game.title}}")
+  msg("")
+  if (game.author != null) {
+    msg("by {game.author}")
+    msg("")
+  }
+  if (game.start != null) {
+    game.start()
+  }
+  OnEnterRoom(null)
+}
+
+// The end of a turn. The host runs a command's script with this waiting
+// beneath it, so it runs once the command has finished.
+function EndTurn() {
+  if (not game.suppressturnscripts) {
+    RunTurnScripts()
+  }
+  game.suppressturnscripts = false
+}
+
+function SuppressTurnscripts() {
+  game.suppressturnscripts = true
+}
+
+// Turn scripts run in element order. One in a room runs only while the
+// player is in it.
+function RunTurnScripts() {
+  for (t in AllTurnScripts()) {
+    if (t.enabled and (t.parent == null or t.parent == game.pov.parent)) {
+      t.script()
+    }
+  }
+}

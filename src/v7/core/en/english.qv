@@ -1,0 +1,57 @@
+// The English language library (6.x: Languages/English.aslx), with only the
+// messages and grammar lines the slice's Core uses. 6.x writes most messages
+// through WriteVerb(game.pov, ...), so they change with the point of view;
+// these are fixed to "you" until the rest of Core comes across.
+
+strings gametext
+  UnresolvedObject: "I can't see that."
+  UnresolvedLocation: "You can't go there."
+  UnrecognisedCommand: "I don't understand your command."
+  DefaultObjectDescription: "Nothing out of the ordinary."
+  YouAreIn: "You are in"
+  YouCanSee: "You can see"
+  YouCanGo: "You can go"
+  CarryingListHeader: "You are carrying"
+  NotCarryingAnything: "You are not carrying anything."
+  And: "and"
+  Or: "or"
+  Done: "Done."
+  LockedExit: "That way is locked."
+  NeutralArticle: "it"
+  NeutralGender: "it"
+  TakeSuccessful(object): "You pick {object.article} up."
+  TakeUnsuccessful(object): "You can't take {object.article}."
+  AlreadyTaken(object): "You are already carrying {object.article}."
+  DropSuccessful(object): "You drop {object.article}."
+  NotCarrying(object): "You are not carrying {object.article}."
+  DefaultRead(object): "You can't read {object.article}."
+  CannotPutOn(object): "You can't put things on {object.article}."
+
+strings patterns
+  look: look | l
+  examine: examine {object} | x {object} | look at {object}
+  read: read {object}
+  take: take {object} | get {object} | pick up {object} | pick {object} up
+  drop: drop {object} | put down {object} | put {object} down
+  put: put {object1} on {object2}
+  go: go [to] {exit: exit} | {exit: direction}
+  inventory: i | inv | inventory
+  north: north | n
+  northeast: northeast | ne
+  east: east | e
+  southeast: southeast | se
+  south: south | s
+  southwest: southwest | sw
+  west: west | w
+  northwest: northwest | nw
+  up: up | u
+  down: down | d
+  in: in
+  out: out | o
+
+function IndefiniteArticle(word: string): string {
+  if (word.length > 0 and "aeiou".contains(word.substring(0, 1).lower())) {
+    return "an"
+  }
+  return "a"
+}

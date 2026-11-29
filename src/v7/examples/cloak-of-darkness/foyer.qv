@@ -1,0 +1,40 @@
+room foyer
+  usedefaultprefix: false
+  description: """
+    There is something oppressive about the {either CloakHere(): dark | dingy}
+    {once: room}{notfirst: foyer}; a presence in the air that almost suffocates
+    you. It's former glory has all but faded, the walls still sport old posters
+    from productions that ended over twenty years ago. Paint is peeling, dust is
+    everywhere and it smells decidedly musty. You can see doors to the north,
+    west and south.
+    """
+  listen: "You can hear the rain pounding against the windows."
+
+  beforefirstenter {
+    msg("You hurry through the night, keen to get out of the rain. Ahead, you can see the old opera house, a brightly lit beacon of safety.")
+    msg("Moments later you are pushing though the doors into a foyer. Now that you are here it does not seem so bright. The door closes behind you with an ominous finality...")
+    msg("")
+  }
+
+  exit north to bar
+    locked
+    lockmessage: "You try the doors out of the opera house, but they are locked. {once: {i: How did that happen?} you wonder.}"
+  exit south to bar
+  exit west to cloakroom
+
+object player in foyer
+
+object cloak in player
+  alt: ["cape", "mantle", "robe"]
+  take
+  worn: true
+  look: "The cloak is black... Very black... So black it seems to absorb light."
+
+  changedparent {
+    this.worn = false
+  }
+
+object posters in foyer
+  scenery
+  usedefaultprefix: false
+  look: "The posters are ripped and peeling off the wall."

@@ -1,0 +1,130 @@
+// Names, lists, scope and room descriptions (6.x: CoreDescriptions.aslx,
+// CoreScopes.aslx and the list functions in Core.aslx).
+
+function GetDisplayAlias(o: object): string {
+  return o.alias ?? o.name
+}
+
+function GetDisplayName(o: object): string {
+  alias = GetDisplayAlias(o)
+  if (o.usedefaultprefix) {
+    return IndefiniteArticle(alias) + " " + alias
+  }
+  else if (o.prefix != null) {
+    return o.prefix + " " + alias
+  }
+  return alias
+}
+
+function CapFirst(s: string): string {
+  return s.substring(0, 1).upper() + s.substring(1)
+}
+
+// "a cloak", "a cloak and a hat", "a cloak, a hat and a scarf".
+function FormatList(items: list, separator: string, conjunction: string, nothing: string): string {
+  if (items.count == 0) {
+    return nothing
+  }
+  return JoinList(items.map(o => GetDisplayName(o)), separator, conjunction)
+}
+
+function JoinList(words: list, separator: string, conjunction: string): string {
+  s = ""
+  for (i in 0..words.count - 1) {
+    if (i > 0 and i == words.count - 1) {
+      s += " " + conjunction + " "
+    }
+    else if (i > 0) {
+      s += separator + " "
+    }
+    s += words[i]
+  }
+  return s
+}
+
+// What the player can see: what's in the room, what's in or on anything
+// they can see into, and whatever the game's scopebackdrop adds.
+function ScopeVisible(): list {
+  items = []
+  AddVisibleContents(game.pov.parent, items)
+  if (game.scopebackdrop != null) {
+    game.scopebackdrop(items)
+  }
+  return items
+}
+
+function ScopeInventory(): list {
+  items = []
+  AddVisibleContents(game.pov, items)
+  return items
+}
+
+function AddVisibleContents(container: object, items: list) {
+  for (o in GetDirectChildren(container)) {
+    if (o.visible) {
+      items.add(o)
+      if (o == game.pov or o is surface) {
+        AddVisibleContents(o, items)
+      }
+    }
+  }
+}
+
+// The four parts of a room description, in the order the game's
+// autodescription_* settings give them. 0 leaves a part out.
+function ShowRoomDescription() {
+  room = game.pov.parent
+  for (i in 1..4) {
+    if (i == game.autodescription_youarein) {
+      if (game.autodescription_youarein_useprefix) {
+        msg("{gametext.YouAreIn} {GetDisplayName(room)}.")
+      }
+      else {
+        msg("{b: {CapFirst(GetDisplayName(room))}}")
+      }
+    }
+    else if (i == game.autodescription_youcansee) {
+      objects = GetDirectChildren(room).filter(o => o.visible and not o.scenery and o != game.pov)
+      if (objects.count > 0) {
+        msg("{gametext.YouCanSee} {FormatList(objects, ",", gametext.And, "")}.")
+      }
+    }
+    else if (i == game.autodescription_youcango) {
+      exits = GetExits(room).filter(e => e.visible)
+      if (exits.count > 0) {
+        msg("{gametext.YouCanGo} {JoinList(exits.map(e => e.alias), ",", gametext.Or)}.")
+      }
+    }
+    else if (i == game.autodescription_description) {
+      description = room.description
+      if (TypeOf(description) == "script") {
+        description()
+      }
+      else if (description != null) {
+        msg(description)
+      }
+    }
+  }
+}
+
+// Called when the player moves (defaultobject's changedparent), in 6.x's order.
+function OnEnterRoom(oldroom) {
+  if (oldroom != null and oldroom.onexit != null) {
+    oldroom.onexit()
+  }
+  room = game.pov.parent
+  if (not room.visited and room.beforefirstenter != null) {
+    room.beforefirstenter()
+  }
+  if (room.beforeenter != null) {
+    room.beforeenter()
+  }
+  ShowRoomDescription()
+  if (not room.visited and room.firstenter != null) {
+    room.firstenter()
+  }
+  if (room.enter != null) {
+    room.enter()
+  }
+  room.visited = true
+}

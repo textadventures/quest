@@ -1,0 +1,553 @@
+// Loading a game folder into a world, and playing it turn by turn.
+//
+// A game is a folder with a qv.json at its root (asl-700-syntax.md, Files).
+// Every .qv file under it is read, in path order by code point, after Core
+// (language decision 7). Loading is two passes: the first creates every
+// element, the second fills in attributes and compiles scripts, so names can
+// refer to elements in any file. Every global name a script uses is checked
+// at the end, so a typo is a load error with a line and column, not a
+// surprise in the middle of play.
+
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { AttributeNode, Block, ElementNode, Expr, Param, ParsedFile } from "./syntax/ast.ts";
+import { SourceFile, SyntaxError } from "./syntax/lexer.ts";
+import { parseExpression, parseFile } from "./syntax/parser.ts";
+import { compile } from "./runtime/compiler.ts";
+import type { Chunk } from "./runtime/compiler.ts";
+import { natives, methods } from "./runtime/stdlib.ts";
+import { Closure, Decimal, Dictionary, List, RichText, equals, isText, plainText } from "./runtime/values.ts";
+import type { Value } from "./runtime/values.ts";
+import { ScriptError, VM } from "./runtime/vm.ts";
+import type { Output } from "./runtime/vm.ts";
+import { Element, World } from "./runtime/world.ts";
+import type { AttrSlot } from "./runtime/world.ts";
+import { Matcher, parsePattern } from "./matcher.ts";
+import type { Pattern } from "./matcher.ts";
+
+export const CORE_DIR = fileURLToPath(new URL("../core/", import.meta.url));
+
+export interface SourceText {
+  path: string;
+  text: string;
+}
+
+export class LoadError extends Error {
+  errors: string[];
+  constructor(errors: string[]) {
+    super(errors.join("\n"));
+    this.errors = errors;
+  }
+}
+
+/** Every .qv file under a folder, in path order by code point. */
+export function readQvFiles(dir: string, root = dir): SourceText[] {
+  const files: SourceText[] = [];
+  const walk = (d: string) => {
+    for (const name of readdirSync(d).sort(byCodePoint)) {
+      if (name.startsWith(".")) continue;
+      const full = join(d, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (name.endsWith(".qv")) files.push({ path: relative(root, full), text: readFileSync(full, "utf8") });
+    }
+  };
+  walk(dir);
+  return files.sort((a, b) => byCodePoint(a.path, b.path));
+}
+
+function byCodePoint(a: string, b: string): number {
+  const x = [...a].map((c) => c.codePointAt(0)!);
+  const y = [...b].map((c) => c.codePointAt(0)!);
+  for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i] - y[i];
+  return x.length - y.length;
+}
+
+export interface GameFolder {
+  meta: Record<string, unknown>;
+  files: SourceText[];
+}
+
+export function readGameFolder(dir: string): GameFolder {
+  const meta = JSON.parse(readFileSync(join(dir, "qv.json"), "utf8")) as Record<string, unknown>;
+  if (meta.qv !== 700) throw new LoadError([`${join(dir, "qv.json")}: this engine plays "qv": 700 games`]);
+  return { meta, files: readQvFiles(dir) };
+}
+
+export function readCore(language = "en"): SourceText[] {
+  // Core's own files, then the language library's (core/<tag>/), each in path order.
+  const all = readQvFiles(CORE_DIR);
+  const isLanguage = (p: string) => /^[a-z]{2}(-[A-Z]{2})?[\\/]/.test(p);
+  return [
+    ...all.filter((f) => !isLanguage(f.path)),
+    ...all.filter((f) => f.path.startsWith(language + "/") || f.path.startsWith(language + "\\")),
+  ].map((f) => ({ path: "core/" + f.path, text: f.text }));
+}
+
+// --- Loading ---
+
+interface Pending {
+  element: Element;
+  node: ElementNode | { exit: true; body: AttributeNode[] };
+  file: ParsedFile;
+  source: SourceFile;
+}
+
+class Loader {
+  world = new World();
+  errors: string[] = [];
+  chunks: Chunk[] = [];
+  patterns = new Map<Element, Pattern>();
+  private pending: Pending[] = [];
+  private later: (() => void)[] = [];
+  private unnamed = new Map<string, number>();
+
+  error(source: SourceFile, offset: number, detail: string): void {
+    this.errors.push(new SyntaxError(source, offset, detail).message);
+  }
+
+  /** Names for elements without one. They aren't identifiers, so they can't clash with an author's. */
+  private generatedName(prefix: string): string {
+    const n = (this.unnamed.get(prefix) ?? 0) + 1;
+    this.unnamed.set(prefix, n);
+    return `${prefix}#${n}`;
+  }
+
+  addFile(file: ParsedFile, origin: "core" | "game"): void {
+    const source = new SourceFile(file.path, file.source);
+    for (const node of file.elements) {
+      let name = node.name;
+      if (node.kind === "game" || node.kind === "interface") name = node.kind;
+      if (name === null) name = this.generatedName(node.kind);
+
+      if (node.kind === "strings") {
+        // Strings merge entry by entry, with no override (tutorial draft, translated text).
+        const existing = this.world.get(name);
+        if (existing && existing.kind === "strings") {
+          this.pending.push({ element: existing, node, file, source });
+          continue;
+        }
+      }
+      const existing = this.world.get(name);
+      if (existing) {
+        if (existing.origin === "core" && origin === "game" && node.override) {
+          this.world.remove(existing);
+          this.pending = this.pending.filter((p) => p.element !== existing);
+        } else if (existing.origin === "core" && origin === "game") {
+          this.error(source, node.start, `'${name}' is already defined by Core. To replace it, write 'override ${node.kind} ${name}'`);
+          continue;
+        } else {
+          this.error(source, node.start, `'${name}' is defined twice`);
+          continue;
+        }
+      } else if (node.override) {
+        this.error(source, node.start, `'override' but Core has no element called '${name}'`);
+      }
+
+      const element = new Element(name, node.kind === "room" ? "object" : node.kind, origin);
+      this.world.add(element);
+      this.pending.push({ element, node, file, source });
+      if (node.kind === "room") element.attrs.set("isroom", { kind: "value", value: true });
+
+      for (const exit of node.body) {
+        if (exit.kind !== "exit") continue;
+        const exitElement = new Element(exit.as ?? `${name}/${exit.direction}`, "exit", origin);
+        if (this.world.get(exitElement.name)) {
+          this.error(source, exit.start, `'${exitElement.name}' is defined twice`);
+          continue;
+        }
+        this.world.add(exitElement);
+        exitElement.attrs.set("alias", { kind: "value", value: exit.direction });
+        exitElement.attrs.set("parent", { kind: "value", value: element });
+        if (exit.oneway) exitElement.attrs.set("oneway", { kind: "value", value: true });
+        this.pending.push({ element: exitElement, node: { exit: true, body: exit.body }, file, source });
+        if (exit.to) this.later.push(() => this.link(exitElement, "to", exit.to!, source, exit.start));
+      }
+    }
+  }
+
+  private link(element: Element, attribute: string, target: string, source: SourceFile, offset: number): void {
+    const found = this.world.get(target);
+    if (!found) this.error(source, offset, `There's no element called '${target}'`);
+    else element.attrs.set(attribute, { kind: "value", value: found });
+  }
+
+  finish(meta: Record<string, unknown>): void {
+    for (const f of this.later) f();
+    // Types and places first, since attributes extending inherited lists need them.
+    for (const { element, node, source } of this.pending) {
+      if ("exit" in node) {
+        this.addDefaultType(element, "defaultexit");
+        continue;
+      }
+      for (const typeName of node.types) {
+        const type = this.world.get(typeName);
+        if (!type || type.kind !== "type") this.error(source, node.start, `'${typeName}' isn't a type`);
+        else element.types.push(type);
+      }
+      if (node.kind === "object" || node.kind === "room") this.addDefaultType(element, "defaultobject");
+      if (node.kind === "game") this.addDefaultType(element, "defaultgame");
+      if (node.parent) this.link(element, "parent", node.parent, source, node.start);
+      else if (node.kind === "object" || node.kind === "room") element.attrs.set("parent", { kind: "value", value: null });
+    }
+    // qv.json's metadata is readable as game.title, game.author and so on.
+    const game = this.world.get("game");
+    if (game) {
+      for (const [key, value] of Object.entries(meta)) {
+        if (typeof value === "string" || typeof value === "number") game.attrs.set(key, { kind: "value", value });
+      }
+    }
+    // Patterns before scripts, since a command's slots are its script's locals,
+    // and `strings patterns` before the commands that refer to its entries.
+    const isStrings = (p: Pending) => p.element.kind === "strings";
+    for (const p of [...this.pending.filter(isStrings), ...this.pending.filter((x) => !isStrings(x))]) {
+      const body = "exit" in p.node ? p.node.body : p.node.body;
+      for (const attr of body) if (attr.kind === "pattern") this.attribute(p, attr);
+    }
+    for (const p of this.pending) {
+      if (!("exit" in p.node) && p.node.kind === "function" && p.node.func) {
+        const chunk = this.compile(p, p.element.name, { params: p.node.func.params, body: p.node.func.body });
+        if (chunk) p.element.attrs.set("script", { kind: "code", mode: "callable", chunk });
+      }
+      const body = "exit" in p.node ? p.node.body : p.node.body;
+      for (const attr of body) if (attr.kind !== "exit" && attr.kind !== "pattern") this.attribute(p, attr);
+    }
+    this.checkGlobals();
+  }
+
+  private addDefaultType(element: Element, name: string): void {
+    const type = this.world.get(name);
+    if (type && type.kind === "type" && element !== type) element.types.push(type);
+  }
+
+  private compile(p: Pending, id: string, input: { params: Param[]; body: Block | Expr; implicit?: string[] }): Chunk | null {
+    try {
+      const chunk = compile({ id, file: p.source, params: input.params, body: input.body, implicitParams: input.implicit });
+      this.chunks.push(chunk);
+      return chunk;
+    } catch (e) {
+      if (e instanceof SyntaxError) {
+        this.errors.push(e.message);
+        return null;
+      }
+      throw e;
+    }
+  }
+
+  private attribute(p: Pending, attr: AttributeNode): void {
+    const { element, source } = p;
+    const id = `${element.name}.${attr.name}`;
+    const set = (slot: AttrSlot) => element.attrs.set(attr.name, slot);
+    switch (attr.kind) {
+      case "flag":
+        set({ kind: "value", value: true });
+        return;
+      case "value": {
+        const slot = this.value(p, id, attr.value);
+        if (slot) set(slot);
+        return;
+      }
+      case "extend": {
+        // `name += [...]` extends the inherited list, `-=` takes entries away (gap 5).
+        const inherited = element.types.map((t) => t.lookup(attr.name)).find((x) => x);
+        const base = inherited?.slot.kind === "value" && inherited.slot.value instanceof List ? inherited.slot.value.items : [];
+        const slot = this.value(p, id, attr.value);
+        if (!slot || slot.kind !== "value" || !(slot.value instanceof List)) {
+          this.error(source, attr.start, `'${attr.name} ${attr.op}' needs a list`);
+          return;
+        }
+        const change = slot.value.items;
+        const items = attr.op === "+=" ? [...base, ...change] : base.filter((x) => !change.some((y) => equals(x, y)));
+        set({ kind: "value", value: new List(items) });
+        return;
+      }
+      case "script": {
+        const implicit = attr.name === "script" ? this.patterns.get(element)?.slots.map((s) => s.name) : undefined;
+        const chunk = this.compile(p, id, { params: attr.params, body: attr.body, implicit });
+        if (chunk) set({ kind: "code", mode: "callable", chunk });
+        return;
+      }
+      case "deferred": {
+        const chunk = this.compile(p, id, { params: attr.params, body: attr.expr });
+        if (chunk) set({ kind: "code", mode: attr.params.length === 0 ? "eval" : "callable", chunk });
+        return;
+      }
+      case "entry": {
+        const existing = element.attrs.get(attr.name);
+        const dict = existing?.kind === "value" && existing.value instanceof Dictionary ? existing.value : new Dictionary();
+        if (attr.script) {
+          const chunk = this.compile(p, `${id}[${attr.key}]`, { params: [], body: attr.script });
+          if (chunk) dict.map.set(attr.key, new Closure(chunk, element));
+        } else if (attr.value) {
+          const slot = this.value(p, `${id}[${attr.key}]`, attr.value);
+          if (slot?.kind === "value") dict.map.set(attr.key, slot.value);
+          else this.error(source, attr.start, "A dictionary entry's value can't be computed text");
+        }
+        set({ kind: "value", value: dict });
+        return;
+      }
+      case "pattern": {
+        if (attr.ref) {
+          const target = this.world.get(attr.ref[0]);
+          if (!target) {
+            this.error(source, attr.start, `There's no element called '${attr.ref[0]}'`);
+            return;
+          }
+          set({ kind: "alias", element: target, attribute: attr.ref.slice(1).join(".") });
+          const line = target.attrs.get(attr.ref[1]);
+          if (line?.kind !== "value" || !isText(line.value)) {
+            this.error(source, attr.start, `${attr.text} isn't a grammar line`);
+            return;
+          }
+          this.addPattern(element, plainText(line.value), source, attr.start);
+        } else {
+          set({ kind: "value", value: attr.text });
+          this.addPattern(element, attr.text, source, attr.start);
+        }
+        return;
+      }
+    }
+  }
+
+  private addPattern(element: Element, text: string, source: SourceFile, offset: number): void {
+    if (element.kind !== "command") return; // strings patterns entries are grammar lines, but not commands
+    try {
+      this.patterns.set(element, parsePattern(text));
+    } catch (e) {
+      this.error(source, offset, (e as Error).message);
+    }
+  }
+
+  /** A `name: value` (grammar sketch, decision 1): data, except text with {} in it, which is read as code. */
+  private value(p: Pending, id: string, expr: Expr): AttrSlot | null {
+    const data = (e: Expr): Value | undefined => {
+      switch (e.kind) {
+        case "number":
+          return e.decimal ? new Decimal(e.value) : e.value;
+        case "boolean":
+          return e.value;
+        case "null":
+          return null;
+        case "string":
+          if (e.parts.every((x) => x.kind === "text")) return e.parts.map((x) => (x.kind === "text" ? x.text : "")).join("");
+          return undefined;
+        case "name": {
+          const found = this.world.get(e.name);
+          if (!found) {
+            this.error(p.source, e.start, `There's no element called '${e.name}'`);
+            return null;
+          }
+          return found;
+        }
+        case "list": {
+          const items = e.items.map(data);
+          if (items.some((x) => x === undefined)) {
+            this.error(p.source, e.start, "Text with {} in it can't go in a list value");
+            return null;
+          }
+          return new List(items as Value[]);
+        }
+        case "dict": {
+          const map = new Map<string, Value>();
+          for (const entry of e.entries) {
+            const v = data(entry.value);
+            if (v === undefined) {
+              this.error(p.source, e.start, "Text with {} in it can't go in a dictionary value");
+              return null;
+            }
+            map.set(entry.key, v);
+          }
+          return new Dictionary(map);
+        }
+        default:
+          return undefined;
+      }
+    };
+    if (expr.kind === "member") {
+      // A dotted reference to a strings entry: reads as the entry does.
+      if (expr.object.kind !== "name") {
+        this.error(p.source, expr.start, "Only one dot is allowed in a reference");
+        return null;
+      }
+      const target = this.world.get(expr.object.name);
+      if (!target) {
+        this.error(p.source, expr.start, `There's no element called '${expr.object.name}'`);
+        return null;
+      }
+      return { kind: "alias", element: target, attribute: expr.name };
+    }
+    const value = data(expr);
+    if (value !== undefined) return { kind: "value", value };
+    // Text with {} in it is evaluated when it's read, with `this` as the element.
+    const chunk = this.compile(p, id, { params: [], body: expr });
+    return chunk ? { kind: "code", mode: "eval", chunk } : null;
+  }
+
+  private checkGlobals(): void {
+    const known = natives();
+    for (const chunk of this.chunks) {
+      for (const g of chunk.globals) {
+        if (!this.world.get(g.name) && !known.has(g.name)) {
+          this.errors.push(new SyntaxError(chunk.file, g.offset, `Unknown name '${g.name}'`).message);
+        }
+      }
+    }
+  }
+}
+
+// --- Output ---
+
+/** One line of output: plain text, with the styles kept for hosts that show them. */
+export interface OutputLine {
+  kind: "text" | "error" | "command";
+  text: string;
+  segments?: { text: string; styles: string[] }[];
+}
+
+/**
+ * Line breaks in output work like Markdown (asl-700-syntax.md, Text): a
+ * single line break reads as a space, and a blank line starts a new paragraph.
+ */
+export function paragraphs(text: string | RichText): OutputLine[] {
+  const segments = typeof text === "string" ? [{ text, styles: [] as string[] }] : text.segments;
+  const lines: OutputLine[] = [];
+  let current: { text: string; styles: string[] }[] = [];
+  const flush = () => {
+    const merged = current.filter((s) => s.text !== "");
+    lines.push({ kind: "text", text: merged.map((s) => s.text).join(""), segments: merged });
+    current = [];
+  };
+  for (const s of segments) {
+    const parts = s.text.split(/\n[ \t]*\n\s*/);
+    parts.forEach((part, i) => {
+      if (i > 0) flush();
+      current.push({ text: part.replace(/[ \t]*\n[ \t]*/g, " "), styles: s.styles });
+    });
+  }
+  flush();
+  return lines;
+}
+
+// --- Playing ---
+
+export interface GameOptions {
+  seed?: number;
+}
+
+export class Game {
+  world: World;
+  vm: VM;
+  lines: OutputLine[] = [];
+  private matcher: Matcher;
+
+  constructor(world: World, chunks: Chunk[], patterns: Map<Element, Pattern>, options: GameOptions = {}) {
+    this.world = world;
+    const output: Output = {
+      paragraph: (text) => this.lines.push(...paragraphs(text)),
+      error: (message) => this.lines.push({ kind: "error", text: `Error: ${message}` }),
+    };
+    this.vm = new VM(world, output, natives(), methods(), options.seed ?? 1234);
+    for (const chunk of chunks) this.vm.register(chunk);
+    const commands = world.ofKind("command").flatMap((element) => {
+      const pattern = patterns.get(element);
+      return pattern ? [{ element, pattern }] : [];
+    });
+    this.matcher = new Matcher(this.vm, commands);
+  }
+
+  get finished(): boolean {
+    return this.vm.status === "finished";
+  }
+
+  get waiting(): boolean {
+    return this.vm.status === "waiting";
+  }
+
+  /** Output since the last call. */
+  takeOutput(): OutputLine[] {
+    const out = this.lines;
+    this.lines = [];
+    return out;
+  }
+
+  start(): void {
+    this.vm.schedule(this.vm.global("StartGame"), []);
+    this.vm.run();
+  }
+
+  /** One line of player input: an answer to a waiting script, or a command. */
+  input(text: string): void {
+    if (this.finished) return;
+    if (this.waiting) {
+      this.vm.resume(text);
+      return;
+    }
+    let result;
+    try {
+      result = this.matcher.match(text);
+    } catch (e) {
+      if (!(e instanceof ScriptError)) throw e;
+      this.lines.push({ kind: "error", text: `Error: ${e.message}` });
+      return;
+    }
+    const game = this.world.get("game")!;
+    const gametext = this.world.get("gametext")!;
+    const say = (entry: string) => this.vm.output.paragraph(this.vm.readSync(gametext, entry) as string);
+    if (result.kind === "command") {
+      // The turn's continuation is frames too: EndTurn waits under the command's script.
+      this.vm.schedule(this.vm.global("EndTurn"), []);
+      const script = this.vm.readSync(result.command, "script");
+      this.vm.schedule(script, result.args);
+      this.vm.run();
+    } else if (result.kind === "unresolved") {
+      // As in 6.x, a command whose object can't be found takes no turn.
+      const own = this.vm.readSync(result.command, "unresolved");
+      if (isText(own)) this.vm.output.paragraph(own);
+      else if (result.slotKind === "exit" || result.slotKind === "direction") say("UnresolvedLocation");
+      else if (result.slotCount > 1) {
+        this.vm.output.paragraph(`${plainText(this.vm.readSync(gametext, "UnresolvedObject") as string)} (${result.words.join(" ")})`);
+      } else say("UnresolvedObject");
+    } else {
+      const handler = this.vm.readSync(game, "unresolvedcommandhandler");
+      if (handler instanceof Closure) {
+        this.vm.schedule(this.vm.global("EndTurn"), []);
+        this.vm.schedule(handler, [text]);
+        this.vm.run();
+      } else {
+        say("UnrecognisedCommand");
+      }
+    }
+  }
+
+  /** Evaluate an expression against the world, for walkthrough asserts. */
+  evaluate(source: string): Value {
+    const expr = parseExpression(source, "<assert>");
+    const chunk = compile({ id: "<assert>", file: new SourceFile("<assert>", source), params: [], body: expr });
+    this.vm.register(chunk);
+    return this.vm.callSync(new Closure(chunk, null), []);
+  }
+}
+
+/** Load a game from source text: Core first, then the game's own files. */
+export function loadGame(meta: Record<string, unknown>, files: SourceText[], options: GameOptions = {}): Game {
+  const loader = new Loader();
+  const core = readCore(typeof meta.language === "string" ? meta.language : "en");
+  for (const [list, origin] of [[core, "core"], [files, "game"]] as const) {
+    for (const f of list) {
+      try {
+        loader.addFile(parseFile(f.path, f.text), origin);
+      } catch (e) {
+        if (e instanceof SyntaxError) loader.errors.push(e.message);
+        else throw e;
+      }
+    }
+  }
+  if (loader.errors.length === 0) loader.finish(meta);
+  if (loader.errors.length > 0) throw new LoadError(loader.errors);
+  return new Game(loader.world, loader.chunks, loader.patterns, options);
+}
+
+export function loadGameFolder(dir: string, options: GameOptions = {}): Game {
+  const { meta, files } = readGameFolder(dir);
+  return loadGame(meta, files, options);
+}

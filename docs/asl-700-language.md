@@ -1,6 +1,6 @@
 # ASL 700 language: a sketch
 
-Status: sketch. Its nine decisions are settled (November 2026). Part of [asl-700.md](asl-700.md) (tracking issue #2997). The format's grammar is in [asl-700-grammar.md](asl-700-grammar.md), which leaves expressions and statements to this doc. Like the grammar sketch, this one is written to find what the drafts take for granted, not to be the full spec. That's written alongside the vertical slice's interpreter.
+Status: sketch, being tested by the vertical slice's interpreter (`src/v7/src/runtime/`). Its nine decisions are settled (November 2026), and so are the points the slice settled (see [Settled by the vertical slice](#settled-by-the-vertical-slice)). Part of [asl-700.md](asl-700.md) (tracking issue #2997). The format's grammar is in [asl-700-grammar.md](asl-700-grammar.md), which leaves expressions and statements to this doc. Like the grammar sketch, this one is written to find what the drafts take for granted, not to be the full spec. That's written alongside the vertical slice's interpreter.
 
 ## Values
 
@@ -9,7 +9,7 @@ Status: sketch. Its nine decisions are settled (November 2026). Part of [asl-700
 | `boolean` | `true`, `false` | |
 | `int` | `42`, `-1` | |
 | `decimal` | `2.5` | |
-| `string` | `"..."`, `"""..."""`, `r"..."` | Interpolation and text commands: [Text](asl-700-syntax.md#text) |
+| `string` | `"..."`, `"""..."""`, `r"..."` | Interpolation and text commands: [Text](asl-700-syntax.md#text). Text from a text effect (`{i: ...}`) is still a string, with styles that only the output sees |
 | `list` | `[a, b]` | |
 | `dictionary` | `{key: value}` | Keys are strings |
 | `object` | an element's name | Any element: object, room, exit, command, timer |
@@ -98,6 +98,21 @@ In 6.x a list is shared by reference, and a list inherited from a type is locked
 ### 9. Errors
 
 **Settled:** an error, raised by the engine or by `error(...)`, stops the script running for the current turn, reports the file, line and message, and leaves the game playable, as 6.x mostly does. Changes the script made before the error stay made. The undo log could roll the turn back instead, but output already printed can't be taken back, so that's left out unless it proves useful. There's no `try` / `catch`. Catching errors would mean saving partly unwound frames, and 6.x has no `try` either, so the converter never needs one.
+
+## Settled by the vertical slice
+
+Building the interpreter for Cloak of Darkness settled these (November 2026). The first is the design decision in [asl-700.md](asl-700.md#saveable-state), now built; the rest are what the sketch was silent on.
+
+- **Scripts compile to instructions, and the interpreter keeps its own frames.** A frame is the chunk of code (named by its element and attribute, such as `cloak.changedparent`, so a save can refer to it), the instruction it's at, its local slots, its operand stack and `this`. A call pushes a frame and never recurses in the host. A turn is frames too: the host runs a command's script with Core's `EndTurn` waiting beneath it. So a script suspended by `GetInput()` inside a function a command called is three frames of plain data, which the slice writes out as JSON and resumes in a fresh engine (`test/language.test.ts`).
+- **A script called back by the standard library can't suspend.** `list.filter(o => ...)` and `list.map` run their lambda to completion before returning, as do the reads the temporary command matcher makes. Waiting for input inside one is an error that says so. Everything else, attribute text and deferred values included, runs as ordinary frames.
+- **Reading an attribute** gives its value, except that text with `{}` in it and a deferred value with no parameters run each time they're read, and a script, or a deferred value with parameters, reads as a script value to call (`d = room.description`, then `d()`). A reference to a strings entry (`article: gametext.NeutralArticle`) reads as the entry does. `TypeOf(x)` tells them apart, returning one of the type names in [Values](#values).
+- **Reading a local before it's assigned is an error**, naming it. Locals hold references, attributes hold copies (decision 5), and an inherited list or dictionary is copied the first time the element reads it.
+- **A lambda that assigns to a name it captured is a load error** (decision 6), since the assignment would only change its own copy.
+- **Calls are strict, the engine's are lenient.** A script calling a script with too many or too few arguments is an error. When the engine calls one (a command with its slots, `changedparent` with the old value, `unresolvedcommandhandler` with the input), missing arguments are null and extra ones are dropped, so a script declares only the parameters it uses (`changedparent { ... }`).
+- **Every global name is checked when the game loads**: elements, functions and the standard library share one namespace, and an unknown name is a load error with its file, line and column, not a runtime surprise.
+- **`null` in text is an error**, as other string operations on null are. An element in text shows its `alias`, or its name if it has none.
+- **`..` makes a list**, so `for (i in 0..count - 1)` with a count of 0 does nothing. A `for` over a dictionary goes through its keys, in the order they were added.
+- **Lists and dictionaries have `.count`, and strings `.length`** (in code points, decision 8). The draft uses `worn.count`. One name for both would be tidier, and is for the standard library to settle.
 
 ## Naming conventions
 

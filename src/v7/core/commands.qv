@@ -1,0 +1,107 @@
+// Core's basic commands (6.x: CoreCommands.aslx). Their grammar lines come
+// from the language library's `strings patterns`, so a language translates
+// commands the way it translates messages.
+
+command look
+  pattern: patterns.look
+  script {
+    ShowRoomDescription()
+  }
+
+command examine
+  pattern: patterns.examine
+  script {
+    description = object.look
+    if (description == null) {
+      msg(gametext.DefaultObjectDescription)
+    }
+    else if (TypeOf(description) == "script") {
+      description()
+    }
+    else {
+      msg(description)
+    }
+  }
+
+command read
+  pattern: patterns.read
+  script {
+    text = object.read
+    if (text == null) {
+      msg(gametext.DefaultRead(object))
+    }
+    else if (TypeOf(text) == "script") {
+      text()
+    }
+    else {
+      msg(text)
+    }
+  }
+
+command take
+  pattern: patterns.take
+  script {
+    if (object.parent == game.pov) {
+      msg(gametext.AlreadyTaken(object))
+    }
+    else if (not object.take) {
+      msg(gametext.TakeUnsuccessful(object))
+    }
+    else {
+      object.parent = game.pov
+      msg(gametext.TakeSuccessful(object))
+    }
+  }
+
+command drop
+  pattern: patterns.drop
+  script {
+    if (object.parent != game.pov) {
+      msg(gametext.NotCarrying(object))
+    }
+    else {
+      object.parent = game.pov.parent
+      msg(gametext.DropSuccessful(object))
+    }
+  }
+
+command put
+  pattern: patterns.put
+  script {
+    if (object1.parent != game.pov) {
+      msg(gametext.NotCarrying(object1))
+    }
+    else if (not (object2 is surface)) {
+      msg(gametext.CannotPutOn(object2))
+    }
+    else {
+      object1.parent = object2
+      msg(gametext.Done)
+    }
+  }
+
+command go
+  pattern: patterns.go
+  script {
+    if (exit.locked) {
+      msg(exit.lockmessage ?? gametext.LockedExit)
+    }
+    else if (exit.to == null) {
+      msg(gametext.UnresolvedLocation)
+    }
+    else {
+      game.pov.parent = exit.to
+    }
+  }
+
+command inventory
+  pattern: patterns.inventory
+  script {
+    items = ScopeInventory()
+    if (items.count == 0) {
+      msg(gametext.NotCarryingAnything)
+    }
+    else {
+      msg("{gametext.CarryingListHeader} {FormatList(items, ",", gametext.And, "")}.")
+    }
+  }

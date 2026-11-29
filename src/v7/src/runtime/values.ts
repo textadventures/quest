@@ -1,0 +1,135 @@
+// Runtime values (asl-700-language.md, Values).
+//
+// Every value is plain data or a reference to an element or compiled code by
+// name, so the whole interpreter state (frames included) can be written out
+// as JSON (see state.ts).
+
+import type { Chunk } from "./compiler.ts";
+import type { Element } from "./world.ts";
+
+/** A decimal number. Plain JS numbers are ints, so `2` and `2.0` stay distinct types. */
+export class Decimal {
+  value: number;
+  constructor(value: number) {
+    this.value = value;
+  }
+}
+
+export interface TextSegment {
+  text: string;
+  /** Text effects, outermost first: "i", "b". */
+  styles: string[];
+}
+
+/**
+ * Marked-up text: what `{i: ...}` and the other text effects produce. It's a
+ * string as far as scripts are concerned (it joins, compares and converts
+ * like one, on its plain text); the styles only reach the output.
+ */
+export class RichText {
+  segments: TextSegment[];
+  constructor(segments: TextSegment[]) {
+    this.segments = segments;
+  }
+  get plain(): string {
+    return this.segments.map((s) => s.text).join("");
+  }
+}
+
+export class List {
+  items: Value[];
+  constructor(items: Value[] = []) {
+    this.items = items;
+  }
+}
+
+/** Keys are strings, and iterate in the order they were added. */
+export class Dictionary {
+  map: Map<string, Value>;
+  constructor(map = new Map<string, Value>()) {
+    this.map = map;
+  }
+}
+
+/** A script value: compiled code, the `this` it runs with, and the values a lambda captured. */
+export class Closure {
+  chunk: Chunk;
+  self: Value;
+  captures: Value[];
+  constructor(chunk: Chunk, self: Value, captures: Value[] = []) {
+    this.chunk = chunk;
+    this.self = self;
+    this.captures = captures;
+  }
+}
+
+/** A standard library function, or a method bound to the value before the dot. */
+export class Native {
+  name: string;
+  receiver: Value;
+  constructor(name: string, receiver: Value = null) {
+    this.name = name;
+    this.receiver = receiver;
+  }
+}
+
+export type Value =
+  | null | boolean | number | string
+  | Decimal | RichText | List | Dictionary | Element | Closure | Native;
+
+export function isText(v: Value): v is string | RichText {
+  return typeof v === "string" || v instanceof RichText;
+}
+
+export function plainText(v: string | RichText): string {
+  return typeof v === "string" ? v : v.plain;
+}
+
+export function isNumber(v: Value): v is number | Decimal {
+  return typeof v === "number" || v instanceof Decimal;
+}
+
+export function numberValue(v: number | Decimal): number {
+  return typeof v === "number" ? v : v.value;
+}
+
+export function isCallable(v: Value): v is Closure | Native {
+  return v instanceof Closure || v instanceof Native;
+}
+
+/** The language's name for a value's type, as TypeOf returns it. */
+export function typeName(v: Value): string {
+  if (v === null) return "null";
+  if (typeof v === "boolean") return "boolean";
+  if (typeof v === "number") return "int";
+  if (typeof v === "string" || v instanceof RichText) return "string";
+  if (v instanceof Decimal) return "decimal";
+  if (v instanceof List) return "list";
+  if (v instanceof Dictionary) return "dictionary";
+  if (v instanceof Closure || v instanceof Native) return "script";
+  return "object";
+}
+
+/** `==`: numbers by value, strings exactly, objects by identity, lists and dictionaries by contents. */
+export function equals(a: Value, b: Value): boolean {
+  if (isNumber(a) && isNumber(b)) return numberValue(a) === numberValue(b);
+  if (isText(a) && isText(b)) return plainText(a) === plainText(b);
+  if (a instanceof List && b instanceof List) {
+    return a.items.length === b.items.length && a.items.every((x, i) => equals(x, b.items[i]));
+  }
+  if (a instanceof Dictionary && b instanceof Dictionary) {
+    if (a.map.size !== b.map.size) return false;
+    for (const [k, v] of a.map) {
+      if (!b.map.has(k) || !equals(v, b.map.get(k)!)) return false;
+    }
+    return true;
+  }
+  return a === b;
+}
+
+/** A copy of a list or dictionary, all the way down: storing one in an attribute stores a copy. */
+export function deepCopy(v: Value): Value {
+  if (v instanceof List) return new List(v.items.map(deepCopy));
+  if (v instanceof Dictionary) return new Dictionary(new Map([...v.map].map(([k, x]) => [k, deepCopy(x)])));
+  return v;
+}

@@ -1,0 +1,54 @@
+// Cloak of Darkness, written in the ASL 700 draft syntax.
+
+game
+  feature_advancedscripts
+  feature_devmode
+
+  // Room descriptions
+  autodescription_description: 2
+  autodescription_youcansee: 4
+  autodescription_youcango: 0
+  autodescription_youarein_useprefix: false
+  autodescription_youcango_newline: false
+
+  unresolvedcommandhandler(command) {
+    msg("Sorry, I do not understand '{command}'.")
+    SuppressTurnscripts()
+  }
+
+  scopebackdrop(items) {
+    for (o in GetAllChildObjects(everywhere)) {
+      items.add(o)
+    }
+  }
+
+interface
+  showpanes: false
+  showlocation: false
+  showcommandbar
+  enablehyperlinks: false
+  colourblend: false
+  classiclocation: false
+  borderlesscursor
+  customlocationcolour: "Black"
+  customlocationtextcolour: "White"
+  defaultwebfont: "Kavivanar"
+  defaultforeground: "Pink"
+  defaultbackground: "#333"
+  marginscolour: "#333"
+
+turnscript reset_background_sounds
+  enabled
+  script {
+    player.suppress_background_sounds = false
+  }
+
+function CloakHere(): boolean {
+  return cloak.parent == player.parent or cloak.parent.parent == player.parent
+}
+
+walkthrough test
+  steps: [
+    "l", "west", "west", "i", "x hook",
+    "put cloak on hook", "east", "south", "x message",
+  ]

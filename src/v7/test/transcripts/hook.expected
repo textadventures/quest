@@ -1,0 +1,63 @@
+Cloak of Darkness
+
+by The Pixie
+
+You hurry through the night, keen to get out of the rain. Ahead, you can see the old opera house, a brightly lit beacon of safety.
+Moments later you are pushing though the doors into a foyer. Now that you are here it does not seem so bright. The door closes behind you with an ominous finality...
+
+Foyer
+There is something oppressive about the dark room; a presence in the air that almost suffocates you. It's former glory has all but faded, the walls still sport old posters from productions that ended over twenty years ago. Paint is peeling, dust is everywhere and it smells decidedly musty. You can see doors to the north, west and south.
+> dance
+Sorry, I do not understand 'dance'.
+> ?
+Just type stuff at the prompt!
+> w
+Cloakroom
+The cloakroom is dimly lit, and is little more than a cupboard. There is a single hook, which strikes you as strange for a cloakroom. The only way out is back to the east.
+> drop cloak
+You drop it.
+> look
+Cloakroom
+The cloakroom is dimly lit, and is little more than a cupboard. There is a single hook, which apparently was not good enough for you, to judge from the cloak on the floor. The only way out is back to the east.
+You can see a cloak.
+> x hook
+An ornate brass hook, ideal for hanging cloaks on.
+> take cloak
+You pick it up.
+> hang cloak
+You hang the cloak on the hook.
+> look
+Cloakroom
+The cloakroom is dimly lit, and is little more than a cupboard. Your cloak is hung from the only hook. The only way out is back to the east.
+> x cloak
+The cloak is black... Very black... So black it seems to absorb light.
+> take cloak
+You pick it up.
+> hang cloak on hook
+You hang the cloak on the hook.
+> hang cloak on hook
+You aren't carrying it.
+> wear cloak
+You put it on.
+> remove cloak
+You take it off.
+> i
+You are carrying a cloak.
+> put cloak on
+You put it on.
+> hang cloak on hook
+You hang the cloak on the hook.
+> e
+Foyer
+There is something oppressive about the dingy foyer; a presence in the air that almost suffocates you. It's former glory has all but faded, the walls still sport old posters from productions that ended over twenty years ago. Paint is peeling, dust is everywhere and it smells decidedly musty. You can see doors to the north, west and south.
+> i
+You are not carrying anything.
+> s
+Bar
+The bar is dark, and somehow brooding. It is also thick with dust. So much so that someone has scrawled a message in the dust on the floor. The only exit is north.
+> x walls
+The walls are covered in a faded red and gold wallpaper, that is showing signs of damp.
+> read note
+The message in the dust says 'You have won!'
+
+The game has ended.

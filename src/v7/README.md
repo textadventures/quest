@@ -1,0 +1,29 @@
+# Quest Viva 7 (ASL 700): vertical slice
+
+The first code for ASL 700 ([docs/asl-700.md](../../docs/asl-700.md), tracking issue #2997): a TypeScript parser and interpreter, and just enough Core written in ASL 700, to play Cloak of Darkness from its `.qv` files.
+
+```bash
+cd src/v7
+npm install
+npm test                                                  # tests, including the transcripts
+npm run check                                             # typecheck
+node src/cli.ts walkthrough examples/cloak-of-darkness    # the game's walkthrough
+node src/cli.ts play examples/cloak-of-darkness           # play it
+```
+
+Node 24 or later runs the `.ts` files directly (type stripping), so there's no build step. That's why the code sticks to erasable TypeScript: no enums, namespaces or parameter properties.
+
+## Why `src/v7`
+
+The engine is shared by every host that will run ASL 700 games (the player, `qv` and Electron), so it lives beside the other projects in `src/` rather than inside one of them. It's one package for now. When there's a second host, the engine, Core and the command line can become separate packages.
+
+## What's here
+
+- `src/syntax/`: the lexer, the parser for the format and the language (one hand-written recursive-descent parser), the syntax tree, and a printer. Every token keeps its whitespace and comments as trivia, so a parsed file prints back exactly as written, which is what the editor will need to change one element without reformatting the rest.
+- `src/runtime/`: the compiler, the interpreter (`vm.ts`), values, the world model and the standard library. Scripts compile to instructions, and the interpreter keeps its own stack of frames as plain data (chunk, instruction index, locals, operand stack), never the host's call stack. So a script waiting for input in the middle of a turn is just data: `src/state.ts` writes it out as JSON and a fresh engine resumes it, which `test/language.test.ts` checks.
+- `src/game.ts`: loads a game folder (`qv.json` and every `.qv` file, after Core), checks every name a script uses, and plays turn by turn.
+- `src/matcher.ts`: a **temporary** command matcher. The real parser is #2852's, written in ASL 700 as part of Core. This one matches grammar lines and resolves objects by exact name, and should be deleted when the parser lands.
+- `core/`: Core in ASL 700, with the English language library in `core/en/`.
+- `examples/cloak-of-darkness/`: the game, exactly as written in [docs/asl-700-syntax.md](../../docs/asl-700-syntax.md).
+
+The transcripts in `test/transcripts/` were checked line by line against the C# engine playing `site/public/examples/cloak_of_darkness.aslx` (see `test/cloak.test.ts`).
