@@ -1,6 +1,6 @@
 # ASL 700 language: a sketch
 
-Status: sketch, for discussion. Part of [asl-700.md](asl-700.md) (tracking issue #2997). The format's grammar is in [asl-700-grammar.md](asl-700-grammar.md), which leaves expressions and statements to this doc. Like the grammar sketch, this one is written to find what the drafts take for granted, not to be the full spec. That's written alongside the vertical slice's interpreter.
+Status: sketch. Its nine decisions are settled (November 2026). Part of [asl-700.md](asl-700.md) (tracking issue #2997). The format's grammar is in [asl-700-grammar.md](asl-700-grammar.md), which leaves expressions and statements to this doc. Like the grammar sketch, this one is written to find what the drafts take for granted, not to be the full spec. That's written alongside the vertical slice's interpreter.
 
 ## Values
 
@@ -43,27 +43,27 @@ Assignment (`=`, `+=`, `-=`), a call, `if` / `else if` / `else`, `switch` / `cas
 
 ## The decisions it forces
 
-Writing this down turned up nine places where the drafts were silent or 6.x behaviour has to be chosen again. Each has a proposal.
+Writing this down turned up nine places where the drafts were silent or 6.x behaviour had to be chosen again. All nine are settled.
 
 ### 1. Saves across game versions
 
 **This is the biggest one.** A 6.x save file holds a copy of the whole game, code included: saving even rewrites `firsttime` blocks to drop the branch that has run (`FirstTimeScript.Save`). So a save keeps working however the author changes the game later. ASL 700 saves state as data, with suspended scripts as frames that point into the game's code. If the author publishes version 1.1, a save from 1.0 points into code that may have changed.
 
-**Proposal:** a save records which game version it came from. A save made at the prompt, with no script suspended, which is the usual case, loads into a newer version by name. Elements and attributes are matched by name, ones the new version adds take their defaults, and ones it removes are dropped. A save made while a script is suspended (a question waiting) loads only into the same version, and the player is told why. `firsttime` remembers its state by a stable key, the element, attribute and which `firsttime` it is within that script, rather than by its position in the code, so ordinary edits don't reset it. The engine can also offer the author a `qv check` warning when a new version removes or renames something older saves rely on.
+**Settled:** a save records which game version it came from. A save made at the prompt, with no script suspended, which is the usual case, loads into a newer version by name. Elements and attributes are matched by name, ones the new version adds take their defaults, and ones it removes are dropped. A save made while a script is suspended (a question waiting) loads only into the same version, and the player is told why. `firsttime` remembers its state by a stable key, the element, attribute and which `firsttime` it is within that script, rather than by its position in the code, so ordinary edits don't reset it. The engine can also offer the author a `qv check` warning when a new version removes or renames something older saves rely on. A save could instead include the code of any suspended scripts, as a 6.x save includes the whole game, so that those saves load into new versions too. That's left out to start with, since a save made mid-question is rare, and can be added if players need it.
 
 ### 2. Integer division
 
 `5 / 2` is `2` in 6.x, as in C#, which `tests/EngineTests/ExpressionTests.cs` checks. JavaScript and Python give `2.5`.
 
-**Proposal:** keep 6.x's rule. Two integers divide to an integer, and if either side is a decimal the result is a decimal. Games count things (score, money, turns) far more than they measure them, the converter needs no rewrite, and it's what Quest authors already expect. `int` is exact up to 2⁵³, which a TypeScript engine can do with plain numbers. Going beyond it is an error, not a silent loss of precision.
+**Settled:** keep 6.x's rule. Two integers divide to an integer, and if either side is a decimal the result is a decimal. The alternative, `/` always giving a decimal with `div` for whole numbers, was rejected because the converter would have to rewrite every `/` it couldn't prove was a decimal. Games count things (score, money, turns) far more than they measure them, the converter needs no rewrite, and it's what Quest authors already expect. `int` is exact up to 2⁵³, which a TypeScript engine can do with plain numbers. Going beyond it is an error, not a silent loss of precision.
 
 ### 3. What a condition accepts
 
-**Proposal:** `if`, `while`, `not`, `and` and `or` accept `true`, `false` or `null` (which counts as false, as decided for unset attributes). Anything else is an error that names what it got, rather than JavaScript's rules where `""`, `0` and `[]` count as false. That keeps the null rule from growing into a whole set of surprises.
+**Settled:** `if`, `while`, `not`, `and` and `or` accept `true`, `false` or `null` (which counts as false, as decided for unset attributes). Anything else is an error that names what it got, rather than JavaScript's rules where `""`, `0` and `[]` count as false. That keeps the null rule from growing into a whole set of surprises.
 
 ### 4. Equality and comparison
 
-**Proposal:**
+**Settled:**
 - `==` compares numbers by value (`2 == 2.0`), strings exactly and case-sensitively, objects by identity, and lists and dictionaries by their contents. Values of different types are simply unequal (`"2" == 2` is false), with no conversion.
 - `<` and the other orderings work on two numbers or two strings. Anything else is an error.
 - **Strings are ordered by the game's language, not the player's machine.** 6.x sorts and compares strings with .NET's current culture: `CLAUDE.md` notes that invariant globalization was rejected because it changed `StringListSort` order and string `<`. That means the order can depend on where the game runs. In ASL 700 it uses the collation for the language in `qv.json`, so every player and every runtime sorts the same way.
@@ -73,14 +73,14 @@ Writing this down turned up nine places where the drafts were silent or 6.x beha
 
 In 6.x a list is shared by reference, and a list inherited from a type is locked: changing it raises "Clone it before attempting to modify".
 
-**Proposal:**
+**Settled:**
 - **A list or dictionary stored in an attribute belongs to that attribute.** Storing it in another attribute stores a copy. Local variables hold references, so `items.add(o)` changes the list a local refers to, as the drafts assume.
 - **An inherited list is copied on first change**, so `this.displayverbs.add("Read")` gives the object its own copy rather than an error.
 - The result is that no two attributes ever share a list. A save then never has to record shared structure, and changing one object's list can't change another's.
 
 ### 6. Variables, scope and closures
 
-**Proposal:**
+**Settled:**
 - Assigning to a new name creates a local for the whole script or function, as in 6.x. There's no declaration keyword.
 - A lambda or trailing block can read the locals around it. It **captures their values when it's created**, and can't assign to them. That's what lets a pending `SetTimeout` block be saved: its captured values are plain data, not a link to a stack frame that's gone.
 - `this` is the element whose script is running. A lambda takes `this` from where it's written. A deferred value's `this` is the element it's on, or in an editor definition, the element being edited.
@@ -89,15 +89,15 @@ In 6.x a list is shared by reference, and a list inherited from a type is locked
 
 `AllObjects()`, scope, the parser's candidates and lists of what's in a room all come out in some order. With one `.aslx` file that's file order. With a folder of `.qv` files it isn't defined.
 
-**Proposal:** files are read in path order (comparing code points, so it doesn't depend on the machine either), and elements in file order within each. Libraries come before the game, in path order too. Moving an element to another file can then change the order, which is worth noting in the editor, and which the corpus transcript tests would show if it mattered.
+**Settled:** files are read in path order (comparing code points, so it doesn't depend on the machine either), and elements in file order within each. Libraries come before the game, in path order too. Moving an element to another file can then change the order, which is worth noting in the editor, and which the corpus transcript tests would show if it mattered.
 
 ### 8. Strings
 
-**Proposal:** strings are Unicode, and lengths, indexes and `substring` count code points, not UTF-16 units, so an accented letter or an emoji counts as one, whatever the runtime. Dictionary keys are strings, and iterating a dictionary goes in the order its keys were added, so output never depends on hash order.
+**Settled:** strings are Unicode, and lengths, indexes and `substring` count code points, not UTF-16 units, so an accented letter or an emoji counts as one, whatever the runtime. Dictionary keys are strings, and iterating a dictionary goes in the order its keys were added, so output never depends on hash order.
 
 ### 9. Errors
 
-**Proposal:** an error, raised by the engine or by `error(...)`, stops the script running for the current turn, reports the file, line and message, and leaves the game playable, as 6.x mostly does. There's no `try` / `catch`. Catching errors would mean saving partly unwound frames, and 6.x has no `try` either, so the converter never needs one.
+**Settled:** an error, raised by the engine or by `error(...)`, stops the script running for the current turn, reports the file, line and message, and leaves the game playable, as 6.x mostly does. Changes the script made before the error stay made. The undo log could roll the turn back instead, but output already printed can't be taken back, so that's left out unless it proves useful. There's no `try` / `catch`. Catching errors would mean saving partly unwound frames, and 6.x has no `try` either, so the converter never needs one.
 
 ## Naming conventions
 
