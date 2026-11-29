@@ -72,9 +72,11 @@
     }
 
     async function handleRemoveRecentLocal(game: RecentGame) {
-        if (isMissing(game)) clearElectronOpenError();
         await removeRecentGame(game.dirPath, game.filename, "play");
         await refreshRecentLocalPlays();
+        // Only once the card is gone: cleared first, it turns back into a playable card
+        // for as long as the removal takes.
+        if (isMissing(game)) clearElectronOpenError();
     }
 
     // Electron: a single click launches the game — no second "Start" click needed,
