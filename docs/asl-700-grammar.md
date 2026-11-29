@@ -1,6 +1,6 @@
 # ASL 700 format grammar: a sketch
 
-Status: sketch, for discussion. Part of [asl-700.md](asl-700.md) (tracking issue #2997). It writes down the data part of the format that [asl-700-syntax.md](asl-700-syntax.md) and [asl-700-tutorial-game.md](asl-700-tutorial-game.md) use in prose, to find where the drafts are ambiguous or inconsistent. Expressions and statements belong to the language spec, and appear here only where data refers to them (`EXPR`, `BLOCK`). The full grammar is written alongside the vertical slice's parser, where it's tested against real files.
+Status: sketch. Its four decisions are settled. Part of [asl-700.md](asl-700.md) (tracking issue #2997). It writes down the data part of the format that [asl-700-syntax.md](asl-700-syntax.md) and [asl-700-tutorial-game.md](asl-700-tutorial-game.md) use in prose, to find where the drafts are ambiguous or inconsistent. Expressions and statements belong to the language spec, and appear here only where data refers to them (`EXPR`, `BLOCK`). The full grammar is written alongside the vertical slice's parser, where it's tested against real files.
 
 The notation is EBNF: `{ x }` is zero or more, `[ x ]` is optional, `|` separates alternatives, and quoted text is literal.
 
@@ -87,37 +87,37 @@ The forms are told apart by what follows the name: nothing, `:`, `+=` or `-=`, `
 
 ## The decisions it forces
 
-Writing this down turned up four places where the drafts were ambiguous. Each has a proposal.
+Writing this down turned up four places where the drafts were ambiguous. All four are settled (November 2026), and the drafts are updated to match.
 
 ### 1. What an attribute value can be
 
 The drafts write `needs: [flour, eggs]`, which is data, next to `showif: not this.isroom`, which is an expression evaluated whenever the editor draws the tab. Nothing marked which was which.
 
-**Proposal:** `name: value` takes a value, not an expression: a literal, a list or dictionary of values, an element's name, or a dotted reference to a strings entry (`gametext.CantWatch`, `editortext.ObjectSetupName`). A value is fixed when the game loads, so the editor can show and edit it as data. Anything computed is a **deferred value**, written with parentheses like a script that takes parameters: `showif(): not this.isroom`, and evaluated each time it's read. That's the same form strings entries already use (`TakeSuccessful(object): "..."`), so one rule covers both. In editor definitions, `this` is the element being edited.
+**Settled:** `name: value` takes a value, not an expression: a literal, a list or dictionary of values, an element's name, or a dotted reference to a strings entry (`gametext.CantWatch`, `editortext.ObjectSetupName`). A value is fixed when the game loads, so the editor can show and edit it as data. Anything computed is a **deferred value**, written with parentheses like a script that takes parameters: `showif(): not this.isroom`, and evaluated each time it's read. That's the same form strings entries already use (`TakeSuccessful(object): "..."`), so one rule covers both. In editor definitions, `this` is the element being edited.
 
-This changes the drafts: the Core editor conversion's `showif:` lines become `showif():`, and the baking library's too.
+The Core editor conversion's and the baking library's `showif:` lines are now `showif():`.
 
 ### 2. What text in an attribute can see
 
 `look: "An ornate brass hook, {either cloak.parent == hook: ...}."` is fine anywhere. But the tutorial's `verb watch` has `default: "You can't watch {object.article}."`, and `object` only exists inside the Core function that prints it. Interpolation was decided to see "the current scope", which in an attribute would mean whatever code happens to read it. That's dynamic scope, which is hard to follow and impossible to check.
 
-**Proposal:** scope is lexical. Text in a script sees that script's locals. Text in an attribute sees `this` (the element it's on) and the game's elements, nothing else. Anything more is a parameter: `default(object): "You can't watch {object.article}."`, a deferred value that Core calls with the object. The checker can then report an unknown name in text as it would in code.
+**Settled:** scope is lexical. Text in a script sees that script's locals. Text in an attribute sees `this` (the element it's on) and the game's elements, nothing else. Anything more is a parameter: `default(object): "You can't watch {object.article}."`, a deferred value that Core calls with the object. The checker can then report an unknown name in text as it would in code.
 
-This changes the tutorial draft's `verb watch`.
+The tutorial draft's `verb watch` now says `default(object): ...`.
 
 ### 3. Turn scripts in rooms
 
 The drafts nest turn scripts inside their room (`turnscript disturbance` in Cloak of Darkness's bar) but place commands in a room with `in`, a split the gap list (gap 6) made later.
 
-**Proposal:** turn scripts use `in` too: `turnscript disturbance in bar`. Only exits nest, because they have no name and only ever belong to one room, which keeps the nesting rule to one case.
+**Settled:** turn scripts use `in` too: `turnscript disturbance in bar`. Only exits nest, because they have no name and only ever belong to one room, which keeps the nesting rule to one case.
 
-This changes Cloak of Darkness's bar.
+Cloak of Darkness's bar is updated.
 
 ### 4. Dictionaries one entry at a time
 
 `useon[defibrillator] { ... }` writes one script dictionary entry. The grammar allows `name[key]: value` for any dictionary too, so `statusattributes[turns]: "Turns: !"` is the same as `statusattributes: {turns: "Turns: !"}`.
 
-**Proposal:** keep both. Entry by entry suits dictionaries that grow over a file, like `ask` topics. A whole literal suits short ones. A key is a name, a string, or a keyword (`null:` in the Setup tab's `types`).
+**Settled:** keep both. Entry by entry suits dictionaries that grow over a file, like `ask` topics. A whole literal suits short ones. A key is a name, a string, or a keyword (`null:` in the Setup tab's `types`).
 
 ## Not covered here
 

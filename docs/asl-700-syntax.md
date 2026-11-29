@@ -196,22 +196,22 @@ room bar
 
   exit north to foyer
 
-  turnscript disturbance
-    enabled
-    script {
-      message.count += 1
-      if (CloakHere() and message.count > 1) {
-        message.disturbed += 1
-        firsttime {
-          msg("You think it might be a bad idea to disturb things in the dark.")
-        }
-        otherwise {
-          if (not player.suppress_background_sounds) {
-            msg("You can hear {random: scratching | something moving in the dark | rasping breathing}.")
-          }
+turnscript disturbance in bar
+  enabled
+  script {
+    message.count += 1
+    if (CloakHere() and message.count > 1) {
+      message.disturbed += 1
+      firsttime {
+        msg("You think it might be a bad idea to disturb things in the dark.")
+      }
+      otherwise {
+        if (not player.suppress_background_sounds) {
+          msg("You can hear {random: scratching | something moving in the dark | rasping breathing}.")
         }
       }
     }
+  }
 
 object message in bar
   alt: ["note", "writing"]
@@ -424,12 +424,12 @@ These are proposals. Each one is open to change, but the draft needs some answer
 ### Elements
 
 - **An element starts at the beginning of a line**, with a keyword and a name: `room foyer`, `object cloak`, `command Wear`, `function CloakHere`, `turnscript disturbance`, `walkthrough test`. Its attributes are indented beneath it, and the next line that starts at the margin ends it. `game` has no name, since there's only one, and its title is in `qv.json`.
-- **Elements use indentation, and scripts use braces.** The rule is mostly "a line at the margin starts an element": anything indented belongs to the element above it, however far it's indented, so a slightly wrong depth doesn't change the meaning. The only second level is an exit's or turn script's own attributes (`locked` under `exit north to bar`). Inside a script's `{ }`, indentation means nothing, as now. Braces for elements too were considered. They're more uniform and survive lost whitespace, but every room and object would carry a pair of braces, and most of a game is data. Pasted text that's lost its leading spaces gives a parse error rather than a different meaning. A mix of tabs and spaces at the second level is an error. The editor writes indentation itself, and `qv format` tidies hand-written files.
+- **Elements use indentation, and scripts use braces.** The rule is mostly "a line at the margin starts an element": anything indented belongs to the element above it, however far it's indented, so a slightly wrong depth doesn't change the meaning. The only second level is an exit's own attributes (`locked` under `exit north to bar`). Inside a script's `{ }`, indentation means nothing, as now. Braces for elements too were considered. They're more uniform and survive lost whitespace, but every room and object would carry a pair of braces, and most of a game is data. Pasted text that's lost its leading spaces gives a parse error rather than a different meaning. A mix of tabs and spaces at the second level is an error. The editor writes indentation itself, and `qv format` tidies hand-written files.
 - **The header can say where an element is and what it inherits**: `object cloak in player`, `object hook in cloakroom is surface`. Several types are separated by commas.
 - **Names are optional for commands, turn scripts and exits.** The corpus has 42% of commands, 11% of turn scripts and 87% of exits unnamed. An unnamed command is its pattern and script, and the editor labels it by its pattern. The converter keeps a name only when something refers to it, and drops the names Quest made up. The draft names its commands and turn scripts anyway, which is also allowed.
 - **Objects are placed only with `in`**, never by nesting under a room. In 75% of the corpus's games objects go no deeper than objects in rooms, so nesting would rarely save anything and would give two ways to say where an object is. Writing a room's objects next to it in the same file keeps them together.
 - **`room` means an object that's a room.** It sets `isroom`, as the editor's room type does today.
-- **Exits and turn scripts are written inside their room**, as indented blocks under its attributes. Exits have no names of their own, so writing them where they belong is clearer than `in`. Objects use `in`, which keeps every object at the margin however deep it is (the cloak is in the player, who is in the foyer).
+- **Exits are written inside their room**, as indented blocks under its attributes. They have no names of their own and only ever belong to one room, so writing them where they belong is clearer than `in`. Everything else that belongs to a room uses `in`, objects, commands and turn scripts alike (`turnscript disturbance in bar`), which keeps them at the margin however deep they are (the cloak is in the player, who is in the foyer). An earlier version of this draft nested turn scripts too; the grammar sketch ([asl-700-grammar.md](asl-700-grammar.md#3-turn-scripts-in-rooms)) made it exits only.
 - **Display settings are an `interface` element of their own**, at the margin like `game`, not a block inside it. They're the most-set `game` attributes after the metadata, and there are dozens of them, so this keeps `game` to what affects play and needs no new nesting syntax. The converter moves the display attributes it knows into `interface` and leaves the rest on `game`. Whether they get shorter names in v7 (`font` for `defaultfont`) is left until the attribute list is written. The room description settings (`autodescription_*`) stay on `game`, since they change what the game says, not how it looks.
 - **Overriding Core is explicit**: `override function DoTake(object, ismultiple) { ... }`, `override command go`. Defining an element with a Core name without `override` is an error, so a name that clashes by accident is caught. 4% of the corpus's text adventures override Core. Hooks that Quest 5 expects authors to replace, most of all `InitUserInterface` (107 of the 487 games that override anything), become script attributes or events on `game` in v7, so they need no override.
 - **`editor_room`, `editor_object` and `editor_player` are gone.** They only tell today's editor which tabs to show, and the v7 editor can work that out. So is `feature_startscript`, along with the `_initialise_` script it enables: plain attributes and scripts do the same job (see below).
@@ -459,7 +459,7 @@ These are proposals. Each one is open to change, but the draft needs some answer
 
 ### Text
 
-- **`{expression}` in a string is interpolation**: `"You aren't carrying {object.article}."` It's evaluated when the string is, in the current scope, so local variables and parameters work (#2668). An interpolated value is inserted as text and never parsed for more markup, so a command the player typed can't run text processor commands.
+- **`{expression}` in a string is interpolation**: `"You aren't carrying {object.article}."` It's evaluated when the string is, with lexical scope: text in a script sees that script's local variables and parameters (#2668), and text in an attribute sees `this` and the game's elements, with anything else passed as a parameter (`default(object): "..."`). See the [grammar sketch](asl-700-grammar.md#2-what-text-in-an-attribute-can-see). An interpolated value is inserted as text and never parsed for more markup, so a command the player typed can't run text processor commands.
 - **Text processor commands use the same braces**, with text after a colon and `|` between alternatives: `{once: room}`, `{i: How did that happen?}`, `{random: scratching | something moving in the dark}`. A command can take an expression before the colon: `{either CloakHere(): dark | dingy}`. The alternatives are text, and can contain more braces.
 - This lets simple conditional text stay as text where today it needs a script, like the hook's `look`.
 - **The shape inside the braces says which it is**, so text commands don't need declaring before text can be read:
@@ -597,4 +597,4 @@ All of them are settled above (November 2026), several with help from the corpus
 ## Next
 
 - The second draft, [asl-700-tutorial-game.md](asl-700-tutorial-game.md), writes the Quest Viva tutorial game and a small library in this syntax, covering types, verbs, functions with parameters, timers, dictionaries, script dictionaries, a library and an editor definition. Its questions are settled too.
-- A sketch of the format's grammar, [asl-700-grammar.md](asl-700-grammar.md), turned up four more decisions, which are next to settle. The full grammar is written alongside the vertical slice's parser.
+- A sketch of the format's grammar, [asl-700-grammar.md](asl-700-grammar.md), turned up four more decisions, now settled. The full grammar is written alongside the vertical slice's parser.

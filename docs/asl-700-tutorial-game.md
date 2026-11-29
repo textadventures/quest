@@ -63,7 +63,7 @@ turnscript turn_counter
   }
 
 verb watch
-  default: "You can't watch {object.article}."
+  default(object): "You can't watch {object.article}."
 
 timer bee_timer
   interval: 20
@@ -447,7 +447,7 @@ feature baking on game
 
 tab baking on object
   caption: "Baking"
-  showif: this.feature_baking
+  showif(): this.feature_baking
 
 control in baking
   kind: types
@@ -462,26 +462,26 @@ control in room
   kind: checkbox
   attribute: hasoven
   caption: "Has an oven for baking"
-  showif: game.feature_baking
+  showif(): game.feature_baking
 
 control in baking
   kind: number
   attribute: weight
   caption: "Weight (grams)"
   minimum: 0
-  showif: this is ingredient
+  showif(): this is ingredient
 
 control in baking
   kind: objects
   attribute: needs
   caption: "Ingredients needed"
-  showif: this is recipe
+  showif(): this is recipe
 
 control in baking
   kind: object
   attribute: makes
   caption: "Makes"
-  showif: this is recipe
+  showif(): this is recipe
 ```
 
 ## What the draft decides
@@ -503,7 +503,7 @@ These are proposals, as in the first draft.
 - **Exits can be named** for scripts that refer to them: `exit south to garden as garden_exit`.
 - **`feature_*` flags that a type implies are dropped.** `TV` is a `switchable`, so `feature_switchable` would say nothing new; the same goes for `feature_container` on the cupboard and window. Flags that turn on a part of the editor no type implies stay: `feature_usegive`, `feature_asktell`.
 - **A library is plain `.qv` files**, like a game, with a `qv.json` of its own (see [Libraries](asl-700-syntax.md#libraries)). Its elements count as library elements, like Core's: a game that redefines one needs `override`.
-- **The editor definition is four kinds of element**: `feature NAME on KIND` adds a checkbox to an editor's Features tab, `tab NAME on KIND` adds a tab, `statement NAME` defines how the visual script editor shows a function or statement, and `control in NAME` adds a control to a tab or statement, in the order they're written. The fourth kind came from converting Core's own definitions (see [Core's editor definitions](#cores-editor-definitions)). This is the `editor` element [asl-700.md](asl-700.md#7-editor) describes, split so nothing nests more than one level. `showif` is an expression, the way `onlydisplayif` is today. `kind: types` is today's `dropdowntypes`: choosing an entry sets which of those types the object inherits. Core's tabs have names too, so `control in room` adds a control to the end of Core's Room tab, and `feature baking on game` adds the checkbox to the game's Features tab, so a game opts into the library's room setting as it does for objects.
+- **The editor definition is four kinds of element**: `feature NAME on KIND` adds a checkbox to an editor's Features tab, `tab NAME on KIND` adds a tab, `statement NAME` defines how the visual script editor shows a function or statement, and `control in NAME` adds a control to a tab or statement, in the order they're written. The fourth kind came from converting Core's own definitions (see [Core's editor definitions](#cores-editor-definitions)). This is the `editor` element [asl-700.md](asl-700.md#7-editor) describes, split so nothing nests more than one level. `showif()` is a deferred value ([grammar](asl-700-grammar.md#1-what-an-attribute-value-can-be)), an expression evaluated each time the editor draws the tab, with `this` the element being edited, the way `onlydisplayif` is today. `kind: types` is today's `dropdowntypes`: choosing an entry sets which of those types the object inherits. Core's tabs have names too, so `control in room` adds a control to the end of Core's Room tab, and `feature baking on game` adds the checkbox to the game's Features tab, so a game opts into the library's room setting as it does for objects.
 
 ## What a converter would do differently
 
@@ -549,7 +549,7 @@ Captions come from the editor's strings in its own language, so they're written 
 tab setup on object
   caption: editortext.ObjectSetupSetup
   helpurl: "/howto/rooms/objects-and-rooms/#the-setup-tab"
-  showif: not (this is dialoguepage)
+  showif(): not (this is dialoguepage)
 
 control in setup
   kind: checkbox
@@ -572,13 +572,13 @@ control in setup
   kind: checkbox
   attribute: visible
   caption: editortext.ObjectSetupVisible
-  showif: not this.isroom
+  showif(): not this.isroom
 
 control in setup
   kind: checkbox
   attribute: scenery
   caption: editortext.ObjectSetupScenery
-  showif: not this.isroom
+  showif(): not this.isroom
 
 control in setup
   kind: checkbox
@@ -589,13 +589,13 @@ control in setup
   kind: textbox
   attribute: prefix
   caption: editortext.ObjectSetupPrefix
-  showif: not this.usedefaultprefix
+  showif(): not this.usedefaultprefix
 
 control in setup
   kind: textbox
   attribute: suffix
   caption: editortext.ObjectSetupSuffix
-  showif: not this.usedefaultprefix and not this.scenery
+  showif(): not this.usedefaultprefix and not this.scenery
 
 control objecttype in setup
   kind: types
@@ -610,39 +610,39 @@ control objecttype in setup
     namedfemale: editortext.TypeFemaleCharacterNamed,
     femaleplural: editortext.TypeFemaleCharacters,
   }
-  showif: not this.isroom
+  showif(): not this.isroom
 
 control in setup
   kind: textbox
   attribute: gender
   caption: editortext.ObjectSetupGender
-  showif: not this.isroom
+  showif(): not this.isroom
   advanced
 
 control in setup
   kind: textbox
   attribute: article
   caption: editortext.ObjectSetupArticle
-  showif: not this.isroom
+  showif(): not this.isroom
   advanced
 
 control in setup
   kind: textbox
   attribute: possessive
   caption: editortext.ObjectSetupPossessive
-  showif: not this.isroom
+  showif(): not this.isroom
   advanced
 
 control in setup
   kind: title
   caption: editortext.ObjectSetupDescription
-  showif: not this.isroom
+  showif(): not this.isroom
 
 control in setup
   kind: textbox
   attribute: inroomdescription
   caption: editortext.ObjectSetupInroomdescription
-  showif: not this.isroom and game.appendobjectdescription
+  showif(): not this.isroom and game.appendobjectdescription
 
 control in setup
   kind: multi
@@ -655,7 +655,7 @@ control in setup
   }
   editors: {string: "richtext"}
   expand
-  showif: not this.isroom
+  showif(): not this.isroom
 ```
 
 ### The start of the Container tab
@@ -668,7 +668,7 @@ function CanOpenAndClose(o: object): boolean {
 tab container on object
   caption: editortext.ObjectContainerContainer
   helpurl: "/howto/objects/containers/"
-  showif: not this.isroom and this.feature_container
+  showif(): not this.isroom and this.feature_container
 
 control in container
   kind: types
@@ -686,37 +686,37 @@ control in container
   kind: label
   caption: editortext.ObjectContainerTurnonInventory
   bold
-  showif: this is container_limited and not game.feature_limitinventory
+  showif(): this is container_limited and not game.feature_limitinventory
 
 control in container
   kind: textbox
   attribute: contentsprefix
   caption: editortext.ObjectContainerContentsprefix
-  showif: this is container_base
+  showif(): this is container_base
 
 control in container
   kind: checkbox
   attribute: open
   caption: editortext.ObjectContainerCanbeopened
-  showif: CanOpenAndClose(this)
+  showif(): CanOpenAndClose(this)
 
 control in container
   kind: checkbox
   attribute: close
   caption: editortext.ObjectContainerCanbeclosed
-  showif: CanOpenAndClose(this)
+  showif(): CanOpenAndClose(this)
 
 control in container
   kind: checkbox
   attribute: isopen
   caption: editortext.ObjectContainerIsopen
-  showif: CanOpenAndClose(this)
+  showif(): CanOpenAndClose(this)
 
 control in container
   kind: script
   attribute: openscript
   caption: editortext.ObjectContainerScripttorun
-  showif: this is openable or this.openscript != null
+  showif(): this is openable or this.openscript != null
 
 control in container
   kind: number
@@ -724,7 +724,7 @@ control in container
   caption: editortext.ObjectContainerMaximumnumber
   width: 100
   minimum: 0
-  showif: this is container_limited and game.feature_limitinventory
+  showif(): this is container_limited and game.feature_limitinventory
 ```
 
 ### Three statement definitions
@@ -826,7 +826,7 @@ control in firsttime
   ```
 
   English has 89 of them today, written as expressions such as `WriteVerb(game.pov, "pick") + " " + object.article + " up."`, and called with `DynamicTemplate("TakeSuccessful", obj)`. The engine gives them parameters with fixed names: `object`, or `object1`, `object2` and so on, or `text` (`Templates.cs`, `GetDynamicTextAsync`). In ASL 700 they're called `gametext.TakeSuccessful(obj)`, in scripts and in text, and declare their parameters, as scripts do. A game changes one entry by entry, as with plain strings. Changing Core's messages, like "You pick it up", is probably the commonest reason to touch these, but the corpus pass didn't measure it, because it counted anything with a Core template name as Core.
-- **A strings entry can be kept in an attribute and called later.** Verbs need this. Today a verb holds a dynamic template's name as a string (`defaulttemplate`), and Core runs it with `DynamicTemplate(this.defaulttemplate, object)`. In ASL 700 the verb holds the entry itself (`defaulttemplate: gametext.CantWatch`), and Core calls `this.defaulttemplate(object)`. A verb whose message is written inline, like `watch` above, keeps it in `default`.
+- **A strings entry can be kept in an attribute and called later.** Verbs need this. Today a verb holds a dynamic template's name as a string (`defaulttemplate`), and Core runs it with `DynamicTemplate(this.defaulttemplate, object)`. In ASL 700 the verb holds the entry itself (`defaulttemplate: gametext.CantWatch`), and Core calls `this.defaulttemplate(object)`. A verb whose message is written inline, like `watch` above, has a deferred value that takes the object: `default(object): "..."`.
 - **Command templates become grammar lines in a third table, `strings patterns`.** Templates marked `templatetype="command"`, such as `take` (`take #object#; get #object#; pick up #object#`), are the patterns a language library gives Core's commands, not messages. Core's `take` command says `pattern: patterns.take`, so a language library translates commands the way it translates messages, and the new parser (#2852) works from the translated grammar.
 - **The converter** turns each dynamic template's expression into interpolated text with its parameters declared, `DynamicTemplate("X", obj)` into `gametext.X(obj)`, and a game's own changed templates and dynamic templates into entries in its `strings gametext`.
 - **A choice can be added to another definition's control**, the same way objects go in rooms and controls in tabs:
