@@ -98,6 +98,7 @@
     "settingsModal.themeDark": "Dunkel",
     "settingsModal.themeSystem": "Systemeinstellung",
     "settingsModal.defaultCodeView": "Skripte standardmäßig in Code-Ansicht anzeigen",
+    "settingsModal.startTab": "Beim Start öffnen",
 
     "common.moveTo": "Verschieben nach…",
     "common.moveToFolder": "In Ordner verschieben…",

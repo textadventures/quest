@@ -154,6 +154,11 @@ interface ElectronDefaultCodeViewApi {
     set(enabled: boolean): Promise<void>;
 }
 
+interface ElectronStartTabApi {
+    get(): Promise<"play" | "create">;
+    set(tab: "play" | "create"): Promise<void>;
+}
+
 // id: catalog game (textadventures.co.uk id); omitted: a locally-picked
 // file, whose bytes/resources the caller hands over separately via the
 // 'quest-play-local' BroadcastChannel — see ipc/player.ts and
@@ -181,6 +186,7 @@ interface ElectronApi {
     updateDismiss: ElectronUpdateDismissApi;
     uiState: ElectronUiStateApi;
     defaultCodeView: ElectronDefaultCodeViewApi;
+    startTab: ElectronStartTabApi;
     publishTarget: ElectronPublishTargetApi;
     fileWatch: ElectronFileWatchApi;
     menu: ElectronMenuApi;
