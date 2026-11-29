@@ -42,12 +42,14 @@ for (const { ui, output, input } of uis) {
                 .catch(() => { throw new Error('the savenow turn never finished'); });
 
             // The save finishes after the turn: wait for it rather than for a fixed time.
-            const saves = await page.waitForFunction(async () => {
-                const list = await GameSaver.listSaves();
-                return list.length ? list : null;
-            }, null, { timeout: 10000, polling: 100 })
-                .then(handle => handle.jsonValue())
-                .catch(() => { throw new Error('no save was made'); });
+            // Polled from here, not with waitForFunction, which doesn't await an async
+            // predicate: the Promise is truthy, so it would stop at the first poll.
+            let saves = [];
+            for (const deadline = Date.now() + 10000; !saves.length && Date.now() < deadline;) {
+                saves = await page.evaluate(() => GameSaver.listSaves());
+                if (!saves.length) await page.waitForTimeout(100);
+            }
+            if (!saves.length) throw new Error('no save was made');
             if (saves.length !== 1) throw new Error(`expected one save, got ${saves.length}`);
 
             const text = await outputText();
