@@ -175,7 +175,7 @@ object Bob in lounge is namedmale
 
   speak {
     if (Bob.alive) {
-      ShowPage(bob_chat, true, false)
+      ShowPage(bob_chat, allowcancel: true, runturnscripts: false)
     }
     else {
       msg("Bob says nothing.")
@@ -319,7 +319,7 @@ room garden
 
 ```
 command
-  pattern: say {text} | shout {text} | yell {text}
+  pattern: say {text: text} | shout {text: text} | yell {text: text}
   script {
     msg("You say \"{text}\", but nobody replies.")
   }
@@ -442,6 +442,9 @@ command
 feature baking on object
   caption: "Baking: this object is an ingredient or a recipe"
 
+feature baking on game
+  caption: "Baking: ingredients, recipes and ovens"
+
 tab baking on object
   caption: "Baking"
   showif: this.feature_baking
@@ -450,10 +453,16 @@ control in baking
   kind: types
   caption: "Use in baking as"
   choices: {
-    none: "Not used in baking",
+    "*": "Not used in baking",
     ingredient: "An ingredient",
     recipe: "A recipe",
   }
+
+control in room
+  kind: checkbox
+  attribute: hasoven
+  caption: "Has an oven for baking"
+  showif: game.feature_baking
 
 control in baking
   kind: number
@@ -487,10 +496,14 @@ These are proposals, as in the first draft.
 - **A blocking `ShowMenu` returns the choice**, and accepts a list of objects, returning the object chosen or null if the player cancels. 6.x writes this with a callback (see below).
 - **A function can declare its parameters' and return value's types**: `function TotalWeight(items: list): int`. Both are optional, as in the first draft.
 - **`return` with no value ends a script early**, in commands as well as functions.
+- **A script block after a call is shorthand for a script argument**: `SetTurnTimeout(3) { ... }` means `SetTurnTimeout(3, () => { ... })`, for any function whose last parameter is a script. 1,614 of the corpus's text adventures use `SetTimeout` this way. Unlike a 6.x callback, the block can use the local variables around it. A pending timeout is saved with the game, along with the values it captured. The input functions don't need this, since they block.
+- **Slots have kinds**, as #3004 proposes: `{object}` is an object, and other kinds are declared: `{text: text}`, `{n: number}`, `{way: direction}`. Object is the default because most commands take objects, and today's rule (a slot is an object if its name starts with `object`) would make `{recipe}` a text slot by surprise. The converter turns `#text#` into `{text: text}`.
+- **Arguments can be passed by name**, after any positional ones: `ShowPage(bob_chat, allowcancel: true, runturnscripts: false)`. With optional parameters (#2671), any parameter with a default can be left out. `name: value` matches attributes, and doesn't clash with the text command rule, since `{ShowPage(...)}` is a name followed by `(`.
+- **A library says which attributes it adds to other elements through its editor definition**, not through a separate mechanism. The baking library's `hasoven` checkbox on the room editor is that declaration, and it also tells the "read but never set" check that the attribute is expected. A library that adds several attributes or some behaviour to rooms provides a type instead (`room kitchen is bakery`).
 - **Exits can be named** for scripts that refer to them: `exit south to garden as garden_exit`.
 - **`feature_*` flags that a type implies are dropped.** `TV` is a `switchable`, so `feature_switchable` would say nothing new; the same goes for `feature_container` on the cupboard and window. Flags that turn on a part of the editor no type implies stay: `feature_usegive`, `feature_asktell`.
 - **A library is plain `.qv` files**, like a game, with a `qv.json` of its own (see [Libraries](asl-700-syntax.md#libraries)). Its elements count as library elements, like Core's: a game that redefines one needs `override`.
-- **The editor definition is three kinds of element**: `feature NAME on KIND` adds a checkbox to an editor's Features tab, `tab NAME on KIND` adds a tab, and `control in TAB` adds a control to a tab, in the order they're written. This is the `editor` element [asl-700.md](asl-700.md#7-editor) describes, split so nothing nests more than one level. `showif` is an expression, the way `onlydisplayif` is today. `kind: types` is today's `dropdowntypes`: choosing an entry sets which of those types the object inherits.
+- **The editor definition is four kinds of element**: `feature NAME on KIND` adds a checkbox to an editor's Features tab, `tab NAME on KIND` adds a tab, `statement NAME` defines how the visual script editor shows a function or statement, and `control in NAME` adds a control to a tab or statement, in the order they're written. The fourth kind came from converting Core's own definitions (see [Core's editor definitions](#cores-editor-definitions)). This is the `editor` element [asl-700.md](asl-700.md#7-editor) describes, split so nothing nests more than one level. `showif` is an expression, the way `onlydisplayif` is today. `kind: types` is today's `dropdowntypes`: choosing an entry sets which of those types the object inherits. Core's tabs have names too, so `control in room` adds a control to the end of Core's Room tab, and `feature baking on game` adds the checkbox to the game's Features tab, so a game opts into the library's room setting as it does for objects.
 
 ## What a converter would do differently
 
@@ -520,10 +533,282 @@ ShowMenu ("What would you like to bake?", recipes, true) {
 
 The callback can't see the command's local variables, and anything after `ShowMenu` runs before the player answers. The converter turns it into the blocking form by moving the callback's body after the call, with `result` as the returned value. That's only safe when nothing follows `ShowMenu` in the same block, which is the usual case. Anything else is reported for the author to rewrite. 25% of the corpus's text adventures use one of these callbacks, so this rule needs testing against them.
 
+## Core's editor definitions
+
+To check the three editor element kinds against something larger than the baking library, these are three of Core's definitions converted by hand:
+
+- the object editor's Setup tab (`src/Engine/Core/CoreEditorObjectSetup.aslx`), all of it
+- the start of the Container tab (`CoreEditorObjectContainer.aslx`), for controls shown by type
+- three of the visual script editor's statement definitions (`CoreEditorScriptsOutput.aslx`, `CoreEditorScriptsObjects.aslx` and `CoreEditorScriptsScripts.aslx`)
+
+Captions come from the editor's string table, so they're written `editortext.ObjectSetupName` here. That's a proposal, explained below.
+
+### The Setup tab
+
+```
+tab setup on object
+  caption: editortext.ObjectSetupSetup
+  helpurl: "/howto/rooms/objects-and-rooms/#the-setup-tab"
+  showif: not (this is dialoguepage)
+
+control in setup
+  kind: checkbox
+  attribute: isroom
+  caption: editortext.ObjectSetupIsRoom
+  advanced
+
+control in setup
+  kind: textbox
+  attribute: name
+  caption: editortext.ObjectSetupName
+
+control in setup
+  kind: textbox
+  attribute: alias
+  caption: editortext.ObjectSetupAlias
+  nullable
+
+control in setup
+  kind: checkbox
+  attribute: visible
+  caption: editortext.ObjectSetupVisible
+  showif: not this.isroom
+
+control in setup
+  kind: checkbox
+  attribute: scenery
+  caption: editortext.ObjectSetupScenery
+  showif: not this.isroom
+
+control in setup
+  kind: checkbox
+  attribute: usedefaultprefix
+  caption: editortext.ObjectSetupUsedefault
+
+control in setup
+  kind: textbox
+  attribute: prefix
+  caption: editortext.ObjectSetupPrefix
+  showif: not this.usedefaultprefix
+
+control in setup
+  kind: textbox
+  attribute: suffix
+  caption: editortext.ObjectSetupSuffix
+  showif: not this.usedefaultprefix and not this.scenery
+
+control objecttype in setup
+  kind: types
+  caption: editortext.ObjectSetupType
+  choices: {
+    "*": editortext.TypeInanimateObject,
+    plural: editortext.TypeInanimateObjects,
+    male: editortext.TypeMaleCharacter,
+    namedmale: editortext.TypeMaleCharacterNamed,
+    maleplural: editortext.TypeMaleCharacters,
+    female: editortext.TypeFemaleCharacter,
+    namedfemale: editortext.TypeFemaleCharacterNamed,
+    femaleplural: editortext.TypeFemaleCharacters,
+  }
+  showif: not this.isroom
+
+control in setup
+  kind: textbox
+  attribute: gender
+  caption: editortext.ObjectSetupGender
+  showif: not this.isroom
+  advanced
+
+control in setup
+  kind: textbox
+  attribute: article
+  caption: editortext.ObjectSetupArticle
+  showif: not this.isroom
+  advanced
+
+control in setup
+  kind: textbox
+  attribute: possessive
+  caption: editortext.ObjectSetupPossessive
+  showif: not this.isroom
+  advanced
+
+control in setup
+  kind: title
+  caption: editortext.ObjectSetupDescription
+  showif: not this.isroom
+
+control in setup
+  kind: textbox
+  attribute: inroomdescription
+  caption: editortext.ObjectSetupInroomdescription
+  showif: not this.isroom and game.appendobjectdescription
+
+control in setup
+  kind: multi
+  attribute: look
+  selfcaption: editortext.ObjectSetupLookatobject
+  types: {
+    null: editortext.TypeNoDescription,
+    string: editortext.TypeText,
+    script: editortext.TypeRunScript,
+  }
+  editors: {string: "richtext"}
+  expand
+  showif: not this.isroom
+```
+
+### The start of the Container tab
+
+```
+function CanOpenAndClose(o: object): boolean {
+  return (o is container_base or o is openable) and not (o is surface)
+}
+
+tab container on object
+  caption: editortext.ObjectContainerContainer
+  helpurl: "/howto/objects/containers/"
+  showif: not this.isroom and this.feature_container
+
+control in container
+  kind: types
+  caption: editortext.ObjectContainerContainertype
+  choices: {
+    "*": editortext.TypeContainerNot,
+    container_open: editortext.TypeContainer,
+    container_closed: editortext.TypeContainerClosed,
+    surface: editortext.TypeContainerSurface,
+    container_limited: editortext.TypeContainerLimited,
+    openable: editortext.TypeContainerOpenable,
+  }
+
+control in container
+  kind: label
+  caption: editortext.ObjectContainerTurnonInventory
+  bold
+  showif: this is container_limited and not game.feature_limitinventory
+
+control in container
+  kind: textbox
+  attribute: contentsprefix
+  caption: editortext.ObjectContainerContentsprefix
+  showif: this is container_base
+
+control in container
+  kind: checkbox
+  attribute: open
+  caption: editortext.ObjectContainerCanbeopened
+  showif: CanOpenAndClose(this)
+
+control in container
+  kind: checkbox
+  attribute: close
+  caption: editortext.ObjectContainerCanbeclosed
+  showif: CanOpenAndClose(this)
+
+control in container
+  kind: checkbox
+  attribute: isopen
+  caption: editortext.ObjectContainerIsopen
+  showif: CanOpenAndClose(this)
+
+control in container
+  kind: script
+  attribute: openscript
+  caption: editortext.ObjectContainerScripttorun
+  showif: this is openable or this.openscript != null
+
+control in container
+  kind: number
+  attribute: maxobjects
+  caption: editortext.ObjectContainerMaximumnumber
+  width: 100
+  minimum: 0
+  showif: this is container_limited and game.feature_limitinventory
+```
+
+### Three statement definitions
+
+```
+statement msg
+  display: "Print {text}"
+  category: editortext.ScriptsOutputOutput
+  add: editortext.ScriptsOutputPrintamessage
+  common: editortext.ScriptObjectsPrint
+
+control in msg
+  kind: label
+  caption: editortext.ScriptsOutputPrint
+
+control in msg
+  kind: expression
+  parameter: text
+  simple: "message"
+  expand
+  multiline
+
+statement MoveObject
+  display: "Move {object} to {parent}"
+  category: editortext.ScriptsObjectsObjects
+  add: editortext.ScriptsObjectsMoveobject
+  common: editortext.ScriptObjectsMove
+
+control in MoveObject
+  kind: label
+  caption: editortext.ScriptsObjectsMoveobject
+
+control in MoveObject
+  kind: expression
+  parameter: object
+  simple: "object"
+  simpleeditor: "objects"
+
+control in MoveObject
+  kind: label
+  caption: editortext.ScriptsObjectsto
+
+control in MoveObject
+  kind: expression
+  parameter: parent
+  simple: "object"
+  simpleeditor: "objects"
+
+statement firsttime
+  display: "The first time, run: {body} - otherwise run: {otherwise}"
+  category: editortext.ScriptsScriptsScripts
+  add: editortext.ScriptsScriptsFirsttime
+
+control in firsttime
+  kind: label
+  caption: editortext.ScriptsScriptsThefirsttime
+
+control in firsttime
+  kind: script
+  parameter: body
+  caption: editortext.ScriptsScriptsRunscript
+
+control in firsttime
+  kind: label
+  caption: editortext.ScriptsScriptsOtherwise
+  breakbefore
+
+control in firsttime
+  kind: script
+  parameter: otherwise
+  caption: editortext.ScriptsScriptsRunscript
+```
+
+### What this shows
+
+- **Three kinds aren't enough. A fourth, `statement`, is needed.** About 160 of Core's editor definitions aren't tabs but statements in the visual script editor: how `msg` or `MoveObject` is shown, which menu adds it, and a control for each argument. `statement NAME` defines one, for a function or a language statement such as `firsttime`, and `control in NAME` adds its controls as it does for tabs. A tab and a statement can't have the same name.
+- **A control binds to a parameter by name**, now that functions name their parameters and calls can use them: `parameter: object` rather than `<attribute>0</attribute>`. `display` uses the same names: `"Move {object} to {parent}"` in place of `Move #0 to #1`. A language statement names its parts in the grammar (`body` and `otherwise` for `firsttime`).
+- **`create` is gone.** Today it's a fragment of code to insert (`MoveObject (,)`), which isn't valid code. The editor can build an empty call from the function's parameters instead. `msg("")` comes from `text` being a string, which needs Core's functions to declare their parameters' types.
+- **One `showif` replaces four ways of hiding a control.** `mustinherit`, `mustnotinherit`, `onlydisplayif` and `alsodisplayifset` are all conditions, and an expression can say any of them: `this is container_limited and game.feature_limitinventory`, `this is openable or this.openscript != null`. The Container tab repeats one condition nine times today. As an expression, it can call a function (`CanOpenAndClose(this)`).
+- **`editor_room` becomes `this.isroom`**, since the editor-only types are gone. The Setup tab's first control, which picks between `editor_room`, `editor_object` and "room and/or object", becomes a checkbox for `isroom`.
+- **Everything else carries over as attributes.** Flags (`advanced`, `nullable`, `expand`, `multiline`, `bold`, `breakbefore`), numbers (`width`, `minimum`) and dictionaries (`choices`, `types`, `editors`) need nothing new. The 33 control kinds Core uses today, from `label` (294 controls) to `csseditor` (1), stay names the TypeScript editor implements.
+- **Dictionary keys can be keywords.** `null:` in the `multi` control's `types` is a key, not a value, as JavaScript allows.
+
 ## Questions the draft raises
 
-- **Trailing script blocks.** `SetTurnTimeout(3) { ... }` keeps 6.x's form: a script block after a call's arguments, as Swift and Kotlin write trailing closures. It's the same thing as `SetTurnTimeout(3, () => { ... })`. Should the language have this shorthand, and for which functions? A pending timeout holds a script that has to survive a save, which the interpreter's saveable state has to cover.
-- **Slot kinds.** `{object}` is an object and `{text}` is text because of today's rule: a slot whose name starts with `object` is an object. #3004 could make the kind explicit instead (`{recipe: object}`), which would also let a slot be named for what it holds.
-- **Arguments by name.** `ShowPage(bob_chat, true, false)` doesn't say what `true` and `false` mean. With optional parameters (#2671), `ShowPage(bob_chat, allowcancel: true)` would.
-- **The editor definition against Core's.** The library's tab is simple. `src/Engine/Core/CoreEditor*.aslx` has dozens of control kinds, multi-field controls and controls shown by type. Converting a few of the larger tabs would check whether three element kinds are enough.
-- **What a library adds to a room.** The `hasoven` flag on the kitchen comes from the library but is set on a game's room, with nothing to say it belongs to the library. That's fine for a flag. A library with many such attributes might want a type for them (`room kitchen is bakery`).
+- **Translated captions.** Core's captions are `[Template]` references today, resolved in the editor's language. The proposal is an `editortext` object per language, whose attributes are the strings, so `caption: editortext.ObjectSetupName` is an ordinary attribute read. Each language library defines `editortext`, and the editor uses the one for its own language, not the game's. `Editor` is dropped from the start of each name, since `editortext` already says it. The alternative is new syntax for a translated string.
+- **Extending another definition.** The Setup tab's type choices include `[LanguageSpecificObjectTypes]`, a template that a language library fills with its own types, such as a neuter gender. In ASL 700 that's a language library adding entries to Core's `objecttype` control. It could do this with `extend control objecttype` and a `choices` dictionary to merge in. Or the choices could come from the types themselves, each type saying whether it's offered and with what caption. Either way the control needs a name, which is why `objecttype` has one.
