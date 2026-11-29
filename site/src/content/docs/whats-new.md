@@ -8,6 +8,16 @@ sidebar:
 
 This page summarises what has changed in each Quest Viva release. If you're coming from Quest 5, start with [Quest Viva 6.0](#quest-viva-60), which covers everything that changed since then. If you're new to Quest Viva, you don't need any of this - start with the [Introduction](/intro) instead.
 
+## Quest Viva 6.2
+
+### Putting the panes and the room description in order
+
+The panes on the game's _Interface_ tab and the lines of the automatic room description on the _Room Descriptions_ tab are now each a list that you drag into order. You can also move an item with its arrow buttons, or with Alt+↑ and Alt+↓. Untick an item to hide it.
+
+The list of panes replaces the separate options for hiding the compass, inventory and places and objects, showing the command pane and custom status pane, and putting status and compass above the inventory. It can put the panes in any order, and it can hide the Status pane too. The list of lines replaces typing a number from 0 to 4 for each line of the room description.
+
+Games you've already made keep their panes and room descriptions exactly as they were. See [Panes](/customise/panes#the-standard-panes) and [Room description layout](/customise/look-and-feel#room-description-layout).
+
 ## Quest Viva 6.1
 
 ### A new player interface
