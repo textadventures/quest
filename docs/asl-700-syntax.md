@@ -613,6 +613,9 @@ The vertical slice (`src/v7/`) plays this draft of Cloak of Darkness, unchanged,
 - **A command with a slot that doesn't resolve takes no turn**, as in 6.x: "I can't see that." and no turn scripts. An unrecognised command that the game's `unresolvedcommandhandler` handles does take one, which is why Cloak's handler calls `SuppressTurnscripts()`.
 - **Core's messages are `strings gametext` entries, and its grammar lines `strings patterns` entries**, as the tutorial draft proposes, in `core/en/`. Only the messages the slice needs are there, without 6.x's `WriteVerb` point of view.
 
+- **Links are text commands.** `{object o}` shows the object's name as a link to its verbs, and `{object o: text}` shows the text. `{command: look}` is a link that sends LOOK, and `{command "x hook": the hook}` sends X HOOK, showing "the hook". They're semantic output, so a player that doesn't show links (or a game with `enablehyperlinks` off) shows the text plain.
+- **An inherited list reads as a copy, which becomes the object's own the first time it's changed** (language decision 5), so reading `o.displayverbs` changes nothing, and a save holds only what changed.
+
 Still open:
 
 - **`{br}` and other text commands with no colon and no expression** read as an expression to insert by the rule in [Text](#text), since `{name}` alone is how a variable is inserted. The slice doesn't need one. Either a few commands like `br` are reserved names, or they're written differently (`{br:}`).

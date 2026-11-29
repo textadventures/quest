@@ -6,7 +6,7 @@
 // This is only what the slice uses. The full list comes with the spec.
 
 import {
-  Closure, Dictionary, List, Native, RichText, deepCopy, equals, isCallable, isText, plainText, typeName,
+  Closure, Dictionary, List, Native, RichText, deepCopy, equals, isCallable, isText, plainText, toPlain, typeName,
 } from "./values.ts";
 import type { Value } from "./values.ts";
 import { SUSPEND, TailCall, describe } from "./vm.ts";
@@ -51,6 +51,24 @@ export function natives(): Map<string, NativeFunction> {
   f.set("EchoCommand", (vm, args) => {
     vm.guardWrite("Printing");
     vm.output.command(text(vm, arg(vm, args, 0, "EchoCommand"), "EchoCommand"));
+    return null;
+  });
+  // What the interface shows, as data the host maps to its own UI (asl-700.md, Semantic output).
+  // Core's UpdateInterface sends them after every turn.
+  f.set("ShowPanes", (vm, args) => {
+    vm.guardWrite("Updating the panes");
+    const [inventory, objects, exits, links] = [0, 1, 2, 3].map((i) => toPlain(arg(vm, args, i, "ShowPanes")));
+    vm.output.ui("panes", { inventory, objects, exits, links });
+    return null;
+  });
+  f.set("ShowLocation", (vm, args) => {
+    vm.guardWrite("Updating the location");
+    vm.output.ui("location", text(vm, arg(vm, args, 0, "ShowLocation"), "ShowLocation"));
+    return null;
+  });
+  f.set("ShowStatus", (vm, args) => {
+    vm.guardWrite("Updating the status");
+    vm.output.ui("status", toPlain(arg(vm, args, 0, "ShowStatus")));
     return null;
   });
   f.set("error", (vm, args) => vm.fail(text(vm, arg(vm, args, 0, "error"), "error")));
@@ -199,6 +217,8 @@ export function methods(): Map<string, Map<string, NativeFunction>> {
   string.set("startsWith", (vm, args, _n, r) => plainText(r as string).startsWith(text(vm, arg(vm, args, 0, "startsWith"), "startsWith")));
   string.set("endsWith", (vm, args, _n, r) => plainText(r as string).endsWith(text(vm, arg(vm, args, 0, "endsWith"), "endsWith")));
   string.set("contains", (vm, args, _n, r) => plainText(r as string).includes(text(vm, arg(vm, args, 0, "contains"), "contains")));
+  string.set("replace", (vm, args, _n, r) =>
+    plainText(r as string).split(text(vm, arg(vm, args, 0, "replace"), "replace")).join(text(vm, arg(vm, args, 1, "replace"), "replace")));
   string.set("split", (vm, args, _n, r) => new List(plainText(r as string).split(text(vm, arg(vm, args, 0, "split"), "split"))));
 
   const record = new Map<string, NativeFunction>();

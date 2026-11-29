@@ -19,6 +19,13 @@ export interface TextSegment {
   text: string;
   /** Text effects, outermost first: "i", "b". */
   styles: string[];
+  /** A hyperlink ({object ...} or {command ...}): an object's name, or the command to send. */
+  link?: TextLink;
+}
+
+export interface TextLink {
+  kind: "object" | "command";
+  target: string;
 }
 
 /**
@@ -52,7 +59,16 @@ export class GrammarLine {
  * it's undoable, and an error while the parser is resolving (read-only mode).
  * "frozen" is for values the engine shares, which can't be changed at all.
  */
-export type Owner = { element: Element; attribute: string } | "frozen" | null;
+export type Owner = {
+  element: Element;
+  attribute: string;
+  /**
+   * A copy of an inherited value, not yet the element's own: it becomes its
+   * own the first time it's changed (language decision 5), so reading one
+   * changes nothing.
+   */
+  inherited?: boolean;
+} | "frozen" | null;
 
 export class List {
   items: Value[];
@@ -195,4 +211,22 @@ export function deepCopy(v: Value): Value {
   if (v instanceof Dictionary) return new Dictionary(new Map([...v.map].map(([k, x]) => [k, deepCopy(x)])));
   if (v instanceof RecordValue) return new RecordValue(v.type, new Map([...v.fields].map(([k, x]) => [k, deepCopy(x)])));
   return v;
+}
+
+/**
+ * A value as plain JSON-like data, for output that carries data to the host
+ * (the panes, status and interface settings): text as plain text, lists as
+ * arrays, dictionaries and records as objects, and elements by name. Scripts
+ * are left out.
+ */
+export function toPlain(v: Value): unknown {
+  if (v === null || typeof v === "boolean" || typeof v === "number" || typeof v === "string") return v;
+  if (v instanceof RichText) return v.plain;
+  if (v instanceof Decimal) return v.value;
+  if (v instanceof GrammarLine) return v.text;
+  if (v instanceof List) return v.items.map(toPlain);
+  if (v instanceof Dictionary) return Object.fromEntries([...v.map].map(([k, x]) => [k, toPlain(x)]));
+  if (v instanceof RecordValue) return Object.fromEntries([...v.fields].map(([k, x]) => [k, toPlain(x)]));
+  if (v instanceof Closure || v instanceof Native) return undefined;
+  return v.name;
 }

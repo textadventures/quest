@@ -25,6 +25,7 @@ import { QuestUI, setCompassDirections, setInterfaceString, setLocation } from '
 import { emit, resetState, state } from './state';
 import * as timer from './timer';
 import { QvVerbMenu } from './verb-menu';
+import { applyInterfaceSettings, resetInterfaceSettings } from './interface-settings';
 
 customElements.define('qv-player', QvPlayer);
 customElements.define('qv-output', QvOutput);
@@ -56,6 +57,7 @@ window.notifyQuestUITurn = (started) => {
 
 window.resetQuestUIState = () => {
     resetState();
+    resetInterfaceSettings();
     timer.stop();
     prompts.resetPrompts();
     resetCompass();
@@ -152,6 +154,7 @@ const adapter: PlayerUiAdapter = {
     requestSave() {
         setTimeout(() => void GameSaver.save(), 100);
     },
+    applyInterface: applyInterfaceSettings,
 
     // Lifecycle
     start() {

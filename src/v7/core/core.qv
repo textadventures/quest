@@ -24,11 +24,37 @@ type defaultgame
     "up", "down", "in", "out",
   ]
 
+// The interface element's defaults: the display settings 6.x keeps on game, with its names and
+// its defaults (CoreTypes.aslx). The engine sends the interface's settings to the host as data,
+// at the start and whenever a script changes one, and the host's UI decides how to show them
+// (asl-700.md, Semantic output).
+type defaultinterface
+  showpanes
+  showlocation
+  showcommandbar
+  showborder
+  enablehyperlinks
+  echohyperlinks
+  underlinehyperlinks
+  classiclocation
+  borderlesscursor: false
+  colourblend: false
+  commandcursor: ">"
+  defaultfont: "Georgia, serif"
+  defaultfontsize: 12
+  setcustomwidth: false
+  customwidth: 950
+  setcustompadding: false
+
 type defaultobject
   visible
   usedefaultprefix
   article: gametext.NeutralArticle
   gender: gametext.NeutralGender
+  // The verbs the panes and object links offer (6.x: [LookAt];[Take] and [LookAt];[Use];[Drop]).
+  // The slice's Core has no USE yet, so the inventory doesn't offer it.
+  displayverbs: [gametext.LookAt, gametext.Take]
+  inventoryverbs: [gametext.LookAt, gametext.Drop]
 
   // Moving the player into a room describes it, as in 6.x.
   changedparent(oldparent) {
@@ -57,6 +83,7 @@ function StartGame() {
     game.start()
   }
   OnEnterRoom(null)
+  UpdateInterface()
 }
 
 // The end of a turn. The host runs a command's script with this waiting
@@ -66,6 +93,7 @@ function EndTurn() {
     RunTurnScripts()
   }
   game.suppressturnscripts = false
+  UpdateInterface()
 }
 
 function SuppressTurnscripts() {

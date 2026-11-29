@@ -12,7 +12,8 @@ turnscript
   }
 
 room hall
-  description: "A bare hall. A door leads north."
+  // {object door} is a link to the door's verbs, in a player that shows links.
+  description: "A bare hall. A {object door} leads north."
 
   exit north to study as hall_door
     locked
@@ -33,6 +34,8 @@ room study
 
 object player in hall
   turns: 0
+  // Shown in the status pane, as 6.x's statusattributes are.
+  statusattributes: {turns: "Turns: !"}
 
 type key
   take

@@ -1236,6 +1236,13 @@ let qvSession = null;
 const qvUi = {
     addTextAndScroll: (html) => playerUi.addTextAndScroll(html),
     gameFinished: () => playerUi.gameFinished(),
+    // The panes, as the .NET engine's bridge sends them (WasmPlayerBridge's JsUpdateList etc.).
+    updateList: (listName, items) => playerUi.updateList(listName, items),
+    updateCompass: (data) => playerUi.updateCompass(data),
+    updateObjectLinks: (verbs) => playerUi.updateObjectLinks(verbs),
+    updateLocation: (text) => playerUi.updateLocation(text),
+    updateStatus: (text) => playerUi.updateStatus(text),
+    applyInterface: (settings) => playerUi.applyInterface(settings),
 };
 
 function qvEscape(text) {
@@ -1294,6 +1301,8 @@ async function showQvSession(session, output, restarting, notice = null) {
     if (notice) playerUi.addTextAndScroll(`<span class="qv-error" style="color: #c00">${qvEscape(notice)}</span><br/><br/>`);
     if (output !== null) {
         playerUi.loadHtml(output);
+        // A fresh copy of the UI: the interface settings, panes, location and status go again.
+        session.refreshInterface();
         if (session.finished) playerUi.gameFinished();
     } else {
         session.start();
@@ -3234,7 +3243,7 @@ function showError(downloadUrl, isLocalFile, error) {
     let html;
     if (isLocalFile) {
         html = '<strong>Couldn\'t open that file.</strong> '
-            + 'It doesn\'t look like a Quest game file (.quest, .aslx, .asl or .cas). Choose a different file below.';
+            + 'It doesn\'t look like a Quest game file (.qvg, .quest, .aslx, .asl or .cas). Choose a different file below.';
     } else if (error?.fromGameApi && error.status === 410) {
         // textadventures.co.uk answers 410 Gone for a game it has removed on
         // purpose. That's nothing the player can fix, so don't suggest checking
@@ -3345,7 +3354,7 @@ function setLocationParam(name, value) {
 async function splitPickedGameFiles(files) {
     const read = await Promise.all(files.map(async f => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })));
     const isAslx = f => /\.aslx$/i.test(f.name);
-    const game = read.find(f => /\.(quest|asl|cas)$/i.test(f.name))
+    const game = read.find(f => /\.(qvg|quest|asl|cas)$/i.test(f.name))
         ?? read.find(f => isAslx(f) && aslxRootElement(f.bytes) === 'asl')
         ?? (read.length === 1 ? read[0] : null);
     if (!game) return null;

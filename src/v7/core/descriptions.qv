@@ -125,3 +125,80 @@ function OnEnterRoom(oldroom) {
   }
   room.visited = true
 }
+
+// --- The interface (6.x: the engine's UpdateLists, and CoreScopes.aslx) ---
+// After every turn Core sends what the interface shows, as data: the panes,
+// the location and the status. The host's UI decides how to show them
+// (asl-700.md, Semantic output), as 6.x's engine and Core do for its UI.
+
+// One object in a pane, or with a link in the text: what it's called there,
+// the name a command uses, its element and the verbs its menu offers.
+record PaneItem
+  text: ""
+  name: ""
+  element: null
+  verbs: []
+
+function UpdateInterface() {
+  ShowLocation(CapFirst(GetDisplayName(game.pov.parent)))
+  ShowPanes(GetInventoryObjectsList().map(o => PaneItemFor(o)), GetPlacesObjectsList().map(o => PaneItemFor(o)), GetExitsList().map(e => e.alias), ScopeVisible().filter(o => o != game.pov).map(o => PaneItemFor(o)))
+  ShowStatus(StatusLines())
+}
+
+function PaneItemFor(o: object) {
+  return PaneItem(text: GetListDisplayAlias(o), name: GetDisplayAlias(o), element: o, verbs: GetDisplayVerbs(o))
+}
+
+// statusattributes, on game and on the player, as 6.x has them: an attribute's
+// name and the text to show, with ! where its value goes, or empty for
+// "Name: value".
+function StatusLines(): list {
+  lines = []
+  AddStatusLines(game, lines)
+  AddStatusLines(game.pov, lines)
+  return lines
+}
+
+function AddStatusLines(o: object, lines: list) {
+  if (o.statusattributes != null) {
+    for (name in o.statusattributes) {
+      format = o.statusattributes[name]
+      value = "" + (o[name] ?? "")
+      if (format == "") {
+        lines.add(CapFirst(name) + ": " + value)
+      }
+      else {
+        lines.add(format.replace("!", value))
+      }
+    }
+  }
+}
+
+// What's in the room and can be seen, but isn't held or scenery.
+function GetPlacesObjectsList(): list {
+  held = ScopeInventory()
+  return ScopeVisible().filter(o => o != game.pov and not o.scenery and not held.contains(o))
+}
+
+// The inventory pane: what's held, without what the game hides from it.
+function GetInventoryObjectsList(): list {
+  return ScopeInventory().filter(o => not o.hidefrominventory)
+}
+
+// The exits the compass shows: not scenery, and not look-only.
+function GetExitsList(): list {
+  return GetExits(game.pov.parent).filter(e => e.visible and not e.scenery and not e.lookonly)
+}
+
+// An object's verbs: its inventory verbs while it's held, its display verbs otherwise.
+function GetDisplayVerbs(o: object): list {
+  if (ScopeInventory().contains(o)) {
+    return o.inventoryverbs ?? []
+  }
+  return o.displayverbs ?? []
+}
+
+// The name an object has in a pane.
+function GetListDisplayAlias(o: object): string {
+  return o.listalias ?? GetDisplayAlias(o)
+}

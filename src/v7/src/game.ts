@@ -16,8 +16,8 @@ import { parseExpression, parseFile } from "./syntax/parser.ts";
 import { compile } from "./runtime/compiler.ts";
 import type { Chunk } from "./runtime/compiler.ts";
 import { natives, methods } from "./runtime/stdlib.ts";
-import { Closure, Decimal, Dictionary, GrammarLine, List, RecordType, RichText, equals, setOwner } from "./runtime/values.ts";
-import type { Value } from "./runtime/values.ts";
+import { Closure, Decimal, Dictionary, GrammarLine, List, RecordType, RichText, equals, setOwner, toPlain } from "./runtime/values.ts";
+import type { TextSegment, Value } from "./runtime/values.ts";
 import { VM } from "./runtime/vm.ts";
 import type { Output } from "./runtime/vm.ts";
 import { Element, World } from "./runtime/world.ts";
@@ -79,6 +79,7 @@ class Loader {
   patterns = new Map<Element, Pattern>();
   private pending: Pending[] = [];
   private later: (() => void)[] = [];
+  private fixups: (() => void)[] = [];
   private unnamed = new Map<string, number>();
 
   error(source: SourceFile, offset: number, detail: string): void {
@@ -186,6 +187,7 @@ class Loader {
       }
       if (node.kind === "object" || node.kind === "room") this.addDefaultType(element, "defaultobject");
       if (node.kind === "game") this.addDefaultType(element, "defaultgame");
+      if (node.kind === "interface") this.addDefaultType(element, "defaultinterface");
       if (node.parent) this.link(element, "parent", node.parent, source, node.start);
       else if (node.kind === "object" || node.kind === "room") element.attrs.set("parent", { kind: "value", value: null });
     }
@@ -202,6 +204,7 @@ class Loader {
     for (const p of this.pending) {
       for (const attr of p.node.body) if (attr.kind !== "exit" && isData(attr)) this.attribute(p, attr);
     }
+    for (const fixup of this.fixups) fixup();
     for (const command of this.world.ofKind("command")) this.addPattern(command);
     for (const p of this.pending) {
       if (!("exit" in p.node) && p.node.kind === "function" && p.node.func) {
@@ -325,6 +328,17 @@ class Loader {
   }
 
   /** A `name: value` (grammar sketch, decision 1): data, except text with {} in it, which is read as code. */
+  /** A strings entry's plain value, for a reference to one in a list. */
+  private entryValue(p: Pending, ref: Extract<Expr, { kind: "member" }>): Value {
+    const tableName = ref.object.kind === "name" ? ref.object.name : "";
+    const slot = this.world.get(tableName)?.attrs.get(ref.name);
+    if (slot?.kind === "value") return slot.value;
+    this.error(p.source, ref.start, slot
+      ? `${tableName}.${ref.name} is computed, so it can't go in a list value`
+      : `There's no ${tableName}.${ref.name}`);
+    return null;
+  }
+
   private value(p: Pending, id: string, expr: Expr): AttrSlot | null {
     const data = (e: Expr): Value | undefined => {
       switch (e.kind) {
@@ -348,12 +362,23 @@ class Loader {
           return found;
         }
         case "list": {
-          const items = e.items.map(data);
+          // An item can be a reference to a strings entry (`[gametext.LookAt, gametext.Take]`, as
+          // 6.x's [LookAt];[Take]). It's filled in once every strings entry has loaded.
+          const refs: { index: number; ref: Extract<Expr, { kind: "member" }> }[] = [];
+          const items = e.items.map((item, index) => {
+            if (item.kind === "member" && item.object.kind === "name") {
+              refs.push({ index, ref: item });
+              return null;
+            }
+            return data(item);
+          });
           if (items.some((x) => x === undefined)) {
             this.error(p.source, e.start, "Text with {} in it can't go in a list value");
             return null;
           }
-          return new List(items as Value[]);
+          const list = new List(items as Value[]);
+          for (const { index, ref } of refs) this.fixups.push(() => { list.items[index] = this.entryValue(p, ref); });
+          return list;
         }
         case "dict": {
           const map = new Map<string, Value>();
@@ -407,9 +432,15 @@ class Loader {
 
 /** One line of output: plain text, with the styles kept for hosts that show them. */
 export interface OutputLine {
-  kind: "text" | "error" | "command";
+  /**
+   * Text, an error, or an echoed command; or, for the interface rather than
+   * the transcript, what the panes, location bar, status and interface
+   * settings should show (asl-700.md, Semantic output). Those carry data.
+   */
+  kind: "text" | "error" | "command" | "panes" | "location" | "status" | "interface";
   text: string;
-  segments?: { text: string; styles: string[] }[];
+  segments?: TextSegment[];
+  data?: unknown;
 }
 
 /**
@@ -419,7 +450,7 @@ export interface OutputLine {
 export function paragraphs(text: string | RichText): OutputLine[] {
   const segments = typeof text === "string" ? [{ text, styles: [] as string[] }] : text.segments;
   const lines: OutputLine[] = [];
-  let current: { text: string; styles: string[] }[] = [];
+  let current: TextSegment[] = [];
   const flush = () => {
     const merged = current.filter((s) => s.text !== "");
     lines.push({ kind: "text", text: merged.map((s) => s.text).join(""), segments: merged });
@@ -429,7 +460,7 @@ export function paragraphs(text: string | RichText): OutputLine[] {
     const parts = s.text.split(/\n[ \t]*\n\s*/);
     parts.forEach((part, i) => {
       if (i > 0) flush();
-      current.push({ text: part.replace(/[ \t]*\n[ \t]*/g, " "), styles: s.styles });
+      current.push({ ...s, text: part.replace(/[ \t]*\n[ \t]*/g, " ") });
     });
   }
   flush();
@@ -461,6 +492,7 @@ export class Game {
     const output: Output = {
       paragraph: (text) => this.lines.push(...paragraphs(text)),
       command: (text) => this.lines.push({ kind: "command", text }),
+      ui: (kind, data) => this.lines.push({ kind, text: "", data }),
       error: (message) => this.lines.push({ kind: "error", text: `Error: ${message}` }),
     };
     this.vm = new VM(world, output, natives(), methods(), options.seed ?? 1234);
@@ -480,16 +512,66 @@ export class Game {
    * Output since the last call. The echoed commands are left out unless
    * asked for, since a text transcript shows each command its own way.
    */
-  takeOutput(includeCommands = false): OutputLine[] {
+  takeOutput(includeAll = false): OutputLine[] {
     const out = this.lines;
     this.lines = [];
-    return includeCommands ? out : out.filter((l) => l.kind !== "command");
+    return includeAll ? out : out.filter((l) => l.kind === "text" || l.kind === "error");
+  }
+
+  /**
+   * The `interface` element's settings, as data: every attribute it has, its
+   * defaults from Core's defaultinterface type included. The host turns them
+   * into its own UI's styles (asl-700.md, Semantic output).
+   */
+  interfaceSettings(): Record<string, unknown> | null {
+    const element = this.world.get("interface");
+    if (!element) return null;
+    const names = new Set<string>();
+    const collect = (e: Element) => {
+      for (const name of e.attrs.keys()) names.add(name);
+      e.types.forEach(collect);
+    };
+    collect(element);
+    const settings: Record<string, unknown> = {};
+    for (const name of [...names].sort()) {
+      const v = toPlain(this.vm.readSync(element, name));
+      if (v !== undefined) settings[name] = v;
+    }
+    // The UI's labels, in the game's language: the language library's `strings interfacetext`.
+    const labels = this.world.get("interfacetext");
+    if (labels) {
+      settings.strings = Object.fromEntries([...labels.attrs.keys()].sort().map((k) => [k, toPlain(this.vm.readSync(labels, k))]));
+    }
+    return settings;
+  }
+
+  private sentInterface = "";
+
+  /** An `interface` item, at the start and whenever a script has changed a setting. */
+  private sendInterface(force = false): void {
+    const settings = this.interfaceSettings();
+    if (!settings) return;
+    const json = JSON.stringify(settings);
+    if (!force && json === this.sentInterface) return;
+    this.sentInterface = json;
+    this.lines.push({ kind: "interface", text: "", data: settings });
+  }
+
+  /**
+   * Send everything the interface shows again (the settings, panes, location
+   * and status): for a fresh copy of the UI, as after loading a save.
+   */
+  refreshInterface(): void {
+    this.sendInterface(true);
+    if (this.world.get("UpdateInterface")) this.vm.callSync(this.vm.global("UpdateInterface"), []);
   }
 
   start(): void {
     this.vm.beginTurn("", true);
+    this.sendInterface(true);
     this.vm.schedule(this.vm.global("StartGame"), []);
     this.vm.run();
+    this.sendInterface();
   }
 
   /**
@@ -505,6 +587,7 @@ export class Game {
     this.vm.beginTurn(text);
     this.vm.schedule(this.vm.global("HandleInput"), [text]);
     this.vm.run();
+    this.sendInterface();
   }
 
   /** Evaluate an expression against the world, for walkthrough asserts. */
@@ -548,6 +631,9 @@ export function loadGameWithCore(meta: Record<string, unknown>, files: SourceTex
       }
     }
   }
+  // Every game has interface settings: a game that doesn't write an `interface` element gets
+  // Core's defaults.
+  if (!loader.world.get("interface")) loader.addFile(parseFile("<interface>", "interface\n"), "game");
   if (loader.errors.length === 0) loader.finish(meta);
   if (loader.errors.length > 0) throw new LoadError(loader.errors);
   return new Game(loader.world, loader.chunks, options, meta, codeHash([...core, ...files]));

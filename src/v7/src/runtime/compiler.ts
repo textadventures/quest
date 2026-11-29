@@ -16,7 +16,7 @@ export type Op =
   | "CONST" | "LOAD" | "STORE" | "GLOBAL" | "THIS" | "GET" | "SGET" | "SET" | "INDEX" | "SETINDEX"
   | "CALL" | "METHOD" | "POP" | "DUP" | "DUP2" | "JUMP" | "JF" | "JT" | "JNN" | "TOBOOL" | "NOT" | "NEG"
   | "BIN" | "IS" | "LIST" | "DICT" | "CLOSURE" | "RET" | "FINISH" | "ITER" | "NEXT" | "DEFAULT"
-  | "FIRST" | "ONCE" | "NOTFIRST" | "RANDOM" | "SWITCHJ" | "TEXT" | "STYLE";
+  | "FIRST" | "ONCE" | "NOTFIRST" | "RANDOM" | "SWITCHJ" | "TEXT" | "STYLE" | "LINK";
 
 /** An instruction: the op and up to two operands. Operands are plain data. */
 export type Instr = [Op, unknown?, unknown?];
@@ -513,6 +513,28 @@ class ChunkCompiler {
         for (const j of toEnd) this.patch(j, this.label());
         return;
       }
+    }
+    if (c.name === "object") {
+      // {object o} shows the object's name as a link to its verbs; {object o: text} shows the text.
+      expect(true, 0, 1, "{object expression} or {object expression: text}");
+      this.expr(c.arg!);
+      if (alts.length) this.text(alts[0]);
+      this.emit("LINK", "object", alts.length > 0);
+      return;
+    }
+    if (c.name === "command") {
+      // {command: look} is a link that sends LOOK; {command "x hook": the hook} sends X HOOK.
+      if (c.arg) {
+        expect(true, 0, 1, "{command: text} or {command expression: text}");
+        this.expr(c.arg);
+        if (alts.length) this.text(alts[0]);
+        this.emit("LINK", "command", alts.length > 0);
+      } else {
+        expect(false, 1, 1, "{command: text} or {command expression: text}");
+        this.text(alts[0]);
+        this.emit("LINK", "command", false);
+      }
+      return;
     }
     if (TEXT_STYLES.has(c.name)) {
       expect(false, 1, 1, `{${c.name}: text}`);

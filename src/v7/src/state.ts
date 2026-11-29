@@ -64,7 +64,9 @@ function encode(v: Slot): Json {
   if (v === UNSET) return { $unset: true };
   if (v === null || typeof v === "boolean" || typeof v === "number" || typeof v === "string") return v;
   if (v instanceof Decimal) return { $decimal: v.value };
-  if (v instanceof RichText) return { $text: v.segments.map((s) => ({ text: s.text, styles: s.styles })) };
+  if (v instanceof RichText) {
+    return { $text: v.segments.map((s): Json => (s.link ? { text: s.text, styles: s.styles, link: { kind: s.link.kind, target: s.link.target } } : { text: s.text, styles: s.styles })) };
+  }
   if (v instanceof GrammarLine) return { $pattern: v.text };
   if (v instanceof List) return { $list: v.items.map(encode) };
   if (v instanceof Dictionary) return { $dictionary: [...v.map].map(([k, x]) => [k, encode(x)]) };

@@ -84,6 +84,8 @@ export interface Output {
   paragraph(text: string | RichText): void;
   /** The command the player typed, echoed: a host shows it its own way. */
   command(text: string): void;
+  /** Data for the interface rather than the transcript: "panes", "location" or "status". */
+  ui(kind: "panes" | "location" | "status", data: unknown): void;
   error(message: string): void;
 }
 
@@ -490,10 +492,27 @@ export class VM {
         stack.push(joinText(parts.map((p) => this.toText(p))));
         return;
       }
+      case "LINK": {
+        // {object o} or {object o: text}, {command: text} or {command c: text}: text that's a link.
+        const text = b ? stack.pop()! : null;
+        const target = stack.pop()!;
+        let link: { kind: "object" | "command"; target: string };
+        if (a === "object") {
+          if (!(target instanceof Element)) this.fail(`{object ...} needs an object, not ${describe(target)}`);
+          link = { kind: "object", target: target.name };
+        } else {
+          if (!isText(target)) this.fail(`{command ...} needs the command as text, not ${describe(target)}`);
+          link = { kind: "command", target: plainText(target) };
+        }
+        const shown = this.toText(text ?? target);
+        const segments = typeof shown === "string" ? [{ text: shown, styles: [] as string[] }] : shown.segments;
+        stack.push(new RichText(segments.map((s) => ({ ...s, link }))));
+        return;
+      }
       case "STYLE": {
         const v = stack.pop() as string | RichText;
         const segments = typeof v === "string" ? [{ text: v, styles: [] }] : v.segments;
-        stack.push(new RichText(segments.map((s) => ({ text: s.text, styles: [a as string, ...s.styles] }))));
+        stack.push(new RichText(segments.map((s) => ({ ...s, styles: [a as string, ...s.styles] }))));
         return;
       }
     }
@@ -540,12 +559,15 @@ export class VM {
     if (slot.kind === "alias") return this.readAttribute(slot.element, slot.attribute, onReturn);
     if (slot.kind === "value") {
       // An inherited list or dictionary is copied on first use, so changing it changes only this element's (decision 5).
-      // In read-only mode the inherited value itself is returned, and changing it is an error.
+      // An inherited list, dictionary or record reads as a copy, which becomes the element's own
+      // the first time it's changed (mutating), so changing it changes only this element's
+      // (decision 5) and reading it changes nothing. In read-only mode the inherited value
+      // itself is returned, and changing it is an error.
       if (!own && this.readOnly === 0 && (slot.value instanceof List || slot.value instanceof Dictionary || slot.value instanceof RecordValue)) {
         const copy = deepCopy(slot.value);
-        this.log({ kind: "attr", element, name, old: undefined });
-        element.attrs.set(name, { kind: "value", value: copy });
-        setOwner(copy, { element, attribute: name });
+        const owner = { element, attribute: name, inherited: true };
+        copyRoots.set(owner, copy);
+        setOwner(copy, owner);
         return copy;
       }
       return slot.value;
@@ -676,6 +698,14 @@ export class VM {
     if (owner === null) return;
     if (owner === "frozen") this.fail(`This ${typeName(container)} belongs to the engine and can't be changed`);
     this.guardWrite(`Changing ${owner.element.name}.${owner.attribute}`);
+    if (owner.inherited) {
+      // The first change to an inherited value's copy: it becomes the element's own. (The whole
+      // copy shares one owner, so this happens once, whichever part of it changes first.)
+      this.log({ kind: "attr", element: owner.element, name: owner.attribute, old: owner.element.attrs.get(owner.attribute) });
+      owner.inherited = false;
+      owner.element.attrs.set(owner.attribute, { kind: "value", value: rootOf(container, owner) });
+      return;
+    }
     const slot = owner.element.attrs.get(owner.attribute);
     if (slot?.kind === "value") {
       this.log({ kind: "attr", element: owner.element, name: owner.attribute, old: { kind: "value", value: deepCopy(slot.value) } });
@@ -825,6 +855,12 @@ function joinText(parts: (string | RichText)[]): string | RichText {
     }
   }
   return new RichText(segments);
+}
+
+/** The copy an owner was given: the container itself, unless it's nested inside the copy. */
+const copyRoots = new WeakMap<object, Value>();
+function rootOf(container: Container, owner: object): Value {
+  return copyRoots.get(owner) ?? container;
 }
 
 export function describe(v: Value): string {
