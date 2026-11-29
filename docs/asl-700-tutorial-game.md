@@ -816,6 +816,19 @@ control in firsttime
   ```
 
   `editortext.X` reads the editor's language, and `gametext.X` the game's. Strings aren't objects: they aren't game state, aren't saved and aren't listed with the game's objects. They replace templates: `Template("DefaultHelp")` and `[DefaultHelp]` both become `gametext.DefaultHelp`, and `Editor` is dropped from the start of the editor's names. A game changes a default message by writing its own `strings gametext` with just the entries it wants. Entries merge one at a time, and replacing one doesn't need `override`, because changing a message is customisation, not a clash. A library can ship its own strings in several languages, such as `strings bakingtext for de` in a file of its own.
+- **Dynamic templates are strings entries that take parameters**, written the way script attributes that take parameters are:
+
+  ```
+  strings gametext
+    DefaultHelp: "..."
+    TakeSuccessful(object): "{WriteVerb(game.pov, "pick")} {object.article} up."
+    FullInventory(object): "{WriteVerb(object, "be")} too heavy to be taken."
+  ```
+
+  English has 89 of them today, written as expressions such as `WriteVerb(game.pov, "pick") + " " + object.article + " up."`, and called with `DynamicTemplate("TakeSuccessful", obj)`. The engine gives them parameters with fixed names: `object`, or `object1`, `object2` and so on, or `text` (`Templates.cs`, `GetDynamicTextAsync`). In ASL 700 they're called `gametext.TakeSuccessful(obj)`, in scripts and in text, and declare their parameters, as scripts do. A game changes one entry by entry, as with plain strings. Changing Core's messages, like "You pick it up", is probably the commonest reason to touch these, but the corpus pass didn't measure it, because it counted anything with a Core template name as Core.
+- **A strings entry can be kept in an attribute and called later.** Verbs need this. Today a verb holds a dynamic template's name as a string (`defaulttemplate`), and Core runs it with `DynamicTemplate(this.defaulttemplate, object)`. In ASL 700 the verb holds the entry itself (`defaulttemplate: gametext.CantWatch`), and Core calls `this.defaulttemplate(object)`. A verb whose message is written inline, like `watch` above, keeps it in `default`.
+- **Command templates become grammar lines in a third table, `strings patterns`.** Templates marked `templatetype="command"`, such as `take` (`take #object#; get #object#; pick up #object#`), are the patterns a language library gives Core's commands, not messages. Core's `take` command says `pattern: patterns.take`, so a language library translates commands the way it translates messages, and the new parser (#2852) works from the translated grammar.
+- **The converter** turns each dynamic template's expression into interpolated text with its parameters declared, `DynamicTemplate("X", obj)` into `gametext.X(obj)`, and a game's own changed templates and dynamic templates into entries in its `strings gametext`.
 - **A choice can be added to another definition's control**, the same way objects go in rooms and controls in tabs:
 
   ```
