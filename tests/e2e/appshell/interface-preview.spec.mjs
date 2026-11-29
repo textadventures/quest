@@ -1,8 +1,8 @@
 // Checks the preview on the game's Interface tab (InterfacePreview.svelte): a miniature of the v2
 // player on a wide screen and on a phone, in the game's colours, with the parts the tab turns on
 // where the layout puts them. A new game has its panes beside the game (inventory, places and
-// objects, compass) and in a drawer on a phone, with the exits strip; the pane order, hidden and
-// added panes, the bottom bar and no-panes layouts, the phone's own layout, the location bar,
+// objects, compass) and in a drawer on a phone, with the exits strip; the list of panes (their
+// order, and which are shown), the bottom bar and no-panes layouts, the phone's own layout, the location bar,
 // command bar, picture frame and map (above the game or in the panes) all follow; it takes the
 // page colour from the Appearance tab; clicking a part goes to its option; and the classic
 // interface has none.
@@ -83,7 +83,7 @@ test('interface-preview', async ({ baseURL }) => {
             });
         };
         for (const [selector, attribute] of [
-            ['[data-ip-screen="wide"] [data-ip-pane="inventory"]', 'turnoffinventory'],
+            ['[data-ip-screen="wide"] [data-ip-pane="inventory"]', 'paneorder'],
             ['[data-ip-screen="wide"] [data-ip-part="location"]', 'showlocation'],
             ['[data-ip-screen="phone"] [data-ip-part="drawer"]', 'narrowlayoutpreset'],
             ['[data-ip-screen="wide"] [data-ip-part="command"]', 'showcommandbar'],
@@ -93,16 +93,37 @@ test('interface-preview', async ({ baseURL }) => {
         }
         console.log('PASS: clicking a part of the preview goes to its option, highlighted');
 
-        // The pane order, a hidden pane and an added one
-        await checkbox('Put status and compass above the inventory').check();
+        // The list of panes (OrderedList.svelte; ordered-list.spec.mjs checks the control itself):
+        // moving one, hiding one and adding one
+        const paneList = page.locator('[data-ordered-list="panes"]');
+        const paneOrder = () => paneList.locator('li').evaluateAll(rows =>
+            rows.map(li => (li.dataset.shown === 'true' ? '' : '-') + li.dataset.item).join(' '));
+        const paneBox = (pane) => paneList.locator(`li[data-item="${pane}"] input[type="checkbox"]`);
+        const movePane = async (caption, direction, times) => {
+            for (let i = 0; i < times; i++) {
+                await page.getByRole('button', { name: `Move ${caption} ${direction}`, exact: true }).click();
+                await settle();
+            }
+        };
+        expectEqual('a new game\'s panes', await paneOrder(), 'inventory objects status compass -commands -customstatus');
+        await movePane('Compass', 'up', 3);
+        await paneBox('inventory').uncheck();
         await settle();
-        await checkbox('Hide the inventory').check();
+        await paneBox('commands').check();
         await settle();
-        await checkbox('Show a command pane').check();
-        await settle();
+        expectEqual('the list of panes', await paneOrder(), 'compass objects status commands -inventory -customstatus');
         s = await screens();
-        expectEqual('the panes, reordered, with the inventory hidden and a command pane', s.wide.panes, ['commands', 'compass', 'objects']);
-        console.log('PASS: the panes follow the order, and hiding and adding panes');
+        expectEqual('the panes, reordered, with the inventory hidden and a command pane', s.wide.panes, ['compass', 'objects', 'commands']);
+        // Alt+↑ three times, waiting without settle(), which would take the focus away
+        await paneBox('commands').focus();
+        for (let i = 0; i < 3; i++) {
+            await page.keyboard.press('Alt+ArrowUp');
+            await page.waitForTimeout(300);
+        }
+        await movePane('Compass', 'down', 2);
+        expectEqual('the list of panes after more moves', await paneOrder(), 'commands objects status compass -inventory -customstatus');
+        expectEqual('the panes after more moves', (await screens()).wide.panes, ['commands', 'objects', 'compass']);
+        console.log('PASS: the panes follow the list, and unticking hides one');
 
         // The bottom bar on both, then no panes on a phone
         await dropdown('Where the panes go').selectOption({ label: 'In a sheet opened from beside the command bar' });
@@ -147,7 +168,7 @@ test('interface-preview', async ({ baseURL }) => {
         await dropdown('Map position').selectOption({ label: 'In the panes' });
         await settle();
         s = await screens();
-        expectEqual('the panes with the map in them', s.wide.panes, ['map', 'commands', 'compass', 'objects']);
+        expectEqual('the panes with the map in them', s.wide.panes, ['map', 'commands', 'objects', 'compass']);
         if (s.wide.parts.includes('map')) throw new Error('the map is above the game as well as in the panes');
         await dropdown('On a phone').selectOption({ label: 'No panes' });
         await settle();

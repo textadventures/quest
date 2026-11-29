@@ -278,6 +278,7 @@ internal partial class ScriptDataJsonContext : JsonSerializerContext;
 [JsonSerializable(typeof(List<FeatureLeftoverInfo>))]
 [JsonSerializable(typeof(SetDropdownTypeResponse))]
 [JsonSerializable(typeof(Dictionary<string, string>))]
+[JsonSerializable(typeof(List<OrderedListItem>))]
 [JsonSerializable(typeof(IReadOnlyList<LegacyUiHack>))]
 [JsonSerializable(typeof(IReadOnlyList<CheckProblem>))]
 internal partial class WasmEditorJsonContext : JsonSerializerContext
@@ -3567,6 +3568,39 @@ public partial class WasmEditorBridge
         }
     }
 
+    // An "orderedlist" control's items (EditorCore's OrderedLists), in order, as [{"id", "shown"}]
+    [JSExport]
+    public static string GetOrderedList(string elementKey, string source) =>
+        _controller?.GetEditorData(elementKey) is { } data && OrderedLists.Get(source) is { } list
+            ? JsonSerializer.Serialize(list.Get(data).ToList(), WasmEditorJsonContext.Default.ListOrderedListItem)
+            : "[]";
+
+    // Keeps a new order for an "orderedlist" control's items, as one undo step
+    [JSExport]
+    public static string SetOrderedList(string elementKey, string source, string itemsJson)
+    {
+        if (_controller?.GetEditorData(elementKey) is not { } data || OrderedLists.Get(source) is not { } list)
+        {
+            return "error";
+        }
+
+        _controller.StartTransaction($"Reorder {source}");
+        try
+        {
+            var items = JsonSerializer.Deserialize(itemsJson, WasmEditorJsonContext.Default.ListOrderedListItem) ?? [];
+            list.Set(data, items);
+            return "ok";
+        }
+        catch (Exception ex)
+        {
+            return $"error:{ex.Message}";
+        }
+        finally
+        {
+            _controller.EndTransaction();
+        }
+    }
+
     // Removes what elementKey alone still has set for a feature that's turned off, as one undo step.
     [JSExport]
     public static string RemoveFeatureLeftovers(string elementKey, string featureAttribute)
@@ -4631,7 +4665,8 @@ public partial class WasmEditorBridge
 
         // A "colour" control (ColourInput.svelte) offers its <validvalues> - the CSS colour names - the
         // same way, as suggestions alongside its swatch and native picker; free text is implied.
-        if (ctrl.ControlType is "dropdown" or "colour")
+        // An "orderedlist" control (OrderedList.svelte) captions its items in its <validvalues>.
+        if (ctrl.ControlType is "dropdown" or "colour" or "orderedlist")
         {
             freetext = ctrl.GetBool("freetext");
             var list = ctrl.GetListString("validvalues");
@@ -4731,7 +4766,7 @@ public partial class WasmEditorBridge
         var addPrompt = ctrl.ControlType == "list" ? ctrl.GetString("editprompt") : null;
         var isWalkthrough = ctrl.ControlType == "list" && ctrl.GetBool("iswalkthrough");
         var isDictionary = ctrl.ControlType is "stringdictionary" or "gamebookoptions";
-        var source = ctrl.ControlType == "file" || isDictionary ? ctrl.GetString("source") : null;
+        var source = ctrl.ControlType is "file" or "orderedlist" || isDictionary ? ctrl.GetString("source") : null;
         var newFile = ctrl.ControlType == "file" ? ctrl.GetString("newfile") : null;
         var lockedAfterCreate = ctrl.ControlType == "file" && ctrl.GetBool("lockedaftercreate");
         var keyPrompt = isDictionary ? ctrl.GetString("keyprompt") : null;

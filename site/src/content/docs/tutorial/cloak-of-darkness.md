@@ -267,7 +267,7 @@ The puzzle in Cloak of Darkness is working out that the darkness is something yo
 
 Then pick a font and colours to suit. The finished game uses Kavivanar, a handwriting font that is still perfectly legible, in pink on `#333` - a very dark grey, which is softer to read against than pure black. Any colour box takes a hex value of three or six digits, beginning with `#`.
 
-Finally, the _Room Descriptions_ tab controls what a room prints and in what order. Turn off "You are in", set the list of exits to zero so the exits are described in the prose instead, and swap the numbers so the objects come after the description.
+Finally, the _Room Descriptions_ tab controls what a room prints and in what order. Turn off "You are in", untick the exits list so the exits are described in the prose instead, and drag the objects list below the description.
 
 With "You are in" off, the room's name is printed as a heading - and by default that includes the article, giving "A bar". Untick "Use default prefix and suffix" on each room's _Setup_ tab and you get "Bar", which is what this style wants.
 

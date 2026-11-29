@@ -22,18 +22,19 @@
         picture: "feature_pictureframe",
         map: "gridmap",
         command: "showcommandbar",
-        exits: "turnoffcompass",
+        exits: "paneorder",
         panes: "layoutpreset",
         drawer: "narrowlayoutpreset",
     };
     const PANE_OPTIONS: Record<string, string> = {
         map: "mapposition",
-        inventory: "turnoffinventory",
-        objects: "turnoffplacesandobjects",
-        status: "statusandcompassattop",
-        compass: "turnoffcompass",
-        commands: "commandpane",
-        customstatus: "customstatuspane",
+        // The pane numbers
+        inventory: "paneorder",
+        objects: "paneorder",
+        status: "paneorder",
+        compass: "paneorder",
+        commands: "paneorder",
+        customstatus: "paneorder",
     };
 
     function onclick(e: MouseEvent) {

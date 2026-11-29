@@ -13,7 +13,7 @@ import { savePublishTarget, type PublishTarget } from "./publish-target";
 import { confirmDialog } from "./confirm";
 import { showToast } from "./toast";
 import { t, tPlural, locale } from "./i18n";
-import type { TreeNode, EditorDataResponse, ScriptBlockData, ScriptCommandCategoriesData, ExpressionTemplateData, ExpressionTemplate, FullAttributeData, ExitsData, VerbInfo, ExpressionFunctionInfo, FeatureLeftover, CheckProblem } from "./types";
+import type { TreeNode, EditorDataResponse, ScriptBlockData, ScriptCommandCategoriesData, ExpressionTemplateData, ExpressionTemplate, FullAttributeData, ExitsData, VerbInfo, ExpressionFunctionInfo, FeatureLeftover, CheckProblem, OrderedListItem } from "./types";
 
 export type AddElementModalState = { type: "room" | "object" | "page" | "function" | "timer" | "walkthrough" | "template" | "dynamictemplate" | "type"; parent: string | null; folder: string | null } | null;
 
@@ -1692,6 +1692,21 @@ export function getFeatureLeftovers(elementKey: string, featureAttribute: string
 export function turnOffFeature(elementKey: string, featureAttribute: string, removeLeftovers: boolean): string {
     if (!_bridge) return "error";
     const result = _bridge.TurnOffFeature(elementKey, featureAttribute, removeLeftovers);
+    refreshSelectedData();
+    refreshUndoRedo();
+    return result;
+}
+
+// An "orderedlist" control's items in order, each shown or hidden (EditorCore's OrderedLists): the
+// panes on the Interface tab, the lines of the room description
+export function getOrderedList(elementKey: string, source: string): OrderedListItem[] {
+    if (!_bridge) return [];
+    return JSON.parse(_bridge.GetOrderedList(elementKey, source)) as OrderedListItem[];
+}
+
+export function setOrderedList(elementKey: string, source: string, items: OrderedListItem[]): string {
+    if (!_bridge) return "error";
+    const result = _bridge.SetOrderedList(elementKey, source, JSON.stringify(items));
     refreshSelectedData();
     refreshUndoRedo();
     return result;

@@ -110,6 +110,11 @@
     "common.insert": "Einfügen",
     "common.moveUp": "Nach oben schieben",
     "common.moveDown": "Nach unten schieben",
+    "orderedList.moveUp": "{name} nach oben schieben",
+    "orderedList.moveDown": "{name} nach unten schieben",
+    "orderedList.drag": "Ziehen, um {name} zu verschieben",
+    "orderedList.position": "{name}: {position} von {count}",
+    "orderedList.hidden": "{name} ausgeblendet",
 
     "elementAdders.room": "Neuer Raum",
     "elementAdders.object": "Neues Objekt",

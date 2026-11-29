@@ -891,8 +891,10 @@ public sealed class EditorController : IDisposable
             .SelectMany(name => GetEditorDefinition(name).Tabs.Values)
             .Where(tab => tab.IsLiveInterface)
             .SelectMany(tab => tab.Controls)
-            .Select(control => control.Attribute)
-            .OfType<string>();
+            // An ordered list is made from several attributes (OrderedLists)
+            .SelectMany(control => control.ControlType == "orderedlist"
+                ? OrderedLists.Get(control.GetString("source"))?.Attributes ?? []
+                : control.Attribute is { } attribute ? [attribute] : []);
         foreach (var attribute in attributes)
         {
             var value = WorldModel.Game.Fields.Get(attribute);

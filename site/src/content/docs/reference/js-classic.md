@@ -121,7 +121,7 @@ Sets the background colour of the game area.
 JS.setCommands(string commands, string colour)
 ```
 
-Sets the commands to be displayed on the command pane (tick "Show a command pane" on the game object's _Interface_ tab). See [Panes](/customise/classic/#panes). Commands should be sent as a string, separated by semi-colons. The colour of the text can be specified, but is optional.
+Sets the commands to be displayed on the command pane (tick "Command pane" in the Panes list on the game object's _Interface_ tab). See [Panes](/customise/classic/#panes). Commands should be sent as a string, separated by semi-colons. The colour of the text can be specified, but is optional.
 
 ```quest
 JS.setCommands("Wait;Look")
@@ -168,7 +168,7 @@ JS.setCss ("#qv-status", "background-image:none; background-color: green;")
 JS.setCustomStatus(string html)
 ```
 
-Sets the HTML text to be displayed on the custom status pane (tick "Show a custom status pane" on the game object's _Interface_ tab). See [Panes](/customise/panes) for an example.
+Sets the HTML text to be displayed on the custom status pane (tick "Custom status pane" in the Panes list on the game object's _Interface_ tab). See [Panes](/customise/panes) for an example.
 
 ## setGameName
 

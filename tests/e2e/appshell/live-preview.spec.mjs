@@ -1,5 +1,5 @@
 // Checks the editor's live Preview (#2650 part 5): with a game running in Preview, changing the
-// accent colour (Appearance tab), the stylesheet (its own node) and the layout (Interface tab) in the editor shows
+// accent colour (Appearance tab), the stylesheet (its own node), and the layout and list of panes (Interface tab) in the editor shows
 // in the Preview straight away, without it restarting or losing what's been played so far.
 // Turning an option back off takes it away again, since the Preview sets up a fresh UI each time.
 // In dark mode, a text colour of the game's own makes the Preview light (#2725).
@@ -175,6 +175,25 @@ test('live-preview', async ({ baseURL }) => {
         await waitForPreview(() => document.querySelector('qv-player')?.dataset.qvLayout === 'side', 'the default layout');
         await assertKept('changing the layout back');
         console.log('PASS: going back to the default layout shows in Preview too');
+
+        // The list of panes: the compass first and the inventory hidden, each its own change, and
+        // undoing one puts its pane back.
+        for (let i = 0; i < 3; i++) {
+            await page.getByRole('button', { name: 'Move Compass up', exact: true }).click();
+            await settle();
+        }
+        await page.locator('[data-ordered-list="panes"] li[data-item="inventory"] input[type="checkbox"]').uncheck();
+        await settle();
+        await waitForPreview(() => [...document.querySelectorAll('qv-pane[data-qv-pane]')]
+            .filter(pane => pane.checkVisibility()).map(pane => pane.dataset.qvPane).join() === 'compass,objects', 'the list of panes');
+        await assertKept('changing the list of panes');
+        await page.getByRole('button', { name: 'Undo', exact: true }).click();
+        await settle();
+        await waitForPreview(() => [...document.querySelectorAll('qv-pane[data-qv-pane]')]
+            .filter(pane => pane.checkVisibility()).map(pane => pane.dataset.qvPane).join() === 'compass,inventory,objects', 'undoing hiding a pane');
+        const inventoryShown = await page.locator('[data-ordered-list="panes"] li[data-item="inventory"] input[type="checkbox"]').isChecked();
+        if (!inventoryShown) throw new Error('after undoing, the inventory is still unticked');
+        console.log('PASS: the list of panes shows in Preview without restarting it, and undo puts a pane back');
 
         // The game carries on as before.
         await commandInput.fill('look');

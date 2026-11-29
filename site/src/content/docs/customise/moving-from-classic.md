@@ -91,7 +91,7 @@ SetPaneVisible ("compass", false)
 SetPaneVisible ("location", false)
 ```
 
-If it's for the whole game, untick the option on the Interface tab instead, such as **Hide the compass** or **Show location bar**. See [Changing the interface during play](/customise/interface-scripts#showing-and-hiding-parts) for the names of the other parts.
+If it's for the whole game, change the option on the Interface tab instead, such as unticking **Show location bar**, or **Compass** in the **Panes** list. See [Changing the interface during play](/customise/interface-scripts#showing-and-hiding-parts) for the names of the other parts.
 
 ## Panes
 

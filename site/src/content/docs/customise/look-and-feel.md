@@ -152,9 +152,7 @@ At the top of the tab, a preview shows the player in miniature, on a wide screen
 
 With panes on, you can also:
 
-- **Hide the compass**, **Hide the inventory** or **Hide places and objects** - hide individual panes. The Status pane appears by itself whenever there are [status attributes](/reference/attributes/status) to show.
-- **Put status and compass above the inventory** - so they don't move up and down as the inventory grows.
-- **Show a command pane** and **Show a custom status pane** - extra panes you fill from a script. See [Panes](/customise/panes).
+- **Panes** - the panes in order, each ticked to show it or unticked to hide it. Drag one by its handle, or use its arrow buttons, to move it. The Status pane only appears when there are [status attributes](/reference/attributes/status) to show. The command pane and custom status pane, which you fill from a script, start unticked. See [Panes](/customise/panes).
 
 ### Map
 
@@ -190,7 +188,7 @@ These options control what happens when the player enters a room or types `LOOK`
 
 ### Room description layout
 
-With automatic descriptions on, you choose the order of the four lines by numbering them 1 to 4: **Room name**, **Objects list**, **Exits list** and **Description**. Use 0 to leave a line out altogether. The default order is the room name, then the objects, the exits and your description.
+With automatic descriptions on, **Lines of the room description** lists the four lines in the order they're printed: **Room name**, **Objects list**, **Exits list** and **Description**, to start with. Drag a line by its handle to move it, or use its arrow buttons (or Alt+↑ and Alt+↓ on its checkbox). Untick a line to leave it out altogether.
 
 - **Use "You are in" prefix (turn off to display room name in bold instead)** - "You are in a kitchen." or just **Kitchen** as a heading. Each room can change the prefix with **Description prefix** on its _Room_ tab.
 - **Put a newline after the room name**, **...the objects list**, **...the exits list** and **...the description** - a blank line after that part.

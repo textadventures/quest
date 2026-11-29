@@ -110,6 +110,11 @@
     "common.insert": "Insert",
     "common.moveUp": "Move up",
     "common.moveDown": "Move down",
+    "orderedList.moveUp": "Move {name} up",
+    "orderedList.moveDown": "Move {name} down",
+    "orderedList.drag": "Drag to move {name}",
+    "orderedList.position": "{name}: {position} of {count}",
+    "orderedList.hidden": "{name} hidden",
 
     "elementAdders.room": "Add Room",
     "elementAdders.object": "Add Object",
