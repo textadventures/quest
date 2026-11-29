@@ -227,7 +227,7 @@ but the thing inside the `if` is already true or false, so you can simply return
 Now the rooms can react. Where only a word or two changes, the [text processor](/tutorial/varying-your-text) is neater than a script. The foyer:
 
 ```quest
-There is something oppressive about the {either CloakHere():dark|dingy} {once:room}{notfirst:foyer}; a presence in the air that almost suffocates you. Very much faded glory, the walls sport posters from productions that ended over twenty years ago. Paint is peeling, dust is everywhere and it smells decidedly musty.
+There is something oppressive about the {either CloakHere():dark|dingy} {once:room}{notfirst:foyer}; a presence in the air that almost suffocates you. Very much faded glory, the walls sport posters from productions that ended over twenty years ago. Paint is peeling, dust is everywhere and it smells decidedly musty. You can see doors to the north, west and south.
 ```
 
 `{either}` takes a condition - here a call to our own function - and the text to use when it is true and false. The second trick is `{once:room}{notfirst:foyer}`: the game opens with a paragraph about arriving at the opera house, so the first description reads better as "this dark room" and every later one as "the dingy foyer".
@@ -241,7 +241,7 @@ if (CloakHere()) {
   msg ("It is too dark to see anything except the door to the north.")
 }
 else {
-  msg ("The bar is dark, and somehow brooding. It is also thick with dust. So much so that someone has scrawled a message in the dust on the floor.")
+  msg ("The bar is dark, and somehow brooding. It is also thick with dust. So much so that someone has scrawled a message in the dust on the floor. The only exit is north.")
 }
 ```
 
@@ -279,7 +279,7 @@ A game reads better with a line or two before the first room description. You co
 
 ```quest
 msg ("You hurry through the night, keen to get out of the rain. Ahead, you can see the old opera house, a brightly lit beacon of safety.")
-msg ("Moments later you are pushing though the doors into a foyer...")
+msg ("Moments later you are pushing through the doors into a foyer. Now that you are here it does not seem so bright. The door closes behind you with an ominous finality...")
 msg ("")
 ```
 
@@ -483,13 +483,15 @@ else {
 
 ## Testing it
 
-This is a small game with two endings, which makes it a good candidate for the walkthroughs from [Testing your game](/tutorial/testing-your-game): one that hangs the cloak up and wins, and one that blunders around in the dark first and loses. Record the winning route, then make a second walkthrough a child of it in the tree and record only the divergence.
+This is a small game with two endings, which makes it a good candidate for the walkthroughs from [Testing your game](/tutorial/testing-your-game): one that hangs the cloak up and wins, and one that blunders around in the dark first and loses. The two routes part company at the very first move, so record them as two separate walkthroughs.
 
-Add an assertion to each, so the walkthrough checks the ending rather than just reaching it:
+Add an assertion to each, so the walkthrough checks the ending rather than just reaching it. It has to go just before `READ MESSAGE`, not after it: reading the message ends the game, and nothing after that runs. For the winning route:
 
 ```
 assert:message.disturbed < 3
 ```
+
+and `assert:message.disturbed >= 3` for the losing one.
 
 Then work through [Before you release](/publishing) - saving the game (which checks your code more thoroughly than anything else does), spellchecking, beta testers, and cover art.
 
