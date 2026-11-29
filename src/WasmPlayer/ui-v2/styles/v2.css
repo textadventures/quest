@@ -449,6 +449,12 @@
         overflow-wrap: break-word;
     }
 
+    /* The command bar's own padding is the space under the output, so with the command bar hidden
+       (a gamebook, or setVisible) the output keeps it instead. */
+    [data-qv-part="border"]:has([data-qv-part="command-bar"][hidden]) [data-qv-part="output"] {
+        padding-bottom: var(--qv-padding-bottom);
+    }
+
     /* A text effect (text-effects.ts): its full text for screen readers, hidden from view, and
        the animated copy everyone else sees. */
     .qv-text-effect-full {
