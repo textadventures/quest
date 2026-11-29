@@ -467,6 +467,8 @@ These are proposals. Each one is open to change, but the draft needs some answer
   - Anything else is an expression to insert: `{player.alias}`, `{FormatList(worn, ...)}`.
 
   This works because names have no spaces, so a name followed by a space and more text can't be an expression, and no expression starts with `name:`. A command name the engine doesn't know is reported as an unknown text command when the game is checked. Games and libraries can add text commands, as `game.textprocessorcommands` allows today. The corpus fits this: 585 games already write `{object.attribute}`, and the common text commands (`img`, `object`, `once`, `random`, `if`) already have the command shape.
+- **Strings can appear inside an interpolation**: `"You are wearing {FormatList(worn, ",", "and", "nothing")}."` Inside braces the lexer reads an expression up to the matching `}`, and strings in it can nest, as in C# 11, JavaScript template literals and Python 3.12. Authors already do this: 100 games in the corpus use `{=expression}`, such as `{=WriteVerb(game.pov, "be")}`. A literal `"` is `\"`. For a long expression, a local variable reads better, and the docs say so.
+- **Line breaks in output work like Markdown.** A single line break in text reads as a space, so long descriptions can wrap in the file. A blank line starts a new paragraph, and `{br}` forces a line break within one. This is a rule for output, not for strings: a string keeps its line breaks, so strings used as data (like the walkthrough's steps) aren't affected.
 - **Escaping:**
   - `{{` and `}}` are a literal brace, as in C# and Python interpolated strings. Braces in prose are rare in the corpus.
   - `|` is only special between a command's alternatives, and `:` only after the command's name and expression. Elsewhere both are ordinary text. A literal `|` inside an alternative is written `{"|"}`.
@@ -481,7 +483,7 @@ A mechanical conversion keeps everything that affects behaviour, so its output w
 - The hook has `isroom` and `feature_container` set in the original. The draft drops them, and the converter would keep them.
 - Metadata and the language move from the `game` element to `qv.json` (`English.aslx` becomes `"language": "en"`), and libraries the game includes are copied into `libraries/`, including ones `<include ref>` found in Quest's own folder.
 - Names with spaces are renamed, `brass lantern` to `brass_lantern`, with references in scripts and attributes updated. Names inside strings are the risky part, like `GetObject("brass lantern")` or `{object:brass lantern}` in text. The converter rewrites the ones it's sure of and reports the rest. (Cloak of Darkness has none apart from the game's title, which is a string anyway.)
-- Text processor commands are converted from today's syntax (`{either CloakHere():dark|dingy}`, and `{random:a:b:c}` becomes `{random: a | b | c}`), literal braces are doubled, and strings holding CSS or JavaScript become raw strings, and scripts get `==`, explicit parameters and the other syntax changes. Today's functions are kept as they are, not turned into methods.
+- Text processor commands are converted from today's syntax (`{either CloakHere():dark|dingy}`, and `{random:a:b:c}` becomes `{random: a | b | c}`), literal braces are doubled, `<br/><br/>` becomes a blank line and a single `<br/>` becomes `{br}`, and strings holding CSS or JavaScript become raw strings, and scripts get `==`, explicit parameters and the other syntax changes. Today's functions are kept as they are, not turned into methods.
 
 It also found two mistakes in the original's command patterns, the kind the converter should report:
 
@@ -512,8 +514,6 @@ The corpus also bears on #2918: gamebooks are 46% of these uploads.
 
 ## Questions the draft raises
 
-- **Quotes inside interpolation.** `"You are wearing {FormatList(worn, ",", "and", "nothing")}."` has strings inside a string. The lexer can handle that, as C# and JavaScript do for interpolated strings, but it should be checked that it reads clearly. The alternative is to disallow it and use a variable.
-- **Line breaks in text.** In the draft's long descriptions, a single line break should read as a space and a blank line as a paragraph break, like Markdown. That's a rule for how output treats text, not for strings, so the walkthrough steps can still be a plain list.
 - **Reading an unset attribute.** `not player.suppress_background_sounds` assumes an unset attribute reads as null, and that null counts as false. That's a semantics decision for the language spec.
 - **Methods or functions?** The draft uses methods for lists (`.add`, `.count`, `.filter`). That's familiar to anyone who knows a modern language, but it's a second way to do what today's functions do. Should the standard library be mostly methods, with the old functions kept only for converted games?
 
