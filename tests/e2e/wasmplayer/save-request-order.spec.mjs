@@ -4,6 +4,11 @@
 // later, so the message landed before, inside or after the turn's text depending on timing, and
 // the save could miss the end of the turn.
 //
+// Neither that save nor one made with the Save button (GameSaver.save) has "Game saved." in its
+// transcript: a save shouldn't record its own announcement, and the typed save prints it before
+// the snapshot while the button prints it after, so the restored transcript used to differ by
+// that line depending on how the game was saved (#3027).
+//
 // Plays fixtures/save-request-order-test.aslx on both player UIs. Its savenow command prints
 // BEFORE-SAVE, asks for a save, does slow work, then prints AFTER-SAVE.
 //
@@ -26,6 +31,12 @@ for (const { ui, output, input } of uis) {
             page.on('pageerror', (err) => errors.push(String(err)));
 
             const outputText = () => page.$eval(output, el => el.textContent);
+            // The transcript a save will restore (its <output> element), not the whole save,
+            // which also has the game's own GameSaved template.
+            const savedTranscript = (slotIndex) => page.evaluate(async (slotIndex) => {
+                const xml = new TextDecoder().decode(await GameSaver.load(slotIndex));
+                return /<output>\s*<html><!\[CDATA\[([\s\S]*?)\]\]><\/html>/.exec(xml)?.[1] ?? null;
+            }, slotIndex);
 
             await page.goto(`${baseURL}/?url=/e2e-fixtures/save-request-order-test.aslx&ui=${ui}`);
             await page.waitForFunction(
@@ -63,11 +74,22 @@ for (const { ui, output, input } of uis) {
             }
 
             // The save has the whole turn: its transcript ends with AFTER-SAVE.
-            const savedXml = await page.evaluate(async (slotIndex) => {
-                const bytes = await GameSaver.load(slotIndex);
-                return new TextDecoder().decode(bytes);
-            }, saves[0].slotIndex);
-            if (!savedXml.includes('AFTER-SAVE')) throw new Error("the save doesn't have the end of the turn it was asked for in");
+            const requested = await savedTranscript(saves[0].slotIndex);
+            if (requested === null) throw new Error('the save has no transcript');
+            if (!requested.includes('AFTER-SAVE')) throw new Error("the save doesn't have the end of the turn it was asked for in");
+            if (requested.includes('Game saved.')) throw new Error(`the typed save's transcript has "Game saved." in it: ${requested.slice(-300)}`);
+
+            // The Save button's path: the notice is shown after the snapshot, and the first
+            // save's notice, still on screen, is left out too.
+            const { slotIndex } = await page.evaluate(() => GameSaver.save());
+            const shown = await outputText();
+            if (shown.split('Game saved.').length - 1 !== 2) {
+                throw new Error(`expected "Game saved." on screen once per save, got: ${shown.slice(-200)}`);
+            }
+            const button = await savedTranscript(slotIndex);
+            if (button === null) throw new Error("the Save button's save has no transcript");
+            if (!button.includes('AFTER-SAVE')) throw new Error("the Save button's save is missing the turn before it");
+            if (button.includes('Game saved.')) throw new Error(`the Save button's transcript has "Game saved." in it: ${button.slice(-300)}`);
 
             if (errors.length) throw new Error(`page errors: ${errors.join('; ')}`);
         } finally {
