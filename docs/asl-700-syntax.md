@@ -597,4 +597,4 @@ All of them are settled above (November 2026), several with help from the corpus
 ## Next
 
 - The second draft, [asl-700-tutorial-game.md](asl-700-tutorial-game.md), writes the Quest Viva tutorial game and a small library in this syntax, covering types, verbs, functions with parameters, timers, dictionaries, script dictionaries, a library and an editor definition. Its questions are settled too.
-- Then write the grammar for the data part of the format, so the vertical slice can parse it.
+- A sketch of the format's grammar, [asl-700-grammar.md](asl-700-grammar.md), turned up four more decisions, which are next to settle. The full grammar is written alongside the vertical slice's parser.
