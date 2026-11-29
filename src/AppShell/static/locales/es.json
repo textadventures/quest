@@ -98,6 +98,7 @@
     "settingsModal.themeDark": "Oscuro",
     "settingsModal.themeSystem": "Seguir sistema",
     "settingsModal.defaultCodeView": "Mostrar guiones en vista de código de forma predeterminada",
+    "settingsModal.startTab": "Abrir al iniciar",
 
     "common.moveTo": "Mover a…",
     "common.moveToFolder": "Mover a carpeta…",

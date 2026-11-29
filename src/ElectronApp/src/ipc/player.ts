@@ -1,5 +1,6 @@
 import { ipcMain, BrowserWindow, dialog, shell } from "electron";
 import path from "node:path";
+import { trackWindowState, windowBoundsFor } from "../window-state-store";
 
 export interface PlayerWindowRequest {
     // Catalog game (textadventures.co.uk id) vs. a locally-picked file whose
@@ -89,8 +90,7 @@ export function registerPlayerHandlers(getOrigin: () => string | null): void {
             : `${origin}/player/?source=local`;
 
         const win = new BrowserWindow({
-            width: 1000,
-            height: 800,
+            ...windowBoundsFor("player", { width: 1000, height: 800 }),
             webPreferences: {
                 contextIsolation: true,
                 nodeIntegration: false,
@@ -107,6 +107,7 @@ export function registerPlayerHandlers(getOrigin: () => string | null): void {
                 preload: path.join(__dirname, "..", "player-preload.js"),
             },
         });
+        trackWindowState(win, "player");
         attachTranscriptWindowHandling(win, origin);
         // playercore.js's beforeunload handler calls e.preventDefault() once
         // hasUnsavedProgress is set (i.e. after a turn) — a real browser

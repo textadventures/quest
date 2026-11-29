@@ -18,6 +18,9 @@ import { registerLocaleHandlers } from "./ipc/locale";
 import { registerThemeHandlers } from "./ipc/theme";
 import { registerPlayerSettingsHandlers } from "./ipc/player-settings";
 import { registerUiStateHandlers } from "./ipc/ui-state";
+import { registerStartTabHandlers } from "./ipc/start-tab";
+import { loadStartTab, startTabRoute } from "./start-tab-store";
+import { loadWindowStates, trackWindowState, windowBoundsFor } from "./window-state-store";
 import { listRecentGames, clearRecentGames, type RecentGame, type RecentKind } from "./recent-games";
 
 let editorWindow: BrowserWindow | null = null;
@@ -267,7 +270,7 @@ function routeOpenedFile(filePath: string): void {
 // menu), /?action=play-file&... by PlayCatalog.svelte (mirrors it for Play —
 // root is always the Play tab).
 function initialUrlPath(filePath: string | null): string {
-    if (!filePath) return "/";
+    if (!filePath) return startTabRoute();
     const ext = path.extname(filePath).toLowerCase();
     const dirPath = path.dirname(filePath);
     const filename = path.basename(filePath);
@@ -278,7 +281,7 @@ function initialUrlPath(filePath: string | null): string {
     if (PLAY_EXTENSIONS.has(ext)) {
         return `/?action=play-file&dir=${encodeURIComponent(dirPath)}&file=${encodeURIComponent(filename)}&t=${t}`;
     }
-    return "/";
+    return startTabRoute();
 }
 
 // Everything the editor itself can do (New/Open/Save/Save As) has to round-trip
@@ -427,8 +430,7 @@ async function refreshMenu(): Promise<void> {
 function createEditorWindow(port: number, initialPath?: string | null, initialRoute?: string): void {
     editorWindow = new BrowserWindow({
         title: appName,
-        width: 1280,
-        height: 860,
+        ...windowBoundsFor("editor", { width: 1280, height: 860 }),
         // BrowserWindow's `icon` option is only implemented on Linux and
         // Windows (Electron docs), but Windows doesn't need it set here:
         // electron-builder auto-picks up build/icon.ico for the Windows
@@ -468,6 +470,8 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
             devTools: false,
         },
     });
+
+    trackWindowState(editorWindow, "editor");
 
     // AppShell's own <title> ("Quest Viva Editor") is correct for the
     // browser build, where it's the only app; the desktop app covers editing
@@ -545,8 +549,8 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
                     // side panes would start collapsed behind the
                     // cmdShowPanes toggle button instead of docked. Wide
                     // enough to clear that threshold with margin to spare.
-                    width: 1050,
-                    height: 850,
+                    // The default when no player window size is remembered yet.
+                    ...windowBoundsFor("player", { width: 1050, height: 850 }),
                     webPreferences: {
                         contextIsolation: true,
                         nodeIntegration: false,
@@ -572,6 +576,7 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
     // left undefined.
     editorWindow.webContents.on("did-create-window", (childWindow, details) => {
         if (details.url.startsWith(`http://127.0.0.1:${port}/player/`)) {
+            trackWindowState(childWindow, "player");
             attachTranscriptWindowHandling(childWindow, `http://127.0.0.1:${port}`);
         }
     });
@@ -626,12 +631,15 @@ if (!gotLock) {
         registerUpdateDismissHandlers();
         registerDefaultCodeViewHandlers();
         registerPublishTargetHandlers();
+        registerStartTabHandlers();
         // Renderer-armed (see electron-adapter.ts's arm calls) — this only ever
         // notifies about whatever file(s) the renderer last asked to watch.
         registerFileWatchHandlers((filenames) => {
             editorWindow?.webContents.send("file-changed-externally", filenames);
         });
         await refreshMenu();
+        // Both are needed synchronously when the first window is created.
+        await Promise.all([loadWindowStates(), loadStartTab()]);
 
         const root = staticRoot();
         staticServer = await startStaticServer({
