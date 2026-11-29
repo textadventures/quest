@@ -47,21 +47,6 @@ game
   feature_advancedscripts
   feature_devmode
 
-  // Interface
-  showpanes: false
-  showlocation: false
-  showcommandbar
-  enablehyperlinks: false
-  colourblend: false
-  classiclocation: false
-  borderlesscursor
-  customlocationcolour: "Black"
-  customlocationtextcolour: "White"
-  defaultwebfont: "Kavivanar"
-  defaultforeground: "Pink"
-  defaultbackground: "#333"
-  marginscolour: "#333"
-
   // Room descriptions
   autodescription_description: 2
   autodescription_youcansee: 4
@@ -79,6 +64,21 @@ game
       items.add(o)
     }
   }
+
+interface
+  showpanes: false
+  showlocation: false
+  showcommandbar
+  enablehyperlinks: false
+  colourblend: false
+  classiclocation: false
+  borderlesscursor
+  customlocationcolour: "Black"
+  customlocationtextcolour: "White"
+  defaultwebfont: "Kavivanar"
+  defaultforeground: "Pink"
+  defaultbackground: "#333"
+  marginscolour: "#333"
 
 turnscript reset_background_sounds
   enabled
@@ -425,8 +425,12 @@ These are proposals. Each one is open to change, but the draft needs some answer
 
 - **An element starts at the beginning of a line**, with a keyword and a name: `room foyer`, `object cloak`, `command Wear`, `function CloakHere`, `turnscript disturbance`, `walkthrough test`. Its attributes are indented beneath it, and the next line that starts at the margin ends it. `game` has no name, since there's only one, and its title is in `qv.json`.
 - **The header can say where an element is and what it inherits**: `object cloak in player`, `object hook in cloakroom is surface`. Several types are separated by commas.
+- **Names are optional for commands, turn scripts and exits.** The corpus has 42% of commands, 11% of turn scripts and 87% of exits unnamed. An unnamed command is its pattern and script, and the editor labels it by its pattern. The converter keeps a name only when something refers to it, and drops the names Quest made up. The draft names its commands and turn scripts anyway, which is also allowed.
+- **Objects are placed only with `in`**, never by nesting under a room. In 75% of the corpus's games objects go no deeper than objects in rooms, so nesting would rarely save anything and would give two ways to say where an object is. Writing a room's objects next to it in the same file keeps them together.
 - **`room` means an object that's a room.** It sets `isroom`, as the editor's room type does today.
 - **Exits and turn scripts are written inside their room**, as indented blocks under its attributes. Exits have no names of their own, so writing them where they belong is clearer than `in`. Objects use `in`, which keeps every object at the margin however deep it is (the cloak is in the player, who is in the foyer).
+- **Display settings are an `interface` element of their own**, at the margin like `game`, not a block inside it. They're the most-set `game` attributes after the metadata, and there are dozens of them, so this keeps `game` to what affects play and needs no new nesting syntax. The converter moves the display attributes it knows into `interface` and leaves the rest on `game`. Whether they get shorter names in v7 (`font` for `defaultfont`) is left until the attribute list is written. The room description settings (`autodescription_*`) stay on `game`, since they change what the game says, not how it looks.
+- **Overriding Core is explicit**: `override function DoTake(object, ismultiple) { ... }`, `override command go`. Defining an element with a Core name without `override` is an error, so a name that clashes by accident is caught. 4% of the corpus's text adventures override Core. Hooks that Quest 5 expects authors to replace, most of all `InitUserInterface` (107 of the 487 games that override anything), become script attributes or events on `game` in v7, so they need no override.
 - **`editor_room`, `editor_object` and `editor_player` are gone.** They only tell today's editor which tabs to show, and the v7 editor can work that out. So is `feature_startscript`, along with the `_initialise_` script it enables: plain attributes and scripts do the same job (see below).
 
 ### Attributes
@@ -497,17 +501,12 @@ The corpus also bears on #2918: gamebooks are 46% of these uploads.
 
 ## Questions the draft raises
 
-- **How an author overrides a Core function.** Today editing a Core function in the editor makes a local copy that shadows it. Core is never in the game folder in v7, so an override has to be written in source. It should say so, perhaps `override function X`, so that a name that happens to clash isn't silently treated as an override.
-
 - **Indentation or braces for elements?** The draft uses indentation for elements and braces for scripts. That's light to read, but it makes whitespace significant in the data part, which affects copying and pasting and the editor's round-trip. The alternative is braces for both.
-- **Should objects nest under rooms too**, like exits do? Then there would be two ways to say where an object is. The draft allows only `in` for objects.
-- **Do turn scripts and commands need names?** The draft gives every element a name except exits. `.aslx` allows unnamed ones and makes up names. The corpus says they should stay optional (see above).
 - **How text commands are told apart from interpolation.** `{once: room}` is a text command and `{object.article}` is interpolation. The rule could be "a known text command name followed by a colon or an expression", which means text commands are declared as such. Escaping for a literal `{` or `|` in text also needs a rule.
 - **Quotes inside interpolation.** `"You are wearing {FormatList(worn, ",", "and", "nothing")}."` has strings inside a string. The lexer can handle that, as C# and JavaScript do for interpolated strings, but it should be checked that it reads clearly. The alternative is to disallow it and use a variable.
 - **Line breaks in text.** In the draft's long descriptions, a single line break should read as a space and a blank line as a paragraph break, like Markdown. That's a rule for how output treats text, not for strings, so the walkthrough steps can still be a plain list.
 - **Reading an unset attribute.** `not player.suppress_background_sounds` assumes an unset attribute reads as null, and that null counts as false. That's a semantics decision for the language spec.
 - **Methods or functions?** The draft uses methods for lists (`.add`, `.count`, `.filter`). That's familiar to anyone who knows a modern language, but it's a second way to do what today's functions do. Should the standard library be mostly methods, with the old functions kept only for converted games?
-- **Interface settings.** The game element carries many UI attributes (`showpanes`, `defaultforeground`, `autodescription_*`). They could move into a nested `interface` block, or stay flat for the converter's sake.
 
 ## Next
 
