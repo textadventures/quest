@@ -1226,28 +1226,42 @@ const qvEngineUrl = () => versioned(wasmPlayerScriptUrl
     ? new URL('v7/qv-engine.js', wasmPlayerScriptUrl).href
     : './v7/qv-engine.js');
 
-async function initQvPlayer(gameBytes) {
-    const engine = await import(qvEngineUrl());
-    markLoad('runtimeReady');
-    // The engine writes to whichever adapter is current: preparePlayerUi below sets it.
-    const ui = {
-        addTextAndScroll: (html) => playerUi.addTextAndScroll(html),
-        gameFinished: () => playerUi.gameFinished(),
-    };
+// The engine module, once imported, and the session playing the current ASL 700 game, or null
+// while a 6.x game is playing (or none). The host checks qvSession wherever the .NET engine's
+// Bridge would otherwise be used: saving, loading, restarting and the bug report.
+let qvEngine = null;
+let qvSession = null;
+
+// The engine writes to whichever adapter is current: preparePlayerUi sets it.
+const qvUi = {
+    addTextAndScroll: (html) => playerUi.addTextAndScroll(html),
+    gameFinished: () => playerUi.gameFinished(),
+};
+
+function qvEscape(text) {
+    return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// A fresh session for the game's package, not started. ?seed= fixes the random numbers, as for
+// a 6.x game; otherwise they're random.
+async function newQvSession(gameBytes) {
+    qvEngine ??= await import(qvEngineUrl());
     const seed = Number.parseInt(new URLSearchParams(window.location.search).get('seed') ?? '', 10);
-    let session;
+    return qvEngine.QvSession.load(gameBytes, qvUi, Number.isInteger(seed) ? seed : undefined);
+}
+
+// Shows a session in a fresh copy of the v2 UI and wires the host to it, as Initialise and Begin
+// do for a 6.x game. With output (a loaded save's transcript), shows that and carries on from the
+// save; otherwise starts the game. notice, if given, is shown first: why a save didn't load.
+async function showQvSession(session, output, restarting, notice = null) {
+    restartingPlayerUi = restarting;
     try {
-        session = await engine.QvSession.load(gameBytes, ui, Number.isInteger(seed) ? seed : undefined);
-    } catch (err) {
-        const errors = err?.errors ?? [err?.message ?? String(err)];
-        console.error('[Quest] Failed to load game', errors);
-        showGameLoadError(errors, true, gameFromPickedFiles);
-        reportProgress('failed', errors.join(' '));
-        return false;
+        // ASL 700 games have only the v2 UI: ?ui=legacy doesn't apply.
+        await preparePlayerUi('v2', false);
+    } finally {
+        restartingPlayerUi = false;
     }
-    markLoad('initialised');
-    // ASL 700 games have only the v2 UI: ?ui=legacy doesn't apply.
-    await preparePlayerUi('v2', false);
+    qvSession = session;
     currentGameName = session.title;
     playerUi.setGameName(session.title);
     showGameInfo({ name: session.title });
@@ -1257,43 +1271,104 @@ async function initQvPlayer(gameBytes) {
     WebPlayer.sendCommand = async (command) => {
         window.notifyQuestUITurn?.(true);
         try {
-            session.input(command);
+            qvSession.input(command);
         } finally {
             window.notifyQuestUITurn?.(false);
             canSendCommand = true;
         }
         recordStep(command);
     };
-    // No timers, events, menus or questions yet: the slice's Core has none.
+    // No timers or events yet: the slice's Core has none.
     WebPlayer.uiSendEvent = async () => { canSendCommand = true; };
     WebPlayer.uiTick = async () => {};
-    // Saving an ASL 700 game isn't wired to game-saver.js yet.
-    WebPlayer.onSaveClick = null;
+    // GameSaver saves what this returns, as it does a 6.x game's save: a .qvsave's bytes.
+    WebPlayer.uiSaveGame = async (html) => qvSession.save(html);
+    WebPlayer.onSaveClick = () => openSavesDialog('manage');
+    WebPlayer.onGameSaved = () => { stepsSinceSave = 0; };
     await WebPlayer.initUI();
-    WebPlayer.setCanSave(false);
+    WebPlayer.setCanSave(true);
     WebPlayer.setCanDebug(false);
     wireTranscriptsButton();
+    resetBugReportSteps(output !== null);
 
-    session.start();
-    markLoad('begun');
-    bootStartScreenEl?.remove();
-    bootStartScreenEl = null;
-    reportProgress('started');
+    if (notice) playerUi.addTextAndScroll(`<span class="qv-error" style="color: #c00">${qvEscape(notice)}</span><br/><br/>`);
+    if (output !== null) {
+        playerUi.loadHtml(output);
+        if (session.finished) playerUi.gameFinished();
+    } else {
+        session.start();
+    }
+    canSendCommand = true;
+
     // For tests: the engine session, and how long a list of commands takes in this browser.
     window.QuestVivaTest = {
         engine: 'qv',
         session,
         timeCommands(commands) {
             const start = performance.now();
-            for (const c of commands) session.input(c);
+            for (const c of commands) qvSession.input(c);
             return performance.now() - start;
         },
     };
+}
+
+async function initQvPlayer(gameBytes, saveBytes = null) {
+    let session;
+    try {
+        session = await newQvSession(gameBytes);
+    } catch (err) {
+        const errors = err?.errors ?? [err?.message ?? String(err)];
+        console.error('[Quest] Failed to load game', errors);
+        showGameLoadError(errors, true, gameFromPickedFiles);
+        reportProgress('failed', errors.join(' '));
+        return false;
+    }
+    markLoad('runtimeReady');
+    markLoad('initialised');
+    // A save chosen at the boot prompt. If it can't be loaded (decision 1 in
+    // docs/asl-700-language.md), the game starts from the beginning and says why.
+    let output = null;
+    let notice = null;
+    if (saveBytes) {
+        const result = session.loadSave(saveBytes);
+        if (result.ok) output = result.output;
+        else notice = result.message;
+    }
+    await showQvSession(session, output, false, notice);
+    markLoad('begun');
+    bootStartScreenEl?.remove();
+    bootStartScreenEl = null;
+    reportProgress('started');
     return true;
 }
 
+// Load (saveBytes) or Start from the beginning (null), for an ASL 700 game: a new session from
+// the game's package, so nothing of the old game is left. The save is checked before the Saves
+// dialog closes, so if it can't be loaded the dialog stays open and says why.
+async function restartQvGame(saveBytes) {
+    let session;
+    try {
+        session = await newQvSession(originalGameBytes);
+    } catch (err) {
+        showSavesError(`Failed to load. ${err?.message ?? err}`);
+        return;
+    }
+    let output = null;
+    if (saveBytes) {
+        const result = session.loadSave(saveBytes);
+        if (!result.ok) {
+            showSavesError(result.message);
+            return;
+        }
+        output = result.output;
+    }
+    hideSavesError();
+    document.getElementById('qv-saves')?.close();
+    await showQvSession(session, output, true);
+}
+
 async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, isPreview = false, recordWalkthrough = null, runWalkthrough = null, adjacentFiles = null, allowDebug = false) {
-    if (isQvGameFile(filename)) return initQvPlayer(gameBytes);
+    if (isQvGameFile(filename)) return initQvPlayer(gameBytes, saveBytes);
     currentIsPreview = isPreview;
     currentAllowDebug = allowDebug;
     prefetchPlayerUi(playerUiOverride() ?? (isPreview ? 'v2' : 'legacy'));
@@ -1588,6 +1663,10 @@ window.RestartGame = () => {
 };
 
 async function restartGameCore(saveBytes) {
+    if (qvSession) {
+        await restartQvGame(saveBytes);
+        return;
+    }
     document.getElementById('qv-saves')?.close();
 
     // Bridge.Initialise/Begin re-run the whole game's startup (Bridge.Initialise
@@ -2030,12 +2109,13 @@ async function downloadSaveSlot(slotIndex) {
     if (bytes) downloadSaveBytes(bytes);
 }
 
+// An ASL 700 game's save is a .qvsave (JSON), and a 6.x game's a .quest-save (XML).
 function downloadSaveBytes(bytes) {
-    const blob = new Blob([bytes], { type: 'application/xml' });
+    const blob = new Blob([bytes], { type: qvSession ? 'application/json' : 'application/xml' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = WebPlayer.gameId.replace(/\.[^.]+$/, '') + '.quest-save';
+    a.download = WebPlayer.gameId.replace(/\.[^.]+$/, '') + (qvSession ? '.qvsave' : '.quest-save');
     a.click();
     URL.revokeObjectURL(url);
 }
@@ -2067,6 +2147,14 @@ async function downloadSaveToFile() {
 // already makes.
 async function loadSaveFromFile(file) {
     const bytes = new Uint8Array(await file.arrayBuffer());
+
+    // An ASL 700 game's engine checks the save itself: the game it's for, and decision 1's
+    // version rule (restartQvGame shows why if it can't load).
+    if (qvSession) {
+        hideSavesError();
+        await restartGame(bytes);
+        return;
+    }
 
     if (/\.(asl|cas)$/i.test(originalGameFilename)) {
         hideSavesError();
@@ -2227,12 +2315,14 @@ function ensureSavesDialogWired() {
 // was loaded from a save, a note that the save is needed too, since the steps only start there. In
 // English whatever the game's language, as it's written for the game's author.
 function buildBugReport() {
-    const ifid = Bridge.GetGameIfid();
+    const ifid = qvSession ? qvSession.gameId : Bridge.GetGameIfid();
+    const playerVersion = qvSession ? `${window.QuestVivaVersion || 'dev'} (ASL 700 engine)` : Bridge.GetPlayerVersion();
+    const seed = qvSession ? qvSession.seed : Bridge.GetRandomSeed();
     const lines = [
         `Game: ${currentGameName || originalGameFilename || 'unknown'}` + (originalGameFilename && currentGameName ? ` (${originalGameFilename})` : ''),
         ...(ifid ? [`Game ID: ${ifid}`] : []),
-        `Quest Viva: ${Bridge.GetPlayerVersion()}`,
-        `Random seed: ${Bridge.GetRandomSeed()}`,
+        `Quest Viva: ${playerVersion}`,
+        `Random seed: ${seed}`,
         bugReportFromSave
             ? 'Started from: a saved game. Send the save too (Save to file); the steps below start from it.'
             : 'Started from: the beginning',

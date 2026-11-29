@@ -1,15 +1,24 @@
-// The game's state as JSON: attributes, `firsttime` state, the random number
-// generator and the interpreter's frames, including a script suspended in the
-// middle of a turn. This isn't the save format (asl-700-language.md, decision
-// 1, has what a save must do across game versions); it shows that nothing in
-// the interpreter's state lives on the host's stack. The undo history goes
-// with it (gap 11), so undo works after loading.
+// Saving and loading (asl-700-language.md, decision 1; asl-700.md, Saveable
+// state).
 //
-// Code isn't saved: frames and closures refer to chunks by their stable ids,
-// so state only loads into the same version of the game.
+// A save holds the game's state, not the game: the attributes that changed
+// since the game started, `firsttime` and `once` state by stable key, the
+// random number state, the undo history for the last turns (gap 11), and the
+// interpreter's frames, which are empty at the prompt and hold a script
+// suspended mid-turn otherwise. Code isn't saved: frames and closures refer
+// to compiled chunks by their stable ids.
+//
+// So a save made at the prompt loads into a newer version of the game by
+// name: elements and attributes are matched by name, ones the new version
+// adds keep its values, and ones it removes are dropped. A save made with a
+// question open (the parser's, or a script waiting for input) points into
+// code, so it loads only into the same version, which the code fingerprint
+// (Game.codeHash) decides, whatever qv.json's version says.
+//
+// On disk a save is a .qvsave file: UTF-8 JSON (SaveFile below).
 
 import type { Game } from "./game.ts";
-import { Closure, Decimal, Dictionary, GrammarLine, List, Native, RecordValue, RichText, setOwner } from "./runtime/values.ts";
+import { Closure, Decimal, Dictionary, GrammarLine, List, Native, RecordValue, RichText, isText, plainText, setOwner } from "./runtime/values.ts";
 import type { RecordType, Value } from "./runtime/values.ts";
 import { GRAMMAR_PART } from "./runtime/grammar.ts";
 import type { AttrSlot, Change, TurnLog } from "./runtime/world.ts";
@@ -20,6 +29,7 @@ import { Element } from "./runtime/world.ts";
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
 export interface GameState {
+  /** Changed attributes, by element and attribute name. `{absent: true}` is one that was removed. */
   attributes: Record<string, Record<string, Json>>;
   seen: string[];
   random: number;
@@ -27,6 +37,27 @@ export interface GameState {
   waiting: Json;
   frames: Json[];
   turns: Json[];
+}
+
+/** What's in a .qvsave file. */
+export interface SaveFile {
+  format: "qvsave";
+  /** This file layout's version, not the game's. */
+  formatVersion: 1;
+  game: {
+    /** qv.json's id, which a save must match to load at all. */
+    id: string;
+    title: string;
+    /** qv.json's version, for telling the player which version a save needs. */
+    version: string;
+    /** Game.codeHash: the same version, for a save with a question open. */
+    code: string;
+  };
+  /** Whether a question was open: the parser's, or a script waiting for input. */
+  question: boolean;
+  /** The transcript as the host showed it, to show again after loading. */
+  output: string;
+  state: GameState;
 }
 
 function encode(v: Slot): Json {
@@ -61,9 +92,14 @@ function encodeTurn(t: TurnLog): Json {
 export function saveState(game: Game): GameState {
   const vm = game.vm;
   const attributes: GameState["attributes"] = {};
-  for (const element of game.world.elements) {
+  for (const [element, names] of game.world.changed) {
     const attrs: Record<string, Json> = {};
-    for (const [name, slot] of element.attrs) if (slot.kind === "value") attrs[name] = encode(slot.value);
+    for (const name of names) {
+      const slot = element.attrs.get(name);
+      // Undone back to the game's own code, which needs no saving.
+      if (slot?.kind === "code" || slot?.kind === "alias") continue;
+      attrs[name] = slot ? encode(slot.value) : { $absent: true };
+    }
     attributes[element.name] = attrs;
   }
   const frames = vm.frames.map((f) => ({
@@ -78,13 +114,26 @@ export function saveState(game: Game): GameState {
   };
 }
 
-/** Load state into a freshly loaded copy of the same game. */
-export function loadState(game: Game, state: GameState): void {
+/** A saved value that can't be loaded into this version of the game. */
+class Missing extends Error {}
+
+/**
+ * Load state into a freshly loaded, not yet started game. With sameVersion
+ * false, it's a newer version: what the save refers to is matched by name,
+ * and what's gone is dropped. Frames are only ever loaded into the same
+ * version (loadSave refuses otherwise).
+ */
+export function loadState(game: Game, state: GameState, sameVersion = true): void {
   const vm = game.vm;
   const chunk = (id: string) => {
     const c = vm.chunks.get(id);
-    if (!c) throw new Error(`The saved state refers to code this game doesn't have (${id})`);
+    if (!c) throw new Missing(`The saved state refers to code this game doesn't have (${id})`);
     return c;
+  };
+  const element = (name: string) => {
+    const e = game.world.get(name);
+    if (!e) throw new Missing(`The saved state refers to an element this game doesn't have (${name})`);
+    return e;
   };
   const decode = (j: Json): Slot => {
     if (j === null || typeof j !== "object" || Array.isArray(j)) return j as Value;
@@ -97,45 +146,60 @@ export function loadState(game: Game, state: GameState): void {
     if ("$record" in j) {
       const name = j.$record as string;
       const type: RecordType | undefined = name === GRAMMAR_PART.name ? GRAMMAR_PART : game.world.get(name)?.recordType;
-      if (!type) throw new Error(`The saved state refers to a record type this game doesn't have (${name})`);
-      return new RecordValue(type, new Map((j.fields as [string, Json][]).map(([k, x]) => [k, decode(x) as Value])));
+      if (!type) throw new Missing(`The saved state refers to a record type this game doesn't have (${name})`);
+      // A field the new version added takes its default, and one it removed is dropped.
+      const saved = new Map((j.fields as [string, Json][]).map(([k, x]) => [k, decode(x) as Value]));
+      return new RecordValue(type, new Map(type.fields.map((f) => [f, saved.has(f) ? saved.get(f)! : type.defaults.get(f)!])));
     }
-    if ("$element" in j) {
-      const e = game.world.get(j.$element as string);
-      if (!e) throw new Error(`The saved state refers to an element this game doesn't have (${j.$element})`);
-      return e;
-    }
+    if ("$element" in j) return element(j.$element as string);
     if ("$closure" in j) return new Closure(chunk(j.$closure as string), decode(j.self) as Value, (j.captures as Json[]).map(decode) as Value[]);
     if ("$native" in j) return new Native(j.$native as string, decode(j.receiver) as Value);
     if ("$iteration" in j) return { iterate: (j.$iteration as Json[]).map(decode) as Value[], index: j.index as number };
     throw new Error("Unknown value in saved state");
   };
-  const element = (name: string) => {
-    const e = game.world.get(name);
-    if (!e) throw new Error(`The saved state refers to an element this game doesn't have (${name})`);
-    return e;
+  // In a newer version, a value that refers to something it no longer has is dropped.
+  const tolerant = <T>(f: () => T, fallback: T): T => {
+    try {
+      return f();
+    } catch (e) {
+      if (e instanceof Missing && !sameVersion) return fallback;
+      throw e;
+    }
   };
+
   for (const [name, attrs] of Object.entries(state.attributes)) {
     const e = game.world.get(name);
-    if (!e) continue;
-    for (const [attr, slot] of [...e.attrs]) if (slot.kind === "value" && !(attr in attrs)) e.attrs.delete(attr);
-    for (const [attr, value] of Object.entries(attrs)) {
-      const v = decode(value) as Value;
-      setOwner(v, { element: e, attribute: attr });
-      e.attrs.set(attr, { kind: "value", value: v });
+    if (!e) {
+      if (sameVersion) throw new Error(`The saved state refers to an element this game doesn't have (${name})`);
+      continue;
+    }
+    for (const [attr, json] of Object.entries(attrs)) {
+      // If a newer version has made an attribute code (a script, or text with {} in it), its code wins.
+      const current = e.attrs.get(attr);
+      if (!sameVersion && current && current.kind !== "value") continue;
+      if (json !== null && typeof json === "object" && !Array.isArray(json) && "$absent" in json) {
+        e.attrs.delete(attr);
+      } else {
+        const v = tolerant(() => decode(json) as Value, null);
+        setOwner(v, { element: e, attribute: attr });
+        e.attrs.set(attr, { kind: "value", value: v });
+      }
+      game.world.markChanged(e, attr);
     }
   }
+
   const decodeSlot = (j: { [k: string]: Json }): AttrSlot | undefined => {
     if ("absent" in j) return undefined;
     if ("value" in j) return { kind: "value", value: decode(j.value) as Value };
     if ("code" in j) return { kind: "code", chunk: chunk(j.code as string), mode: j.mode as "eval" | "callable" };
     return { kind: "alias", element: element(j.alias as string), attribute: j.attribute as string };
   };
+  // The undo history: a change to something a newer version doesn't have is dropped.
   game.world.turns = (state.turns as { [k: string]: Json }[]).map((t): TurnLog => ({
     input: t.input as string, random: t.random as number, start: t.start as boolean, discard: t.discard as boolean,
-    changes: (t.changes as { [k: string]: Json }[]).map((c): Change => "seen" in c
-      ? { kind: "seen", key: c.seen as string }
-      : { kind: "attr", element: element(c.element as string), name: c.name as string, old: decodeSlot(c.old as { [k: string]: Json }) }),
+    changes: (t.changes as { [k: string]: Json }[]).flatMap((c): Change[] => "seen" in c
+      ? [{ kind: "seen", key: c.seen as string }]
+      : tolerant(() => [{ kind: "attr", element: element(c.element as string), name: c.name as string, old: decodeSlot(c.old as { [k: string]: Json }) }], [])),
   }));
   game.world.seen = new Set(state.seen);
   vm.random.state = state.random;
@@ -147,4 +211,78 @@ export function loadState(game: Game, state: GameState): void {
     locals: (f.locals as Json[]).map(decode), stack: (f.stack as Json[]).map(decode) as Value[],
     self: decode(f.self) as Value, onReturn: f.onReturn as Frame["onReturn"],
   }));
+}
+
+// --- .qvsave files ---
+
+function metaString(game: Game, key: string): string {
+  const v = game.meta[key];
+  return typeof v === "string" ? v : typeof v === "number" ? String(v) : "";
+}
+
+/**
+ * Whether a question is open: a script waiting for input, or whatever Core's
+ * IsWaitingForAnswer() says (the parser's question).
+ */
+export function questionOpen(game: Game): boolean {
+  if (game.vm.frames.length > 0 || game.vm.status === "waiting") return true;
+  if (!game.world.get("IsWaitingForAnswer")) return false;
+  return game.vm.callSync(game.vm.global("IsWaitingForAnswer"), []) === true;
+}
+
+/** The game as it is now, as a .qvsave file's bytes. output is the transcript the host shows. */
+export function makeSave(game: Game, output: string): Uint8Array {
+  const save: SaveFile = {
+    format: "qvsave",
+    formatVersion: 1,
+    game: { id: metaString(game, "id"), title: metaString(game, "title"), version: metaString(game, "version"), code: game.codeHash },
+    question: questionOpen(game),
+    output,
+    state: saveState(game),
+  };
+  return new TextEncoder().encode(JSON.stringify(save));
+}
+
+export type LoadSaveResult =
+  | { ok: true; output: string }
+  | { ok: false; reason: "not-a-save" | "other-game" | "question-other-version"; message: string };
+
+/** A gametext entry for a message the player sees, with a fallback if the game has none. */
+function gametext(game: Game, entry: string, args: string[], fallback: string): string {
+  const table = game.world.get("gametext");
+  const slot = table?.lookup(entry)?.slot;
+  if (!table || !slot) return fallback;
+  const v = slot.kind === "code" && slot.mode === "callable"
+    ? game.vm.callSync(new Closure(slot.chunk, table), args)
+    : game.vm.readSync(table, entry);
+  return isText(v) ? plainText(v) : fallback;
+}
+
+/**
+ * Load a .qvsave into a freshly loaded, not yet started game, following
+ * decision 1. On refusal the game is left as it was, so the host can start it
+ * from the beginning or carry on with the one it had.
+ */
+export function loadSave(game: Game, bytes: Uint8Array): LoadSaveResult {
+  let save: SaveFile;
+  try {
+    save = JSON.parse(new TextDecoder().decode(bytes)) as SaveFile;
+    if (save.format !== "qvsave" || save.formatVersion !== 1 || !save.state) throw new Error();
+  } catch {
+    return { ok: false, reason: "not-a-save", message: gametext(game, "SaveNotASave", [], "That isn't a saved game.") };
+  }
+  if (save.game.id !== metaString(game, "id")) {
+    return { ok: false, reason: "other-game", message: gametext(game, "SaveForOtherGame", [save.game.title], `That save is for a different game (${save.game.title}).`) };
+  }
+  const sameVersion = save.game.code === game.codeHash;
+  if (save.question && !sameVersion) {
+    const version = save.game.version || "an earlier one";
+    return {
+      ok: false, reason: "question-other-version",
+      message: gametext(game, "SaveNeedsSameVersion", [version],
+        `That game was saved while a question was waiting for an answer, so it can only be loaded into the version of the game it was saved with (${version}).`),
+    };
+  }
+  loadState(game, save.state, sameVersion);
+  return { ok: true, output: save.output };
 }

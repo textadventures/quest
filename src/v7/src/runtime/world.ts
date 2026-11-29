@@ -86,6 +86,18 @@ export class World {
   seen = new Set<string>();
   /** The undo history: the last turns' change logs, newest last. */
   turns: TurnLog[] = [];
+  /**
+   * Attributes changed since the game started, by element. A save holds only
+   * these, so loading it into a newer version of the game keeps that version's
+   * own values for everything the player hasn't changed (language decision 1).
+   */
+  changed = new Map<Element, Set<string>>();
+
+  markChanged(element: Element, name: string): void {
+    let names = this.changed.get(element);
+    if (!names) this.changed.set(element, (names = new Set()));
+    names.add(name);
+  }
 
   add(element: Element): void {
     this.elements.push(element);

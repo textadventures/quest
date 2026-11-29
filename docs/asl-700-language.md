@@ -49,6 +49,8 @@ Writing this down turned up nine places where the drafts were silent or 6.x beha
 
 ### 1. Saves across game versions
 
+*Built in the vertical slice: see [asl-700.md](asl-700.md#saveable-state) for the save file and how it applies this decision.*
+
 **This is the biggest one.** A 6.x save file holds a copy of the whole game, code included: saving even rewrites `firsttime` blocks to drop the branch that has run (`FirstTimeScript.Save`). So a save keeps working however the author changes the game later. ASL 700 saves state as data, with suspended scripts as frames that point into the game's code. If the author publishes version 1.1, a save from 1.0 points into code that may have changed.
 
 **Settled:** a save records which game version it came from. A save made at the prompt, with no script suspended, which is the usual case, loads into a newer version by name. Elements and attributes are matched by name, ones the new version adds take their defaults, and ones it removes are dropped. A save made while a script is suspended (a question waiting) loads only into the same version, and the player is told why. `firsttime` remembers its state by a stable key, the element, attribute and which `firsttime` it is within that script, rather than by its position in the code, so ordinary edits don't reset it. The engine can also offer the author a `qv check` warning when a new version removes or renames something older saves rely on. A save could instead include the code of any suspended scripts, as a 6.x save includes the whole game, so that those saves load into new versions too. That's left out to start with, since a save made mid-question is rare, and can be added if players need it.

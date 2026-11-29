@@ -411,9 +411,18 @@ export class Game {
   world: World;
   vm: VM;
   lines: OutputLine[] = [];
+  /** qv.json's contents. */
+  meta: Record<string, unknown>;
+  /**
+   * A fingerprint of all the game's code, Core included: what "the same
+   * version" means for a save made mid-question, whatever qv.json's version says.
+   */
+  codeHash: string;
 
-  constructor(world: World, chunks: Chunk[], options: GameOptions = {}) {
+  constructor(world: World, chunks: Chunk[], options: GameOptions = {}, meta: Record<string, unknown> = {}, codeHash = "") {
     this.world = world;
+    this.meta = meta;
+    this.codeHash = codeHash;
     const output: Output = {
       paragraph: (text) => this.lines.push(...paragraphs(text)),
       command: (text) => this.lines.push({ kind: "command", text }),
@@ -472,6 +481,25 @@ export class Game {
   }
 }
 
+/** cyrb53: a fast 53-bit string hash. A fingerprint, not a security measure. */
+function hash53(text: string, seed = 0): number {
+  let h1 = 0xdeadbeef ^ seed;
+  let h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
+
+/** A fingerprint of every file's path and text, in load order. */
+export function codeHash(files: SourceText[]): string {
+  return hash53(files.map((f) => `${f.path}\u0000${f.text}`).join("\u0000")).toString(16).padStart(14, "0");
+}
+
 /** Load a game from source text: Core first, then the game's own files. */
 export function loadGameWithCore(meta: Record<string, unknown>, files: SourceText[], core: SourceText[], options: GameOptions = {}): Game {
   const loader = new Loader();
@@ -487,5 +515,5 @@ export function loadGameWithCore(meta: Record<string, unknown>, files: SourceTex
   }
   if (loader.errors.length === 0) loader.finish(meta);
   if (loader.errors.length > 0) throw new LoadError(loader.errors);
-  return new Game(loader.world, loader.chunks, options);
+  return new Game(loader.world, loader.chunks, options, meta, codeHash([...core, ...files]));
 }

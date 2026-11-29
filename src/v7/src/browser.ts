@@ -11,6 +11,8 @@
 
 import { loadPackage } from "./package.ts";
 import type { Game, OutputLine } from "./game.ts";
+import { loadSave, makeSave } from "./state.ts";
+import type { LoadSaveResult } from "./state.ts";
 
 /** The part of the player UI adapter the engine uses. */
 export interface QvUi {
@@ -45,14 +47,21 @@ export class QvSession {
   game: Game;
   private ui: QvUi;
 
-  private constructor(game: Game, ui: QvUi) {
+  private seedUsed: number;
+
+  private constructor(game: Game, ui: QvUi, seed: number) {
     this.game = game;
     this.ui = ui;
+    this.seedUsed = seed;
   }
 
-  /** Load a game from a .qvg package. Throws a LoadError listing what's wrong. */
+  /**
+   * Load a game from a .qvg package. Throws a LoadError listing what's wrong.
+   * With no seed, it's random, as a player expects.
+   */
   static async load(bytes: Uint8Array, ui: QvUi, seed?: number): Promise<QvSession> {
-    return new QvSession(await loadPackage(bytes, { seed }), ui);
+    const s = seed ?? Math.floor(Math.random() * 2 ** 31);
+    return new QvSession(await loadPackage(bytes, { seed: s }), ui, s);
   }
 
   get title(): string {
@@ -62,6 +71,30 @@ export class QvSession {
 
   get finished(): boolean {
     return this.game.finished;
+  }
+
+  /** qv.json's id, for matching a save to its game. */
+  get gameId(): string {
+    return typeof this.game.meta.id === "string" ? this.game.meta.id : "";
+  }
+
+  get seed(): number {
+    return this.seedUsed;
+  }
+
+  /** The game as it is now, as a .qvsave file. output is the transcript the UI shows. */
+  save(output: string): Uint8Array {
+    return makeSave(this.game, output);
+  }
+
+  /**
+   * Load a .qvsave into this session, which must be freshly loaded and not
+   * started. On success, the host shows the save's transcript again.
+   */
+  loadSave(bytes: Uint8Array): LoadSaveResult {
+    const result = loadSave(this.game, bytes);
+    if (result.ok && this.game.finished) this.ui.gameFinished();
+    return result;
   }
 
   private flush(): void {

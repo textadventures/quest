@@ -636,3 +636,9 @@ function RunBeforeCommand(command: object, values: dictionary) {
 function StopCommand() {
   game.commandstopped = true
 }
+
+// Whether the parser is waiting for an answer. A save made then loads only
+// into the same version of the game (asl-700-language.md, decision 1).
+function IsWaitingForAnswer(): boolean {
+  return game.pov.parserquestion != null
+}

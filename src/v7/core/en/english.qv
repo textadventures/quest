@@ -31,6 +31,9 @@ strings gametext
   // When the parser chose between objects, or what IT meant: "(the red key)".
   PronounResolved(object): "({GetDefiniteName(object)})"
   NothingToUndo: "Nothing to undo!"
+  SaveNotASave: "That isn't a saved game."
+  SaveForOtherGame(title): "That save is for a different game ({title})."
+  SaveNeedsSameVersion(version): "That game was saved while a question was waiting for an answer, so it can only be loaded into the version of the game it was saved with ({version})."
   UndoTurn(text): "Undo: {text}"
 
 strings patterns

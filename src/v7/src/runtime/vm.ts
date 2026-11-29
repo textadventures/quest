@@ -657,6 +657,7 @@ export class VM {
 
   private log(change: Change): void {
     this.world.turns[this.world.turns.length - 1]?.changes.push(change);
+    if (change.kind === "attr") this.world.markChanged(change.element, change.name);
   }
 
   private markSeen(key: string): void {
