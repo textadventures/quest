@@ -26,6 +26,12 @@
     </exit>
   </object>
   <object name="hall" />
+  <object name="stash">
+    <object name="crate">
+      <alias>wooden crate</alias>
+    </object>
+    <object name="sack" />
+  </object>
   <command name="cmd_score">
     <pattern>testscore</pattern>
     <script>
@@ -89,6 +95,38 @@
     <script>
       ask ("Sure?") {
         msg ("answer " + result)
+      }
+    </script>
+  </command>
+  <!-- Core's Ask and ShowMenu functions, which draw their options in the game's own text and
+       take the answer as the next command, unlike the ask and show menu script commands. -->
+  <command name="cmd_coreask">
+    <pattern>testcoreask</pattern>
+    <script>
+      Ask ("Sure?") {
+        msg ("answer " + result)
+      }
+    </script>
+  </command>
+  <command name="cmd_coremenu">
+    <pattern>testcoremenu</pattern>
+    <script>
+      options = NewStringDictionary()
+      dictionary add (options, "r", "Red")
+      dictionary add (options, "g", "Green")
+      ShowMenu ("Pick one", options, true) {
+        msg ("chose " + result)
+      }
+    </script>
+  </command>
+  <command name="cmd_coremenuobjects">
+    <pattern>testcoremenuobjects</pattern>
+    <script>
+      options = NewObjectList()
+      list add (options, crate)
+      list add (options, sack)
+      ShowMenu ("Pick one", options, true) {
+        msg ("chose " + result)
       }
     </script>
   </command>

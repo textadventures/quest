@@ -12,7 +12,7 @@ Sometimes a script needs an answer from the player before it can carry on - thei
 | A choice from a list | `ShowMenu(caption, options, allowCancel)` | "Set a variable or attribute", then "player's choice from a menu" |
 | A key press before continuing | `WaitForKeyPress` | "Wait for key press" in the Output category |
 
-Each of these pauses the script until the player responds, then carries on from the next line. In games saved in Quest Viva, questions and menus appear as numbered links in the game text - the player can click one, or type its number.
+Each of these pauses the script until the player responds, then carries on from the next line. In games saved in Quest Viva, questions and menus appear as numbered links in the game text - the player can click one, or type its number or its text.
 
 If you're writing a conversation with a character, also look at [Pages](/tutorial/using-pages), which are usually a better fit for a whole dialogue tree than a series of menus.
 
@@ -93,7 +93,7 @@ switch (choice) {
 }
 ```
 
-The third parameter says whether the player can ignore the menu. With `true`, the player can type something else instead of choosing. The menu goes away and `ShowMenu` returns an empty string, which our `switch` doesn't match. Once the rest of the script has run, what they typed runs as an ordinary command. With `false`, the player has to pick one of the options before they can do anything else.
+The third parameter says whether the player can ignore the menu. With `true`, the player can type something else instead of choosing. The menu goes away and `ShowMenu` returns an empty string, which our `switch` doesn't match. Once the rest of the script has run, what they typed runs as an ordinary command. With `false`, the player has to pick one of the options before they can do anything else, and is reminded to if they type something else.
 
 ### Showing different text from what you check
 
