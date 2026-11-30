@@ -20,6 +20,9 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
     private readonly ExpressionOwner _expressionOwner;
     private readonly string _expression;
 
+    private static readonly ExpressionConfiguration Configuration =
+        ExpressionConfiguration.FromOptions(ExpressionOptions.NoStringTypeCoercion);
+
     public NcalcExpressionEvaluator(string expression, ScriptContext scriptContext)
     {
         ScriptDispatchRoots.EnsureRooted();
@@ -29,13 +32,10 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
         scriptContext.WorldModel.ExpressionCreated?.Invoke(expression);
 
         _nCalcExpression = new QuestNCalcExpression(expression,
+            Configuration,
             // Invariant so "text" + 100.4 prints "100.4" whatever the host's locale (the default is
             // CultureInfo.CurrentCulture, which gives "100,4" on e.g. a Swedish machine).
-            new ExpressionContext
-            {
-                Options = ExpressionOptions.NoStringTypeCoercion,
-                CultureInfo = CultureInfo.InvariantCulture
-            },
+            CultureInfo.InvariantCulture,
             QuestNCalcExpressionFactory.GetInstance(),
             LogicalExpressionCache.GetInstance());
 

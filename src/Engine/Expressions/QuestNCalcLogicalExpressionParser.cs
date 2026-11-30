@@ -3,7 +3,6 @@
 using ExtendedNumerics;
 using NCalc;
 using NCalc.Exceptions;
-using NCalc.Parser;
 using Parlot;
 using Parlot.Fluent;
 using Identifier = NCalc.Identifier;
@@ -64,7 +63,7 @@ public static class QuestNCalcLogicalExpressionParser
             SkipWhiteSpace(OneOf(
                     Literals.Char('.')
                         .SkipAnd(ZeroOrMany(Literals.Char('0')).ThenElse(x => x.Count, 0)
-                            .And(ZeroOrOne(Literals.Integer(NumberOptions.None)).ThenElse<long?>(x => x, 0))
+                            .And(ZeroOrOneOrDefault(Literals.Integer(NumberOptions.None)).Then<long?>(x => x))
                             .Then(x =>
                             {
                                 if (x is {Item1: 0, Item2: 0})
@@ -79,7 +78,7 @@ public static class QuestNCalcLogicalExpressionParser
                     Literals.Integer()
                         .And(Literals.Char('.')
                             .SkipAnd(ZeroOrMany(Literals.Char('0')).ThenElse(x => x.Count, 0))
-                            .And(ZeroOrOne(Literals.Integer(NumberOptions.None)))
+                            .And(ZeroOrOneOrDefault(Literals.Integer(NumberOptions.None)))
                             .ThenElse<(int, long?)>(x => (x.Item1, x.Item2), (0, null)))
                         .And(exponentNumberPart)
                         .Then(x => (x.Item1, x.Item2.Item1, x.Item2.Item2, x.Item3))
@@ -120,11 +119,6 @@ public static class QuestNCalcLogicalExpressionParser
                         {
                             result = (double) res;
                         }
-                    }
-
-                    if (((LogicalExpressionParserContext) ctx).ParserOptions.DecimalAsDefault)
-                    {
-                        return new ValueExpression((decimal) result);
                     }
 
                     if (decimalPart != null || exponentPart != null)
@@ -227,16 +221,7 @@ public static class QuestNCalcLogicalExpressionParser
 
         var singleQuotesStringValue =
             Terms.String(StringLiteralQuotes.Single)
-                .Then<LogicalExpression>((ctx, value) =>
-                {
-                    if (value.Length == 1 &&
-                        ((LogicalExpressionParserContext) ctx).ParserOptions.AllowCharValues)
-                    {
-                        return new ValueExpression(value.Span[0]);
-                    }
-
-                    return new ValueExpression(value.ToString()!);
-                });
+                .Then<LogicalExpression>(value => new ValueExpression(value.ToString()!));
 
         var doubleQuotesStringValue =
             Terms
@@ -535,7 +520,7 @@ public static class QuestNCalcLogicalExpressionParser
         );
 
         // ternary => logical("?" logical ":" logical) ?
-        var ternary = logical.And(ZeroOrOne(questionMark.SkipAnd(logical).AndSkip(colon).And(logical)))
+        var ternary = logical.And(ZeroOrOneOrDefault(questionMark.SkipAnd(logical).AndSkip(colon).And(logical)))
             .Then(x => x.Item2.Item1 == null
                 ? x.Item1
                 : new TernaryExpression(x.Item1, x.Item2.Item1, x.Item2.Item2))
@@ -553,27 +538,25 @@ public static class QuestNCalcLogicalExpressionParser
         var expressionParser = expression.AndSkip(ZeroOrMany(Literals.WhiteSpace(true))).Eof()
             .ElseError(InvalidTokenMessage);
 
-        AppContext.TryGetSwitch("NCalc.EnableParlotParserCompilation", out var enableParserCompilation);
-
-        Parser = enableParserCompilation ? expressionParser.Compile() : expressionParser;
+        Parser = expressionParser;
     }
 
-    public static LogicalExpression Parse(LogicalExpressionParserContext context)
+    // Parlot 1's ZeroOrOne: the match, or default(T) when there is none. Parlot 2's ZeroOrOne
+    // returns a list instead.
+    private static Parser<T> ZeroOrOneOrDefault<T>(Parser<T> parser) =>
+        Optional(parser).Then(x => x.OrDefault()!);
+
+    public static LogicalExpression Parse(string text, CancellationToken cancellationToken = default)
     {
+        var context = new ParseContext(new Scanner(text), cancellationToken: cancellationToken);
         if (Parser.TryParse(context, out var result, out var error))
         {
             return result;
         }
 
-        string message;
-        if (error != null)
-        {
-            message = $"{error.Message} at position {error.Position}";
-        }
-        else
-        {
-            message = $"Error parsing the expression at position {context.Scanner.Cursor.Position}";
-        }
+        var message = error != null
+            ? $"{error.Message} at position {error.Position}"
+            : $"Error parsing the expression at position {context.Scanner.Cursor.Position}";
 
         throw new NCalcParserException(message);
     }
