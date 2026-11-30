@@ -356,7 +356,7 @@ Smaller items left over from the slice, to pick up as they're needed: interface 
 - work that carries over to QV7: host JavaScript (Preview replay #2790, docs embeds #2338, game controllers #3044), the player UI and the docs site
 - small bug fixes for authors, and small hooks authors need now: `beforecommand` (#2838) is in 6.2 because it's small and has the same shape as QV7's
 
-Large new Core and Editor features, and changes to the parser's internals, wait for QV7, so they're built once. Decided in November 2026, these moved from 6.2 to 7.0: enterable furniture and vehicles (#2846), hints (#2845), implicit actions (#2844), `disambiguate` ranking (#2840), a minimum partial-match length (#2841, already in [parser.md](parser.md)) and per-clone `firsttime` state (#3021, which QV7's keyed `firsttime` covers).
+Large new Core and Editor features, and changes to the parser's internals, wait for QV7, so they're built once. When a feature splits, 6.x gets the half that uses the data shapes it already has or that carries over, and the rest waits: a read-only rooms map in the editor (#2917) but not editing on it, a conversation start page (#2336) but not conditional page options (#3058). The milestones are the record of what's where: the 6.2 and 6.x milestones hold 6.x work, and the 7.0 milestone holds what waits for QV7.
 
 When QV7 work starts landing on `main`, 6.x moves to a release branch the way 6.1 did (`docs/release-channels.md`), and `main` becomes the 7.0 prerelease line. That release branch is what Quest Viva 6's own site, and the desktop app's Quest 1–6 runtime, are built from. Until then, QV7 work happens on the `qv7` branch.
 
@@ -390,8 +390,6 @@ The plan is announced once the converter's first corpus run is in, so there's so
 - #2187: port to TypeScript
 - #2852: the new command parser, with #3002 (EXCEPT), #3003 (parser trace), #3004 (command grammar), #2848 (orders to NPCs), #2954 (abbreviations)
 - #2398: text processor redesign, with #2668, #2351, #2912
-- #2849, #2671, #2126, #2068: moved to 7.0 as part of this plan
-- #2846, #2845, #2844, #2840, #2841, #3021: moved from 6.2 to 7.0
 - #3005: live world changes in the Preview, tier 2
 - #3006: editable docs samples
 - #2918: gamebook mode points to Squiffy; QV7 drops the mode
