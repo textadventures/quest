@@ -46,6 +46,9 @@
         <ItemGroup>
             <_AppBundleFramework Include="$(PublishDir)wwwroot\_framework\**\*"/>
         </ItemGroup>
+        <!-- Without this, an SDK that put the published framework anywhere else would leave the
+             RemoveDir below emptying the AppBundle's _framework/, and the publish would succeed. -->
+        <Error Condition="'@(_AppBundleFramework)' == ''" Text="No published _framework/ found under $(PublishDir)wwwroot to copy into the AppBundle."/>
         <RemoveDir Directories="$(QuestAppBundleDir)_framework"/>
         <Copy SourceFiles="@(_AppBundleFramework)" DestinationFiles="@(_AppBundleFramework->'$(QuestAppBundleDir)_framework\%(RecursiveDir)%(Filename)%(Extension)')"/>
     </Target>
