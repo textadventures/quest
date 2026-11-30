@@ -11,6 +11,7 @@ The docs in this folder:
 - [tutorial-game.md](tutorial-game.md): a larger game and a library, with Core's editor definitions converted
 - [grammar.md](grammar.md) and [language.md](language.md): the format's grammar and the language's semantics
 - [parser.md](parser.md): the command parser's data, pipeline, scoring and hooks
+- [questjs.md](questjs.md): what QuestJS, ThePix's Quest 6, agrees with and ideas to take from it
 
 ## Naming
 
