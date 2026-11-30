@@ -54,7 +54,7 @@
         <None Update="check*.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
-        <None Update="headless.aslx">
+        <None Update="headless*.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
         <None Update="test-de.quest">

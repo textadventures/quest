@@ -44,9 +44,9 @@ public sealed class HeadlessStep
     public IEnumerable<string> Errors =>
         Output.Where(o => o.Kind == HeadlessOutputKind.Error).Select(o => o.Text);
 
-    // The text output as one normalised string, one chunk per line, errors left out.
-    public string Text => HeadlessSession.Normalise(string.Concat(
-        Output.Where(o => o.Kind == HeadlessOutputKind.Text).Select(o => o.Text.EndsWith('\n') ? o.Text : o.Text + "\n")));
+    // The text output as one normalised string, errors left out.
+    public string Text => HeadlessSession.JoinText(
+        Output.Where(o => o.Kind == HeadlessOutputKind.Text).Select(o => o.Text));
 }
 
 // The value of an expression, and anything the game printed or logged while evaluating it, such
@@ -59,8 +59,7 @@ public sealed record HeadlessEvaluation(object? Value, IReadOnlyList<HeadlessOut
 
     // The text output as one normalised string, errors left out, or "" if there was none.
     public string Text => Output.Any(o => o.Kind == HeadlessOutputKind.Text)
-        ? HeadlessSession.Normalise(string.Concat(
-            Output.Where(o => o.Kind == HeadlessOutputKind.Text).Select(o => o.Text.EndsWith('\n') ? o.Text : o.Text + "\n")))
+        ? HeadlessSession.JoinText(Output.Where(o => o.Kind == HeadlessOutputKind.Text).Select(o => o.Text))
         : "";
 }
 
@@ -71,7 +70,7 @@ public sealed record HeadlessEvaluation(object? Value, IReadOnlyList<HeadlessOut
 //
 // SendAsync, AnswerMenuAsync and AnswerQuestionAsync are what a player could do. Tick, SendEvent,
 // Assert and Evaluate reach past that - an agent playing the game should not be given them.
-public sealed class HeadlessSession
+public sealed partial class HeadlessSession
 {
     public const int DefaultSeed = 1234;
 
@@ -377,6 +376,15 @@ public sealed class HeadlessSession
 
     private void WriteHtml(string html)
     {
+        // PrintText (Quest 1–4 and ASL < v540) wraps each piece of text in <output>, which ends
+        // with a line break unless it's <output nobr="true">. Text from JS.addText (v540+) carries
+        // its own <br/> instead.
+        var output = OutputElementRegex().Match(html);
+        if (output.Success)
+        {
+            html = output.Groups["nobr"].Success ? output.Groups["text"].Value : output.Groups["text"].Value + "<br/>";
+        }
+
         var text = HtmlToText(html);
         if (text.Length > 0)
         {
@@ -412,6 +420,13 @@ public sealed class HeadlessSession
 
         return null;
     }
+
+    [GeneratedRegex("""^<output(?<nobr> nobr="true")?>(?<text>.*)</output>$""", RegexOptions.Singleline)]
+    private static partial Regex OutputElementRegex();
+
+    // Output chunks joined as the game wrote them: a chunk only ends a line if its text ends with
+    // a line break, as in a browser player, so OutputTextNoBr and msg's nobr run on.
+    public static string JoinText(IEnumerable<string> chunks) => Normalise(string.Concat(chunks));
 
     // Strips the constrained HTML Quest emits down to plain text.
     public static string HtmlToText(string html)
