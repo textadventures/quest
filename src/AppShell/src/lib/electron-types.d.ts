@@ -159,6 +159,17 @@ interface ElectronStartTabApi {
     set(tab: "play" | "create"): Promise<void>;
 }
 
+interface ElectronHardwareAccelerationState {
+    enabled: boolean;
+    restartNeeded: boolean;
+}
+
+interface ElectronHardwareAccelerationApi {
+    get(): Promise<ElectronHardwareAccelerationState>;
+    set(enabled: boolean): Promise<ElectronHardwareAccelerationState>;
+    relaunch(): Promise<void>;
+}
+
 // id: catalog game (textadventures.co.uk id); omitted: a locally-picked
 // file, whose bytes/resources the caller hands over separately via the
 // 'quest-play-local' BroadcastChannel — see ipc/player.ts and
@@ -187,6 +198,7 @@ interface ElectronApi {
     uiState: ElectronUiStateApi;
     defaultCodeView: ElectronDefaultCodeViewApi;
     startTab: ElectronStartTabApi;
+    hardwareAcceleration: ElectronHardwareAccelerationApi;
     publishTarget: ElectronPublishTargetApi;
     fileWatch: ElectronFileWatchApi;
     menu: ElectronMenuApi;
