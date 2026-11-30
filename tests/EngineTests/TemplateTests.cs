@@ -80,7 +80,7 @@ public class TemplateTests
 
         Assert.IsTrue(success, string.Join("; ", model.Errors));
         Assert.AreEqual("You said hello", await model.Template.GetDynamicTextAsync("GoodTemplate", "hello"));
-        await Assert.ThrowsExceptionAsync<MismatchingQuotesException>(() =>
+        await Assert.ThrowsExactlyAsync<MismatchingQuotesException>(() =>
             model.Template.GetDynamicTextAsync("BrokenTemplate", "hello"));
     }
 }

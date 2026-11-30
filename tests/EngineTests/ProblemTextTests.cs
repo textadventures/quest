@@ -44,7 +44,7 @@ public partial class ProblemTextTests
     [TestMethod]
     public void MismatchingQuotesCanBeTranslated()
     {
-        var ex = Assert.ThrowsException<MismatchingQuotesException>(() => Utility.ObscureStrings("\"abc"));
+        var ex = Assert.ThrowsExactly<MismatchingQuotesException>(() => Utility.ObscureStrings("\"abc"));
         Assert.AreEqual("missingQuote", ex.Text.Code);
         StringAssert.StartsWith(ex.Message, "Missing quote character in ");
     }

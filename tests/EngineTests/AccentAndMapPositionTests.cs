@@ -32,16 +32,16 @@ public class AccentAndMapPositionTests
     private static Dictionary<string, string> Tokens(GameDriver driver) =>
         driver.PlayerMock.Invocations
             .Where(i => i.Method.Name == nameof(IPlayer.RunScriptAsync)
-                        && (string)i.Arguments[0] == "QuestUI.setTokens")
-            .SelectMany(i => (IDictionary<string, string>)((object[])i.Arguments[1])[0])
+                        && (string)i.Arguments[0]! == "QuestUI.setTokens")
+            .SelectMany(i => (IDictionary<string, string>)((object[])i.Arguments[1]!)[0])
             .GroupBy(pair => pair.Key)
             .ToDictionary(group => group.Key, group => group.Last().Value);
 
     private static List<string> MapPositions(GameDriver driver) =>
         driver.PlayerMock.Invocations
             .Where(i => i.Method.Name == nameof(IPlayer.RunScriptAsync)
-                        && (string)i.Arguments[0] == "QuestUI.setMapPosition")
-            .Select(i => (string)((object[])i.Arguments[1])[0])
+                        && (string)i.Arguments[0]! == "QuestUI.setMapPosition")
+            .Select(i => (string)((object[])i.Arguments[1]!)[0])
             .ToList();
 
     [TestMethod]

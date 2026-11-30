@@ -122,7 +122,7 @@ public class OrderedListTests
         using var controller = await LoadController();
         var game = controller.GetEditorData("game")!;
 
-        Assert.ThrowsException<ArgumentException>(() => Panes.Set(game, Items(items)));
+        Assert.ThrowsExactly<ArgumentException>(() => Panes.Set(game, Items(items)));
     }
 
     // ── The room description ─────────────────────────────────────────────────────────────────
