@@ -40,6 +40,9 @@ let staticServer: StaticServerHandle | null = null;
 // directly instead of going through this.
 let pendingOpenPath: string | null = null;
 
+// Set by Settings' "Restart now" (relaunchForHardwareAcceleration below).
+let relaunchPending = false;
+
 // macOS-only: file-association launches ("Open With…", double-click) arrive
 // here instead of as an argv entry (Windows/Linux — see extractGameFilePath).
 // Must be registered before app.whenReady() resolves — Electron's docs note
@@ -522,7 +525,11 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
             message: "Leave without saving?",
             detail: "You have unsaved changes. If you leave now, they'll be lost.",
         }).then(({ response }) => {
-            if (response !== 1 || !editorWindow) return;
+            if (response !== 1 || !editorWindow) {
+                // Kept on, the next ordinary quit would restart the app.
+                relaunchPending = false;
+                return;
+            }
             forceCloseConfirmed = true;
             editorWindow.close();
         });
@@ -592,6 +599,14 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
     });
 }
 
+// Settings' "Restart now", after the hardware acceleration setting changes.
+// Quits the ordinary way, so the editor still asks about unsaved changes;
+// will-quit below relaunches only if the quit goes ahead.
+function relaunchForHardwareAcceleration(): void {
+    relaunchPending = true;
+    app.quit();
+}
+
 // Windows/Linux only have one way to "double-click a second file while the
 // app is already running": the OS launches a whole new process for it. This
 // claims the lock for the first instance and quits every later one
@@ -632,7 +647,7 @@ if (!gotLock) {
         registerDefaultCodeViewHandlers();
         registerPublishTargetHandlers();
         registerStartTabHandlers();
-        registerHardwareAccelerationHandlers();
+        registerHardwareAccelerationHandlers(relaunchForHardwareAcceleration);
         // Renderer-armed (see electron-adapter.ts's arm calls) — this only ever
         // notifies about whatever file(s) the renderer last asked to watch.
         registerFileWatchHandlers((filenames) => {
@@ -660,10 +675,19 @@ if (!gotLock) {
     });
 
     app.on("window-all-closed", () => {
-        if (process.platform !== "darwin") app.quit();
+        // On macOS the app stays open with no windows, except when the windows
+        // closed because the user asked to restart, after leaving unsaved
+        // changes.
+        if (process.platform !== "darwin" || relaunchPending) app.quit();
     });
 
     app.on("before-quit", () => {
         void staticServer?.close();
+    });
+
+    // Only once the quit is really happening: an unsaved-changes prompt can
+    // still cancel it before this.
+    app.on("will-quit", () => {
+        if (relaunchPending) app.relaunch();
     });
 }

@@ -101,6 +101,7 @@
     "settingsModal.startTab": "Abrir al iniciar",
     "settingsModal.hardwareAcceleration": "Usar aceleración por hardware",
     "settingsModal.hardwareAccelerationHint": "Desactívala si la ventana se muestra mal. Se aplica al reiniciar Quest Viva.",
+    "settingsModal.restartNow": "Reiniciar ahora",
 
     "common.moveTo": "Mover a…",
     "common.moveToFolder": "Mover a carpeta…",

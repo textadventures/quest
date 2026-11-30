@@ -101,6 +101,7 @@
     "settingsModal.startTab": "Beim Start öffnen",
     "settingsModal.hardwareAcceleration": "Hardwarebeschleunigung verwenden",
     "settingsModal.hardwareAccelerationHint": "Ausschalten, wenn das Fenster falsch dargestellt wird. Wirkt nach einem Neustart von Quest Viva.",
+    "settingsModal.restartNow": "Jetzt neu starten",
 
     "common.moveTo": "Verschieben nach…",
     "common.moveToFolder": "In Ordner verschieben…",

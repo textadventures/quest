@@ -21,15 +21,30 @@
 
     // Desktop only, like the start tab. Takes effect on the next launch, since
     // Electron can only turn the GPU off before the app is ready.
+    // Once the switch differs from what this run started with, "Restart now"
+    // appears beside it.
     let hardwareAcceleration = $state(true);
+    let restartNeeded = $state(false);
     $effect(() => {
         if (!$settingsModalOpen || !isDesktop) return;
-        void window.electronApp!.hardwareAcceleration.get().then((enabled) => { hardwareAcceleration = enabled; }).catch(() => {});
+        void window.electronApp!.hardwareAcceleration.get().then((state) => {
+            hardwareAcceleration = state.enabled;
+            restartNeeded = state.restartNeeded;
+        }).catch(() => {});
     });
 
     function handleHardwareAccelerationChange(enabled: boolean) {
         hardwareAcceleration = enabled;
-        void window.electronApp!.hardwareAcceleration.set(enabled).catch(() => {});
+        void window.electronApp!.hardwareAcceleration.set(enabled).then((state) => {
+            restartNeeded = state.restartNeeded;
+        }).catch(() => {});
+    }
+
+    // Main quits the usual way, so the editor still asks about unsaved changes
+    // first. Close Settings so it isn't left open if the user cancels.
+    function restartNow() {
+        close();
+        void window.electronApp!.hardwareAcceleration.relaunch().catch(() => {});
     }
 
     function handleStartTabChange(e: Event) {
@@ -160,6 +175,11 @@
                         <Switch.Label class="text-xs text-surface-600-400">{t("settingsModal.hardwareAcceleration")}</Switch.Label>
                     </Switch>
                     <p class="text-xs text-surface-500">{t("settingsModal.hardwareAccelerationHint")}</p>
+                    {#if restartNeeded}
+                        <button class="btn btn-xs preset-filled-primary-500 self-start" onclick={restartNow}>
+                            {t("settingsModal.restartNow")}
+                        </button>
+                    {/if}
                 </div>
             {/if}
         </div>

@@ -3,13 +3,15 @@
 // hardware acceleration" switch, applied on the next launch.
 //
 // Launches Electron three times against the same --user-data-dir:
-//   1. on by default; turn it off in Settings (this run keeps using the GPU);
+//   1. on by default; turn it off in Settings (this run keeps using the GPU),
+//      and "Restart now" appears; click it, which quits and relaunches (the
+//      relaunch itself is stubbed, so the test doesn't leave a process behind);
 //   2. off after the relaunch; turn it back on;
 //   3. on again, but --disable-hardware-acceleration turns it off for the run
 //      without changing the saved setting.
 import { test } from '@playwright/test';
 import { _electron as electron } from 'playwright';
-import { mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
@@ -17,6 +19,7 @@ import { removeTempDirs } from '../lib/electron-cleanup.mjs';
 
 const SETTINGS_BUTTON = 'header button.home-header-link';
 const SWITCH_INPUT = 'label:has-text("Use hardware acceleration") input[type=checkbox]';
+const RESTART_BUTTON = 'button:has-text("Restart now")';
 
 test('hardware-acceleration', async () => {
     const electronAppDir = join(import.meta.dirname, '..', '..', '..', 'src', 'ElectronApp');
@@ -52,9 +55,17 @@ test('hardware-acceleration', async () => {
 
     async function toggle(win, want) {
         await win.click('label:has-text("Use hardware acceleration")');
-        const saved = () => win.evaluate(() => window.electronApp.hardwareAcceleration.get());
+        const saved = () => win.evaluate(async () => (await window.electronApp.hardwareAcceleration.get()).enabled);
         for (let i = 0; i < 50 && (await saved()) !== want; i++) await win.waitForTimeout(100);
         if ((await saved()) !== want) throw new Error(`Expected the saved setting to become ${want}`);
+    }
+
+    async function expectRestartButton(win, visible, when) {
+        const button = win.locator(RESTART_BUTTON);
+        for (let i = 0; i < 50 && (await button.isVisible()) !== visible; i++) await win.waitForTimeout(100);
+        if ((await button.isVisible()) !== visible) {
+            throw new Error(`${when}: expected "Restart now" to be ${visible ? 'shown' : 'hidden'}`);
+        }
     }
 
     try {
@@ -64,9 +75,24 @@ test('hardware-acceleration', async () => {
             if (!(await gpuInUse(app))) throw new Error('Expected hardware acceleration on by default');
             await openSettings(win);
             await expectSwitch(win, true, 'launch 1');
+            await expectRestartButton(win, false, 'launch 1, unchanged');
             await toggle(win, false);
             if (!(await gpuInUse(app))) throw new Error('Expected the change to wait for a restart');
-            await app.close();
+            await expectRestartButton(win, true, 'launch 1, turned off');
+            await toggle(win, true);
+            await expectRestartButton(win, false, 'launch 1, turned back on');
+            await toggle(win, false);
+            await expectRestartButton(win, true, 'launch 1, turned off again');
+
+            const marker = join(userDataDir, 'relaunched');
+            await app.evaluate(({ app }, markerPath) => {
+                const fs = process.mainModule.require('node:fs');
+                app.relaunch = () => fs.writeFileSync(markerPath, '1');
+            }, marker);
+            const closed = app.waitForEvent('close', { timeout: 15000 });
+            await win.click(RESTART_BUTTON);
+            await closed;
+            if (!existsSync(marker)) throw new Error('Expected "Restart now" to quit and relaunch the app');
         }
 
         // --- Launch 2: off; turn it back on ---

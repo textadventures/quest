@@ -190,8 +190,11 @@ contextBridge.exposeInMainWorld("electronApp", {
     hardwareAcceleration: {
         // Whether the app uses the GPU from its next launch — see ElectronApp's
         // hardware-acceleration-store.ts. Desktop-only.
-        get: (): Promise<boolean> => ipcRenderer.invoke("hardwareAcceleration:get"),
-        set: (enabled: boolean): Promise<void> => ipcRenderer.invoke("hardwareAcceleration:set", enabled),
+        get: (): Promise<{ enabled: boolean; restartNeeded: boolean }> => ipcRenderer.invoke("hardwareAcceleration:get"),
+        set: (enabled: boolean): Promise<{ enabled: boolean; restartNeeded: boolean }> =>
+            ipcRenderer.invoke("hardwareAcceleration:set", enabled),
+        // Quits and starts again, unless the user cancels leaving unsaved changes.
+        relaunch: (): Promise<void> => ipcRenderer.invoke("hardwareAcceleration:relaunch"),
     },
     publishTarget: {
         // Per-game last-used Publish dialog target, keyed by the game's

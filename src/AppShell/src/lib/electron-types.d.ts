@@ -159,9 +159,15 @@ interface ElectronStartTabApi {
     set(tab: "play" | "create"): Promise<void>;
 }
 
+interface ElectronHardwareAccelerationState {
+    enabled: boolean;
+    restartNeeded: boolean;
+}
+
 interface ElectronHardwareAccelerationApi {
-    get(): Promise<boolean>;
-    set(enabled: boolean): Promise<void>;
+    get(): Promise<ElectronHardwareAccelerationState>;
+    set(enabled: boolean): Promise<ElectronHardwareAccelerationState>;
+    relaunch(): Promise<void>;
 }
 
 // id: catalog game (textadventures.co.uk id); omitted: a locally-picked
