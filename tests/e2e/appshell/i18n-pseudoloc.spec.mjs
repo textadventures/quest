@@ -48,8 +48,14 @@
 //
 // Run against a dev server started with:
 //   npm --prefix src/AppShell run dev -- --port 5180
+import { readFileSync } from 'node:fs';
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+
+// The pseudo-locale itself, so buttons can be found by their accessible name
+// (what the user sees) instead of by DOM position, which shifts whenever a
+// modal gains or reorders a control.
+const xx = JSON.parse(readFileSync(new URL('../../../src/AppShell/static/locales/xx.json', import.meta.url), 'utf8'));
 
 test('i18n-pseudoloc', async ({ baseURL }) => {
     const baseUrl = baseURL;
@@ -291,31 +297,43 @@ test('i18n-pseudoloc', async ({ baseURL }) => {
         for (const text of advancedAdders) assertPseudoWithPrefix('Advanced adder button', text, '+ ');
 
         await page.click(`${advancedAddersScope} button >> nth=3`); // Library
-        await page.waitForSelector('div[role="dialog"]', { timeout: 10000 });
-        assertPseudo('AddLibraryModal heading', await page.textContent('div[role="dialog"] h2'));
-        assertPseudo('AddLibraryModal help text', await page.textContent('div[role="dialog"] span >> nth=0'));
-        assertPseudo('AddLibraryModal "No file chosen"', await page.textContent('div[role="dialog"] span >> nth=1'));
-        const libModalButtons = await page.$$eval('div[role="dialog"] button', els => els.map(el => el.textContent ?? ''));
+        const libDialog = page.getByRole('dialog');
+        await libDialog.waitFor({ timeout: 10000 });
+        assertPseudo('AddLibraryModal heading', await libDialog.locator('h2').textContent());
+        // Opens on "Create a new library", with a pre-filled filename.
+        // `has:` resolves relative to each label, so these start from page, not libDialog.
+        const newRadio = page.getByRole('radio', { name: xx['addLibraryModal.newOption'] });
+        const uploadRadio = page.getByRole('radio', { name: xx['addLibraryModal.uploadOption'] });
+        if (!await newRadio.isChecked()) throw new Error('AddLibraryModal should open with "Create a new library" selected');
+        assertPseudo('AddLibraryModal "Create a new library" option', await libDialog.locator('label', { has: newRadio }).textContent());
+        assertPseudo('AddLibraryModal new-library help text', await libDialog.getByText(xx['addLibraryModal.newHelpText'], { exact: true }).textContent());
+        assertPseudo('AddLibraryModal filename label', await libDialog.getByRole('textbox').getAttribute('aria-label'));
+        assertPseudo('AddLibraryModal "Upload a library file" option', await libDialog.locator('label', { has: uploadRadio }).textContent());
+        // Switch to the upload option to reach its help text, "No file chosen" and Upload button.
+        await uploadRadio.check();
+        assertPseudo('AddLibraryModal upload help text', await libDialog.getByText(xx['addLibraryModal.helpText'], { exact: true }).textContent());
+        assertPseudo('AddLibraryModal "No file chosen"', await libDialog.getByText(xx['addLibraryModal.noFileChosen'], { exact: true }).textContent());
+        await libDialog.getByRole('button', { name: xx['assetManager.upload'] }).waitFor({ timeout: 10000 });
+        const libModalButtons = await libDialog.getByRole('button').allTextContents();
+        if (libModalButtons.length !== 3) throw new Error(`AddLibraryModal: expected 3 buttons (Upload, Cancel, Add Library), found ${libModalButtons.length}`);
         for (const text of libModalButtons) assertPseudo('AddLibraryModal button', text);
-        // Not closeDialog(): this modal's own "Upload…" button (AddLibraryModal.svelte)
-        // comes before Cancel in DOM order, unlike AddElementModal/AssetManagerModal/
-        // SettingsModal where the dismiss button is genuinely first.
-        await page.click('div[role="dialog"] button >> nth=1');
-        await page.waitForSelector('div[role="dialog"]', { state: 'detached', timeout: 10000 });
+        // Cancel by name, never by position: the confirm button would add a library
+        // and move the editor off the Advanced node the next step needs.
+        await libDialog.getByRole('button', { name: xx['common.cancel'], exact: true }).click();
+        await libDialog.waitFor({ state: 'detached', timeout: 10000 });
 
         await page.click(`${advancedAddersScope} button >> nth=7`); // JavaScript
-        await page.waitForSelector('div[role="dialog"]', { timeout: 10000 });
-        assertPseudo('AddJavascriptModal heading', await page.textContent('div[role="dialog"] h2'));
-        assertPseudo('AddJavascriptModal help text', await page.textContent('div[role="dialog"] span >> nth=0'));
+        const jsDialog = page.getByRole('dialog');
+        await jsDialog.waitFor({ timeout: 10000 });
+        assertPseudo('AddJavascriptModal heading', await jsDialog.locator('h2').textContent());
+        assertPseudo('AddJavascriptModal help text', await jsDialog.locator('span').first().textContent());
         // Scoped to the modal's own footer (Cancel/Add JavaScript), not AssetPicker's
         // upload button — AssetPicker.svelte is a separate component, PR 3 scope.
         const jsModalButtons = await page.$$eval('div[role="dialog"] .flex.justify-end.gap-2 button', els => els.map(el => el.textContent ?? ''));
         if (jsModalButtons.length !== 2) throw new Error(`AddJavascriptModal footer: expected 2 buttons, found ${jsModalButtons.length}`);
         for (const text of jsModalButtons) assertPseudo('AddJavascriptModal button', text);
-        // Same reason as AddLibraryModal above: AssetPicker's own "Upload…" button
-        // (inside AddJavascriptModal.svelte) is first, Cancel is second.
-        await page.click('div[role="dialog"] button >> nth=1');
-        await page.waitForSelector('div[role="dialog"]', { state: 'detached', timeout: 10000 });
+        await jsDialog.getByRole('button', { name: xx['common.cancel'], exact: true }).click();
+        await jsDialog.waitFor({ state: 'detached', timeout: 10000 });
 
         // --- AttributesEditor — via "room" (tab captions like "Attributes" are
         // WASM-bridge-sourced, not ours, so they stay plain English and are safe
