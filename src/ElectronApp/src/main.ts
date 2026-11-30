@@ -21,6 +21,9 @@ import { registerUiStateHandlers } from "./ipc/ui-state";
 import { registerStartTabHandlers } from "./ipc/start-tab";
 import { registerHardwareAccelerationHandlers } from "./ipc/hardware-acceleration";
 import { applyHardwareAccelerationPreference } from "./hardware-acceleration-store";
+import { registerForceX11Handlers } from "./ipc/force-x11";
+import { applyForceX11Preference, relaunchOptions } from "./force-x11-store";
+import { registerRelaunchHandler } from "./ipc/relaunch";
 import { loadStartTab, startTabRoute } from "./start-tab-store";
 import { loadWindowStates, trackWindowState, windowBoundsFor } from "./window-state-store";
 import { listRecentGames, clearRecentGames, type RecentGame, type RecentKind } from "./recent-games";
@@ -40,7 +43,7 @@ let staticServer: StaticServerHandle | null = null;
 // directly instead of going through this.
 let pendingOpenPath: string | null = null;
 
-// Set by Settings' "Restart now" (relaunchForHardwareAcceleration below).
+// Set by Settings' "Restart now" (relaunchFromSettings below).
 let relaunchPending = false;
 
 // macOS-only: file-association launches ("Open With…", double-click) arrive
@@ -73,7 +76,9 @@ app.on("open-file", (event, filePath) => {
 // titles and userData — so read the name back rather than hardcoding it.
 const appName = app.getName();
 
-// Has to happen before the app is ready, so it can't wait for whenReady.
+// Both have to happen before the app is ready, so they can't wait for
+// whenReady. The first may relaunch the app under X11 and exit this run.
+applyForceX11Preference();
 applyHardwareAccelerationPreference();
 
 // A prerelease build (a version with a "-" suffix, as release-channel.sh
@@ -604,10 +609,10 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
     });
 }
 
-// Settings' "Restart now", after the hardware acceleration setting changes.
-// Quits the ordinary way, so the editor still asks about unsaved changes;
-// will-quit below relaunches only if the quit goes ahead.
-function relaunchForHardwareAcceleration(): void {
+// Settings' "Restart now", after the hardware acceleration or X11 setting
+// changes. Quits the ordinary way, so the editor still asks about unsaved
+// changes; will-quit below relaunches only if the quit goes ahead.
+function relaunchFromSettings(): void {
     relaunchPending = true;
     app.quit();
 }
@@ -652,7 +657,9 @@ if (!gotLock) {
         registerDefaultCodeViewHandlers();
         registerPublishTargetHandlers();
         registerStartTabHandlers();
-        registerHardwareAccelerationHandlers(relaunchForHardwareAcceleration);
+        registerHardwareAccelerationHandlers();
+        registerForceX11Handlers();
+        registerRelaunchHandler(relaunchFromSettings);
         // Renderer-armed (see electron-adapter.ts's arm calls) — this only ever
         // notifies about whatever file(s) the renderer last asked to watch.
         registerFileWatchHandlers((filenames) => {
@@ -693,6 +700,6 @@ if (!gotLock) {
     // Only once the quit is really happening: an unsaved-changes prompt can
     // still cancel it before this.
     app.on("will-quit", () => {
-        if (relaunchPending) app.relaunch();
+        if (relaunchPending) app.relaunch(relaunchOptions());
     });
 }
