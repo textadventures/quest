@@ -212,6 +212,9 @@ jobs:
           /*.js
             Content-Type: application/javascript; charset=utf-8
           EOF
+          if [ "${{ steps.channel.outputs.pages_project }}" == "play-questviva-beta" ]; then
+            cat .github/scripts/beta-headers >> deploy/_headers
+          fi
 
       - name: Deploy to Cloudflare Pages
         if: steps.channel.outputs.pages_project != ''
@@ -242,6 +245,7 @@ jobs:
           cp -r src/WasmEditor/bin/Release/net11.0/browser-wasm/AppBundle/. deploy-beta/AppBundle/
           cp -r src/WasmPlayer/bin/Release/net11.0/browser-wasm/AppBundle/. deploy-beta/player/
           cp deploy/_headers deploy-beta/_headers
+          cat .github/scripts/beta-headers >> deploy-beta/_headers
 
       - name: Deploy to the beta site
         if: steps.channel.outputs.also_beta == 'true'
