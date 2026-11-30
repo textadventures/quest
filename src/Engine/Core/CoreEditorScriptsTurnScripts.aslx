@@ -151,6 +151,26 @@
   </editor>
 
   <editor>
+    <appliesto>(function)CancelTurnTimeout</appliesto>
+    <display>Cancel turn timeout #0</display>
+    <category>[EditorScriptsTurnScriptsTurnScripts]</category>
+    <create>CancelTurnTimeout ("")</create>
+    <add>[EditorScriptsTurnScriptsCanceltimeout]</add>
+    <advanced/>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsTurnScriptsCanceltimeoutnamed]</caption>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <attribute>0</attribute>
+      <simple>id</simple>
+    </control>
+  </editor>
+
+  <editor>
     <appliesto>create turnscript</appliesto>
     <display>Create turn script named #0</display>
     <category>[EditorScriptsTurnScriptsTurnScripts]</category>

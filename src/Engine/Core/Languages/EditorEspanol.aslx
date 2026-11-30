@@ -785,6 +785,8 @@ a.cmdlink {
   <template name="EditorScriptsTimersRunscript">Ejecutar programa</template>
   <template name="EditorScriptsTimersRunscriptafter">Ejecutar programa después de un número de segundos</template>
   <template name="EditorScriptsTimersRunscriptafterName">Ejecutar progrma después de un número de segundos (con nombre)</template>
+  <template name="EditorScriptsTimersCanceltimeout">Cancelar una espera con nombre</template>
+  <template name="EditorScriptsTimersCanceltimeoutnamed">Cancelar la espera llamada</template>
   <template name="EditorScriptsTimersName">Nombre:</template>
   <template name="EditorScriptsTimersPausefor">Pausar por</template>
   <template name="EditorScriptsTimersPausethegame">Pausar el juego</template>
@@ -801,6 +803,8 @@ a.cmdlink {
   <template name="EditorScriptsTurnScriptsRunscriptafter">Ejecutar programa después de un número de turnos</template>
   <template name="EditorScriptsTurnScriptsName">Nombre:</template>
   <template name="EditorScriptsTurnScriptsRunscriptafterName">Ejecutar programa después de un número de turnos (con nombre)</template>
+  <template name="EditorScriptsTurnScriptsCanceltimeout">Cancelar una espera de turnos con nombre</template>
+  <template name="EditorScriptsTurnScriptsCanceltimeoutnamed">Cancelar la espera de turnos llamada</template>
   <template name="EditorScriptsTurnScriptsSuppressturnscripts">Suprimir programas de turno</template>
   <template name="EditorScriptsTurnScriptsCreateaturn">Crear un programa por turnos</template>
   <template name="EditorScriptsTurnScriptsCreateturn">Crear programa por turnos</template>

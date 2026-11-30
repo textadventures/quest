@@ -92,15 +92,15 @@ SetTurnTimeoutID (3, "guardreturns") {
 }
 ```
 
-The name becomes the name of the turn script, so you can check whether the event is still waiting with `GetObject`, and cancel it by destroying it with "Destroy object" from the Objects category:
+Then cancel it with "Cancel a turn timeout set up with a name", from the same category:
 
 ```quest
-if (GetObject("guardreturns") <> null) {
-  destroy ("guardreturns")
-}
+CancelTurnTimeout ("guardreturns")
 ```
 
-Destroy it rather than disabling it. A disabled turn script still exists, so calling `SetTurnTimeoutID` with the same name again stops with an error saying there is already an object with that name. The name must also not be used by any other object in the game.
+Cancelling an event that has already happened, or was never set up, does nothing. To check whether it's still waiting, use `GetObject("guardreturns") <> null`: the name becomes the name of the turn script that counts down, so it must not be used by any other object in the game.
+
+Setting up an event with the same name again, while it's still waiting, replaces it and starts the count again. An event can also set itself up again by name, inside its own script, to repeat.
 
 ## Counting turns
 
@@ -195,7 +195,7 @@ SetTimeoutID (10, "alienattack") {
 
 Then give the player a way to win. On the flame thrower's _Use/Give_ tab, under "Use this on (other object)", add a script for the alien that prints a message and removes it with `RemoveObject (alien)`. When the ten seconds are up, the script checks whether the alien is still there, so a player who got rid of it - or ran away - survives.
 
-Like `SetTurnTimeoutID`, `SetTimeoutID` names the timer it creates, so you can cancel it before it runs with `destroy ("alienattack")`, and check whether it's still waiting with `GetTimer("alienattack")`. `SetTimeout` does the same without a name.
+Like `SetTurnTimeoutID`, `SetTimeoutID` names the timer it creates, so you can cancel it before it runs with `CancelTimeout ("alienattack")` ("Cancel a timeout set up with a name" in the Timers category), and check whether it's still waiting with `GetTimer("alienattack") <> null`. Setting it up again with the same name replaces it and starts the countdown again. `SetTimeout` does the same without a name.
 
 Think twice before using real time for a puzzle like this. Players who read slowly, use a screen reader or step away from the keyboard can lose through no fault of their own. The same puzzle with `SetTurnTimeout (3)` instead - three turns to act - is just as tense, and fairer.
 

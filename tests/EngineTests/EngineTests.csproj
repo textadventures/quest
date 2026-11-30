@@ -37,6 +37,9 @@
         <None Update="lookintest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
+        <None Update="timeouttest.aslx">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
         <None Update="frenchconjugatetest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>

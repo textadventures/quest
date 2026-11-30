@@ -18,6 +18,8 @@ export const DOCS_INDEX: Readonly<Record<string, DocsIndexEntry>> = {
     "(function)AddPane": { path: "/reference/functions/user-interface/#addpane" },
     "(function)AddToInventory": { path: "/reference/functions/core/#addtoinventory" },
     "(function)Ask": { path: "/reference/functions/user-interface/#ask" },
+    "(function)CancelTimeout": { path: "/reference/functions/timers-turnscripts/#canceltimeout" },
+    "(function)CancelTurnTimeout": { path: "/reference/functions/timers-turnscripts/#cancelturntimeout" },
     "(function)ChangeCounter": { path: "/reference/functions/gamebook/#changecounter" },
     "(function)ChangePOV": { path: "/reference/functions/core/#changepov" },
     "(function)ClearFramePicture": { path: "/reference/functions/user-interface/#clearframepicture" },

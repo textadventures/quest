@@ -783,6 +783,8 @@ a.cmdlink {
   <template name="EditorScriptsTimersRunscript">folgendendes Skript starten</template>
   <template name="EditorScriptsTimersRunscriptafter">Skript nach angegebenen Sekunden starten</template>
   <template name="EditorScriptsTimersRunscriptafterName">Skript nach angegebenen Sekunden starten (mit Namen)</template>
+  <template name="EditorScriptsTimersCanceltimeout">Benannten Timeout abbrechen</template>
+  <template name="EditorScriptsTimersCanceltimeoutnamed">Timeout abbrechen mit Namen</template>
   <template name="EditorScriptsTimersName">Name</template>
   <template name="EditorScriptsTimersPausefor">Pause für</template>
   <template name="EditorScriptsTimersPausethegame">Das Spiel pausieren</template>
@@ -799,6 +801,8 @@ a.cmdlink {
   <template name="EditorScriptsTurnScriptsRunscriptafter">Nach bestimmter Anzahl von Turns Skript starten</template>
   <template name="EditorScriptsTurnScriptsRunscript">folgendendes Skript starten</template>
   <template name="EditorScriptsTurnScriptsRunscriptafterName">Nach bestimmter Anzahl von Turns Skript starten (mit Namen)</template>
+  <template name="EditorScriptsTurnScriptsCanceltimeout">Benannten Turn-Timeout abbrechen</template>
+  <template name="EditorScriptsTurnScriptsCanceltimeoutnamed">Turn-Timeout abbrechen mit Namen</template>
   <template name="EditorScriptsTurnScriptsName">Name</template>
   <template name="EditorScriptsTurnScriptsCreateaturn">Ein Turn-Skript erstellen</template>
   <template name="EditorScriptsTurnScriptsCreateturn">Erstelle Turn-Skript</template>
