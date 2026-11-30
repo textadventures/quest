@@ -101,6 +101,8 @@
     "settingsModal.startTab": "Open on start",
     "settingsModal.hardwareAcceleration": "Use hardware acceleration",
     "settingsModal.hardwareAccelerationHint": "Turn off if the window draws wrongly. Takes effect when you restart Quest Viva.",
+    "settingsModal.forceX11": "Run under X11 instead of Wayland",
+    "settingsModal.forceX11Hint": "Turn on if the window draws wrongly on a Wayland desktop. Takes effect when you restart Quest Viva.",
     "settingsModal.restartNow": "Restart now",
 
     "common.moveTo": "Move to…",

@@ -19,24 +19,41 @@
         void window.electronApp!.startTab.get().then((tab) => { startTab = tab; }).catch(() => {});
     });
 
-    // Desktop only, like the start tab. Takes effect on the next launch, since
-    // Electron can only turn the GPU off before the app is ready.
-    // Once the switch differs from what this run started with, "Restart now"
-    // appears beside it.
+    // Desktop only, like the start tab. Both take effect on the next launch,
+    // since Electron can only turn the GPU off, or pick X11, as it starts.
+    // Once either switch differs from what this run started with, "Restart
+    // now" appears below them. The X11 switch only shows in a Linux Wayland
+    // session, the only place it does anything.
     let hardwareAcceleration = $state(true);
-    let restartNeeded = $state(false);
+    let hardwareAccelerationRestartNeeded = $state(false);
+    let forceX11Available = $state(false);
+    let forceX11 = $state(false);
+    let forceX11RestartNeeded = $state(false);
+    const restartNeeded = $derived(hardwareAccelerationRestartNeeded || forceX11RestartNeeded);
     $effect(() => {
         if (!$settingsModalOpen || !isDesktop) return;
         void window.electronApp!.hardwareAcceleration.get().then((state) => {
             hardwareAcceleration = state.enabled;
-            restartNeeded = state.restartNeeded;
+            hardwareAccelerationRestartNeeded = state.restartNeeded;
+        }).catch(() => {});
+        void window.electronApp!.forceX11.get().then((state) => {
+            forceX11Available = state.available;
+            forceX11 = state.forced;
+            forceX11RestartNeeded = state.restartNeeded;
         }).catch(() => {});
     });
 
     function handleHardwareAccelerationChange(enabled: boolean) {
         hardwareAcceleration = enabled;
         void window.electronApp!.hardwareAcceleration.set(enabled).then((state) => {
-            restartNeeded = state.restartNeeded;
+            hardwareAccelerationRestartNeeded = state.restartNeeded;
+        }).catch(() => {});
+    }
+
+    function handleForceX11Change(forced: boolean) {
+        forceX11 = forced;
+        void window.electronApp!.forceX11.set(forced).then((state) => {
+            forceX11RestartNeeded = state.restartNeeded;
         }).catch(() => {});
     }
 
@@ -44,7 +61,7 @@
     // first. Close Settings so it isn't left open if the user cancels.
     function restartNow() {
         close();
-        void window.electronApp!.hardwareAcceleration.relaunch().catch(() => {});
+        void window.electronApp!.relaunch().catch(() => {});
     }
 
     function handleStartTabChange(e: Event) {
@@ -175,12 +192,25 @@
                         <Switch.Label class="text-xs text-surface-600-400">{t("settingsModal.hardwareAcceleration")}</Switch.Label>
                     </Switch>
                     <p class="text-xs text-surface-500">{t("settingsModal.hardwareAccelerationHint")}</p>
-                    {#if restartNeeded}
-                        <button class="btn btn-xs preset-filled-primary-500 self-start" onclick={restartNow}>
-                            {t("settingsModal.restartNow")}
-                        </button>
-                    {/if}
                 </div>
+                {#if forceX11Available}
+                    <div class="flex flex-col gap-1">
+                        <Switch
+                            checked={forceX11}
+                            onCheckedChange={(e) => handleForceX11Change(e.checked)}
+                        >
+                            <Switch.Control><Switch.Thumb /></Switch.Control>
+                            <Switch.HiddenInput />
+                            <Switch.Label class="text-xs text-surface-600-400">{t("settingsModal.forceX11")}</Switch.Label>
+                        </Switch>
+                        <p class="text-xs text-surface-500">{t("settingsModal.forceX11Hint")}</p>
+                    </div>
+                {/if}
+                {#if restartNeeded}
+                    <button class="btn btn-xs preset-filled-primary-500 self-start" onclick={restartNow}>
+                        {t("settingsModal.restartNow")}
+                    </button>
+                {/if}
             {/if}
         </div>
     </div>

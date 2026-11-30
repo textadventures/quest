@@ -101,6 +101,8 @@
     "settingsModal.startTab": "Abrir al iniciar",
     "settingsModal.hardwareAcceleration": "Usar aceleración por hardware",
     "settingsModal.hardwareAccelerationHint": "Desactívala si la ventana se muestra mal. Se aplica al reiniciar Quest Viva.",
+    "settingsModal.forceX11": "Usar X11 en lugar de Wayland",
+    "settingsModal.forceX11Hint": "Actívalo si la ventana se muestra mal en un escritorio Wayland. Se aplica al reiniciar Quest Viva.",
     "settingsModal.restartNow": "Reiniciar ahora",
 
     "common.moveTo": "Mover a…",

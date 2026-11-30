@@ -86,6 +86,8 @@
     "settingsModal.startTab": "[Ópén ón stárt]",
     "settingsModal.hardwareAcceleration": "[Úsé hárdwáré áccélérátíón]",
     "settingsModal.hardwareAccelerationHint": "[Túrn óff íf thé wíndów dráws wróngly. Tákés éfféct whén yóú réstárt Qúést Vívá.]",
+    "settingsModal.forceX11": "[Rún úndér X11 ínstéád óf Wáylánd]",
+    "settingsModal.forceX11Hint": "[Túrn ón íf thé wíndów dráws wróngly ón á Wáylánd désktóp. Tákés éfféct whén yóú réstárt Qúést Vívá.]",
     "settingsModal.restartNow": "[Réstárt nów]",
     "common.moveTo": "[Móvé tó…]",
     "common.moveToFolder": "[Móvé tó fóldér…]",
