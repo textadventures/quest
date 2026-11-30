@@ -90,6 +90,8 @@ Attack spells use different elements and have different power ratings, so they n
 - `<mustnotinherit>` keeps the tab off rooms and the player object. The types are separated by semicolons.
 - The one control is a dropdown letting the author say whether this object is a spell, an attack spell, or neither. `*` is the "none of them" choice, and it has to be there.
 
+If your library has documentation of its own, add `<helpurl>https://example.com/my-library/</helpurl>` to the tab, and a "Help: Spell" link to it appears above the tab's contents. The URL must start with `https://` or `http://`.
+
 Quest Viva reads libraries when the game is loaded, so after editing the library you need to reload the editor before the tab appears - click "Reload" in the banner. Select an object and you should see a new "Spell" tab.
 
 ## More controls
