@@ -1,7 +1,8 @@
 // Manual verification for the new WasmPlayer Debugger (element browser +
 // attribute override + walkthrough runner), added alongside the existing
 // WebPlayer Blazor Debugger. Checks:
-//   1. The Debug button stays hidden for a normal (non-preview) session.
+//   1. The Debug button stays hidden for a published game opened with ?url=,
+//      and shows for an .aslx opened that way (an author's source file).
 //   2. It appears for an editor-preview session (?source=editor handoff,
 //      same BroadcastChannel protocol AppShell's live preview uses).
 //   3. The dialog's tabs/object list/attribute table populate correctly.
@@ -27,15 +28,18 @@ test('debugger', async ({ baseURL }) => {
         if (!condition) failed = true;
     }
 
-    // ── 1. Non-preview session: Debug button must stay hidden ──────────────────
-    {
+    // ── 1. ?url= session: Debug for an .aslx source file, never a published game ─
+    for (const [url, expectVisible, label] of [
+        ['/examples/published.quest', false, 'Debug button hidden for a published .quest opened with ?url='],
+        ['/e2e-fixtures/debugger-test.aslx', true, 'Debug button visible for an .aslx opened with ?url= (#2377)'],
+    ]) {
         const page = await browser.newPage();
         page.on('pageerror', err => console.log('[pageerror]', err.message));
-        await page.goto(`${baseUrl}/?url=/e2e-fixtures/debugger-test.aslx`);
+        await page.goto(`${baseUrl}/?url=${url}`);
         await page.waitForSelector('#txtCommand', { state: 'visible', timeout: 30000 });
         await page.waitForTimeout(300);
         const display = await page.$eval('#cmdDebug', el => getComputedStyle(el).display);
-        check('Debug button hidden in a normal play session', display === 'none');
+        check(label, (display !== 'none') === expectVisible);
         await page.close();
     }
 

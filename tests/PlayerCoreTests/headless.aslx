@@ -76,6 +76,7 @@
       dictionary add (options, "g", "Green")
       show menu ("Pick one", options, true) {
         msg ("chose " + result)
+        game.chosen = result
       }
     </script>
   </command>
@@ -87,6 +88,7 @@
       dictionary add (options, "g", "Green")
       show menu ("Must pick", options, false) {
         msg ("chose " + result)
+        game.chosen = result
       }
     </script>
   </command>
@@ -95,6 +97,7 @@
     <script>
       ask ("Sure?") {
         msg ("answer " + result)
+        game.answered = result
       }
     </script>
   </command>
@@ -105,6 +108,7 @@
     <script>
       Ask ("Sure?") {
         msg ("answer " + result)
+        game.answered = result
       }
     </script>
   </command>
@@ -116,6 +120,7 @@
       dictionary add (options, "g", "Green")
       ShowMenu ("Pick one", options, true) {
         msg ("chose " + result)
+        game.chosen = result
       }
     </script>
   </command>
@@ -127,6 +132,7 @@
       list add (options, sack)
       ShowMenu ("Pick one", options, true) {
         msg ("chose " + result)
+        game.chosen = result
       }
     </script>
   </command>
@@ -230,8 +236,77 @@
   <walkthrough name="unansweredmenu">
     <steps>
       <![CDATA[
-      testmenu
+      testmenunocancel
       look
+      ]]>
+    </steps>
+  </walkthrough>
+  <!-- Steps as recording a v600+ menu or question captures them: the number a link sends. -->
+  <walkthrough name="inlinenumbers">
+    <steps>
+      <![CDATA[
+      testmenu
+      2
+      assert:game.chosen = "g"
+      testask
+      1
+      assert:game.answered
+      ]]>
+    </steps>
+  </walkthrough>
+  <walkthrough name="inlinecancel">
+    <steps>
+      <![CDATA[
+      testmenu
+      take lamp
+      assert:lamp.parent = player
+      assert:not HasAttribute(game, "chosen")
+      ]]>
+    </steps>
+  </walkthrough>
+  <walkthrough name="inlinewrongnumber">
+    <steps>
+      <![CDATA[
+      testmenunocancel
+      3
+      ]]>
+    </steps>
+  </walkthrough>
+  <!-- Core's script-block menus, answered with menu:<key> as the show menu command's are. -->
+  <walkthrough name="blockmenu">
+    <steps>
+      <![CDATA[
+      testcoremenu
+      menu:g
+      assert:game.chosen = "g"
+      testcoreask
+      menu:Yes
+      assert:game.answered
+      take lamp
+      assert:lamp.parent = player
+      ]]>
+    </steps>
+  </walkthrough>
+  <walkthrough name="blockmenuwrongkey">
+    <steps>
+      <![CDATA[
+      testcoremenu
+      menu:blue
+      ]]>
+    </steps>
+  </walkthrough>
+  <walkthrough name="menuwithnomenu">
+    <steps>
+      <![CDATA[
+      menu:g
+      ]]>
+    </steps>
+  </walkthrough>
+  <walkthrough name="answerwithnoquestion">
+    <steps>
+      <![CDATA[
+      testcoreask
+      answer:yes
       ]]>
     </steps>
   </walkthrough>

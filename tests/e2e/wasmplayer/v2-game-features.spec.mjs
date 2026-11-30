@@ -249,7 +249,10 @@ test('v2-game-features', async ({ baseURL }) => {
     async function debuggerSession() {
         let page = await open('/e2e-fixtures/debugger-test.aslx');
         await page.waitForTimeout(300);
-        check(await page.$eval('#cmdDebug', el => getComputedStyle(el).display) === 'none', 'no Debug button in a normal session');
+        // An .aslx opened with ?url= is an author's source file, so it gets Debug (#2377), but
+        // not the preview-only Restart button.
+        check(await page.isVisible('#cmdDebug') && !await page.isVisible('#cmdRestart'),
+            'Debug, but not Restart, shows for an .aslx opened with ?url=');
         await page.close();
 
         const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });

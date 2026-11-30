@@ -1376,11 +1376,11 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
     // BroadcastChannel (to hand off the picked file's bytes and answer
     // resource requests) but is a real play session and should offer saving.
     WebPlayer.setCanSave(!isPreview);
-    // Shown in editor-preview sessions, and also in a source=local play
-    // session for a raw .aslx file specifically (allowDebug — see the
-    // source=local boot branch below, which is the only caller that ever
-    // passes it true) — never for any other normal play session, even
-    // though the loaded game itself might have DebugEnabled true.
+    // Shown in editor-preview sessions, and also in a play session for a raw
+    // .aslx file specifically (allowDebug — passed by the source=local,
+    // source=qv and ?url= boot branches below) — never for any other normal
+    // play session, even though the loaded game itself might have
+    // DebugEnabled true.
     WebPlayer.setCanDebug((isPreview || allowDebug) && Bridge.IsDebugEnabled());
 
     // The game's start runs behind the start screen, so a sound it plays can wait for a click
@@ -3519,7 +3519,10 @@ async function fetchGameBytes(url) {
             showLoading();
             try {
                 const { bytes, filename } = await gamePromise;
-                await startGame(bytes, filename);
+                // An .aslx is an author's source file, so Debug is on for it as for source=local
+                // and source=qv; a published .quest, .asl or .cas gets none.
+                await startGame(bytes, filename, null, null, false, null, null, null,
+                    /\.aslx$/i.test(filename));
             } catch (err) {
                 showError(gameUrl, false, err);
             }
