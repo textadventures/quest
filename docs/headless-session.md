@@ -1,6 +1,6 @@
 # Headless Session, CLI and Agent Interface
 
-Status: phase 1 done — `HeadlessSession` is in PlayerCore and quest-e2e-tests runs on it. Phase 2 done: `qv play`, `qv serve` ([qv-serve.md](qv-serve.md)) and `qv mcp` ([qv-mcp.md](qv-mcp.md)), published with each release ([qv.md](qv.md)). `qv walkthrough` runs a game's built-in walkthroughs, and `run_walkthrough` is its `qv mcp --debug-tools` counterpart. The tool isn't published yet (`nuget-publish` doesn't pack `src/Cli`) — see Distribution below.
+Status: phase 1 done — `HeadlessSession` is in PlayerCore and quest-e2e-tests runs on it. Phase 2 done: `qv play`, `qv serve` ([qv-serve.md](qv-serve.md)) and `qv mcp` ([qv-mcp.md](qv-mcp.md)), published with each release ([qv.md](qv.md)). `qv walkthrough` runs a game's built-in walkthroughs, and `run_walkthrough` is its `qv mcp --debug-tools` counterpart. Both forms of distribution are done (#2693): `nuget-publish` packs the `QuestViva.Cli` dotnet tool and `cli-publish` attaches standalone binaries to each release. Phases 3–5 (the evaluation benchmark, in a separate repo) haven't started.
 
 ## Motivation
 
@@ -77,7 +77,7 @@ Evaluation-specific work that isn't Quest functionality:
 
 1. **`HeadlessSession` in PlayerCore**, ported from the e2e harness, with unit tests against EngineTests fixtures. Switch quest-e2e-tests to use it. **Done when every golden passes unchanged, with no re-recording.**
 2. **CLI**: `play`, then `serve`, then `mcp`. Dogfood by pointing an agent at `examples/` and at a corpus game.
-   Editing games through `qv` (checking, docs for agents, and maybe editing tools) is planned separately in [qv-editing.md](qv-editing.md).
+   Editing games through `qv` (checking, docs for agents, and maybe editing tools) is planned separately in [qv-editing.md](archive/qv-editing.md).
 3. **New repo**: Python wrapper, an Inspect task over a few hand-built worlds, first baseline runs.
 4. **Generator + solver**: tunable difficulty, solvability proven by search.
 5. **Calibration** against existing benchmarks (TALES / Jericho), then the write-up.

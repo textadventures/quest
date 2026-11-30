@@ -124,7 +124,7 @@ A docs fix that applies to the stable release lands on `main` first and is backp
 
 ## 6.1.0 cut runbook
 
-The 6.1.0 cut is mostly the 6.0.0 one again, with one difference: `release/6.0` doesn't stop. textadventures.co.uk's editor stays on 6.0 (see [deployment-domains.md](./deployment-domains.md)), so 6.0.x releases can still come after 6.1.0, and today's workflows would treat each one as the newest stable release.
+The 6.1.0 cut is mostly the 6.0.0 one again, with one difference: `release/6.0` doesn't stop. textadventures.co.uk's editor stays on 6.0 (see [deployment-domains.md](./archive/deployment-domains.md)), so 6.0.x releases can still come after 6.1.0, and today's workflows would treat each one as the newest stable release.
 
 ### Before the cut
 

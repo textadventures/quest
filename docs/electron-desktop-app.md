@@ -1,5 +1,7 @@
 # Quest Viva Desktop App (Electron)
 
+**Status:** Phases 1 and 3 are done and ship with every release (see [Phased delivery](#phased-delivery)), with the packaging described under [Packaging](#packaging). Phase 2 (a native player backend) is deferred, and Phase 4's auto-update hasn't been built: the app shows an update banner instead. The LocalPlayer sections below are the design for Phase 2, not code that exists.
+
 ## Motivation
 
 WasmPlayer runs the game engine inside the browser's WebAssembly sandbox. The WASM memory model and GC differ from native .NET, and the engine's workload — script interpretation, expression evaluation, heavy string operations — is compute-intensive enough that the overhead is perceptible.
@@ -290,19 +292,16 @@ LocalPlayer project + backend lifecycle in Electron main process.
 
 **Deferred 2026-07-15.** Nobody is complaining about WasmPlayer performance yet — unsurprising, since the app has no real usage yet, so there's no signal that the Release build's interpretation overhead is actually a felt problem rather than a theoretical one. Convenience/offline access and the Quest 5 upgrade path (see Motivation) are the load-bearing reasons for the app right now, and both are already delivered by Phase 1. Building LocalPlayer now would mean maintaining and testing a second player runtime (in addition to WasmPlayer, which the [long-term architecture direction](../CLAUDE.md) already commits to as the web player) against no concrete complaint. Revisit if a specific game or script pattern surfaces a real, felt performance problem — at that point Phase 2 can be picked up as originally scoped, nothing here blocks it.
 
-### Phase 3 — Standalone game launcher
+### Phase 3 — Standalone game launcher — implemented
 
-Planned 2026-07-16, partly landed 2026-07-16 (see [deployment-domains.md](./deployment-domains.md#follow-ups-not-in-this-pass)). Home screen that lets users open and play `.aslx` files without editing, plus browse and play games from textadventures.co.uk — folded into AppShell's own routes rather than a separate app, so this phase turned out smaller than scoped: Electron already builds AppShell with no `BASE_PATH` (root) and `static-server.ts` already serves it at bare root, which is exactly the shape the merged Play/Create/editor app needs. Adding `PUBLIC_SHOW_HOME=true` to `build-and-test.yml`'s `build_electron` job and `electron-publish.yml` (done) was the entire integration — no `static-server.ts`/`copy-static.mjs`/`main.ts` changes, resolving the routing question this section used to raise.
+Planned 2026-07-16, partly landed 2026-07-16 (see [deployment-domains.md](./archive/deployment-domains.md#follow-ups-not-in-this-pass)). Home screen that lets users open and play `.aslx` files without editing, plus browse and play games from textadventures.co.uk — folded into AppShell's own routes rather than a separate app, so this phase turned out smaller than scoped: Electron already builds AppShell with no `BASE_PATH` (root) and `static-server.ts` already serves it at bare root, which is exactly the shape the merged Play/Create/editor app needs. Adding `PUBLIC_SHOW_HOME=true` to `build-and-test.yml`'s `build_electron` job and `electron-publish.yml` was the entire integration — no `static-server.ts`/`copy-static.mjs`/`main.ts` changes, resolving the routing question this section used to raise. (Since 6.1 there's no `PUBLIC_SHOW_HOME`: every AppShell build has Play at `/`.)
 
-Still open:
+Since done: recently played games (`listRecentGames`), playing a local game file (`local-play.ts`), and `window.electronApp.platform`. Still open:
 
-- **Recently played**: Electron-only addition (the web version has no persistent storage to hang this off). A JSON file under `app.getPath('userData')`, read/written through the existing `contextBridge` fs API (`window.electronApp.fs`) — no new IPC surface needed, `preload.ts` already exposes generic `readFile`/`writeFile`. Would append on every game launch (both "Play" from the catalog and "Open" of a local `.aslx` file). Not built yet.
-- **Play** targets WasmPlayer for now, consistent with Phase 2 remaining deferred — a plain navigation to `/player/?id={id}` for catalog games, unchanged. Local `.aslx` files are the harder case: WasmPlayer's `fetchGameBytes` uses `fetch()` against a URL, and there's no existing route for it to read an arbitrary local path, so this needs either a small local-file-serving addition to `static-server.ts` or a `postMessage`/`BroadcastChannel`-based hand-off (similar to the existing `source=editor` preview mechanism). Not yet resolved.
-- `window.electronApp.platform` — declared optional on the type (`electron-types.d.ts`) and already read by `home-catalog.ts` for analytics, but `preload.ts` doesn't populate it yet.
 - The native File menu's "New"/"Open" actions (`+layout.svelte`'s `onAction` handler) still `goto` straight to `/open` — could offer a "back to Play" affordance too, not done.
 - Downloading a catalog game for offline play (rather than just streaming it via WasmPlayer each time) is a later increment, not needed for the first cut.
 
-### Phase 4 — Native AOT + auto-update
+### Phase 4 — Native AOT + auto-update — not started
 
 Switch LocalPlayer publish to Native AOT. Integrate `electron-updater` for silent background updates (delta updates against the previous release).
 

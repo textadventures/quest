@@ -988,7 +988,7 @@ function setGameStylesheet(css) {
 // ── Player UIs ──────────────────────────────────────────────────────────────
 //
 // Each player UI is a bundle of markup (swapped into the page for each game and restart),
-// stylesheets and classic scripts, loaded only once a game needs it: the legacy UI (today's, frozen) and v2 (docs/ui-v2-plan.md). The last script
+// stylesheets and classic scripts, loaded only once a game needs it: the legacy UI (today's, frozen) and v2 (docs/archive/ui-v2-plan.md). The last script
 // registers the UI's adapter as window.QuestPlayerUis[name], which is the only way the host
 // talks to it. Paths are relative to this page and get the ?v= cache key.
 const playerUiBundles = {

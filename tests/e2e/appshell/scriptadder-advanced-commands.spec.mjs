@@ -1,4 +1,4 @@
-// Follow-up to workstream 3 of docs/editor-progressive-disclosure.md: the
+// Follow-up to workstream 3 of docs/archive/editor-progressive-disclosure.md: the
 // category-level divider (scriptadder-advanced-categories.spec.mjs)
 // only demotes categories where *every* command is advanced — Darkness/Drawing,
 // both gated behind off-by-default features, so the effect was invisible on a

@@ -180,6 +180,6 @@ Every one is an *intent* rather than a DOM operation. Several of the author hack
 To reproduce, using any working directory for the output:
 
 ```bash
-python3 -I docs/research/player-ui-surface-survey/extract.py ~/aslx_files /tmp/all.jsonl
-python3 -I docs/research/player-ui-surface-survey/aggregate.py /tmp/all.jsonl . ~/Code/quest5 /tmp/result.json
+python3 -I docs/archive/research/player-ui-surface-survey/extract.py ~/aslx_files /tmp/all.jsonl
+python3 -I docs/archive/research/player-ui-surface-survey/aggregate.py /tmp/all.jsonl . ~/Code/quest5 /tmp/result.json
 ```

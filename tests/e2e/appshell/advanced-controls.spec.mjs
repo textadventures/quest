@@ -1,4 +1,4 @@
-// Verifies workstream 1 of docs/editor-progressive-disclosure.md: controls
+// Verifies workstream 1 of docs/archive/editor-progressive-disclosure.md: controls
 // flagged <advanced/> in the ASLX editor definitions are folded into a
 // collapsed "Advanced" expander at the bottom of their tab instead of being
 // rendered inline, and still round-trip edits once expanded.

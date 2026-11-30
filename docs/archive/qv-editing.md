@@ -1,8 +1,8 @@
 # Editing games with `qv`
 
-Status: phases 1 and 2 done: `qv check` and `qv walkthrough`, and in `qv mcp --debug-tools` the tools `check`, `run_walkthrough`, `docs`, `list_functions` and `describe_function`, with server instructions that teach enough ASL to start. Phase 2's `llms.txt` is done too. A first round of dogfooding found no case for phase 3 (editing tools); see "Dogfooding" below. Phase 4 is done: `qv publish` in all three formats, `qv preview`, and their `publish` and `preview` tools. Some of it only runs in full at release time (the player built into `qv`, the html format against jsDelivr); #2717 lists what to check on the next release.
+Status: phases 1 and 2 done: `qv check` and `qv walkthrough`, and in `qv mcp --debug-tools` the tools `check`, `run_walkthrough`, `docs`, `list_functions` and `describe_function`, with server instructions that teach enough ASL to start. Phase 2's `llms.txt` is done too. A first round of dogfooding found no case for phase 3 (editing tools); see "Dogfooding" below. Phase 4 is done: `qv publish` in all three formats, `qv preview`, and their `publish` and `preview` tools. Some of it only runs in full at release time (the player built into `qv`, the html format against jsDelivr); those checks (#2717) all passed on 6.1.0-beta.1.
 
-`qv mcp` lets an agent play a game ([qv-mcp.md](qv-mcp.md)). This plan extends it to fixing and writing games: an author asks an agent to fix a bug it found while playtesting, or to add a room, and the agent checks and plays its change in the same session.
+`qv mcp` lets an agent play a game ([qv-mcp.md](../qv-mcp.md)). This plan extends it to fixing and writing games: an author asks an agent to fix a bug it found while playtesting, or to add a room, and the agent checks and plays its change in the same session.
 
 ## Why not just edit the XML?
 
@@ -18,7 +18,7 @@ The plan starts with the parts that make editing the XML directly work well, and
 
 ## Phase 1: checking
 
-**`qv check <game>`** loads the game and reports problems, one per line, with the element and attribute each is in. It exits non-zero on errors, so authors can run it in CI, and `--json` gives the same report for programs. Done: see [qv.md](qv.md) for what it reports. The checking itself is `GameChecker` in Engine, so the Editor can show the same problems later. How it works, and what it settled:
+**`qv check <game>`** loads the game and reports problems, one per line, with the element and attribute each is in. It exits non-zero on errors, so authors can run it in CI, and `--json` gives the same report for programs. Done: see [qv.md](../qv.md) for what it reports. The checking itself is `GameChecker` in Engine, so the Editor can show the same problems later. How it works, and what it settled:
 
 - **Loaded in edit mode, parsed as in play mode.** A play-mode load stops at the first script it can't create, while an edit-mode load (the Editor's) keeps going. But edit mode also keeps some things as the Editor shows them, such as a `switch` case's comma-separated values as one expression, so `GameChecker` collects every script's text from the edit-mode game and then parses it with `EditMode` off.
 - **Scripts are parsed lazily** (`LazyLoadScript`), so `GameChecker` parses them again with a `ScriptFactory` that defers nothing, nested blocks included. A script command it doesn't recognise looks like a call to a game function, so those are checked against the game's functions too.
@@ -34,7 +34,7 @@ The plan starts with the parts that make editing the XML directly work well, and
 
 - A `check` tool, which returns the same report for the current game's file as it is on disk. Done, with `--debug-tools` for now (later also `--edit`): the report names the game's elements, which a fair playtest shouldn't see.
 - `start_game` with no path already re-reads the file from disk when it restarts the game. Its description should say so, so the agent knows that editing the file and restarting picks up the change.
-- Walkthroughs in place of replaying commands by hand. `qv walkthrough` and `qv mcp`'s `run_walkthrough` (with `--debug-tools`, and later `--edit`) are done ([qv.md](qv.md), [qv-mcp.md](qv-mcp.md)). The plan had a `replay` argument to `start_game` here; a walkthrough is the same list of commands, saved in the game and able to check results with `assert:`, so it replaces it.
+- Walkthroughs in place of replaying commands by hand. `qv walkthrough` and `qv mcp`'s `run_walkthrough` (with `--debug-tools`, and later `--edit`) are done ([qv.md](../qv.md), [qv-mcp.md](../qv-mcp.md)). The plan had a `replay` argument to `start_game` here; a walkthrough is the same list of commands, saved in the game and able to check results with `assert:`, so it replaces it.
 
 Editing is allowed for `.aslx` only. A `.quest` file is a published package, so `check` can read one but nothing edits it.
 
@@ -142,6 +142,6 @@ Smaller things: the agents fixed a bug before writing its test (the instructions
 4. ~~`replay` on `start_game`~~: done as `qv walkthrough` and `run_walkthrough`.
 5. ~~`list_functions` / `describe_function`, with where each definition comes from~~: done.
 6. ~~Dogfood: an agent fixes bugs in a few `examples/` games by editing the XML. Decide on phase 3 from what goes wrong~~: first round done, see "Dogfooding". No phase 3 for now.
-7. ~~`qv publish --format quest`, which needs no WasmPlayer bundle~~: done ([qv.md](qv.md)). It matches the Editor's files with earlier output and hidden files left out, lists them, checks first unless `--force`, and warns about missing files and a missing `gameid`.
-8. ~~The WasmPlayer bundle in `qv`, the `?source=qv` boot source and `qv preview`, with live reload and the `preview` tool~~: done ([qv.md](qv.md)). Live reload reloads the page, so the game starts again; keeping the author's place is still for later.
+7. ~~`qv publish --format quest`, which needs no WasmPlayer bundle~~: done ([qv.md](../qv.md)). It matches the Editor's files with earlier output and hidden files left out, lists them, checks first unless `--force`, and warns about missing files and a missing `gameid`.
+8. ~~The WasmPlayer bundle in `qv`, the `?source=qv` boot source and `qv preview`, with live reload and the `preview` tool~~: done ([qv.md](../qv.md)). Live reload reloads the page, so the game starts again; keeping the author's place is still for later.
 9. ~~The HTML rewriting ported to C# and shared with AppShell, then `qv publish --format html|zip`~~: done. `--format html` pins jsDelivr to qv's own version, so it needs a released qv (one with the player built in) or `--cdn-version`.

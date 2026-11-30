@@ -1,4 +1,4 @@
-// Player UI v2 (docs/ui-v2-plan.md): a jQuery-free UI for games saved as ASL 610 or later.
+// Player UI v2 (docs/archive/ui-v2-plan.md): a jQuery-free UI for games saved as ASL 610 or later.
 //
 // The host (wasm-player.js) loads this once a game has been given v2, then swaps in
 // wwwroot/v2/player.htm's markup and talks to v2 only through the adapter registered here as

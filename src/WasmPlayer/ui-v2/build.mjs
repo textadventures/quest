@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds player UI v2 (docs/ui-v2-plan.md) from src/ and styles/ into wwwroot/v2/v2.js and
+// Builds player UI v2 (docs/archive/ui-v2-plan.md) from src/ and styles/ into wwwroot/v2/v2.js and
 // wwwroot/v2/v2.css, which wasm-player.js loads as the v2 bundle (playerUiBundles), and
 // wwwroot/v2/map.js, the map renderer, which v2.js loads itself the first time a game uses the
 // map (src/map.ts). All three are generated and gitignored; WasmPlayer.csproj's BuildChromeCss target runs this through
