@@ -180,12 +180,13 @@
           strength = GetMatchStrength(candidate.pattern, command, candidate.name)
           // favour commands defined later, so an author can override a library command...
           if (strength >= maxstrength) {
-            // ... except if the command defined later (candidate) has no parent, and the current best
-            // match (thiscommand) does have a parent. We want to favour any commands defined in rooms
-            // over global candidates.
+            // ... except if the two match equally strongly, the command defined later (candidate) has
+            // no parent, and the current best match (thiscommand) does have a parent. We want to
+            // favour any commands defined in rooms over global candidates, but only to break a tie:
+            // a stronger global match still wins (#2372).
             skip = false
             if (thiscommand <> null) {
-              if (thiscommand.parent <> null and candidate.parent = null) {
+              if (strength = maxstrength and thiscommand.parent <> null and candidate.parent = null) {
                 skip = true
               }
             }
