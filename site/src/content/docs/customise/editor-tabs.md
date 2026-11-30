@@ -20,9 +20,9 @@ Put these in a library, not in your main game file. Quest Viva does not save `<t
 
 ## Put your type in a library
 
-Libraries are covered in [Using and creating libraries](/customise/libraries) - in short, create a text file with a `<library>` root element, then add it to your game by clicking **Advanced** at the bottom of the tree and then **Add Library**, and reload the editor when the banner asks you to.
+Libraries are covered in [Using and creating libraries](/customise/libraries) - in short, click **Advanced** at the bottom of the tree, then **Add Library**, choose **Create a new library** and give it a filename, and reload the editor when the banner asks you to.
 
-It is worth putting an XML declaration first, so you can check the file with an online XML validator if the code ever gets so broken that Quest Viva cannot load it:
+The new library starts with an XML declaration, so you can check the file with an online XML validator if the code ever gets so broken that Quest Viva cannot load it. If you write a library in a text editor instead, it is worth starting it the same way:
 
 ```xml
 <?xml version="1.0"?>

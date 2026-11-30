@@ -172,6 +172,12 @@
     "addLibraryModal.noFileChosen": "Keine Datei ausgewählt",
     "addLibraryModal.change": "Ändern…",
     "addLibraryModal.alreadyUsedError": "\"{name}\" wird bereits von einer anderen eingebundenen Bibliothek verwendet.",
+    "addLibraryModal.newOption": "Neue Bibliothek erstellen",
+    "addLibraryModal.newHelpText": "Neben deinem Spiel wird eine leere Bibliotheksdatei erstellt. Du kannst sie dann im Baum bearbeiten.",
+    "addLibraryModal.filenameLabel": "Dateiname der Bibliothek",
+    "addLibraryModal.uploadOption": "Bibliotheksdatei hochladen",
+    "addLibraryModal.invalidNameError": "Ein Bibliotheksdateiname darf weder / noch \\ enthalten.",
+    "addLibraryModal.fileExistsError": "Dein Spiel hat bereits eine Datei namens \"{name}\".",
 
     "addScriptModal.title": "Neues Script-Kommando",
     "addScriptModal.quickAdd": "Schnell einfügen:",

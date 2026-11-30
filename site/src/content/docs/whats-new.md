@@ -18,6 +18,10 @@ The list of panes replaces the separate options for hiding the compass, inventor
 
 Games you've already made keep their panes and room descriptions exactly as they were. See [Panes](/customise/panes#the-standard-panes) and [Room description layout](/customise/look-and-feel#room-description-layout).
 
+### Start a new library in the editor
+
+**Add Library** can now create a new, empty library as well as upload an existing one, so you no longer need a separate text editor to start one. See [Using and creating libraries](/customise/libraries#how-to-add-a-library-to-your-game).
+
 ## Quest Viva 6.1
 
 ### A new player interface

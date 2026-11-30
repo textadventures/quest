@@ -172,6 +172,12 @@
     "addLibraryModal.noFileChosen": "Ningún archivo seleccionado",
     "addLibraryModal.change": "Cambiar…",
     "addLibraryModal.alreadyUsedError": "\"{name}\" ya está siendo usado por otra Biblioteca Incluida.",
+    "addLibraryModal.newOption": "Crear una biblioteca nueva",
+    "addLibraryModal.newHelpText": "Se crea un archivo de biblioteca vacío junto a tu juego. Luego puedes editarlo desde el árbol.",
+    "addLibraryModal.filenameLabel": "Nombre de archivo de la biblioteca",
+    "addLibraryModal.uploadOption": "Subir un archivo de biblioteca",
+    "addLibraryModal.invalidNameError": "El nombre de archivo de una biblioteca no puede contener / ni \\.",
+    "addLibraryModal.fileExistsError": "Tu juego ya tiene un archivo llamado \"{name}\".",
 
     "addScriptModal.title": "Añadir Comando de Programa",
     "addScriptModal.quickAdd": "Añadir rápido:",
