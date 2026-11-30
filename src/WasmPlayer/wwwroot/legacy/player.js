@@ -57,6 +57,20 @@ function sendDialogAnswer(send) {
     }, 100);
 }
 
+// A walkthrough has taken over the menu or question a dialog is showing (WasmPlayerBridge's
+// HandPromptToRunner) and answers it itself: close the dialog without sending an answer of its
+// own. The menu dialog's close handler sends a cancel unless an option was picked, so this marks
+// one as picked first.
+function dismissDialogs() {
+    _dialogCount++;
+    _dialogPending = false;
+    _menuSelection = "dismissed";
+    ["#dialog", "#msgbox"].forEach(function (id) {
+        var $dialog = $(id);
+        if ($dialog.dialog("instance") && $dialog.dialog("isOpen")) $dialog.dialog("close");
+    });
+}
+
 function msgboxSubmit(response) {
     markUnsavedProgress();
     $("#msgbox").dialog("close");

@@ -73,6 +73,11 @@ export interface PlayerUiAdapter {
     /** The engine has resumed after a wait and reached its next stopping point. */
     waitEnded(): void;
     pauseEnded(): void;
+    /**
+     * A debugger walkthrough has taken over the wait, pause, menu or question on screen and
+     * answers it itself: put it away without answering it, and bring the command bar back.
+     */
+    dismissPrompt(): void;
     /** A synchronous sound holds the turn: returns whether to show the command bar after it. */
     beginSoundWait(): boolean;
     endSoundWait(showCommandBar: boolean): void;

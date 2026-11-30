@@ -188,6 +188,7 @@ const adapter: PlayerUiAdapter = {
     // The host's wait, pause and sound plumbing
     waitEnded: prompts.waitEnded,
     pauseEnded: prompts.pauseEnded,
+    dismissPrompt: prompts.dismissPrompt,
     beginSoundWait() {
         const showCommandBar = !player()?.commandBar?.hidden;
         state.soundWait = true;

@@ -369,6 +369,7 @@ public partial class WasmPlayerBridge
     public static async Task FinishWait()
     {
         if (_game == null || _ui == null) return;
+        _ui.PromptAnswered();
         await _game.FinishWait();
         await _ui.FlushBufferAndYieldAsync();
     }
@@ -377,6 +378,7 @@ public partial class WasmPlayerBridge
     public static async Task FinishPause()
     {
         if (_game == null || _ui == null) return;
+        _ui.PromptAnswered();
         await _game.FinishPause();
         await _ui.FlushBufferAndYieldAsync();
     }
@@ -385,6 +387,7 @@ public partial class WasmPlayerBridge
     public static async Task SetMenuResponse(string? response)
     {
         if (_game == null || _ui == null) return;
+        _ui.PromptAnswered();
         await _game.SetMenuResponse(response);
         await _ui.FlushBufferAndYieldAsync();
     }
@@ -393,6 +396,7 @@ public partial class WasmPlayerBridge
     public static async Task SetQuestionResponse(bool response)
     {
         if (_game == null || _ui == null) return;
+        _ui.PromptAnswered();
         await _game.SetQuestionResponse(response);
         await _ui.FlushBufferAndYieldAsync();
     }
@@ -496,6 +500,10 @@ public partial class WasmPlayerBridge
         _ui.Runner = runner;
         try
         {
+            // A wait, pause, menu or question the game was already holding the turn on when the
+            // walkthrough started (a start script's wait, say) is the runner's to answer first:
+            // its steps would otherwise run alongside the suspended script (#3042).
+            _ui.HandPromptToRunner(runner);
             await runner.Run();
             return null;
         }
@@ -538,6 +546,9 @@ public partial class WasmPlayerBridge
 
     [JSImport("beginPause", "wasm-player")]
     internal static partial void JsBeginPause(int ms);
+
+    [JSImport("dismissPrompt", "wasm-player")]
+    internal static partial void JsDismissPrompt();
 
     [JSImport("updateLocation", "wasm-player")]
     internal static partial void JsUpdateLocation(string location);
@@ -667,6 +678,24 @@ public partial class WasmPlayerBridge
         // (menu/wait/pause/question/synchronous sound) are instead answered by
         // the runner's own recorded steps.
         private WalkthroughRunner? _runner;
+
+        // The wait, pause or pre-600 menu/question dialog the player is being shown, as the call
+        // that hands it to a walkthrough runner instead; null once the player has answered it.
+        // v600+ inline menus and questions aren't tracked: they're answered by an ordinary
+        // command (a typed or clicked number), which a walkthrough step already sends.
+        private Action<WalkthroughRunner>? _promptOnScreen;
+
+        public void PromptAnswered() => _promptOnScreen = null;
+
+        public void HandPromptToRunner(WalkthroughRunner runner)
+        {
+            var prompt = _promptOnScreen;
+            if (prompt == null) return;
+            _promptOnScreen = null;
+            FlushBuffer();
+            JsDismissPrompt();
+            prompt(runner);
+        }
 
         public WalkthroughRunner? Runner
         {
@@ -866,6 +895,7 @@ public partial class WasmPlayerBridge
             // (WorldModel.ShowInlinePromptAsync), so there is no dialog to open here.
             if (menuData.Inline) return;
 
+            _promptOnScreen = runner => runner.ShowMenu(menuData);
             FlushBeforeInteraction();
             JsShowMenu(menuData.Caption,
                 JsonSerializer.Serialize(
@@ -882,6 +912,7 @@ public partial class WasmPlayerBridge
                 return;
             }
 
+            _promptOnScreen = runner => runner.BeginWait();
             FlushBeforeInteraction();
             JsBeginWait();
         }
@@ -894,6 +925,7 @@ public partial class WasmPlayerBridge
                 return;
             }
 
+            _promptOnScreen = runner => runner.BeginPause();
             FlushBeforeInteraction();
             JsBeginPause(ms);
         }
@@ -908,6 +940,7 @@ public partial class WasmPlayerBridge
 
             if (inline) return;
 
+            _promptOnScreen = runner => runner.ShowQuestion(caption, inline);
             FlushBeforeInteraction();
             JsShowQuestion(caption);
         }
