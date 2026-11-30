@@ -19,6 +19,50 @@ public class HeadlessSessionTests
     }
 
     [TestMethod]
+    public async Task RestartBeginsTheGameAgain()
+    {
+        var session = await StartAsync();
+        await session.SendAsync("take lamp");
+        await session.SendAsync("south");
+
+        // v600+ Core asks in the game's own text, answered by the option's number or text.
+        var step = await session.SendAsync("restart");
+        StringAssert.Contains(step.Text, "Are you sure you want to restart the game?");
+        Assert.IsFalse(step.Restarted);
+
+        step = await session.SendAsync("1");
+        Assert.IsTrue(step.Restarted);
+        StringAssert.Contains(step.Text, "Welcome.");
+        StringAssert.Contains(step.Text, "A plain room.");
+        CollectionAssert.DoesNotContain(step.Inventory.ToList(), "lamp");
+        Assert.AreEqual("room", await session.EvaluateAsync("player.parent.name"));
+    }
+
+    // Games published with Quest 5's Core keep its restart command, which restarts through JS.eval.
+    [TestMethod]
+    public async Task OlderCoresRestartIsFollowed()
+    {
+        var session = await StartAsync();
+        await session.SendAsync("south");
+
+        var step = await session.SendAsync("testoldrestart");
+        Assert.IsTrue(step.Restarted);
+        Assert.AreEqual("room", await session.EvaluateAsync("player.parent.name"));
+    }
+
+    [TestMethod]
+    public async Task RestartCanBeDeclined()
+    {
+        var session = await StartAsync();
+        await session.SendAsync("south");
+        await session.SendAsync("restart");
+
+        var step = await session.SendAsync("2");
+        Assert.IsFalse(step.Restarted);
+        Assert.AreEqual("hall", await session.EvaluateAsync("player.parent.name"));
+    }
+
+    [TestMethod]
     public async Task CommandReturnsOnlyThatTurnsText()
     {
         var session = await StartAsync();
