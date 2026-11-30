@@ -729,6 +729,10 @@ a.cmdlink {
   <template name="EditorScriptsPlayerIncreasemoney">Geld erhöhen nach</template>
   <template name="EditorScriptsPlayerDecreasemoneyTitle">Geld verringern</template>
   <template name="EditorScriptsPlayerDecreasemoney">Geld verringern nach</template>
+  <template name="EditorScriptsPlayerPreventleavingTitle">Verlassen verhindern</template>
+  <template name="EditorScriptsPlayerPreventleaving">Verlassen verhindern, mit Meldung (leer lassen für die Standardmeldung):</template>
+  <template name="EditorScriptsPlayerAllowleavingTitle">Verlassen erlauben</template>
+  <template name="EditorScriptsPlayerAllowleaving">Verlassen wieder erlauben</template>
   <template name="EditorScriptsScriptsScripts">Skripte</template>
   <template name="EditorScriptsScriptsFailedtoload">Fehler beim Laden des Skripts</template>
   <template name="EditorScriptsScriptsComment">Kommentar</template>
