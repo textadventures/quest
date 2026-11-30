@@ -283,6 +283,17 @@ For example:
 </useon>
 ```
 
+That is the form the editor saves. If you're writing the XML by hand, an item can also use separate `<key>` and `<value>` elements, the same shape as the other dictionary types:
+
+```quest
+<useon type="scriptdictionary">
+  <item>
+    <key>object1</key>
+    <value>msg ("you use object1")</value>
+  </item>
+</useon>
+```
+
 See [Using Dictionaries](/howto/scripting/dictionaries)
 
 ## Dictionary
