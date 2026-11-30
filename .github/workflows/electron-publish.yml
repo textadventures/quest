@@ -23,6 +23,8 @@ on:
         # "draft" uploads a stable build's .msixbundle to Partner Center as an
         # uncommitted draft submission, to try the Store step without
         # releasing anything. Delete the draft in Partner Center afterwards.
+        # The draft goes on listing the previous packages, since Partner
+        # Center only processes an upload when the submission is committed.
         # Ignored unless channel is stable.
         description: Microsoft Store submission (stable channel only)
         type: choice
