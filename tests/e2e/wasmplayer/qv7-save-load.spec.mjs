@@ -39,7 +39,9 @@ test('qv7-save-load', async ({ baseURL }) => {
     }
 
     async function saveAs(name) {
-        await page.evaluate(() => openSavesDialog('manage'));
+        // Through the Save button, as a player does: it starts disabled until the engine says a
+        // turn is over, so this checks a QV7 session says so too.
+        await page.locator('#cmdSave:enabled').click({ timeout: 5000 });
         await page.locator('#qv-saves[open]').waitFor({ timeout: 5000 });
         const before = await page.locator('#qv-saves-list [data-row-slot]').count();
         await page.fill('#qv-saves-name-input', name);

@@ -1294,6 +1294,11 @@ async function showQvSession(session, output, restarting, notice = null) {
     WebPlayer.onGameSaved = () => { stepsSinceSave = 0; };
     await WebPlayer.initUI();
     WebPlayer.setCanSave(true);
+    // A fresh UI starts mid-turn, with Save disabled, until the engine says it's between turns.
+    // The .NET engine does that with setTurnPending; a QV7 turn runs synchronously inside input(),
+    // and its parser question is saved as state, so it is always between turns here.
+    turnPending = false;
+    playerUi.setTurnPending(false);
     WebPlayer.setCanDebug(false);
     wireTranscriptsButton();
     resetBugReportSteps(output !== null);
