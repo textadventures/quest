@@ -162,3 +162,12 @@ Done on 2026-11-27: 6.1.0 was released from #2969, `release/6.1` set up in #2972
 
 - [ ] textadventures.co.uk repo: raise `QuestStablePlayerMaxAslVersion` in `appsettings.json` from 600 to 610. Until then, its game pages send ASL 610 games to play-beta.questviva.com instead of play.questviva.com (`Config.QuestPlayerUrl`).
 - [ ] Submit the Microsoft Store package from the `electron-publish.yml` run's artifacts to Partner Center.
+
+## 6.2.0 cut runbook
+
+6.2 saves games as ASL 620, which the 6.1 player and `qv` can't open. Until 6.2.0 ships, anything that sends authors or games to the stable release has to stay on 610.
+
+### After the cut
+
+- [ ] Claude Code plugin: in `plugins/questviva/skills/questviva/references/asl-primer.md`, change the example's `<asl version="610">` and "The editor always saves the current one, 610" to 620. It's installed from `main` (`/plugin marketplace add textadventures/quest`) but tells authors to install the stable `qv`, so it can't say 620 before then: an agent would write games the stable `qv` won't load.
+- [ ] textadventures.co.uk repo: raise `QuestStablePlayerMaxAslVersion` in `appsettings.json` from 610 to 620, as for 6.1. Until then, its game pages send ASL 620 games to play-beta.questviva.com.

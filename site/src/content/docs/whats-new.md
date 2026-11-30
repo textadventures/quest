@@ -36,6 +36,14 @@ A timeout that you've given a name, with "Run script after a number of turns (wi
 
 Setting up a timeout with the same name again, while it's still waiting, now replaces it and starts the count again, instead of stopping with an error. That also means a timeout can set itself up again by name, to repeat. See [Time, turns and timers](/howto/time/time-turns-and-timers#cancelling-it).
 
+### Every menu follows the game's menu options
+
+The game's **Keep a menu in the text after a choice is made** and **Print the chosen menu option** options, on the _Interface_ tab, now apply to the `ShowMenu()` and `Ask()` functions too, not just to the "Show a menu" and "Ask a question" script blocks. Previously the functions always removed the menu and `ShowMenu()` always printed the choice, as `- ` and the option, whatever the options were set to. Now a menu looks the same whichever way your script shows it. And when a menu's options come from a string dictionary or a list of objects, the printed choice is now the option the player saw, not the dictionary key or the object's name. See [Links and menus](/customise/look-and-feel#links-and-menus).
+
+### Games saved in 6.2 are version 620
+
+When you save a game in the 6.2 editor, it's marked as ASL version 620. That's how the player knows the menu options above apply to the game's functions, so games you've already published play exactly as they did. It also means Quest Viva 6.1 and earlier can't open or play the game any more. See [Game file versions](/reference/asl-versions).
+
 ## Quest Viva 6.1
 
 ### A new player interface

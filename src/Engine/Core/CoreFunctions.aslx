@@ -241,6 +241,12 @@
         parameters = NewStringDictionary()
         dictionary add (parameters, "result", option)
         script = game.menucallback
+        // Before the menu is cleared, which forgets its options. The echo is the option as the
+        // player saw it - a string dictionary's value, an object's alias - not its key.
+        optiontext = MenuOptionText(option)
+        if (optiontext = null) {
+          optiontext = option
+        }
         if (GetBoolean (game, "donotclearmenus")) {
           DisableMenu
         }
@@ -251,13 +257,7 @@
           game.runturnscripts = true
         }
         if (GetBoolean (game, "showmenuresponses")) {
-          if (GetBoolean (game, "disambiguating")){
-            obj = GetObject (option)
-            if (obj <> null){
-              option = GetDisplayAlias(obj)
-            }
-          }
-          msg (Template("ShowMenuResponsePrompt") + option)
+          msg (Template("ShowMenuResponsePrompt") + optiontext)
         }
         game.disambiguating = false
         invoke (script, parameters)
@@ -340,21 +340,8 @@
       if (input = "" or game.menuoptions = null) {
         return (null)
       }
-      optionstype = TypeOf(game.menuoptions)
       foreach (key, game.menuoptionskeys) {
-        text = null
-        if (optionstype = "stringdictionary") {
-          text = StringDictionaryItem(game.menuoptions, key)
-        }
-        else if (optionstype = "objectlist") {
-          obj = GetObject(key)
-          if (obj <> null) {
-            text = GetDisplayAlias(obj)
-          }
-        }
-        else {
-          text = key
-        }
+        text = MenuOptionText(key)
         if (text <> null) {
           if (LCase(Trim(text)) = input) {
             return (key)
@@ -362,6 +349,34 @@
         }
       }
       return (null)
+    ]]>
+  </function>
+
+  <!-- The text the player sees for the current menu's option with this key: a string dictionary's
+       value, an object's display alias, or a string option itself. null if there's no menu, or no
+       such object. -->
+  <function name="MenuOptionText" parameters="key" type="string">
+    <![CDATA[
+      if (game.menuoptions = null) {
+        return (null)
+      }
+      optionstype = TypeOf(game.menuoptions)
+      if (optionstype = "stringdictionary") {
+        if (DictionaryContains(game.menuoptions, key)) {
+          return (StringDictionaryItem(game.menuoptions, key))
+        }
+        return (null)
+      }
+      else if (optionstype = "objectlist") {
+        obj = GetObject(key)
+        if (obj <> null) {
+          return (GetDisplayAlias(obj))
+        }
+        return (null)
+      }
+      else {
+        return (key)
+      }
     ]]>
   </function>
 

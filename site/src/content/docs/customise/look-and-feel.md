@@ -162,7 +162,9 @@ With panes on, you can also:
 
 - **Make objects and exits in the text into links** - on by default. Clicking an object shows a menu of its [display verbs](/customise/object-verbs), and clicking an exit goes that way. Untick it for plain text. Links you write yourself with `{command:...}`, `{exit:...}` and `{page:...}` still work - see [Links](/howto/text/text-processor#links).
 - **Deactivate a command link once it's been clicked** - each `{command:...}` link stops working after one use.
-- **Keep a menu in the text after a choice is made** and **Print the chosen menu option** - for menus the player chooses from with numbered links: the "Show a menu" script command, and the "Which do you mean?" menu when a command matches more than one object. The `ShowMenu()` function (see [Asking the player](/howto/scripting/asking-the-player#menus)) always removes its menu and prints the choice, whatever these are set to.
+- **Keep a menu in the text after a choice is made** and **Print the chosen menu option** - for everything the player chooses from with numbered links: menus and yes/no questions from your scripts (see [Asking the player](/howto/scripting/asking-the-player)), and the "Which do you mean?" menu when a command matches more than one object. A kept menu stays in the text, but its options can't be clicked again. The chosen option is printed as `>> ` and the option's text.
+
+  In a game saved with Quest Viva 6.1 or earlier, the `ShowMenu()` and `Ask()` functions, and the older `show menu` and `ask` script commands, ignore these: they always remove their options, `ShowMenu()` and `show menu` always print `- ` and the choice, and `Ask()` and `ask` never print it. Saving the game in the current editor makes them follow these options too.
 
 ### Game text
 

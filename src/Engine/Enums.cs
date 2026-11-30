@@ -24,5 +24,6 @@ public enum WorldModelVersion
     v550,
     v580,
     v600,
-    v610
+    v610,
+    v620
 }

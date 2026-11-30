@@ -300,7 +300,7 @@ public partial class WorldModel : IGame, IGameDebug
 
     // The version the editor saves every game as. Older Quest versions can't open a game once
     // it's saved, so the editor warns before it upgrades one.
-    public const WorldModelVersion EditorSaveVersion = WorldModelVersion.v610;
+    public const WorldModelVersion EditorSaveVersion = WorldModelVersion.v620;
 
     public WorldModelVersion Version { get; internal set; }
 
@@ -573,7 +573,7 @@ public partial class WorldModel : IGame, IGameDebug
                     // reason. This also clears _inlinePrompt, so a second command arriving before
                     // the resumed script settles is handled as an ordinary command rather than
                     // being swallowed by a prompt that has already been answered.
-                    await EndInlinePromptAsync();
+                    await EndInlinePromptAsync(answered: chosen != null);
                     prompt.Resolve(chosen);
                 }
 
@@ -1575,22 +1575,62 @@ public partial class WorldModel : IGame, IGameDebug
     // pipeline, so text built at runtime has to resolve its own.
     internal Task ShowInlineQuestionAsync(string caption, Action<bool> resolve)
     {
-        return ShowInlinePromptAsync(caption, ["yes", "no"],
-            [Template.GetText("Yes", false) ?? "Yes", Template.GetText("No", false) ?? "No"],
+        return ShowInlinePromptAsync(caption, ["yes", "no"], [QuestionOptionText(true), QuestionOptionText(false)],
             false, result => resolve(result == "yes"));
+    }
+
+    internal Task PrintInlineQuestionResponseAsync(bool answer) =>
+        PrintInlinePromptResponseAsync(QuestionOptionText(answer), echoBefore620: false);
+
+    private string QuestionOptionText(bool answer) => answer
+        ? Template.GetText("Yes", false) ?? "Yes"
+        : Template.GetText("No", false) ?? "No";
+
+    // From 620, the synchronous menu and question forms follow the game's Display tab options,
+    // "Keep a menu in the text after a choice is made" (donotclearmenus) and "Print the chosen
+    // menu option" (showmenuresponses), as the block forms always have through
+    // CoreFunctions.aslx's ShowMenuResponse (#2357). Before 620 they ignored both: the options
+    // always went, and ShowMenu always printed " - " and the choice. That's C# rather than Core,
+    // so a published game doesn't carry it, and gating it keeps those games' output as it was.
+    private bool InlinePromptFollowsMenuOptions => Version >= WorldModelVersion.v620;
+
+    // Prints the option the player chose, under the menu it was chosen from. echoBefore620 is
+    // what that form did before 620: ShowMenu printed the choice, Ask didn't.
+    internal async Task PrintInlinePromptResponseAsync(string optionText, bool echoBefore620)
+    {
+        if (!InlinePromptFollowsMenuOptions)
+        {
+            if (echoBefore620) await PrintAsync(" - " + optionText);
+            return;
+        }
+
+        if (Game.Fields.GetAsType<bool>("showmenuresponses"))
+        {
+            await PrintAsync((Template.GetText("ShowMenuResponsePrompt", false) ?? ">> ") + optionText);
+        }
     }
 
     // Takes the option links away again, whichever way the prompt was resolved - a click, a typed
     // number, a cancel, SetMenuResponse/SetQuestionResponse from a walkthrough, or the whole
     // prompt being cancelled by FinishGame. Callers pair this with ShowInlinePromptAsync in a
-    // finally, so there is no path that leaves dead links in the transcript.
-    internal async Task EndInlinePromptAsync()
+    // finally, so there is no path that leaves dead links in the transcript. answered says
+    // whether the player chose an option: if so, and the game keeps its menus, the options stay
+    // in the text but can no longer be clicked, as Core's DisableMenu leaves them. A cancelled
+    // menu goes either way, as Core's ClearMenu does when the player types something else.
+    internal async Task EndInlinePromptAsync(bool answered)
     {
         var prompt = _inlinePrompt;
         if (prompt == null) return;
         _inlinePrompt = null;
-        if (prompt.OutputSection != null && State != GameState.Finished &&
-            Elements.ContainsKey(ElementType.Function, "HideOutputSection"))
+        if (prompt.OutputSection == null || State == GameState.Finished) return;
+
+        if (answered && InlinePromptFollowsMenuOptions && Game.Fields.GetAsType<bool>("donotclearmenus") &&
+            Elements.ContainsKey(ElementType.Function, "DisableMenuOutputSection"))
+        {
+            await RunProcedureAsync("DisableMenuOutputSection",
+                new Parameters(new Dictionary<string, object> {{"section", prompt.OutputSection}}), false);
+        }
+        else if (Elements.ContainsKey(ElementType.Function, "HideOutputSection"))
         {
             await RunProcedureAsync("HideOutputSection",
                 new Parameters(new Dictionary<string, object> {{"name", prompt.OutputSection}}), false);

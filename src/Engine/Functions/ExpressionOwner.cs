@@ -524,15 +524,16 @@ internal class ExpressionOwner(WorldModel worldModel)
         worldModel.PlayerUi.ShowMenu(menuData);
         worldModel.BeginPendingCallback();
         worldModel.SignalTurnSuspended();
+        string? result = null;
         try
         {
-            var result = await tcs.Task;
-            if (result != null) await worldModel.PrintAsync(" - " + options[result]);
+            result = await tcs.Task;
+            if (result != null) await worldModel.PrintInlinePromptResponseAsync(options[result], echoBefore620: true);
             return result ?? string.Empty;
         }
         finally
         {
-            await worldModel.EndInlinePromptAsync();
+            await worldModel.EndInlinePromptAsync(answered: result != null);
             await worldModel.EndPendingCallbackAsync();
             worldModel.SignalTurnSuspended(resolveTurn: false);
         }
@@ -707,13 +708,17 @@ internal class ExpressionOwner(WorldModel worldModel)
         worldModel.PlayerUi.ShowQuestion(caption, inline);
         worldModel.BeginPendingCallback();
         worldModel.SignalTurnSuspended();
+        var answered = false;
         try
         {
-            return await tcs.Task;
+            var result = await tcs.Task;
+            answered = true;
+            await worldModel.PrintInlineQuestionResponseAsync(result);
+            return result;
         }
         finally
         {
-            await worldModel.EndInlinePromptAsync();
+            await worldModel.EndInlinePromptAsync(answered);
             await worldModel.EndPendingCallbackAsync();
             worldModel.SignalTurnSuspended(resolveTurn: false);
         }

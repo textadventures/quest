@@ -1,4 +1,4 @@
-<asl version="610" template="Română">
+<asl version="620" template="Română">
 
   <include ref="Romana.aslx"/>
   <include ref="Core.aslx"/>

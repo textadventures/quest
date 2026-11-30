@@ -106,13 +106,14 @@ public class ShowMenuScript : ScriptBase
     private async Task AwaitResponseAndRunCallbackAsync(Context c, IDictionary<string, string> optionsDictionary)
     {
         var resolved = false;
+        string? response = null;
         try
         {
-            var response = await _worldModel._menuTcs!.Task;
+            response = await _worldModel._menuTcs!.Task;
             resolved = true;
             _worldModel.SignalCallbackResolving();
             if (response != null)
-                await _worldModel.PrintAsync(" - " + optionsDictionary[response]);
+                await _worldModel.PrintInlinePromptResponseAsync(optionsDictionary[response], echoBefore620: true);
             c.Parameters!["result"] = response;
             await _worldModel.RunScriptAsync(_callbackScript, c);
         }
@@ -121,7 +122,7 @@ public class ShowMenuScript : ScriptBase
         finally
         {
             if (!resolved) _worldModel.SignalCallbackResolving();
-            await _worldModel.EndInlinePromptAsync();
+            await _worldModel.EndInlinePromptAsync(answered: response != null);
             await _worldModel.EndPendingCallbackAsync();
             _worldModel.SignalTurnSuspended();
         }
