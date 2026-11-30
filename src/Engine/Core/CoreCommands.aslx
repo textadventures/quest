@@ -895,7 +895,11 @@
 
   <!-- The object name for a verb defaults to the same thing as its property, unless we explictly specify a name,
        as we do here e.g. to prevent a clash with the "sit" command -->
-  <verb template="speakto" property="speak" response="DefaultSpeakTo"/>
+  <!-- pageattribute: an object can name a dialogue page to start in "speakpage" instead
+       of having a speak script (see defaultverb in CoreTypes.aslx) -->
+  <verb template="speakto" property="speak" response="DefaultSpeakTo">
+    <pageattribute>speakpage</pageattribute>
+  </verb>
   <verb template="buy" property="buy" response="DefaultBuy"/>
   <verb template="climb" property="climb" response="DefaultClimb"/>
   <verb template="drink" property="drink" response="DefaultDrink"/>

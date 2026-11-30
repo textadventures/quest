@@ -505,6 +505,11 @@ a.cmdlink {
   <template name="EditorObjectSetupGender">Nominativ</template>
   <template name="EditorObjectSetupArticle">Akkusativ</template>
   <template name="EditorObjectSetupPossessive">Possessivpronom</template>
+  <template name="EditorObjectSetupConversation">Gespräch</template>
+  <template name="EditorObjectSetupSpeakpage">Startseite</template>
+  <template name="EditorObjectSetupSpeakpageHelp">SPRICH MIT und REDE MIT beginnen ein Gespräch auf dieser Seite. Ein Verb „speak“ auf dem Reiter Verben hat Vorrang.</template>
+  <template name="EditorObjectSetupSpeakpagemustchoose">Spieler muss eine Option wählen (andere Befehle werden bis zum Ende des Gesprächs abgelehnt)</template>
+  <template name="EditorObjectSetupSpeakpageturnscripts">Rundenskripte nach jeder Wahl ausführen</template>
   <template name="EditorObjectSetupDescription">Beschreibung</template>
   <template name="EditorObjectSetupInroomdescription">Beschreibung, während sich das Objekt in einem Raum befindet</template>
   <template name="EditorObjectUseGiveUse/Give">Benutzen/Geben</template>

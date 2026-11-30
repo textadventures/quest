@@ -68,6 +68,47 @@
     </object>
   </object>
 
+  <!-- Characters for SPEAK TO's start page (speakpage), set on the character instead of
+       a speak script. -->
+  <object name="lounge">
+    <inherit name="editor_room" />
+
+    <object name="bob">
+      <inherit name="editor_object" />
+      <inherit name="namedmale" />
+      <speakpage type="object">guard_intro</speakpage>
+    </object>
+
+    <object name="carol">
+      <inherit name="editor_object" />
+      <inherit name="namedfemale" />
+      <speakpage type="object">guard_intro</speakpage>
+      <speakpagemustchoose type="boolean">true</speakpagemustchoose>
+      <speakpageturnscripts type="boolean">true</speakpageturnscripts>
+    </object>
+
+    <object name="dave">
+      <inherit name="editor_object" />
+      <inherit name="namedmale" />
+      <speakpage type="object">guard_intro</speakpage>
+      <speak type="script">
+        msg ("dave's own speak script")
+      </speak>
+    </object>
+
+    <object name="erin">
+      <inherit name="editor_object" />
+      <inherit name="namedfemale" />
+    </object>
+  </object>
+
+  <command name="cmd_golounge">
+    <pattern>golounge</pattern>
+    <script>
+      MoveObject (player, lounge)
+    </script>
+  </command>
+
   <command name="cmd_talk">
     <pattern>talk</pattern>
     <script>

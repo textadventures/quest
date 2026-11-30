@@ -471,7 +471,21 @@
             }
           }
           case ("null") {
-            if (this.defaulttext <> null) {
+            // A verb with a pageattribute (SPEAK TO's is "speakpage") lets an object name a
+            // dialogue page to start instead of having a script of its own. Only reached when
+            // the object has no attribute for the verb itself, so a speak script always wins.
+            // The flags default to the usual conversation behaviour: other commands end the
+            // conversation, and turn scripts don't run for each choice.
+            startpage = null
+            if (HasString(this, "pageattribute")) {
+              if (HasObject(object, this.pageattribute)) {
+                startpage = GetAttribute(object, this.pageattribute)
+              }
+            }
+            if (startpage <> null) {
+              ShowPage (startpage, not GetBoolean(object, this.pageattribute + "mustchoose"), GetBoolean(object, this.pageattribute + "turnscripts"))
+            }
+            else if (this.defaulttext <> null) {
               msg (this.defaulttext)
             }
             else if (this.defaulttemplate <> null) {

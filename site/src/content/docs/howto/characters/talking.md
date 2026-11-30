@@ -103,7 +103,16 @@ The player clicks an option or types its number, and the page it leads to is sho
 
 To create a page, click "+ Add" on the toolbar and choose "Add Page". On its _Page_ tab, enter the text and add options, each pointing to another page. A page with no options ends the conversation once it's shown. [Using Pages](/tutorial/using-pages) walks through building this conversation step by step.
 
-To start the conversation, give the character a "speak to" verb with "Run a script" as its behaviour, and add "Show a page" from the Pages category:
+To start the conversation, select the character and, on the _Setup_ tab under "Conversation", choose the first page as the "Start page". `SPEAK TO` and `TALK TO` then show that page. Two checkboxes appear once a page is chosen:
+
+- "Player must choose an option": when unticked (the default), typing any other command ends the conversation and runs that command. When ticked, the player is told to choose one of the options, so make sure the conversation has a way out, such as a "Goodbye" option leading to a page with no options.
+- "Run turn scripts after each choice": usually you want this off, so that something like a hunger counter doesn't tick for every line of conversation.
+
+If the character also has a "speak to" verb on the _Verbs_ tab, the verb wins and the start page isn't used.
+
+In code, these are the character's `speakpage` (an object attribute), `speakpagemustchoose` and `speakpageturnscripts` (booleans) attributes.
+
+To start a conversation from a script instead - a verb that does something first, an Ask/Tell topic or a timer - add "Show a page" from the Pages category:
 
 ```quest
 ShowPage (bob_chat, true, false)
@@ -113,7 +122,7 @@ The parameters are:
 
 - the page to start at
 - whether the player can leave the conversation. If this is `true` ("Allow the player to leave the dialogue (any other command ends it)" in the editor), typing any other command ends the conversation and runs that command. If it's `false`, the player is told to choose one of the options. The editor leaves this unticked when you add the command, so tick it if you want the player to be able to walk away.
-- whether turn scripts run for each choice ("Run turn scripts during the dialogue"). Usually you want this off, so that something like a hunger counter doesn't tick for every line of conversation.
+- whether turn scripts run for each choice ("Run turn scripts during the dialogue").
 
 For changing a conversation's options as the game goes on, redirecting to a different page from a script, and more, see [Building a conversation with Pages](/howto/characters/pages).
 
@@ -131,7 +140,7 @@ So use a menu for a single choice, and Pages for anything with more than one ste
 
 The approaches work together. A common pattern is to use Pages for the main conversation, started by `TALK TO`, and Ask/Tell topics for facts the player might want to check later:
 
-- Bob's "speak to" verb runs `ShowPage (bob_chat, true, false)`.
+- Bob's conversation start page is `bob_chat`, so `TALK TO BOB` starts there.
 - Bob's "lab report" topic on the _Ask/Tell_ tab just prints a message.
 - Bob's "heart attack" topic starts the conversation part-way through, with `ShowPage (bob_heart, true, false)`.
 

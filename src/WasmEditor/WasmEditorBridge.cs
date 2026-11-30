@@ -4718,15 +4718,23 @@ public partial class WasmEditorBridge
         else if (ctrl.ControlType == "objects")
         {
             // Dialogue Pages opt out of world scoping (see CorePages.aslx) - they're data, not
-            // physical objects, so they never belong in an attribute-level object picker. An
+            // physical objects, so they never belong in an attribute-level object picker,
+            // unless the control asks for pages with <objecttype>page</objecttype> (a
+            // character's conversation start page), in which case it lists only pages. An
             // exit's "to" destination is further narrowed to rooms only.
-            var names = _controller!.GetObjectNames("object", false).Where(n => !_controller.IsDialoguePage(n));
+            var wantsPages = ctrl.GetString("objecttype") == "page";
+            var names = _controller!.GetObjectNames("object", false).Where(n => _controller.IsDialoguePage(n) == wantsPages);
             if (ctrl.Attribute == "to" && _controller.GetObjectType(key) == "exit")
             {
                 names = names.Where(n => _controller.IsRoom(n));
             }
 
             options = SortNames(names).Select(n => new ControlOption(n, n)).ToList();
+            // <nullable/>: an empty choice, shown as "(none)", that removes the attribute
+            if (ctrl.GetBool("nullable"))
+            {
+                options.Insert(0, new ControlOption("", ""));
+            }
         }
         else if (ctrl.ControlType == "multi")
         {

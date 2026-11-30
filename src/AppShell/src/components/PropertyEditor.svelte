@@ -232,6 +232,16 @@
         recordResult(attribute, setAttribute($selectedKey, attribute, "dropdown", value));
     }
 
+    // An "objects" control with <nullable/> offers "(none)", which removes the attribute.
+    function onObjectReferenceChange(attribute: string, value: string, nullable = false) {
+        if (!$selectedKey) return;
+        if (nullable && value === "") {
+            recordResult(attribute, removeAttribute($selectedKey, attribute));
+            return;
+        }
+        setObjectReference($selectedKey, attribute, value);
+    }
+
     function getControlsForView(): ControlInfo[] {
         const data = $selectedData;
         if (!data) return [];
@@ -1043,7 +1053,7 @@
         <Combobox
             value={attrValue(ctrl.attribute!) ?? ""}
             options={ctrl.options}
-            onchange={(v) => $selectedKey && setObjectReference($selectedKey, ctrl.attribute!, v)}
+            onchange={(v) => onObjectReferenceChange(ctrl.attribute!, v, ctrl.nullable)}
             strict
             class="input text-xs py-0.5 px-1.5 w-auto min-w-24"
             style={widthStyle(ctrl)}

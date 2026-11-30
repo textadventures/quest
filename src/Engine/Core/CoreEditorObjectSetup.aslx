@@ -117,6 +117,46 @@
       </editors>
       <expand/>
     </control>
+
+    <!-- A character's conversation: SPEAK TO / TALK TO starts this dialogue page, through
+         the speakto verb's pageattribute (see the defaultverb type in CoreTypes.aslx). A
+         speak verb on the Verbs tab takes priority over it. -->
+    <control>
+      <controltype>title</controltype>
+      <caption>[EditorObjectSetupConversation]</caption>
+      <mustinherit>npc_type</mustinherit>
+    </control>
+
+    <control>
+      <controltype>objects</controltype>
+      <caption>[EditorObjectSetupSpeakpage]</caption>
+      <attribute>speakpage</attribute>
+      <objecttype>page</objecttype>
+      <nullable/>
+      <mustinherit>npc_type</mustinherit>
+    </control>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorObjectSetupSpeakpageHelp]</caption>
+      <mustinherit>npc_type</mustinherit>
+    </control>
+
+    <control>
+      <controltype>checkbox</controltype>
+      <caption>[EditorObjectSetupSpeakpagemustchoose]</caption>
+      <attribute>speakpagemustchoose</attribute>
+      <mustinherit>npc_type</mustinherit>
+      <onlydisplayif>HasObject(this, "speakpage")</onlydisplayif>
+    </control>
+
+    <control>
+      <controltype>checkbox</controltype>
+      <caption>[EditorObjectSetupSpeakpageturnscripts]</caption>
+      <attribute>speakpageturnscripts</attribute>
+      <mustinherit>npc_type</mustinherit>
+      <onlydisplayif>HasObject(this, "speakpage")</onlydisplayif>
+    </control>
   </tab>
 
 </library>
