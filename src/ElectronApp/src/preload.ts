@@ -193,9 +193,17 @@ contextBridge.exposeInMainWorld("electronApp", {
         get: (): Promise<{ enabled: boolean; restartNeeded: boolean }> => ipcRenderer.invoke("hardwareAcceleration:get"),
         set: (enabled: boolean): Promise<{ enabled: boolean; restartNeeded: boolean }> =>
             ipcRenderer.invoke("hardwareAcceleration:set", enabled),
-        // Quits and starts again, unless the user cancels leaving unsaved changes.
-        relaunch: (): Promise<void> => ipcRenderer.invoke("hardwareAcceleration:relaunch"),
     },
+    forceX11: {
+        // Whether the app runs under X11 instead of Wayland from its next
+        // launch — see ElectronApp's force-x11-store.ts. available is false
+        // except in a Linux Wayland session with XWayland.
+        get: (): Promise<{ available: boolean; forced: boolean; restartNeeded: boolean }> => ipcRenderer.invoke("forceX11:get"),
+        set: (forced: boolean): Promise<{ available: boolean; forced: boolean; restartNeeded: boolean }> =>
+            ipcRenderer.invoke("forceX11:set", forced),
+    },
+    // Quits and starts again, unless the user cancels leaving unsaved changes.
+    relaunch: (): Promise<void> => ipcRenderer.invoke("app:relaunch"),
     publishTarget: {
         // Per-game last-used Publish dialog target, keyed by the game's
         // <gameid> — see ElectronApp's publish-target-store.ts for why this

@@ -167,7 +167,18 @@ interface ElectronHardwareAccelerationState {
 interface ElectronHardwareAccelerationApi {
     get(): Promise<ElectronHardwareAccelerationState>;
     set(enabled: boolean): Promise<ElectronHardwareAccelerationState>;
-    relaunch(): Promise<void>;
+}
+
+interface ElectronForceX11State {
+    // False except in a Linux Wayland session with XWayland running.
+    available: boolean;
+    forced: boolean;
+    restartNeeded: boolean;
+}
+
+interface ElectronForceX11Api {
+    get(): Promise<ElectronForceX11State>;
+    set(forced: boolean): Promise<ElectronForceX11State>;
 }
 
 // id: catalog game (textadventures.co.uk id); omitted: a locally-picked
@@ -199,6 +210,9 @@ interface ElectronApi {
     defaultCodeView: ElectronDefaultCodeViewApi;
     startTab: ElectronStartTabApi;
     hardwareAcceleration: ElectronHardwareAccelerationApi;
+    forceX11: ElectronForceX11Api;
+    // Quits and starts again, unless the user cancels leaving unsaved changes.
+    relaunch(): Promise<void>;
     publishTarget: ElectronPublishTargetApi;
     fileWatch: ElectronFileWatchApi;
     menu: ElectronMenuApi;

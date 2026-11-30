@@ -8,7 +8,7 @@ import path from "node:path";
 // works before the app is ready, so this file is read synchronously at
 // startup (applyHardwareAccelerationPreference, called at the top of main.ts)
 // and a change takes effect on the next launch: Settings then offers to
-// restart (relaunchForHardwareAcceleration in main.ts).
+// restart (relaunchFromSettings in main.ts).
 //
 // --disable-hardware-acceleration on the command line turns it off too,
 // whatever the setting says. That switch is VS Code's, not Chromium's, but
