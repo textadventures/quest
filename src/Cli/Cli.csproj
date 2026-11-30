@@ -19,7 +19,7 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
         <PackageReference Include="ModelContextProtocol" Version="2.4.0" />
-        <PackageReference Include="System.CommandLine" Version="2.0.15" />
+        <PackageReference Include="System.CommandLine" Version="3.0.0" />
     </ItemGroup>
     <!-- The reference, "understanding" and how-to pages of the documentation site, for qv mcp's docs tool,
          so an agent reads the docs for the version of Quest it's running. -->
