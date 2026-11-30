@@ -53,6 +53,15 @@
       }
     </script>
   </command>
+  <command name="cmd_nobr">
+    <pattern>testnobr</pattern>
+    <script>
+      OutputTextNoBr ("one... ")
+      OutputTextNoBr ("two")
+      msg (".")
+      msg ("next line")
+    </script>
+  </command>
   <command name="cmd_menu">
     <pattern>testmenu</pattern>
     <script>

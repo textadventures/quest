@@ -8,15 +8,16 @@ internal static class StepText
     // the command already has it.
     public static string Format(HeadlessStep step, string? input)
     {
-        var text = step.Output.Where(o => o.Kind == HeadlessOutputKind.Text).Select(o => o.Text).ToList();
+        var lines = HeadlessSession.JoinText(step.Output.Where(o => o.Kind == HeadlessOutputKind.Text).Select(o => o.Text))
+            .Split('\n').ToList();
 
-        var first = text.FindIndex(t => t.Trim().Length > 0);
-        if (input != null && first >= 0 && text[first].Trim() == "> " + input.Trim())
+        var first = lines.FindIndex(l => l.Trim().Length > 0);
+        if (input != null && first >= 0 && lines[first].Trim() == "> " + input.Trim())
         {
-            text.RemoveRange(0, first + 1);
+            lines.RemoveRange(0, first + 1);
         }
 
-        var normalised = HeadlessSession.Normalise(string.Concat(text.Select(t => t.EndsWith('\n') ? t : t + "\n")));
+        var normalised = HeadlessSession.Normalise(string.Join('\n', lines));
         return normalised.Trim().Length == 0 ? "" : normalised;
     }
 
