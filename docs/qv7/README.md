@@ -309,6 +309,14 @@ Other runtimes aren't a goal, but QV7 keeps them possible: a written spec, the c
 
 A compiled target would struggle with dynamic features: attributes with computed names, `Eval`, and running script attributes by name. Those stay in the language, and a compiled target implements them in a support library or supports only games that don't use them.
 
+So compiled targets come as profiles: checked subsets of the language, each with the Core that fits it, and `qv check --target` says which features keep a game off which one, so an author can aim for a target from the start rather than find out at the end. The compiler's intermediate representation records which features a game uses, so a new profile is a new set of rules rather than a new analysis.
+
+- **Glulx:** nearly the full language. It's 32-bit, has a heap and Unicode, and does its I/O through Glk, so only the dynamic features above need care. The parser and Core are compiled into the story file. Emitting Inform 6 source and letting the I6 compiler assemble it is likely easier than writing Glulx directly, and I6 targets Z-machine too.
+- **Z-machine (compact):** attribute names known at compile time, no growable lists or dictionaries (or ones with a fixed maximum), no strings built at runtime and stored, and a cut-down Core within the 16-bit address space and the 512 KB limit of `.z8`.
+- **DAAD (tiny):** a 1988 system by Aventuras AD, now freeware, whose small interpreters run on the ZX Spectrum, C64, Amstrad CPC, MSX, Amiga, Atari ST and DOS. A compiler would emit `.DSF` source for the DAAD Reborn Compiler (DRC), which builds the game database. DAAD is well below Z-machine: around 256 objects and 256 byte-sized flags, static message tables, condition/action process tables with no general expressions, and a verb/noun parser that reads only the first five characters of a word. So this profile is integer flags, static text and rule-shaped scripts, and most games wouldn't fit it.
+
+The order would be Glulx first, to prove the compiler, then the profile checks, then Z-machine, and DAAD if there's demand.
+
 ## Phases
 
 The whole plan, in order. Each phase is a task of its own for a session, or several.
