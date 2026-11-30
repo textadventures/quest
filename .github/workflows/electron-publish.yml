@@ -325,7 +325,7 @@ jobs:
     env:
       STORE_PRODUCT_ID: 9N3N7KDB2TPM
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: electron-windows-latest
           path: store
