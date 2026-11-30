@@ -25,6 +25,8 @@
             ClearMenu
           }
           else {
+            msg ("")
+            msg ("[PageDialogueChooseOption]")
             handled = true
           }
         }
