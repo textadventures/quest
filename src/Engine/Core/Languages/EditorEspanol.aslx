@@ -731,6 +731,10 @@ a.cmdlink {
   <template name="EditorScriptsPlayerIncreasemoney">Aumenta dinero por</template>
   <template name="EditorScriptsPlayerDecreasemoneyTitle">Reduce dinero</template>
   <template name="EditorScriptsPlayerDecreasemoney">Reduce dinero por</template>
+  <template name="EditorScriptsPlayerPreventleavingTitle">Impedir que el jugador salga</template>
+  <template name="EditorScriptsPlayerPreventleaving">Impedir que el jugador salga, con el mensaje (déjalo vacío para usar el predeterminado):</template>
+  <template name="EditorScriptsPlayerAllowleavingTitle">Permitir que el jugador salga</template>
+  <template name="EditorScriptsPlayerAllowleaving">Permitir de nuevo que el jugador salga</template>
   <template name="EditorScriptsScriptsScripts">Programas</template>
   <template name="EditorScriptsScriptsFailedtoload">Error al cargar el guión de:</template>
   <template name="EditorScriptsScriptsComment">Comentario</template>

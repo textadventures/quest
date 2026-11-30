@@ -124,4 +124,37 @@
       <simpleeditor>number</simpleeditor>
     </control>
   </editor>
+
+  <editor>
+    <appliesto>(function)PreventPlayerLeaving</appliesto>
+    <display>Prevent player leaving, with message #0</display>
+    <category>[EditorScriptsPlayerPlayer]</category>
+    <create>PreventPlayerLeaving ("")</create>
+    <add>[EditorScriptsPlayerPreventleavingTitle]</add>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsPlayerPreventleaving]</caption>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <attribute>0</attribute>
+      <simple>message</simple>
+      <expand/>
+    </control>
+  </editor>
+
+  <editor>
+    <appliesto>(function)AllowPlayerLeaving</appliesto>
+    <display>Allow player to leave</display>
+    <category>[EditorScriptsPlayerPlayer]</category>
+    <create>AllowPlayerLeaving ()</create>
+    <add>[EditorScriptsPlayerAllowleavingTitle]</add>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsPlayerAllowleaving]</caption>
+    </control>
+  </editor>
 </library>
