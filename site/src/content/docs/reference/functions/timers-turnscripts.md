@@ -4,6 +4,20 @@ sidebar:
   order: 4
 ---
 
+## CancelTimeout
+```quest
+CancelTimeout (string name)
+```
+
+Cancels a timeout set up with [SetTimeoutID](#settimeoutid), so its script doesn't run. Does nothing if there's no pending timeout with that name, for example because it has already run.
+
+## CancelTurnTimeout
+```quest
+CancelTurnTimeout (string name)
+```
+
+Cancels a timeout set up with [SetTurnTimeoutID](#setturntimeoutid), so its script doesn't run. Does nothing if there's no pending turn timeout with that name, for example because it has already run.
+
 ## DisableTimer
 ```quest
 DisableTimer (timer)
@@ -80,7 +94,7 @@ SetTimeoutID (integer interval, string name){ script }
 
 Runs the specified script after the specified time interval.
 
-The name specifies the name of the timer to create. The anonymous version of this function is [SetTimeout](#settimeout).
+The name specifies the name of the timer to create. Cancel it before it runs with [CancelTimeout](#canceltimeout). If a timeout with the same name is still waiting, the new one replaces it. The name must not be used by any other timer or object. The anonymous version of this function is [SetTimeout](#settimeout).
 
 **Note:** This function is "non-blocking", and its script has no access to local variables. For a fuller discussion, see [Saving while a question is waiting](/howto/scripting/asking-the-player#saving-while-a-question-is-waiting).
 
@@ -147,7 +161,7 @@ SetTurnTimeoutID (integer turn count, string name){ script }
 
 Runs the specified script after the specified number of turns.
 
-The name specifies the name of the turnscript to create. The anonymous version of this function is [SetTurnTimeout](#setturntimeout).
+The name specifies the name of the turnscript to create. Cancel it before it runs with [CancelTurnTimeout](#cancelturntimeout). If a turn timeout with the same name is still waiting, the new one replaces it. The name must not be used by any other turnscript or object. The anonymous version of this function is [SetTurnTimeout](#setturntimeout).
 
 **Note:** This function is "non-blocking", and its script has no access to local variables. For a fuller discussion, see [Saving while a question is waiting](/howto/scripting/asking-the-player#saving-while-a-question-is-waiting).
 

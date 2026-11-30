@@ -1,0 +1,145 @@
+<asl version="600">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="timeouttest"/>
+
+  <command name="cmd_arm">
+    <pattern>arm</pattern>
+    <script>
+      SetTurnTimeoutID (2, "boom") {
+        msg ("boom")
+      }
+    </script>
+  </command>
+
+  <command name="cmd_cancel">
+    <pattern>cancel</pattern>
+    <script>
+      CancelTurnTimeout ("boom")
+      msg ("pending: " + (not GetObject("boom") = null))
+    </script>
+  </command>
+
+  <command name="cmd_cancelmissing">
+    <pattern>cancelmissing</pattern>
+    <script>
+      CancelTurnTimeout ("nothing")
+      CancelTimeout ("nothing")
+      msg ("ok")
+    </script>
+  </command>
+
+  <!-- A name that belongs to something other than a timeout is left alone. -->
+  <command name="cmd_cancelother">
+    <pattern>cancelother</pattern>
+    <script>
+      CancelTurnTimeout ("lamp")
+      CancelTurnTimeout ("ordinary")
+      CancelTimeout ("lamp")
+      CancelTimeout ("ordinarytimer")
+      msg ("lamp: " + (not GetObject("lamp") = null))
+      msg ("ordinary: " + (not GetObject("ordinary") = null))
+      msg ("ordinarytimer: " + (not GetTimer("ordinarytimer") = null))
+    </script>
+  </command>
+
+  <command name="cmd_armlamp">
+    <pattern>armlamp</pattern>
+    <script>
+      SetTurnTimeoutID (1, "lamp") {
+        msg ("never")
+      }
+    </script>
+  </command>
+
+  <command name="cmd_loop">
+    <pattern>loop</pattern>
+    <script>
+      Loop
+    </script>
+  </command>
+
+  <command name="cmd_armtimer">
+    <pattern>armtimer</pattern>
+    <script>
+      SetTimeoutID (5, "bang") {
+        msg ("bang")
+      }
+    </script>
+  </command>
+
+  <command name="cmd_canceltimer">
+    <pattern>canceltimer</pattern>
+    <script>
+      CancelTimeout ("bang")
+      msg ("pending: " + (not GetTimer("bang") = null))
+    </script>
+  </command>
+
+  <command name="cmd_timerloop">
+    <pattern>timerloop</pattern>
+    <script>
+      TimerLoop
+    </script>
+  </command>
+
+  <!-- Both are due on the same tick; the first one to run cancels the second. -->
+  <command name="cmd_samedue">
+    <pattern>samedue</pattern>
+    <script>
+      SetTimeoutID (5, "first") {
+        msg ("first")
+        CancelTimeout ("second")
+      }
+      SetTimeoutID (5, "second") {
+        msg ("second")
+      }
+    </script>
+  </command>
+
+  <!-- Both run this turn; the first one to run cancels the second. -->
+  <command name="cmd_sameturn">
+    <pattern>sameturn</pattern>
+    <script>
+      SetTurnTimeoutID (1, "aaa") {
+        msg ("aaa")
+        CancelTurnTimeout ("bbb")
+      }
+      SetTurnTimeoutID (1, "bbb") {
+        msg ("bbb")
+      }
+    </script>
+  </command>
+
+  <!-- Re-arms itself by name from inside its own timeout. -->
+  <function name="Loop">
+    SetTurnTimeoutID (1, "loop") {
+      msg ("tick")
+      Loop
+    }
+  </function>
+
+  <function name="TimerLoop">
+    SetTimeoutID (5, "timerloop") {
+      msg ("tock")
+      TimerLoop
+    }
+  </function>
+
+  <object name="room">
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+    <object name="lamp" />
+  </object>
+
+  <turnscript name="ordinary">
+    <script>
+      msg ("not a timeout")
+    </script>
+  </turnscript>
+
+  <timer name="ordinarytimer">
+    <interval>1000</interval>
+  </timer>
+</asl>

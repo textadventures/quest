@@ -26,6 +26,12 @@ Games you've already made keep their panes and room descriptions exactly as they
 
 The script editor's _Player_ category has two new commands: **Prevent player leaving**, which makes every exit show your message instead of moving the player, and **Allow player to leave**, which lets them move again. Leave the message empty to use the default one. See [Stopping the player leaving](/howto/rooms/doors#stopping-the-player-leaving).
 
+### Cancelling a timeout
+
+A timeout that you've given a name, with "Run script after a number of turns (with name)" or "Run script after a number of seconds (with name)", can now be cancelled with the new `CancelTurnTimeout` and `CancelTimeout` functions, in the Turn Scripts and Timers categories. Previously you had to destroy it.
+
+Setting up a timeout with the same name again, while it's still waiting, now replaces it and starts the count again, instead of stopping with an error. That also means a timeout can set itself up again by name, to repeat. See [Time, turns and timers](/howto/time/time-turns-and-timers#cancelling-it).
+
 ## Quest Viva 6.1
 
 ### A new player interface

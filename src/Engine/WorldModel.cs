@@ -884,6 +884,12 @@ public partial class WorldModel : IGame, IGameDebug
             var scripts = _timerRunner!.TickAndGetScripts(elapsedTime);
             foreach (var timerScript in scripts)
             {
+                // An earlier timer's script may have destroyed this one (e.g. with CancelTimeout).
+                if (!Elements.TryGetValue(ElementType.Timer, timerScript.Key.Name, out var current)
+                    || current != timerScript.Key)
+                {
+                    continue;
+                }
                 await RunScriptAsync(timerScript.Value, timerScript.Key);
             }
             await UpdateListsAsync();

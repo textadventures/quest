@@ -42,6 +42,8 @@
     if (name = "") {
       turnscriptname = GetUniqueElementName("turnscript")
     } else {
+      // Re-arming a timeout that's still pending replaces it.
+      CancelTurnTimeout (name)
       if (GetObject(name) = null and GetTimer(name) = null) {
         turnscriptname = name
       } else {
@@ -54,15 +56,31 @@
       turnscript.turncount = 0
       turnscript.triggerturncount = turncount
       turnscript.timeoutscript = script
+      // The turn script destroys itself before running the timeout, so the timeout can set up
+      // another one with the same name.
       SetTurnScript(turnscript) {
         this.turncount = this.turncount + 1
         if (this.turncount >= this.triggerturncount) {
           this.enabled = false
-          invoke (this.timeoutscript)
+          timeoutscript = this.timeoutscript
           destroy (this.name)
+          invoke (timeoutscript)
         }
       }
       EnableTurnScript(turnscript)
+    }
+  </function>
+
+  <function name="CancelTurnTimeout" parameters="name">
+    // Cancels a timeout set up by SetTurnTimeoutID. Does nothing if it has already run or been
+    // cancelled, or if the name belongs to something else.
+    turnscript = GetObject(name)
+    if (not turnscript = null) {
+      if (turnscript.type = "turnscript" and HasScript(turnscript, "timeoutscript")) {
+        // RunTurnScripts may still have it in this turn's list.
+        turnscript.enabled = false
+        destroy (name)
+      }
     }
   </function>
 
