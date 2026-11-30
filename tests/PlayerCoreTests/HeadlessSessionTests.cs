@@ -36,6 +36,23 @@ public class HeadlessSessionTests
     }
 
     [TestMethod]
+    public async Task NoBrTextRunsOnToTheNextOutput()
+    {
+        // v540+ games send text through JS.QuestUI.addText; only OutputText adds a <br/>.
+        var session = await StartAsync();
+        var step = await session.SendAsync("testnobr");
+        Assert.AreEqual("> testnobr\none... two.\nnext line\n", step.Text);
+    }
+
+    [TestMethod]
+    public async Task NoBrTextRunsOnToTheNextOutputBeforeV540()
+    {
+        // Older games send text through PrintText as <output> or <output nobr="true">.
+        var session = await StartAsync("headless530.aslx");
+        StringAssert.Contains(session.Opening.Text, "\none... two.\nnext line\n");
+    }
+
+    [TestMethod]
     public async Task SynchronousSoundIsAdvancedAutomatically()
     {
         var session = await StartAsync();
