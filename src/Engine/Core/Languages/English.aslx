@@ -449,30 +449,35 @@
       number_tens = Split("twenty;thirty;forty;fifty;sixty;seventy;eighty;ninety", ";")
 
       s = ""
-      if (number < 0) {
+      n = number
+      if (n < 0) {
         s = "minus "
-        number = -number
+        n = -n
       }
-      if (number < 2000) {
-        hundreds = number / 100
-        number = number % 100
+      if (n < 2000) {
+        thousands = n / 1000
+        hundreds = (n / 100) % 10
+        n = n % 100
+        if (thousands > 0) {
+          s = s + StringListItem(number_units, thousands) + " thousand "
+        }
         if (hundreds > 0) {
           s = s + StringListItem(number_units, hundreds) + " hundred "
-          if (number > 0) {
-            s = s + "and "
-          }
         }
-        if (number < 20) {
-          if (not number = 0 or s = "") {
-            s = s + StringListItem(number_units, number)
+        if (not s = "" and not s = "minus " and n > 0) {
+          s = s + "and "
+        }
+        if (n < 20) {
+          if (not n = 0 or s = "") {
+            s = s + StringListItem(number_units, n)
           }
         }
         else {
-          units = number % 10
-          tens = (number / 10) % 10
+          units = n % 10
+          tens = n / 10
           s = s + StringListItem(number_tens, tens - 2)
           if (not units = 0) {
-            s = s + StringListItem(number_units, units)
+            s = s + "-" + StringListItem(number_units, units)
           }
         }
       }
