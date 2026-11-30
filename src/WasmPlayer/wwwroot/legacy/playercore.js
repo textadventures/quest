@@ -2356,8 +2356,10 @@ function loadTranscriptNameInputVal() {
 
 // ***********************************
 
+// Marked deactivated, as disableAllCommandLinks does, so updateCommandLinks doesn't turn a command
+// link back on: a kept ShowMenu() or Ask() menu's options are {command:} links naming no command.
 function disableMenuOutputSection(el) {
-    $('.' + el + ' .cmdlink').addClass('disabled').attr('onclick', null);
+    $('.' + el + ' .cmdlink').addClass('disabled').attr('onclick', null).data('deactivated', true);
 }
 
 

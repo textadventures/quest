@@ -269,8 +269,14 @@ function stickyHeaderHeight(): number {
     return document.querySelector<HTMLElement>('qv-player .qv-header')?.offsetHeight ?? 0;
 }
 
+// For good: a command link is deactivated, as disableCommandLinks does, or the next turn's
+// updateLinks would turn it back on. The options of a ShowMenu() or Ask() that a game keeps in the
+// text are {command:} links naming no command, which updateLinks always enables.
 function disableLinks(scope: Element): void {
-    for (const link of scope.querySelectorAll('a.cmdlink, a[data-qv-event]')) setLinkEnabled(link, false);
+    for (const link of scope.querySelectorAll('a.cmdlink, a[data-qv-event]')) {
+        if (link.classList.contains('commandlink')) deactivate(link);
+        else setLinkEnabled(link, false);
+    }
     player()?.verbMenu?.closeIfStale();
 }
 

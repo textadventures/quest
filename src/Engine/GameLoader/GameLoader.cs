@@ -25,7 +25,8 @@ internal partial class GameLoader
         {"550", WorldModelVersion.v550},
         {"580", WorldModelVersion.v580},
         {"600", WorldModelVersion.v600},
-        {"610", WorldModelVersion.v610}
+        {"610", WorldModelVersion.v610},
+        {"620", WorldModelVersion.v620}
     };
 
     private readonly Stack<FileData> _currentFile = new();

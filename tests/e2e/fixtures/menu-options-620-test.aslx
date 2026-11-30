@@ -1,0 +1,44 @@
+<asl version="620">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- The game's "Keep a menu in the text after a choice is made" and "Print the chosen menu
+       option" options, both on, for the synchronous menu forms in an ASL 620 game
+       (wasmplayer/menu-options-620.spec.mjs, #2357). menufn uses ShowMenu(), menublock the block
+       form they now match. -->
+  <game name="MenuOptions620Test">
+    <donotclearmenus type="boolean">true</donotclearmenus>
+    <showmenuresponses type="boolean">true</showmenuresponses>
+  </game>
+
+  <object name="room">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+  </object>
+
+  <command name="menufn">
+    <pattern>menufn</pattern>
+    <script>
+      msg ("Function says " + ShowMenu("Function menu", Split("Red;Green;Blue", ";"), false) + ".")
+    </script>
+  </command>
+
+  <command name="menublock">
+    <pattern>menublock</pattern>
+    <script>
+      ShowMenu ("Block menu", Split("Red;Green;Blue", ";"), false) {
+        msg ("Block says " + result + ".")
+      }
+    </script>
+  </command>
+
+  <command name="askfn">
+    <pattern>askfn</pattern>
+    <script>
+      msg ("Ask says " + Ask("Really?") + ".")
+    </script>
+  </command>
+</asl>
