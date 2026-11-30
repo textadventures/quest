@@ -208,4 +208,4 @@ A `<type>` is a set of attributes that objects take on with `<inherit>`. An obje
 
 An object that's been eaten, or removed with `destroy`, no longer exists, so naming it in an `assert:` is an error: test for it with `GetObject ("apple") = null`.
 
-Steps are what a player types, plus `assert:` with an ASL expression that must be true ([walkthroughs](/howto/testing/walkthroughs/)). Other steps are `menu:<option>` and `answer:yes`/`answer:no` for a menu or question the game is waiting on, `delay:<milliseconds>` and `label:` for a note.
+Steps are what a player types, plus `assert:` with an ASL expression that must be true ([walkthroughs](/howto/testing/walkthroughs/)). Other steps are `menu:<key>` and `answer:yes`/`answer:no` for a menu or question the game is waiting on (`menu:` for every form of `ShowMenu`, and for `Ask (...) { }`, whose keys are `Yes` and `No`), `delay:<milliseconds>` and `label:` for a note.
