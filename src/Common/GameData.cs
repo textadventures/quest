@@ -15,6 +15,10 @@ public class GameData(byte[] data, string filename, IReadOnlyDictionary<string, 
     public string GameId => Path.GetFileName(filename);
     public string Filename => filename;
 
+    // Loading a game reads Data to the end and closes it, so loading the same game again, as a
+    // restart does, needs a fresh copy.
+    public GameData Reopen() => new(data, filename, adjacentFiles);
+
     public Stream? GetAdjacentFile(string file)
     {
         // A game is never its own adjacent file. Without this, deutsch.aslx including

@@ -121,6 +121,12 @@
       x = nosuchthing.attr
     </script>
   </command>
+  <command name="cmd_oldrestart">
+    <pattern>testoldrestart</pattern>
+    <script>
+      JS.eval ("if(webPlayer){window.location.reload();}else if (typeof(RestartGame) != 'undefined'){RestartGame();}else{addTextAndScroll('Try pressing CTRL+R.')};")
+    </script>
+  </command>
   <command name="cmd_end">
     <pattern>testend</pattern>
     <script>
