@@ -22,6 +22,12 @@ Games you've already made keep their panes and room descriptions exactly as they
 
 **Add Library** can now create a new, empty library as well as upload an existing one, so you no longer need a separate text editor to start one. See [Using and creating libraries](/customise/libraries#how-to-add-a-library-to-your-game).
 
+### Cancelling a timeout
+
+A timeout that you've given a name, with "Run script after a number of turns (with name)" or "Run script after a number of seconds (with name)", can now be cancelled with the new `CancelTurnTimeout` and `CancelTimeout` functions, in the Turn Scripts and Timers categories. Previously you had to destroy it.
+
+Setting up a timeout with the same name again, while it's still waiting, now replaces it and starts the count again, instead of stopping with an error. That also means a timeout can set itself up again by name, to repeat. See [Time, turns and timers](/howto/time/time-turns-and-timers#cancelling-it).
+
 ## Quest Viva 6.1
 
 ### A new player interface
