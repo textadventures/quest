@@ -69,6 +69,7 @@ Don't merge a backport with a merge commit instead. release-please applies the o
 
 ## Keeping 6.0 users safe from betas
 
+- **Search engines:** play-beta.questviva.com sends `X-Robots-Tag: noindex` on every response (`.github/scripts/beta-headers`, appended to its `_headers` by `deploy-play.yml`), so search results go to play.questviva.com.
 - **Browser storage:** play-beta.questviva.com is a separate origin, so it has its own OPFS drafts, IndexedDB saves and localStorage. A beta can't migrate or damage data that 6.0 needs to read. The flip side is that beta users don't see their stable drafts, so the beta site should say so.
 - **Electron:** prerelease builds are packaged as a separate app, "Quest Viva Beta", with its own app ID, install location and user-data directory, so a beta never replaces the stable app or touches its data. See "Beta builds" in [electron-desktop-app.md](./electron-desktop-app.md).
 - **ASL version:** if 6.1 introduces a new ASL version, games saved with the beta editor won't open in 6.0 players, including textadventures.co.uk's. The catalog's `maxAslVersion` filter covers the reading side, not authors uploading such games. Only raise the ASL version when a feature actually needs it, and warn authors about this when they publish from the beta editor.

@@ -1,0 +1,8 @@
+
+# Appended to _headers for play-beta.questviva.com only (deploy-play.yml), so
+# search results go to play.questviva.com. A header rather than a robots meta
+# tag, so it covers every page, /player/ included, which AppShell doesn't
+# render. Not a robots.txt Disallow: that stops crawlers from fetching pages
+# at all, so they would never see this and pages already indexed would stay.
+/*
+  X-Robots-Tag: noindex
