@@ -294,7 +294,7 @@ public static class GameChecker
         LogicalExpression parsed;
         try
         {
-            parsed = QuestNCalcExpressionFactory.GetInstance().Create(expression, ExpressionOptions.NoStringTypeCoercion);
+            parsed = QuestNCalcExpressionFactory.GetInstance().Create(expression);
         }
         catch (Exception ex)
         {
