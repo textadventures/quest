@@ -340,6 +340,13 @@ PreventPlayerLeaving (string message)
 
 Stops the player going through any exit: each one prints **message** instead. An empty string uses the default message, "You can't go anywhere right now." Sets `game.pov.notallowedtoexit`, so it stays with that player object if you change the POV. Scripts can still move the player. Undo it with [AllowPlayerLeaving](#allowplayerleaving). See [Stopping the player leaving](/howto/rooms/doors#stopping-the-player-leaving).
 
+## RunCommand
+```quest
+RunCommand (object cmd, dictionary params)
+```
+
+Runs the command **cmd** with the parameters **params**: first the [Before command scripts](/howto/commands/before-command#which-scripts-run-and-in-what-order), and then, unless one of them called [StopCommand](#stopcommand), the command's own script. **params** holds the command's `object`, `text` and so on, as the command's script would get them. The parser calls this once it has matched a command and found its objects.
+
 ## RunObjectBeforeCommand
 ```quest
 boolean RunObjectBeforeCommand (object obj, string prefix)

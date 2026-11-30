@@ -41,11 +41,6 @@ _GetSlotArmour(char, slot)
 _GetWornClothingLocation()
 ```
 
-## _RunCommand
-```quest
-_RunCommand(cmd, params)
-```
-
 ## _SetGarmentAlias
 ```quest
 _SetGarmentAlias(object)

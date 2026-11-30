@@ -393,7 +393,7 @@
           game.text_processor_this = ObjectDictionaryItem(game.pov.currentcommandresolvedelements, "object1")
         }
         // This is the bit that actually runs the commands
-        _RunCommand (game.pov.currentcommandpattern, game.pov.currentcommandresolvedelements)
+        RunCommand (game.pov.currentcommandpattern, game.pov.currentcommandresolvedelements)
         //
         //Setting game.runturnscripts to true to run turn scripts after ShowMenu , show menu, ask, or Ask.
         //This works in conjuction with FinishTurn, which has also been modified as of Quest 5.8.
@@ -420,7 +420,7 @@
   A stopped command is still a turn: it's in the undo transaction and turn scripts run, unless
   the hook also calls SuppressTurnscripts.
   -->
-  <function name="_RunCommand" parameters="cmd, params"><![CDATA[
+  <function name="RunCommand" parameters="cmd, params"><![CDATA[
     game.pov.commandstopped = false
     if (not GetBoolean(cmd, "nobeforecommand")) {
       hookparams = _BeforeCommandParameters(cmd, params)
