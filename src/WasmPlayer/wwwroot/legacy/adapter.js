@@ -68,6 +68,19 @@ window.QuestPlayerUis.legacy = {
     // The host's wait, pause and sound plumbing.
     waitEnded: () => waitEnded(),
     pauseEnded: () => pauseEnded(),
+    dismissPrompt() {
+        if (_waitMode) {
+            _waitMode = false;
+            $("#endWaitLink").hide();
+            waitEnded();
+        }
+        if (_pauseMode) {
+            // Its timer finds _pauseMode false, and so sends nothing.
+            _pauseMode = false;
+            pauseEnded();
+        }
+        dismissDialogs();
+    },
     // A synchronous sound holds the turn like a wait: hide the command bar until it ends.
     // Returns whether to show it again afterwards. Counts a pause whose restore is still pending
     // as visible - see _pauseRestorePending - or the bar would stay hidden for good.
