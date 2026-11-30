@@ -10,7 +10,7 @@ Fortunately, Quest Viva provides you with the Debugger, which lets you keep an e
 
 ## Opening the Debugger
 
-Click "Preview" in the editor to run your game, then click the "Debug" button at the top of the player. It's also there if you open one of your own `.aslx` files with "Open a game file…" on the Play tab. It isn't available when you're playing a published `.quest` file.
+Click "Preview" in the editor to run your game, then click the "Debug" button at the top of the player. It's also there whenever you play an `.aslx` file rather than a published game: one of your own opened with "Open a game file…" on the Play tab, one served by [`qv preview`](/howto/testing/command-line#previewing-in-the-browser), or one you've put on a web server and opened with the player's `?url=` link. It isn't available when you're playing a published `.quest` file.
 
 ![](/images/Debugger.png)
 

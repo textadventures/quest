@@ -13,7 +13,8 @@ public sealed record WalkthroughResult(string Name, int StepCount, int StepsRun,
 
 // Runs one of a game's built-in walkthroughs in a HeadlessSession, with the step syntax the
 // player's WalkthroughRunner uses: a command, menu:<key> or answer:yes/no while a menu or question
-// is pending, assert:<expression>, event:<name>;<param>, delay:<ms>, and label:/runtime:, which
+// is pending (or, for a v600+ menu or question drawn as numbered links, the number recording
+// captures when one is clicked), assert:<expression>, event:<name>;<param>, delay:<ms>, and label:/runtime:, which
 // are ignored.
 //
 // Unlike the player's runner, which stops quietly at a failed assert and only shows script errors
@@ -70,32 +71,65 @@ public static class HeadlessWalkthrough
 
             if (session.PendingMenu is { } menu)
             {
-                if (!step.StartsWith("menu:", StringComparison.Ordinal))
+                if (step.StartsWith("menu:", StringComparison.Ordinal))
                 {
-                    return Fail($"A menu (\"{menu.Caption}\") is waiting for an answer, but the step isn't menu:<key>.");
-                }
+                    var key = step[5..];
+                    if (!menu.Options.ContainsKey(key))
+                    {
+                        return Fail($"'{key}' isn't one of the menu's options ({string.Join(", ", menu.Options.Keys)}).");
+                    }
 
-                var key = step[5..];
-                if (!menu.Options.ContainsKey(key))
+                    response = await session.AnswerMenuAsync(key);
+                }
+                else if (menu.Inline && WalkthroughPrompts.InlineMenuKey(menu, step) is { } key)
                 {
-                    return Fail($"'{key}' isn't one of the menu's options ({string.Join(", ", menu.Options.Keys)}).");
+                    // The option's number, as recording a walkthrough captures a click on its link.
+                    response = await session.AnswerMenuAsync(key);
                 }
-
-                response = await session.AnswerMenuAsync(key);
+                else if (menu.Inline && menu.AllowCancel)
+                {
+                    // A command typed at a menu that can be cancelled dismisses it, then runs.
+                    response = await session.AnswerMenuAsync(step);
+                    response = Combine(response, await session.SendCommandAsync(step));
+                }
+                else
+                {
+                    return Fail($"A menu (\"{menu.Caption}\") is waiting for an answer, but the step isn't menu:<key>" +
+                                (menu.Inline ? " or the number of one of its options." : "."));
+                }
             }
             else if (session.PendingQuestion is { } question)
             {
-                var answer = step.StartsWith("answer:", StringComparison.Ordinal) ? step[7..] : null;
-                if (answer is not ("yes" or "no"))
+                var answer = step.StartsWith("answer:", StringComparison.Ordinal)
+                    ? step[7..] switch { "yes" => true, "no" => false, _ => (bool?) null }
+                    : session.PendingQuestionInline ? WalkthroughPrompts.InlineQuestionAnswer(step) : null;
+                if (answer == null)
                 {
                     return Fail($"A question (\"{question}\") is waiting for an answer, but the step isn't answer:yes or answer:no.");
                 }
 
-                response = await session.AnswerQuestionAsync(answer == "yes");
+                response = await session.AnswerQuestionAsync(answer.Value);
             }
-            else if (step.StartsWith("menu:", StringComparison.Ordinal) || step.StartsWith("answer:", StringComparison.Ordinal))
+            else if (step.StartsWith("menu:", StringComparison.Ordinal))
             {
-                return Fail("No menu or question is waiting for an answer.");
+                // A ShowMenu (...) { } or Ask (...) { } menu, which prints its own links rather than
+                // going through IPlayer.ShowMenu.
+                var key = step[5..];
+                if (!await WalkthroughPrompts.IsBlockMenuWaitingAsync(session.Game))
+                {
+                    return Fail("No menu or question is waiting for an answer.");
+                }
+
+                if (!await WalkthroughPrompts.IsBlockMenuOptionAsync(session.Game, key))
+                {
+                    return Fail($"'{key}' isn't one of the menu's options.");
+                }
+
+                response = await session.SendEventAsync("ShowMenuResponse", key);
+            }
+            else if (step.StartsWith("answer:", StringComparison.Ordinal))
+            {
+                return Fail("No question is waiting for an answer. For Ask (...) { }, use event:ShowMenuResponse;<key>.");
             }
             else if (step.StartsWith("assert:", StringComparison.Ordinal))
             {
