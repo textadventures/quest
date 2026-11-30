@@ -22,7 +22,7 @@ Select an object - not a room, which has no Verbs tab - and go to its _Verbs_ ta
 Selecting a verb in the list shows the **Behaviour** panel on the right, where **Type** is one of:
 
 - **Print a message** - the response is a string attribute. Use this for anything that just prints text. The **Value** box takes the [text processor](/howto/text/text-processor), so you can write `The {this.colour} dial clicks round a notch.`
-- **Run a script** - the response is a script attribute. Use this when anything happens beyond printing text, or when you want to call the verb from somewhere else with `do (object, "verbname")`.
+- **Run a script** - the response is a script attribute. Use this when anything happens beyond printing text.
 - **Require another object** - the response depends on a *second* object, as in `ATTACK GOBLIN WITH KNIFE`. See [Two-object verbs](#two-object-verbs) below.
 
 ![](/images/Addverb.png)
@@ -82,9 +82,9 @@ Any object of that type can still override the response by adding the same verb 
 
 ## Running a verb from a script
 
-`do (sofa, "sit")` runs a verb's script, as in the [tutorial](/tutorial/verbs-in-depth) - but only when that verb's Behaviour is "Run a script". On a "Print a message" verb it fails with "'sofa' has no action called 'sit'".
+`do (sofa, "sit")` runs the sofa's response to a verb, as in the [tutorial](/tutorial/verbs-in-depth): it runs the script if the verb's Behaviour is "Run a script", and prints the message if it's "Print a message". Use the verb's attribute name, which the Verbs tab shows as "stored as sit" when it differs from what you typed. `do` can't run a "Require another object" verb, since there's no second object to pick a script with, and it fails if the object has no response to the verb at all.
 
-To run a verb exactly as the parser would, whatever its Behaviour, call the verb element itself. Its name is in the **Name** box on the Verb tab; the built-in "sit on" verb is called `siton`:
+To run a verb exactly as the parser would, falling back to the verb's default response when the object has none, call the verb element itself. Its name is in the **Name** box on the Verb tab; the built-in "sit on" verb is called `siton`:
 
 ```quest
 params = NewDictionary()

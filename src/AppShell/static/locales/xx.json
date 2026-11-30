@@ -239,6 +239,7 @@
     "verbsEditor.removeVerb": "[Rémóvé vérb]",
     "verbsEditor.noVerbsYet": "[Nó vérbs áddéd yét]",
     "verbsEditor.selectPrompt": "[Séléct á vérb tó édít íts béhávíóúr.]",
+    "verbsEditor.storedAs": "[stóréd ás {name}]",
     "listEditor.playTitle": "[Pláy thé gámé ánd rún thésé stéps]",
     "listEditor.playButton": "[Pláy]",
     "listEditor.recordTitle": "[Pláy thé gámé — répláyíng thésé stéps fírst, íf ány — ánd récórd évéry fúrthér cómmánd ás á néw wálkthróúgh stép]",

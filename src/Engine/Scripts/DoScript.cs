@@ -68,6 +68,20 @@ public class DoActionScript : ScriptBase
         var action = obj.GetAction(actionName);
         if (action == null)
         {
+            switch (obj.Fields.Get(actionName))
+            {
+                // A verb set to "Print a message" is a string attribute. Print it, as Core's
+                // defaultverb does when the player types the verb, so switching a verb between
+                // a message and a script doesn't break the "do" calls that run it.
+                case string message:
+                    await _worldModel.PrintAsync(message);
+                    return;
+                case QuestDictionary<IScript>:
+                    throw new Exception(
+                        $"'{obj.Name}' has no action called '{actionName}': '{actionName}' is a verb " +
+                        "that is used with another object, which do can't run");
+            }
+
             throw new Exception($"'{obj.Name}' has no action called '{actionName}'");
         }
 

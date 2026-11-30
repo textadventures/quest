@@ -199,12 +199,21 @@
                     {#each verbs as attr (attr.name)}
                         {@const isSelected = selectedAttrName === attr.name}
                         {@const display = verbPatternByAttribute.get(attr.name) ?? attr.name}
+                        <!-- The attribute name is what do and HasScript take, and often differs from
+                             what the author typed ("sit on" is stored as sit), so show it. -->
+                        {@const storedAs = display === attr.name ? null : t("verbsEditor.storedAs", { name: attr.name })}
                         <tr
                             class="border-b border-surface-100-900 cursor-pointer
                                 {isSelected ? "bg-primary-100-900" : "hover:bg-surface-100-900"}"
                             onclick={() => onSelectVerb(attr)}
                         >
-                            <td class="py-0.5 px-3 font-medium truncate max-w-36" title={display}>{display}</td>
+                            <!-- The pattern truncates first, so a long list of patterns doesn't hide the attribute name. -->
+                            <td class="py-0.5 px-3 max-w-36" title={storedAs ? `${display} (${storedAs})` : display}>
+                                <div class="flex items-baseline min-w-0">
+                                    <span class="font-medium truncate min-w-0">{display}</span>
+                                    {#if storedAs}<span class="text-surface-600-400 text-xs ml-1.5 flex-shrink-0 whitespace-nowrap">{storedAs}</span>{/if}
+                                </div>
+                            </td>
                             <td class="py-0.5 px-3 text-surface-600-400">
                                 {TYPE_OPTIONS.find(opt => opt.value === attr.type)?.label ?? attr.type}
                             </td>
@@ -277,6 +286,9 @@
             <div class="p-3 flex flex-col gap-2 overflow-y-auto">
                 <div class="font-medium text-surface-700-300 truncate flex-shrink-0" title={verbPatternByAttribute.get(attr.name) ?? attr.name}>
                     {verbPatternByAttribute.get(attr.name) ?? attr.name}
+                    {#if (verbPatternByAttribute.get(attr.name) ?? attr.name) !== attr.name}
+                        <span class="font-normal text-surface-600-400 text-xs ml-1">{t("verbsEditor.storedAs", { name: attr.name })}</span>
+                    {/if}
                 </div>
 
                 <div class="flex flex-col gap-1 flex-shrink-0">

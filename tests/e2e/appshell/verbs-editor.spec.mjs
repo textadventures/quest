@@ -182,6 +182,14 @@ test('verbs-editor', async ({ baseURL }) => {
         await page.click('button:has-text("Add Verb")');
         await page.waitForSelector('table >> text=speak to', { timeout: 10000 });
 
+        // Issue #2329: the row shows the attribute name do/HasScript need ("speak to" is stored
+        // as speak), but only where it differs from what's displayed ("juggle" is just juggle).
+        const speakRowText = await page.locator('tbody tr', { hasText: 'speak to' }).innerText();
+        if (!speakRowText.includes('stored as speak')) throw new Error(`Expected the "speak to" row to say "stored as speak", got: ${JSON.stringify(speakRowText)}`);
+        const juggleRowText = await page.locator('tbody tr', { hasText: 'juggle' }).innerText();
+        if (juggleRowText.includes('stored as')) throw new Error(`Expected no "stored as" on the "juggle" row, got: ${JSON.stringify(juggleRowText)}`);
+        console.log('PASS: a verb row shows its attribute name when it differs from the pattern');
+
         // 960px is the width the docs screenshot harness captures at, and where this first showed.
         for (const [label, width] of [['wide', 1280], ['narrow pane', 960]]) {
             await page.setViewportSize({ width, height: 800 });

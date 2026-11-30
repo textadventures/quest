@@ -336,6 +336,7 @@
     "verbsEditor.removeVerb": "Verb entfernen",
     "verbsEditor.noVerbsYet": "Noch keine Verben hinzugefügt",
     "verbsEditor.selectPrompt": "Wähle ein Verb aus, um sein Verhalten zu bearbeiten.",
+    "verbsEditor.storedAs": "gespeichert als {name}",
 
     "listEditor.playTitle": "Spiel starten und diese Schritte ausführen",
     "listEditor.playButton": "Abspielen",

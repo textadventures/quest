@@ -1,0 +1,50 @@
+<asl version="600">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="doverbtest"/>
+  <verb>
+    <property>sit</property>
+    <pattern>sit on;sit</pattern>
+    <defaultexpression>"You can't sit on " + object.article + "."</defaultexpression>
+  </verb>
+  <verb>
+    <property>tie</property>
+    <pattern>tie #object1# to #object2#</pattern>
+    <defaultexpression>"You can't tie that."</defaultexpression>
+  </verb>
+  <object name="start">
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+    <object name="sofa">
+      <sit>The sofa is comfy. {object:sofa} creaks.</sit>
+      <kick type="script">
+        msg ("You kick the sofa.")
+      </kick>
+      <tie type="scriptdictionary">
+        <item key="player">
+          msg ("Tied.")
+        </item>
+      </tie>
+    </object>
+  </object>
+
+  <command name="cmd_dosit">
+    <pattern>dosit</pattern>
+    <script>
+      do (sofa, "sit")
+    </script>
+  </command>
+  <command name="cmd_dokick">
+    <pattern>dokick</pattern>
+    <script>
+      do (sofa, "kick")
+    </script>
+  </command>
+  <command name="cmd_dotie">
+    <pattern>dotie</pattern>
+    <script>
+      do (sofa, "tie")
+    </script>
+  </command>
+</asl>

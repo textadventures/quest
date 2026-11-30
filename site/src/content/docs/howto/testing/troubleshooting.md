@@ -161,7 +161,7 @@ You've used the result of something that doesn't give one, as in `x = msg("some 
 'hat' has no action called 'flatten'
 ```
 
-A `do` asked for a script attribute that the object doesn't have. Check the attribute's name, or use `HasScript (hat, "flatten")` to check first.
+A `do` asked for a script or message the object doesn't have. Check the attribute's name - for a verb, the Verbs tab shows it as "stored as ..." when it differs from the verb - or use `HasAttribute (hat, "flatten")` to check first. If the message goes on to say it's a verb used with another object, the verb's Behaviour is "Require another object", which `do` can't run.
 
 ```
 Error evaluating expression '... game.pov.parent ...': Value cannot be null. (Parameter 'obj')

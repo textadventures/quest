@@ -185,7 +185,7 @@ See [Using Dictionaries](/howto/scripting/dictionaries)
 do (object, string attribute name)
 ```
 
-Runs an object's script attribute.
+Runs an object's script attribute. If the attribute is a string instead, as it is for a [verb](/howto/commands/verbs) whose Behaviour is "Print a message", `do` prints it, the same as the player typing the verb.
 
 ```quest
 do (object, string attribute name, dictionary parameters)

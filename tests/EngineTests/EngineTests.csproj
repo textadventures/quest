@@ -31,6 +31,9 @@
         <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
     </ItemGroup>
     <ItemGroup>
+        <None Update="doverbtest.aslx">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
         <None Update="lookintest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
