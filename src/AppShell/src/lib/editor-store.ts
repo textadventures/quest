@@ -1325,7 +1325,7 @@ function buildEmbeddedPlayerHtml(template: string, packageBytes: Uint8Array, emb
 }
 
 // Small HTML that embeds the game and loads the WasmPlayer runtime from jsDelivr —
-// see docs/wasmplayer-single-file-export.md. Only works in a deployed build (needs a
+// see docs/archive/wasmplayer-single-file-export.md. Only works in a deployed build (needs a
 // published npm version to pin).
 async function exportHtmlCdn(signal: AbortSignal): Promise<void> {
     // PUBLIC_APPSHELL_VERSION is the release tag (e.g. "v6.0.0-beta.49") in a real deployed

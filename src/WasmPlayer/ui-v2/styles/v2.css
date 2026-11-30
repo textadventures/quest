@@ -1,4 +1,4 @@
-/* Player UI v2 (docs/ui-v2-plan.md).
+/* Player UI v2 (docs/archive/ui-v2-plan.md).
  *
  * All of v2's own CSS is in cascade layers, declared lowest first, so a game's stylesheet (which
  * isn't in a layer) always wins without !important:

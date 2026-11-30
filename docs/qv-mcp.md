@@ -64,4 +64,4 @@ From a quest checkout without the tool installed, build it with `dotnet build sr
 
 For a programmatic harness rather than an agent, `qv serve` ([qv-serve.md](qv-serve.md)) exposes the same operations over plain JSON lines.
 
-Tools for fixing and writing games, not just playing them, are planned in [qv-editing.md](qv-editing.md).
+Tools for fixing and writing games, not just playing them, came from the plan in [qv-editing.md](archive/qv-editing.md).

@@ -1,5 +1,7 @@
 # Player UI v2
 
+**Status: done.** Every phase is done (#2584, closed 2026-11-09), and v2 shipped in 6.1 as the interface for ASL 610 games. The legacy UI is frozen. The contract is [ui-v2-contract.md](../ui-v2-contract.md); only "Later" below is still open. The rest of this document is the plan as it was carried out.
+
 A plan for a modern, responsive player interface with no jQuery, the default for games saved as ASL 610 or later. It has defined, supported ways to customise it. Older games keep today's interface, frozen.
 
 This folds in #2337 (a supported game stylesheet, CSS custom properties, status attributes on phones). It's grounded in a survey of all 21,704 published games ([research/player-ui-surface-survey.md](research/player-ui-surface-survey.md)).
@@ -35,7 +37,7 @@ The survey settles the two main design questions:
 - **Accessible by default:** live-region output, real buttons, focus management, 44px touch targets, reduced-motion support, colour contrast that survives theming.
 - **No jQuery, jQuery UI or paper.js.** A v2 game shouldn't download about 200 KB (brotli) of legacy UI stack. That's roughly 6% of the published player, which matters most on phones.
 - **Customisation in defined tiers**, each documented and versioned (see below), so authors never need `JS.eval` against internals for common changes.
-- **Same engine, same hosts:** play.questviva.com, textadventures.co.uk (through play.questviva.com), the Electron app, the editor's Play/preview, and the single-file HTML export (`docs/wasmplayer-single-file-export.md`).
+- **Same engine, same hosts:** play.questviva.com, textadventures.co.uk (through play.questviva.com), the Electron app, the editor's Play/preview, and the single-file HTML export (`docs/archive/wasmplayer-single-file-export.md`).
 
 Non-goals for the first release:
 - **Letting a game replace the whole UI.** There are layout presets, custom panes and stylesheets instead. A full replacement would make the game's UI code frozen with the game, which is the problem this plan avoids.
@@ -54,7 +56,7 @@ The choice is made at boot, after the game file is loaded and its version is kno
 
 Each UI is a lazily loaded bundle: `legacy/` (today's files, moved and frozen) and `v2/` (#2493, #2593). The engine loads the game, `WasmPlayerBridge` picks a UI, and the host (`wasm-player.js`) loads that bundle and swaps in its markup before any of the game's own scripts run. The host keeps the parts that are the same for both: the start screen, save-slot manager and saving, debugger, transcript viewer, and the game's own scripts and stylesheets. It talks to the loaded UI only through that UI's adapter (`window.QuestPlayerUis`).
 
-**Timing caveat for 610:** `v610` became the editor's save version on 2026-10-22 (#2576/#2577) and hasn't shipped in any release yet. No 6.1 release, beta included, ships until 610 Core's UI calls have all been rewritten onto the contract, so no published 610 game ever carries today's ID- and jQuery-based `InitInterface` ([ui-v2-contract.md](ui-v2-contract.md), finding 1). Any 610 game saved by a 6.1 beta before v2 is the default will switch to v2 when that happens. That's acceptable for a beta audience, provided that:
+**Timing caveat for 610:** `v610` became the editor's save version on 2026-10-22 (#2576/#2577) and hasn't shipped in any release yet. No 6.1 release, beta included, ships until 610 Core's UI calls have all been rewritten onto the contract, so no published 610 game ever carries today's ID- and jQuery-based `InitInterface` ([ui-v2-contract.md](../ui-v2-contract.md), finding 1). Any 610 game saved by a 6.1 beta before v2 is the default will switch to v2 when that happens. That's acceptable for a beta audience, provided that:
 - v2 only becomes the default for 610 once it reaches parity (Phase 5), so until then 610 games play on legacy as now. *Changed on 2026-10-29:* v2 became the 610 default on `main` ahead of parity, so it can be tried in the editor's Preview, and no 6.1 release ships until Phase 5's parity work is done
 - the editor's upgrade warning (#2577) also flags games that use legacy-UI hacks (`JS.eval`/`JS.setCss` against legacy IDs), with `classicinterface` as the one-click way to keep them on legacy
 
@@ -73,7 +75,7 @@ The untyped parts are what make the legacy UI hard to change:
 For v2, three things change:
 
 1. **A named JS API, `QuestUI`,** is the only thing 610 Core calls, and it's what authors are told to use. Together with the CSS custom properties and `data-qv-part` names (see below), it forms **the 610 UI contract**. The `QuestUI` part is the set 610 Core needs: panes, status, compass, location, command bar, menus, picture frame, map, media, background, fonts, output sections and text effects, plus the author hooks below. 610 Core is inlined into every 610 game, so a published 610 game must **never** break on any future player: the contract only ever gains additions. The contract is versioned by ASL version, so there's no separate API number. If a later Core ever needs a breaking change, that's a new ASL version with its own contract, and 610 games keep theirs. The interface behind the contract (layout, accessibility, phone behaviour) keeps improving for every 610 game, the same way the exits strip (#2581) reached every legacy game.
-2. **610 Core goes through `QuestUI` only.** Where 610 Core today calls `JS.setCss("#compassAccordion", …)`, it calls `JS.QuestUI.setVisible("compass", false)` instead. No new typed `IPlayer` members are added (see [ui-v2-contract.md](ui-v2-contract.md), Decisions). That rewrite of `InitInterface` and friends only applies under the 610 version gate. Pre-610 Core is unchanged by definition.
+2. **610 Core goes through `QuestUI` only.** Where 610 Core today calls `JS.setCss("#compassAccordion", …)`, it calls `JS.QuestUI.setVisible("compass", false)` instead. No new typed `IPlayer` members are added (see [ui-v2-contract.md](../ui-v2-contract.md), Decisions). That rewrite of `InitInterface` and friends only applies under the 610 version gate. Pre-610 Core is unchanged by definition.
 3. **Output markup for 610 uses data attributes, not inline `onclick`:**
    - `<a class="cmdlink commandlink" data-command="look">`
    - `<a class="cmdlink elementmenu" data-elementid="…">`
@@ -134,7 +136,7 @@ Svelte 5, for consistency with AppShell, was considered and rejected (decision 2
 
 ## Phases
 
-**Phase 0: contract.** Write the 610 UI contract (the `QuestUI` surface, token list and part names) as a reference page, and open tracking issues. The draft is [ui-v2-contract.md](ui-v2-contract.md). The contract and the 610 Core rewrite onto it (with a legacy `QuestUI` adapter) must land before the first 6.1 beta ships. v2 itself needn't: 610 games play on legacy until Phase 5.
+**Phase 0: contract.** Write the 610 UI contract (the `QuestUI` surface, token list and part names) as a reference page, and open tracking issues. The draft is [ui-v2-contract.md](../ui-v2-contract.md). The contract and the 610 Core rewrite onto it (with a legacy `QuestUI` adapter) must land before the first 6.1 beta ships. v2 itself needn't: 610 games play on legacy until Phase 5.
 
 **Phase 1: plumbing and a minimal v2.**
 - Lazy UI bundle selection in the host, plus the `?ui=` override.

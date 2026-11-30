@@ -3,11 +3,13 @@
 ## Status
 
 Core editing is done and in daily use: open/create a game, browse and edit the tree, edit
-attributes and scripts (visual + code view), add/delete every element type, undo/redo, save
-locally (File System Access API, with an `<input>`/download fallback) or to
-textadventures.co.uk, upload/browse/delete image and sound assets, back up/restore local drafts
-as a `.zip`, publish a `.quest` package (and, for server-mode games, submit it straight to
-textadventures.co.uk's listing flow), and preview in WasmPlayer.
+attributes and scripts (visual + code view, plus a raw XML view of the whole game), add/delete
+every element type, edit exits, undo/redo, save locally (File System Access API, OPFS local
+drafts in browsers without it, or disk in the desktop app), upload/browse/delete image and sound
+assets, back up/restore local drafts as a `.zip`, publish a `.quest` package or an HTML/zip
+export, and preview in WasmPlayer. Saving to textadventures.co.uk and submitting to its listing
+flow are 6.0 only (see [deployment-domains.md](./archive/deployment-domains.md)); the sections on them
+below describe `release/6.0`.
 See [Remaining work](#remaining-work) below for what's left.
 
 ## Architecture
@@ -176,11 +178,11 @@ The browser cannot read files from the local filesystem directly.
 **Option C (implemented)** — Asset storage
 - **Directory mode** (`BrowserFileAdapter`): `putAsset` / `getAsset` / `listAssets` / `deleteAsset` are real sibling files on disk inside the game folder. Assets persist across sessions, are portable (the desktop editor and other tools find them), and require no upload to any server.
 - **Local-draft mode** (`LocalDraftAdapter`, `src/AppShell/src/lib/filesystem/local-adapter.ts`) — Firefox and Safari, which will never ship the FSA directory picker: games and their assets live in OPFS under `games/<gameId>/`, keyed by the game's own `gameid` field rather than a per-session random id, so drafts survive a reload (the bug the per-session-UUID version of this had — assets were orphaned in OPFS every time the tab reopened, since nothing pointed back at them). `saveFile`/`putAsset` write straight to OPFS instead of triggering a download. Writes go through `opfs-writer.ts`, which picks a backend per browser: `createWritable()` directly on the main thread where supported (Firefox), or delegates to `opfs-writer.worker.ts` using `createSyncAccessHandle()` where it isn't (Safari, which never implemented `createWritable`). If the user regenerates the `gameid` field mid-edit, `LocalDraftAdapter.rekey()` moves the OPFS directory rather than orphaning it under the old id — see the `GetGameId()` bridge export and `rekeyIfGameIdChanged()` in `editor-store.ts`. Backup/Import round-trip a plain `.zip` (`game.aslx` entry + loose asset entries, built with `fflate`) — deliberately **not** the `.quest` publish format, since `.quest` packaging bundles included libraries into the `.aslx` itself, which would fork a re-imported game from its templates. (Naming: this zip round-trip is "Backup"/"Import", distinct from "Publish" below, which produces the `.quest` format.) Caveat: Safari proactively evicts unvisited-site storage after 7 days of inactivity (regardless of `navigator.storage.persist()`), so local drafts there are worth exporting as backups periodically — the open page surfaces a note about this.
-- **Server mode** (`ServerFileAdapter`, 6.0 only — removed from `main` in 6.1, see [deployment-domains.md](./deployment-domains.md)): asset operations hit `/api/editor/games/{gameId}/assets` REST endpoints (see `docs/textadventures-api.md`).
+- **Server mode** (`ServerFileAdapter`, 6.0 only — removed from `main` in 6.1, see [deployment-domains.md](./archive/deployment-domains.md)): asset operations hit `/api/editor/games/{gameId}/assets` REST endpoints (see [`textadventures-api.md` on `release/6.0`](https://github.com/textadventures/quest/blob/release/6.0/docs/textadventures-api.md)).
 - `AssetPicker.svelte` (used by both `file`-type attribute controls and `simpleeditor="file"` script parameters, e.g. "Play sound"/"Show picture") and the standalone `AssetManagerModal.svelte` (opened from the toolbar's "Assets" button) both consume these adapter methods via a shared `assets` store in `editor-store.ts`. Pickers filter the asset list and restrict uploads by the control's `<source>` extension filter (resolved server-side by `WasmEditorBridge` — see the `Source` field below) — an image control won't offer a `.wav` file and vice versa; unknown control kinds fall back to showing every asset with no thumbnail.
 - Asset URL resolution inside the WasmPlayer preview does **not** need a Service Worker — an earlier version of this doc said one was required and that assets weren't resolvable in preview. That was already wrong by the time it was written: `previewInWasmPlayer()` in `editor-store.ts` implements a `resource-request`/`resource-response` protocol over a `BroadcastChannel`, and `getResourceUrl()` in `wasm-player.js` (registered as the Engine's resource-lookup callback) already consumes it, for both editor-preview and normal server-hosted play.
 
-**Option D (future)** — Electron wrapper
+**Option D (implemented)** — Electron wrapper
 - Electron exposes Node.js `fs` to the renderer via `contextBridge` + IPC handlers in the main process — do **not** attempt to use the File System Access API inside Electron, which has known parity bugs (missing persistent permissions, broken directory iteration)
 - Implement `ElectronFileAdapter` in `src/lib/filesystem/electron-adapter.ts`; the renderer calls `window.electronFileAdapter` via `contextBridge`; the main process handles `fs.readFile` / `fs.writeFile` via `ipcRenderer.invoke`
 - No Svelte code changes needed — the adapter is swapped at load time
@@ -225,11 +227,11 @@ The toolbar's Preview button opens WasmPlayer (`previewInWasmPlayer` in `editor-
 
 ### Server-side API (textadventures.co.uk)
 
-6.0 only: textadventures.co.uk's editor stays on 6.0 and `main` no longer has a server mode (see [deployment-domains.md](./deployment-domains.md)).
+6.0 only: textadventures.co.uk's editor stays on 6.0 and `main` no longer has a server mode (see [deployment-domains.md](./archive/deployment-domains.md)).
 
-`ServerFileAdapter` expects the API described in `docs/textadventures-api.md`. When the editor is opened with `?game={guid}`, it auto-loads via `loadFromServer` and uses `ServerFileAdapter` for all subsequent saves and asset operations. The server API uses the user's existing session cookie — no token exchange needed.
+`ServerFileAdapter` expects the API described in [`textadventures-api.md` on `release/6.0`](https://github.com/textadventures/quest/blob/release/6.0/docs/textadventures-api.md). When the editor is opened with `?game={guid}`, it auto-loads via `loadFromServer` and uses `ServerFileAdapter` for all subsequent saves and asset operations. The server API uses the user's existing session cookie — no token exchange needed.
 
-`docs/textadventures-api.md` documents the full `EditorApiController.cs` surface, including `POST /api/editor/games` (create) and `POST /api/editor/games/{gameId}/publish` (Publish phase 2, see below).
+[`textadventures-api.md` on `release/6.0`](https://github.com/textadventures/quest/blob/release/6.0/docs/textadventures-api.md) documents the full `EditorApiController.cs` surface, including `POST /api/editor/games` (create) and `POST /api/editor/games/{gameId}/publish` (Publish phase 2, see below).
 
 ---
 
@@ -265,7 +267,7 @@ new one:
 - **Server-side (textadventures.co.uk)**: `EditorApiController.PostPublish` (`POST /api/editor/games/{gameId}/publish`) accepts the uploaded compiled bytes. Rather than writing to the blob path the legacy `quest.textadventures.co.uk` editor uses (`{editorGameDir}/Output/{gamename}.quest`), it hands them off via `PublishedQuestCache` — a short-lived (15-minute) `IMemoryCache` entry keyed by `editorGameId`. This is a deliberate one-shot handoff rather than a durable blob write: the POST and the subsequent `/Create/Publish/{gameId}` page load are two separate HTTP requests (not one live Blazor circuit, unlike the classic upload flow), so `Quest.razor` needs *some* server-side state to bridge them, but the bytes don't need to outlive that one redirect. `Quest.razor` checks `PublishedQuestCache.TryGet` first (removing the entry once read) and falls back to the legacy blob-storage path only if nothing's cached — so both the new AppShell and the legacy editor funnel through the same `GameQuery`/`GameDetails`/`SubmitService` code from there.
 - **quest (this repo)**: `publishGame()` in `editor-store.ts` — when `ServerFileAdapter` is active (local-mode games have no `gameId` to attach a listing to) — POSTs the `CreatePublishPackage()` output to `/api/editor/games/{gameId}/publish`, then navigates to `/create/publish/{gameId}` on textadventures.co.uk. Local-mode games still just download the `.quest` file and rely on the site's existing classic manual "submit a game" upload page.
 
-Since the counterpart repo lives outside this one, `docs/textadventures-api.md` in this repo is the
+Since the counterpart repo lives outside this one, [`textadventures-api.md` on `release/6.0`](https://github.com/textadventures/quest/blob/release/6.0/docs/textadventures-api.md) is the
 only place the endpoint is documented for someone working purely in `quest` — see its `POST
 /api/editor/games/{gameId}/publish` entry.
 
@@ -273,16 +275,11 @@ only place the endpoint is documented for someone working purely in `quest` — 
 
 ## Remaining work
 
-Core editing, element CRUD, script editing, save/load (local + server), new-game-from-template, preview, asset management (upload/browse/delete, plus pickers for both attribute-level and script-level file controls), and Publish (both building the `.quest` package and submitting it to textadventures.co.uk) are all done. What's left, roughly in the order it'll likely get tackled:
+Core editing, element CRUD, script editing, local save/load, new-game-from-template, preview, asset management (upload/browse/delete, plus pickers for both attribute-level and script-level file controls), and Publish are all done. So are items that used to be listed here: the raw XML view of the whole game (#1958, with a Safe Mode fallback for games that fail to load, #2076), the Exits editor (`ExitsEditor.svelte`), the desktop app ([electron-desktop-app.md](./electron-desktop-app.md)), AppShell e2e coverage (`tests/e2e/appshell/`), and the removal of the dead `EditorController.AddControlType`/`GetControlType`. What's left:
 
-1. **Raw ASLX (whole-file) editor** — a CodeMirror 6 XML view as a top-level toggle, for parity with the v5 desktop editor's raw code view. Round-trips through save/reload; needs a clear "you are editing raw XML, this bypasses validation" warning. CodeMirror 6 has built-in XML highlighting, so no custom grammar is needed; Monaco is the alternative if a more VS Code–like experience is wanted at the cost of bundle size.
-2. **Dirty flag doesn't clear on undo to saved state** — see [Unsaved changes](#unsaved-changes) above.
-3. **Richer room-exits dialog** — deferred from the add/delete-elements work; exits are currently created anonymously and edited like any other element rather than through a dedicated exits tab.
-4. **`EditorController.AddControlType`/`GetControlType`** — dead code now the only consumer is Svelte (the `EditorMode` Desktop/Web split itself was already removed). Cleanup, not urgent.
-5. **Live JS push events** (`[JSImport]`) — see [Not yet implemented](#not-yet-implemented). Only matters if/when the editor needs push-based updates (e.g. background operations, collaboration); not needed for anything currently planned.
-6. **Electron wrapper** — future; see Option D above and [Open questions](#open-questions).
-7. **AppShell e2e coverage** (Playwright, `tests/e2e`) — this is the real gap, not a "WasmEditorBridge unit test project". `WasmEditor.csproj` targets `<RuntimeIdentifier>browser-wasm</RuntimeIdentifier>` with `OutputType>Exe`, which a normal MSTest project can't reference the way `EditorCoreTests` references `EditorCore.csproj` — there's no in-process host to unit-test the `[JSExport]` boundary itself. Most of the ~65 bridge methods are thin pass-throughs to `EditorController`, which already has decent coverage (`EditableListTests`, `EditableScriptTests`, `EditorControllerTests`, etc.); what's actually untested is the JS↔WASM marshaling boundary and end-to-end UI wiring, which only a real browser driving the built `AppBundle` can exercise — i.e. Playwright, extending the existing pattern in `tests/e2e` (currently WebPlayer/WasmPlayer verification scripts only). (The Asset UI work verified this approach informally — a throwaway Playwright script driving the built AppBundle via the non-FSA `<input type="file">` fallback path worked well for exercising the picker/upload/preview flow end-to-end; formalizing that into `tests/e2e` is what this item is.)
-8. **Blockly** — future; see [Blockly (future)](#blockly-future) below.
+1. **Dirty flag doesn't clear on undo to saved state** — see [Unsaved changes](#unsaved-changes) above.
+2. **Live JS push events** (`[JSImport]`) — see [Not yet implemented](#not-yet-implemented). Only matters if/when the editor needs push-based updates (e.g. background operations, collaboration); not needed for anything currently planned.
+3. **Blockly** — future; see [Blockly (future)](#blockly-future) below.
 
 ---
 
@@ -332,6 +329,6 @@ Blockly is ~800KB and requires a TypeScript bridge layer to synchronise the bloc
 
 ## Open questions
 
-- **Live C# → JS events**: Currently tree/dirty state is snapshot- or poll-based. As editing adds/removes/renames nodes, would the bridge ever need to push updates to JS rather than relying on re-fetch? Not needed for anything currently planned (see Remaining work item 6).
+- **Live C# → JS events**: Currently tree/dirty state is snapshot- or poll-based. As editing adds/removes/renames nodes, would the bridge ever need to push updates to JS rather than relying on re-fetch? Not needed for anything currently planned (see Remaining work item 2).
 - **Shared filesystem adapter**: `src/lib/filesystem/` has no Svelte/Quest-specific imports by design (see File handling section and [squiffy#215](https://github.com/textadventures/squiffy/issues/215)); extract into a published package when Squiffy becomes a second consumer.
 - **Electron wrapper**: Both Quest and Squiffy editors are candidates for an Electron app. The `FileAdapter` interface is the seam; `createElectronAdapter()` bridges to Node.js `fs` via `contextBridge` IPC. Decide whether to build one Electron shell that hosts both, or separate apps.

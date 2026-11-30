@@ -1,8 +1,8 @@
 # The 610 UI contract
 
-Phase 0 of [#2584](https://github.com/textadventures/quest/issues/2584). See [ui-v2-plan.md](ui-v2-plan.md) for the plan this belongs to.
+Phase 0 of [#2584](https://github.com/textadventures/quest/issues/2584). See [ui-v2-plan.md](archive/ui-v2-plan.md) for the plan this belongs to.
 
-**Status: agreed, not yet frozen.** The open questions were settled on 2026-10-23 (see Decisions). Members can still be added or adjusted while the Core rewrite is built. The contract freezes with the first 6.1 release, the first point at which a 610 game can be published (see "When it freezes" below). From then on it only ever gains additions.
+**Status: frozen.** The open questions were settled on 2026-10-23 (see Decisions), and the contract froze with the first 6.1 release, 6.1.0-beta.1 on 2026-11-15, the first point at which a 610 game could be published (see "When it freezes" below). From now on it only ever gains additions.
 
 The contract is what 610 Core and 610 authors may rely on. It has three parts:
 
@@ -399,7 +399,7 @@ Elements carry `data-qv-part`. Authors may select on part names (and on `data-qv
 
 ## When it freezes
 
-The contract freezes with the first 6.1 release (finding 1). After that, a published package can depend on it. Until then, changing anything here costs nothing.
+The contract freezes with the first 6.1 release (finding 1). After that, a published package can depend on it. Until then, changing anything here cost nothing. *It froze with 6.1.0-beta.1 on 2026-11-15; everything below was done before then.*
 
 That gives the order of work:
 

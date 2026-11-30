@@ -271,7 +271,7 @@ public partial class WasmPlayerBridge
     private const string LegacyPlayerUi = "legacy";
     private const string V2PlayerUi = "v2";
 
-    // Which player UI a game gets (docs/ui-v2-plan.md, "How a game gets its UI"): v2 for a game
+    // Which player UI a game gets (docs/archive/ui-v2-plan.md, "How a game gets its UI"): v2 for a game
     // saved as ASL 610 or later, unless it opts out with game.classicinterface; legacy for
     // everything older, including Quest 4 games. ?ui= overrides it (wasm-player.js's
     // preparePlayerUi).

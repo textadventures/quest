@@ -41,7 +41,7 @@ On top of those:
 - **AppShell** is the editor's user interface - a SvelteKit app written in TypeScript, which talks to EditorCore through the **WasmEditor** bridge across the JavaScript/WebAssembly boundary.
 - **ElectronApp** wraps AppShell as a desktop app.
 
-The repository's own `README.md` and its `docs/` folder go further than this page usefully can: `docs/appshell-wasm-svelte.md` for the editor and the WASM boundary, `docs/electron-desktop-app.md` for the desktop app, `docs/deployment-domains.md` for which build is deployed where, and `docs/release-channels.md` for how releases are cut.
+The repository's own `README.md` and its `docs/` folder go further than this page usefully can: `docs/appshell-wasm-svelte.md` for the editor and the WASM boundary, `docs/electron-desktop-app.md` for the desktop app, `docs/archive/deployment-domains.md` for how the web builds came to be deployed where they are, and `docs/release-channels.md` for how releases are cut.
 
 ## Contributing
 

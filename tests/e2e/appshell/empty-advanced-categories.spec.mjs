@@ -1,4 +1,4 @@
-// Verifies workstream 2 of docs/editor-progressive-disclosure.md: the
+// Verifies workstream 2 of docs/archive/editor-progressive-disclosure.md: the
 // advanced tree category headers (Functions, Timers, Walkthrough, and the
 // "Advanced" group's children: Included Libraries, Templates, Dynamic
 // Templates, Object Types, Javascript) are always present in the tree data

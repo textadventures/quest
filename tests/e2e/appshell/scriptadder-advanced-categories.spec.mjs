@@ -1,4 +1,4 @@
-// Verifies workstream 3 of docs/editor-progressive-disclosure.md: script
+// Verifies workstream 3 of docs/archive/editor-progressive-disclosure.md: script
 // command categories where *every* visible command is <advanced/> (mirroring
 // v5's GetCategories filter in reverse) are demoted below a divider in
 // AddScriptModal's category sidebar, instead of presented as peers of

@@ -17,7 +17,7 @@ public sealed record ExportedGame(
 
 // Turns WasmPlayer's index.html into a page that plays one game, for the Editor's two HTML exports
 // (through WasmEditorBridge) and `qv publish --format html|zip`. See
-// docs/wasmplayer-single-file-export.md for the design.
+// docs/archive/wasmplayer-single-file-export.md for the design.
 //
 // - Single file (cdnBase set): the game is embedded, and a <base href> makes the page load the
 //   player from jsDelivr at a pinned version.
