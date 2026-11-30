@@ -82,7 +82,11 @@
         // (always earlier in the list) and anything held by an NPC.
         // Scenery and anything flagged "not_all" will already be excluded
         if (not multiple or (not Contains(game.pov, obj.parent) and not DoesInherit(obj.parent, "npc_type"))) {
-          DoTake (obj, multiple)
+          // An object whose beforecommand script stops the command has said why, so it still
+          // counts as something taken as far as "There's nothing here to take" is concerned
+          if (RunObjectBeforeCommand(obj, MultipleObjectPrefix(obj, multiple))) {
+            DoTake (obj, multiple)
+          }
           took_something = true
         }
       }
@@ -212,7 +216,9 @@
       else {
         foreach (obj, object) {
           if (not multiple or Contains(game.pov, obj)) {
-            DoDrop (obj, multiple)
+            if (RunObjectBeforeCommand(obj, MultipleObjectPrefix(obj, multiple))) {
+              DoDrop (obj, multiple)
+            }
           }
         }
       }
@@ -342,6 +348,7 @@
   ]]></command>
 
   <command name="undo">
+    <nobeforecommand/>
     <pattern type="string">[undo]</pattern>
     <script>
       undo
@@ -399,7 +406,10 @@
   </command>
 
   <command name="quit" pattern="[quit]">
-    finish
+    <nobeforecommand/>
+    <script>
+      finish
+    </script>
   </command>
 
   <command name="go" pattern="[go]" unresolved="[UnresolvedLocation]">
@@ -873,6 +883,7 @@
   </function>
 
   <command name="oops" pattern="[oops]">
+    <nobeforecommand/>
     <isoops/>
     <script><![CDATA[
         hasoops = false
@@ -942,6 +953,7 @@
 
   <!-- Modified to suppress turn scripts -->
   <command name="help" pattern="[help]">
+    <nobeforecommand/>
     <script>
       msg (Template("DefaultHelp"))
       game.suppressturnscripts = true
@@ -949,6 +961,7 @@
   </command>
 
   <command name="save">
+    <nobeforecommand/>
     <pattern type="string">^save$</pattern>
     <script>
       request(RequestSave, "")
@@ -957,6 +970,7 @@
   </command>
 
   <command name="version_cmd" pattern="[version_cmd]">
+    <nobeforecommand/>
     <script><![CDATA[
         s = "<b>TITLE: </b>" + game.gamename + "<br/>"
         if (HasAttribute (game, "author")) {
@@ -975,6 +989,7 @@
   </command>
 
   <command name="view_transcript_cmd" pattern="[view_transcript_cmd]">
+    <nobeforecommand/>
     <script>
       if (not GetBoolean(game, "notranscript")){
         JS.QuestUI.transcript.show (Template("TranscriptViewerMessage"), Template("TranscriptViewerLinkText"))
@@ -987,6 +1002,7 @@
   </command>
 
   <command name="transcript_on_cmd" pattern="[transcript_on_cmd]">
+    <nobeforecommand/>
     <script>
       <![CDATA[
         if (not GetBoolean(game, "notranscript")) {
@@ -1017,6 +1033,7 @@
   </command>
 
   <command name="transcript_off_cmd" pattern="[transcript_off_cmd]">
+    <nobeforecommand/>
     <script>
       if (not GetBoolean(game, "notranscript")) {
         if (GetBoolean(game,"savetranscript")) {
@@ -1035,6 +1052,7 @@
   </command>
 
   <command name="restart" pattern="^restart$">
+    <nobeforecommand/>
     <script>
       Ask (Template("WantRestartGame")){
         if (result){

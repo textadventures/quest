@@ -203,4 +203,18 @@
       <caption>[EditorScriptsTurnScriptsSuppressturnscripts]</caption>
     </control>
   </editor>
+
+  <editor>
+    <appliesto>(function)StopCommand</appliesto>
+    <display>Stop the command</display>
+    <category>[EditorScriptsScriptsScripts]</category>
+    <create>StopCommand</create>
+    <add>[EditorScriptsStopcommand]</add>
+    <onlydisplayif>game.feature_beforecommand</onlydisplayif>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsStopcommand]</caption>
+    </control>
+  </editor>
 </library>

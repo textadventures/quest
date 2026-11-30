@@ -1,0 +1,148 @@
+<asl version="620">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+
+  <!--
+  beforecommand scripts: objects, rooms and the player stepping in on any command that involves
+  them. Run the walkthrough with: qv walkthrough examples/before-command.aslx
+  -->
+  <game name="Before Command">
+    <gameid>8f0c3c52-9a3e-4b0e-a5d4-2b1e6c0f2838</gameid>
+    <version>1.0</version>
+    <firstpublished>2026</firstpublished>
+    <feature_beforecommand />
+  </game>
+
+  <object name="lounge">
+    <inherit name="editor_room" />
+    <description>A comfortable lounge. A troll is asleep on the sofa, and Linda is sitting by the window. A rowing boat stands in the corner, for some reason.</description>
+
+    <object name="player">
+      <inherit name="editor_object" />
+      <inherit name="editor_player" />
+    </object>
+
+    <!-- One response to any rough treatment, whichever verb the player uses -->
+    <object name="troll">
+      <inherit name="editor_object" />
+      <inherit name="male" />
+      <look>A large troll, fast asleep.</look>
+      <beforecommand type="script"><![CDATA[
+        switch (cmd) {
+          case (hit, kill, push, kick, throw) {
+            msg ("The troll opens one eye. You decide against it.")
+            StopCommand
+          }
+        }
+      ]]></beforecommand>
+    </object>
+
+    <object name="linda">
+      <inherit name="editor_object" />
+      <inherit name="namedfemale" />
+      <alias>Linda</alias>
+      <look>Linda is holding a photo.</look>
+      <not_all />
+    </object>
+
+    <!-- Refuses anything that would mean touching it, but lets you look at it. TAKE ALL takes
+         everything else. -->
+    <object name="photo">
+      <inherit name="editor_object" />
+      <look>A photo of Linda's cat.</look>
+      <take />
+      <beforecommand type="script"><![CDATA[
+        if (cmd <> lookat) {
+          msg (prefix + "Linda won't let go of it.")
+          StopCommand
+        }
+      ]]></beforecommand>
+    </object>
+
+    <object name="cushion">
+      <inherit name="editor_object" />
+      <take />
+    </object>
+
+    <object name="biscuit">
+      <inherit name="editor_object" />
+      <take />
+    </object>
+
+    <!-- While the player is in the boat, the boat is asked before the lounge -->
+    <object name="boat">
+      <inherit name="editor_object" />
+      <alias>rowing boat</alias>
+      <look>A small wooden rowing boat.</look>
+      <transparent />
+      <not_all />
+      <enterverb type="script">
+        msg ("You climb into the boat.")
+        MoveObject (player, boat)
+      </enterverb>
+      <beforecommand type="script"><![CDATA[
+        if (game.pov.parent = this and cmd = jump) {
+          msg ("You'd better not. You might sink.")
+          StopCommand
+        }
+      ]]></beforecommand>
+    </object>
+
+    <exit alias="north" to="garden">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+
+  <object name="garden">
+    <inherit name="editor_room" />
+    <description>A small garden.</description>
+    <exit alias="south" to="lounge">
+      <inherit name="southdirection" />
+    </exit>
+  </object>
+
+  <command name="getout">
+    <pattern>get out; out</pattern>
+    <script>
+      if (game.pov.parent = boat) {
+        msg ("You climb out of the boat.")
+        MoveObject (player, lounge)
+      }
+      else {
+        msg ("You're not in anything.")
+      }
+    </script>
+  </command>
+
+  <command name="kick">
+    <pattern>kick #object#</pattern>
+    <script>
+      msg ("You kick " + GetDisplayName(object) + ".")
+    </script>
+  </command>
+
+  <walkthrough name="tour">
+    <steps>
+      <![CDATA[
+      hit troll
+      kick troll
+      x troll
+      take all
+      assert:cushion.parent = player
+      assert:biscuit.parent = player
+      assert:photo.parent = lounge
+      take photo
+      assert:photo.parent = lounge
+      x photo
+      enter boat
+      assert:player.parent = boat
+      jump
+      assert:player.parent = boat
+      get out
+      jump
+      north
+      assert:player.parent = garden
+      ]]>
+    </steps>
+  </walkthrough>
+</asl>

@@ -1,0 +1,147 @@
+<asl version="620">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+
+  <!--
+  beforecommand scripts (#2838). Every hook adds its object's name to game.hooklog, and calls
+  StopCommand if the object's stops attribute is true. The player starts in the hall, and
+  "board" puts them in the car. "set <object> stops", "set game stops" and "board" are flagged
+  nobeforecommand, so they never reach the hooks themselves.
+  -->
+  <game name="beforecommandtest">
+    <hooklog type="string"></hooklog>
+    <hookobject type="string"></hookobject>
+    <turncount type="int">0</turncount>
+    <beforecommand type="script"><![CDATA[
+      game.hooklog = game.hooklog + "game;"
+      if (IsDefined("object")) {
+        game.hookobject = TypeOf(object) + ":" + ToString(multiple)
+      }
+      if (GetBoolean(game, "stops")) {
+        msg ("The game stops it.")
+        StopCommand
+      }
+    ]]></beforecommand>
+  </game>
+
+  <type name="logger">
+    <beforecommand type="script"><![CDATA[
+      game.hooklog = game.hooklog + this.name + ";"
+      if (GetBoolean(this, "stops")) {
+        msg (this.name + " stops it.")
+        StopCommand
+      }
+    ]]></beforecommand>
+  </type>
+
+  <object name="hall">
+    <inherit name="logger" />
+    <object name="player">
+      <inherit name="defaultplayer" />
+      <inherit name="logger" />
+      <object name="scarf">
+        <inherit name="wearable" />
+        <beforecommand type="script"><![CDATA[
+          if (cmd = wear) {
+            msg (prefix + "It's too itchy.")
+            StopCommand
+          }
+        ]]></beforecommand>
+      </object>
+      <object name="gloves">
+        <inherit name="wearable" />
+      </object>
+    </object>
+    <object name="car">
+      <inherit name="logger" />
+      <transparent />
+      <not_all />
+    </object>
+    <object name="troll">
+      <inherit name="logger" />
+      <not_all />
+    </object>
+    <object name="balloon">
+      <inherit name="logger" />
+      <take />
+    </object>
+    <object name="coin">
+      <take />
+    </object>
+    <object name="photo">
+      <take />
+      <beforecommand type="script"><![CDATA[
+        if (cmd = take) {
+          msg (prefix + "Linda won't let go of it.")
+          StopCommand
+        }
+      ]]></beforecommand>
+    </object>
+    <object name="statue">
+      <not_all />
+      <beforecommand type="script"><![CDATA[
+        msg ("The statue watches.")
+        this.angry = true
+        if (cmd = hit) {
+          StopCommand
+          SuppressTurnscripts
+        }
+      ]]></beforecommand>
+    </object>
+  </object>
+
+  <command name="hit">
+    <pattern>hit #object#</pattern>
+    <script>
+      msg ("You hit " + object.name + ".")
+      game.hitran = true
+    </script>
+  </command>
+
+  <command name="hitwith">
+    <pattern>hit #object1# with #object2#</pattern>
+    <script>
+      msg ("You hit " + object1.name + " with " + object2.name + ".")
+      game.hitran = true
+    </script>
+  </command>
+
+  <command name="kick">
+    <pattern>kick #object#</pattern>
+    <script>
+      msg ("You kick " + object.name + ".")
+      game.hitran = true
+    </script>
+  </command>
+
+  <command name="setstops">
+    <pattern>set #object# stops</pattern>
+    <nobeforecommand/>
+    <script>
+      object.stops = true
+    </script>
+  </command>
+
+  <command name="setgamestops">
+    <pattern>set game stops</pattern>
+    <nobeforecommand/>
+    <script>
+      game.stops = true
+    </script>
+  </command>
+
+  <command name="board">
+    <pattern>board</pattern>
+    <nobeforecommand/>
+    <script>
+      player.parent = car
+    </script>
+  </command>
+
+  <turnscript name="counter">
+    <enabled />
+    <script>
+      game.turncount = game.turncount + 1
+    </script>
+  </turnscript>
+</asl>

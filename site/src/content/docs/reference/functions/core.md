@@ -326,12 +326,26 @@ MoveObjectHere (object)
 
 Moves the object to the current player's room. Equivalent to `object.parent = game.pov.parent`. See also [MoveObject](/reference/functions/objects#moveobject) to move an object to an arbitrary parent, and [AddToInventory](#addtoinventory) to move it into the player's inventory instead.
 
+## MultipleObjectPrefix
+```quest
+string MultipleObjectPrefix (object obj, boolean ismultiple)
+```
+
+Returns what a command that handles several objects starts each object's messages with: the object's display alias followed by `": "` if **ismultiple** is true, as in `photo: You pick it up.`, and `""` otherwise. See [Handling multiple items](/howto/commands/multiple-items#accepting-all-in-your-own-command).
+
 ## PreventPlayerLeaving
 ```quest
 PreventPlayerLeaving (string message)
 ```
 
 Stops the player going through any exit: each one prints **message** instead. An empty string uses the default message, "You can't go anywhere right now." Sets `game.pov.notallowedtoexit`, so it stays with that player object if you change the POV. Scripts can still move the player. Undo it with [AllowPlayerLeaving](#allowplayerleaving). See [Stopping the player leaving](/howto/rooms/doors#stopping-the-player-leaving).
+
+## RunObjectBeforeCommand
+```quest
+boolean RunObjectBeforeCommand (object obj, string prefix)
+```
+
+For a command that handles several objects itself, such as TAKE ALL: runs **obj**'s [Before command script](/howto/commands/before-command#several-objects-at-once), with `object` set to **obj** and `prefix` to **prefix**. Returns `false` if the script called [StopCommand](#stopcommand), in which case the command should skip **obj**. Call it before printing anything about the object.
 
 ## SetDark
 ```quest
@@ -389,6 +403,13 @@ ShowRoomDescription ()
 ```
 
 Does not return a value.
+
+## StopCommand
+```quest
+StopCommand ()
+```
+
+Called from a [Before command script](/howto/commands/before-command): the command has been dealt with, so no further Before command scripts run and the command's own script doesn't run. It still counts as a turn.
 
 ## SwitchOff
 ```quest

@@ -18,6 +18,7 @@
   <include ref="CoreEditorObjectWearable.aslx"/>
   <include ref="CoreEditorObjectOptions.aslx"/>
   <include ref="CoreEditorObjectAskTell.aslx"/>
+  <include ref="CoreEditorObjectBeforeCommand.aslx"/>
   <include ref="CoreEditorObjectAttributes.aslx"/>
   <include ref="CoreEditorObjectChildren.aslx"/>
 

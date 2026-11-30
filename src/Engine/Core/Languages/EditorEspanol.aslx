@@ -154,6 +154,7 @@
   <template name="EditorGameLightnessand">Luz y oscuridad: los lugares pueden ser oscuros y los objetos los pueden iluminar</template>
   <template name="EditorGameAsk/Tellplayers">Decir/Preguntar: los jugadores pueden preguntar o decir a los personajes cosas sobre temas específicos</template>
   <template name="EditorGameAdvancedWearables">Mostrar opciones avanzadas para ropa</template>
+  <template name="EditorGameBeforeCommand">Antes del comando: los objetos, los lugares y el jugador pueden intervenir antes de que se ejecute un comando</template>
   <template name="EditorGameAdvancedScripts">Mostrar opciones avanzadas para la interface</template>
   <template name="EditorGameAnnotations">Anotaciones: agrega una pestaña en los lugares donde los autores pueden poner notas, no visibles a los jugadores</template>
   <template name="EditorGamePrices">Precios: agrega una caja numérica a la pestaña de Inventario para el valor del artículo</template>
@@ -297,6 +298,7 @@ a.cmdlink {
   <template name="EditorGameRoomname">Nombre del lugar</template>
   <template name="EditorGameClearscreenonroomenter">Limpiar pantalla al entrar a un lugar</template>
   <template name="EditorGameRoomscript">Programa al entrar a un lugar</template>
+  <template name="EditorGameBeforeCommandHelp">Se ejecuta antes de cada comando, antes de preguntar al jugador, al lugar o a los objetos. «cmd» es el comando, y «object» (o «object1» y «object2») son sus objetos. Añade «Detener el comando» para que el comando no se ejecute.</template>
   <template name="EditorGameMultipleCommands">Permitir múltiples comandos en una línea separados por "."</template>
   <template name="EditorGameRespondtogridclicks">Responder a los clics en el mapa</template>
   <template name="EditorGameObjectslist">Lista de objetos</template>
@@ -339,6 +341,11 @@ a.cmdlink {
   <template name="EditorScriptsScriptsPleaseenter">Por favor introduzca el caso de expresión</template>
   <template name="EditorScriptsScriptsPleaseenter2">Por favor introduzca el parámetro</template>
   <template name="EditorObjectAskTellAskTell">Preguntar/Decir</template>
+  <template name="EditorObjectBeforeCommandTab">Antes del comando</template>
+  <template name="EditorObjectBeforeCommandScript">Antes del comando</template>
+  <template name="EditorObjectBeforeCommandObjectHelp">Se ejecuta antes de cualquier comando en el que participe este objeto, y antes de cada comando mientras el jugador esté dentro de él. «cmd» es el comando, y «object» (o «object1» y «object2») son sus objetos. Añade «Detener el comando» para que el comando no se ejecute.</template>
+  <template name="EditorObjectBeforeCommandPlayerHelp">Se ejecuta antes de cada comando mientras este objeto sea el jugador. «cmd» es el comando, y «object» (o «object1» y «object2») son sus objetos. Añade «Detener el comando» para que el comando no se ejecute.</template>
+  <template name="EditorObjectBeforeCommandRoomHelp">Se ejecuta antes de cada comando mientras el jugador esté en este lugar. «cmd» es el comando, y «object» (o «object1» y «object2») son sus objetos. Añade «Detener el comando» para que el comando no se ejecute.</template>
   <template name="EditorObjectAskTellPleaseenter">Por favor introduzca las palabras clave de los temas, separados por espacios</template>
   <template name="EditorObjectAskTellAsk">Preguntar</template>
   <template name="EditorObjectAskTellAskabout">Preguntar sobre</template>
@@ -815,6 +822,7 @@ a.cmdlink {
   <template name="EditorScriptsTurnScriptsCanceltimeout">Cancelar una espera de turnos con nombre</template>
   <template name="EditorScriptsTurnScriptsCanceltimeoutnamed">Cancelar la espera de turnos llamada</template>
   <template name="EditorScriptsTurnScriptsSuppressturnscripts">Suprimir programas de turno</template>
+  <template name="EditorScriptsStopcommand">Detener el comando</template>
   <template name="EditorScriptsTurnScriptsCreateaturn">Crear un programa por turnos</template>
   <template name="EditorScriptsTurnScriptsCreateturn">Crear programa por turnos</template>
 
