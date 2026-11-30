@@ -24,6 +24,18 @@ public class ServeProtocolTests
     }
 
     [TestMethod]
+    public async Task RestartIsReported()
+    {
+        var (protocol, response) = await StartAsync();
+        Assert.IsFalse(response["restarted"]!.GetValue<bool>());
+
+        await protocol.HandleAsync("""{"op":"send","input":"restart"}""");
+        response = await protocol.HandleAsync("""{"op":"send","input":"1"}""");
+        Assert.IsTrue(response["restarted"]!.GetValue<bool>());
+        StringAssert.Contains(response["text"]!.GetValue<string>(), "Welcome.");
+    }
+
+    [TestMethod]
     public async Task SendLeavesOutTheCommandEcho()
     {
         var (protocol, _) = await StartAsync();
