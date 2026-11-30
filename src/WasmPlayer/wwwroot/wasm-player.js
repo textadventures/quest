@@ -1251,6 +1251,7 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
             if (!pending) scheduleInterfaceChanges();
         },
         beginPause: (ms) => whenClockRuns(() => playerUi.beginPause(ms)),
+        dismissPrompt: () => playerUi.dismissPrompt(),
         updateLocation: (loc) => playerUi.updateLocation(loc),
         setGameName: (name) => {
             currentGameName = name;
