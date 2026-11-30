@@ -38,7 +38,7 @@ Setting up a timeout with the same name again, while it's still waiting, now rep
 
 ### Every menu follows the game's menu options
 
-The game's **Keep a menu in the text after a choice is made** and **Print the chosen menu option** options, on the _Interface_ tab, now apply to the `ShowMenu()` and `Ask()` functions too, not just to the "Show a menu" and "Ask a question" script blocks. Previously the functions always removed the menu and `ShowMenu()` always printed the choice, as `- ` and the option, whatever the options were set to. Now a menu looks the same whichever way your script shows it. See [Links and menus](/customise/look-and-feel#links-and-menus).
+The game's **Keep a menu in the text after a choice is made** and **Print the chosen menu option** options, on the _Interface_ tab, now apply to the `ShowMenu()` and `Ask()` functions too, not just to the "Show a menu" and "Ask a question" script blocks. Previously the functions always removed the menu and `ShowMenu()` always printed the choice, as `- ` and the option, whatever the options were set to. Now a menu looks the same whichever way your script shows it. And when a menu's options come from a string dictionary or a list of objects, the printed choice is now the option the player saw, not the dictionary key or the object's name. See [Links and menus](/customise/look-and-feel#links-and-menus).
 
 ### Games saved in 6.2 are version 620
 

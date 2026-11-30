@@ -29,7 +29,34 @@ public class InlinePromptMenuOptionsTests
                 <object name="player">
                   <inherit name="defaultplayer" />
                 </object>
+                <object name="ball1">
+                  <alias>red ball</alias>
+                  <take />
+                </object>
+                <object name="ball2">
+                  <alias>blue ball</alias>
+                  <take />
+                </object>
               </object>
+              <command name="cmd_menublockdict">
+                <pattern>menublockdict</pattern>
+                <script>
+                  options = NewStringDictionary()
+                  dictionary add (options, "g", "Green")
+                  dictionary add (options, "b", "Blue")
+                  ShowMenu ("Pick one", options, false) {
+                    msg ("menu: " + result)
+                  }
+                </script>
+              </command>
+              <command name="cmd_menublockobjects">
+                <pattern>menublockobjects</pattern>
+                <script>
+                  ShowMenu ("Pick one", NewObjectList() + ball1 + ball2, false) {
+                    msg ("menu: " + result)
+                  }
+                </script>
+              </command>
               <command name="cmd_menufn">
                 <pattern>menufn</pattern>
                 <script>
@@ -173,6 +200,36 @@ public class InlinePromptMenuOptionsTests
 
         block.Output.ShouldContain(">> Green");
         function.Output.ShouldBe(block.Output);
+    }
+
+    // The block form used to echo the option's key, so a string dictionary's option came out as
+    // ">> g", and an object list's (other than the disambiguation menu's) as the object's name.
+    // It now echoes what the player saw, as the function forms do.
+    [TestMethod]
+    [DataRow("menublockdict", "1", ">> Green", "menu: g")]
+    [DataRow("menublockobjects", "2", ">> blue ball", "menu: ball2")]
+    [DataRow("take ball", "1", ">> red ball", "You pick it up.")]
+    public async Task BlockForm_PrintResponses_PrintsTheOptionAsThePlayerSawIt(string prompt, string answer,
+        string expected, string result)
+    {
+        var driver = await LoadAsync("620", printResponses: true);
+        var (output, _, _) = await AnswerAsync(driver, prompt, answer);
+
+        output.ShouldContain(expected);
+        output.ShouldContain(result);
+    }
+
+    [TestMethod]
+    public async Task BlockForm_PrintResponses_AClickedOptionIsEchoedByItsTextToo()
+    {
+        // A click sends the key as an event rather than typing the option's number.
+        var driver = await LoadAsync("620", printResponses: true);
+        await driver.SendCommandAsync("menublockdict");
+
+        var output = Lines(await driver.SendEventAsync("ShowMenuResponse", "b"));
+
+        output.ShouldContain(">> Blue");
+        output.ShouldContain("menu: b");
     }
 
     [TestMethod]
