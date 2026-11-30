@@ -19,6 +19,71 @@ public class HeadlessSessionTests
     }
 
     [TestMethod]
+    [DataRow("1")]
+    [DataRow("yes")]
+    [DataRow(" Yes ")]
+    public async Task CoreAskIsAnsweredByNumberOrText(string answer)
+    {
+        var session = await StartAsync();
+        var step = await session.SendAsync("testcoreask");
+        StringAssert.Contains(step.Text, "Sure?");
+
+        step = await session.SendAsync(answer);
+        StringAssert.Contains(step.Text, "answer True");
+    }
+
+    [TestMethod]
+    public async Task CoreAskTellsThePlayerToChooseAnOption()
+    {
+        var session = await StartAsync();
+        await session.SendAsync("testcoreask");
+
+        var step = await session.SendAsync("look");
+        StringAssert.Contains(step.Text, "Please choose one of the options above.");
+        Assert.DoesNotContain("A plain room.", step.Text);
+
+        step = await session.SendAsync("no");
+        StringAssert.Contains(step.Text, "answer False");
+    }
+
+    [TestMethod]
+    [DataRow("2")]
+    [DataRow("green")]
+    public async Task CoreMenuIsAnsweredByNumberOrText(string answer)
+    {
+        var session = await StartAsync();
+        await session.SendAsync("testcoremenu");
+
+        var step = await session.SendAsync(answer);
+        StringAssert.Contains(step.Text, "chose g");
+    }
+
+    // A dictionary's keys and objects' names aren't what the player sees, so they don't count.
+    [TestMethod]
+    [DataRow("testcoremenu", "g")]
+    [DataRow("testcoremenuobjects", "crate")]
+    public async Task CoreMenuIsCancelledByAHiddenKey(string command, string key)
+    {
+        var session = await StartAsync();
+        await session.SendAsync(command);
+
+        var step = await session.SendAsync(key);
+        Assert.DoesNotContain("chose", step.Text);
+    }
+
+    [TestMethod]
+    [DataRow("wooden crate", "crate")]
+    [DataRow("sack", "sack")]
+    public async Task CoreMenuOfObjectsIsAnsweredByDisplayAlias(string answer, string chosen)
+    {
+        var session = await StartAsync();
+        await session.SendAsync("testcoremenuobjects");
+
+        var step = await session.SendAsync(answer);
+        StringAssert.Contains(step.Text, "chose " + chosen);
+    }
+
+    [TestMethod]
     public async Task RestartBeginsTheGameAgain()
     {
         var session = await StartAsync();

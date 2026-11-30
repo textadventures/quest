@@ -556,13 +556,12 @@ public partial class WorldModel : IGame, IGameDebug
             if (_inlinePrompt != null)
             {
                 // The same intercept CoreParser.aslx's HandleCommand does for game.menucallback,
-                // for the C#-side equivalent: a valid option number picks that option, and
-                // anything else either dismisses a cancellable prompt or is swallowed. A command
-                // that dismisses one is kept, and SendCommand runs it once the resumed script
-                // has finished the turn.
+                // for the C#-side equivalent: a valid option number or an option's text picks
+                // that option, and anything else either dismisses a cancellable prompt or is
+                // swallowed with a hint. A command that dismisses one is kept, and SendCommand
+                // runs it once the resumed script has finished the turn.
                 var prompt = _inlinePrompt;
-                var index = int.TryParse(command, out var number) ? number : 0;
-                var chosen = index >= 1 && index <= prompt.Keys.Count ? prompt.Keys[index - 1] : null;
+                var chosen = prompt.KeyFor(command);
                 if (chosen != null || prompt.AllowCancel)
                 {
                     commandWasOverridden = true;
@@ -578,8 +577,13 @@ public partial class WorldModel : IGame, IGameDebug
                     prompt.Resolve(chosen);
                 }
 
-                // Anything else falls through to the finally with commandWasOverridden still
-                // false: the prompt stays up and the command is ignored, matching the ASLX form.
+                else
+                {
+                    // The prompt stays up and the command is ignored, matching the ASLX form.
+                    await PrintAsync("");
+                    await PrintAsync(Template.GetText("PageDialogueChooseOption", false)
+                                     ?? "Please choose one of the options above.");
+                }
             }
             else if (!_commandOverride)
             {
@@ -1496,12 +1500,34 @@ public partial class WorldModel : IGame, IGameDebug
 
     // A menu or yes/no question drawn as numbered links in the transcript rather than as a
     // player-UI dialog. Keys are the values the awaiting caller expects back, in the same order
-    // as the links the player sees, so a typed "2" resolves to Keys[1].
+    // as the links the player sees, so a typed "2" resolves to Keys[1]. OptionTexts are what the
+    // links say, so typing one, ignoring case, picks that option too.
     private sealed record InlinePrompt(
         IReadOnlyList<string> Keys,
+        IReadOnlyList<string> OptionTexts,
         bool AllowCancel,
         string? OutputSection,
-        Action<string?> Resolve);
+        Action<string?> Resolve)
+    {
+        public string? KeyFor(string input)
+        {
+            input = input.Trim();
+            if (int.TryParse(input, out var number))
+            {
+                return number >= 1 && number <= Keys.Count ? Keys[number - 1] : null;
+            }
+
+            for (var i = 0; i < Keys.Count; i++)
+            {
+                if (input.Length > 0 && string.Equals(OptionTexts[i].Trim(), input, StringComparison.OrdinalIgnoreCase))
+                {
+                    return Keys[i];
+                }
+            }
+
+            return null;
+        }
+    }
 
     // Renders a menu inline: the caption, then one numbered {command:N:text} link per option,
     // wrapped in an output section so the links can be taken away again once a choice is made.
@@ -1532,7 +1558,7 @@ public partial class WorldModel : IGame, IGameDebug
         }
 
         await EndOutputSectionAsync(section);
-        _inlinePrompt = new InlinePrompt(keys, allowCancel, section, resolve);
+        _inlinePrompt = new InlinePrompt(keys, optionTexts, allowCancel, section, resolve);
     }
 
     // Ask()'s inline form. CoreFunctions.aslx's Ask is literally ShowMenu with Yes/No options, so

@@ -692,6 +692,11 @@ MapPOVCoordinate(sourcedata, targetdata, name, offset)
 MapPOVCoordinates(source, target)
 ```
 
+## MenuOptionKeyForText
+```quest
+MenuOptionKeyForText(input)
+```
+
 ## MergePOVCoordinates
 ```quest
 MergePOVCoordinates()
