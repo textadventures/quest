@@ -9,6 +9,7 @@
   <template name="UnresolvedObject">I can't see that.</template>
   <dynamictemplate name="PronounResolved">"(" + GetDefiniteName(object) + ")"</dynamictemplate>
   <template name="UnresolvedLocation">{=WriteVerb(game.pov, "can't")} go there.</template>
+  <template name="NotAllowedToExit">{=WriteVerb(game.pov, "can't")} go anywhere right now.</template>
   <template name="DefaultObjectDescription">Nothing out of the ordinary.</template>
   <template name="DefaultSelfDescription">Looking good.</template>
   <dynamictemplate name="TakeSuccessful">WriteVerb(game.pov, "pick") + " " + object.article + " up."</dynamictemplate>

@@ -187,19 +187,19 @@ Someone has scribbled {game.code} on it.
 
 ## Stopping the player leaving
 
-Sometimes the player shouldn't be able to go anywhere at all for a while - they're tied to a chair, or sitting in a rollercoaster car. Rather than locking every exit, set the player's `notallowedtoexit` attribute to the message you want them to see. Use "Set a variable or attribute" in whatever script ties them up:
+Sometimes the player shouldn't be able to go anywhere at all for a while - they're tied to a chair, or sitting in a rollercoaster car. Rather than locking every exit, add **Prevent player leaving** (in the _Player_ category) to whatever script ties them up, and type the message you want them to see. Leave the message empty to use the default, "You can't go anywhere right now."
 
 ```quest
-game.pov.notallowedtoexit = "You can't go anywhere while you're tied to the chair."
+PreventPlayerLeaving ("You can't go anywhere while you're tied to the chair.")
 ```
 
-Now every exit shows that message instead of moving the player. To let them move again, set it back to `null`:
+Now every exit shows that message instead of moving the player. To let them move again, add **Allow player to leave**:
 
 ```quest
-game.pov.notallowedtoexit = null
+AllowPlayerLeaving ()
 ```
 
-This affects only the player going through exits. Scripts can still move the player with `MoveObject`, and a locked exit still shows its own locked message first.
+This affects only the player going through exits. Scripts can still move the player with `MoveObject`, and a locked exit still shows its own locked message first. The block sets the current player object's `notallowedtoexit` attribute, so if you [switch the player](/howto/player/player-object) to another character, the first one stays stuck until you allow them to leave.
 
 ## See also
 

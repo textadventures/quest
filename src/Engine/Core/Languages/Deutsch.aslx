@@ -16,6 +16,7 @@
   <template name="UnresolvedObject">Ich kann das hier nicht sehen.</template>
   <dynamictemplate name="PronounResolved">"(" + GetPrefix(object, "der") + " " + GetDisplayAlias(object) + ")"</dynamictemplate>
   <template name="UnresolvedLocation">Du kannst nicht dahin gehen.</template>
+  <template name="NotAllowedToExit">Du kannst gerade nirgendwohin gehen.</template>
   <template name="DefaultObjectDescription">Du siehst nichts Bemerkenswertes.</template>
   <template name="DefaultSelfDescription">Du siehst aber gut aus.</template>
   <dynamictemplate name="TakeSuccessful">"Du nimmst " + GetPrefix (object,"ihn")+ " an dich."</dynamictemplate>

@@ -22,6 +22,10 @@ Games you've already made keep their panes and room descriptions exactly as they
 
 **Add Library** can now create a new, empty library as well as upload an existing one, so you no longer need a separate text editor to start one. See [Using and creating libraries](/customise/libraries#how-to-add-a-library-to-your-game).
 
+### Stop the player leaving
+
+The script editor's _Player_ category has two new commands: **Prevent player leaving**, which makes every exit show your message instead of moving the player, and **Allow player to leave**, which lets them move again. Leave the message empty to use the default one. See [Stopping the player leaving](/howto/rooms/doors#stopping-the-player-leaving).
+
 ## Quest Viva 6.1
 
 ### A new player interface

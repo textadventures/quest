@@ -447,6 +447,21 @@
     }
   </function>
 
+  <function name="PreventPlayerLeaving" parameters="message">
+    // An empty message would block the player without saying why, so fall back to the default
+    if (not TypeOf(message) = "string") {
+      message = ""
+    }
+    if (message = "") {
+      message = Template("NotAllowedToExit")
+    }
+    game.pov.notallowedtoexit = message
+  </function>
+
+  <function name="AllowPlayerLeaving">
+    game.pov.notallowedtoexit = null
+  </function>
+
   <function name="TryOpenClose" parameters="doopen, object">
     if (doopen) {
       action = "open"

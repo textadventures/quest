@@ -30,6 +30,13 @@ is equivalent to
 myobject.parent = game.pov
 ```
 
+## AllowPlayerLeaving
+```quest
+AllowPlayerLeaving ()
+```
+
+Lets the player go through exits again after [PreventPlayerLeaving](#preventplayerleaving). Equivalent to `game.pov.notallowedtoexit = null`.
+
 ## CanReachThrough
 ```quest
 CanReachThrough (object)
@@ -318,6 +325,13 @@ MoveObjectHere (object)
 ```
 
 Moves the object to the current player's room. Equivalent to `object.parent = game.pov.parent`. See also [MoveObject](/reference/functions/objects#moveobject) to move an object to an arbitrary parent, and [AddToInventory](#addtoinventory) to move it into the player's inventory instead.
+
+## PreventPlayerLeaving
+```quest
+PreventPlayerLeaving (string message)
+```
+
+Stops the player going through any exit: each one prints **message** instead. An empty string uses the default message, "You can't go anywhere right now." Sets `game.pov.notallowedtoexit`, so it stays with that player object if you change the POV. Scripts can still move the player. Undo it with [AllowPlayerLeaving](#allowplayerleaving). See [Stopping the player leaving](/howto/rooms/doors#stopping-the-player-leaving).
 
 ## SetDark
 ```quest

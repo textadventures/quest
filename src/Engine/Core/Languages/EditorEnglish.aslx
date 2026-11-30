@@ -728,6 +728,10 @@ a.cmdlink {
   <template name="EditorScriptsPlayerIncreasemoney">Increase money by</template>
   <template name="EditorScriptsPlayerDecreasemoneyTitle">Decrease money</template>
   <template name="EditorScriptsPlayerDecreasemoney">Decrease money by</template>
+  <template name="EditorScriptsPlayerPreventleavingTitle">Prevent player leaving</template>
+  <template name="EditorScriptsPlayerPreventleaving">Prevent player leaving, with message (leave empty for the default):</template>
+  <template name="EditorScriptsPlayerAllowleavingTitle">Allow player to leave</template>
+  <template name="EditorScriptsPlayerAllowleaving">Allow player to leave again</template>
   <template name="EditorScriptsScriptsScripts">Scripts</template>
   <template name="EditorScriptsScriptsFailedtoload">Failed to load script:</template>
   <template name="EditorScriptsScriptsComment">Comment</template>
