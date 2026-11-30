@@ -1,0 +1,61 @@
+<asl version="600">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="roomcommandstrengthtest"/>
+  <!-- Global commands defined before the room, so they are evaluated before the room's own -->
+  <command name="globalpulllever">
+    <pattern>pull lever</pattern>
+    <script>game.ran = "global pull"</script>
+  </command>
+  <command name="globaljump">
+    <pattern>jump</pattern>
+    <script>game.ran = "global jump"</script>
+  </command>
+  <object name="hall">
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+    <object name="statue" />
+    <object name="lever" />
+    <command name="roompush">
+      <pattern>push #object#</pattern>
+      <script>game.ran = "room push"</script>
+    </command>
+    <command name="roompull">
+      <pattern>pull #object#</pattern>
+      <script>game.ran = "room pull"</script>
+    </command>
+    <command name="roomclimb">
+      <pattern>climb</pattern>
+      <script>game.ran = "room climb"</script>
+    </command>
+    <command name="roomjump">
+      <pattern>jump</pattern>
+      <script>game.ran = "room jump"</script>
+    </command>
+  </object>
+  <!-- Global commands defined after the room, so they are evaluated after the room's own -->
+  <command name="globalpushstatue">
+    <pattern>push statue</pattern>
+    <script>game.ran = "global push"</script>
+  </command>
+  <command name="globalclimb">
+    <pattern>climb</pattern>
+    <script>game.ran = "global climb"</script>
+  </command>
+
+  <walkthrough name="verify">
+    <steps>
+      <![CDATA[
+      push statue
+      assert:game.ran = "global push"
+      pull lever
+      assert:game.ran = "global pull"
+      climb
+      assert:game.ran = "room climb"
+      jump
+      assert:game.ran = "room jump"
+      ]]>
+    </steps>
+  </walkthrough>
+</asl>
