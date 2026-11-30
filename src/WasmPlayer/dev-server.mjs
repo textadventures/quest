@@ -2,14 +2,14 @@
 // Dev server for WasmPlayer — serves the Debug AppBundle.
 // Run: node dev-server.mjs
 // Then open: http://localhost:5175/?url=/examples/simple.aslx
-// An ASL 700 game: http://localhost:5175/?url=/v7-examples/cloak-of-darkness.qvg
+// A QV7 game: http://localhost:5175/?url=/qv7-examples/cloak-of-darkness.qvg
 //
 // Proxy routes (dev only — avoids CORS issues during local development):
 //   /api/                        → https://textadventures.co.uk/api/
 //                                  (rewrites SourceGameUrl in JSON responses)
 //   /game-resource/<encoded-url> → fetches the game file from the encoded URL
-//   /v7-examples/<name>.qvg      → src/v7/examples/<name>/ as a .qvg package,
-//                                  built on each request by src/v7's packager
+//   /qv7-examples/<name>.qvg      → src/qv7/examples/<name>/ as a .qvg package,
+//                                  built on each request by src/qv7's packager
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -22,7 +22,7 @@ const config = isRelease ? 'Release' : 'Debug';
 const appBundleDir = path.resolve(__dirname, `bin/${config}/net11.0/browser-wasm/AppBundle`);
 const examplesDir = path.resolve(__dirname, '../../examples');
 const e2eFixturesDir = path.resolve(__dirname, '../../tests/e2e/fixtures');
-const v7ExamplesDir = path.resolve(__dirname, '../v7/examples');
+const qv7ExamplesDir = path.resolve(__dirname, '../qv7/examples');
 const port = Number(process.env.WASM_PLAYER_PORT) || 5175;
 
 const mimeTypes = {
@@ -87,15 +87,15 @@ const server = http.createServer(async (req, res) => {
   let urlPath = req.url?.split('?')[0] ?? '/';
   if (urlPath === '/') urlPath = '/index.html';
 
-  // ASL 700 example games, packaged as the player gets a published game: a .qvg with Core
+  // QV7 example games, packaged as the player gets a published game: a .qvg with Core
   // frozen in. Packaged on each request, so an edit to a .qv file shows on reload.
-  if (urlPath.startsWith('/v7-examples/') && urlPath.endsWith('.qvg')) {
-    const name = decodePath(urlPath.slice('/v7-examples/'.length, -'.qvg'.length));
+  if (urlPath.startsWith('/qv7-examples/') && urlPath.endsWith('.qvg')) {
+    const name = decodePath(urlPath.slice('/qv7-examples/'.length, -'.qvg'.length));
     if (name === null || !/^[\w-]+$/.test(name)) { badRequest(res); return; }
-    const dir = path.join(v7ExamplesDir, name);
+    const dir = path.join(qv7ExamplesDir, name);
     if (!fs.existsSync(path.join(dir, 'qv.json'))) { res.writeHead(404); res.end(); return; }
     try {
-      const { packageGame } = await import('../v7/src/node.ts');
+      const { packageGame } = await import('../qv7/src/node.ts');
       const bytes = packageGame(dir);
       res.writeHead(200, { 'Content-Type': 'application/zip', 'Cache-Control': 'no-store' });
       res.end(Buffer.from(bytes));

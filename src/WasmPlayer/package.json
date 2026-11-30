@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tailwindcss -i styles/chrome.css -o wwwroot/chrome.css --minify && node scripts/scope-css.mjs wwwroot/chrome.css && node scripts/build-icons.mjs && node scripts/inject-version.mjs && npm run build:v2 && npm run build:v7",
+    "build": "tailwindcss -i styles/chrome.css -o wwwroot/chrome.css --minify && node scripts/scope-css.mjs wwwroot/chrome.css && node scripts/build-icons.mjs && node scripts/inject-version.mjs && npm run build:v2 && npm run build:qv7",
     "build:v2": "tsc -p ui-v2 && node ui-v2/build.mjs",
-    "build:v7": "node scripts/build-v7.mjs"
+    "build:qv7": "node scripts/build-qv7.mjs"
   },
   "devDependencies": {
     "@skeletonlabs/skeleton": "^5.0.6",

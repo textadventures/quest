@@ -1,0 +1,402 @@
+# Quest Viva 7
+
+Status: proposal, with a vertical slice in `src/qv7/` that plays Cloak of Darkness. Tracking issue: #2997.
+
+Quest Viva 7 (QV7) is a new game format, a new script language and a new engine written in TypeScript, with its own player and editor. It's a clean break from Quest Viva 6: QV7 plays and edits QV7 games only. Quest Viva 6 carries on, frozen, for every older game, and a converter brings most text adventures across. This doc collects the decisions made so far in #2997 and the issues around it, and lists what's still open.
+
+The docs in this folder:
+
+- this one: why, how QV7 relates to Quest Viva 6, the plan and the phases
+- [syntax.md](syntax.md): the format, written by doing Cloak of Darkness in it, plus what a 21,704-game corpus of Quest 5 uploads shows and a check that every 6.x element, attribute type and statement is covered
+- [tutorial-game.md](tutorial-game.md): a larger game and a library, with Core's editor definitions converted
+- [grammar.md](grammar.md) and [language.md](language.md): the format's grammar and the language's semantics
+- [parser.md](parser.md): the command parser's data, pipeline, scoring and hooks
+
+## Naming
+
+- **Quest Viva 7, or QV7**, is the product and its language, as Inform 7 is both. A game is "a QV7 game", written "in QV7". Quest Viva 6 and its games are "6.x".
+- **There's no "ASL" in QV7.** ASL (Adventure Scripting Language) goes back to Quest 1, but a QV7 author only ever sees `.qv` files, `qv.json` and the `qv` tool. Earlier drafts called the project "ASL 700".
+- **`"qv": 700` in `qv.json` is the format revision**, the number after 6.x's `<asl version="610">`. It versions the format and language within QV7, and stays a three-digit number (700, 710, ...) so revisions compare simply ([syntax.md](syntax.md#files)). It's not the product version.
+- **The player UI** is the one UI QV7 has. It starts as a copy of 6.x's newer player UI, the one 610 games get, which 6.x's code and docs call "UI v2" (`src/WasmPlayer/ui-v2/`). That name only means something next to 6.x's legacy UI, which 6.x calls the classic interface (`classicinterface`) and which QV7 doesn't have, so QV7's docs say "the player UI".
+- **Code and branches use `qv7`**: `src/qv7/`, the `qv7` branch, `qv7-*` e2e specs.
+
+## Why
+
+- **The `.aslx` format is hard to write by hand.** Scripts are escaped text inside XML (CDATA, `&lt;` in conditions, indentation that belongs to neither), type tags like `type="script"` and `type="stringlist"` add noise, and a whole game is one file, which diffs and merges badly. That matters more now that `qv` and AI agents edit games.
+- **The script parser is two parsers glued together.** Each statement keyword has its own `ScriptConstructor` (`src/Engine/Scripts/`) that matches the start of a line, and expressions go to NCalcAsync with customisations that emulate Flee, the expression library Quest 5 used. Anything that crosses that boundary (lambdas, collection literals, interpolation) is painful, and errors have no line or column.
+- **The text processor is a separate mini-language** with its own quoting rules, which can't see local variables (#2668) and rewrites strings before evaluating them (#2351). #2398 asks for a redesign.
+- **The command parser can't do what other IF systems do**: noun phrases, identical objects, typed answers to questions (#2852).
+- **A suspended script can't be saved.** Blocking `get input`, `ask`, `ShowMenu` and `wait` suspend on the .NET async stack (`GetInputScript` awaits `_commandInputTcs`), which can't be serialized, so the game can't be saved while one is waiting.
+- **.NET in the browser has costs** that a TypeScript engine wouldn't (#2187): about 2.7 MB of runtime on a first visit, a choice between a small download (interpreted) and fast scripts (AOT), the WASM interop layer, and one runtime per iframe.
+
+Each of these could be worked on separately in 6.x, but most of them meet in the same place, and every fix in 6.x has to stay compatible with games that depend on the current behaviour. A new version with its own format and engine is the point where they can all be done properly.
+
+## Quest Viva 6 and 7
+
+Settled in November 2026: a clean break, not one player that runs both.
+
+- **Two lines, side by side, for good.** Quest Viva 6 keeps playing and editing every older game: Quest 1–4 `.asl` and `.cas`, Quest 5 and 6.x `.aslx` and `.quest`, gamebooks included. It's frozen apart from bug fixes, security fixes and .NET upgrades, on its release branch, with its own site. QV7 plays and edits QV7 games (`.qv` source, published as `.qvg`) and nothing else. Neither has to understand the other's games.
+- **QV7 doesn't load old games at all.** Its player has no .NET runtime, no classic UI, no adapter between UIs and no frozen 610 UI contract (`docs/ui-v2-contract.md`), and its editor has no EditorCore. All of that stays with 6.x, where it already works.
+- **No compatibility inside QV7.** It doesn't accept old syntax, and it doesn't carry over NCalc or Flee quirks, .NET regex syntax or the callback forms of input functions.
+- **Published games are unaffected.** A `.quest` file carries its own copy of Core, and it keeps playing on 6.x exactly as it does now.
+- **Converting is a choice, and not every game can.** The converter ([below](#8-converter-and-core)) brings most text adventures across. Some games stay on 6.x for good, and that's fine: gamebooks (QV7 has no gamebook mode), games that customise the classic UI with JavaScript, and whatever else running the converter over the corpus shows it can't carry faithfully. The aim is that these are a small minority of text adventures, not that there are none.
+- **Authors can keep building in 6.x**, and convert when they want to.
+
+### Where each runs
+
+- **The web.** When 7.0 ships, play.questviva.com becomes QV7's player and editor, and Quest Viva 6's move to a site of their own (v6.questviva.com, say), deployed from the 6.x release branch the way play-beta is deployed from `main` today. Anything that links to a game picks the site by its extension, which it knows before downloading anything: a `.qvg` goes to QV7, anything else to 6.x. textadventures.co.uk's catalog already has each game's file name, and so does the Play tab.
+- **The desktop app plays everything, Quest 1 to 7.** It bundles Quest Viva 6's player, the WasmPlayer bundle built from the 6.x release branch, as a "Quest 1–6" runtime alongside QV7's own, and opens each game in the one its extension calls for. The two never share a page, so neither has to know about the other. Whether it bundles the 6.x editor too, for authors whose games stay on 6.x, is open.
+- **`qv`** becomes a Node tool for QV7 games (see [Engine in TypeScript](#6-engine-in-typescript)). How it plays older games, by bundling the same Quest 1–6 runtime or by leaving them to 6.x's `qv`, is open.
+- **textadventures.co.uk** reads a QV7 game's metadata from its package's `qv.json`, with no engine, and sends players to whichever site the game needs.
+
+### Authors staying on 6.x
+
+The editor keeps local drafts in the browser's storage (OPFS), which belongs to one origin, so drafts don't follow the 6.x editor to a new site by themselves. QV7's editor is on the origin that holds them, play.questviva.com. When it finds 6.x drafts there, it offers each one's author a choice: convert it, or download it to open in the 6.x editor on its new site. Games that live in a folder on disk, or in the desktop app, need no migration. The 6.x editor on its new site says what it is, and links to QV7.
+
+## 1. File format
+
+### Model
+
+The format describes the same world model as today: elements (objects, commands, functions, types and so on) with attributes. Objects are flat, each with a `parent`, which is what `WorldModel` already is. In `.aslx`, nesting is only sugar.
+
+### Syntax
+
+A small custom syntax in which data stays minimal and script blocks are native braces, not quoted strings. From the [tutorial game](tutorial-game.md):
+
+```
+object TV in lounge is switchable
+  alt: ["television", "telly"]
+  look: "The TV is an old model, possibly 20 years old."
+
+  watch {
+    msg("You watch for a few minutes.")
+  }
+```
+
+[syntax.md](syntax.md) settles the details. TOML and KDL were considered (#2997). Both leave scripts as strings, and TOML gets awkward for Quest's types: an attribute that can be a string or a script, object references, dictionaries and inheritance. A custom syntax means owning a grammar and its tooling, but the data part is small (names, parents, values, lists, inheritance), and script blocks are parsed by the language's own parser.
+
+### Layout
+
+A game is a folder with a `qv.json` project file at its root, holding the format revision (`"qv": 700`) and the game's metadata (title, author, game ID, cover). The `.qv` source files can be one per room or group of objects, in whatever arrangement the author likes, and the engine reads them all into one world. Libraries are copied into the folder, not referred to from elsewhere. A published game is a `.qvg` package, a zip of whatever's inside, with Core frozen in, and `.quest` stays for 6.x games. See [syntax.md](syntax.md#files).
+
+Because metadata is JSON, tools like textadventures.co.uk's `GameQuery` can read it without an engine or a `.qv` parser.
+
+### Round-trip
+
+The editor keeps the author's comments, ordering and formatting. It doesn't regenerate files when it saves, as it does with `.aslx` today. Hand-editing is half the point of the format, and a game edited both by hand and in the editor (or by `qv` and agents) would otherwise churn in git on every save.
+
+- The editor only rewrites the elements it changed.
+- A new element goes in the file and position the author would expect: a new object in its room's file, after its siblings.
+- The whole file format is parsed into a syntax tree that keeps comments and whitespace, as script blocks are (see the language section).
+
+## 2. Script language
+
+### One grammar
+
+A lexer and a hand-written recursive-descent parser produce one syntax tree for statements, expressions and string interpolation. Hand-written is what Roslyn and TypeScript use: it gives the best error messages and recovery, and authors see the parser mostly through its errors. Every error has a file, line and column.
+
+The syntax tree keeps comments and whitespace (Roslyn-style trivia attached to tokens), so the visual editor can change one statement without reformatting the rest.
+
+### Semantics
+
+QV7 defines its own semantics instead of inheriting them ([language.md](language.md)):
+
+- `==` for comparison and `=` for assignment
+- defined number behaviour (integer vs floating point), comparison, string conversion and null handling, written down in a spec, not left to an expression library
+- an explicit standard library. **Scripts can't call host-language methods by reflection**, as they can call .NET methods today (`"x".StartsWith("y")`, `list.Count`, rooted in `src/Engine/Expressions/ScriptDispatchRoots.cs`). This keeps a game's behaviour independent of the engine's language, and makes other runtimes possible (see Portability).
+
+### Additions
+
+These become cheap once there's a real grammar:
+
+- lambdas and local functions, replacing most uses of delegates and `scriptdictionary` (#2068)
+- list and dictionary literals: `["a", "b"]`, `{ north: hall }`
+- optional parameters (#2671)
+- null-safe access (`?.`) and `??`, `+=` and `-=`, a richer `switch`, `for` with an index
+- optional type hints, mainly for editor and language server completion
+- regex as a string function, something like `matches(text, pattern)` returning the captured groups (see the command parser section)
+
+### Removals
+
+- the callback forms of `get input`, `ask`, `ShowMenu`, `wait` and so on. New games use the blocking forms already, since 6.0
+- `request` and `requestspeak` (#2126)
+
+### Not included: JavaScript as a script type
+
+QV7 has one script language. JavaScript scripts would be host-language code inside the game, which goes against "no host-language reflection" (above), and their state would live outside the world model, where it can't be saved. JavaScript stays a declared browser capability for UI work, as `JS.*` calls are today.
+
+## 3. Interpreter
+
+### Saveable state
+
+The interpreter keeps its own explicit frames (locals, and position in each block) as data, not on the host's call stack. A script waiting for input is then part of the game state, and can be saved and restored like anything else. This shapes the interpreter's core design, so it's decided up front.
+
+JavaScript async functions and generators don't help here: they put the suspended state back on a stack that can't be serialized, as `Task`s do in C# today.
+
+Undo builds on the same state. Each turn keeps a change log, as 6.x does. The last 20 turns of it are saved with the game, along with the random number state, so undo works after loading and gives the same result when a command is retried. Undoing while a question is waiting cancels it. See [Coverage of 6.x](syntax.md#coverage-of-6x), gap 11.
+
+A save points into the game's code, unlike a 6.x save, which holds a copy of the whole game. So a save records the game version it came from. One made at the prompt loads into a newer version by matching elements and attributes by name. One made while a question is waiting loads only into the same version. `firsttime` keeps its state by a stable key rather than its position in the code. See [language.md](language.md#1-saves-across-game-versions).
+
+**Built in the vertical slice** (`src/qv7/src/state.ts`, November 2026). A save file is a `.qvsave`: UTF-8 JSON, not a game. A 6.x `.quest-save` is a whole game file, XML, since it holds the game's code too. A QV7 save holds only state, so it has an extension of its own, which also stops it being mistaken for a 6.x one, and it's JSON because the state already is (`saveState`), readable and easy for tools to inspect. It holds:
+- the game's id, title and version from `qv.json`, and a fingerprint of all its code, Core included
+- whether a question was open: the parser's (Core's `IsWaitingForAnswer()`) or a script waiting for input
+- the transcript as the player saw it, to show again
+- the state: the attributes changed since the game started, `firsttime` and `once` state, the random number state, the undo history for the last 20 turns, and the interpreter's frames
+
+How decision 1 works out in it:
+- **A save must be for the same game**: `qv.json`'s `id`. Otherwise it's refused, with a message from the game's `gametext` (`SaveForOtherGame`).
+- **"The same version" is the code fingerprint**, not `qv.json`'s `version`. An author who changes the game without changing its version number would otherwise let a mid-question save load into code its frames don't match. The version number is what the player is told.
+- **Only changed attributes are saved.** So a save made at the prompt loads into a newer version with that version's own values for everything the player hasn't changed: a fixed typo shows, and an attribute the new version adds has its value. Elements and attributes are matched by name. What the save says about an element the new version has removed is dropped, and so is a value that refers to one. Where the new version has made an attribute code (a script, or text with `{}` in it), its code wins over a saved value. The undo history carries over too, minus changes to anything that's gone.
+- **A save made with a question open loads only into the same version**, and otherwise the player is told why (`gametext.SaveNeedsSameVersion(version)`). That includes the parser's question, as decided, although it's only an attribute, since what it holds (the reading, and the command's grammar line) is tied to that version's code.
+- **`firsttime` and `once` keys are the element, the attribute and which one it is in that script**, so renaming or adding other elements leaves them alone.
+- **An unnamed command is known by its pattern.** 42% of the corpus's commands have no name, so numbering them in load order would reset a `firsttime` whenever an author added an unnamed command earlier in the game. A pattern stays the same when other commands are added, and it's already how the editor labels an unnamed command. The key is `command:` and the pattern, with spaces collapsed and lowercased, since patterns match without regard to case, and with the room or object first for a command `in` one, so two rooms' unnamed commands with the same pattern stay apart (`command:bar:listen`). A pattern that refers to a strings entry is keyed by the reference (`command:patterns.take`). If two unnamed commands still share a key, the second gets `#2`, which depends on their order, and `check` warns about it. Other unnamed elements, such as turn scripts, have nothing better to go on, so they're numbered in load order (`turnscript#1`), and naming one that has a `firsttime` keeps its state safe.
+
+### Determinism
+
+All randomness goes through the engine's seeded generator, and time through the engine's clock, so the corpus checks and Preview replays (#2790) stay deterministic.
+
+### Code changes while running
+
+A suspended frame holds a position in one version of a script. If a script changes while the game runs (the Preview's live changes, #3005), a suspended frame either finishes on its old version or the change waits until nothing is suspended.
+
+### Templates
+
+Templates are looked up when they're read, not filled in at load, so a changed template applies to a running game too.
+
+## 4. Text processor
+
+The text processor is rebuilt on the language's grammar (#2398):
+
+- `{...}` in a string is parsed by the same parser as script expressions and evaluated in the current scope, so local variables work (#2668)
+- text processor commands become ordinary functions inside the braces, not a separate mini-language, which ends the "rewrite the string, then evaluate it" class of bugs (#2351)
+- text effects (#2912) are functions that return marked-up text
+- player input and other dynamic strings are never parsed as text processor markup
+
+### Semantic output
+
+`msg` and the text processor produce structured output (text, emphasis, links, classes, effects), not HTML. The browser player turns it into HTML, `qv play` into plain or ANSI text, and another runtime into its own styles. HTML in game text stays possible as a browser capability (see below).
+
+**What the interface shows is output too, as data.** Core doesn't call a player UI. It sends what the game wants shown, and the host's UI decides how to show it. Settled in November 2026, and built in the vertical slice. The output items are:
+
+| Item | When | Holds |
+|---|---|---|
+| text | `msg`, and the text processor | Paragraphs of segments, each with its styles (`{i: ...}`) and maybe a link: `{object o}` to an object's verbs, `{command: look}` to a command |
+| command | each line the player types, while `interface.echocommand` is set | The command, which the host echoes its own way |
+| `panes` | after every turn (Core's `UpdateInterface`, from `EndTurn`) | The inventory and the places and objects, each object with its name, the name a command uses and its verbs (`displayverbs`, or `inventoryverbs` while it's held); the exits' directions, for the compass; and every visible object's verbs, for its links in the text |
+| `location` | after every turn | The room's name, for the location bar |
+| `status` | after every turn | The status lines, from `statusattributes` on `game` and the player, as in 6.x |
+| `interface` | at the start, and whenever a script changes a setting | The `interface` element's settings, under their 6.x names (`showpanes`, `defaultforeground`, `defaultwebfont` and the rest), with Core's defaults, plus the UI's labels from the language library's `strings interfacetext` |
+
+A text transcript (`qv`, walkthroughs, the corpus checks) shows only the text and the commands. The browser player passes the rest to the player UI, which maps the interface settings to its own tokens, fonts and visibility. In the vertical slice that mapping is `src/WasmPlayer/ui-v2/src/interface-settings.ts`, a TypeScript port of the relevant part of 6.x Core's `InitInterface`, `InitTextDefaults`, `AddSurfaceTokens` and `AddMenuTokens`, so a converted game looks as it did: the slice's Cloak of Darkness matches the original 6.x game token for token (`tests/e2e/wasmplayer/qv7-interface.spec.mjs`). Links follow `enablehyperlinks`, as in 6.x.
+
+Why data, rather than Core calling the UI's contract (`JS.QuestUI.setTokens` and the rest) as 6.x's Core does:
+- **Core is frozen into every published game.** Calls to the UI's own token names would go stale when the UI changes them, as the themes work (#2656) has several times, and nobody could fix them in published games. As data, the only contract is the author-facing `interface` names, and a fix to the UI reaches every QV7 game without republishing. QV7's player UI never needs a frozen contract like 6.x's.
+- **It's the design's rule** that output is semantic and that browser features are capabilities.
+- **Other runtimes get plain data**, which they can map to their own interface or ignore.
+- **The cost** is that the colour and font mapping exists twice: frozen in 6.x's Core, where it never changes again, and in QV7's player UI.
+
+`JS.f(args)` stays for a game's own JavaScript, not Core's.
+
+### Browser capabilities
+
+JS calls, custom UI, game stylesheets, sound and images are capabilities a game declares. A runtime without one can refuse the game or fall back, instead of failing partway through.
+
+Core needs none of them: what it wants the interface to show goes out as data (see [Semantic output](#semantic-output)), which a runtime with no panes or styles simply ignores. A game's own `.js` files, called with `JS.f(args)`, are the capability, since they're written against one UI.
+
+## 5. Command parser
+
+The new command parser is sketched in #2852, and its data model, pipeline, scoring and hooks are in [parser.md](parser.md). In short:
+
+- the input is matched against every command's grammar, and all the matches are kept as readings (actor, command, slots)
+- each slot is a noun phrase with determiners, quantities, adjectives, a noun or pronoun, lists and exceptions (#3002)
+- objects have vocabulary (nouns, adjectives, plurals) worked out from their names by default, plus state words (#2851)
+- readings are resolved and scored as a whole, with author hooks (#2840 `disambiguate`, #2838 `beforecommand`)
+- identical objects form groups, so the parser never asks between them and quantities work
+- a question is parser state, not a modal menu. The next input is tried as an answer first, and saving works while a question is open
+- an actor can be part of a command (#2848)
+
+### Where it lives: Core, written in QV7
+
+The parser is part of Core, written in QV7, as today's parser is in `CoreParser.aslx`. This reverses #2852's section 7, which put the core in engine code, mainly because 6.x's script language is awkward for this kind of code and slow when interpreted in WASM. The reasons:
+
+- **Published games keep the parser they were tested with.** A published package freezes Core, so an engine update can't change how a published game parses commands. With the parser in the engine, it would need versioning inside the engine instead.
+- **Other runtimes get it for free.** A runtime that implements the language runs the parser, without reimplementing scoring exactly.
+- **It's what Inform and TADS do.** Both write their parsers in their own language, as a library.
+- **It tests the language.** Readings, lists, dictionaries, lambdas, sorting with a comparison function and string handling are what a parser needs. If QV7 can't express the parser cleanly, the vertical slice shows it early.
+- **Authors can still change anything.** Hooks (#2840, #2838, vocabulary, messages) are the supported way, and overriding part of the parser stays possible as a last resort, as some authors do today with `ResolveNextName` and `CompareNames`.
+
+What this asks of the engine:
+
+- **A fast enough interpreter.** The parser's work per command is modest (matching grammar lines, scoring a few dozen candidates per slot), but the interpreter has to be reasonably designed: names resolved when a script is parsed, locals in slots, not dictionary lookups. That helps every game script too.
+- **A read-only mode.** Resolution and scoring have no side effects, so the parser can try every reading. The engine enforces it: while the parser resolves a command, setting an attribute or printing is an error. That protects author hooks too.
+- **Low-level functions, only if needed.** If profiling shows a hot spot, the engine provides it as an ordinary standard library function with defined behaviour (candidates: tokenizing, a vocabulary index from words to objects, matching input against grammar lines). Everything starts in QV7 and moves only when measurements say so.
+
+Bug fixes to the parser don't reach published games, the same trade-off as the rest of Core.
+
+### Command grammar
+
+Commands use a grammar, not regex (#3004): words, `[optional]` parts, `|` between alternatives, and typed slots (noun phrase, text, number, direction), with no special characters beyond the grammar's own syntax. A grammar line is a `p"..."` literal ([syntax.md](syntax.md#commands)):
+
+```
+command PutOn
+  pattern: p"put {object1} on {object2} | place {object1} on {object2}"
+```
+
+The corpus check #3004 asked for is done ([syntax.md](syntax.md#what-the-corpus-shows)): 96% of author commands use `#object#` templates, and only about 2% need regex that a grammar line can't express. Those become a command with a text slot whose script matches the text with the regex string function.
+
+### Debugging
+
+A Debugger parser trace (#3003) shows every reading, its scoring and why the winner won. Resolution has no side effects, so the parser can record a trace without changing what happens.
+
+## 6. Engine in TypeScript
+
+The QV7 engine is written in TypeScript (#2187, and the comment on #2997). The cost of a port is mostly in reproducing existing behaviour exactly (int vs double, .NET regex, NCalc coercion, byte-level editor saves), and QV7 has none of that to reproduce. The parser, interpreter, loader and Core have to be written for QV7 whatever the language. TypeScript is the language of AppShell, the player UI and Electron, has no interop layer, and runs on V8's JIT.
+
+- **Player.** QV7's player is the TypeScript engine and the player UI, with no .NET runtime. It reuses what 6.x's WasmPlayer host already does well (the Saves dialog, IndexedDB slots, Save to file, the boot prompt), carried over rather than shared, since 6.x's copy is frozen.
+- **`qv`** becomes a Node tool that runs the engine natively. `play`, `serve`, `mcp`, `walkthrough`, `check` and `publish` work on QV7 games. It's published to npm (`npx qv play game`) and as single executables for each platform (built with Node's single executable support or Bun's compiler). The `QuestViva.Cli` dotnet tool stays with 6.x.
+- **Electron** wraps QV7's player and editor, plus the bundled Quest 1–6 runtime ([Where each runs](#where-each-runs)).
+- **textadventures.co.uk** reads QV7 metadata from the package's `qv.json`. It doesn't need an engine.
+
+### Built in the vertical slice
+
+November 2026. The slice runs inside 6.x's WasmPlayer for now, borrowing its host and its UI v2, because that was the quickest way to play a QV7 game in a real player UI. When QV7 gets its own player, this moves out of WasmPlayer.
+
+- **Packages.** A QV7 game reaches the player as a `.qvg` package: a zip of `qv.json`, the game's `.qv` files, and Core frozen in under `.qv/core/` ([syntax.md](syntax.md#files) has the layout and why; `src/qv7/src/package.ts`; `node src/cli.ts publish` makes one). WasmPlayer's dev server packages `src/qv7/examples/<name>/` on each request as `/qv7-examples/<name>.qvg`, so the player only ever sees what a published game would be.
+- **Choosing the engine.** `initWasmPlayer` checks the game's file name: a `.qvg` goes to `initQvPlayer`, which imports `qv7/qv-engine.js` (the engine, bundled from `src/qv7` by WasmPlayer's `npm run build`: 68 KB, 20 KB gzipped), swaps in UI v2 (`?ui=legacy` doesn't apply) and answers the UI's `WebPlayer.sendCommand` with the engine's turns. The engine's semantic output becomes the HTML the adapter's `addTextAndScroll` takes in `src/qv7/src/browser.ts`, the host's layer, not in Core. For `?url=` ending `.qvg`, the .NET runtime isn't downloaded or preloaded.
+- **Saving, loading and restarting** use the host's own Saves dialog, IndexedDB slots, boot prompt and Save to file. The host asks the engine for a save's bytes (`WebPlayer.uiSaveGame`) and hands a loaded save to a fresh session from the game's package, so restarting or loading leaves nothing of the earlier game behind. A save is checked before the Saves dialog closes, so one that can't be loaded leaves the dialog open with the reason. A save chosen at the boot prompt that can't be loaded starts the game from the beginning and says why. The save file is a `.qvsave` (see [Saveable state](#saveable-state)).
+- **The panes, location bar, status, links and interface settings** work as for a 6.x game, from the output items in [Semantic output](#semantic-output).
+- **Not yet:** interface settings that name a file in the game (`backgroundimage`, `locationbarimage`, `fontfiles`), the map, themes, colour changes made mid-game with 6.x's `SetBackgroundColour` and friends, and a game's own stylesheets and JavaScript. The slice's Core has no USE, so the inventory doesn't offer it.
+
+## 7. Editor
+
+- **The QV7 editor edits QV7 games only.** EditorCore and the C# editor bridge stay with 6.x, instead of two editors being maintained for years. An `.aslx` or a 6.x draft is converted first ([Converter](#8-converter-and-core)).
+- **The editor's own definitions are data in the new format.** Today's tabs, controls and the attributes they edit are described in `src/Engine/Core/CoreEditor*.aslx`, and libraries add editor tabs the same way (#2387). QV7 has an `editor` kind of element for this, which the TypeScript editor renders. Defining them in TypeScript would mean a library couldn't add to the editor without shipping code into it.
+- **Visual script editing falls back per statement.** Statements the visual editor understands render as they do now. Anything else (a lambda, an intricate expression) appears as an inline code block in the same list, editable as text. Nobody is pushed out of visual mode because of one line, and the visual vocabulary can grow over time.
+- **One parser for everything.** The editor runs the engine's own parser for diagnostics and completion, and `qv` can host a language server for VS Code. A TextMate grammar is enough for highlighting.
+- **Live Preview changes** (#3005) are a diff between versions of an element's source, applied to the running game with the rule in `docs/live-preview-world-changes.md`.
+
+## 8. Converter and Core
+
+### The converter
+
+The converter reads an `.aslx` game with the C# loader, including its scripts as the old parser's script trees, and writes a QV7 game folder. 6.x regex command patterns that can't become grammar lines become text-slot commands whose scripts do the original match.
+
+It converts text adventures only. **QV7 has no gamebook mode**: existing gamebooks keep playing and can still be edited in 6.x, and new ones are written in Squiffy, which converts Quest gamebooks (#2918).
+
+A game the converter can't carry faithfully isn't converted. It says why, and that the game stays on 6.x: a gamebook, a game that customises the classic UI, or anything else it finds it can't express. Where exactly those lines fall is settled by running it over the corpus.
+
+Because the converter needs the C# loader, it belongs to the 6.x line, not QV7: a `qv convert` in 6.x's `qv`, and an "export to Quest Viva 7" in the 6.x editor, both writing a QV7 folder. QV7 itself then never reads `.aslx`. Proposed, not yet settled (see Open questions).
+
+### Porting Core
+
+Core is ported to QV7 mostly by the converter, then tidied by hand. `CoreParser.aslx` isn't ported: the new parser (#2852), written in QV7, replaces it, so QV7 Core starts with the new parser and the old one stays only with 6.x. Core features added in 6.x get ported with the rest, which is one reason to keep large new Core features out of 6.x (see Phases).
+
+QV7 Core is also where new Core features go that would otherwise be built twice. Doors that both sides of an exit share, with one open and locked state (#2331), are the first: exits stay one-way ([syntax.md](syntax.md#elements)), and a door is what keeps two sides in step.
+
+### Checking
+
+The game corpus checks both the converter and the engine:
+
+- **The converter is faithful for what it converts:** a converted game loads into the same world model as the original. A game it can't convert faithfully is reported as staying on 6.x, and the corpus run counts how many those are and why.
+- **The engine is correct:** a converted game on the QV7 engine produces the same transcripts as the original on 6.x. A difference is expected only where the new parser deliberately chooses differently. Those differences are the new parser's review list (#2852's "corpus unchanged except for disambiguation output").
+
+The corpus transcripts also become a conformance suite for any other QV7 runtime.
+
+## 9. Portability
+
+Other runtimes aren't a goal, but QV7 keeps them possible: a written spec, the conformance suite, no host reflection, semantic output and declared capabilities. Realistic ones would be a Raspberry Pi (the TypeScript engine runs on Node on ARM), a C runtime for microcontrollers, or a compiler to Glulx so games run in IF interpreters like Gargoyle, Lectrote and Parchment. Z-machine would only fit a reduced subset, since it has fixed attributes per object and no heap.
+
+A compiled target would struggle with dynamic features: attributes with computed names, `Eval`, and running script attributes by name. Those stay in the language, and a compiled target implements them in a support library or supports only games that don't use them.
+
+## Phases
+
+1. **Design.** This doc, then more detailed ones for the format, the language and the parser's data model and hook API. They depend on each other, so they're designed together. **Done** (see [Where it stands](#where-it-stands-end-of-november-2026)).
+2. **Vertical slice.** Cloak of Darkness running end to end on the TypeScript engine: the new format, the language's parser, the interpreter with saveable state, a minimal Core and a basic new command parser, played in a browser player UI. It tests the hardest decisions to change (syntax, saveable frames, the shape of parser hooks), whether the language and interpreter can carry a parser written in QV7, and gives a real engine to measure. **Done**, apart from running it in `qv`.
+3. **Engine core.** The full loader, world model, language and interpreter, checked by script-level tests and the converter.
+4. **Core and the parser.** Core ported to QV7 with the new parser in place of `CoreParser`, using the corpus transcripts as its regression and review list.
+5. **Player and editor.** QV7's own player, out of WasmPlayer, and the QV7 editor, per-statement fallback, live Preview changes (#3005).
+6. **Docs and release.** Docs rewritten for QV7, editable live samples (#3006), Quest Viva 6 moved to its own site, and the 7.0 release.
+
+### Where it stands (end of November 2026)
+
+**The design is written down**, and nothing in it is still open except where noted (the docs are listed at the top).
+
+**The vertical slice works** (`src/qv7/`, its `README.md` says how to run it):
+
+- Cloak of Darkness plays from its `.qv` files on the TypeScript engine, on the command line and in the browser from a `.qvg`, with no .NET downloaded. Its walkthrough's output is byte for byte the same as the C# engine's on the original `.aslx` (`test/transcripts/walkthrough.6x.txt`).
+- The command parser is written in QV7 as part of Core, at under 2 ms a turn with 200 objects in scope in Node and about 1.3 ms in Chromium.
+- Saving, loading, restarting and undo work, including mid-question, with saves loading into newer versions of a game.
+- The panes, location, status, links and interface settings match 6.x's look.
+- Checks: `npm test` in `src/qv7` (35 tests), and the `qv7-*` specs in `tests/e2e/wasmplayer/`.
+
+### What's next
+
+In roughly this order. Each is a task of its own for a session:
+
+1. **Tell authors.** [Telling authors](#telling-authors) set "the slice runs" as the point to announce, which it now does. That needs a short post on #2997 and the forum, and a way to play Cloak of Darkness without building the branch: a preview deploy of WasmPlayer from `qv7`, since play-beta builds from `main`.
+2. **The converter** (phase 3), the largest single piece. It reads an `.aslx` with the C# loader and writes `.qv` files, applying the converter rules collected in the syntax docs:
+   - names with spaces
+   - text processor syntax
+   - input callbacks to blocking forms
+   - `strings` for templates
+   - `oneway` exits
+   - games that customise the classic UI or are gamebooks stay on 6.x, and are reported as such
+
+   Then it's run over the corpus: every converted game should load into the same world model as the original, and the run counts the games that stay on 6.x and why, which also shows what Core and the engine are still missing. The scripts that measured the corpus for these docs are in `tools/corpus/`, including the baseline that tells inlined Core from an author's code.
+3. **The engine core** (phase 3): the full loader, world model and standard library, driven by what the converted corpus needs. The tutorial game draft is the next example to bring up, since it needs types, verbs, timers and a library.
+4. **Core and the full parser** (phase 4): the rest of Core in QV7, and the parser's later features (quantities, lists, EXCEPT, interchangeable groups, orders to NPCs, AGAIN, OOPS, several commands on a line), with the corpus transcripts as the regression list: a converted game on the QV7 engine should produce the same transcript as the original on 6.x, except where the new parser chooses differently. Doors (#2331) belong here.
+5. **`qv`**, set aside for now: a Node `qv` for QV7 games, so `qv play`, `walkthrough` and `check` work on them, with the transcript comparison against 6.x built in.
+6. **The player and editor** (phase 5), then **docs and release** (phase 6).
+
+Smaller items left over from the slice, to pick up as they're needed: interface settings that name files, the map, themes, mid-game colour changes, a game's own stylesheets and JavaScript, and USE. textadventures.co.uk needs to accept and list `.qvg` uploads before QV7 games can be published there.
+
+**Working on it:** QV7 work goes on the `qv7` branch and is pushed directly, without pull requests, until it's ready to start landing on `main`. Design decisions are Alex's: when work hits a question these docs don't answer, ask rather than guess, and record the answer in the doc it belongs to, in the same commit as the code.
+
+### Quest Viva 6 meanwhile
+
+6.x is the stable line. The proposal is that 6.2 is its last feature release, and after that 6.x gets:
+
+- player-facing fixes for the existing catalogue, such as startup time (#2817, #2864), since old games are most of what's played for years, on 6.x
+- the converter, if it lives in 6.x (see [The converter](#the-converter))
+- work that carries over to QV7: host JavaScript (Preview replay #2790, docs embeds #2338), the player UI, the docs site, and hook designs (#2840, #2838) that test QV7's API on real authors
+- small bug fixes for authors
+
+Large new Core and Editor features wait for QV7, so they're built once.
+
+When QV7 work starts landing on `main`, 6.x moves to a release branch the way 6.1 did (`docs/release-channels.md`), and `main` becomes the 7.0 prerelease line. That release branch is what Quest Viva 6's own site, and the desktop app's Quest 1–6 runtime, are built from. Until then, QV7 work happens on the `qv7` branch.
+
+### Telling authors
+
+The plan is announced once the vertical slice runs, so there's something concrete to show: the new syntax, a working game and the conversion story. The message is "keep building in 6.x. Most games will convert, and the ones that can't keep working on 6.x". Until then, #2997 and the `qv7` branch are public for anyone following along.
+
+## Open questions
+
+**Settled:** the clean break from 6.x ([Quest Viva 6 and 7](#quest-viva-6-and-7)), the format and syntax ([syntax.md](syntax.md), [tutorial-game.md](tutorial-game.md)), the grammar sketch ([grammar.md](grammar.md)), the language's semantics ([language.md](language.md)) and the parser's design ([parser.md](parser.md)). Each of those docs records the decisions the vertical slice made while building them, in its "Settled by the vertical slice" section.
+
+**Still open:**
+
+- **Where the converter lives.** The proposal is the 6.x line (`qv convert`, and an export in the 6.x editor), so QV7 never reads `.aslx`. The alternative is QV7's editor loading the C# loader as WASM only to convert, which brings .NET back into QV7.
+- **Where the converter draws its lines.** The rules are collected, but some need the corpus to settle them: how much JavaScript counts as customising the classic UI (so the game stays on 6.x), what happens to an input callback with code after it, and how many names in strings it can rewrite safely. Running the converter over the corpus answers these.
+- **Quest Viva 6's own site.** Its name (v6.questviva.com, say), when it moves there (at 7.0, or earlier so links can settle), and the migration of 6.x drafts in QV7's editor ([Authors staying on 6.x](#authors-staying-on-6x)).
+- **The desktop app's 6.x editor.** Whether the desktop app bundles the 6.x editor as well as its player, for authors whose games stay on 6.x.
+- **`qv` and older games.** Whether QV7's `qv` bundles the Quest 1–6 runtime, as the desktop app does, or leaves older games to 6.x's `qv`.
+- **The full grammar, language spec and standard library.** The sketches settle the hard decisions and the slice implements a subset. The complete grammar and spec, and the standard library's functions and methods, are written during the engine core phase, driven by what converted games need. The slice has already raised small ones there, such as `.count` for lists and `.length` for strings, and how `{br}` is written ([syntax.md](syntax.md#settled-by-the-vertical-slice)).
+- **Speed on real games.** The slice is fast on Cloak of Darkness and on generated games of 100 rooms and 200 objects in scope. Converted corpus games are the real test, and [Where it lives](#where-it-lives-core-written-in-qv7) says what moves into the engine if they're slow.
+- **The rest of the text processor** (#2398). The shape is decided (text commands told apart from interpolation by their form, and output as semantic items), and the slice has the commands Cloak of Darkness and two-keys use. The full set of commands, and the output items for things like pictures and sound, come with Core.
+- **The QV7 editor.** Editor definitions and round-tripping are designed, and the syntax tree keeps comments and whitespace, so editing one element won't reformat the rest. How the editor works with a folder of `.qv` files isn't designed yet.
+- **Letting people try it.** Announcing needs a way to play a QV7 game without building the branch, such as a preview deploy of WasmPlayer from `qv7`.
+- **`qv` for QV7.** The plan in [Engine in TypeScript](#6-engine-in-typescript) stands. Its timing is open.
+- **The 6.x line.** The proposal that 6.2 is the last 6.x feature release isn't confirmed.
+- **textadventures.co.uk.** It needs to accept, list and serve `.qvg` games before QV7 games can be published there, and to send each game's players to the right site.
+
+## Related issues
+
+- #2997: tracking issue for QV7
+- #2187: port to TypeScript
+- #2852: the new command parser, with #3002 (EXCEPT), #3003 (parser trace), #3004 (command grammar), #2848 (orders to NPCs), #2954 (abbreviations)
+- #2398: text processor redesign, with #2668, #2351, #2912
+- #2849, #2671, #2126, #2068: moved to 7.0 as part of this plan
+- #3005: live world changes in the Preview, tier 2
+- #3006: editable docs samples
+- #2918: gamebook mode points to Squiffy; QV7 drops the mode
+- #2790, #2338: their 6.x halves

@@ -1,6 +1,6 @@
 # Corpus analysis
 
-Scripts that measure how Quest 5 games use the language, over a folder of `.aslx` files extracted from published `.quest` packages. They produced the figures in [docs/asl-700-syntax.md](../../docs/asl-700-syntax.md#what-the-corpus-shows) and the other ASL 700 docs (November 2026, 21,704 games uploaded to textadventures.co.uk).
+Scripts that measure how Quest 5 games use the language, over a folder of `.aslx` files extracted from published `.quest` packages. They produced the figures in [docs/qv7/syntax.md](../../docs/qv7/syntax.md#what-the-corpus-shows) and the other QV7 docs (November 2026, 21,704 games uploaded to textadventures.co.uk).
 
 The corpus itself isn't in the repository: the games belong to their authors. The scripts print aggregate counts only, never game names or titles, and nothing they write should be committed (see `.gitignore`).
 

@@ -1,13 +1,13 @@
-// An ASL 700 game's interface settings, applied to v2 (docs/asl-700.md, Semantic output).
+// A QV7 game's interface settings, applied to v2 (docs/qv7/README.md, Semantic output).
 //
 // A 6.x game's own Core turns its settings into v2's tokens and calls QuestUI itself (Core.aslx's
 // InitInterface, and CoreOutput.aslx's InitTextDefaults, AddAccentToken, AddSurfaceTokens and
 // AddMenuTokens). That Core is frozen into each published game, so it can't follow v2 when v2
-// changes its tokens. An ASL 700 game's Core sends its `interface` element's settings as data
+// changes its tokens. A QV7 game's Core sends its `interface` element's settings as data
 // instead, under the same names as 6.x's game attributes, and this is the v2 part of those
 // functions, ported, so v2 decides how to show them. 6.x games are unchanged.
 //
-// Not ported, since ASL 700 has no legacy UI: the classic interface's branches (classicinterface,
+// Not ported, since QV7 has no legacy UI: the classic interface's branches (classicinterface,
 // panestheme). Not yet: settings that name a file in the game (backgroundimage, locationbarimage,
 // fontfiles), the map, mid-game colour changes (6.x's uidefaults and midgamebackground), themes,
 // and InitUserInterface.

@@ -1,0 +1,644 @@
+// The command parser (docs/qv7/parser.md): the vertical slice's subset.
+//
+// For each line the player types: an open question first, then matching the
+// words against every command's grammar lines (keeping every match as a
+// reading), resolving each reading's noun phrases to candidates, scoring the
+// readings factor by factor, and asking, reporting or running the best one.
+// Matching, resolving and scoring run in read-only mode (ReadOnly), which the
+// engine enforces: changing the world or printing there is an error. That
+// covers the author hooks they call, extendscope and disambiguate.
+//
+// Not in the slice: quantities, lists, EXCEPT, interchangeable groups, orders
+// to actors, multiplecommands, OOPS and AGAIN, plurals, and pronouns other
+// than IT.
+
+// A way the input matches one of a command's grammar lines.
+record Reading
+  command: null
+  // Which of the command's grammar line alternatives matched.
+  line: 0
+  // Slot records, by slot name, in the order the line has them.
+  slots: {}
+  // How many of the line's literal words matched.
+  words: 0
+  // Its score, for comparing readings (ScoreReading).
+  score: []
+
+// One slot of a reading: the words it took, and what they resolved to.
+record Slot
+  // "object" (a noun phrase), "text", "direction" or "exit"
+  kind: "object"
+  words: []
+  candidates: []
+  // The object (or exit, or text) once there's only one.
+  value: null
+  // Whether the parser chose the object for the player: IT, or recency or a
+  // disambiguate hook choosing between objects the words matched equally well.
+  // The player is told what it chose: "(the red key)".
+  chosen: false
+
+// An object a noun phrase might mean.
+record Candidate
+  object: null
+  // 3 a whole name or alt name, 2 nouns and adjectives, 1 adjectives alone, 0 a partial word
+  match: 0
+  reachable
+  // From disambiguate hooks: 0 to start with, and higher is more likely.
+  rank: 0
+  // Whether it's what IT means: the last command's object.
+  recent: false
+
+// What parsing a line came to.
+record ParseResult
+  // "run", "ambiguous", "unresolved" or "none"
+  kind: "none"
+  reading: null
+  // The slot that's ambiguous or unresolved.
+  slot: null
+
+// A question the parser asked, kept on game.pov.parserquestion until the
+// next line, so the game can be saved and undone while it's open.
+record ParserQuestion
+  reading: null
+  slot: ""
+  candidates: []
+  input: ""
+
+// --- Each line of input ---
+
+function HandleInput(text: string) {
+  tokens = Tokenise(text)
+  if (game.echocommand and tokens.count > 0) {
+    EchoCommand(text)
+  }
+  question = game.pov.parserquestion
+  if (question != null) {
+    game.pov.parserquestion = null
+    // The line is tried as an answer first. If it doesn't pick out any of
+    // the candidates, the question is dropped and it's a new command.
+    answer = ReadOnly(() => AnswerQuestion(question, tokens))
+    if (answer != null) {
+      Proceed(answer, question.input)
+      return
+    }
+  }
+  if (tokens.count > 0) {
+    Proceed(ReadOnly(() => Parse(tokens)), text)
+  }
+}
+
+function Tokenise(text: string): list {
+  return text.trim().lower().split(" ").filter(w => w != "")
+}
+
+// Act on what parsing found. This isn't read-only.
+function Proceed(result, text: string) {
+  if (result.kind == "run") {
+    RunReading(result.reading)
+  }
+  else if (result.kind == "ambiguous") {
+    objects = result.reading.slots[result.slot].candidates.map(c => c.object)
+    msg(gametext.WhichDoYouMean(objects))
+    game.pov.parserquestion = ParserQuestion(reading: result.reading, slot: result.slot, candidates: objects, input: text)
+  }
+  else if (result.kind == "unresolved") {
+    // As in 6.x, a command whose object can't be found takes no turn.
+    msg(UnresolvedMessage(result.reading, result.slot))
+  }
+  else if (game.unresolvedcommandhandler != null) {
+    game.unresolvedcommandhandler(text)
+    EndTurn()
+  }
+  else {
+    msg(gametext.UnrecognisedCommand)
+  }
+}
+
+function UnresolvedMessage(reading, name: string) {
+  slot = reading.slots[name]
+  if (reading.command.unresolved != null) {
+    return reading.command.unresolved
+  }
+  if (slot.kind == "direction" or slot.kind == "exit") {
+    return gametext.UnresolvedLocation
+  }
+  text = slot.words.join(" ")
+  objectslots = reading.slots.values().filter(s => s.kind == "object")
+  if (objectslots.count > 1) {
+    return gametext.ObjectNotFoundIn(text)
+  }
+  return gametext.ObjectNotFound(text)
+}
+
+// --- Matching (read-only) ---
+
+function Parse(tokens: list) {
+  readings = []
+  commands = AllCommands()
+  for (c in commands) {
+    if (CommandAvailable(c)) {
+      alternatives = c.pattern.alternatives
+      for (i in 0..alternatives.count - 1) {
+        MatchParts(alternatives[i], tokens, 0, {}, 0, c, i, readings)
+      }
+    }
+  }
+  best = null
+  for (r in readings) {
+    if (ResolveReading(r)) {
+      r.score = ScoreReading(r, commands.indexOf(r.command))
+      if (best == null or CompareScores(r.score, best.score) > 0) {
+        best = r
+      }
+    }
+  }
+  if (best == null) {
+    return ParseResult(kind: "none")
+  }
+  return Outcome(best)
+}
+
+// A command `in` a room works only there; one in an object, while it's in scope.
+function CommandAvailable(c: object): boolean {
+  if (c.parent == null) {
+    return true
+  }
+  if (c.parent.isroom) {
+    return c.parent == game.pov.parent
+  }
+  return ScopeVisible().contains(c.parent)
+}
+
+// Every way the parts can match the tokens from pos onwards. A slot takes
+// one word or more, and every extent is tried, so PUT BOX IN CUPBOARD IN
+// KITCHEN gives two readings of `put {object1} in {object2}`.
+function MatchParts(parts: list, tokens: list, pos: int, slots: dictionary, words: int, command: object, line: int, out: list) {
+  if (parts.count == 0) {
+    if (pos == tokens.count) {
+      out.add(Reading(command: command, line: line, slots: slots, words: words))
+    }
+    return
+  }
+  part = parts[0]
+  rest = parts.slice(1)
+  if (part.kind == "word") {
+    if (pos < tokens.count and tokens[pos] == part.word) {
+      MatchParts(rest, tokens, pos + 1, slots, words + 1, command, line, out)
+    }
+  }
+  else if (part.kind == "optional") {
+    for (alternative in part.alternatives) {
+      MatchParts(alternative + rest, tokens, pos, slots, words, command, line, out)
+    }
+    MatchParts(rest, tokens, pos, slots, words, command, line, out)
+  }
+  else {
+    for (end in pos + 1..tokens.count) {
+      s = slots.copy()
+      s[part.name] = Slot(kind: part.slotkind, words: tokens.slice(pos, end))
+      MatchParts(rest, tokens, end, s, words, command, line, out)
+    }
+  }
+}
+
+// --- Resolving (read-only) ---
+
+// Find each slot's candidates, let disambiguate hooks rank them, and keep the
+// best. False if the reading can't be right at all: a direction slot whose
+// words aren't a direction.
+function ResolveReading(reading): boolean {
+  for (name in reading.slots) {
+    slot = reading.slots[name]
+    if (slot.kind == "text") {
+      slot.value = slot.words.join(" ")
+    }
+    else if (slot.kind == "direction") {
+      direction = DirectionFor(slot.words.join(" "))
+      if (direction == null) {
+        return false
+      }
+      slot.candidates = GetExits(game.pov.parent).filter(e => e.alias == direction).map(e => Candidate(object: e, match: 3))
+    }
+    else if (slot.kind == "exit") {
+      phrase = slot.words.join(" ")
+      slot.candidates = GetExits(game.pov.parent).filter(e => DirectionWords(e.alias).contains(phrase)).map(e => Candidate(object: e, match: 3))
+    }
+    else {
+      slot.candidates = ObjectCandidates(slot.words, reading.command, name)
+    }
+  }
+  // Slots are ranked in order, so a hook for object2 can see object1's object.
+  for (name in reading.slots) {
+    slot = reading.slots[name]
+    if (slot.kind != "text") {
+      Disambiguate(reading, name, slot)
+      equal = BestMatches(slot.candidates)
+      slot.candidates = BestCandidates(slot.candidates)
+      if (slot.candidates.count == 1) {
+        slot.value = slot.candidates[0].object
+        slot.chosen = slot.kind == "object" and (equal > 1 or IsPronoun(slot.words))
+      }
+    }
+  }
+  return true
+}
+
+// How many candidates the words match as well as the best of them.
+function BestMatches(candidates: list): int {
+  best = -1
+  for (c in candidates) {
+    if (c.match > best) {
+      best = c.match
+    }
+  }
+  return candidates.filter(c => c.match == best).count
+}
+
+function IsPronoun(words: list): boolean {
+  words = NounPhraseWords(words)
+  return words.count == 1 and IsGrammarWord(patterns.it, words[0])
+}
+
+// disambiguate(candidates, command, slot, reading) on the command, then on
+// each candidate. Hooks change candidates' ranks; leaving a rank alone is
+// having no opinion.
+function Disambiguate(reading, name: string, slot) {
+  command = reading.command
+  if (command.disambiguate != null) {
+    command.disambiguate(slot.candidates, command, name, reading)
+  }
+  for (c in slot.candidates) {
+    if (c.object.disambiguate != null) {
+      c.object.disambiguate(slot.candidates, command, name, reading)
+    }
+  }
+}
+
+function ObjectCandidates(words: list, command: object, slot: string): list {
+  words = NounPhraseWords(words)
+  scope = ScopeName(command, slot)
+  if (IsPronoun(words)) {
+    it = game.pov.pronoun_it
+    if (it != null and (ParserScope(command, slot, scope).contains(it) or ParserScope(command, slot, "visible").contains(it))) {
+      return [Candidate(object: it, match: 3, recent: true)]
+    }
+    return []
+  }
+  candidates = MatchScope(words, ParserScope(command, slot, scope))
+  // As in 6.x, a command's scope is where the parser looks first: if nothing
+  // there matches, it looks at everything visible.
+  if (candidates.count == 0 and scope != "visible") {
+    candidates = MatchScope(words, ParserScope(command, slot, "visible"))
+  }
+  return candidates
+}
+
+// A noun phrase's words without a leading determiner or a trailing ONE:
+// THE BLUE ONE is BLUE.
+function NounPhraseWords(words: list): list {
+  if (words.count > 1 and IsGrammarWord(patterns.determiner, words[0])) {
+    words = words.slice(1)
+  }
+  if (words.count > 1 and IsGrammarWord(patterns.one, words[words.count - 1])) {
+    words = words.slice(0, words.count - 1)
+  }
+  return words
+}
+
+function MatchScope(words: list, scope: list): list {
+  candidates = []
+  for (o in scope) {
+    match = MatchQuality(o, words)
+    if (match >= 0) {
+      candidates.add(Candidate(object: o, match: match, recent: o == game.pov.pronoun_it))
+    }
+  }
+  return candidates
+}
+
+// A command's scope for a slot: one name for every slot, or a dictionary by slot.
+function ScopeName(command: object, slot: string): string {
+  scope = command.scope
+  if (TypeOf(scope) == "dictionary") {
+    scope = scope[slot]
+  }
+  return scope ?? "visible"
+}
+
+// The objects a slot can mean, with every extendscope hook that applies:
+// the game's, the room's and its parents', the command's, then those of the
+// objects already in scope.
+function ParserScope(command: object, slot: string, scope: string): list {
+  if (scope == "inventory") {
+    items = ScopeInventory()
+  }
+  else {
+    items = ScopeVisible()
+  }
+  if (game.extendscope != null) {
+    game.extendscope(items, command, slot)
+  }
+  place = game.pov.parent
+  while (place != null) {
+    if (place.extendscope != null) {
+      place.extendscope(items, command, slot)
+    }
+    place = place.parent
+  }
+  if (command.extendscope != null) {
+    command.extendscope(items, command, slot)
+  }
+  for (o in items) {
+    if (o.extendscope != null) {
+      o.extendscope(items, command, slot)
+    }
+  }
+  return items
+}
+
+// --- Vocabulary (read-only) ---
+
+// How well the words name an object, or -1 if they don't. Every word has to
+// be one of its nouns or adjectives, or the start of one at least
+// game.partialmatchlength letters long.
+function MatchQuality(o: object, words: list): int {
+  if (Names(o).contains(words.join(" "))) {
+    return 3
+  }
+  nouns = Nouns(o)
+  adjectives = Adjectives(o)
+  quality = 2
+  noun = false
+  for (w in words) {
+    if (nouns.contains(w)) {
+      noun = true
+    }
+    else if (not adjectives.contains(w)) {
+      if (StartsAny(w, nouns) or StartsAny(w, adjectives)) {
+        quality = 0
+      }
+      else {
+        return -1
+      }
+    }
+  }
+  if (quality == 2 and not noun) {
+    return 1
+  }
+  return quality
+}
+
+// Whole names: the alias (or name) and alt names.
+function Names(o: object): list {
+  return [GetDisplayAlias(o).lower()] + (o.alt ?? []).map(a => a.lower())
+}
+
+// The language library splits an alias into nouns and adjectives, unless the
+// object says otherwise with nouns: and adjectives:.
+function Nouns(o: object): list {
+  return o.nouns ?? NameNouns(GetDisplayAlias(o).lower())
+}
+
+function Adjectives(o: object): list {
+  return o.adjectives ?? NameAdjectives(GetDisplayAlias(o).lower())
+}
+
+function StartsAny(word: string, vocabulary: list): boolean {
+  return word.length >= game.partialmatchlength and vocabulary.filter(v => v.startsWith(word)).count > 0
+}
+
+// A language's grammar words are grammar lines in strings patterns, such as
+// patterns.determiner (p"the | a | an"). These are the single words or
+// phrases each alternative of one spells out.
+function GrammarWords(line): list {
+  if (line == null) {
+    return []
+  }
+  return line.alternatives.map(alt => alt.map(part => part.word ?? "").join(" "))
+}
+
+function IsGrammarWord(line, word: string): boolean {
+  return GrammarWords(line).contains(word)
+}
+
+// The words for a direction: patterns.north is p"north | n".
+function DirectionWords(direction): list {
+  words = GrammarWords(patterns[direction])
+  if (words.count == 0) {
+    return [direction]
+  }
+  return words
+}
+
+function DirectionFor(phrase: string) {
+  for (d in game.directions) {
+    if (DirectionWords(d).contains(phrase)) {
+      return d
+    }
+  }
+  return null
+}
+
+// --- Scoring (read-only) ---
+
+// Within a slot, keep the candidates that are best on rank, match, reach and recency.
+function BestCandidates(candidates: list): list {
+  best = []
+  bestscore = null
+  for (c in candidates) {
+    score = [c.rank, c.match, Flag(c.reachable), Flag(c.recent)]
+    if (bestscore == null) {
+      best = [c]
+      bestscore = score
+    }
+    else {
+      difference = CompareScores(score, bestscore)
+      if (difference > 0) {
+        best = [c]
+        bestscore = score
+      }
+      else if (difference == 0) {
+        best.add(c)
+      }
+    }
+  }
+  return best
+}
+
+// A reading's score, compared factor by factor (docs/qv7/parser.md, Scoring):
+// 1 every slot resolves, 2 logical rank, 3 match quality, 4 reach, 5 literal
+// words, 6 recency, 7 order (a room's own command, then a later command).
+// For 2 to 4 a reading is as good as its worst slot.
+function ScoreReading(reading, index: int): list {
+  resolved = 1
+  slots = 0
+  found = 0
+  rank = 1000
+  match = 3
+  reach = 1
+  recent = 0
+  for (name in reading.slots) {
+    slot = reading.slots[name]
+    if (slot.kind != "text") {
+      slots += 1
+      if (slot.candidates.count == 0) {
+        resolved = 0
+      }
+      else {
+        found += 1
+        best = slot.candidates[0]
+        if (best.rank < rank) {
+          rank = best.rank
+        }
+        if (best.match < match) {
+          match = best.match
+        }
+        if (not best.reachable) {
+          reach = 0
+        }
+        if (best.recent) {
+          recent = 1
+        }
+      }
+    }
+  }
+  if (slots == 0) {
+    rank = 0
+  }
+  else if (found == 0) {
+    // Nothing resolved: worse than any reading that found something.
+    rank = -1000
+    match = -1
+    reach = 0
+  }
+  order = index
+  if (reading.command.parent != null) {
+    order += 100000
+  }
+  return [resolved, rank, match, reach, reading.words, recent, order]
+}
+
+function Flag(b): int {
+  if (b) {
+    return 1
+  }
+  return 0
+}
+
+function CompareScores(a: list, b: list): int {
+  for (i in 0..a.count - 1) {
+    if (a[i] != b[i]) {
+      return a[i] - b[i]
+    }
+  }
+  return 0
+}
+
+// Run the reading if every slot has one object; otherwise say which slot
+// found nothing, or which has several to choose between.
+function Outcome(reading) {
+  for (name in reading.slots) {
+    slot = reading.slots[name]
+    if (slot.kind != "text" and slot.candidates.count == 0) {
+      return ParseResult(kind: "unresolved", reading: reading, slot: name)
+    }
+  }
+  for (name in reading.slots) {
+    slot = reading.slots[name]
+    if (slot.kind != "text" and slot.candidates.count > 1) {
+      return ParseResult(kind: "ambiguous", reading: reading, slot: name)
+    }
+  }
+  return ParseResult(kind: "run", reading: reading)
+}
+
+// --- Questions (read-only) ---
+
+// The line as an answer: a noun phrase against just the question's
+// candidates. RED, THE BLUE ONE and BLUE KEY all work. Null if it picks out
+// none of them.
+function AnswerQuestion(question, tokens: list) {
+  words = NounPhraseWords(tokens)
+  if (words.count == 0) {
+    return null
+  }
+  matches = []
+  for (o in question.candidates) {
+    match = MatchQuality(o, words)
+    if (match >= 0) {
+      matches.add(Candidate(object: o, match: match))
+    }
+  }
+  if (matches.count == 0) {
+    return null
+  }
+  reading = question.reading.copy()
+  slot = reading.slots[question.slot]
+  slot.candidates = BestCandidates(matches)
+  if (slot.candidates.count == 1) {
+    slot.value = slot.candidates[0].object
+  }
+  return Outcome(reading)
+}
+
+// --- Running a command ---
+
+function RunReading(reading) {
+  command = reading.command
+  values = {}
+  it = null
+  for (name in reading.slots) {
+    slot = reading.slots[name]
+    values[name] = slot.value
+    if (it == null and slot.kind == "object") {
+      it = slot.value
+    }
+    if (slot.chosen) {
+      msg(gametext.PronounResolved(slot.value))
+    }
+  }
+  // The command's object is what IT means from now on.
+  if (it != null) {
+    game.pov.pronoun_it = it
+  }
+  game.commandstopped = false
+  RunBeforeCommand(command, values)
+  if (not game.commandstopped) {
+    Run(command.script, values)
+  }
+  EndTurn()
+}
+
+// beforecommand(command, slots) on game, game.pov, the room and each parent
+// above it, then the command's objects, indirect before direct. The first to
+// call StopCommand() ends the command.
+function RunBeforeCommand(command: object, values: dictionary) {
+  hooks = [game, game.pov]
+  place = game.pov.parent
+  while (place != null) {
+    hooks.add(place)
+    place = place.parent
+  }
+  names = values.keys()
+  for (i in 0..names.count - 1) {
+    value = values[names[names.count - 1 - i]]
+    if (TypeOf(value) == "object") {
+      hooks.add(value)
+    }
+  }
+  for (h in hooks) {
+    if (not game.commandstopped and h.beforecommand != null) {
+      h.beforecommand(command, values)
+    }
+  }
+}
+
+function StopCommand() {
+  game.commandstopped = true
+}
+
+// Whether the parser is waiting for an answer. A save made then loads only
+// into the same version of the game (docs/qv7/language.md, decision 1).
+function IsWaitingForAnswer(): boolean {
+  return game.pov.parserquestion != null
+}

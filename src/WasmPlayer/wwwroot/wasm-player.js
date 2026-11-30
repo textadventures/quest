@@ -1209,13 +1209,13 @@ function preloadRuntime() {
     loadRuntimeBuilder().then(builder => builder.download()).then(() => markLoad('runtimeDownloaded')).catch(() => {});
 }
 
-// ── ASL 700 games (docs/asl-700.md, Engine in TypeScript) ───────────────────
+// ── QV7 games (docs/qv7/README.md, Engine in TypeScript) ───────────────────
 //
-// Each game picks its engine, as it picks its UI, by its file's extension: an ASL 700 game is a
-// .qvg package (src/v7/src/package.ts), which plays on the TypeScript engine in v7/qv-engine.js,
-// built from src/v7 by `npm run build`, and talks to the v2 UI directly. Everything else
+// Each game picks its engine, as it picks its UI, by its file's extension: a QV7 game is a
+// .qvg package (src/qv7/src/package.ts), which plays on the TypeScript engine in qv7/qv-engine.js,
+// built from src/qv7 by `npm run build`, and talks to the v2 UI directly. Everything else
 // (.quest, .aslx, .asl, .cas) plays on the .NET runtime as before. The .NET runtime is never
-// loaded for an ASL 700 game, and the extension says which engine a game needs before anything
+// loaded for a QV7 game, and the extension says which engine a game needs before anything
 // has downloaded.
 
 function isQvGameFile(filename) {
@@ -1223,10 +1223,10 @@ function isQvGameFile(filename) {
 }
 
 const qvEngineUrl = () => versioned(wasmPlayerScriptUrl
-    ? new URL('v7/qv-engine.js', wasmPlayerScriptUrl).href
-    : './v7/qv-engine.js');
+    ? new URL('qv7/qv-engine.js', wasmPlayerScriptUrl).href
+    : './qv7/qv-engine.js');
 
-// The engine module, once imported, and the session playing the current ASL 700 game, or null
+// The engine module, once imported, and the session playing the current QV7 game, or null
 // while a 6.x game is playing (or none). The host checks qvSession wherever the .NET engine's
 // Bridge would otherwise be used: saving, loading, restarting and the bug report.
 let qvEngine = null;
@@ -1263,7 +1263,7 @@ async function newQvSession(gameBytes) {
 async function showQvSession(session, output, restarting, notice = null) {
     restartingPlayerUi = restarting;
     try {
-        // ASL 700 games have only the v2 UI: ?ui=legacy doesn't apply.
+        // QV7 games have only the v2 UI: ?ui=legacy doesn't apply.
         await preparePlayerUi('v2', false);
     } finally {
         restartingPlayerUi = false;
@@ -1335,7 +1335,7 @@ async function initQvPlayer(gameBytes, saveBytes = null) {
     markLoad('runtimeReady');
     markLoad('initialised');
     // A save chosen at the boot prompt. If it can't be loaded (decision 1 in
-    // docs/asl-700-language.md), the game starts from the beginning and says why.
+    // docs/qv7/language.md), the game starts from the beginning and says why.
     let output = null;
     let notice = null;
     if (saveBytes) {
@@ -1351,7 +1351,7 @@ async function initQvPlayer(gameBytes, saveBytes = null) {
     return true;
 }
 
-// Load (saveBytes) or Start from the beginning (null), for an ASL 700 game: a new session from
+// Load (saveBytes) or Start from the beginning (null), for a QV7 game: a new session from
 // the game's package, so nothing of the old game is left. The save is checked before the Saves
 // dialog closes, so if it can't be loaded the dialog stays open and says why.
 async function restartQvGame(saveBytes) {
@@ -2118,7 +2118,7 @@ async function downloadSaveSlot(slotIndex) {
     if (bytes) downloadSaveBytes(bytes);
 }
 
-// An ASL 700 game's save is a .qvsave (JSON), and a 6.x game's a .quest-save (XML).
+// A QV7 game's save is a .qvsave (JSON), and a 6.x game's a .quest-save (XML).
 function downloadSaveBytes(bytes) {
     const blob = new Blob([bytes], { type: qvSession ? 'application/json' : 'application/xml' });
     const url = URL.createObjectURL(blob);
@@ -2157,7 +2157,7 @@ async function downloadSaveToFile() {
 async function loadSaveFromFile(file) {
     const bytes = new Uint8Array(await file.arrayBuffer());
 
-    // An ASL 700 game's engine checks the save itself: the game it's for, and decision 1's
+    // A QV7 game's engine checks the save itself: the game it's for, and decision 1's
     // version rule (restartQvGame shows why if it can't load).
     if (qvSession) {
         hideSavesError();
@@ -2325,7 +2325,7 @@ function ensureSavesDialogWired() {
 // English whatever the game's language, as it's written for the game's author.
 function buildBugReport() {
     const ifid = qvSession ? qvSession.gameId : Bridge.GetGameIfid();
-    const playerVersion = qvSession ? `${window.QuestVivaVersion || 'dev'} (ASL 700 engine)` : Bridge.GetPlayerVersion();
+    const playerVersion = qvSession ? `${window.QuestVivaVersion || 'dev'} (QV7 engine)` : Bridge.GetPlayerVersion();
     const seed = qvSession ? qvSession.seed : Bridge.GetRandomSeed();
     const lines = [
         `Game: ${currentGameName || originalGameFilename || 'unknown'}` + (originalGameFilename && currentGameName ? ` (${originalGameFilename})` : ''),
@@ -3625,7 +3625,7 @@ async function fetchGameBytes(url) {
 
     if (gameUrl) {
         // Start fetch immediately; wire DOM once it's ready. The .NET runtime downloads alongside
-        // it, except for an ASL 700 game (.qvg), which doesn't use it.
+        // it, except for a QV7 game (.qvg), which doesn't use it.
         if (!isQvGameFile(new URL(gameUrl, window.location.href).pathname)) preloadRuntime();
         const gamePromise = fetchGameBytes(gameUrl);
 

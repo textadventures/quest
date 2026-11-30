@@ -40,7 +40,7 @@ window.QuestPlayerUis.legacy = {
     markScrollPosition: () => markScrollPosition(),
     scrollToEnd: () => scrollToEnd(),
     requestSave: () => saveGame(),
-    // Only ASL 700 games send their interface settings as data, and they always play on v2.
+    // Only QV7 games send their interface settings as data, and they always play on v2.
     applyInterface: () => {},
 
     // Lifecycle.

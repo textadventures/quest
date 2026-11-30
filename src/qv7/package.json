@@ -1,0 +1,19 @@
+{
+  "name": "@questviva/qv7",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Quest Viva 7 (QV7): format and language parser, interpreter and Core. Vertical slice.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "tsc -p .",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "walkthrough": "node src/cli.ts walkthrough"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "typescript": "7.0.2"
+  }
+}

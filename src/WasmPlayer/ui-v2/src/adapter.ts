@@ -46,8 +46,8 @@ export interface PlayerUiAdapter {
     scrollToEnd(): void;
     requestSave(): void;
     /**
-     * An ASL 700 game's interface settings, as data, for the UI to show its own way (an
-     * ASL 700 game has no InitInterface calling QuestUI). See ui-v2/src/interface-settings.ts.
+     * A QV7 game's interface settings, as data, for the UI to show its own way (an
+     * QV7 game has no InitInterface calling QuestUI). See ui-v2/src/interface-settings.ts.
      */
     applyInterface(settings: Record<string, unknown>): void;
 

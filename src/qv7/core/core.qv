@@ -1,0 +1,111 @@
+// Core for the QV7 vertical slice: just enough to play Cloak of Darkness.
+// Each part follows its 6.x counterpart in src/Engine/Core, simplified. The
+// command parser is in parser.qv.
+
+// The engine adds these default types after any an element lists, as 6.x
+// does (CoreTypes.aslx): defaultgame to game, defaultobject to every object
+// and room, defaultexit to every exit.
+type defaultgame
+  autodescription_youarein: 1
+  autodescription_youcansee: 2
+  autodescription_youcango: 3
+  autodescription_description: 4
+  autodescription_youarein_useprefix
+  suppressturnscripts: false
+  // Show each command the player types, as 6.x does.
+  echocommand
+  // A word this long or longer matches the start of a name (#2841).
+  partialmatchlength: 3
+
+  // Core's directions. The language library gives each one its words
+  // (patterns.north), and `exit north` gives an exit the direction north.
+  directions: [
+    "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest",
+    "up", "down", "in", "out",
+  ]
+
+// The interface element's defaults: the display settings 6.x keeps on game, with its names and
+// its defaults (CoreTypes.aslx). The engine sends the interface's settings to the host as data,
+// at the start and whenever a script changes one, and the host's UI decides how to show them
+// (docs/qv7/README.md, Semantic output).
+type defaultinterface
+  showpanes
+  showlocation
+  showcommandbar
+  showborder
+  enablehyperlinks
+  echohyperlinks
+  underlinehyperlinks
+  classiclocation
+  borderlesscursor: false
+  colourblend: false
+  commandcursor: ">"
+  defaultfont: "Georgia, serif"
+  defaultfontsize: 12
+  setcustomwidth: false
+  customwidth: 950
+  setcustompadding: false
+
+type defaultobject
+  visible
+  usedefaultprefix
+  article: gametext.NeutralArticle
+  gender: gametext.NeutralGender
+  // The verbs the panes and object links offer (6.x: [LookAt];[Take] and [LookAt];[Use];[Drop]).
+  // The slice's Core has no USE yet, so the inventory doesn't offer it.
+  displayverbs: [gametext.LookAt, gametext.Take]
+  inventoryverbs: [gametext.LookAt, gametext.Drop]
+
+  // Moving the player into a room describes it, as in 6.x.
+  changedparent(oldparent) {
+    if (this == game.pov) {
+      OnEnterRoom(oldparent)
+    }
+  }
+
+type defaultexit
+  visible
+
+// Things can be put on a surface, and what's on it can be seen.
+type surface
+
+function StartGame() {
+  if (game.pov == null) {
+    game.pov = GetObject("player")
+  }
+  msg("{b: {game.title}}")
+  msg("")
+  if (game.author != null) {
+    msg("by {game.author}")
+    msg("")
+  }
+  if (game.start != null) {
+    game.start()
+  }
+  OnEnterRoom(null)
+  UpdateInterface()
+}
+
+// The end of a turn. The host runs a command's script with this waiting
+// beneath it, so it runs once the command has finished.
+function EndTurn() {
+  if (not game.suppressturnscripts) {
+    RunTurnScripts()
+  }
+  game.suppressturnscripts = false
+  UpdateInterface()
+}
+
+function SuppressTurnscripts() {
+  game.suppressturnscripts = true
+}
+
+// Turn scripts run in element order. One in a room runs only while the
+// player is in it.
+function RunTurnScripts() {
+  for (t in AllTurnScripts()) {
+    if (t.enabled and (t.parent == null or t.parent == game.pov.parent)) {
+      t.script()
+    }
+  }
+}
