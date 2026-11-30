@@ -28,6 +28,7 @@ export function holdCommandBar(reason: string, held: boolean): void {
 export function resetPrompts(): void {
     commandBarHeldBy.clear();
     clearTimeout(pauseTimer);
+    closeDialog = null;
 }
 
 // ── Wait ────────────────────────────────────────────────────────────────────
@@ -80,6 +81,22 @@ export function pauseEnded(): void {
     showInput();
 }
 
+// ── A walkthrough taking over ───────────────────────────────────────────────
+
+/** See PlayerUiAdapter.dismissPrompt. */
+export function dismissPrompt(): void {
+    if (state.waiting) {
+        state.waiting = false;
+        waitEnded();
+    }
+    if (state.pausing) {
+        clearTimeout(pauseTimer);
+        state.pausing = false;
+        pauseEnded();
+    }
+    closeDialog?.();
+}
+
 function showInput(): void {
     const bar = player()?.commandBar;
     if (!bar || state.gameFinished || state.waiting || state.inDialog) return;
@@ -100,6 +117,9 @@ interface DialogChoice {
 // Counts the dialogs opened. An answer's turn can open the next dialog (an ask inside an ask's
 // callback), and that turn finishing mustn't bring the command bar back while the next is open.
 let dialogsOpened = 0;
+
+// Closes the open dialog without answering it, for dismissPrompt.
+let closeDialog: (() => void) | null = null;
 
 // A modal <dialog> with the caption and one button per choice. Without a cancel, Escape is
 // refused (and if the browser closes it anyway, it's opened again): the engine is waiting for
@@ -130,6 +150,7 @@ function openDialog(caption: string, choices: DialogChoice[], cancel: (() => Pro
     const answer = (choose: () => Promise<void>) => {
         if (answered) return;
         answered = true;
+        closeDialog = null;
         dialog.close();
         dialog.remove();
         state.hasUnsavedProgress = true;
@@ -171,6 +192,16 @@ function openDialog(caption: string, choices: DialogChoice[], cancel: (() => Pro
     dialog.addEventListener('close', () => {
         if (!answered && dialog.isConnected) dialog.showModal();
     });
+
+    closeDialog = () => {
+        answered = true;
+        closeDialog = null;
+        dialog.close();
+        dialog.remove();
+        state.inDialog = false;
+        updateExitStrip();
+        showInput();
+    };
 
     state.inDialog = true;
     updateExitStrip();
