@@ -1,0 +1,17 @@
+<asl version="530">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="headless530">
+    <start type="script">
+      OutputTextNoBr ("one... ")
+      OutputTextNoBr ("two")
+      msg (".")
+      msg ("next line")
+    </start>
+  </game>
+  <object name="room">
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+  </object>
+</asl>

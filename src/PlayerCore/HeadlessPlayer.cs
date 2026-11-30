@@ -14,6 +14,10 @@ internal sealed class HeadlessPlayer(Action<string> emit) : IPlayer
     public bool IsWaiting;
     public bool IsPausing;
 
+    // Set when the game asks the player to restart it, as Core's restart command does once the
+    // player says yes. The game can't restart itself: a browser player reloads it.
+    public bool RestartRequested;
+
     // The status pane's lines: score, health and the like. Games set it three ways, depending on
     // the Quest version and Core library they were published with.
     public IReadOnlyList<string> Status = [];
@@ -51,6 +55,13 @@ internal sealed class HeadlessPlayer(Action<string> emit) : IPlayer
                 .Select(item => HeadlessSession.HtmlToText(item["text"]?.ToString() ?? "").Trim())
                 .Where(line => line.Length > 0)
                 .ToList();
+        }
+        else if (function == "QuestUI.restart"
+                 // The restart command in Quest 5's Core, and Quest Viva's before QuestUI, which
+                 // games published with it keep.
+                 || (function == "eval" && parameters is [string script, ..] && script.Contains("RestartGame")))
+        {
+            RestartRequested = true;
         }
 
         return Task.CompletedTask;

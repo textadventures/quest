@@ -59,6 +59,15 @@
       }
     </script>
   </command>
+  <command name="cmd_nobr">
+    <pattern>testnobr</pattern>
+    <script>
+      OutputTextNoBr ("one... ")
+      OutputTextNoBr ("two")
+      msg (".")
+      msg ("next line")
+    </script>
+  </command>
   <command name="cmd_menu">
     <pattern>testmenu</pattern>
     <script>
@@ -148,6 +157,12 @@
     <script>
       msg ("before error")
       x = nosuchthing.attr
+    </script>
+  </command>
+  <command name="cmd_oldrestart">
+    <pattern>testoldrestart</pattern>
+    <script>
+      JS.eval ("if(webPlayer){window.location.reload();}else if (typeof(RestartGame) != 'undefined'){RestartGame();}else{addTextAndScroll('Try pressing CTRL+R.')};")
     </script>
   </command>
   <command name="cmd_end">

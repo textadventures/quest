@@ -27,6 +27,17 @@ public class WalkthroughRunner(IGameDebug game, string walkthrough)
     {
         var delay = 0;
         var dateStart = DateTime.Now;
+
+        // The game can already be holding the turn when the walkthrough starts: a start script's
+        // wait, say, which the player calls BeginWait for before Run. Click it through first, as
+        // after any step - running steps alongside the suspended script would leave the rest of
+        // that script to run whenever something next finished a wait, if at all (#3042). A menu
+        // or question already showing needs no help here: the first step answers it.
+        if (_waiting || _pausing)
+        {
+            await FinishStep();
+        }
+
         foreach (var cmd in game.Walkthroughs.Walkthroughs[walkthrough].Steps)
         {
             if (_cancelled)

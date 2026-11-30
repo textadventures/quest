@@ -29,6 +29,10 @@ public sealed class HeadlessStep
     public bool PendingQuestionInline { get; init; }
     public bool Finished { get; init; }
 
+    // True when the game restarted during this step, as Core's restart command does once the player
+    // says yes. The output then ends with the restarted game's opening text.
+    public bool Restarted { get; init; }
+
     // What a browser player shows in its compass and side panes, as display names: the exits (both
     // compass directions and named places), the visible objects, and the inventory. CompassVisible and
     // PanesVisible say whether the game shows them at all.
@@ -44,9 +48,9 @@ public sealed class HeadlessStep
     public IEnumerable<string> Errors =>
         Output.Where(o => o.Kind == HeadlessOutputKind.Error).Select(o => o.Text);
 
-    // The text output as one normalised string, one chunk per line, errors left out.
-    public string Text => HeadlessSession.Normalise(string.Concat(
-        Output.Where(o => o.Kind == HeadlessOutputKind.Text).Select(o => o.Text.EndsWith('\n') ? o.Text : o.Text + "\n")));
+    // The text output as one normalised string, errors left out.
+    public string Text => HeadlessSession.JoinText(
+        Output.Where(o => o.Kind == HeadlessOutputKind.Text).Select(o => o.Text));
 }
 
 // The value of an expression, and anything the game printed or logged while evaluating it, such
@@ -59,8 +63,7 @@ public sealed record HeadlessEvaluation(object? Value, IReadOnlyList<HeadlessOut
 
     // The text output as one normalised string, errors left out, or "" if there was none.
     public string Text => Output.Any(o => o.Kind == HeadlessOutputKind.Text)
-        ? HeadlessSession.Normalise(string.Concat(
-            Output.Where(o => o.Kind == HeadlessOutputKind.Text).Select(o => o.Text.EndsWith('\n') ? o.Text : o.Text + "\n")))
+        ? HeadlessSession.JoinText(Output.Where(o => o.Kind == HeadlessOutputKind.Text).Select(o => o.Text))
         : "";
 }
 
@@ -71,17 +74,20 @@ public sealed record HeadlessEvaluation(object? Value, IReadOnlyList<HeadlessOut
 //
 // SendAsync, AnswerMenuAsync and AnswerQuestionAsync are what a player could do. Tick, SendEvent,
 // Assert and Evaluate reach past that - an agent playing the game should not be given them.
-public sealed class HeadlessSession
+public sealed partial class HeadlessSession
 {
     public const int DefaultSeed = 1234;
 
     private static readonly string[] Quest4Extensions = [".asl", ".cas", ".qsg"];
 
+    private readonly GameData _gameData;
+    private readonly int _seed;
+
     // _world is the same game as _game for Quest 5 and later, and null for a Quest 1–4 game, which
-    // V4Game plays.
-    private readonly IGame _game;
-    private readonly WorldModel? _world;
-    private readonly HeadlessPlayer _player;
+    // V4Game plays. All three are replaced when the game restarts.
+    private IGame _game = null!;
+    private WorldModel? _world;
+    private HeadlessPlayer _player = null!;
     private bool _finished;
     private List<HeadlessOutput> _output = [];
     private int _pendingTick;
@@ -91,17 +97,8 @@ public sealed class HeadlessSession
 
     private HeadlessSession(GameData gameData, int seed)
     {
-        _game = Quest4Extensions.Contains(Path.GetExtension(gameData.Filename).ToLowerInvariant())
-            ? new V4Game(gameData, null)
-            : new WorldModel(gameData, null);
-        _world = _game as WorldModel;
-        _game.SetRandomSeed(seed);
-        _game.LogError += ex => Write(new HeadlessOutput(HeadlessOutputKind.Error, ex.Message));
-        _game.PrintText += WriteHtml; // output path for Quest 1–4 and ASL < v540
-        _game.RequestNextTimerTick += seconds => _pendingTick = seconds;
-        _game.UpdateList += OnUpdateList;
-        _game.Finished += () => _finished = true;
-        _player = new HeadlessPlayer(WriteHtml);
+        _gameData = gameData;
+        _seed = seed;
     }
 
     // Every chunk of output as it is produced, including any from Assert/Evaluate, which return
@@ -129,14 +126,80 @@ public sealed class HeadlessSession
             session.OutputWritten += onOutput;
         }
 
-        if (!await session._game.Initialise(session._player))
-        {
-            throw new InvalidOperationException(
-                $"Game '{gameData.GameId}' failed to load: {string.Join("; ", session._game.Errors)}");
-        }
-
+        await session.LoadAsync();
         session.Opening = await session.RunStepAsync(session.BeginAsync);
         return session;
+    }
+
+    // Loads a fresh copy of the game, with a fresh player, ready to Begin.
+    private async Task LoadAsync()
+    {
+        // Loading reads the game's stream to the end, so each load, the first and every restart,
+        // gets its own.
+        var gameData = _gameData.Reopen();
+        var game = Quest4Extensions.Contains(Path.GetExtension(gameData.Filename).ToLowerInvariant())
+            ? (IGame) new V4Game(gameData, null)
+            : new WorldModel(gameData, null);
+        game.SetRandomSeed(_seed);
+        // A game left behind by a restart is never run again, but ignore it all the same.
+        game.LogError += ex =>
+        {
+            if (game == _game)
+            {
+                Write(new HeadlessOutput(HeadlessOutputKind.Error, ex.Message));
+            }
+        };
+        game.PrintText += html => // output path for Quest 1–4 and ASL < v540
+        {
+            if (game == _game)
+            {
+                WriteHtml(html);
+            }
+        };
+        game.RequestNextTimerTick += seconds =>
+        {
+            if (game == _game)
+            {
+                _pendingTick = seconds;
+            }
+        };
+        game.UpdateList += (listType, items) =>
+        {
+            if (game == _game)
+            {
+                OnUpdateList(listType, items);
+            }
+        };
+        game.Finished += () =>
+        {
+            if (game == _game)
+            {
+                _finished = true;
+            }
+        };
+
+        var player = new HeadlessPlayer(html =>
+        {
+            if (game == _game)
+            {
+                WriteHtml(html);
+            }
+        });
+
+        _game = game;
+        _world = game as WorldModel;
+        _player = player;
+        _finished = false;
+        _pendingTick = 0;
+        _exits = [];
+        _objects = [];
+        _inventory = [];
+
+        if (!await game.Initialise(player))
+        {
+            throw new InvalidOperationException(
+                $"Game '{_gameData.GameId}' failed to load: {string.Join("; ", game.Errors)}");
+        }
     }
 
     // Returns once the game's start has finished or is waiting on the player, whichever is first,
@@ -285,14 +348,27 @@ public sealed class HeadlessSession
         await action();
         await AutoAdvanceAsync();
         await DrainTimersAsync();
+
+        // The same game data and seed, so a restart begins exactly as the session did, as it would
+        // in a browser player.
+        var restarted = false;
+        if (_player.RestartRequested)
+        {
+            restarted = true;
+            await LoadAsync();
+            await BeginAsync();
+            await AutoAdvanceAsync();
+            await DrainTimersAsync();
+        }
+
         // Taken here rather than cleared before the action, so errors logged while the game loads
         // land in Opening.
         var output = _output;
         _output = [];
-        return CurrentStep(output);
+        return CurrentStep(output, restarted);
     }
 
-    private HeadlessStep CurrentStep(IReadOnlyList<HeadlessOutput> output)
+    private HeadlessStep CurrentStep(IReadOnlyList<HeadlessOutput> output, bool restarted = false)
     {
         // The objects list includes the exits too; a browser player draws those in the compass.
         var exitKeys = _exits.Select(ListKey).ToHashSet();
@@ -305,6 +381,7 @@ public sealed class HeadlessSession
             PendingQuestion = PendingQuestion,
             PendingQuestionInline = PendingQuestionInline,
             Finished = Finished,
+            Restarted = restarted,
             Exits = DisplayNames(_exits),
             Objects = DisplayNames(_objects.Where(o => !exitKeys.Contains(ListKey(o)))),
             Inventory = DisplayNames(_inventory),
@@ -377,6 +454,15 @@ public sealed class HeadlessSession
 
     private void WriteHtml(string html)
     {
+        // PrintText (Quest 1–4 and ASL < v540) wraps each piece of text in <output>, which ends
+        // with a line break unless it's <output nobr="true">. Text from JS.addText (v540+) carries
+        // its own <br/> instead.
+        var output = OutputElementRegex().Match(html);
+        if (output.Success)
+        {
+            html = output.Groups["nobr"].Success ? output.Groups["text"].Value : output.Groups["text"].Value + "<br/>";
+        }
+
         var text = HtmlToText(html);
         if (text.Length > 0)
         {
@@ -412,6 +498,13 @@ public sealed class HeadlessSession
 
         return null;
     }
+
+    [GeneratedRegex("""^<output(?<nobr> nobr="true")?>(?<text>.*)</output>$""", RegexOptions.Singleline)]
+    private static partial Regex OutputElementRegex();
+
+    // Output chunks joined as the game wrote them: a chunk only ends a line if its text ends with
+    // a line break, as in a browser player, so OutputTextNoBr and msg's nobr run on.
+    public static string JoinText(IEnumerable<string> chunks) => Normalise(string.Concat(chunks));
 
     // Strips the constrained HTML Quest emits down to plain text.
     public static string HtmlToText(string html)

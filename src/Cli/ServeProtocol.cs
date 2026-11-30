@@ -88,6 +88,7 @@ internal sealed class ServeProtocol
             ["menu"] = null,
             ["question"] = null,
             ["finished"] = step.Finished,
+            ["restarted"] = step.Restarted,
             ["exits"] = Strings(step.Exits),
             ["objects"] = Strings(step.Objects),
             ["inventory"] = Strings(step.Inventory),
