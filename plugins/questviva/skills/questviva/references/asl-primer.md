@@ -121,7 +121,7 @@ switch (direction) {
 - `msg (...)` prints, and needs its parentheses. A function that returns nothing is called as a statement, `MoveObject (key, game.pov)`, and one that returns a value in an expression, `name = GetDisplayAlias (key)`. A function returns its value with `return (value)`.
 - `firsttime { ... } otherwise { ... }` runs a script only the first time; `while (...) { ... }` loops.
 - Lists come from `NewStringList ()`, `NewObjectList ()` and functions such as `ScopeVisible ()`. Change them with `list add (mylist, item)` and `list remove (mylist, item)`, and read them with `ListCount`, `ListContains` and `foreach` ([list functions](/reference/functions/list/)). Dictionaries are the same with `NewDictionary ()`, `dictionary add (dict, key, value)` and `DictionaryItem` ([dictionary functions](/reference/functions/dictionary/)).
-- `obj.attr => { ... }` sets a script attribute, and `do (obj, "attr")` runs one.
+- `obj.attr => { ... }` sets a script attribute, and `do (obj, "attr")` runs one (or prints a string attribute, like a "Print a message" verb).
 - `Ask ("Are you sure?")` returns true or false, `ShowMenu` asks the player to choose, and `GetInput ()` returns what they type. Each waits for the player before the script carries on ([asking the player](/howto/scripting/asking-the-player/)).
 
 **Text in curly braces** in a printed string is the text processor, not ASL: `{once:...}` shows text the first time only, `{object:lamp}` links to an object, and `{if lamp.lit:...}` shows text when an attribute is true ([text processor](/howto/text/text-processor/)). A literal `{` in printed text can start one by accident.

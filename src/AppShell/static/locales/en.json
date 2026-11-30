@@ -342,6 +342,7 @@
     "verbsEditor.removeVerb": "Remove verb",
     "verbsEditor.noVerbsYet": "No verbs added yet",
     "verbsEditor.selectPrompt": "Select a verb to edit its behaviour.",
+    "verbsEditor.storedAs": "stored as {name}",
 
     "listEditor.playTitle": "Play the game and run these steps",
     "listEditor.playButton": "Play",
