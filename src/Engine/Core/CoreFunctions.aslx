@@ -311,17 +311,57 @@
   <function name="HandleMenuTextResponse" parameters="input" type="boolean">
     <![CDATA[
       handled = false
+      key = null
       if (IsInt(input)) {
         number = ToInt(input)
         if (number > 0 and number <= ListCount(game.menuoptionskeys)) {
-          handled = true
-          if (not GetBoolean(game, "notranscript") and GetBoolean(game, "savetranscript")){
-            JS.QuestUI.transcript.write("<span><br/>> " + SafeXML(input) + "<br/></span>")
-          }
-          ShowMenuResponse(StringListItem(game.menuoptionskeys, number - 1))
+          key = StringListItem(game.menuoptionskeys, number - 1)
         }
       }
+      else {
+        key = MenuOptionKeyForText(input)
+      }
+      if (key <> null) {
+        handled = true
+        if (not GetBoolean(game, "notranscript") and GetBoolean(game, "savetranscript")){
+          JS.QuestUI.transcript.write("<span><br/>> " + SafeXML(input) + "<br/></span>")
+        }
+        ShowMenuResponse(key)
+      }
       return (handled)
+    ]]>
+  </function>
+
+  <!-- The key of the menu option whose text, as the player sees it, is input, ignoring case, or
+       null. An object's option is matched by its display alias, never its name. -->
+  <function name="MenuOptionKeyForText" parameters="input" type="string">
+    <![CDATA[
+      input = LCase(Trim(input))
+      if (input = "" or game.menuoptions = null) {
+        return (null)
+      }
+      optionstype = TypeOf(game.menuoptions)
+      foreach (key, game.menuoptionskeys) {
+        text = null
+        if (optionstype = "stringdictionary") {
+          text = StringDictionaryItem(game.menuoptions, key)
+        }
+        else if (optionstype = "objectlist") {
+          obj = GetObject(key)
+          if (obj <> null) {
+            text = GetDisplayAlias(obj)
+          }
+        }
+        else {
+          text = key
+        }
+        if (text <> null) {
+          if (LCase(Trim(text)) = input) {
+            return (key)
+          }
+        }
+      }
+      return (null)
     ]]>
   </function>
 
