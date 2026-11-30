@@ -25,7 +25,9 @@ Each page has:
 
 ## Starting and redirecting
 
-[ShowPage](/reference/functions/user-interface#showpage) starts a dialogue at a given page. Call it from wherever you want the conversation to begin - a verb, a command, an Ask/Tell topic, or a timer:
+The simplest way to start a conversation is a character's start page, set under "Conversation" on their _Setup_ tab: `SPEAK TO` and `TALK TO` then show that page (see [Talking to characters](/howto/characters/talking#dialogue-trees-with-pages)).
+
+[ShowPage](/reference/functions/user-interface#showpage) starts a dialogue at a given page from a script. Call it from wherever else you want the conversation to begin - a verb, a command, an Ask/Tell topic, or a timer:
 
 ```quest
 ShowPage (bob_chat, true, false)

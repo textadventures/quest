@@ -505,6 +505,11 @@ a.cmdlink {
   <template name="EditorObjectSetupGender">Gender</template>
   <template name="EditorObjectSetupArticle">Article</template>
   <template name="EditorObjectSetupPossessive">Possessive</template>
+  <template name="EditorObjectSetupConversation">Conversation</template>
+  <template name="EditorObjectSetupSpeakpage">Start page</template>
+  <template name="EditorObjectSetupSpeakpageHelp">SPEAK TO and TALK TO start a conversation at this page. A speak verb on the Verbs tab takes priority over it.</template>
+  <template name="EditorObjectSetupSpeakpagemustchoose">Player must choose an option (other commands are refused until the conversation ends)</template>
+  <template name="EditorObjectSetupSpeakpageturnscripts">Run turn scripts after each choice</template>
   <template name="EditorObjectSetupDescription">Description</template>
   <template name="EditorObjectSetupInroomdescription">In-room description</template>
   <template name="EditorObjectUseGiveUse/Give">Use/Give</template>

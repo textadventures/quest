@@ -510,6 +510,11 @@ a.cmdlink {
   <template name="EditorObjectSetupDescription">Descripción</template>
   <template name="EditorObjectSetupInroomdescription">Descripción en sitio</template>
   <template name="EditorObjectSetupPossessive">Posesivo</template>
+  <template name="EditorObjectSetupConversation">Conversación</template>
+  <template name="EditorObjectSetupSpeakpage">Página de inicio</template>
+  <template name="EditorObjectSetupSpeakpageHelp">HABLAR CON y HABLA CON inician una conversación en esta página. Un verbo «speak» en la pestaña Verbos tiene prioridad.</template>
+  <template name="EditorObjectSetupSpeakpagemustchoose">El jugador debe elegir una opción (se rechazan otros comandos hasta que termine la conversación)</template>
+  <template name="EditorObjectSetupSpeakpageturnscripts">Ejecutar los scripts de turno después de cada elección</template>
   <template name="EditorObjectUseGiveUse/Give">Dar/Usar</template>
   <template name="EditorObjectUseGiveUseonitsown">Usar (por sí solo)</template>
   <template name="EditorObjectUseGiveAction">Acción</template>

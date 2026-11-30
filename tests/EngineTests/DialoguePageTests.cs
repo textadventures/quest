@@ -340,4 +340,63 @@ public class DialoguePageTests
             File.Delete(tempFilename);
         }
     }
+
+    // A character's "speakpage" starts a conversation on SPEAK TO / TALK TO without a
+    // speak script (see the defaultverb type in CoreTypes.aslx).
+    [TestMethod]
+    public async Task SpeakTo_CharacterWithStartPage_StartsTheConversation_WithDefaultFlags()
+    {
+        var driver = await LoadGameAsync();
+        await driver.SendCommandAsync("golounge");
+
+        var output = string.Join("\n", await driver.SendCommandAsync("talk to bob"));
+        output.ShouldContain("The guard eyes you suspiciously.");
+        output.ShouldContain("1: Ask about the weather");
+        output.ShouldNotContain("tick");
+        await AssertTrueAsync(driver, "game.currentpage = guard_intro");
+
+        // allowCancel defaults to on: another command ends the conversation and runs
+        output = string.Join("\n", await driver.SendCommandAsync("marker"));
+        output.ShouldContain("marker ran");
+        await AssertTrueAsync(driver, "game.currentpage = null");
+    }
+
+    [TestMethod]
+    public async Task SpeakTo_StartPageFlags_CanRequireAChoiceAndRunTurnScripts()
+    {
+        var driver = await LoadGameAsync();
+        await driver.SendCommandAsync("golounge");
+
+        var output = string.Join("\n", await driver.SendCommandAsync("speak to carol"));
+        output.ShouldContain("The guard eyes you suspiciously.");
+        output.ShouldContain("tick");
+
+        output = string.Join("\n", await driver.SendCommandAsync("marker"));
+        output.ShouldContain("Please choose one of the options above.");
+        output.ShouldNotContain("marker ran");
+        await AssertTrueAsync(driver, "game.currentpage = guard_intro");
+    }
+
+    [TestMethod]
+    public async Task SpeakTo_SpeakScript_WinsOverStartPage()
+    {
+        var driver = await LoadGameAsync();
+        await driver.SendCommandAsync("golounge");
+
+        var output = string.Join("\n", await driver.SendCommandAsync("talk to dave"));
+        output.ShouldContain("dave's own speak script");
+        output.ShouldNotContain("The guard eyes you suspiciously.");
+        await AssertTrueAsync(driver, "game.currentpage = null");
+    }
+
+    [TestMethod]
+    public async Task SpeakTo_CharacterWithNoStartPage_GivesTheDefaultResponse()
+    {
+        var driver = await LoadGameAsync();
+        await driver.SendCommandAsync("golounge");
+
+        var output = string.Join("\n", await driver.SendCommandAsync("talk to erin"));
+        output.ShouldContain("She says nothing.");
+        await AssertTrueAsync(driver, "game.currentpage = null");
+    }
 }
