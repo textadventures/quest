@@ -26,9 +26,9 @@ public class AuthorHookTests
     private static List<string> Calls(GameDriver driver) =>
         driver.PlayerMock.Invocations
             .Where(i => i.Method.Name == nameof(IPlayer.RunScriptAsync)
-                        && ((string)i.Arguments[0]).StartsWith("QuestUI."))
-            .Select(i => $"{((string)i.Arguments[0])["QuestUI.".Length..]}" +
-                         $"({string.Join(", ", ((object[])i.Arguments[1]).Select(Arg))})")
+                        && ((string)i.Arguments[0]!).StartsWith("QuestUI."))
+            .Select(i => $"{((string)i.Arguments[0]!)["QuestUI.".Length..]}" +
+                         $"({string.Join(", ", ((object[])i.Arguments[1]!).Select(Arg))})")
             .ToList();
 
     private static readonly string[] HookCalls =

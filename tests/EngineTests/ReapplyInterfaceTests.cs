@@ -42,7 +42,7 @@ public class ReapplyInterfaceTests
 
     private static List<string> Calls(GameDriver driver, string function) =>
         driver.PlayerMock.Invocations
-            .Where(i => i.Method.Name == nameof(IPlayer.RunScriptAsync) && (string)i.Arguments[0] == function)
+            .Where(i => i.Method.Name == nameof(IPlayer.RunScriptAsync) && (string)i.Arguments[0]! == function)
             .Select(i => string.Join(", ", ((object?[]?)i.Arguments[1] ?? []).Select(a => a?.ToString())))
             .ToList();
 
@@ -69,7 +69,7 @@ public class ReapplyInterfaceTests
         Calls(driver, "loadHtml").ShouldBe(["<p>so far</p>"]);
         Calls(driver, "QuestUI.setStatusAttributes").Count.ShouldBe(1);
         driver.PlayerMock.Invocations.ShouldContain(i => i.Method.Name == nameof(IPlayer.SetTurnPending)
-                                                         && (bool)i.Arguments[0] == false);
+                                                         && (bool)i.Arguments[0]! == false);
     }
 
     [TestMethod]
@@ -100,8 +100,8 @@ public class ReapplyInterfaceTests
     private static Dictionary<string, string> Tokens(GameDriver driver) =>
         driver.PlayerMock.Invocations
             .Where(i => i.Method.Name == nameof(IPlayer.RunScriptAsync)
-                        && (string)i.Arguments[0] == "QuestUI.setTokens")
-            .SelectMany(i => (IDictionary<string, string>)((object[])i.Arguments[1])[0])
+                        && (string)i.Arguments[0]! == "QuestUI.setTokens")
+            .SelectMany(i => (IDictionary<string, string>)((object[])i.Arguments[1]!)[0])
             .GroupBy(pair => pair.Key)
             .ToDictionary(group => group.Key, group => group.Last().Value);
 

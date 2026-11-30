@@ -78,7 +78,7 @@ public class ExpressionTemplateTests
         Assert.AreEqual("true", data.GetAttribute("allowcancel"));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("GetRandomInt(1,6)")]
     [DataRow("GetRandomInt(1, 6)")]
     [DataRow("GetRandomInt( 1 ,  6 )")]
@@ -123,7 +123,7 @@ public class ExpressionTemplateTests
 
     // ShowMenu's field names are translation keys, resolved when the editor's language
     // library loads - both inside <simple> and in a label control's <caption>.
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("English", "caption", "options", "allow cancel")]
     [DataRow("Deutsch", "Überschrift", "Optionen", "Abbrechen erlauben")]
     public async Task ShowMenuFieldNamesAreTranslated(string templateName, string caption, string options,
@@ -141,7 +141,7 @@ public class ExpressionTemplateTests
 
     // The Visual editor shows a template field's <simple> name as a label in front of it, so the
     // shared field names (object, counter name, value, ...) are translation keys too.
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("English", "object", "counter name", "value")]
     [DataRow("Deutsch", "Objekt", "Name des Zählers", "Wert")]
     public async Task TemplateFieldNamesAreTranslated(string templateName, string objectName, string counterName,

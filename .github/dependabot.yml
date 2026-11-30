@@ -1,9 +1,9 @@
 version: 2
-# The npm groups take only minor and patch updates, so dependabot-automerge.yml
-# can merge them once CI passes. Major updates arrive as one PR per package
-# for a human to review: lumped into a group, one breaking major (SvelteKit 3,
-# say) failed CI for every other update in it, and stopped the whole group
-# from auto-merging.
+# The npm and NuGet groups take only minor and patch updates, so
+# dependabot-automerge.yml can merge them once CI passes. Major updates arrive
+# as one PR per package for a human to review: lumped into a group, one
+# breaking major (SvelteKit 3, say) failed CI for every other update in it, and
+# stopped the whole group from auto-merging.
 updates:
   - package-ecosystem: "npm"
     directory: "/site"
@@ -129,9 +129,26 @@ updates:
   # The root, where QuestViva.sln lists every project: Dependabot only looks for
   # project files in the directory itself, so with "/src" and "/tests" it found
   # none and quietly proposed no updates at all.
+  #
+  # Minor and patch updates share one weekly PR, which dependabot-automerge.yml
+  # merges once CI passes. Majors come one PR per package, except the MSTest
+  # packages, whose versions only work together.
   - package-ecosystem: "nuget"
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      mstest-major:
+        patterns:
+          - "MSTest*"
+          - "Microsoft.Testing.*"
+        update-types:
+          - "major"
+      nuget-dependencies:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
     commit-message:
       prefix: "chore"

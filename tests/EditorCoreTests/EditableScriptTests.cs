@@ -157,7 +157,7 @@ public class EditableScriptTests : EditorControllerTestBase
         var newScripts = Controller.CreateNewEditableScripts("game", "somescript", "msg (\"hello\")", true);
 
         // Simulates a paste that got cut off mid-block - a dangling unclosed brace.
-        Assert.ThrowsException<QuestViva.Engine.ScriptParseException>(() => newScripts.Code = "if (x) {\nmsg (\"hi\")");
+        Assert.ThrowsExactly<QuestViva.Engine.ScriptParseException>(() => newScripts.Code = "if (x) {\nmsg (\"hi\")");
 
         // The original script is untouched by the failed parse - not silently replaced with the
         // unparseable text (or an opaque placeholder for it).
@@ -179,7 +179,7 @@ public class EditableScriptTests : EditorControllerTestBase
         // An "else" with no preceding "if" is recognised as invalid but doesn't itself throw -
         // ScriptFactory just logs it and drops the line, so this exercises that path rather than
         // the brace-mismatch one above.
-        Assert.ThrowsException<Exception>(() => newScripts.Code = "else { msg (\"orphan\") }");
+        Assert.ThrowsExactly<Exception>(() => newScripts.Code = "else { msg (\"orphan\") }");
 
         Assert.AreEqual(1, newScripts.Scripts.Count());
         Assert.AreEqual("Print \"hello\"", newScripts[0].DisplayString());

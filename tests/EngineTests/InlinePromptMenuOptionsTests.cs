@@ -117,7 +117,7 @@ public class InlinePromptMenuOptionsTests
 
     private static List<string> SectionCalls(GameDriver driver, string fn) =>
         driver.PlayerMock.Invocations
-            .Where(i => i.Method.Name == nameof(IPlayer.RunScriptAsync) && (string)i.Arguments[0] == fn)
+            .Where(i => i.Method.Name == nameof(IPlayer.RunScriptAsync) && (string)i.Arguments[0]! == fn)
             .Select(i => i.Arguments[1] is object[] { Length: > 0 } args ? args[0]?.ToString() ?? "" : "")
             .ToList();
 

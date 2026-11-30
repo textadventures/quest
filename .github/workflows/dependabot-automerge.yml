@@ -17,9 +17,12 @@ jobs:
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
 
-      - name: Auto-merge patch and minor npm updates
+      # Majors are left for a human. A grouped PR reports its highest update
+      # type, so one major in a group keeps the whole group from merging.
+      - name: Auto-merge patch and minor npm and NuGet updates
         if: |
-          steps.metadata.outputs.package-ecosystem == 'npm_and_yarn' &&
+          (steps.metadata.outputs.package-ecosystem == 'npm_and_yarn' ||
+           steps.metadata.outputs.package-ecosystem == 'nuget') &&
           (steps.metadata.outputs.dependency-type == 'indirect' ||
            steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
            steps.metadata.outputs.update-type == 'version-update:semver-minor')

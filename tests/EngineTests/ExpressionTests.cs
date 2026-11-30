@@ -127,7 +127,7 @@ public class ExpressionTests
         return expr.ExecuteAsync(c);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("\"hello world\"", "hello world")]
     [DataRow($"{ObjectName}.{AttributeName}", AttributeValue)]
     [DataRow($"{ChildName}.{AttributeName}", ChildAttributeValue)]
@@ -194,7 +194,7 @@ public class ExpressionTests
         (await RunExpression<bool>($"{trueObjectName} <> null and true")).ShouldBeTrue();
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("1", 1)]
     [DataRow("1 + 2", 3)]
     [DataRow($"{ObjectName}.{IntAttributeName}", IntAttributeValue)]
@@ -228,7 +228,7 @@ public class ExpressionTests
         result.ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("1.0", 1.0)]
     [DataRow("1.1 + 2", 3.1)]
     [DataRow("1.1 + 2.2", 3.3)]
@@ -248,7 +248,7 @@ public class ExpressionTests
         Math.Abs(result - expectedResult).ShouldBeLessThan(0.000001);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("true", true)]
     [DataRow("false", false)]
     [DataRow("True", true)]
@@ -337,7 +337,7 @@ public class ExpressionTests
         result.ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("game", "game")]
     [DataRow("object", "object")]
     [DataRow("object.parent", "null")]
@@ -355,7 +355,7 @@ public class ExpressionTests
         result.ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("1 < 2", true)]
     [DataRow("2 < 1", false)]
     [DataRow("1 < 1", false)]
@@ -378,7 +378,7 @@ public class ExpressionTests
         result.ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("LCase(\"ABC\")", "abc")]
     [DataRow("LCase(\"Hello World\")", "hello world")]
     [DataRow("LengthOf(\"hello\")", 5)]
@@ -402,7 +402,7 @@ public class ExpressionTests
         result.ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow($"GetBoolean({ObjectName}, \"{BoolAttributeName}\")", true)]
     [DataRow($"GetString({ObjectName}, \"{AttributeName}\")", AttributeValue)]
     [DataRow($"GetInt({ObjectName}, \"{IntAttributeName}\")", IntAttributeValue)]
@@ -419,7 +419,7 @@ public class ExpressionTests
         ((double)result!).ShouldBe(DoubleAttributeValue, 0.000001);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow($"DictionaryContains({ObjectName}.{DictAttributeName}, \"key1\")", true)]
     [DataRow($"DictionaryContains({ObjectName}.{DictAttributeName}, \"missing\")", false)]
     [DataRow($"DictionaryCount({ObjectName}.{DictAttributeName})", 2)]
@@ -431,7 +431,7 @@ public class ExpressionTests
         result.ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("ToInt(\"42\")", 42)]
     [DataRow("ToDouble(\"3.14\")", 3.14)]
     [DataRow("ToString(42)", "42")]
@@ -444,7 +444,7 @@ public class ExpressionTests
 
     // IsInt and IsDouble take any value, so a variable that might hold a number or a string can be
     // checked, and whenever one says yes, ToInt or ToDouble accepts the same value.
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("IsInt(5)", true)]
     [DataRow("IsInt(\"5\")", true)]
     [DataRow("IsInt(\"abc\")", false)]
@@ -464,7 +464,7 @@ public class ExpressionTests
         (await RunExpression<bool>(expression)).ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("ToInt(5)", 5)]
     [DataRow($"ToInt({ObjectName}.{IntAttributeName})", IntAttributeValue)]
     [DataRow("ToInt(4.9)", 4)]
@@ -480,7 +480,7 @@ public class ExpressionTests
     }
 
     // ToInt truncates a double the same way cast does.
-    [DataTestMethod]
+    [TestMethod]
     [DataRow(4.9)]
     [DataRow(-4.9)]
     [DataRow(4.0)]
@@ -492,7 +492,7 @@ public class ExpressionTests
         toInt.ShouldBe(cast);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("ToInt(1e20)")]
     [DataRow("ToInt(-1e20)")]
     [DataRow("ToInt(2147483648.0)")]
@@ -516,7 +516,7 @@ public class ExpressionTests
         GetExceptionMessages(ex).ShouldContain(m => m.Contains("LCase function can't take an object"));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("Left(\"abc\", 1.5)", "Left function can't take a string and a double")]
     [DataRow("Left(null, 1.5)", "Left function can't take null and a double")]
     [DataRow("Left(\"abc\", 1, 2)", "Left function can't take a string, an int and an int")]
@@ -689,7 +689,7 @@ public class ExpressionTests
         (await expr.ExecuteAsync(c)).ShouldBe("x,y,z");
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("cast(3.7, int)", 3)]
     [DataRow("cast(3, double)", 3.0)]
     [DataRow("cast(3, single)", 3.0f)]
@@ -699,7 +699,7 @@ public class ExpressionTests
         (await RunExpressionGeneric(expression)).ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("if(true, \"yes\", \"no\")", "yes")]
     [DataRow("if(false, \"yes\", \"no\")", "no")]
     [DataRow("if(1 = 1, \"yes\", \"no\")", "yes")]
@@ -775,7 +775,7 @@ public class ExpressionTests
         (await expr.ExecuteAsync(c)).ShouldBe(15);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("0xFF", 255)]
     [DataRow("0x10", 16)]
     [DataRow("0xABCDEF", 11259375)]
@@ -785,7 +785,7 @@ public class ExpressionTests
         (await RunExpression<int>(expression)).ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("0x10u", 16)]
     [DataRow("42u", 42)]
     [DataRow("100L", 100)]
@@ -794,7 +794,7 @@ public class ExpressionTests
         (await RunExpression<int>(expression)).ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("1.5f", 1.5)]
     [DataRow("3.14d", 3.14)]
     public async Task TestFleeCompatRealSuffixes(string expression, double expectedResult)
@@ -867,7 +867,7 @@ public class ExpressionTests
         result.ShouldBe(["a", "b", "c", "d"]);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("5 / 2", 2)]
     [DataRow("6 / 2", 3)]
     [DataRow("7 / 2", 3)]
