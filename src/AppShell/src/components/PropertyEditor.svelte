@@ -5,7 +5,7 @@
     import { showToast } from "#lib/toast.js";
     import { isLibraryFilename } from "#lib/filesystem/types.js";
     import { t, locale } from "#lib/i18n/index.js";
-    import { docsUrlForPath } from "#lib/docs-links.js";
+    import { docsUrlForPath, helpUrlHref } from "#lib/docs-links.js";
     import { HELP_PAGE_TITLES } from "#lib/docs-index.generated.js";
     import type { ControlInfo, ControlOption, FeatureLeftover, TextProcessorCommand } from "#lib/types.js";
     import type { TreeNode } from "#lib/types.js";
@@ -541,10 +541,14 @@
         if (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement) node.select();
     }
 
-    // The active tab's <helpurl> and the title of the page it points at. Null
-    // for tabs with no help target, which is most of them.
+    // The active tab's <helpurl>: where it links to, and the title of the page
+    // it points at. Core's all point at docs pages, so the title comes from the
+    // docs index; a library's own link (to its own documentation) isn't in it,
+    // so it's labelled with the tab's name instead. Null for tabs with no help
+    // target, which is most of them.
     let activeHelpUrl = $derived($selectedData?.tabs.find(tab => tab.caption === activeTab)?.helpUrl ?? null);
-    let activeHelpTitle = $derived(activeHelpUrl ? HELP_PAGE_TITLES[activeHelpUrl] ?? null : null);
+    let activeHelpHref = $derived(activeHelpUrl ? helpUrlHref(activeHelpUrl) : null);
+    let activeHelpTitle = $derived(activeHelpUrl ? HELP_PAGE_TITLES[activeHelpUrl] ?? tabLabel(activeTab) : null);
 
     function tabClass(caption: string | null): string {
         return activeTab === caption
@@ -608,9 +612,9 @@
              a guide title ("Items that can be switched on and off") would be
              competing with the tabs for the same row. Only tabs with a
              <helpurl> in their editor definition get one. -->
-        {#if activeHelpUrl && activeHelpTitle}
+        {#if activeHelpHref && activeHelpTitle}
             <a
-                href={docsUrlForPath(activeHelpUrl)}
+                href={activeHelpHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 class="flex items-center gap-1.5 px-3 py-1.5 text-xs text-surface-600-400 hover:text-primary-600-400 transition-colors border-b border-surface-200-800 flex-shrink-0"
