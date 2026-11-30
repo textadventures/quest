@@ -25,7 +25,7 @@
   <dynamictemplate name="NotCarrying">"Vous ne " + object.article + " transportez pas."</dynamictemplate>
   <dynamictemplate name="CantUse">"Vous ne pouvez pas l'utiliser."</dynamictemplate>
   <dynamictemplate name="CantGive">"Vous ne pouvez pas " + object.article + " donner."</dynamictemplate>
-  <dynamictemplate name="DefaultSpeakTo">WriteVerb(object, "ne dit") + " rien."</dynamictemplate>
+  <dynamictemplate name="DefaultSpeakTo">WriteVerbNegative(object, "dire") + " rien."</dynamictemplate>
   <template name="UnrecognisedCommand">[Commande inconnue ou paramètres supplémentaires manquants. Tapez "aide" pour avoir une liste des commandes valides.]</template>
   <template name="YouAreIn">Vous êtes dans</template>
   <template name="LookAt">Regarder</template>
@@ -70,13 +70,13 @@
   <template name="Done">C'est fait.</template>
   <template name="ContainerContentsPrefix">contenant</template>
   <template name="SurfaceContentsPrefix">sur lequel/laquelle il y a</template>
-  <dynamictemplate name="ObjectContains">WriteVerb(object, "contient")</dynamictemplate>
+  <dynamictemplate name="ObjectContains">WriteVerb(object, "contenir")</dynamictemplate>
   <dynamictemplate name="ContainerFull">"C'est déjà plein."</dynamictemplate>
   <dynamictemplate name="DisambiguateMenu">"Veuillez choisir l'élément auquel vous faites référence :"</dynamictemplate>
   <dynamictemplate name="UndoTurn">"Undo: " + text</dynamictemplate>
   <template name="LockedExit">Cette voie est bloquée ou verrouillée.</template>
-  <dynamictemplate name="DefaultAsk">WriteVerb(object, "ne") + " répond pas."</dynamictemplate>
-  <dynamictemplate name="DefaultTell">WriteVerb(object, "ne") + " répond pas."</dynamictemplate>
+  <dynamictemplate name="DefaultAsk">WriteVerbNegative(object, "répondre") + " pas."</dynamictemplate>
+  <dynamictemplate name="DefaultTell">WriteVerbNegative(object, "répondre") + " pas."</dynamictemplate>
   <template name="NoKey">Vous n'avez pas la clé.</template>
   <template name="UnlockMessage">C'est déverrouillé.</template>
   <template name="LockMessage">C'est verrouillé.</template>
@@ -181,7 +181,7 @@
   <dynamictemplate name="DefaultEat">"Vous ne pouvez pas " + object.article + " manger."</dynamictemplate>
   <verbtemplate name="givesingle">donner</verbtemplate>
   <template templatetype="command" name="give"><![CDATA[^donner (?<object1>.*) à (?<object2>.*)$]]></template>
-  <dynamictemplate name="DefaultGive">WriteVerb(object1, "ne") + " " + object2.article + " veut pas." </dynamictemplate>
+  <dynamictemplate name="DefaultGive">CapFirst(object1.gender) + " ne " + object2.article + " " + Conjugate(object1, "vouloir") + " pas."</dynamictemplate>
   <verbtemplate name="hit">frapper</verbtemplate>
   <dynamictemplate name="DefaultHit">"Vous ne pouvez pas " + object.article + " frapper."</dynamictemplate>
   <verbtemplate name="kill">tuer</verbtemplate>
@@ -246,6 +246,23 @@
   <dynamictemplate name="DefaultUseOn">"Vous ne pouvez pas l'utiliser ainsi."</dynamictemplate>
   <verbtemplate name="wear">porter</verbtemplate>
   <dynamictemplate name="DefaultWear">"Vous ne pouvez pas " + object.article + " porter."</dynamictemplate>
+  <dynamictemplate name="WearSuccessful">CapFirst(game.pov.gender) + " " + object.article + " " + Conjugate(game.pov, "mettre") + "."</dynamictemplate>
+  <dynamictemplate name="WearUnsuccessful">WriteVerbNegative(game.pov, "pouvoir") + " pas " + object.article + " porter."</dynamictemplate>
+  <dynamictemplate name="CannotWearIfNotHeld">WriteVerb(game.pov, "devoir") + " d'abord " + object.article + " prendre pour pouvoir " + object.article + " mettre."</dynamictemplate>
+  <dynamictemplate name="CannotRemoveIfNotHeld">WriteVerb(game.pov, "devoir") + " d'abord " + object.article + " prendre pour pouvoir " + object.article + " retirer."</dynamictemplate>
+  <dynamictemplate name="AlreadyWearing">CapFirst(game.pov.gender) + " " + object.article + " " + Conjugate(game.pov, "porter") + " déjà."</dynamictemplate>
+  <dynamictemplate name="CannotRemoveIfNotWearing">CapFirst(game.pov.gender) + " ne " + object.article + " " + Conjugate(game.pov, "porter") + " pas."</dynamictemplate>
+  <dynamictemplate name="NotRemovable">WriteVerbNegative(game.pov, "pouvoir") + " pas " + object.article + " retirer !"</dynamictemplate>
+  <dynamictemplate name="CannotWearOver">WriteVerbNegative(game.pov, "pouvoir") + " pas porter ça par-dessus " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="CannotWearWith">WriteVerbNegative(game.pov, "pouvoir") + " pas porter ça avec " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="RemoveSuccessful">CapFirst(game.pov.gender) + " " + object.article + " " + Conjugate(game.pov, "retirer") + "."</dynamictemplate>
+  <dynamictemplate name="RemoveFirst">WriteVerbNegative(game.pov, "pouvoir") + " pas retirer ça en portant " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="ObjectCannotBeStored">WriteVerbNegative(game.pov, "pouvoir") + " pas " + object.article + " mettre là."</dynamictemplate>
+  <dynamictemplate name="DefaultLookIn">WriteVerbNegative(game.pov, "pouvoir") + " pas voir à l'intérieur."</dynamictemplate>
+  <dynamictemplate name="LookInClosed">WriteVerb(object, "être") + " " + FrenchAdjective(object, "fermé", "fermée") + "."</dynamictemplate>
+  <dynamictemplate name="LookInEmpty">WriteVerb(object, "être") + " " + FrenchAdjective(object, "vide", "vide") + "."</dynamictemplate>
+  <dynamictemplate name="DefaultTellTo">WriteVerbNegative(object, "faire") + " rien."</dynamictemplate>
+  <dynamictemplate name="DefaultEnter">WriteVerbNegative(game.pov, "pouvoir") + " pas y entrer."</dynamictemplate>
   <template templatetype="command" name="listen">^écouter$|^entendre$</template>
   <template name="DefaultListen">Vous n'entendez rien d'extraordinaire.</template>
   <template templatetype="command" name="jump">^sauter$</template>
@@ -291,13 +308,174 @@
     }
   </function>
 
+  <!-- Templates pass verbs in the infinitive: WriteVerb(obj, "être") gives "Il est", "Elles sont",
+       "Vous êtes" or "J'ai" for "avoir", by obj.gender. -->
   <function name="WriteVerb" type="string" parameters="obj, verb">
-    return (CapFirst(obj.gender) + " " + Conjugate(obj, verb))
+    form = Conjugate(obj, verb)
+    if (LCase(obj.gender) = "je" and FrenchElides(form)) {
+      return ("J'" + form)
+    }
+    return (CapFirst(obj.gender) + " " + form)
+  </function>
+
+  <!-- "Il ne dit", "Elle n'est": the template adds "pas", "rien" and so on. -->
+  <function name="WriteVerbNegative" type="string" parameters="obj, verb">
+    form = Conjugate(obj, verb)
+    if (FrenchElides(form)) {
+      return (CapFirst(obj.gender) + " n'" + form)
+    }
+    return (CapFirst(obj.gender) + " ne " + form)
   </function>
 
   <function name="Conjugate" type="string" parameters="obj, verb">
-    // TO DO (#2072): This should be implemented for any verbs passed to WriteVerb in templates above
+    person = FrenchPerson(obj)
+    index = IndexOf(Split("je;tu;il;nous;vous;ils", ";"), person)
+    forms = FrenchVerbForms(verb)
+    if (LengthOf(forms) > 0) {
+      return (StringListItem(Split(forms, ";"), index))
+    }
+    // Regular -er verbs, with the spelling changes "mangeons" and "commençons".
+    if (EndsWith(verb, "er") and LengthOf(verb) > 2) {
+      stem = Left(verb, LengthOf(verb) - 2)
+      if (person = "nous") {
+        if (EndsWith(stem, "g")) {
+          stem = stem + "e"
+        }
+        else if (EndsWith(stem, "c")) {
+          stem = Left(stem, LengthOf(stem) - 1) + "ç"
+        }
+      }
+      return (stem + StringListItem(Split("e;es;e;ons;ez;ent", ";"), index))
+    }
     return (verb)
+  </function>
+
+  <!-- je, tu, il, nous, vous or ils. Anything that isn't a first or second person or a plural
+       (il, elle, on, the neutral il/elle, a name) is third person singular. -->
+  <function name="FrenchPerson" type="string" parameters="obj">
+    gender = LCase(obj.gender)
+    if (gender = "elles") {
+      return ("ils")
+    }
+    if (ListContains(Split("je;tu;nous;vous;ils", ";"), gender)) {
+      return (gender)
+    }
+    return ("il")
+  </function>
+
+  <!-- The present tense of verbs that aren't regular -er verbs (and a few that are, but
+       Conjugate's rule would get wrong), as "je;tu;il;nous;vous;ils". -->
+  <function name="FrenchVerbForms" type="string" parameters="verb">
+    switch (verb) {
+      case ("être") {
+        return ("suis;es;est;sommes;êtes;sont")
+      }
+      case ("avoir") {
+        return ("ai;as;a;avons;avez;ont")
+      }
+      case ("aller") {
+        return ("vais;vas;va;allons;allez;vont")
+      }
+      case ("faire") {
+        return ("fais;fais;fait;faisons;faites;font")
+      }
+      case ("dire") {
+        return ("dis;dis;dit;disons;dites;disent")
+      }
+      case ("pouvoir") {
+        return ("peux;peux;peut;pouvons;pouvez;peuvent")
+      }
+      case ("vouloir") {
+        return ("veux;veux;veut;voulons;voulez;veulent")
+      }
+      case ("devoir") {
+        return ("dois;dois;doit;devons;devez;doivent")
+      }
+      case ("savoir") {
+        return ("sais;sais;sait;savons;savez;savent")
+      }
+      case ("voir") {
+        return ("vois;vois;voit;voyons;voyez;voient")
+      }
+      case ("mettre") {
+        return ("mets;mets;met;mettons;mettez;mettent")
+      }
+      case ("prendre") {
+        return ("prends;prends;prend;prenons;prenez;prennent")
+      }
+      case ("tenir") {
+        return ("tiens;tiens;tient;tenons;tenez;tiennent")
+      }
+      case ("contenir") {
+        return ("contiens;contiens;contient;contenons;contenez;contiennent")
+      }
+      case ("venir") {
+        return ("viens;viens;vient;venons;venez;viennent")
+      }
+      case ("répondre") {
+        return ("réponds;réponds;répond;répondons;répondez;répondent")
+      }
+      case ("attendre") {
+        return ("attends;attends;attend;attendons;attendez;attendent")
+      }
+      case ("entendre") {
+        return ("entends;entends;entend;entendons;entendez;entendent")
+      }
+      case ("ouvrir") {
+        return ("ouvre;ouvres;ouvre;ouvrons;ouvrez;ouvrent")
+      }
+      case ("sortir") {
+        return ("sors;sors;sort;sortons;sortez;sortent")
+      }
+      case ("partir") {
+        return ("pars;pars;part;partons;partez;partent")
+      }
+      case ("dormir") {
+        return ("dors;dors;dort;dormons;dormez;dorment")
+      }
+      case ("finir") {
+        return ("finis;finis;finit;finissons;finissez;finissent")
+      }
+      case ("lire") {
+        return ("lis;lis;lit;lisons;lisez;lisent")
+      }
+      case ("écrire") {
+        return ("écris;écris;écrit;écrivons;écrivez;écrivent")
+      }
+      case ("boire") {
+        return ("bois;bois;boit;buvons;buvez;boivent")
+      }
+      case ("connaître") {
+        return ("connais;connais;connaît;connaissons;connaissez;connaissent")
+      }
+      default {
+        return ("")
+      }
+    }
+  </function>
+
+  <!-- Whether "ne", "je" and so on lose their "e" before this word. -->
+  <function name="FrenchElides" type="boolean" parameters="word">
+    if (LengthOf(word) = 0) {
+      return (false)
+    }
+    return (Instr("aàâeéèêëiîïoôuùûyh", LCase(Left(word, 1))) > 0)
+  </function>
+
+  <!-- An adjective agreeing with obj: FrenchAdjective(obj, "fermé", "fermée") gives "fermées" for
+       an "elles" object. The neutral il/elle and "vous" take the masculine singular. -->
+  <function name="FrenchAdjective" type="string" parameters="obj, masculine, feminine">
+    gender = LCase(obj.gender)
+    if (gender = "elle" or gender = "elles") {
+      result = feminine
+    }
+    else {
+      result = masculine
+    }
+    if ((gender = "ils" or gender = "elles") and not EndsWith(result, "s") and not EndsWith(result, "x")) {
+      result = result + "s"
+    }
+    return (result)
   </function>
 
 </library>
