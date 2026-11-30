@@ -310,12 +310,25 @@ A compiled target would struggle with dynamic features: attributes with computed
 
 ## Phases
 
-1. **Design.** This doc, then more detailed ones for the format, the language and the parser's data model and hook API. They depend on each other, so they're designed together. **Done** (see [Where it stands](#where-it-stands-end-of-november-2026)).
-2. **Vertical slice.** Cloak of Darkness running end to end on the TypeScript engine: the new format, the language's parser, the interpreter with saveable state, a minimal Core and a basic new command parser, played in a browser player UI. It tests the hardest decisions to change (syntax, saveable frames, the shape of parser hooks), whether the language and interpreter can carry a parser written in QV7, and gives a real engine to measure. **Done**, apart from running it in `qv`.
-3. **Engine core.** The full loader, world model, language and interpreter, checked by script-level tests and the converter.
-4. **Core and the parser.** Core ported to QV7 with the new parser in place of `CoreParser`, using the corpus transcripts as its regression and review list.
-5. **Player and editor.** QV7's own player, out of WasmPlayer, and the QV7 editor, per-statement fallback, live Preview changes (#3005).
-6. **Docs and release.** Docs rewritten for QV7, editable live samples (#3006), Quest Viva 6 moved to its own site, and the 7.0 release.
+The whole plan, in order. Each phase is a task of its own for a session, or several.
+
+1. **Design. Done.** This doc, then more detailed ones for the format, the language and the parser's data model and hook API, designed together since they depend on each other. See [Where it stands](#where-it-stands-end-of-november-2026).
+2. **Vertical slice. Done**, apart from running it in `qv`. Cloak of Darkness running end to end on the TypeScript engine: the new format, the language's parser, the interpreter with saveable state, a minimal Core and a basic new command parser, played in a browser player UI. It tested the hardest decisions to change (syntax, saveable frames, the shape of parser hooks) and whether the language and interpreter can carry a parser written in QV7, and gave a real engine to measure.
+3. **Tell authors. Next.** [Telling authors](#telling-authors) set "the slice runs" as the point to announce, which it now does. That needs a short post on #2997 and the forum, and a way to play Cloak of Darkness without building the branch: a preview deploy of WasmPlayer from `qv7`, since play-beta builds from `main`.
+4. **The converter**, the largest single piece. It reads an `.aslx` with the C# loader and writes a QV7 game folder, applying the converter rules collected in the syntax docs:
+   - names with spaces
+   - text processor syntax
+   - input callbacks to blocking forms
+   - `strings` for templates
+   - `oneway` exits
+   - games that customise the classic UI or are gamebooks stay on 6.x, and are reported as such
+
+   Then it's run over the corpus: every converted game should load into the same world model as the original, and the run counts the games that stay on 6.x and why. The scripts that measured the corpus for these docs are in `tools/corpus/`, including the baseline that tells inlined Core from an author's code.
+5. **Engine core.** The full loader, world model, language, interpreter and standard library, checked by script-level tests and driven by what the converted corpus needs. It overlaps with the converter: the converter's output is what the engine is built against. The tutorial game ([tutorial-game.md](tutorial-game.md)) is the next example to bring up, since it needs types, verbs, timers and a library.
+6. **Core and the full parser.** The rest of Core in QV7, and the parser's later features (quantities, lists, EXCEPT, interchangeable groups, orders to NPCs, AGAIN, OOPS, several commands on a line), with the corpus transcripts as the regression and review list: a converted game on the QV7 engine should produce the same transcript as the original on 6.x, except where the new parser chooses differently. Doors (#2331) belong here.
+7. **`qv`.** A Node `qv` for QV7 games, so `qv play`, `walkthrough` and `check` work on them, with the transcript comparison against 6.x built in. Set aside for now, and it can come any time after the engine core.
+8. **Player and editor.** QV7's own player, out of WasmPlayer, and the QV7 editor, per-statement fallback, live Preview changes (#3005).
+9. **Docs and release.** Docs rewritten for QV7, editable live samples (#3006), Quest Viva 6 moved to its own site, and the 7.0 release.
 
 ### Where it stands (end of November 2026)
 
@@ -328,25 +341,6 @@ A compiled target would struggle with dynamic features: attributes with computed
 - Saving, loading, restarting and undo work, including mid-question, with saves loading into newer versions of a game.
 - The panes, location, status, links and interface settings match 6.x's look.
 - Checks: `npm test` in `src/qv7` (35 tests), and the `qv7-*` specs in `tests/e2e/wasmplayer/`.
-
-### What's next
-
-In roughly this order. Each is a task of its own for a session:
-
-1. **Tell authors.** [Telling authors](#telling-authors) set "the slice runs" as the point to announce, which it now does. That needs a short post on #2997 and the forum, and a way to play Cloak of Darkness without building the branch: a preview deploy of WasmPlayer from `qv7`, since play-beta builds from `main`.
-2. **The converter** (phase 3), the largest single piece. It reads an `.aslx` with the C# loader and writes `.qv` files, applying the converter rules collected in the syntax docs:
-   - names with spaces
-   - text processor syntax
-   - input callbacks to blocking forms
-   - `strings` for templates
-   - `oneway` exits
-   - games that customise the classic UI or are gamebooks stay on 6.x, and are reported as such
-
-   Then it's run over the corpus: every converted game should load into the same world model as the original, and the run counts the games that stay on 6.x and why, which also shows what Core and the engine are still missing. The scripts that measured the corpus for these docs are in `tools/corpus/`, including the baseline that tells inlined Core from an author's code.
-3. **The engine core** (phase 3): the full loader, world model and standard library, driven by what the converted corpus needs. The tutorial game draft is the next example to bring up, since it needs types, verbs, timers and a library.
-4. **Core and the full parser** (phase 4): the rest of Core in QV7, and the parser's later features (quantities, lists, EXCEPT, interchangeable groups, orders to NPCs, AGAIN, OOPS, several commands on a line), with the corpus transcripts as the regression list: a converted game on the QV7 engine should produce the same transcript as the original on 6.x, except where the new parser chooses differently. Doors (#2331) belong here.
-5. **`qv`**, set aside for now: a Node `qv` for QV7 games, so `qv play`, `walkthrough` and `check` work on them, with the transcript comparison against 6.x built in.
-6. **The player and editor** (phase 5), then **docs and release** (phase 6).
 
 Smaller items left over from the slice, to pick up as they're needed: interface settings that name files, the map, themes, mid-game colour changes, a game's own stylesheets and JavaScript, and USE. textadventures.co.uk needs to accept and list `.qvg` uploads before QV7 games can be published there.
 
