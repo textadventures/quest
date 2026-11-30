@@ -349,7 +349,7 @@ Smaller items left over from the slice, to pick up as they're needed: interface 
 
 ### Quest Viva 6 meanwhile
 
-6.x is the stable line. The proposal is that 6.2 is its last feature release, and after that 6.x gets:
+6.x is the stable line. 6.2 is its next feature release, and there may be a 6.3, but from here on 6.x mostly gets:
 
 - player-facing fixes for the existing catalogue, such as startup time (#2817, #2864), since old games are most of what's played for years, on 6.x
 - the converter, if it lives in 6.x (see [The converter](#the-converter))
@@ -381,7 +381,6 @@ The plan is announced once the converter's first corpus run is in, so there's so
 - **The QV7 editor.** Editor definitions and round-tripping are designed, and the syntax tree keeps comments and whitespace, so editing one element won't reformat the rest. How the editor works with a folder of `.qv` files isn't designed yet.
 - **Letting people try it.** Announcing needs a way to play a QV7 game without building the branch, such as a preview deploy of WasmPlayer from `qv7`.
 - **`qv` for QV7.** The plan in [Engine in TypeScript](#6-engine-in-typescript) stands. Its timing is open.
-- **The 6.x line.** The proposal that 6.2 is the last 6.x feature release isn't confirmed.
 - **textadventures.co.uk.** It needs to accept, list and serve `.qvg` games before QV7 games can be published there, and to send each game's players to the right site.
 
 ## Related issues
