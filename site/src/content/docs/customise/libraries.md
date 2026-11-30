@@ -19,7 +19,7 @@ To change something from a built-in library, copy it into your own game - see [O
 
 ## How to add a library to your game
 
-Click **Advanced** at the bottom of the tree, then click **Add Library**. (Once your game has a library, **Included Libraries** also appears under Advanced, and its "⋯" button has **Add Library** too.) Choose the library file (`.aslx` or `.xml`). Quest Viva stores a copy of the file with your game, and adds a line of code to your game so the library is part of it. A banner then asks you to reload the editor - click **Reload** so the library's contents are loaded into the editor session.
+Click **Advanced** at the bottom of the tree, then click **Add Library**. (Once your game has a library, **Included Libraries** also appears under Advanced, and its "⋯" button has **Add Library** too.) To start a library of your own, choose **Create a new library** and give it a filename. To add a library you already have, choose **Upload a library file** and pick the file (`.aslx` or `.xml`). Either way, Quest Viva stores the file with your game, and adds a line of code to your game so the library is part of it. A banner then asks you to reload the editor - click **Reload** so the library's contents are loaded into the editor session.
 
 ## Editing a library
 
@@ -44,15 +44,15 @@ Templates are the exception (dynamic templates are not), but unless you are addi
 
 ## Creating a library
 
-Library files are just text files, so you can start one in any text editor. Once you have added it to your game, you can carry on editing it in Quest Viva (see [Editing a library](#editing-a-library)). Like a game file, a library is XML, so a little understanding of XML is useful.
+The quickest way to start a library is **Add Library** → **Create a new library** (see [How to add a library to your game](#how-to-add-a-library-to-your-game)). That makes an empty library file and adds it to your game, and you can then edit it in Quest Viva (see [Editing a library](#editing-a-library)). Library files are just text files, so you can also write one in any text editor and upload it. Like a game file, a library is XML, so a little understanding of XML is useful.
 
-The root element is `library`, so the first line of the file is:
+The root element is `library`, so a library starts with:
 
 ```xml
 <library>
 ```
 
-and the last line is:
+and ends with:
 
 ```xml
 </library>

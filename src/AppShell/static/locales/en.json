@@ -172,6 +172,12 @@
     "addLibraryModal.noFileChosen": "No file chosen",
     "addLibraryModal.change": "Change…",
     "addLibraryModal.alreadyUsedError": "\"{name}\" is already used by another Included Library.",
+    "addLibraryModal.newOption": "Create a new library",
+    "addLibraryModal.newHelpText": "An empty library file is created next to your game. You can then edit it from the tree.",
+    "addLibraryModal.filenameLabel": "Library filename",
+    "addLibraryModal.uploadOption": "Upload a library file",
+    "addLibraryModal.invalidNameError": "A library filename can't contain / or \\.",
+    "addLibraryModal.fileExistsError": "Your game already has a file called \"{name}\".",
 
     "addScriptModal.title": "Add Script Command",
     "addScriptModal.quickAdd": "Quick add:",
