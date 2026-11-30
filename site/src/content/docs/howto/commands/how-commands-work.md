@@ -80,14 +80,10 @@ Every time the player types something, Quest Viva compares it against every comm
 If more than one command matches, Quest Viva picks between them on three criteria, in order:
 
 1. **The strongest match wins.** Match strength is the number of characters matched *outside* the placeholders. For `ATTACK ZOMBIE`, a command with the pattern `attack zombie` scores 13, and one with `attack #object#` scores 7, so the specific one wins.
-2. **A command in the room beats a general one.**
+2. **If two commands match equally strongly, a command in the room beats a general one.** A general command that scores higher still wins.
 3. **Otherwise, the command defined last wins.** Your game's commands are loaded after the built-in ones, so a command of yours will beat a built-in command with the same pattern.
 
 That last rule is how you replace a built-in behaviour without touching it. A command with the pattern `help;?` beats the built-in HELP, and a command with the pattern `hit #object#` beats the built-in HIT verb, because both are ties on strength and yours is defined later.
-
-:::caution
-Rules 1 and 2 don't combine as neatly as they look: a command in the room can beat a general command that scored *higher*, and which one wins can depend on the order the two commands were created in. Give the room version and the general version of a command the same pattern, and this never comes up.
-:::
 
 ### When nothing matches
 
