@@ -58,88 +58,84 @@ internal partial class GameLoader
         }
     }
 
-    // TO DO: Would be good for ScriptDictionary to use the same <item><key>...</key><value>...</value></item>
-    // format as the other dictionary types, then this can simply derive from DictionaryLoaderBase
+    // A scriptdictionary item can be written either way:
+    //   <item key="knife">script</item>                              (what GameSaver writes)
+    //   <item><key>knife</key><value>script</value></item>          (the shape every other dictionary uses)
     private class ScriptDictionaryLoader : ExtendedAttributeLoaderBase, IValueLoader
     {
+        private const string ExpectedShape =
+            "<item key=\"name\">script</item> or <item><key>name</key><value>script</value></item>";
+
         public override string AppliesTo => "scriptdictionary";
 
         public object GetValue(XElement xml)
         {
-            var xmlReader = xml.CreateReader();
-            // move to first sub-element
-            xmlReader.Read();
-            return new LazyScriptDictionary(LoadScriptDictionary(xmlReader, null, "value"));
+            return new LazyScriptDictionary(LoadScriptDictionary(xml, "(nested scriptdictionary)"));
         }
 
         public override void Load(XmlReader reader, Element current, string attributeName)
         {
-            var currentXmlElementName = reader.Name;
-            var result = LoadScriptDictionary(reader, current, currentXmlElementName);
+            var xmlElementName = reader.Name;
+            var xml = XElement.Load(reader.ReadSubtree());
+            var result = LoadScriptDictionary(xml, $"{current.Name}.{xmlElementName}");
             current.Fields.LazyFields.AddScriptDictionary(attributeName, result);
         }
 
-        private Dictionary<string, string> LoadScriptDictionary(XmlReader reader, Element? current,
-            string xmlElementName)
+        private static Dictionary<string, string> LoadScriptDictionary(XElement xml, string errorSource)
         {
             var newDictionary = new Dictionary<string, string>();
-            if (reader.IsEmptyElement)
-            {
-                return newDictionary;
-            }
 
-            var nestCount = 1;
-            string? key = null;
-            var value = string.Empty;
-
-            while (reader.Read())
+            foreach (var item in xml.Elements())
             {
-                // ReSharper disable once SwitchStatementMissingSomeEnumCasesNoDefault
-                switch (reader.NodeType)
+                if (item.Name != "item")
                 {
-                    case XmlNodeType.Element:
-                        nestCount++;
-                        if (reader.Name == "item")
-                        {
-                            key = reader.GetAttribute("key");
-                            value = string.Empty;
-                        }
-                        else
-                        {
-                            throw new InvalidOperationException(
-                                $"Invalid element '{reader.Name}' in scriptdictionary block for '{(current == null ? "(nested)" : current.Name)}.{xmlElementName}' - expected only 'item' elements");
-                        }
+                    throw InvalidShape(item.Name.ToString(), errorSource);
+                }
 
-                        break;
-                    case XmlNodeType.EndElement:
-                        if (reader.Name == "item")
-                        {
-                            newDictionary.Add(key!, value);
-                        }
+                string key;
+                string value;
+                var keyAttribute = item.Attribute("key");
 
-                        nestCount--;
+                if (keyAttribute != null)
+                {
+                    var unexpected = item.Elements().FirstOrDefault();
+                    if (unexpected != null)
+                    {
+                        throw InvalidShape(unexpected.Name.ToString(), errorSource);
+                    }
 
-                        if (nestCount == 0)
-                        {
-                            // Finished reading this XML block. Sanity check that we are
-                            // closing the element that we opened with.
-                            if (reader.Name == xmlElementName)
-                            {
-                                return newDictionary;
-                            }
+                    key = keyAttribute.Value;
+                    value = item.Value;
+                }
+                else
+                {
+                    var unexpected = item.Elements().FirstOrDefault(e => e.Name != "key" && e.Name != "value");
+                    if (unexpected != null)
+                    {
+                        throw InvalidShape(unexpected.Name.ToString(), errorSource);
+                    }
 
-                            throw new InvalidOperationException($"Expected closing tag '{xmlElementName}'");
-                        }
+                    var keyElement = item.Element("key")
+                                     ?? throw new InvalidOperationException(
+                                         $"Missing key in scriptdictionary block for '{errorSource}' - expected {ExpectedShape}");
+                    key = keyElement.Value;
+                    value = item.Element("value")?.Value ?? string.Empty;
+                }
 
-                        break;
-                    case XmlNodeType.Text:
-                    case XmlNodeType.CDATA:
-                        value = reader.Value;
-                        break;
+                if (!newDictionary.TryAdd(key, value))
+                {
+                    throw new InvalidOperationException(
+                        $"Duplicate key '{key}' in scriptdictionary block for '{errorSource}'");
                 }
             }
 
-            throw new Exception("Unexpected end of XML data");
+            return newDictionary;
+        }
+
+        private static InvalidOperationException InvalidShape(string elementName, string errorSource)
+        {
+            return new InvalidOperationException(
+                $"Invalid element '{elementName}' in scriptdictionary block for '{errorSource}' - expected {ExpectedShape}");
         }
     }
 
