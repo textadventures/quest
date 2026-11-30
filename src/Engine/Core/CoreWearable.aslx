@@ -10,10 +10,12 @@
       }
       else{
         foreach (obj, object) {
-          if (multiple) {
-            OutputTextNoBr(GetDisplayAlias(obj) + ": ")
+          if (RunObjectBeforeCommand(obj, MultipleObjectPrefix(obj, multiple))) {
+            if (multiple) {
+              OutputTextNoBr(MultipleObjectPrefix(obj, multiple))
+            }
+            f = _DoWear(obj)
           }
-          f = _DoWear(obj)
         }
         UpdateArmour
       }
@@ -29,10 +31,12 @@
       }
       else{
         foreach (obj, object) {
-          if (multiple) {
-            OutputTextNoBr(GetDisplayAlias(obj) + ": ")
+          if (RunObjectBeforeCommand(obj, MultipleObjectPrefix(obj, multiple))) {
+            if (multiple) {
+              OutputTextNoBr(MultipleObjectPrefix(obj, multiple))
+            }
+            f = _DoRemove(obj)
           }
-          f = _DoRemove(obj)
         }
       }
       UpdateArmour

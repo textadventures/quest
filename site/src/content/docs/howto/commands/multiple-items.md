@@ -73,7 +73,11 @@ foreach (obj, object) {
   // (always earlier in the list) and anything held by an NPC.
   // Scenery and anything flagged "not_all" will already be excluded
   if (not multiple or (not Contains(game.pov, obj.parent) and not DoesInherit(obj.parent, "npc_type"))) {
-    DoTake (obj, multiple)
+    // An object whose beforecommand script stops the command has said why, so it still
+    // counts as something taken as far as "There's nothing here to take" is concerned
+    if (RunObjectBeforeCommand(obj, MultipleObjectPrefix(obj, multiple))) {
+      DoTake (obj, multiple)
+    }
     took_something = true
   }
 }
@@ -88,6 +92,8 @@ The `multiple` checks are there for two reasons:
 - **Nothing to say.** If `ALL` matched nothing, or everything got skipped, the player still needs a reply. A command should never produce no output at all.
 
 Prefix each line with the object's name when handling a list, so the player can tell the responses apart. TAKE does this inside `DoTake`; in your own script, use `OutputTextNoBr (GetDisplayAlias(obj) + ": ")` before the response.
+
+`RunObjectBeforeCommand` runs the object's own [Before command script](/howto/commands/before-command#several-objects-at-once), if it has one, and returns `false` if that script stopped the command for this object. Your own command only needs it if your game uses Before command scripts.
 
 Putting it together, a POLISH command that accepts ALL:
 

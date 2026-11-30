@@ -154,6 +154,19 @@ For an action that many objects answer differently, use a `<verb>` instead, and 
 
 Core already has the common verbs, so check before adding one: objects answer `take`, `eat`, `read` and others through attributes of those names.
 
+For one response to several verbs, or to anything that involves an object, give the object a `<beforecommand type="script">` instead of repeating it in each verb (from Quest Viva 6.2). It runs before the command, with the command in `cmd` and its objects in `object`, `object1` and `object2`, and `StopCommand` stops the command. The game, the player and the room the player is in can have one too, and theirs run before every command ([before command scripts](/howto/commands/before-command/)):
+
+```xml
+<beforecommand type="script"><![CDATA[
+  switch (cmd) {
+    case (hit, kill, push, throw) {
+      msg ("The troll opens one eye. You decide against it.")
+      StopCommand
+    }
+  }
+]]></beforecommand>
+```
+
 **Common mistakes**:
 
 - Writing JavaScript or C#: semicolons, a `{` on its own line, `x++` or `+=`, `let` or `var`, single-quoted strings, `===`, or methods such as `list.push`.

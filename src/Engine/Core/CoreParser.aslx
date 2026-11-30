@@ -392,10 +392,8 @@
         else if (DictionaryContains(game.pov.currentcommandresolvedelements, "object1")) {
           game.text_processor_this = ObjectDictionaryItem(game.pov.currentcommandresolvedelements, "object1")
         }
-        if (HasScript(game.pov.currentcommandpattern, "script")) {
-          // This is the bit that actually runs the commands
-          do (game.pov.currentcommandpattern, "script", game.pov.currentcommandresolvedelements)
-        }
+        // This is the bit that actually runs the commands
+        RunCommand (game.pov.currentcommandpattern, game.pov.currentcommandresolvedelements)
         //
         //Setting game.runturnscripts to true to run turn scripts after ShowMenu , show menu, ask, or Ask.
         //This works in conjuction with FinishTurn, which has also been modified as of Quest 5.8.
@@ -405,6 +403,139 @@
         HandleNextCommandQueueItem
       }
   ]]></function>
+
+  <!--
+  Runs a command whose objects have been resolved: first the beforecommand scripts (#2838), then,
+  unless one of them called StopCommand, the command's own script. The beforecommand scripts are
+  asked in this order, and the first to call StopCommand ends the command:
+    1. game
+    2. game.pov
+    3. game.pov.parent, then each parent above it, so a vehicle is asked before the room it's in
+    4. the command's objects, indirect before direct: object2, then object1, then object
+  Each object is asked once, even if it fills more than one of those places. A slot that holds
+  several objects (TAKE ALL, or a command with a multipleobjects script) is left out of step 4:
+  the command asks each of those objects itself, with RunObjectBeforeCommand, as it gets to it.
+  A command flagged nobeforecommand (UNDO, SAVE, HELP and the other out-of-game commands) skips
+  the hooks.
+  A stopped command is still a turn: it's in the undo transaction and turn scripts run, unless
+  the hook also calls SuppressTurnscripts.
+  -->
+  <function name="RunCommand" parameters="cmd, params"><![CDATA[
+    game.pov.commandstopped = false
+    if (not GetBoolean(cmd, "nobeforecommand")) {
+      hookparams = BeforeCommandParameters(cmd, params)
+      // A single TAKE PHOTO still gives TAKE a list of one object. The game, player and room
+      // are given the object itself, so "object = photo" works however the command was typed.
+      multiple = false
+      if (DictionaryContains(params, "multiple")) {
+        multiple = DictionaryItem(params, "multiple")
+      }
+      if (not multiple) {
+        foreach (key, params) {
+          value = DictionaryItem(params, key)
+          if (TypeOf(value) = "objectlist") {
+            if (ListCount(value) = 1) {
+              dictionary remove (hookparams, key)
+              dictionary add (hookparams, key, ObjectListItem(value, 0))
+            }
+          }
+        }
+      }
+      askwho = NewObjectList()
+      list add (askwho, game)
+      list add (askwho, game.pov)
+      parent = game.pov.parent
+      while (parent <> null) {
+        if (not ListContains(askwho, parent)) {
+          list add (askwho, parent)
+        }
+        parent = parent.parent
+      }
+      foreach (key, Split("object2;object1;object", ";")) {
+        if (DictionaryContains(params, key)) {
+          value = DictionaryItem(params, key)
+          if (TypeOf(value) = "object") {
+            if (not ListContains(askwho, value)) {
+              list add (askwho, value)
+            }
+          }
+        }
+      }
+      foreach (obj, askwho) {
+        if (not GetBoolean(game.pov, "commandstopped")) {
+          if (HasScript(obj, "beforecommand")) {
+            do (obj, "beforecommand", hookparams)
+          }
+        }
+      }
+    }
+    if (not GetBoolean(game.pov, "commandstopped")) {
+      if (HasScript(cmd, "script")) {
+        do (cmd, "script", params)
+      }
+    }
+  ]]></function>
+
+  <!--
+  For a command that handles several objects itself, such as TAKE ALL: runs obj's beforecommand
+  script, with obj in place of the list it's part of. Returns false if the script called
+  StopCommand, in which case the command should skip obj and go on to the next one. Call it before
+  printing anything about obj. The script is given prefix (e.g. "photo: " when there are several
+  objects, and "" otherwise) to start its messages with, as the command's own messages do.
+  -->
+  <function name="RunObjectBeforeCommand" parameters="obj, prefix" type="boolean"><![CDATA[
+    if (not HasScript(obj, "beforecommand")) {
+      return (true)
+    }
+    else {
+      cmd = game.pov.currentcommandpattern
+      params = game.pov.currentcommandresolvedelements
+      hookparams = BeforeCommandParameters(cmd, params)
+      foreach (key, params) {
+        value = DictionaryItem(params, key)
+        if (TypeOf(value) = "objectlist") {
+          if (ListContains(value, obj)) {
+            dictionary remove (hookparams, key)
+            dictionary add (hookparams, key, obj)
+          }
+        }
+      }
+      dictionary add (hookparams, "prefix", prefix)
+      game.pov.commandstopped = false
+      do (obj, "beforecommand", hookparams)
+      stopped = GetBoolean(game.pov, "commandstopped")
+      game.pov.commandstopped = false
+      return (not stopped)
+    }
+  ]]></function>
+
+  <!-- What a command handling several objects starts each object's messages with: "photo: " -->
+  <function name="MultipleObjectPrefix" parameters="obj, ismultiple" type="string">
+    if (ismultiple) {
+      return (GetDisplayAlias(obj) + ": ")
+    }
+    else {
+      return ("")
+    }
+  </function>
+
+  <!-- A copy of the command's parameters for a beforecommand script, plus cmd, the command -->
+  <function name="BeforeCommandParameters" parameters="cmd, params" type="dictionary">
+    hookparams = NewDictionary()
+    foreach (key, params) {
+      dictionary add (hookparams, key, DictionaryItem(params, key))
+    }
+    dictionary add (hookparams, "cmd", cmd)
+    return (hookparams)
+  </function>
+
+  <!--
+  Called from a beforecommand script: the command is handled, so no further beforecommand scripts
+  run and the command's own script doesn't run.
+  -->
+  <function name="StopCommand">
+    game.pov.commandstopped = true
+  </function>
 
   <!--
   Adds var and result to game.pov.currentcommandresolvedelements

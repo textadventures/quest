@@ -22,6 +22,10 @@ Games you've already made keep their panes and room descriptions exactly as they
 
 A character's _Setup_ tab now has a "Conversation" section, where you choose the page that a conversation with them starts at. `SPEAK TO` and `TALK TO` then start the conversation, so you no longer need a "speak to" verb that runs `ShowPage`. Two checkboxes set whether the player must choose an option and whether turn scripts run after each choice. A character's own "speak to" verb still takes priority, so games you've already made are unchanged. See [Dialogue trees with Pages](/howto/characters/talking#dialogue-trees-with-pages).
 
+### Before command scripts
+
+An object, a room, the player or the game can now have a "Before command" script, which runs before any command that involves it and can stop the command. A troll can react the same way to HIT, KILL, PUSH and THROW, or a photo can refuse to be taken without a verb for every command. With TAKE ALL, an object that refuses is skipped and everything else is taken. Turn it on with "Before command" on the game's _Features_ tab. See [Before command scripts](/howto/commands/before-command).
+
 ### Start a new library in the editor
 
 **Add Library** can now create a new, empty library as well as upload an existing one, so you no longer need a separate text editor to start one. See [Using and creating libraries](/customise/libraries#how-to-add-a-library-to-your-game).

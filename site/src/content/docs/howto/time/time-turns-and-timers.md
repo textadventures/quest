@@ -18,7 +18,7 @@ Turns are usually the better choice. A player who stops to think, reads slowly, 
 
 ## Turn scripts
 
-A turn script runs at the end of every turn, after the player's command has been handled. Hunger, a burning candle, the weather and other characters taking their turn are all jobs for a turn script.
+A turn script runs at the end of every turn, after the player's command has been handled. Hunger, a burning candle, the weather and other characters taking their turn are all jobs for a turn script. To step in *before* a command runs, and perhaps stop it, use a [Before command script](/howto/commands/before-command) instead.
 
 Where you create a turn script decides when it runs:
 

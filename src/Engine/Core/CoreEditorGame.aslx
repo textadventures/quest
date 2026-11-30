@@ -142,6 +142,12 @@
 
       <control>
         <controltype>checkbox</controltype>
+        <caption>[EditorGameBeforeCommand]</caption>
+        <attribute>feature_beforecommand</attribute>
+      </control>
+
+      <control>
+        <controltype>checkbox</controltype>
         <caption>[EditorGameAdvancedWearables]</caption>
         <attribute>feature_advancedwearables</attribute>
       </control>
@@ -1021,6 +1027,24 @@
         <objecttype>turnscript</objecttype>
       </control>
 
+    </tab>
+
+    <tab>
+      <onlydisplayif>game.feature_beforecommand</onlydisplayif>
+      <caption>[EditorObjectBeforeCommandTab]</caption>
+      <helpurl>/howto/commands/before-command/</helpurl>
+
+      <control>
+        <controltype>label</controltype>
+        <caption>[EditorGameBeforeCommandHelp]</caption>
+      </control>
+
+      <control>
+        <controltype>script</controltype>
+        <caption>[EditorObjectBeforeCommandScript]</caption>
+        <attribute>beforecommand</attribute>
+        <expand/>
+      </control>
     </tab>
 
     <tab>

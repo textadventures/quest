@@ -110,6 +110,20 @@ public class FeatureLeftoversTests
     }
 
     [TestMethod]
+    public void BeforeCommandScriptsAreLeftoversOnObjectsRoomsAndTheGame()
+    {
+        // feature_beforecommand's tab is on every object and room, and on the game itself (#2838).
+        _controller.CreateNewRoom("hall", null, "Hall");
+        _controller.CreateNewEditableScripts("thing", "beforecommand", "msg", false);
+        _controller.CreateNewEditableScripts("hall", "beforecommand", "msg", false);
+        _controller.CreateNewEditableScripts("game", "beforecommand", "msg", false);
+
+        var leftovers = _controller.GetFeatureLeftovers("game", "feature_beforecommand");
+        CollectionAssert.AreEquivalent(new[] {"thing", "hall", "game"}, leftovers.Select(l => l.ElementKey).ToArray());
+        Assert.IsTrue(leftovers.All(l => l.Attributes.SequenceEqual(["beforecommand"])));
+    }
+
+    [TestMethod]
     public void EditorOnlyFeatureHasNoLeftovers()
     {
         // Annotations are notes for the author, so leaving them behind is harmless.

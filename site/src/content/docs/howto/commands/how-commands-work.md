@@ -207,6 +207,7 @@ A command's pattern is read once and then cached under the command's name, so as
 ## See also
 
 - [Verbs](/howto/commands/verbs) - when a per-object response is a better fit than a command
+- [Before command scripts](/howto/commands/before-command) - letting an object, room or the player step in on any command
 - [Commands with two objects](/howto/commands/two-objects) - TIE X TO Y and friends
 - [Handling multiple items (and all)](/howto/commands/multiple-items) - letting your command accept `ALL`
 - [Scope for commands](/howto/commands/scope) - reaching objects that aren't in the room

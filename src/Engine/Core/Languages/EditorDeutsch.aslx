@@ -156,6 +156,7 @@
   <template name="EditorGameLightnessand">Helligkeit und Dunkelheit: Räume können dunkel sein und Objekte (z. B. eine Taschenlampe) können sie erhellen</template>
   <template name="EditorGameAsk/Tellplayers">Fragen / Reden: Spieler können zu ausgewählten Themen fragen stellen oder darüber reden</template>
   <template name="EditorGameAdvancedWearables">Bekleidung: Erweiterte Optionen für Bekleidung anzeigen</template>
+  <template name="EditorGameBeforeCommand">Vor dem Befehl: Objekte, Räume und der Spieler können eingreifen, bevor ein Befehl ausgeführt wird</template>
   <template name="EditorGameAdvancedScripts">Erweiterte Skripte: U. a. zum Initialisieren der Benutzeroberfläche</template>
   <template name="EditorGameAnnotations">Notizen: Eine Registerkarte für "Notizen" wird jedem Raum hinzugefügt (Nicht sichtbar für den Spieler)</template>
   <template name="EditorGamePrices">Preise: Ein Nummernfeld zur Angabe eines Artikelpreises wird der Registerkarte "Inventar" hinzugefügt</template>
@@ -284,6 +285,7 @@ a.cmdlink {
   <template name="EditorGameAdvancedScript">Erweiterte Skripte</template>
   <template name="EditorGameStartscript">Beim Spielstart</template>
   <template name="EditorGameRoomscript">Beim Betreten eines Raumes</template>
+  <template name="EditorGameBeforeCommandHelp">Wird vor jedem Befehl ausgeführt, bevor Spieler, Raum oder Objekte gefragt werden. „cmd“ ist der Befehl, „object“ (oder „object1“ und „object2“) sind seine Objekte. Füge „Befehl abbrechen“ hinzu, damit der Befehl nicht ausgeführt wird.</template>
   <template name="EditorGameTurnscripts">Nach jedem getätigten Zug</template>
   <template name="EditorGameInitUIscript">Initialisierung der Benutzeroberfläche (Wird beim Start, sowie beim Laden eines gespeicherten Spiels aufgerufen)</template>
   <template name="EditorGameUnresolvedscript">Nachdem die Kommandoverarbeitung kein Ergebnis brachte (Der Text des Kommandofeldes wird in der Variable "command" gespeichert)</template>
@@ -338,6 +340,11 @@ a.cmdlink {
   <template name="EditorScriptsScriptsPleaseenter">Bitte gib den abzufragenden Inhalt ein</template>
   <template name="EditorScriptsScriptsPleaseenter2">Bitte gib den Parameter ein</template>
   <template name="EditorObjectAskTellAskTell">Fragen/Reden</template>
+  <template name="EditorObjectBeforeCommandTab">Vor dem Befehl</template>
+  <template name="EditorObjectBeforeCommandScript">Vor dem Befehl</template>
+  <template name="EditorObjectBeforeCommandObjectHelp">Wird vor jedem Befehl ausgeführt, an dem dieses Objekt beteiligt ist, und vor jedem Befehl, solange sich der Spieler darin befindet. „cmd“ ist der Befehl, „object“ (oder „object1“ und „object2“) sind seine Objekte. Füge „Befehl abbrechen“ hinzu, damit der Befehl nicht ausgeführt wird.</template>
+  <template name="EditorObjectBeforeCommandPlayerHelp">Wird vor jedem Befehl ausgeführt, solange dieses Objekt der Spieler ist. „cmd“ ist der Befehl, „object“ (oder „object1“ und „object2“) sind seine Objekte. Füge „Befehl abbrechen“ hinzu, damit der Befehl nicht ausgeführt wird.</template>
+  <template name="EditorObjectBeforeCommandRoomHelp">Wird vor jedem Befehl ausgeführt, solange sich der Spieler in diesem Raum befindet. „cmd“ ist der Befehl, „object“ (oder „object1“ und „object2“) sind seine Objekte. Füge „Befehl abbrechen“ hinzu, damit der Befehl nicht ausgeführt wird.</template>
   <template name="EditorObjectAskTellPleaseenter">Bitte gib die Stichworte ein (Getrennt durch Leerzeichen)</template>
   <template name="EditorObjectAskTellAsk">Fragen</template>
   <template name="EditorObjectAskTellAskabout">Frage über</template>
@@ -804,6 +811,7 @@ a.cmdlink {
   <template name="EditorScriptsTurnScriptsDisableturn">Turn-Skript deaktivieren</template>
   <template name="EditorScriptsTurnScriptsSetturnscript">Das Skript für jeden Turn setzen</template>
   <template name="EditorScriptsTurnScriptsSuppressturnscripts">Turn-Skripte unterdrücken</template>
+  <template name="EditorScriptsStopcommand">Befehl abbrechen</template>
   <template name="EditorScriptsTurnScriptsscriptto">das währenddessen ausgeführt wird</template>
   <template name="EditorScriptsTurnScriptsAfter">Nach</template>
   <template name="EditorScriptsTurnScriptsturns">Turns</template>

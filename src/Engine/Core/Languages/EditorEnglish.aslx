@@ -155,6 +155,7 @@
   <template name="EditorGameLightnessand">Lightness and darkness: rooms can be dark, and objects can light them up</template>
   <template name="EditorGameAsk/Tellplayers">Ask/Tell: players can ask or tell characters about selected topics</template>
   <template name="EditorGameAdvancedWearables">Show advanced options for wearables</template>
+  <template name="EditorGameBeforeCommand">Before command: objects, rooms and the player can step in before a command runs</template>
   <template name="EditorGameAdvancedScripts">Show advanced scripts for the game object</template>
   <template name="EditorGameAnnotations">Annotations: adds a tab to rooms where authors notes can be made, not seen by players</template>
   <template name="EditorGamePrices">Prices: adds a number box to the Inventory tab for the price of the item</template>
@@ -284,6 +285,7 @@ a.cmdlink {
   <template name="EditorGameAdvancedScript">Advanced Scripts</template>
   <template name="EditorGameStartscript">Start script</template>
   <template name="EditorGameRoomscript">Script when entering a room</template>
+  <template name="EditorGameBeforeCommandHelp">Runs before every command, before the player, room or objects are asked. "cmd" is the command, and "object" (or "object1" and "object2") are its objects. Add "Stop the command" to stop the command running.</template>
   <template name="EditorGameTurnscripts">Turn scripts - run after every turn the player takes in this game</template>
   <template name="EditorGameInitUIscript">User interface initialisation script (run at start and also when loading a saved game)</template>
   <template name="EditorGameUnresolvedscript">Unresolved command script (player's text will be in a string variable called "command")</template>
@@ -338,6 +340,11 @@ a.cmdlink {
   <template name="EditorScriptsScriptsPleaseenter">Please enter the case expression</template>
   <template name="EditorScriptsScriptsPleaseenter2">Add parameter…</template>
   <template name="EditorObjectAskTellAskTell">Ask/Tell</template>
+  <template name="EditorObjectBeforeCommandTab">Before command</template>
+  <template name="EditorObjectBeforeCommandScript">Before command</template>
+  <template name="EditorObjectBeforeCommandObjectHelp">Runs before any command that involves this object, and before every command while the player is inside it. "cmd" is the command, and "object" (or "object1" and "object2") are its objects. Add "Stop the command" to stop the command running.</template>
+  <template name="EditorObjectBeforeCommandPlayerHelp">Runs before every command while this object is the player. "cmd" is the command, and "object" (or "object1" and "object2") are its objects. Add "Stop the command" to stop the command running.</template>
+  <template name="EditorObjectBeforeCommandRoomHelp">Runs before every command while the player is in this room. "cmd" is the command, and "object" (or "object1" and "object2") are its objects. Add "Stop the command" to stop the command running.</template>
   <template name="EditorObjectAskTellPleaseenter">Please enter the topic keywords, separated by spaces</template>
   <template name="EditorObjectAskTellAsk">Ask</template>
   <template name="EditorObjectAskTellAskabout">Ask about</template>
@@ -803,6 +810,7 @@ a.cmdlink {
   <template name="EditorScriptsTurnScriptsDisableturn">Disable turn script</template>
   <template name="EditorScriptsTurnScriptsSetturnscript">Set turn script</template>
   <template name="EditorScriptsTurnScriptsSuppressturnscripts">Suppress turn scripts</template>
+  <template name="EditorScriptsStopcommand">Stop the command</template>
   <template name="EditorScriptsTurnScriptsscriptto">script to</template>
   <template name="EditorScriptsTurnScriptsAfter">After</template>
   <template name="EditorScriptsTurnScriptsturns">turns</template>

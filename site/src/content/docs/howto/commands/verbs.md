@@ -12,6 +12,7 @@ A verb is a command that always applies to one object - `ROTATE DIAL`, `POLISH L
 | An action on one or two specific objects | A verb on the object |
 | The same action on lots of objects, handled the same way | A command |
 | An action with no object, or with fixed words | A command |
+| The same response to several verbs, or to anything that involves an object | A [Before command script](/howto/commands/before-command) |
 
 The [tutorial](/tutorial/verbs-in-depth) covers adding a verb, how it is stored as an attribute on the object, and calling it from a command with `do`. This page picks up where that ends.
 
