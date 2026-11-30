@@ -423,7 +423,7 @@
   <function name="RunCommand" parameters="cmd, params"><![CDATA[
     game.pov.commandstopped = false
     if (not GetBoolean(cmd, "nobeforecommand")) {
-      hookparams = _BeforeCommandParameters(cmd, params)
+      hookparams = BeforeCommandParameters(cmd, params)
       // A single TAKE PHOTO still gives TAKE a list of one object. The game, player and room
       // are given the object itself, so "object = photo" works however the command was typed.
       multiple = false
@@ -490,7 +490,7 @@
     else {
       cmd = game.pov.currentcommandpattern
       params = game.pov.currentcommandresolvedelements
-      hookparams = _BeforeCommandParameters(cmd, params)
+      hookparams = BeforeCommandParameters(cmd, params)
       foreach (key, params) {
         value = DictionaryItem(params, key)
         if (TypeOf(value) = "objectlist") {
@@ -520,7 +520,7 @@
   </function>
 
   <!-- A copy of the command's parameters for a beforecommand script, plus cmd, the command -->
-  <function name="_BeforeCommandParameters" parameters="cmd, params" type="dictionary">
+  <function name="BeforeCommandParameters" parameters="cmd, params" type="dictionary">
     hookparams = NewDictionary()
     foreach (key, params) {
       dictionary add (hookparams, key, DictionaryItem(params, key))

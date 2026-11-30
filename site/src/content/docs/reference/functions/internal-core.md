@@ -6,11 +6,6 @@ sidebar:
 
 Most games shouldn't need to call these directly.
 
-## _BeforeCommandParameters
-```quest
-_BeforeCommandParameters(cmd, params)
-```
-
 ## _DoRemove
 ```quest
 _DoRemove(object)

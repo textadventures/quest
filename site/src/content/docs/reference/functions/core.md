@@ -37,6 +37,13 @@ AllowPlayerLeaving ()
 
 Lets the player go through exits again after [PreventPlayerLeaving](#preventplayerleaving). Equivalent to `game.pov.notallowedtoexit = null`.
 
+## BeforeCommandParameters
+```quest
+dictionary BeforeCommandParameters (object cmd, dictionary params)
+```
+
+Returns a copy of **params**, a command's parameters, with `cmd` added and set to **cmd**. [RunCommand](#runcommand) and [RunObjectBeforeCommand](#runobjectbeforecommand) use it to build the variables a [Before command script](/howto/commands/before-command#writing-the-script) gets.
+
 ## CanReachThrough
 ```quest
 CanReachThrough (object)
