@@ -43,6 +43,9 @@
         <None Update="frenchconjugatetest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
+        <None Update="towordstest.aslx">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
         <None Update="lookinoverridetest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
