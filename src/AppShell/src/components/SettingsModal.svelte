@@ -12,12 +12,25 @@
 
     // Desktop only: in a browser, people bookmark whichever tab they want.
     // Read from main each time the modal opens, since main owns the value.
-    const showStartTab = isElectron();
+    const isDesktop = isElectron();
     let startTab = $state<"play" | "create">("play");
     $effect(() => {
-        if (!$settingsModalOpen || !showStartTab) return;
+        if (!$settingsModalOpen || !isDesktop) return;
         void window.electronApp!.startTab.get().then((tab) => { startTab = tab; }).catch(() => {});
     });
+
+    // Desktop only, like the start tab. Takes effect on the next launch, since
+    // Electron can only turn the GPU off before the app is ready.
+    let hardwareAcceleration = $state(true);
+    $effect(() => {
+        if (!$settingsModalOpen || !isDesktop) return;
+        void window.electronApp!.hardwareAcceleration.get().then((enabled) => { hardwareAcceleration = enabled; }).catch(() => {});
+    });
+
+    function handleHardwareAccelerationChange(enabled: boolean) {
+        hardwareAcceleration = enabled;
+        void window.electronApp!.hardwareAcceleration.set(enabled).catch(() => {});
+    }
 
     function handleStartTabChange(e: Event) {
         startTab = (e.target as HTMLSelectElement).value as "play" | "create";
@@ -110,7 +123,7 @@
                 </select>
             </div>
 
-            {#if showStartTab}
+            {#if isDesktop}
                 <div class="flex flex-col gap-1">
                     <label for="settings-start-tab" class="text-xs text-surface-600-400">{t("settingsModal.startTab")}</label>
                     <select
@@ -135,6 +148,20 @@
                     <Switch.Label class="text-xs text-surface-600-400">{t("settingsModal.defaultCodeView")}</Switch.Label>
                 </Switch>
             </div>
+
+            {#if isDesktop}
+                <div class="flex flex-col gap-1">
+                    <Switch
+                        checked={hardwareAcceleration}
+                        onCheckedChange={(e) => handleHardwareAccelerationChange(e.checked)}
+                    >
+                        <Switch.Control><Switch.Thumb /></Switch.Control>
+                        <Switch.HiddenInput />
+                        <Switch.Label class="text-xs text-surface-600-400">{t("settingsModal.hardwareAcceleration")}</Switch.Label>
+                    </Switch>
+                    <p class="text-xs text-surface-500">{t("settingsModal.hardwareAccelerationHint")}</p>
+                </div>
+            {/if}
         </div>
     </div>
 {/if}

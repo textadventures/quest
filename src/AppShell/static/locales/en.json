@@ -99,6 +99,8 @@
     "settingsModal.themeSystem": "Match system",
     "settingsModal.defaultCodeView": "Default scripts to code view",
     "settingsModal.startTab": "Open on start",
+    "settingsModal.hardwareAcceleration": "Use hardware acceleration",
+    "settingsModal.hardwareAccelerationHint": "Turn off if the window draws wrongly. Takes effect when you restart Quest Viva.",
 
     "common.moveTo": "Move to…",
     "common.moveToFolder": "Move to folder…",

@@ -19,6 +19,8 @@ import { registerThemeHandlers } from "./ipc/theme";
 import { registerPlayerSettingsHandlers } from "./ipc/player-settings";
 import { registerUiStateHandlers } from "./ipc/ui-state";
 import { registerStartTabHandlers } from "./ipc/start-tab";
+import { registerHardwareAccelerationHandlers } from "./ipc/hardware-acceleration";
+import { applyHardwareAccelerationPreference } from "./hardware-acceleration-store";
 import { loadStartTab, startTabRoute } from "./start-tab-store";
 import { loadWindowStates, trackWindowState, windowBoundsFor } from "./window-state-store";
 import { listRecentGames, clearRecentGames, type RecentGame, type RecentKind } from "./recent-games";
@@ -67,6 +69,9 @@ app.on("open-file", (event, filePath) => {
 // scripts/dist.mjs), which is what gives them their own name, menus, window
 // titles and userData — so read the name back rather than hardcoding it.
 const appName = app.getName();
+
+// Has to happen before the app is ready, so it can't wait for whenReady.
+applyHardwareAccelerationPreference();
 
 // A prerelease build (a version with a "-" suffix, as release-channel.sh
 // decides) documents the next release, so its Help menu goes to the beta docs,
@@ -627,6 +632,7 @@ if (!gotLock) {
         registerDefaultCodeViewHandlers();
         registerPublishTargetHandlers();
         registerStartTabHandlers();
+        registerHardwareAccelerationHandlers();
         // Renderer-armed (see electron-adapter.ts's arm calls) — this only ever
         // notifies about whatever file(s) the renderer last asked to watch.
         registerFileWatchHandlers((filenames) => {

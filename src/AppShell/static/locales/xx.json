@@ -84,6 +84,8 @@
     "settingsModal.themeSystem": "[Mátch systém]",
     "settingsModal.defaultCodeView": "[Défáúlt scrípts tó códé víéw]",
     "settingsModal.startTab": "[Ópén ón stárt]",
+    "settingsModal.hardwareAcceleration": "[Úsé hárdwáré áccélérátíón]",
+    "settingsModal.hardwareAccelerationHint": "[Túrn óff íf thé wíndów dráws wróngly. Tákés éfféct whén yóú réstárt Qúést Vívá.]",
     "common.moveTo": "[Móvé tó…]",
     "common.moveToFolder": "[Móvé tó fóldér…]",
     "common.cut": "[Cút]",
