@@ -117,6 +117,12 @@ export function handleClick(e: MouseEvent, menu: QvVerbMenu | null): void {
         if (!(direction as HTMLButtonElement).disabled) sendCommand(direction.dataset.qvDirection ?? '');
         return;
     }
+    // One of the command pane's commands in the exits strip (compass.ts) sends its command.
+    const stripCommand = target.closest<HTMLElement>('[data-qv-command]');
+    if (stripCommand) {
+        sendCommand(stripCommand.dataset.qvCommand ?? '');
+        return;
+    }
 
     // A pane's list item (panes.ts) expands to show its verbs, and each verb sends its command.
     const paneVerb = target.closest<HTMLElement>('.qv-pane-verb');

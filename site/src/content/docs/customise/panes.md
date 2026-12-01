@@ -62,10 +62,10 @@ The order lasts until the player loads a saved game or reloads the page, when th
 
 On a narrow screen, the panes move to where **On a phone** puts them: by default, a drawer that the player opens with the ☰ button at the top. They're all still there, including your own, but the player can't see them while reading the text. Two things stand in for them:
 
-- a strip of the exits under the text, instead of the compass
+- a strip of the exits under the text, instead of the compass, which can also hold the [command pane's commands](#command-buttons-on-a-phone)
 - the status attributes you choose to keep in view, in a bar under the location bar (see below)
 
-Keep this in mind when deciding what goes in a pane. Anything the player must notice, such as health running low, should also be mentioned in the game text. And a game played mostly by clicking commands in a pane is awkward on a phone, where the player has to open the drawer for every click: the sheet layout suits it better, as it's opened from right beside the command bar.
+Keep this in mind when deciding what goes in a pane. Anything the player must notice, such as health running low, should also be mentioned in the game text. And a game played mostly by clicking commands in a pane is awkward on a phone, where the player has to open the drawer for every click: the sheet layout suits it better, as it's opened from right beside the command bar, and the command pane's own commands can [sit beside the exits](#command-buttons-on-a-phone).
 
 ## Status attributes as bars
 
@@ -109,6 +109,16 @@ SetCommandPane ("Look;Wait")
 ```
 
 `SetCommandPane` shows the pane too, if it isn't already shown. For a command that only works in one room, see [Commands for one room](/howto/commands/how-commands-work#commands-for-one-room).
+
+### Command buttons on a phone
+
+On a phone, the command pane is in the drawer with the other panes, so each command takes an extra tap. To keep them in view, tick **Also show its commands beside the exits under the text on a phone**, under the **Panes** list on the _Interface_ tab. The commands then appear as buttons after the exits, in the strip under the text, whenever the panes are in a drawer or sheet. It's a good place for the commands a player uses all the time:
+
+```quest
+SetCommandPane ("Look;Wait;Inv:inventory")
+```
+
+The buttons follow the command pane, so hiding the pane hides them too. To turn this on or off partway through the game, use `SetCommandsInExitStrip (true)` or `SetCommandsInExitStrip (false)`. The classic interface ignores this option.
 
 ## The custom status pane
 

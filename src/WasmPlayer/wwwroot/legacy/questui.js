@@ -477,6 +477,8 @@
         setCommands: function (list) {
             setCommands(Array.isArray(list) ? list.join(";") : list);
         },
+        // The classic interface has no exits strip, so its command pane stays where it is.
+        setCommandsInExitStrip: function () { },
         setAutoScroll: function (on) { autoScroll = !!on; },
         setContinueOnClick: function (on) { continueOnClick = !!on; },
         fadePreviousOutput: function (on) {

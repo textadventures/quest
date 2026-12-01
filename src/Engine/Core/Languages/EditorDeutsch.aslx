@@ -169,6 +169,7 @@
   <template name="EditorGameMenuFont">Schriftart der Verbmenüs</template>
   <template name="EditorGamePictureframeHelp">Jeder Raum kann ein eigenes Bild haben, oder ein Skript legt eines fest.</template>
   <template name="EditorGameShowCommandPaneHelp">Mit dem Skriptbefehl "Befehlsbereich festlegen" füllen.</template>
+  <template name="EditorGameCommandsInExitStrip">Seine Befehle auf dem Handy auch neben den Ausgängen unter dem Text zeigen</template>
   <template name="EditorGameShowCustomStatusPaneHelp">Mit dem Skriptbefehl "Inhalt eines Bereichs festlegen" und der ID customstatus füllen.</template>
   <template name="EditorGameMapHelp">Skripte können auch darauf zeichnen, mit den Befehlen in der Kategorie „Zeichnung“ unter „Skript hinzufügen“.</template>
   <template name="EditorGameTheme">Thema</template>

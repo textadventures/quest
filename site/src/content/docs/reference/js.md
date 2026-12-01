@@ -80,6 +80,7 @@ The pieces of text `setInterfaceString` can change are `InventoryLabel`, `Status
 | `addPane(id, title, html)` | Adds a pane of your own | [AddPane](/reference/functions/user-interface#addpane) |
 | `setPaneContent(id, html)` | Fills a pane of your own, or the custom status pane (`customstatus`) | [SetPaneContent](/reference/functions/user-interface#setpanecontent) |
 | `setCommands(list)` | Sets the command pane's commands | [SetCommandPane](/reference/functions/user-interface#setcommandpane) |
+| `setCommandsInExitStrip(on)` | Also shows the command pane's commands beside the exits under the text on a phone | [SetCommandsInExitStrip](/reference/functions/user-interface#setcommandsinexitstrip) |
 | `setAutoScroll(on)` | Turns scrolling to new text on or off | [SetAutoScroll](/reference/functions/user-interface#setautoscroll) |
 | `setContinueOnClick(on)` | Lets a click anywhere continue after a wait | [SetContinueOnClick](/reference/functions/user-interface#setcontinueonclick) |
 | `fadePreviousOutput(on)` | Fades the text from earlier turns | [SetFadePreviousOutput](/reference/functions/user-interface#setfadepreviousoutput) |

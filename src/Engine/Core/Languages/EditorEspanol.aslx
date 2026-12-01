@@ -166,6 +166,7 @@
   <template name="EditorGameMenuFont">Fuente de los menús de verbos</template>
   <template name="EditorGamePictureframeHelp">Cada lugar puede tener su propia imagen, o un script puede asignar una.</template>
   <template name="EditorGameShowCommandPaneHelp">Rellénalo con el comando de script "Establecer el panel de comandos".</template>
+  <template name="EditorGameCommandsInExitStrip">Mostrar también sus comandos junto a las salidas, bajo el texto, en un móvil</template>
   <template name="EditorGameShowCustomStatusPaneHelp">Rellénalo con el comando de script "Establecer el contenido de un panel", con el ID customstatus.</template>
   <template name="EditorGameMapHelp">Los scripts también pueden dibujar en él, con los comandos de la categoría «Dibujo» de «Añadir programa».</template>
   <template name="EditorGameTheme">Tema</template>

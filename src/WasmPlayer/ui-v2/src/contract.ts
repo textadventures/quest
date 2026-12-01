@@ -130,6 +130,7 @@ export interface QuestUIContract {
     addPane(id: string, title?: string, html?: string): void;
     setPaneContent(id: string, html: string): void;
     setCommands(list: string[] | string): void;
+    setCommandsInExitStrip(on: unknown): void;
     setAutoScroll(on: unknown): void;
     setContinueOnClick(on: unknown): void;
     fadePreviousOutput(on: unknown): void;

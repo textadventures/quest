@@ -168,6 +168,7 @@
   <template name="EditorGameMenuFont">Verb menu font</template>
   <template name="EditorGamePictureframeHelp">Each room can have its own picture, or a script can set one.</template>
   <template name="EditorGameShowCommandPaneHelp">Fill it with the "Set the command pane" script command.</template>
+  <template name="EditorGameCommandsInExitStrip">Also show its commands beside the exits under the text on a phone</template>
   <template name="EditorGameShowCustomStatusPaneHelp">Fill it with the "Set the content of a pane" script command, using the ID customstatus.</template>
   <template name="EditorGameMapHelp">Scripts can also draw on it, with the commands in the Drawing category of Add script.</template>
   <template name="EditorGameTheme">Theme</template>

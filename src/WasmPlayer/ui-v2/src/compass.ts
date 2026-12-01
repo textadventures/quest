@@ -115,7 +115,10 @@ export function resetCompass(): void {
 /**
  * The exits strip: the available exits only, as buttons, shown in the drawer and sheet layouts
  * while the compass would be showing (the game hasn't hidden it or the panes) and between turns,
- * so a tap can't be taken as the answer to a wait, menu or get input.
+ * so a tap can't be taken as the answer to a wait, menu or get input. When the game asks for it
+ * (setCommandsInExitStrip), the command pane's commands follow the exits, on the same terms
+ * with the command pane in place of the compass, so a phone player can tap INVENTORY or LOOK
+ * without opening the panes.
  */
 export function updateExitStrip(): void {
     const root = player();
@@ -130,6 +133,18 @@ export function updateExitStrip(): void {
             if (!available.includes(name)) return;
             const button = directionButton(i, 'qv-exit');
             button.append(label(i));
+            buttons.push(button);
+        });
+    }
+    const commands = pane('commands');
+    const commandsShown = state.commandsInExitStrip && !!commands && !commands.hidden && !root.panes?.hidden;
+    if (commandsShown && betweenTurns) {
+        state.commands.forEach(({ label: text, command }, i) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = i === 0 && buttons.length > 0 ? 'qv-exit qv-exit-command qv-exit-command-first' : 'qv-exit qv-exit-command';
+            button.dataset.qvCommand = command;
+            button.append(text);
             buttons.push(button);
         });
     }
