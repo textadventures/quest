@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { selectNode, deleteChildElement, deleteChildElements, swapElements, createExit, getExitsData, createExitInDirection, createLookExitInDirection, scriptVersion, getReturnExit } from "#lib/editor-store.js";
+    import { selectNode, deleteChildElement, deleteChildElements, swapElements, createExit, getExitsData, createExitInDirection, createExitToNewRoom, createLookExitInDirection, scriptVersion, getReturnExit } from "#lib/editor-store.js";
     import { chooseDialog } from "#lib/confirm.js";
     import type { ExitsData, CompassDirectionInfo } from "#lib/types.js";
     import Combobox from "./Combobox.svelte";
@@ -15,6 +15,9 @@
     let data = $state<ExitsData | null>(null);
     let openDirection = $state<string | null>(null);
     let createTo = $state("");
+    // The exit can lead to an existing room, or to a new one made there and then
+    let createToNew = $state(false);
+    let newRoomName = $state("");
     let createInverse = $state(true);
     let warning = $state<string | null>(null);
 
@@ -78,14 +81,19 @@
         } else {
             openDirection = direction;
             createTo = "";
+            newRoomName = "";
+            // With no other room to go to, a new one is the only choice
+            createToNew = (data?.objects.length ?? 0) === 0;
             createInverse = true;
             warning = null;
         }
     }
 
     function doCreate(direction: string) {
-        if (!createTo) return;
-        const result = createExitInDirection(elementKey, direction, createTo, createInverse);
+        if (createToNew ? !newRoomName.trim() : !createTo) return;
+        const result = createToNew
+            ? createExitToNewRoom(elementKey, direction, newRoomName, createInverse)
+            : createExitInDirection(elementKey, direction, createTo, createInverse);
         if (result.startsWith("error:")) {
             warning = result.slice("error:".length);
             return;
@@ -191,12 +199,37 @@
                         onclick={() => { openDirection = null; }}
                     >✕</button>
                 </div>
-                <Combobox
-                    value={createTo}
-                    options={data.objects}
-                    onchange={(v) => { createTo = v; }}
-                    class="input text-xs py-0.5 px-1.5 w-full"
-                />
+                <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs" role="radiogroup" aria-label={t("exitsEditor.leadsTo")}>
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input type="radio" class="radio size-3.5" name="exit-to-{elementKey}" checked={!createToNew} disabled={data.objects.length === 0} onchange={() => { createToNew = false; warning = null; }} />
+                        {t("exitsEditor.toExistingRoom")}
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input type="radio" class="radio size-3.5 exits-new-room-choice" name="exit-to-{elementKey}" checked={createToNew} onchange={() => { createToNew = true; warning = null; }} />
+                        {t("exitsEditor.toNewRoom")}
+                    </label>
+                </div>
+                {#if createToNew}
+                    <!-- svelte-ignore a11y_autofocus -->
+                    <input
+                        type="text"
+                        class="exits-new-room-name input text-xs py-0.5 px-1.5 w-full"
+                        placeholder={t("exitsEditor.newRoomName")}
+                        aria-label={t("exitsEditor.newRoomName")}
+                        bind:value={newRoomName}
+                        oninput={() => { warning = null; }}
+                        autofocus
+                        data-staging
+                        onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); doCreate(openDirection!); } }}
+                    />
+                {:else}
+                    <Combobox
+                        value={createTo}
+                        options={data.objects}
+                        onchange={(v) => { createTo = v; }}
+                        class="input text-xs py-0.5 px-1.5 w-full"
+                    />
+                {/if}
                 <label class="flex items-center gap-1.5 text-xs cursor-pointer">
                     <input type="checkbox" class="checkbox size-3.5" bind:checked={createInverse} />
                     {t("exitsEditor.alsoCreateReturnExit")}
@@ -205,7 +238,7 @@
                     <button
                         type="button"
                         class="btn btn-xs preset-outlined-primary-500 text-xs py-0.5"
-                        disabled={!createTo}
+                        disabled={createToNew ? !newRoomName.trim() : !createTo}
                         onclick={() => doCreate(openDirection!)}
                     >{t("exitsEditor.createExitButton")}</button>
                     <button

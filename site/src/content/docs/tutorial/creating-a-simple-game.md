@@ -47,17 +47,19 @@ To do this, click back to the "lounge" room and go to the _Exits_ tab. Then clic
 
 ![](/images/Addexit1.png)
 
-To create the exit, choose "kitchen" from the drop-down list on the right. Ensure that "Also create exit in the other direction" is selected, then click the "Create" button.
+A panel opens underneath, headed "Create exit: south". Leave "A room that exists" chosen, pick "kitchen" from the list, make sure "Also create the return exit" is ticked, then click "Create exit".
 
 ![](/images/Addexit2.png)
 
-When you click the "Create" button, actually *two* exits are created - one exit south from to lounge to the kitchen, and another exit north from the kitchen back to the lounge. You can see both exits in the tree.
+When you click "Create exit", actually *two* exits are created - one exit south from to lounge to the kitchen, and another exit north from the kitchen back to the lounge. You can see both exits in the tree.
 
 It is helpful to think of exits as "one way". Each exit is "in" only one parent room (the "from" room), and points "to" one other room. That is why we have one exit in the lounge, pointing to the kitchen. A separate exit is in the kitchen, pointing to the lounge.
 
 Exits, like every object in Quest Viva, can have an alias, which is simply a way of displaying a particular name to the player. Notice how the two exits we just created have aliases of "south" and "north". (We could give our exits any alias - it doesn't have to be a compass direction. If we were setting a game on a ship for example, we might have exits with aliases like "port" and "starboard".)
 
 Play the game and verify that the player can go south and north between the lounge and kitchen.
+
+You don't always have to make a room before the exit to it. If the room it leads to doesn't exist yet, choose "A new room" in that panel instead and type its name: the room is made there and then, with the exits both ways. We'll do that for the garden later on.
 
 ## Adding objects
 

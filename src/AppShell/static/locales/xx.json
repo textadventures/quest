@@ -732,5 +732,9 @@
     "mapPanel.matchExit": "[Mátch {from} → {direction}]",
     "mapPanel.exitConflict": "[{from} → {direction} wóúld pút {room} sóméwhéré élsé]",
     "mapPanel.insideConflict": "[{child} ís ínsídé {room}, bút dóésn't líné úp wíth ít]",
-    "mapPanel.overlap": "[{room} óvérláps {other}]"
+    "mapPanel.overlap": "[{room} óvérláps {other}]",
+    "exitsEditor.leadsTo": "[Léáds tó]",
+    "exitsEditor.toExistingRoom": "[Á róóm thát éxísts]",
+    "exitsEditor.toNewRoom": "[Á néw róóm]",
+    "exitsEditor.newRoomName": "[Námé óf thé néw róóm]"
 }

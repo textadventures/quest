@@ -2577,6 +2577,18 @@ export function createExitInDirection(roomKey: string, direction: string, to: st
     return result;
 }
 
+// An exit in a direction to a new room, made there and then beside this one (with the same parent),
+// with the exit back if createInverse, as one Undo. The exit's key, or "error:{message}".
+export function createExitToNewRoom(roomKey: string, direction: string, newRoomName: string, createInverse: boolean): string {
+    if (!_bridge) return "error:not loaded";
+    const result = _bridge.CreateExitToNewRoom(roomKey, direction, newRoomName.trim(), createInverse);
+    if (!result.startsWith("error:")) {
+        refreshTree();
+        refreshUndoRedo();
+    }
+    return result;
+}
+
 export function createLookExitInDirection(roomKey: string, direction: string): string {
     if (!_bridge) return "error:not loaded";
     const result = _bridge.CreateLookExitInDirection(roomKey, direction);

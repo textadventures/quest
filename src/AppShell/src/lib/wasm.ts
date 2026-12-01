@@ -130,6 +130,8 @@ export interface WasmBridge {
   MatchReturnExit(exitKey: string): boolean
   CreateExitInDirection(roomKey: string, direction: string, to: string, createInverse: boolean): string
   CreateLookExitInDirection(roomKey: string, direction: string): string
+  // An exit in a direction to a room it makes there and then, beside this one, as one Undo
+  CreateExitToNewRoom(roomKey: string, direction: string, newRoomName: string, createInverse: boolean): string
   // Verbs editor API
   GetVerbAttributesInfo(): string
   GetTextProcessorCommandsJson(): string

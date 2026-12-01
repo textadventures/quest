@@ -38,9 +38,9 @@ A **Closed container** is only one of the choices on that tab. A **Surface** is 
 
 ## A locked exit
 
-Now for a way out of the house. Add a room called "garden", with a description like "Fresh air at last. The grass needs cutting, but it is a beautiful afternoon."
+Now for a way out of the house, into a garden. This time we'll make the room and the exit to it in one go. Go to the kitchen's _Exits_ tab and click "South". Choose "A new room", type `garden`, leave "Also create the return exit" ticked, and click "Create exit". The garden appears in the tree, with an exit north back to the kitchen.
 
-Go to the kitchen's _Exits_ tab, click "South", choose "garden" from the drop-down, leave "Also create exit in the other direction" ticked, and click "Create" - exactly as we did for the lounge and the kitchen in the first section.
+Select the garden and give it a description, like "Fresh air at last. The grass needs cutting, but it is a beautiful afternoon."
 
 Now select that new south exit in the tree. On its _Exit_ tab, tick **Locked**, and in "Print message when locked" type "The back door is locked."
 

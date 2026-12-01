@@ -18,9 +18,11 @@ An exit is the link between two rooms. It has a direction, a destination, and a 
 
 Select the room and go to its _Exits_ tab. The compass grid shows the twelve directions: eight points of the compass, plus up, down, in and out. Click an empty direction and a small panel appears headed "Create exit: north". Choose the destination room, leave "Also create the return exit" ticked if you want a way back as well, and click "Create exit".
 
+If the room it leads to doesn't exist yet, choose "A new room" instead and type its name. The new room is made beside this one (in the same place in the tree), with the exit to it and, if it's ticked, the exit back, so you can lay out a game a room at a time without leaving the _Exits_ tab. One Undo takes back all of it.
+
 The destination list holds every room in the game except this one. If the destination already has an exit in the opposite direction, Quest Viva creates this one and warns you rather than overwriting the existing exit.
 
-Below the grid, "+ Add Exit" creates an exit with no direction at all - see [Non-directional exits](#non-directional-exits) - and the list underneath shows every exit the room has. Use the arrows to change the order they're listed in, the pencil to edit one, and × to delete it. Deleting an exit that has a matching return exit offers to delete both.
+Below the grid, "+ Add Exit" creates an exit with no direction at all - see [Non-directional exits](#non-directional-exits) - and the list underneath shows every exit the room has. Use the arrows to change the order they're listed in, the pencil to edit one, and × to delete it. Deleting an exit that has a matching return exit offers to delete both, here or from the tree.
 
 Like everything else in Quest Viva, an exit is an object, and it appears in the tree under the room.
 

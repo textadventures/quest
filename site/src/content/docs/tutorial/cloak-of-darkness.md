@@ -36,7 +36,7 @@ Rename the starting room to "foyer", and add two more: "cloakroom" and "bar". Th
 
 Create the exits between them as you did in the first chapter - foyer south to bar, foyer west to cloakroom, both with the matching exit in the other direction.
 
-The north exit from the foyer is the odd one. It is meant to be a door the player can see and cannot use, so it needs to exist without going anywhere useful. Create it like any other exit, pick any room as its destination, and untick "Also create exit in the other direction". Then select the exit and tick "Locked" on its _Exit_ tab, with a message of your own - the player will never get through it, so where it claims to lead doesn't matter.
+The north exit from the foyer is the odd one. It is meant to be a door the player can see and cannot use, so it needs to exist without going anywhere useful. Create it like any other exit, pick any room as its destination, and untick "Also create the return exit". Then select the exit and tick "Locked" on its _Exit_ tab, with a message of your own - the player will never get through it, so where it claims to lead doesn't matter.
 
 Give the objects their synonyms on the _Object_ tab: "peg" for the hook; "cape", "mantle" and "robe" for the cloak; "note" and "writing" for the message. Tick "Object can be taken" on the cloak's _Inventory_ tab.
 

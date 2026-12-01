@@ -2871,6 +2871,48 @@ public partial class WasmEditorBridge
         }
     }
 
+    // Like CreateExitInDirection, but to a room it makes there and then, beside this one, as one
+    // Undo. Returns the new exit's key, or "error:{message}" (a name that's taken, say).
+    [JSExport]
+    public static string CreateExitToNewRoom(string roomKey, string direction, string newRoomName, bool createInverse)
+    {
+        if (_controller == null)
+        {
+            return "error:Not initialised";
+        }
+
+        var nameCheck = _controller.CanAdd(newRoomName);
+        if (!nameCheck.Valid)
+        {
+            return $"error:{EditorController.GetValidationError(nameCheck, newRoomName)}";
+        }
+
+        var exitsControl = FindExitsControl(roomKey);
+        if (exitsControl == null)
+        {
+            return "error:No exits control found";
+        }
+
+        var directions = exitsControl.GetListString("compass")!.ToList();
+        var types = exitsControl.GetDictionary("compasstypes")!;
+        var dirIndex = directions.IndexOf(direction);
+        if (dirIndex < 0)
+        {
+            return "error:Unknown direction";
+        }
+
+        var inverseDirection = createInverse ? directions[OppositeDirs[dirIndex]] : null;
+        try
+        {
+            return _controller.CreateRoomWithExit(roomKey, newRoomName, direction, types[direction],
+                inverseDirection, inverseDirection != null ? types[inverseDirection] : null);
+        }
+        catch (Exception ex)
+        {
+            return $"error:{ex.Message}";
+        }
+    }
+
     [JSExport]
     public static string CreateLookExitInDirection(string roomKey, string direction)
     {
