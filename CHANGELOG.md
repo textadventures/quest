@@ -1,5 +1,30 @@
 # Changelog
 
+## [6.1.2](https://github.com/textadventures/quest/compare/v6.1.1...v6.1.2) (2026-12-01)
+
+
+### Features
+
+* **Desktop:** add a setting to run under X11 instead of Wayland ([#3099](https://github.com/textadventures/quest/issues/3099)) ([0188f63](https://github.com/textadventures/quest/commit/0188f6310b80638d9ea8e38c8fa6194e177b1859))
+* **Desktop:** add a setting to turn off hardware acceleration ([#3066](https://github.com/textadventures/quest/issues/3066)) ([9af176b](https://github.com/textadventures/quest/commit/9af176bd04161cc8bfd47a21d1f0f6149ad4502f))
+* **Player:** pane items expand in place to show their verbs as buttons ([#3106](https://github.com/textadventures/quest/issues/3106)) ([4086d3d](https://github.com/textadventures/quest/commit/4086d3d4bc2211e4a0de71701805959fab576bd5))
+* **Player:** show a "More below" button while a turn carries on below the fold ([#3107](https://github.com/textadventures/quest/issues/3107)) ([a34e694](https://github.com/textadventures/quest/commit/a34e6942335150be4f3418925c7c2b8effafa531))
+
+
+### Bug Fixes
+
+* **Desktop:** open a .quest from the OS in a player window without leaving the editor ([#3104](https://github.com/textadventures/quest/issues/3104)) ([3a2e8a9](https://github.com/textadventures/quest/commit/3a2e8a9dfe719796a24801d5f5b59fc9836e30c3))
+* **Editor:** let a walkthrough answer a wait or menu already on screen ([#3049](https://github.com/textadventures/quest/issues/3049)) ([7c4a966](https://github.com/textadventures/quest/commit/7c4a966034b7d97c1b5156c3963d16075bb97b9c))
+* **Editor:** let Enter add a new line in a verb's "Print a message" box, shown in the game ([#3110](https://github.com/textadventures/quest/issues/3110)) ([403ee2c](https://github.com/textadventures/quest/commit/403ee2c129b912500089758e071582037a754db7))
+* end transcripts with "End of transcript.", and say when qv can't save or keep one ([#3120](https://github.com/textadventures/quest/issues/3120)) ([8642f7a](https://github.com/textadventures/quest/commit/8642f7a119e8ebe7690745d53ca3b98680a59e09))
+* keep play-beta.questviva.com out of search results ([#3055](https://github.com/textadventures/quest/issues/3055)) ([aab559c](https://github.com/textadventures/quest/commit/aab559c6c21ccc663be00a5e9b4ec88a8b384331))
+* **Player:** answer an inline menu or question by typing an option's text ([#3051](https://github.com/textadventures/quest/issues/3051)) ([18f17ed](https://github.com/textadventures/quest/commit/18f17ed9b2ef5061e0544561e96557e1c65647ec))
+* **Player:** keep "More below" hidden after reading to the end and scrolling back up ([#3111](https://github.com/textadventures/quest/issues/3111)) ([626de1a](https://github.com/textadventures/quest/commit/626de1ab068ed04031642ca7f6c04c32a83cd0cb))
+* **Player:** keep OutputTextNoBr text on one line in qv ([#3047](https://github.com/textadventures/quest/issues/3047)) ([df48bc6](https://github.com/textadventures/quest/commit/df48bc6708b87e931bb8be0c35138c11c9bf1d1e))
+* **Player:** keep space under a gamebook page's options in the v2 player ([#3038](https://github.com/textadventures/quest/issues/3038)) ([e1d3703](https://github.com/textadventures/quest/commit/e1d3703670978ce7553866437de48642214a1bc6))
+* **Player:** only prefer a room command over a global one when they match equally strongly ([#3072](https://github.com/textadventures/quest/issues/3072)) ([3983949](https://github.com/textadventures/quest/commit/3983949b9ff3df3b4b6c87edc9f1916822467e32))
+* restart the game when RESTART is confirmed in qv ([#3048](https://github.com/textadventures/quest/issues/3048)) ([1d0bf74](https://github.com/textadventures/quest/commit/1d0bf7494fa040ba79c8241f946d9ed40779feb4))
+
 ## [6.1.1](https://github.com/textadventures/quest/compare/v6.1.0...v6.1.1) (2026-11-29)
 
 
