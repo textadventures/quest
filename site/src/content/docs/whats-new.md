@@ -12,7 +12,7 @@ This page summarises what has changed in each Quest Viva release. If you're comi
 
 ### New gamebooks: try Squiffy
 
-For a new story made of choices, Quest Viva now points you to [Squiffy](https://squiffystory.com/), textadventures.co.uk's tool for that kind of story. Choosing Gamebook in the New game dialog shows a note recommending it, and opening a gamebook in the editor shows a note, once, that Squiffy can [convert it](https://squiffystory.com/converting-from-quest/).
+For a new choice-based story, Quest Viva now points you to [Squiffy](https://squiffystory.com/), our tool for that kind of story, which maps your story as you write and spots dead ends and broken links. Choosing Gamebook in the New game dialog shows a note recommending it, and opening a gamebook in the editor shows a note, once, that Squiffy can [convert it](https://squiffystory.com/converting-from-quest/).
 
 Gamebook mode still works, and gamebooks keep playing and can still be edited and published, but it won't get new features. See [Creating a gamebook](/tutorial/gamebook/).
 

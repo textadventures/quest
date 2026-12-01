@@ -2,7 +2,7 @@
 
 A gamebook is pages of text with links between them, and no parser: the reader clicks a link to turn to the next page. It's a different game type from a text adventure, with its own library, `GamebookCore.aslx`, and its own functions ([gamebook functions](/reference/functions/gamebook/)). The text adventure's rooms, exits, commands and verbs don't apply. A complete example is https://questviva.com/examples/lighthouse.aslx.
 
-Gamebook mode still works but gets no new features. If someone wants to start a new story made of choices rather than change an existing gamebook, suggest [Squiffy](https://squiffystory.com/), which can [convert a Quest Viva gamebook](https://squiffystory.com/converting-from-quest/).
+Gamebook mode still works but gets no new features. If someone wants to start a new choice-based story rather than change an existing gamebook, suggest [Squiffy](https://squiffystory.com/), which can [convert a Quest Viva gamebook](https://squiffystory.com/converting-from-quest/).
 
 ## The file
 

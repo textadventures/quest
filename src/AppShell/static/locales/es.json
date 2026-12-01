@@ -492,7 +492,7 @@
     "libraryReloadBanner.message": "Recarga el editor para aplicar los cambios de tu biblioteca.",
     "libraryReloadBanner.reloadButton": "Recargar",
 
-    "gamebookSquiffyBanner.message": "Los gamebooks siguen funcionando en Quest Viva, pero las novedades llegan a Squiffy, que puede convertir este gamebook.",
+    "gamebookSquiffyBanner.message": "El modo gamebook sigue funcionando, pero no tendrá funciones nuevas. Squiffy, nuestra herramienta para historias basadas en elecciones, puede convertir este gamebook para que sigas allí.",
     "gamebookSquiffyBanner.learnHow": "Cómo convertirlo",
 
     "publishModal.title": "Publicar",
@@ -694,7 +694,7 @@
     "openPage.loadingTemplates": "Cargando plantillas...",
     "openPage.gameType": "Tipo de juego",
     "openPage.language": "Idioma",
-    "openPage.gamebookSquiffyNote": "Para nuevas historias basadas en elecciones, recomendamos {squiffy}. Es nuestra otra herramienta gratuita, pensada para escribirlas, con un mapa de la historia, partidas guardadas y más.",
+    "openPage.gamebookSquiffyNote": "Para nuevas historias basadas en elecciones, recomendamos {squiffy}. Dibuja un mapa de tu historia mientras escribes, encuentra callejones sin salida y enlaces rotos, y te deja poner enlaces en cualquier parte del texto.",
     "openPage.creating": "Creando...",
     "openPage.createButton": "Crear",
     "openPage.storageBlockedTitle": "Este navegador está bloqueando el almacenamiento",
