@@ -407,4 +407,28 @@ public class HeadlessSessionTests
         var step = await session.SendAsync("testscore");
         CollectionAssert.AreEqual(new[] { "Score: 5" }, step.Status.ToList());
     }
+
+    // A headless player can't save a game or keep a transcript, so it says so rather than seem to
+    // (#3103).
+    [TestMethod]
+    public async Task SaveSaysSavingIsNotAvailable()
+    {
+        var session = await StartAsync();
+        var step = await session.SendAsync("save");
+        StringAssert.Contains(step.Text, "Saving isn't available here");
+    }
+
+    [TestMethod]
+    public async Task TranscriptSaysTranscriptsAreNotAvailable()
+    {
+        var session = await StartAsync();
+        var step = await session.SendAsync("transcript on");
+        StringAssert.Contains(step.Text, "Please enter a transcript name.");
+
+        step = await session.SendAsync("mine");
+        StringAssert.Contains(step.Text, "Transcripts aren't available here, so this one won't be saved.");
+
+        step = await session.SendAsync("view transcript");
+        StringAssert.Contains(step.Text, "Transcripts aren't available here.");
+    }
 }
