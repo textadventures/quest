@@ -9,6 +9,8 @@
         "noEmit": true,
         "isolatedModules": true,
         "verbatimModuleSyntax": true,
+        // So map/editor-scene.ts can import layout.ts in a way Node runs too (test/).
+        "allowImportingTsExtensions": true,
         "noUnusedLocals": true,
         "noUnusedParameters": true,
         "noFallthroughCasesInSwitch": true,

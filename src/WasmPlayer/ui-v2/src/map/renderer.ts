@@ -17,7 +17,7 @@
 // layer is an overlay above the map rather than a replacement for it, everything pans together
 // under one transform, and positions and sizes aren't truncated to whole squares.
 
-import type { MapHost, MapRenderer } from './types';
+import type { MapHost, MapRenderer, MapView } from './types';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const FADED_LEVEL_OPACITY = 0.2;
@@ -61,18 +61,20 @@ class Layer {
     readonly shapes = svg('g');
     readonly lines = svg('g', { 'stroke-linecap': 'round', 'stroke-linejoin': 'miter', fill: 'none' });
     readonly labels = svg('g', { class: 'qv-map-labels' });
+    /** The host's own drawing (MapView.overlay), above the rest. */
+    readonly overlay = svg('g');
 
     constructor(readonly z: number) {
-        this.g.append(this.grid, this.fills, this.shapes, this.lines, this.labels);
+        this.g.append(this.grid, this.fills, this.shapes, this.lines, this.labels, this.overlay);
         this.g.dataset.z = String(z);
     }
 
     clear(): void {
-        for (const group of [this.grid, this.fills, this.shapes, this.lines, this.labels]) group.replaceChildren();
+        for (const group of [this.grid, this.fills, this.shapes, this.lines, this.labels, this.overlay]) group.replaceChildren();
     }
 }
 
-class SvgMap implements MapRenderer {
+class SvgMap implements MapView {
     readonly #host: MapHost;
     readonly #svg: SVGSVGElement;
     readonly #defs = svg('defs');
@@ -82,6 +84,7 @@ class SvgMap implements MapRenderer {
     readonly #custom = new Layer(NaN);
     readonly #zoomButtons: HTMLElement;
     readonly #prefix = `qv-map-${++instanceCount}`;
+    readonly #resizeObserver: ResizeObserver;
 
     #scale = 30;
     #currentZ = 0;
@@ -132,7 +135,8 @@ class SvgMap implements MapRenderer {
         this.#svg.addEventListener('pointercancel', (e) => this.#pointerEnd(e));
         this.#svg.addEventListener('wheel', (e) => this.#wheel(e), { passive: false });
         this.#svg.addEventListener('keydown', (e) => this.#keyDown(e));
-        new ResizeObserver(() => this.#applyView()).observe(this.#svg);
+        this.#resizeObserver = new ResizeObserver(() => this.#applyView());
+        this.#resizeObserver.observe(this.#svg);
         this.#setInteractive(true);
         this.#activate(0);
     }
@@ -214,6 +218,64 @@ class SvgMap implements MapRenderer {
                 this.#activate(this.#currentZ);
                 break;
         }
+    }
+
+    // ── MapView ──────────────────────────────────────────────────────────────
+
+    get scale(): number {
+        return this.#scale;
+    }
+
+    // Unlike drawing, which leaves higher levels above lower ones, this brings the level to the
+    // front, so a faded level above it doesn't cover it.
+    showLevel(z: number): void {
+        const current = this.#activate(z);
+        for (const level of [...this.#levels.values()].sort((p, q) => p.z - q.z)) {
+            if (level !== current) this.#levelsGroup.append(level.g);
+        }
+        this.#levelsGroup.append(current.g);
+    }
+
+    fit(minX: number, minY: number, maxX: number, maxY: number): void {
+        this.#cancelAnimation();
+        const nw = this.#point(minX, minY);
+        const se = this.#point(maxX, maxY);
+        const width = this.#svg.clientWidth;
+        const height = this.#svg.clientHeight;
+        // A square's margin on each side, and no closer in than the scale the game
+        // draws at, so a small map isn't blown up.
+        const margin = this.#scale;
+        if (width > 0 && height > 0) {
+            const zoom = Math.min(width / (se.x - nw.x + 2 * margin), height / (se.y - nw.y + 2 * margin), 1);
+            this.#zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+        }
+        this.#centreOn({ x: (nw.x + se.x) / 2, y: (nw.y + se.y) / 2 });
+    }
+
+    centreOn(x: number, y: number): void {
+        this.#cancelAnimation();
+        this.#centreOn(this.#point(x, y));
+    }
+
+    view(): { x: number; y: number; zoom: number } {
+        return { ...this.#centre, zoom: this.#zoom };
+    }
+
+    setView(view: { x: number; y: number; zoom: number }): void {
+        this.#cancelAnimation();
+        this.#zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, view.zoom));
+        this.#centreOn({ x: view.x, y: view.y });
+    }
+
+    overlay(z: number): SVGGElement {
+        return this.#level(z).overlay;
+    }
+
+    destroy(): void {
+        this.#resizeObserver.disconnect();
+        this.#cancelAnimation();
+        if (this.#frame) cancelAnimationFrame(this.#frame);
+        this.#frame = 0;
     }
 
     // ── Drawing ──────────────────────────────────────────────────────────────
@@ -639,9 +701,12 @@ class SvgMap implements MapRenderer {
         const press = this.#press;
         const wasPinch = !!this.#pinch;
         this.#pointerEnd(e);
-        if (!press || press.dragged || wasPinch || !this.#respondToClicks) return;
+        if (!press || press.dragged || wasPinch) return;
         const at = this.#toMap(press.start.x, press.start.y);
-        this.#host.gridSquareClicked(Math.floor(at.x / this.#scale), Math.floor(at.y / this.#scale));
+        this.#host.clicked?.(at.x / this.#scale, at.y / this.#scale);
+        if (this.#respondToClicks) {
+            this.#host.gridSquareClicked(Math.floor(at.x / this.#scale), Math.floor(at.y / this.#scale));
+        }
     }
 
     #pointerEnd(e: PointerEvent): void {
@@ -688,5 +753,10 @@ class SvgMap implements MapRenderer {
 }
 
 export function create(container: HTMLElement, host: MapHost): MapRenderer {
+    return new SvgMap(container, host);
+}
+
+/** The renderer with what the editor's map needs as well (MapView). */
+export function createView(container: HTMLElement, host: MapHost): MapView {
     return new SvgMap(container, host);
 }

@@ -1,0 +1,148 @@
+// Tests for what the editor's map draws (../src/map/editor-scene.ts). Run with `npm run test:v2`
+// in src/WasmPlayer.
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { buildScene, levelBounds, roomAt } from '../src/map/editor-scene.ts';
+
+const fixtures = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../tests/map-layout');
+const loadFixture = name => JSON.parse(readFileSync(path.join(fixtures, `${name}.json`), 'utf8')).mapData;
+
+const room = (name, extra = {}) => ({
+    name, width: 1, length: 1, borderWidth: 1, borderSides: 15,
+    parentOffsetAuto: true, parentOffsetX: 0, parentOffsetY: 0, ...extra,
+});
+let exitCount = 0;
+const exit = (from, direction, to, extra = {}) => ({
+    name: `exit${++exitCount}`, room: from, to, direction,
+    length: 1, offsetX: 0, offsetY: 0, lookOnly: false, visible: true, ...extra,
+});
+const callsNamed = (scene, name) => scene.calls.filter(([n]) => n === name).map(([, args]) => args);
+
+test('draws each room with the arguments Grid_DrawRoom passes', () => {
+    const scene = buildScene({
+        startRoom: 'A',
+        rooms: [room('A', { width: 2, fill: 'Yellow', border: 'Red', borderWidth: 3, borderSides: 9 })],
+        exits: [],
+    });
+    assert.deepEqual(callsNamed(scene, 'drawBox'), [[0, 0, 0, 2, 1, 'Red', 3, 'Yellow', 9, '']]);
+});
+
+test('uses the game\'s scale and exit colour and width', () => {
+    const scene = buildScene({
+        startRoom: 'A', scale: 40, exitColour: 'Blue', exitWidth: 2,
+        rooms: [room('A'), room('B')],
+        exits: [exit('A', 'east', 'B')],
+    });
+    assert.equal(scene.scale, 40);
+    assert.deepEqual(callsNamed(scene, 'drawLine'), [[1, 0.5, 2, 0.5, 'Blue', 2]]);
+});
+
+test('a room with a label gets it where CoreGrid puts it, and the rest are named', () => {
+    const scene = buildScene({
+        startRoom: 'A',
+        rooms: [room('A', { label: 'Hall', labelColour: 'Green' }), room('B')],
+        exits: [exit('A', 'east', 'B')],
+    });
+    assert.deepEqual(callsNamed(scene, 'drawLabel'), [[0.5, 0, 0, 'Hall', 'Green']]);
+    assert.deepEqual(scene.unlabelled.map(r => r.name), ['B']);
+});
+
+test('a hidden exit is left to the editor, and one with no length has no line', () => {
+    const scene = buildScene({
+        startRoom: 'A',
+        rooms: [room('A'), room('B'), room('C')],
+        exits: [exit('A', 'east', 'B', { visible: false, name: 'hidden' }), exit('A', 'south', 'C', { length: 0 })],
+    });
+    assert.deepEqual(callsNamed(scene, 'drawLine'), []);
+    assert.deepEqual(scene.hiddenExits.map(l => l.exit), ['hidden']);
+});
+
+test('draws the player\'s dot in the middle of the start room, last', () => {
+    const scene = buildScene({ startRoom: 'A', rooms: [room('A', { width: 3 })], exits: [] });
+    assert.deepEqual(scene.calls.at(-1), ['drawPlayer', [1.5, 0.5, 0, 5, 'black', 2, 'yellow']]);
+});
+
+test('a room inside another is drawn after it, whatever order the game has them in', () => {
+    const scene = buildScene({
+        startRoom: 'Inner',
+        rooms: [room('Inner', { parent: 'Outer' }), room('Outer', { width: 3, length: 3 })],
+        exits: [],
+    });
+    assert.deepEqual(scene.rooms.map(r => r.name), ['Outer', 'Inner']);
+    assert.deepEqual(callsNamed(scene, 'drawBox').map(a => a[3]), [3, 1]);
+});
+
+test('its picture comes from imageUrl', () => {
+    const scene = buildScene(
+        { startRoom: 'A', rooms: [room('A', { image: 'hall.png' })], exits: [] },
+        { imageUrl: file => `blob:${file}` },
+    );
+    assert.equal(callsNamed(scene, 'drawBox')[0][9], 'blob:hall.png');
+});
+
+test('islands are moved into a row beside the start island', () => {
+    const data = loadFixture('levels');
+    const scene = buildScene(data);
+    const shed = scene.rooms.find(r => r.name === 'Shed');
+    const lobbyIsland = scene.layout.islands[0];
+    assert.ok(shed.x >= lobbyIsland.maxX + 2, 'the shed is to the right of the start island');
+    assert.equal(shed.y, lobbyIsland.minY);
+});
+
+test('lists every level, and a level\'s bounds cover its rooms', () => {
+    const scene = buildScene(loadFixture('levels'));
+    assert.deepEqual(scene.levels, [-1, 0, 1, 3]);
+    assert.deepEqual(levelBounds(scene, 3), { minX: -0.5, minY: 0.5, maxX: 2.5, maxY: 1.5 });
+    assert.equal(levelBounds(scene, 7), undefined);
+});
+
+test('roomAt picks the room under a point on the level, the innermost one first', () => {
+    const scene = buildScene(loadFixture('levels'));
+    // Parlour (2x2) is inside House (4x4, at 4,-1)
+    assert.equal(roomAt(scene, 5.5, 0.5, 0), 'Parlour');
+    assert.equal(roomAt(scene, 4.2, -0.8, 0), 'House');
+    assert.equal(roomAt(scene, 0.5, 0.5, 0), 'Cupboard');
+    assert.equal(roomAt(scene, 0.1, 0.1, 0), 'Lobby');
+    assert.equal(roomAt(scene, 0.1, 0.1, -1), 'Basement');
+    assert.equal(roomAt(scene, 50, 50, 0), undefined);
+});
+
+test('overlapping rooms and conflicts are marked, with where the exit would put the room', () => {
+    const scene = buildScene({
+        startRoom: 'A',
+        rooms: [room('A'), room('B'), room('C'), room('D', { width: 2 })],
+        exits: [
+            exit('A', 'east', 'B'),
+            exit('A', 'south', 'C'),
+            exit('B', 'south', 'C', { length: 2 }),
+            exit('A', 'east', 'D'),
+        ],
+    });
+    assert.deepEqual(scene.overlapping.map(r => r.name), ['B', 'D']);
+    assert.equal(scene.conflicts.length, 1);
+    const conflict = scene.conflicts[0];
+    assert.equal(conflict.name, 'C');
+    assert.deepEqual(conflict.exit.from, 'B');
+    assert.deepEqual(conflict.exit.direction, 'south');
+    assert.deepEqual([conflict.x, conflict.y, conflict.z], [2, 3, 0]);
+});
+
+test('an empty game draws nothing', () => {
+    const scene = buildScene({ rooms: [], exits: [] });
+    assert.deepEqual(scene.calls, []);
+    assert.deepEqual(scene.levels, []);
+    assert.equal(scene.start, undefined);
+});
+
+test('the start room and a room with another inside it are named along the top', () => {
+    const scene = buildScene(loadFixture('levels'));
+    const top = new Map(scene.unlabelled.map(r => [r.name, r.top]));
+    assert.equal(top.get('Lobby'), true, 'the start room, and the cupboard is inside it');
+    assert.equal(top.get('House'), true);
+    assert.equal(top.get('Parlour'), false);
+    assert.equal(top.get('Yard'), false);
+});

@@ -10,9 +10,18 @@ namespace QuestViva.EditorCore;
 // own world model. It's the game as the file has it: exits added or moved by script at run
 // time, and map attributes set in script, aren't here.
 
-/// <summary>Everything the editor's map needs to lay out a game.</summary>
+/// <summary>Everything the editor's map needs to lay out and draw a game.</summary>
 /// <param name="StartRoom">The room the player starts in, or null if there isn't one.</param>
-public sealed record MapData(string? StartRoom, IReadOnlyList<MapRoom> Rooms, IReadOnlyList<MapExit> Exits);
+/// <param name="Scale">game.mapscale: pixels per grid square.</param>
+/// <param name="ExitColour">game.mapexitcolour, the colour of exits' lines.</param>
+/// <param name="ExitWidth">game.mapexitwidth, how thick they are.</param>
+public sealed record MapData(
+    string? StartRoom,
+    IReadOnlyList<MapRoom> Rooms,
+    IReadOnlyList<MapExit> Exits,
+    double Scale,
+    string? ExitColour,
+    double ExitWidth);
 
 /// <summary>A room, with the attributes the map draws it from (defaultroom's grid_*).</summary>
 /// <param name="Parent">The room this one is inside, which CoreGrid draws around it.</param>
@@ -131,7 +140,9 @@ internal static class MapDataBuilder
             e.Fields.Get("lookonly") is true,
             e.Fields.Get("visible") is not false)).ToList();
 
-        return new MapData(start?.Name, mapRooms, mapExits);
+        var game = worldModel.Game;
+        return new MapData(start?.Name, mapRooms, mapExits,
+            Number(game, "mapscale", 30), game.Fields.GetString("mapexitcolour"), Number(game, "mapexitwidth", 1));
     }
 
     public static string ToJson(MapData data) => JsonSerializer.Serialize(data, MapDataJsonContext.Default.MapData);
