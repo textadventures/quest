@@ -568,8 +568,8 @@ a.cmdlink {
   <template name="EditorScriptsDrawingDrawgridlinesfromY1">, Y1</template>
   <template name="EditorScriptsDrawingDrawgridlinestoX2">hasta X2</template>
   <template name="EditorScriptsDrawingDrawgridlinestoY2">, Y2</template>
-  <template name="EditorScriptsDrawingCentercustom">Centrar diseño personalizado en</template>
-  <template name="EditorScriptsDrawingCentercustomX">Centrar diseño personalizado en X</template>
+  <template name="EditorScriptsDrawingCentercustom">Centrar el mapa</template>
+  <template name="EditorScriptsDrawingCentercustomX">Centrar el mapa en X</template>
   <template name="EditorScriptsDrawingCentercustomY">, Y</template>
   <template name="EditorScriptsDrawingDrawcustom">Dibujar diseño de cuadrícula con Código</template>
   <template name="EditorScriptsDrawingDrawcustomID">Dibujar área de cuadrícula personalizada con Código</template>

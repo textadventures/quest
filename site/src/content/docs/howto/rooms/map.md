@@ -100,7 +100,7 @@ Anything drawn while the custom layer isn't shown goes onto the map itself, on t
 
 **Clear custom drawing layer** (`Grid_ClearCustomLayer`) removes everything on the custom layer and leaves the map alone.
 
-**Center custom layer** (`Grid_SetCentre`) scrolls the map so that the point you give is in the middle of it - for example, to show the player where the treasure is even though it's far from where they're standing. It moves the whole map, not just the custom layer, and lasts until the map follows the player again when they next move.
+**Centre the map** (`Grid_SetCentre`) scrolls the map so that the point you give is in the middle of it - for example, to show the player where the treasure is even though it's far from where they're standing. The custom layer moves with it, and the map follows the player again when they next move.
 
 With the [classic interface](/customise/classic/), there's no custom layer. Showing it has no effect, so everything is drawn onto the map itself, on the player's level, and clearing it has no effect either.
 

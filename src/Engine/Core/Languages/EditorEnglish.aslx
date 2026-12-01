@@ -565,8 +565,8 @@ a.cmdlink {
   <template name="EditorScriptsDrawingDrawgridlinesfromY1">, Y1</template>
   <template name="EditorScriptsDrawingDrawgridlinestoX2">to X2</template>
   <template name="EditorScriptsDrawingDrawgridlinestoY2">, Y2</template>
-  <template name="EditorScriptsDrawingCentercustom">Center custom layer</template>
-  <template name="EditorScriptsDrawingCentercustomX">Center custom layer at X</template>
+  <template name="EditorScriptsDrawingCentercustom">Centre the map</template>
+  <template name="EditorScriptsDrawingCentercustomX">Centre the map on X</template>
   <template name="EditorScriptsDrawingCentercustomY">, Y</template>
   <template name="EditorScriptsDrawingDrawcustom">Draw custom layer grid square</template>
   <template name="EditorScriptsDrawingDrawcustomID">Draw custom layer grid square with ID</template>

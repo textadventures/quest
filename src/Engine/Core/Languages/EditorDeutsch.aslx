@@ -565,8 +565,8 @@ a.cmdlink {
   <template name="EditorScriptsDrawingDrawgridlinesfromY1">, Y1</template>
   <template name="EditorScriptsDrawingDrawgridlinestoX2">zu X2</template>
   <template name="EditorScriptsDrawingDrawgridlinestoY2">, Y2</template>
-  <template name="EditorScriptsDrawingCentercustom">Zentrierte benutzerdefinierte Ebene</template>
-  <template name="EditorScriptsDrawingCentercustomX">Zentrierte benutzerdefinierte Ebene bei X</template>
+  <template name="EditorScriptsDrawingCentercustom">Karte zentrieren</template>
+  <template name="EditorScriptsDrawingCentercustomX">Karte zentrieren auf X</template>
   <template name="EditorScriptsDrawingCentercustomY">, Y</template>
   <template name="EditorScriptsDrawingDrawcustom">Zeichne quatratisches Gitter auf benutzerdefinierter Ebene</template>
   <template name="EditorScriptsDrawingDrawcustomID">Zeichne quatratisches Gitter auf benutzerdefinierter Ebene mit ID</template>

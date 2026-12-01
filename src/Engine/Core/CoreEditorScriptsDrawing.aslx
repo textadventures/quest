@@ -293,7 +293,7 @@
 
   <editor>
     <appliesto>(function)Grid_SetCentre</appliesto>
-    <display>Center custom layer</display>
+    <display>Centre the map</display>
     <category>[EditorScriptsDrawingDrawing]</category>
     <create>Grid_SetCentre (0,0)</create>
     <add>[EditorScriptsDrawingCentercustom]</add>
