@@ -71,14 +71,41 @@ test('map-panel', async ({ baseURL }) => {
         await page.click('button[title="Map"]');
         const panel = page.locator('.map-panel');
         await panel.waitFor({ timeout: 10000 });
-        const names = () => panel.locator('.qv-editor-map-name').allTextContents();
-        await page.waitForFunction(() => document.querySelectorAll('.map-panel .qv-editor-map-name').length >= 4, null, { timeout: 10000 });
-        const shown = await names();
+        // Each room has something to hover over for its name, whether or not the name fits
+        const rooms = () => panel.locator('.qv-editor-map-room').evaluateAll(els => els.map(el => el.dataset.room));
+        await page.waitForFunction(() => document.querySelectorAll('.map-panel .qv-editor-map-room').length >= 4, null, { timeout: 10000 });
+        const shown = await rooms();
         for (const room of ['room', 'Kitchen', 'Larder', 'Cellar']) {
             if (!shown.includes(room)) throw new Error(`Expected the map to name ${room}, got ${JSON.stringify(shown)}`);
         }
         if (!(await page.locator('#workspace-content [data-scope="tree-view"][data-part="root"]').isVisible())) throw new Error('Expected the tree to stay beside the map');
         console.log('PASS: the Map button shows every room, beside the tree and properties');
+
+        // --- Names fit their rooms, and hovering shows the whole name ---
+        const kitchenName = await panel.locator('.qv-editor-map-name[data-room="Kitchen"]').textContent();
+        if (kitchenName !== 'Kitchen') throw new Error(`Expected "Kitchen" to fit its room at the fitted zoom, got "${kitchenName}"`);
+        const nameBox = await panel.locator('.qv-editor-map-name[data-room="Kitchen"]').boundingBox();
+        const roomBox = await panel.locator('.qv-editor-map-room[data-room="Kitchen"]').boundingBox();
+        if (nameBox.width > roomBox.width) throw new Error(`Expected the kitchen's name (${nameBox.width}px) to fit inside it (${roomBox.width}px)`);
+        await page.click('.map-panel .qv-map-zoom button:nth-child(2)');
+        await page.click('.map-panel .qv-map-zoom button:nth-child(2)');
+        await page.click('.map-panel .qv-map-zoom button:nth-child(2)');
+        await page.waitForFunction(() => document.querySelector('.map-panel .qv-editor-map-name[data-room="Kitchen"]')?.textContent !== 'Kitchen', null, { timeout: 5000 });
+        const shortened = await panel.locator('.qv-editor-map-name[data-room="Kitchen"]').textContent();
+        if (shortened !== '' && !shortened.endsWith('…')) throw new Error(`Expected the kitchen's name to be cut short when zoomed out, got "${shortened}"`);
+        const hover = await panel.locator('.qv-editor-map-room[data-room="Kitchen"] title').textContent();
+        if (hover !== 'Kitchen') throw new Error(`Expected hovering over the kitchen to show its name, got "${hover}"`);
+        await panel.locator('.map-panel-fit').click();
+        await page.waitForFunction(() => document.querySelector('.map-panel .qv-editor-map-name[data-room="Kitchen"]')?.textContent === 'Kitchen', null, { timeout: 5000 });
+        console.log('PASS: names fit their rooms, are cut short when zoomed out, and show in full on hover');
+
+        // --- What the map is, behind the info button ---
+        if (await panel.locator('.map-panel-note').count() !== 0) throw new Error('Expected the note about the map to be hidden at first');
+        await panel.locator('.map-panel-info').click();
+        await panel.locator('.map-panel-note').waitFor({ timeout: 5000 });
+        await panel.locator('.map-panel-info').click();
+        await panel.locator('.map-panel-note').waitFor({ state: 'detached', timeout: 5000 });
+        console.log('PASS: the note about the map shows only when asked for');
 
         // --- The exit that disagrees is reported, with where it would put the room ---
         const status = await panel.locator('.map-panel-status').textContent();
@@ -95,7 +122,7 @@ test('map-panel', async ({ baseURL }) => {
         console.log('PASS: the level switcher lists both floors, starting on the start room\'s');
 
         // --- Clicking a room on the map selects it in the tree ---
-        const kitchen = panel.locator('.qv-editor-map-name', { hasText: 'Kitchen' });
+        const kitchen = panel.locator('.qv-editor-map-room[data-room="Kitchen"]');
         const box = await kitchen.boundingBox();
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         await page.waitForSelector('[data-value="Kitchen"][data-selected]', { timeout: 10000 });
@@ -120,7 +147,7 @@ test('map-panel', async ({ baseURL }) => {
         await page.click('button:has-text("Add Room")', { timeout: 5000 });
         await page.fill('#element-name', 'Attic');
         await page.click('[role="dialog"] button:has-text("Add")');
-        await page.waitForFunction(() => [...document.querySelectorAll('.map-panel .qv-editor-map-name')].some(t => t.textContent === 'Attic'), null, { timeout: 10000 });
+        await page.waitForFunction(() => !!document.querySelector('.map-panel .qv-editor-map-room[data-room="Attic"]'), null, { timeout: 10000 });
         console.log('PASS: a room added in the editor appears on the map');
 
         // --- Closing it ---

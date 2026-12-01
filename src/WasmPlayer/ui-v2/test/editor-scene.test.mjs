@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { buildScene, levelBounds, roomAt } from '../src/map/editor-scene.ts';
+import { buildScene, fitLabel, levelBounds, roomAt } from '../src/map/editor-scene.ts';
 
 const fixtures = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../tests/map-layout');
 const loadFixture = name => JSON.parse(readFileSync(path.join(fixtures, `${name}.json`), 'utf8')).mapData;
@@ -154,4 +154,37 @@ test('a conflict names the exit by its alias, the game\'s own word for the direc
         exits: [exit('A', 'east', 'B'), exit('A', 'south', 'C'), exit('B', 'south', 'C', { length: 2, alias: 'süden' })],
     });
     assert.equal(scene.conflicts[0].exit.direction, 'süden');
+});
+
+// Every character one unit wide, so widths are easy to see
+const mono = s => s.length;
+
+test('fitLabel keeps a name that fits on one line', () => {
+    assert.deepEqual(fitLabel('Hall', 10, 10, 2, mono), ['Hall']);
+});
+
+test('fitLabel wraps at spaces onto as many lines as fit', () => {
+    assert.deepEqual(fitLabel('Old Stone Kitchen', 9, 10, 2, mono), ['Old Stone', 'Kitchen']);
+});
+
+test('fitLabel cuts a word too long for the line short, with an ellipsis', () => {
+    assert.deepEqual(fitLabel('Greenhouse', 6, 10, 2, mono), ['Green…']);
+});
+
+test('fitLabel ends the last line with an ellipsis when the name goes on', () => {
+    // Room for two lines of 5: "Small" / "dark…" (cut, since "room" is left over)
+    assert.deepEqual(fitLabel('Small dark room', 5, 4, 2, mono), ['Small', 'dark…']);
+});
+
+test('fitLabel stops after a line it had to cut, so the name doesn\'t read wrong', () => {
+    assert.deepEqual(fitLabel('Extraordinarily big hall', 6, 10, 2, mono), ['Extra…']);
+});
+
+test('fitLabel gives nothing when not even a letter and the ellipsis fit', () => {
+    assert.deepEqual(fitLabel('Hall', 1, 10, 2, mono), []);
+    assert.deepEqual(fitLabel('Hall', 10, 1, 2, mono), []);
+});
+
+test('fitLabel uses at most maxLines', () => {
+    assert.deepEqual(fitLabel('a b c d e', 2, 100, 1, mono, 3), ['a', 'b', 'c…']);
 });

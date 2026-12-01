@@ -552,6 +552,7 @@ class SvgMap implements MapView {
         const tx = width / 2 - this.#zoom * this.#centre.x;
         const ty = height / 2 - this.#zoom * this.#centre.y;
         this.#viewport.setAttribute('transform', `translate(${tx} ${ty}) scale(${this.#zoom})`);
+        this.#host.viewChanged?.();
     }
 
     /** The map point under a point in the SVG's own pixels. */

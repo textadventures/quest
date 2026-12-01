@@ -849,6 +849,7 @@
     "mapPanel.level": "Ebene",
     "mapPanel.levelOption": "Ebene {level}",
     "mapPanel.empty": "Es gibt noch keine Räume.",
+    "mapPanel.about": "Über die Karte",
     "mapPanel.note": "Aus den Ausgängen der Räume angeordnet, wie es die Karte des Spielers tun würde. Spieler sehen eine Karte nur, wenn du sie im Reiter „Interface“ des Spiels einschaltest.",
     "mapPanel.overlaps.one": "{count} Raum überschneidet sich mit einem anderen",
     "mapPanel.overlaps.other": "{count} Räume überschneiden sich mit anderen",

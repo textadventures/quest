@@ -849,6 +849,7 @@
     "mapPanel.level": "Nivel",
     "mapPanel.levelOption": "Nivel {level}",
     "mapPanel.empty": "Todavía no hay lugares.",
+    "mapPanel.about": "Acerca del mapa",
     "mapPanel.note": "Dispuesto a partir de las salidas de los lugares, como lo haría el mapa del jugador. Los jugadores solo ven un mapa si lo activas en la pestaña «Interfaz» del juego.",
     "mapPanel.overlaps.one": "{count} lugar se superpone a otro",
     "mapPanel.overlaps.other": "{count} lugares se superponen a otros",

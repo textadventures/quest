@@ -219,3 +219,51 @@ export function levelBounds(scene: Scene, z: number): Scene['bounds'] | undefine
         maxY: Math.max(...rooms.map(r => r.y + r.length)),
     };
 }
+
+/**
+ * A room's name broken into lines that fit its square: wrapped at spaces, as many lines as fit
+ * (at most maxLines), with an ellipsis where it's cut short. Empty when not even one character
+ * and the ellipsis fit. width, height and lineHeight are in whatever units measure gives.
+ */
+export function fitLabel(
+    text: string, width: number, height: number, lineHeight: number,
+    measure: (s: string) => number, maxLines = 3,
+): string[] {
+    const lineCount = Math.min(maxLines, Math.floor(height / lineHeight));
+    const words = text.trim().split(/\s+/).filter(Boolean);
+    if (lineCount < 1 || words.length === 0) return [];
+
+    const lines: string[] = [];
+    for (const word of words) {
+        const last = lines.length > 0 ? lines[lines.length - 1] : null;
+        if (last !== null && measure(`${last} ${word}`) <= width) {
+            lines[lines.length - 1] = `${last} ${word}`;
+        } else {
+            lines.push(word);
+        }
+    }
+
+    const cut = lines.length > lineCount;
+    const kept = lines.slice(0, lineCount);
+    const fitted: string[] = [];
+    for (let i = 0; i < kept.length; i++) {
+        const line = kept[i];
+        const isLast = i === kept.length - 1;
+        if (measure(line) <= width && !(isLast && cut)) {
+            fitted.push(line);
+            continue;
+        }
+        // Too wide, or the last line of a name that goes on: as much as fits, then an ellipsis
+        let end = line.length;
+        if (isLast && cut && measure(`${line}…`) <= width) {
+            fitted.push(`${line}…`);
+            break;
+        }
+        while (end > 0 && measure(`${line.slice(0, end).trimEnd()}…`) > width) end--;
+        if (end === 0) break;
+        fitted.push(`${line.slice(0, end).trimEnd()}…`);
+        // Anything after a line that had to be cut short would read as the wrong name
+        break;
+    }
+    return fitted;
+}

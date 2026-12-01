@@ -713,6 +713,7 @@
     "mapPanel.level": "[Lévél]",
     "mapPanel.levelOption": "[Lévél {level}]",
     "mapPanel.empty": "[Théré áré nó róóms yét.]",
+    "mapPanel.about": "[Ábóút thé máp]",
     "mapPanel.note": "[Láíd óút fróm thé róóms' éxíts, ás thé pláyér's máp wóúld bé. Pláyérs ónly séé á máp íf yóú túrn ít ón ín thé gámé's Íntérfácé táb.]",
     "mapPanel.overlaps.one": "[{count} róóm óvérláps ánóthér]",
     "mapPanel.overlaps.other": "[{count} róóms óvérláp óthérs]",

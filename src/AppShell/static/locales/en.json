@@ -849,6 +849,7 @@
     "mapPanel.level": "Level",
     "mapPanel.levelOption": "Level {level}",
     "mapPanel.empty": "There are no rooms yet.",
+    "mapPanel.about": "About the map",
     "mapPanel.note": "Laid out from the rooms' exits, as the player's map would be. Players only see a map if you turn it on in the game's Interface tab.",
     "mapPanel.overlaps.one": "{count} room overlaps another",
     "mapPanel.overlaps.other": "{count} rooms overlap others",

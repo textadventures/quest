@@ -8,6 +8,7 @@
     import ChevronLeft from "@lucide/svelte/icons/chevron-left";
     import Scan from "@lucide/svelte/icons/scan";
     import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
+    import Info from "@lucide/svelte/icons/info";
 
     // A read-only map of the game's rooms (issue #2917), laid out from their exits as the player's
     // map would lay them out, whether or not the game shows the map to players. Clicking a room
@@ -27,6 +28,8 @@
     let map: EditorMap | null = null;
     let scene = $state<Scene | null>(null);
     let level = $state(0);
+    // What the map is, under the header, for whoever asks
+    let showNote = $state(false);
     // A room clicked on the map is selected in the tree too, which shouldn't then move the map
     let clickedRoom: string | null = null;
 
@@ -144,6 +147,9 @@
                 </select>
             </label>
         {/if}
+        <button type="button" class="map-panel-info inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-200-800 hover:text-primary-500" class:map-panel-info-on={showNote} title={t("mapPanel.about")} aria-label={t("mapPanel.about")} aria-expanded={showNote} aria-controls="map-panel-note" onclick={() => { showNote = !showNote; }}>
+            <Info size={14} />
+        </button>
         <button type="button" class="map-panel-fit inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-200-800 hover:text-primary-500" title={t("mapPanel.fit")} aria-label={t("mapPanel.fit")} onclick={() => map?.fit()}>
             <Scan size={14} />
         </button>
@@ -161,11 +167,14 @@
         ].filter(Boolean).join(" · ")}{/if}</p>
     <div class="relative flex-1 min-h-0">
         <div class="qv-map-view absolute inset-0 overflow-hidden" bind:this={container}></div>
+        <!-- Over the top of the map, so showing it doesn't move the map -->
+        {#if showNote}
+            <p id="map-panel-note" class="map-panel-note absolute inset-x-0 top-0 z-10 border-b border-surface-200-800 bg-surface-50-950/95 px-3 py-1.5 text-xs text-surface-600-400 shadow-sm">{t("mapPanel.note")}</p>
+        {/if}
         {#if scene && scene.rooms.length === 0}
             <p class="map-panel-empty absolute inset-x-0 top-4 text-center text-sm text-surface-600-400">{t("mapPanel.empty")}</p>
         {/if}
     </div>
-    <p class="border-t border-surface-200-800 px-3 py-1 text-xs text-surface-600-400">{t("mapPanel.note")}</p>
 </section>
 
 <style>
@@ -178,6 +187,10 @@
         --qv-map-hidden-exit: var(--color-surface-400-600);
         --qv-map-warning: var(--color-error-500);
         --qv-map-selection: var(--color-primary-500);
+    }
+    .map-panel-info-on {
+        background-color: var(--color-surface-200-800);
+        color: var(--color-primary-500);
     }
     .map-panel :global(.qv-map-svg) {
         display: block;
