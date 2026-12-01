@@ -31,7 +31,7 @@ test('gamebook-squiffy', async ({ baseURL }) => {
         await page.locator('label:has-text("Gamebook") input[type="radio"]').check();
         await note.waitFor({ timeout: 5000 });
         const squiffyHref = await note.getByRole('link').getAttribute('href');
-        if (squiffyHref !== 'https://squiffystory.com/') throw new Error(`"Try Squiffy" href: expected https://squiffystory.com/, got ${squiffyHref}`);
+        if (squiffyHref !== 'https://squiffystory.com/') throw new Error(`Squiffy link href: expected https://squiffystory.com/, got ${squiffyHref}`);
         await page.locator('label:has-text("Text adventure") input[type="radio"]').check();
         await note.waitFor({ state: 'detached', timeout: 5000 });
         console.log('PASS: New game shows the Squiffy note only while Gamebook is chosen');
