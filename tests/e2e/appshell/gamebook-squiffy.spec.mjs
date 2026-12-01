@@ -1,9 +1,9 @@
-// Verifies how the New game dialog and the editor point new choice-based stories to
-// Squiffy (#2918): the Text Adventure / Gamebook choice is hidden behind a
-// "Make a Quest gamebook instead" link, with a "Try Squiffy" link beside it;
-// following the link shows the choice with Gamebook selected. Opening a
-// gamebook shows a one-off note that Squiffy can convert it, which stays gone
-// once dismissed, and a text adventure never shows it.
+// Verifies how the Create tab and the editor point new choice-based stories to
+// Squiffy (#2918): the Create tab has a Squiffy section with a "Try Squiffy" link
+// and a "Make a Quest gamebook instead" button; New game makes a text adventure
+// with no Game type choice, and the gamebook button opens the dialog with
+// Gamebook selected. Opening a gamebook shows a one-off note that Squiffy can
+// convert it, which stays gone once dismissed, and a text adventure never shows it.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
 
@@ -16,23 +16,22 @@ test('gamebook-squiffy', async ({ baseURL }) => {
 
         const banner = page.locator('[data-testid="gamebook-squiffy-banner"]');
 
-        async function startCreate(name) {
-            await page.goto(`${baseURL}/open`);
-            await page.getByTestId('new-game').click({ timeout: 30000 });
-            const gameName = `${name} ${Date.now()}`;
-            await page.fill('input[placeholder="Game name"]', gameName);
-            await page.waitForSelector('[data-testid="show-gamebook-option"]', { timeout: 10000 });
-            return gameName;
-        }
-
-        // --- New game dialog: no Game type choice until asked for ---
-        await startCreate('Squiffy TA');
-        if (await page.locator('input[name="gametype"]').count() !== 0) {
-            throw new Error('Game type radios should be hidden until "Make a Quest gamebook instead" is followed');
-        }
-        const squiffyHref = await page.getByRole('dialog').getByRole('link', { name: 'Try Squiffy' }).getAttribute('href');
+        // --- Create tab: the Squiffy section ---
+        await page.goto(`${baseURL}/open`);
+        const squiffy = page.getByTestId('squiffy-section');
+        await squiffy.waitFor({ timeout: 30000 });
+        const squiffyHref = await squiffy.getByRole('link', { name: 'Try Squiffy' }).getAttribute('href');
         if (squiffyHref !== 'https://squiffystory.com/') throw new Error(`"Try Squiffy" href: expected https://squiffystory.com/, got ${squiffyHref}`);
-        console.log('PASS: New game dialog hides Game type and links to Squiffy');
+        console.log('PASS: Create tab has a Squiffy section linking to Squiffy');
+
+        // --- New game: a text adventure, with no Game type choice ---
+        await page.getByTestId('new-game').click();
+        await page.fill('input[placeholder="Game name"]', `Squiffy TA ${Date.now()}`);
+        await page.waitForSelector('[data-testid="create-game"]:enabled', { timeout: 10000 });
+        if (await page.locator('input[name="gametype"]').count() !== 0) {
+            throw new Error('New game should not offer a Game type choice');
+        }
+        console.log('PASS: New game has no Game type choice');
 
         // A text adventure never shows the gamebook note.
         await page.getByTestId('create-game').click();
@@ -41,16 +40,15 @@ test('gamebook-squiffy', async ({ baseURL }) => {
         if (await banner.count() !== 0) throw new Error('Gamebook Squiffy note should not show for a text adventure');
         console.log('PASS: no Squiffy note for a text adventure');
 
-        // --- Following the link shows the choice with Gamebook selected ---
-        const gamebookName = await startCreate('Squiffy GB');
-        await page.click('[data-testid="show-gamebook-option"]');
+        // --- "Make a Quest gamebook instead": the choice, with Gamebook selected ---
+        await page.goto(`${baseURL}/open`);
+        await page.getByTestId('new-gamebook').click({ timeout: 30000 });
+        const gamebookName = `Squiffy GB ${Date.now()}`;
+        await page.fill('input[placeholder="Game name"]', gamebookName);
+        await page.waitForSelector('[data-testid="create-game"]:enabled', { timeout: 10000 });
         const gamebookRadio = page.locator('label:has-text("Gamebook") input[type="radio"]');
-        await gamebookRadio.waitFor({ timeout: 10000 });
-        if (!await gamebookRadio.isChecked()) throw new Error('Following "Make a Quest gamebook instead" should select Gamebook');
-        if (await page.locator('[data-testid="show-gamebook-option"]').count() !== 0) {
-            throw new Error('"Make a Quest gamebook instead" should go once the choice is showing');
-        }
-        console.log('PASS: link shows Game type with Gamebook selected');
+        if (!await gamebookRadio.isChecked()) throw new Error('"Make a Quest gamebook instead" should open New game with Gamebook selected');
+        console.log('PASS: the gamebook button opens New game with Gamebook selected');
 
         // --- Opening a gamebook shows the note, once ---
         await page.getByTestId('create-game').click();

@@ -18,7 +18,7 @@ test('scripteditor-add-row-highlight', async ({ baseURL }) => {
         await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
         await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Add Row Highlight Test ${Date.now()}`);
-        await page.waitForSelector('[data-testid="squiffy-prompt"]', { timeout: 10000 });
+        await page.waitForSelector('[data-testid="create-game"]:enabled', { timeout: 10000 });
         await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="More"]', { timeout: 30000 });
 

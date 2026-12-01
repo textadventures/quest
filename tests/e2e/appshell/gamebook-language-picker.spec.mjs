@@ -40,10 +40,8 @@ test('gamebook-language-picker', async ({ baseURL }) => {
         await page.evaluate(loc => localStorage.setItem('questviva-ui-language', loc), locale);
         await page.reload();
 
-        await page.getByTestId('new-game').click({ timeout: 30000 });
+        await page.getByTestId('new-gamebook').click({ timeout: 30000 });
         await page.fill('[role="dialog"] input[type="text"]', name);
-        // Gamebook sits behind a link since #2918; following it selects Gamebook.
-        await page.click('[data-testid="show-gamebook-option"]');
 
         await page.waitForSelector('select', { timeout: 10000 });
         if (templateLabel) await page.selectOption('select', { label: templateLabel });
@@ -57,9 +55,8 @@ test('gamebook-language-picker', async ({ baseURL }) => {
         await page.goto(`${baseUrl}/open`);
         await page.evaluate(() => localStorage.setItem('questviva-ui-language', 'de'));
         await page.reload();
-        await page.getByTestId('new-game').click({ timeout: 30000 });
+        await page.getByTestId('new-gamebook').click({ timeout: 30000 });
         await page.fill('[role="dialog"] input[type="text"]', 'DeutschGamebookTest');
-        await page.click('[data-testid="show-gamebook-option"]');
         await page.waitForSelector('select', { timeout: 10000 });
         const options = await page.$$eval('select option', els => els.map(el => el.textContent ?? ''));
         assertEqual('Gamebook template option count', options.length, 3);

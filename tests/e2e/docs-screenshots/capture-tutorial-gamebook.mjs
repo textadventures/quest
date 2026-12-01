@@ -30,11 +30,10 @@ await runCapture(async ({ page, baseUrl }) => {
         await page.getByRole('button', { name: 'Delete', exact: true }).click();
         await existing.waitFor({ state: 'detached', timeout: 10000 });
     }
-    await page.getByTestId('new-game').click();
+    // Gamebooks start from the Create tab's "Make a Quest gamebook instead" since #2918.
+    await page.getByTestId('new-gamebook').click();
     await page.fill('input[placeholder="Game name"]', 'The Lighthouse');
-    // Gamebook sits behind a link since #2918; following it selects Gamebook.
-    await page.getByTestId('show-gamebook-option').click();
-    await page.waitForSelector('text=Gamebook', { timeout: 10000 });
+    await page.waitForSelector('[data-testid="create-game"]:enabled', { timeout: 10000 });
     const createButton = page.getByTestId('create-game');
     await capture(page, out('gb01.png'), { untilLocator: createButton, padding: 40 });
 

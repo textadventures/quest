@@ -46,9 +46,8 @@ test('selectall-textbox', async () => {
         await win.click('a:has-text("Create")');
         await win.getByTestId('new-game').click({ timeout: 15000 });
         await win.fill('input[placeholder="Game name"]', gameName);
-        // Templates loaded; Text adventure is the default (the game type choice sits behind
-        // "Make a Quest gamebook instead" since #2918).
-        await win.waitForSelector('[data-testid="squiffy-prompt"]', { timeout: 15000 });
+        // Templates loaded; New game makes a text adventure (#2918).
+        await win.waitForSelector('[data-testid="create-game"]:enabled', { timeout: 15000 });
         await win.getByTestId('create-game').click();
 
         await win.waitForSelector('input[placeholder="Filter..."]', { timeout: 30000 });

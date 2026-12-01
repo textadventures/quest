@@ -47,7 +47,7 @@ test('tab-help', async ({ baseURL }) => {
         await page.goto(`${baseUrl}/open`);
         await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Tab Help ${Date.now()}`);
-        await page.waitForSelector('[data-testid="squiffy-prompt"]', { timeout: 10000 });
+        await page.waitForSelector('[data-testid="create-game"]:enabled', { timeout: 10000 });
         await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="More"]', { timeout: 30000 });
 
@@ -159,10 +159,9 @@ test('tab-help', async ({ baseURL }) => {
         // so a naive curation pass pointed its Page tab at the TA dialogue-pages
         // guide. A gamebook page is Name/Page type/Picture - a different thing.
         await page.goto(`${baseUrl}/open`);
-        await page.click('button:has-text("New game")', { timeout: 30000 });
+        // Gamebooks start from the Create tab's "Make a Quest gamebook instead" since #2918.
+        await page.getByTestId('new-gamebook').click({ timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Tab Help GB ${Date.now()}`);
-        // Gamebook sits behind a link since #2918; following it selects Gamebook.
-        await page.click('[data-testid="show-gamebook-option"]');
         await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="More"]', { timeout: 30000 });
         await page.click('text=Page1');

@@ -14,7 +14,6 @@
     import { loadWasm } from "#lib/wasm.js";
     import { trapFocus } from "#lib/actions/trapFocus.js";
     import { t, locale } from "#lib/i18n/index.js";
-    import { SQUIFFY_URL } from "#lib/squiffy-links.js";
 
     interface Props {
         isElectronApp: boolean;
@@ -22,10 +21,13 @@
         canUseFSA: boolean;
         // The browser won't let us keep drafts in OPFS, so a folder is the only place left
         storageBlocked: boolean;
+        // Opened from the Create tab's "Make a Quest gamebook instead". Otherwise the dialog makes a
+        // text adventure and doesn't offer a choice: new choice-based stories go to Squiffy (#2918).
+        gamebook?: boolean;
         onclose: () => void;
     }
 
-    const { isElectronApp, canUseFSA, storageBlocked, onclose }: Props = $props();
+    const { isElectronApp, canUseFSA, storageBlocked, gamebook = false, onclose }: Props = $props();
 
     type Where = "browser" | "folder";
     // Electron only ever makes a folder (it has its own location row below); a
@@ -51,9 +53,6 @@
     // Remembered per type, so flipping Gamebook and back keeps the language chosen for each
     let lastTextAdventureTemplateId = "";
     let lastGamebookTemplateId = "";
-    // Gamebook mode keeps working, but new choice-based stories are pointed to Squiffy (#2918),
-    // so the Text adventure / Gamebook choice only appears once asked for.
-    let showGamebookOption = $state(false);
 
     // Game templates are labelled by their own language's name (e.g. "Deutsch", not "German" —
     // see EditorController.AddTemplateData's stem/`template=` attribute fallback), so the UI
@@ -86,6 +85,7 @@
             const defaultTemplate = loaded.find(tpl => tpl.label === defaultTemplateLabel())
                 ?? loaded.find(tpl => tpl.label === "English") ?? loaded[0];
             if (defaultTemplate) selectedTemplateId = defaultTemplate.id;
+            if (gamebook) chooseType("gamebook");
             templatesLoading = false;
         },
         (err: unknown) => {
@@ -219,7 +219,7 @@
         {:else if templatesError}
             <p class="text-error-600-400 text-sm">{templatesError}</p>
         {:else}
-            {#if showGamebookOption}
+            {#if gamebook}
                 <fieldset class="flex flex-col gap-1 text-sm">
                     <legend class="mb-1">{t("openPage.gameType")}</legend>
                     <div class="flex gap-4">
@@ -255,14 +255,6 @@
                     </select>
                 </label>
             {/if}
-            <p class="text-sm text-surface-600-400" data-testid="squiffy-prompt">
-                {t("openPage.choiceStoryPrompt")}
-                <a class="anchor" href={SQUIFFY_URL} target="_blank" rel="noopener noreferrer">{t("openPage.trySquiffy")}</a>
-                {#if !showGamebookOption && gamebookTemplates.length > 0}
-                    <br />
-                    <button type="button" class="anchor" data-testid="show-gamebook-option" disabled={creating} onclick={() => { showGamebookOption = true; chooseType("gamebook"); }}>{t("openPage.makeGamebookInstead")}</button>
-                {/if}
-            </p>
         {/if}
 
         {#if isElectronApp}

@@ -25,7 +25,7 @@ Neither is the grown-up version of the other. A gamebook is the right choice whe
 
 ## Creating one
 
-Open the editor - in your browser or the desktop app - and click **New game**. Enter a name, then click "Make a Quest gamebook instead", which chooses **Gamebook** as the game type. Pick a language, and click **Create**. (In a browser that can save to your computer, choose "In a folder on this device" first if you would rather keep the game file yourself.)
+Open the editor - in your browser or the desktop app - and on the Create tab, under "Telling a story made of choices?", click **Make a Quest gamebook instead**. Enter a name, check that **Gamebook** is chosen as the game type, pick a language, and click **Create**. (In a browser that can save to your computer, choose "In a folder on this device" first if you would rather keep the game file yourself.)
 
 ![](/images/gb01.png)
 

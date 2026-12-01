@@ -40,7 +40,7 @@ test('storage-blocked', async ({ baseURL }) => {
 
         await page.getByTestId('new-game').click();
         await page.fill('input[placeholder="Game name"]', 'Blocked Storage Test');
-        await page.waitForSelector('[data-testid="squiffy-prompt"]', { timeout: 10000 });
+        await page.waitForSelector('[data-testid="create-game"]:enabled', { timeout: 10000 });
         check(await page.locator('input[name="where"]').count() === 0, 'no choice of where to keep it: only a folder is possible');
         check(await page.locator("[role=dialog] >> text=You'll choose the folder next").isVisible(), 'the dialog says a folder will be chosen');
 

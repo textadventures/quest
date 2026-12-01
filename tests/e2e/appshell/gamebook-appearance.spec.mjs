@@ -23,10 +23,9 @@ test('gamebook-appearance', async ({ baseURL }) => {
         page.on('pageerror', err => errors.push(err.message));
 
         await page.goto(`${baseUrl}/open`);
-        await page.click('button:has-text("New game")', { timeout: 30000 });
+        // Gamebooks start from the Create tab's "Make a Quest gamebook instead" since #2918.
+        await page.getByTestId('new-gamebook').click({ timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Gamebook Appearance Test ${Date.now()}`);
-        // Gamebook sits behind a link since #2918; following it selects Gamebook.
-        await page.click('[data-testid="show-gamebook-option"]');
         await page.locator('label:has-text("Gamebook") input[type="radio"]').check();
         await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="Preview game"]', { timeout: 30000 });

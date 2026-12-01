@@ -75,7 +75,7 @@ test('open-file', async () => {
         await stubPicker(gamesRoot);
         await win.getByTestId('new-game').click();
         await win.fill('input[placeholder="Game name"]', 'First');
-        await win.waitForSelector('[data-testid="squiffy-prompt"]', { timeout: 10000 });
+        await win.waitForSelector('[data-testid="create-game"]:enabled', { timeout: 10000 });
         await win.click('button:has-text("Change location…")');
         await win.waitForFunction((dir) => document.body.innerText.includes(dir), gamesRoot, { timeout: 10000 });
         await win.getByTestId('create-game').click();

@@ -38,7 +38,7 @@ test('opfs-default', async ({ baseURL }) => {
         // then reappears in "Your local drafts" — proves the OPFS path still
         // works end-to-end even though FSA is available in this browser.
         await page.fill('input[placeholder="Game name"]', 'Chromium OPFS Default Test');
-        await page.waitForSelector('[data-testid="squiffy-prompt"]', { timeout: 10000 });
+        await page.waitForSelector('[data-testid="create-game"]:enabled', { timeout: 10000 });
         await page.getByTestId('create-game').click();
         await page.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
         console.log('PASS: local draft created and opened in the editor on Chromium');

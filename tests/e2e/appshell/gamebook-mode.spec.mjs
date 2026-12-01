@@ -20,10 +20,9 @@ test('gamebook-mode', async ({ baseURL }) => {
         page.on('console', msg => { if (msg.type() === 'error') console.log('[console.error]', msg.text()); });
 
         await page.goto(`${baseUrl}/open`);
-        await page.click('button:has-text("New game")', { timeout: 30000 });
+        // Gamebooks start from the Create tab's "Make a Quest gamebook instead" since #2918.
+        await page.getByTestId('new-gamebook').click({ timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Gamebook Test ${Date.now()}`);
-        // Gamebook sits behind a link since #2918; following it selects Gamebook.
-        await page.click('[data-testid="show-gamebook-option"]');
         await page.locator('label:has-text("Gamebook") input[type="radio"]').check();
         await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="More"]', { timeout: 30000 });
