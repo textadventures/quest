@@ -168,6 +168,15 @@ test('interface-preview', async ({ baseURL }) => {
         s = await screens();
         if (!s.wide.parts.includes('map') || s.wide.panes.includes('map')) throw new Error(`the map isn't above the game: ${JSON.stringify(s.wide)}`);
         if (await paneList.locator('li[data-item="map"]').count() !== 0) throw new Error('the map is in the list of panes while it\'s above the game');
+        // A number's long caption stays on its row (PropertyEditor), beside its box
+        const scale = page.getByRole('spinbutton', { name: 'Scale (pixels per grid square):' });
+        const [captionBox, inputBox] = await Promise.all([
+            page.locator('label', { has: scale }).locator('span').first().boundingBox(),
+            scale.boundingBox(),
+        ]);
+        if (!captionBox || !inputBox || inputBox.x < captionBox.x + captionBox.width || Math.abs((inputBox.y + inputBox.height / 2) - (captionBox.y + captionBox.height / 2)) > 4) {
+            throw new Error(`the map's Scale box isn't beside its caption: ${JSON.stringify({ captionBox, inputBox })}`);
+        }
         await dropdown('Map position').selectOption({ label: 'In the panes' });
         await settle();
         expectEqual('the list of panes with the map in them', await paneOrder(), 'commands objects status compass map -inventory -customstatus');
@@ -195,6 +204,8 @@ test('interface-preview', async ({ baseURL }) => {
             throw new Error(`with the panes turned off, the preview still has them: ${JSON.stringify(s)}`);
         }
         console.log('PASS: turning the panes off leaves none, on either screen');
+        if (await dropdown('Map position').count() !== 0) throw new Error('Map position, with its "In the panes", still shows with the panes turned off');
+        console.log('PASS: Map position is hidden with the panes turned off');
         await checkbox('Show panes (inventory, places and objects, compass)').check();
         await settle();
 

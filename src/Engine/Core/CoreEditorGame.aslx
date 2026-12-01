@@ -913,7 +913,7 @@
         <caption>[EditorGameMapPosition]</caption>
         <attribute>mapposition</attribute>
         <validvalues type="simplestringdictionary">=[EditorGameMapPositionHeader]; panes=[EditorGameMapPositionPanes]</validvalues>
-        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface")</onlydisplayif>
+        <onlydisplayif>game.gridmap and game.showpanes and not GetBoolean(game, "classicinterface")</onlydisplayif>
       </control>
 
       <control>

@@ -1234,7 +1234,11 @@
             {:else}
                 {@const label = ctrl.caption ?? ctrl.attribute}
                 {@const isMultiline = ctrl.controlType === "richtext" || ctrl.controlType === "script" || ctrl.controlType === "texteditor" || ctrl.controlType === "csseditor" || ctrl.controlType === "list" || ctrl.controlType === "stringdictionary" || ctrl.controlType === "scriptdictionary" || ctrl.controlType === "gamebookoptions" || (ctrl.controlType === "dropdowntypes" && !!ctrl.previews)}
-                {@const stacksBelowLabel = label.length > 20 || isMultiline}
+                <!-- A long caption goes above its control, except a number's: its box is narrow,
+                     so they fit on one row, the caption as wide as it needs -->
+                {@const longLabel = label.length > 20}
+                {@const isNumber = ctrl.controlType === "number" || ctrl.controlType === "numberdouble"}
+                {@const stacksBelowLabel = (longLabel && !isNumber) || isMultiline}
                 {#if stacksBelowLabel}
                     <div class="flex flex-col gap-1 px-3 py-1.5">
                         <svelte:element
@@ -1255,7 +1259,7 @@
                 {:else}
                     <div class={"flex flex-col gap-1 py-1.5 " + (follower ? "pr-3" : "px-3")}>
                         <label class="flex items-center gap-2 min-h-8 cursor-pointer">
-                            <span class={"text-xs text-surface-600-400 flex-shrink-0" + (follower ? " whitespace-nowrap" : " w-32")}>{label}:</span>
+                            <span class={"text-xs text-surface-600-400" + (follower ? " flex-shrink-0 whitespace-nowrap" : longLabel ? " min-w-32" : " flex-shrink-0 w-32")}>{label}:</span>
                             {@render controlOnly(ctrl)}
                         </label>
                         {#if ctrl.attribute && attributeErrors[ctrl.attribute]}
