@@ -6,8 +6,9 @@ namespace QuestViva.EditorCoreTests;
 
 // A script command's <onlydisplayif> is evaluated against a brand-new game every time the Add
 // script list is built. If it reads a game attribute that the game type gives no default, the
-// expression throws, and the editor can't build the list at all, so no "Add script" button shows
-// on any script. The game's feature_* flags each need a false default in CoreTypes.aslx for this.
+// expression throws. IsVisible then hides the command, so the command silently never shows, and
+// before it did that the whole Add script list failed to build. The game's feature_* flags each
+// need a false default in CoreTypes.aslx for this.
 [TestClass]
 public class ScriptCommandVisibilityTests
 {
@@ -23,13 +24,31 @@ public class ScriptCommandVisibilityTests
             {
                 try
                 {
-                    await data.IsVisible();
+                    await data.EvaluateVisibility();
                 }
                 catch (Exception ex)
                 {
                     Assert.Fail($"Checking whether to show script command '{name}' threw: {ex.Message}");
                 }
             }
+        }
+        finally
+        {
+            controller.Uninitialise();
+        }
+    }
+
+    [TestMethod]
+    public async Task ACommandWhoseVisibilityCheckFailsIsHidden()
+    {
+        var controller = await LoadTemplateController("English.template");
+        try
+        {
+            // Not a boolean, so the check can't be evaluated.
+            controller.GetEditorData("game")!.SetAttribute("feature_beforecommand", "not a boolean");
+            var stopCommand = controller.GetScriptEditorData()["(function)StopCommand"];
+            await Assert.ThrowsAsync<Exception>(stopCommand.EvaluateVisibility, "Expected a non-boolean feature_beforecommand to make the check throw");
+            Assert.IsFalse(await stopCommand.IsVisible());
         }
         finally
         {
