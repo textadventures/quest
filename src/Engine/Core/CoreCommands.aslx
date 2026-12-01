@@ -1001,8 +1001,9 @@
     <script>
       if (not GetBoolean(game, "notranscript")) {
         if (GetBoolean(game,"savetranscript")) {
-          DisableTranscript
+          // Printed first, so the transcript ends with it.
           msg (Template("TranscriptDisabled"))
+          DisableTranscript
         }
         else {
           msg (Template("TranscriptAlreadyDisabled"))

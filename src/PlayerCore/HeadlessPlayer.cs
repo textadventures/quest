@@ -22,6 +22,10 @@ internal sealed class HeadlessPlayer(Action<string> emit) : IPlayer
     // the Quest version and Core library they were published with.
     public IReadOnlyList<string> Status = [];
 
+    private const string SavingUnavailable = "[Saving isn't available here, so the game hasn't been saved.]<br/>";
+    private const string TranscriptNotKept = "[Transcripts aren't available here, so this one won't be saved.]<br/>";
+    private const string TranscriptsUnavailable = "[Transcripts aren't available here.]<br/>";
+
     public void ShowMenu(MenuData menuData) => PendingMenu = menuData;
     public void ShowQuestion(string caption, bool inline)
     {
@@ -62,6 +66,17 @@ internal sealed class HeadlessPlayer(Action<string> emit) : IPlayer
                  || (function == "eval" && parameters is [string script, ..] && script.Contains("RestartGame")))
         {
             RestartRequested = true;
+        }
+        // There's nowhere to keep a transcript. Core still prints its "Start of a transcript"
+        // header (and, later, "End of transcript."), so say so rather than seem to record one.
+        // enableTranscript and showTranscript are what games published before Quest Viva 6.1 call.
+        else if (function is "QuestUI.transcript.enable" or "enableTranscript")
+        {
+            emit(TranscriptNotKept);
+        }
+        else if (function is "QuestUI.transcript.show" or "showTranscript")
+        {
+            emit(TranscriptsUnavailable);
         }
 
         return Task.CompletedTask;
@@ -105,7 +120,9 @@ internal sealed class HeadlessPlayer(Action<string> emit) : IPlayer
     public void SetFont(string fontName) { }
     public void SetFontSize(string fontSize) { }
     public void Speak(string text) { }
-    public void RequestSave(string? html) { }
+    // Every save command (Core's, requestsave, Quest 1–4's) ends here, and nothing else would tell
+    // the player that nothing was saved.
+    public void RequestSave(string? html) => emit(SavingUnavailable);
     public void Show(string element) { }
     public void Hide(string element) { }
     public void SetCompassDirections(IEnumerable<string> dirs) { }
