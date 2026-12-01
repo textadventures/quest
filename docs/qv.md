@@ -10,6 +10,8 @@
 - `qv publish <game>` — make a `.quest` package of a game, as the Editor's Publish does (below).
 - `qv preview <game>` — play a game in your browser, served from its folder, reloading when its files change (below).
 
+There's no saving or transcript in a headless game: `HeadlessPlayer` prints a bracketed note when the game asks for either, rather than seeming to do it.
+
 The source is `src/Cli`; [headless-session.md](headless-session.md) has the design and plans.
 
 ## `qv walkthrough`

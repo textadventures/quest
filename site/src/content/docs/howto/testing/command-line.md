@@ -41,6 +41,8 @@ qv play mygame.aslx
 
 plays a game in the terminal. Type commands as you would in the browser; menus and questions show as numbered options. Add `--seed` and a number to play with the same random numbers every time.
 
+`qv` can't save a game or keep a transcript, and says so if the game tries. Copy the text from your terminal if you want a record of the game.
+
 ## Checking a game for problems
 
 ```bash
