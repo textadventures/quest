@@ -14,6 +14,7 @@
 // data-verbs, and data-qv-deactivated for a command link that only works once.
 
 import { canSendCommand, sendCommand, sendEvent } from './engine';
+import { choosePaneVerb, togglePaneItem } from './panes';
 import type { QvVerbMenu } from './verb-menu';
 
 export const supportsPopover = typeof HTMLElement.prototype.showPopover === 'function';
@@ -117,10 +118,15 @@ export function handleClick(e: MouseEvent, menu: QvVerbMenu | null): void {
         return;
     }
 
-    // A pane's list item (panes.ts) opens the same verb menu as an object link.
+    // A pane's list item (panes.ts) expands to show its verbs, and each verb sends its command.
+    const paneVerb = target.closest<HTMLElement>('.qv-pane-verb');
+    if (paneVerb) {
+        choosePaneVerb(paneVerb);
+        return;
+    }
     const paneItem = target.closest<HTMLElement>('.qv-pane-item');
     if (paneItem) {
-        menu?.toggle(paneItem);
+        togglePaneItem(paneItem);
         return;
     }
 
