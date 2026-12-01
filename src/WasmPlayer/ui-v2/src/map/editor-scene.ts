@@ -78,6 +78,8 @@ export interface Scene {
     rooms: SceneRoom[];
     /** Exits the player's map doesn't draw because they're hidden (visible = false). */
     hiddenExits: SceneLine[];
+    /** Every compass exit's line, hidden or not, for finding the exit at a point (exitAt). */
+    exitLines: SceneLine[];
     /**
      * Rooms with no label of their own, which the editor names: in the middle, or along the top
      * for the start room (whose middle has the player's dot) and a room with another inside it.
@@ -112,7 +114,7 @@ function sceneExit(exit: MapExit): SceneExit {
     };
 }
 
-const OPPOSITE: Partial<Record<Direction, Direction>> = {
+export const OPPOSITE: Partial<Record<Direction, Direction>> = {
     north: 'south', south: 'north', east: 'west', west: 'east',
     northeast: 'southwest', southwest: 'northeast', northwest: 'southeast', southeast: 'northwest',
     up: 'down', down: 'up', in: 'out', out: 'in',
@@ -272,6 +274,7 @@ export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
         calls,
         rooms: ordered,
         hiddenExits,
+        exitLines: [...linesByExit.values()],
         unlabelled,
         overlapping: ordered.filter(r => overlapNames.has(r.name)),
         conflicts,
@@ -301,6 +304,32 @@ export function roomAt(scene: Scene, x: number, y: number, z: number): string | 
         if (!best || room.width * room.length < best.width * best.length) best = room;
     }
     return best?.name;
+}
+
+/**
+ * The exit whose line passes within tolerance of a point on a level, in grid squares: the
+ * nearest if more than one does, or the first drawn where an exit and its exit back share a line.
+ */
+export function exitAt(scene: Scene, x: number, y: number, z: number, tolerance: number): string | undefined {
+    let best: string | undefined;
+    let bestDistance = tolerance + 1e-9;
+    for (const line of scene.exitLines) {
+        if (line.z !== z) continue;
+        const distance = distanceToSegment(x, y, line);
+        if (distance < bestDistance) {
+            best = line.exit;
+            bestDistance = distance;
+        }
+    }
+    return best;
+}
+
+function distanceToSegment(x: number, y: number, line: SceneLine): number {
+    const dx = line.x2 - line.x1;
+    const dy = line.y2 - line.y1;
+    const lengthSquared = dx * dx + dy * dy;
+    const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((x - line.x1) * dx + (y - line.y1) * dy) / lengthSquared));
+    return Math.hypot(x - (line.x1 + t * dx), y - (line.y1 + t * dy));
 }
 
 /** The squares a level's rooms cover, or undefined if it has none. */

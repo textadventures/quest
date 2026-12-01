@@ -2,7 +2,7 @@
 // (layout.ts), drawn by the player's SVG map renderer (renderer.ts) as the player would see it,
 // with what only the editor shows on top: names for rooms with no label, hidden exits, rooms that
 // overlap, where a disagreeing exit would put a room, and the selected room. Clicking a room
-// selects it. It's read-only: editing on the map waits for QV7's editor.
+// selects it. Rooms and exits can be added on it (see below), but moving rooms waits for QV7.
 //
 // It shows one level at a time, as the player's map does, with the rest faded, and the editor's
 // own drawing only on the level shown, so names on other levels don't pile up. The host gives
@@ -14,9 +14,18 @@
 // Room names are drawn at the same size on screen whatever the zoom, so zooming in gives them
 // more room: each is fitted to its room (fitLabel) again after the zoom changes, and hovering
 // over a room shows its whole name.
+//
+// With options.editable, the author can add rooms and exits on it (issue #3142): the selected
+// room has a handle on each side and corner with no exit yet, and a bar for up, down, in and out.
+// Clicking one asks the host (onAddExit) to make an exit that way, to a new room or one that
+// exists; dragging a side or corner handle onto another room connects the two (onConnect).
+// Clicking an exit's line selects it (onSelectExit), and Delete, or the button beside it, asks
+// the host to delete it (onDeleteExit). The handles are buttons, so they can be reached with Tab.
+// It's topology only: moving rooms and changing exits' lengths wait for QV7 (#3138).
 
-import { type Scene, type SceneOptions, type SceneRoom, buildScene, fitLabel, levelBounds, roomAt } from './editor-scene.ts';
-import type { MapData } from './layout.ts';
+import { type ExitHandle, LEVEL_DIRECTIONS, exitHandles } from './editor-edits.ts';
+import { type Scene, type SceneLine, type SceneOptions, type SceneRoom, buildScene, exitAt, findReturnExit, fitLabel, levelBounds, roomAt } from './editor-scene.ts';
+import type { Direction, MapData } from './layout.ts';
 import { createView } from './renderer.ts';
 import type { MapView } from './types.ts';
 
@@ -32,12 +41,40 @@ export interface EditorMapStrings {
     pairMismatch(from: string, direction: string, backFrom: string, backDirection: string): string;
     /** The tooltip where a room inside this one would put it, when it's somewhere else. */
     insideConflict(room: string, child: string): string;
+    /** A direction's name, in the game's own words. */
+    direction(direction: Direction): string;
+    /** A handle that adds an exit, and a room, that way. */
+    addExit(direction: string, room: string): string;
+    /** A handle that adds an exit to the room already where a new room that way would go. */
+    addExitTo(direction: string, room: string, to: string): string;
+    /** The bar of up, down, in and out. */
+    addExitBar: string;
+    /** The button beside a selected exit. */
+    deleteExit(direction: string, room: string): string;
+}
+
+/** A handle was clicked: the host asks which room the exit should lead to, and makes it. */
+export interface AddExitRequest {
+    room: string;
+    direction: Direction;
+    /** The room already where a new room that way would go, to offer first. */
+    occupant?: string;
+    /** The handle, to put a popup beside and give focus back to. */
+    anchor: HTMLElement;
 }
 
 export interface EditorMapOptions extends SceneOptions {
     strings?: Partial<EditorMapStrings>;
-    /** A room was clicked on the map. */
-    onSelect?(room: string): void;
+    /** A room was clicked on the map; again when it was selected already. */
+    onSelect?(room: string, again: boolean): void;
+    /** Shows the handles for adding rooms and exits, and lets exits be selected and deleted. */
+    editable?: boolean;
+    /** An exit's line was clicked on the map. */
+    onSelectExit?(exit: string): void;
+    onAddExit?(request: AddExitRequest): void;
+    /** A handle was dragged onto another room: an exit that way from room to it. */
+    onConnect?(room: string, direction: Direction, to: string): void;
+    onDeleteExit?(exit: string): void;
 }
 
 export interface EditorMap {
@@ -50,6 +87,11 @@ export interface EditorMap {
     setLevel(z: number): void;
     /** Outlines a room, or nothing. reveal switches to its level and centres on it. */
     select(room: string | null, options?: { reveal?: boolean }): void;
+    /**
+     * Picks out an exit's line, and its return exit's. An exit with no line (up, down, in and out)
+     * outlines its room instead. reveal is as for select.
+     */
+    selectExit(exit: string, options?: { reveal?: boolean }): void;
     /** Zooms to the level's rooms. */
     fit(): void;
     destroy(): void;
@@ -64,7 +106,19 @@ const DEFAULT_STRINGS: EditorMapStrings = {
     insideConflict: (room, child) => `${child} is inside ${room}, which would put ${room} here`,
     pairMismatch: (from, direction, backFrom, backDirection) =>
         `The exit ${direction} from ${from} and the exit ${backDirection} back from ${backFrom} don't match`,
+    direction: direction => direction,
+    addExit: (direction, room) => `Add an exit ${direction} from ${room}`,
+    addExitTo: (direction, room, to) => `Add an exit ${direction} from ${room} to ${to}`,
+    addExitBar: 'Add an exit',
+    deleteExit: (direction, room) => `Delete the exit ${direction} from ${room}`,
 };
+
+// Handles' and buttons' distance from what they belong to, in screen pixels
+const HANDLE_GAP_PX = 4;
+// How near an exit's line a click picks it, in screen pixels
+const EXIT_HIT_PX = 8;
+// How far a handle moves before it's a drag
+const DRAG_PX = 4;
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -111,6 +165,15 @@ class EditorMapView implements EditorMap {
     #names: NameLabel[] = [];
     #namesZoom = 0;
     #namesFrame = 0;
+    #data: MapData | null = null;
+    #selectedExit: string | null = null;
+    #exitHighlight: SVGGElement | null = null;
+    // The handles and buttons, over the map
+    readonly #controls: HTMLDivElement;
+    #handles: { handle: ExitHandle; button: HTMLButtonElement }[] = [];
+    #deleteButton: HTMLButtonElement | null = null;
+    #dragging: { handle: ExitHandle; pointer: number; start: { x: number; y: number }; moved: boolean; line: SVGGElement | null } | null = null;
+    #suppressClick = false;
 
     constructor(container: HTMLElement, options: EditorMapOptions) {
         this.#options = options;
@@ -120,9 +183,18 @@ class EditorMapView implements EditorMap {
             animate: () => false,
             strings: () => this.#strings,
             clicked: (x, y) => this.#clicked(x, y),
-            viewChanged: () => this.#scheduleNames(),
+            viewChanged: () => {
+                this.#scheduleNames();
+                this.#placeControls();
+            },
         });
         container.classList.add('qv-editor-map');
+        // After the map and before its zoom buttons, so Tab goes from the map to the handles
+        this.#controls = document.createElement('div');
+        this.#controls.className = 'qv-editor-map-controls';
+        this.#controls.style.cssText = 'position: absolute; inset: 0; pointer-events: none; overflow: hidden';
+        container.querySelector('svg')?.after(this.#controls);
+        container.addEventListener('keydown', e => this.#keyDown(e));
     }
 
     get scene(): Scene | null {
@@ -138,6 +210,8 @@ class EditorMapView implements EditorMap {
         const view = first ? null : this.#map.view();
         const scene = buildScene(data, this.#options);
         this.#scene = scene;
+        this.#data = data;
+        if (this.#selectedExit && !data.exits.some(e => e.name === this.#selectedExit)) this.#selectedExit = null;
 
         const map = this.#map;
         map.call('clearAllLayers', []);
@@ -156,6 +230,7 @@ class EditorMapView implements EditorMap {
         }
         this.#drawSelection();
         this.#fitNames(true);
+        this.#drawControls();
         return scene;
     }
 
@@ -165,16 +240,36 @@ class EditorMapView implements EditorMap {
         for (const level of this.#scene?.levels ?? []) {
             this.#map.overlay(level).setAttribute('display', level === z ? 'inline' : 'none');
         }
+        this.#drawControls();
     }
 
     select(room: string | null, options: { reveal?: boolean } = {}): void {
         this.#selected = room;
+        this.#selectedExit = null;
         this.#drawSelection();
         const at = room ? this.#room(room) : undefined;
         if (at && options.reveal) {
             if (at.z !== this.#level) this.setLevel(at.z);
             this.#map.centreOn(at.x + at.width / 2, at.y + at.length / 2);
         }
+        this.#drawControls();
+    }
+
+    selectExit(exit: string, options: { reveal?: boolean } = {}): void {
+        const line = this.#line(exit);
+        const room = this.#data?.exits.find(e => e.name === exit)?.room ?? null;
+        if (!line) {
+            this.select(room, options);
+            return;
+        }
+        this.#selected = null;
+        this.#selectedExit = exit;
+        this.#drawSelection();
+        if (options.reveal) {
+            if (line.z !== this.#level) this.setLevel(line.z);
+            this.#map.centreOn((line.x1 + line.x2) / 2, (line.y1 + line.y2) / 2);
+        }
+        this.#drawControls();
     }
 
     fit(): void {
@@ -186,6 +281,7 @@ class EditorMapView implements EditorMap {
 
     destroy(): void {
         if (this.#namesFrame) cancelAnimationFrame(this.#namesFrame);
+        this.#controls.remove();
         this.#map.destroy();
     }
 
@@ -230,13 +326,34 @@ class EditorMapView implements EditorMap {
         return this.#scene?.rooms.find(r => r.name === name);
     }
 
+    #line(exit: string): SceneLine | undefined {
+        return this.#scene?.exitLines.find(l => l.exit === exit);
+    }
+
     #clicked(x: number, y: number): void {
         const scene = this.#scene;
         if (!scene) return;
         const room = roomAt(scene, x, y, this.#level);
-        if (!room) return;
-        this.select(room);
-        this.#options.onSelect?.(room);
+        if (room) {
+            const again = room === this.#selected;
+            this.select(room);
+            this.#options.onSelect?.(room, again);
+            return;
+        }
+        if (!this.#options.editable) return;
+        const exit = exitAt(scene, x, y, this.#level, EXIT_HIT_PX / (scene.scale * this.#map.view().zoom));
+        if (!exit) return;
+        this.selectExit(exit);
+        this.#options.onSelectExit?.(exit);
+    }
+
+    #keyDown(e: KeyboardEvent): void {
+        if ((e.key !== 'Delete' && e.key !== 'Backspace') || !this.#selectedExit || !this.#options.editable) return;
+        // Only from the map itself or its own buttons, not a field the host put over it
+        const target = e.target as Element | null;
+        if (!target || !(target.closest('svg') || target.closest('.qv-editor-map-controls'))) return;
+        e.preventDefault();
+        this.#options.onDeleteExit?.(this.#selectedExit);
     }
 
     // Names, hidden exits and warnings go in each level's overlay, so they fade with it.
@@ -317,9 +434,232 @@ class EditorMapView implements EditorMap {
         }
     }
 
+    // The selected exit's line, and its return exit's, which is usually the same line
+    #drawExitSelection(exit: string): void {
+        const scene = this.#scene;
+        const data = this.#data;
+        const line = this.#line(exit);
+        if (!scene || !data || !line) return;
+        const s = scene.scale;
+        const mapExit = data.exits.find(e => e.name === exit);
+        const back = mapExit ? findReturnExit(data, mapExit) : undefined;
+        const backLine = back ? this.#line(back.name) : undefined;
+        const g = svg('g', { class: 'qv-editor-map-exit-selection', 'data-exit': exit, style: 'pointer-events: none' });
+        for (const l of [line, backLine]) {
+            if (!l || l.z !== line.z) continue;
+            g.append(svg('line', {
+                x1: l.x1 * s, y1: l.y1 * s, x2: l.x2 * s, y2: l.y2 * s,
+                style: 'stroke: var(--qv-map-selection, #2563eb); stroke-width: 4; stroke-linecap: round; opacity: 0.8',
+            }));
+        }
+        this.#exitHighlight = g;
+        this.#map.overlay(line.z).append(g);
+    }
+
+    // The handles for the selected room, or the delete button for the selected exit
+    #drawControls(): void {
+        if (this.#dragging) return;
+        this.#controls.replaceChildren();
+        this.#handles = [];
+        this.#deleteButton = null;
+        const scene = this.#scene;
+        const data = this.#data;
+        if (!this.#options.editable || !scene || !data) return;
+        const strings = this.#strings;
+
+        if (this.#selectedExit) {
+            const exit = data.exits.find(e => e.name === this.#selectedExit);
+            const line = this.#line(this.#selectedExit);
+            if (exit && line && line.z === this.#level) {
+                const label = strings.deleteExit(exit.alias || (exit.direction ? strings.direction(exit.direction) : ''), exit.room);
+                const button = this.#button('qv-editor-map-delete-exit', '×', label);
+                button.dataset.exit = exit.name;
+                button.addEventListener('click', () => this.#options.onDeleteExit?.(exit.name));
+                this.#deleteButton = button;
+                this.#controls.append(button);
+            }
+        }
+
+        const room = this.#selected ? this.#room(this.#selected) : undefined;
+        if (room && room.z === this.#level) {
+            const handles = exitHandles(data, scene, room.name);
+            const bar = document.createElement('div');
+            bar.className = 'qv-editor-map-level-bar';
+            bar.setAttribute('role', 'group');
+            bar.setAttribute('aria-label', strings.addExitBar);
+            bar.style.cssText = 'position: absolute; left: 0.5rem; bottom: 0.5rem; pointer-events: auto';
+            const barLabel = document.createElement('span');
+            barLabel.className = 'qv-editor-map-level-bar-label';
+            barLabel.textContent = strings.addExitBar;
+            barLabel.setAttribute('aria-hidden', 'true');
+            bar.append(barLabel);
+            for (const handle of handles.filter(h => !LEVEL_DIRECTIONS.includes(h.direction))) {
+                const button = this.#handleButton(room.name, handle, '+');
+                button.style.position = 'absolute';
+                this.#controls.append(button);
+                this.#handles.push({ handle, button });
+            }
+            for (const direction of LEVEL_DIRECTIONS) {
+                const handle = handles.find(h => h.direction === direction);
+                const button = handle
+                    ? this.#handleButton(room.name, handle, strings.direction(direction))
+                    : this.#button('qv-editor-map-handle', strings.direction(direction), strings.addExit(strings.direction(direction), room.name));
+                button.dataset.direction = direction;
+                // A way that has an exit already: there, but not usable, so the bar doesn't jump about
+                if (!handle) button.disabled = true;
+                bar.append(button);
+            }
+            this.#controls.append(bar);
+        }
+        this.#placeControls();
+    }
+
+    #button(className: string, text: string, label: string): HTMLButtonElement {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = className;
+        button.textContent = text;
+        button.title = label;
+        button.setAttribute('aria-label', label);
+        button.style.pointerEvents = 'auto';
+        return button;
+    }
+
+    #handleButton(room: string, handle: ExitHandle, text: string): HTMLButtonElement {
+        const strings = this.#strings;
+        const direction = strings.direction(handle.direction);
+        const label = handle.occupant
+            ? strings.addExitTo(direction, room, handle.occupant)
+            : strings.addExit(direction, room);
+        const button = this.#button('qv-editor-map-handle', text, label);
+        button.dataset.direction = handle.direction;
+        if (handle.occupant) {
+            button.dataset.occupant = handle.occupant;
+            button.classList.add('qv-editor-map-handle-occupied');
+        }
+        button.addEventListener('click', () => {
+            if (this.#suppressClick) {
+                this.#suppressClick = false;
+                return;
+            }
+            this.#options.onAddExit?.({ room, direction: handle.direction, occupant: handle.occupant, anchor: button });
+        });
+        // Up, down, in and out are clicked, not dragged: they have no side to drag from
+        if (handle.x !== undefined) {
+            button.addEventListener('pointerdown', e => this.#dragStart(e, handle, button));
+            button.addEventListener('pointermove', e => this.#dragMove(e));
+            button.addEventListener('pointerup', e => this.#dragEnd(e, room));
+            button.addEventListener('pointercancel', () => this.#dragCancel());
+        }
+        return button;
+    }
+
+    // Puts the handles just outside the selected room, wherever the view is. A room smaller on
+    // screen than its handles has them spaced out as if it were bigger, so they don't overlap.
+    #placeControls(): void {
+        const scene = this.#scene;
+        if (!scene) return;
+        const room = this.#selected ? this.#room(this.#selected) : undefined;
+        if (room && this.#handles.length > 0) {
+            const topLeft = this.#map.toScreen(room.x, room.y);
+            const bottomRight = this.#map.toScreen(room.x + room.width, room.y + room.length);
+            const size = this.#handles[0].button.offsetWidth || 22;
+            const cx = (topLeft.x + bottomRight.x) / 2;
+            const cy = (topLeft.y + bottomRight.y) / 2;
+            const halfWidth = Math.max((bottomRight.x - topLeft.x) / 2, size * 0.75) + size / 2 + HANDLE_GAP_PX;
+            const halfHeight = Math.max((bottomRight.y - topLeft.y) / 2, size * 0.75) + size / 2 + HANDLE_GAP_PX;
+            for (const { handle, button } of this.#handles) {
+                button.style.left = `${cx + handle.dx * halfWidth}px`;
+                button.style.top = `${cy + handle.dy * halfHeight}px`;
+                button.style.transform = 'translate(-50%, -50%)';
+            }
+        }
+        const line = this.#selectedExit ? this.#line(this.#selectedExit) : undefined;
+        if (line && this.#deleteButton) {
+            const a = this.#map.toScreen(line.x1, line.y1);
+            const b = this.#map.toScreen(line.x2, line.y2);
+            const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+            // Beside the middle of the line, not over it, above or to the right
+            let nx = -(b.y - a.y) / length;
+            let ny = (b.x - a.x) / length;
+            if (ny > 0 || (ny === 0 && nx < 0)) {
+                nx = -nx;
+                ny = -ny;
+            }
+            const size = this.#deleteButton.offsetWidth || 22;
+            const away = size / 2 + HANDLE_GAP_PX;
+            this.#deleteButton.style.position = 'absolute';
+            this.#deleteButton.style.left = `${(a.x + b.x) / 2 + nx * away}px`;
+            this.#deleteButton.style.top = `${(a.y + b.y) / 2 + ny * away}px`;
+            this.#deleteButton.style.transform = 'translate(-50%, -50%)';
+        }
+    }
+
+    // Dragging a handle draws a line from where its exit would start to the pointer, and outlines
+    // the room under it; letting go on another room connects them.
+    #dragStart(e: PointerEvent, handle: ExitHandle, button: HTMLButtonElement): void {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        button.setPointerCapture(e.pointerId);
+        this.#dragging = { handle, pointer: e.pointerId, start: { x: e.clientX, y: e.clientY }, moved: false, line: null };
+    }
+
+    #dragMove(e: PointerEvent): void {
+        const drag = this.#dragging;
+        const scene = this.#scene;
+        if (!drag || !scene || e.pointerId !== drag.pointer) return;
+        if (!drag.moved && Math.hypot(e.clientX - drag.start.x, e.clientY - drag.start.y) <= DRAG_PX) return;
+        drag.moved = true;
+        const s = scene.scale;
+        const at = this.#map.toGrid(e.clientX, e.clientY);
+        const target = this.#dropTarget(at.x, at.y);
+        drag.line?.remove();
+        const g = svg('g', { class: 'qv-editor-map-drag', style: 'pointer-events: none' });
+        g.append(svg('line', {
+            x1: drag.handle.x! * s, y1: drag.handle.y! * s, x2: at.x * s, y2: at.y * s,
+            style: 'stroke: var(--qv-map-selection, #2563eb); stroke-width: 2; stroke-dasharray: 4 3',
+        }));
+        if (target) {
+            g.append(svg('rect', {
+                class: 'qv-editor-map-drop', 'data-room': target.name,
+                x: target.x * s - 2, y: target.y * s - 2, width: target.width * s + 4, height: target.length * s + 4,
+                style: 'fill: none; stroke: var(--qv-map-selection, #2563eb); stroke-width: 2; stroke-dasharray: 4 3',
+            }));
+        }
+        this.#map.overlay(this.#level).append(g);
+        drag.line = g;
+    }
+
+    #dragEnd(e: PointerEvent, room: string): void {
+        const drag = this.#dragging;
+        if (!drag || e.pointerId !== drag.pointer) return;
+        this.#dragCancel();
+        if (!drag.moved) return;
+        // The click that follows letting go isn't a click on the handle
+        this.#suppressClick = true;
+        setTimeout(() => { this.#suppressClick = false; }, 0);
+        const at = this.#map.toGrid(e.clientX, e.clientY);
+        const target = this.#dropTarget(at.x, at.y);
+        if (target && target.name !== room) this.#options.onConnect?.(room, drag.handle.direction, target.name);
+    }
+
+    #dragCancel(): void {
+        this.#dragging?.line?.remove();
+        this.#dragging = null;
+    }
+
+    #dropTarget(x: number, y: number): SceneRoom | undefined {
+        const scene = this.#scene;
+        if (!scene) return undefined;
+        const name = roomAt(scene, x, y, this.#level);
+        return name && name !== this.#selected ? this.#room(name) : undefined;
+    }
+
     #drawSelection(): void {
         this.#selection?.remove();
         this.#selection = null;
+        this.#exitHighlight?.remove();
+        this.#exitHighlight = null;
+        if (this.#selectedExit) this.#drawExitSelection(this.#selectedExit);
         const room = this.#selected ? this.#room(this.#selected) : undefined;
         if (!room || !this.#scene) return;
         const s = this.#scene.scale;

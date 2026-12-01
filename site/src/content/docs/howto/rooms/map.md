@@ -22,7 +22,7 @@ Quest Viva works out where each room goes from its exits: a room to the north of
 
 ### Seeing the map in the editor
 
-You can see the whole map while you write, whether or not you've turned it on for players. Click the map button in the editor's toolbar (on a phone, it's in the ⋯ menu), and the map appears beside the room's properties, laid out from the exits just as the player's map would be, with a dot in the room the player starts in. Click a room on the map to select it. Select a room, or anything in one, in the tree, and the map shows that room. If your game has rooms upstairs or downstairs, choose a level at the top of the map.
+You can see the whole map while you write, whether or not you've turned it on for players. Click the map button in the editor's toolbar (on a phone, it's in the ⋯ menu), and the map appears beside the room's properties, laid out from the exits just as the player's map would be, with a dot in the room the player starts in. Click a room on the map to select it, or an exit's line to select the exit. Select a room, or anything in one, in the tree, and the map shows that room. If your game has rooms upstairs or downstairs, choose a level at the top of the map.
 
 The editor's map also shows you where the layout goes wrong. A line under the map's header counts the problems; click it for the list, and click a problem to select its exit or room.
 
@@ -33,6 +33,19 @@ The editor's map also shows you where the layout goes wrong. A line under the ma
 - Rooms no exit leads to, such as a room the player only reaches by a script, are drawn beside the rest, as the map can't know where they go.
 
 The map shows the game as you've written it: exits and map settings that a script changes while the game is running aren't on it.
+
+### Adding rooms and exits on the map
+
+You can build your game's rooms on the editor's map, as well as in the tree. Select a room on the map, and a **+** appears on each side and corner that has no exit yet, with a bar for **up**, **down**, **in** and **out** at the bottom left.
+
+- **Click a +** to add an exit that way. Type a name to make a new room there, or choose "A room that exists" and pick one. Leave "Also create the return exit" ticked for the exit back. The new room is then selected, so you can carry on building from it. Undo takes away the room and both exits in one go.
+- **A hollow +** means there's a room already where a new room that way would go. Clicking it offers to connect to that room, rather than putting a new one on top of it.
+- **Drag a + onto another room** to connect the two, with an exit that way and the exit back. If the other room isn't on that side, the map shows the exit as disagreeing with the layout, as it would for any exit.
+- **Click an exit's line** to select it, then press Delete, or click the **×** beside it, to delete it. If it has a matching exit back, you're asked whether to delete that too.
+
+A direction that already has an exit has no **+**, so you can't replace an exit by accident: delete the old one first. The **+** buttons can be reached with the Tab key from the map, and Enter opens them. On a phone, tap a room once to select it and show its **+** buttons, and tap it again to go to its properties.
+
+The map only adds rooms and exits. Where a room appears still comes from its exits, so to move a room, change the length of the exits that lead to it (see [Exits](#exits)).
 
 By default, each room is drawn as a 1x1 square. To change that, select the room and go to its _Map_ tab (it only appears once the map is turned on). There you can set the room's **Width** and **Length** in grid squares, its **Fill colour**, **Border colour**, **Border width** and **Border type**, and a **Label** with its own **Label colour**. Here's the tutorial game with a 5x3 yellow lounge and a 2x2 sky blue kitchen, with labels added:
 
