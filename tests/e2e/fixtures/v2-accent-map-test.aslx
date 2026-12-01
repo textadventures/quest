@@ -5,7 +5,7 @@
 
   <!-- Player UI v2's accent colour and map position (wasmplayer/v2-accent-map.spec.mjs): a game
        with its own accent but the editor's other colours, an interface font, and a map in the
-       panes. A hall with a thing in it and a garden to the east. -->
+       panes, second in their order. A hall with a thing in it and a garden to the east. -->
   <game name="V2AccentMapTest">
     <accentcolour>#7a3e6e</accentcolour>
     <interfacefont>Verdana, sans-serif</interfacefont>
@@ -14,6 +14,7 @@
     <mapsize type="int">200</mapsize>
     <mapscale type="int">30</mapscale>
     <mapposition>panes</mapposition>
+    <paneorder>inventory;map;objects;status;compass;commands;customstatus</paneorder>
   </game>
 
   <object name="hall">

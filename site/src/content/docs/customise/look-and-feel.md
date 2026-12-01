@@ -152,11 +152,11 @@ At the top of the tab, a preview shows the player in miniature, on a wide screen
 
 With panes on, you can also:
 
-- **Panes** - the panes in order, each ticked to show it or unticked to hide it. Drag one by its handle, or use its arrow buttons, to move it. The Status pane only appears when there are [status attributes](/reference/attributes/status) to show. The command pane and custom status pane, which you fill from a script, start unticked. See [Panes](/customise/panes).
+- **Panes** - the panes in order, each ticked to show it or unticked to hide it. Drag one by its handle, or use its arrow buttons, to move it. The Status pane only appears when there are [status attributes](/reference/attributes/status) to show. The command pane and custom status pane, which you fill from a script, start unticked. When **Map position** puts the map in the panes, the map is in the list too, so you can move it among them, but it has no checkbox: turn it off or put it above the game in the [Map](#map) section. See [Panes](/customise/panes).
 
 ### Map
 
-**Show a map that draws itself as the player explores** adds the map. **Scale (pixels per grid square)**, **Height (pixels)**, **Exit width** and **Exit colour** control how it looks, **Map can be dragged and zoomed** lets the player move it, and **Map position** puts it above the game or in the panes. **Respond to clicks on the map**, under Advanced, lets your game react when the player clicks it. See [Showing a map](/howto/rooms/map).
+**Show a map that draws itself as the player explores** adds the map. **Scale (pixels per grid square)**, **Height (pixels)**, **Exit width** and **Exit colour** control how it looks, **Map can be dragged and zoomed** lets the player move it, and **Map position**, with the panes turned on, puts it above the game or in the panes. **Respond to clicks on the map**, under Advanced, lets your game react when the player clicks it. See [Showing a map](/howto/rooms/map).
 
 ### Links and menus
 

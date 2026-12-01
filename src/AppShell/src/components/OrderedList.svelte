@@ -2,8 +2,9 @@
     // An "orderedlist" control: some things in an order, each shown or hidden, such as the panes
     // on the Interface tab or the lines of the room description. Drag a row by its handle, or use
     // its arrow buttons (Alt+↑/↓ from the keyboard), to move it; untick it to hide it, which moves
-    // it below the shown ones. EditorCore's OrderedLists keeps each change, as one undo step, in
-    // whatever attributes the game uses for them.
+    // it below the shown ones. A fixed item, such as the map among the panes, has no checkbox.
+    // EditorCore's OrderedLists keeps each change, as one undo step, in whatever attributes the
+    // game uses for them.
     import { tick } from "svelte";
     import { selectedData, getOrderedList, setOrderedList } from "#lib/editor-store.js";
     import { t } from "#lib/i18n/index.js";
@@ -146,18 +147,25 @@
                 {:else}
                     <span class="w-6" aria-hidden="true"></span>
                 {/if}
-                <label class="flex flex-1 items-center gap-2 cursor-pointer py-1">
-                    <input
-                        type="checkbox"
-                        data-part="toggle"
-                        class="checkbox flex-shrink-0"
-                        checked={item.shown}
-                        aria-keyshortcuts={item.shown ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
-                        onchange={(e) => toggle(item.id, e.currentTarget.checked)}
-                        onkeydown={(e) => onkeydown(e, item.id)}
-                    />
-                    <span class="text-xs">{name}</span>
-                </label>
+                {#if item.fixed}
+                    <span class="flex flex-1 items-center gap-2 py-1">
+                        <span class="w-5 flex-shrink-0" aria-hidden="true"></span>
+                        <span class="text-xs">{name}</span>
+                    </span>
+                {:else}
+                    <label class="flex flex-1 items-center gap-2 cursor-pointer py-1">
+                        <input
+                            type="checkbox"
+                            data-part="toggle"
+                            class="checkbox flex-shrink-0"
+                            checked={item.shown}
+                            aria-keyshortcuts={item.shown ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
+                            onchange={(e) => toggle(item.id, e.currentTarget.checked)}
+                            onkeydown={(e) => onkeydown(e, item.id)}
+                        />
+                        <span class="text-xs">{name}</span>
+                    </label>
+                {/if}
                 {#if item.shown}
                     <!-- aria-disabled rather than disabled, so a button keeps focus when its row
                          reaches the end it moves towards -->

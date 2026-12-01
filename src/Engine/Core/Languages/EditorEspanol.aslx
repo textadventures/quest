@@ -167,7 +167,7 @@
   <template name="EditorGamePictureframeHelp">Cada lugar puede tener su propia imagen, o un script puede asignar una.</template>
   <template name="EditorGameShowCommandPaneHelp">Rellénalo con el comando de script "Establecer el panel de comandos".</template>
   <template name="EditorGameShowCustomStatusPaneHelp">Rellénalo con el comando de script "Establecer el contenido de un panel", con el ID customstatus.</template>
-  <template name="EditorGameMapHelp">Los scripts también pueden dibujar en él con las funciones Grid.</template>
+  <template name="EditorGameMapHelp">Los scripts también pueden dibujar en él, con los comandos de la categoría «Dibujo» de «Añadir programa».</template>
   <template name="EditorGameTheme">Tema</template>
   <template name="EditorGameThemeClassicHelp">Los temas están hechos para la nueva interfaz. Con «Usar la interfaz clásica» activado (en la pestaña Interfaz), solo se ve parte del tema, como la fuente y los colores del texto.</template>
   <template name="EditorGameFont">Fuente</template>
@@ -236,6 +236,7 @@
   <template name="EditorGameShowpanesInventory,">Mostrar paneles (inventario, lugares y objetos, brújula)</template>
   <template name="EditorGamePaneOrderHelp">Arrastrar los paneles al orden deseado, o usar los botones de flecha. Desmarcar un panel para ocultarlo. El panel de estado solo aparece cuando hay algo que mostrar en él.</template>
   <template name="EditorGamePaneOrder">Paneles</template>
+  <template name="EditorGamePaneMap">Mapa</template>
   <template name="EditorGamePaneInventory">Inventario</template>
   <template name="EditorGamePaneObjects">Lugares y objetos</template>
   <template name="EditorGamePaneStatus">Estado</template>

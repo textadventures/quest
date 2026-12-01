@@ -169,7 +169,7 @@
   <template name="EditorGamePictureframeHelp">Each room can have its own picture, or a script can set one.</template>
   <template name="EditorGameShowCommandPaneHelp">Fill it with the "Set the command pane" script command.</template>
   <template name="EditorGameShowCustomStatusPaneHelp">Fill it with the "Set the content of a pane" script command, using the ID customstatus.</template>
-  <template name="EditorGameMapHelp">Scripts can also draw on it with the Grid functions.</template>
+  <template name="EditorGameMapHelp">Scripts can also draw on it, with the commands in the Drawing category of Add script.</template>
   <template name="EditorGameTheme">Theme</template>
   <template name="EditorGameThemeClassicHelp">Themes are made for the new interface. With "Use the classic interface" turned on (on the Interface tab), only some of a theme shows, such as its text font and colours.</template>
   <template name="EditorGameFont">Text</template>
@@ -240,6 +240,7 @@
   <template name="EditorGameShowpanesInventory,">Show panes (inventory, places and objects, compass)</template>
   <template name="EditorGamePaneOrderHelp">Drag the panes into the order you want, or use the arrow buttons. Untick a pane to hide it. The Status pane only appears when there is something to show in it.</template>
   <template name="EditorGamePaneOrder">Panes</template>
+  <template name="EditorGamePaneMap">Map</template>
   <template name="EditorGamePaneInventory">Inventory</template>
   <template name="EditorGamePaneObjects">Places and objects</template>
   <template name="EditorGamePaneStatus">Status</template>

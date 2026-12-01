@@ -333,4 +333,6 @@ export interface ProblemText {
 export interface OrderedListItem {
   id: string
   shown: boolean
+  // Always shown, with no checkbox (the map, among the panes)
+  fixed?: boolean
 }

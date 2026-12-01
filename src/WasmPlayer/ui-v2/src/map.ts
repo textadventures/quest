@@ -2,8 +2,8 @@
 // under the picture frame in the sticky header, game.mapsize pixels high (map.show), at every
 // width. On a narrow layout its height is capped, and a top bar button collapses it.
 //
-// setMapPosition("panes") moves it into a pane of its own, first in the panes region, wherever the
-// layout has panes (the column, drawer or sheet). With no panes it stays in the header.
+// setMapPosition("panes") moves it into a pane of its own, first in the panes region unless
+// setPaneOrder puts "map" somewhere else, wherever the layout has panes (the column, drawer or sheet). With no panes it stays in the header.
 //
 // The drawing is done in SVG by map.js (map/renderer.ts), which is loaded the first time a game
 // calls a map member, since most games have no map. Calls made before it has loaded are kept,
@@ -11,7 +11,7 @@
 
 import { sendEvent } from './engine';
 import type { MapHost, MapRenderer } from './map/types';
-import { type QvPane, pane } from './panes';
+import { type QvPane, applyPaneOrder, pane } from './panes';
 import { player } from './player';
 import { state } from './state';
 
@@ -145,6 +145,7 @@ function placeMap(region: HTMLElement): boolean {
         mapPane.dataset.qvPane = 'map';
         mapPane.setAttribute('label', chromeString('MapLabel', 'Map'));
         p.panes.prepend(mapPane);
+        applyPaneOrder();
     }
     if (inPanes && mapPane) {
         if (region.parentElement !== mapPane.body) mapPane.body.append(region);

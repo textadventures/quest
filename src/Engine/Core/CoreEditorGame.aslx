@@ -823,7 +823,8 @@
       </control>
 
       <!-- The standard panes in order, each shown or hidden (OrderedList.svelte), made from
-           turnoffinventory, turnoffcompass, commandpane, ... and paneorder (EditorCore's PaneLayout) -->
+           turnoffinventory, turnoffcompass, commandpane, ... and paneorder (EditorCore's PaneLayout),
+           and the map when mapposition puts it in the panes -->
       <control>
         <controltype>label</controltype>
         <caption>[EditorGamePaneOrderHelp]</caption>
@@ -835,7 +836,7 @@
         <source>panes</source>
         <caption>[EditorGamePaneOrder]</caption>
         <attribute>paneorder</attribute>
-        <validvalues type="simplestringdictionary">inventory=[EditorGamePaneInventory]; objects=[EditorGamePaneObjects]; status=[EditorGamePaneStatus]; compass=[EditorGamePaneCompass]; commands=[EditorGamePaneCommands]; customstatus=[EditorGamePaneCustomStatus]</validvalues>
+        <validvalues type="simplestringdictionary">map=[EditorGamePaneMap]; inventory=[EditorGamePaneInventory]; objects=[EditorGamePaneObjects]; status=[EditorGamePaneStatus]; compass=[EditorGamePaneCompass]; commands=[EditorGamePaneCommands]; customstatus=[EditorGamePaneCustomStatus]</validvalues>
         <onlydisplayif>game.showpanes</onlydisplayif>
       </control>
 
@@ -912,7 +913,7 @@
         <caption>[EditorGameMapPosition]</caption>
         <attribute>mapposition</attribute>
         <validvalues type="simplestringdictionary">=[EditorGameMapPositionHeader]; panes=[EditorGameMapPositionPanes]</validvalues>
-        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface")</onlydisplayif>
+        <onlydisplayif>game.gridmap and game.showpanes and not GetBoolean(game, "classicinterface")</onlydisplayif>
       </control>
 
       <control>

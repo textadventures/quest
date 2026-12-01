@@ -125,6 +125,104 @@ public class OrderedListTests
         Assert.ThrowsExactly<ArgumentException>(() => Panes.Set(game, Items(items)));
     }
 
+    // ── The map, when it's in the panes ──────────────────────────────────────────────────────
+
+    private static void PutMapInPanes(IEditorData game)
+    {
+        game.SetAttribute("gridmap", true);
+        game.SetAttribute("mapposition", "panes");
+    }
+
+    [TestMethod]
+    public async Task TheMap_IsFirstInTheList_WhenItsInThePanes_WithNoCheckbox()
+    {
+        using var controller = await LoadController();
+        var game = controller.GetEditorData("game")!;
+        PutMapInPanes(game);
+
+        Assert.AreEqual("map inventory objects status compass -commands -customstatus", Show(Panes, game));
+        Assert.IsTrue(Panes.Get(game).Single(i => i.Id == "map").Fixed);
+        Assert.IsFalse(Panes.Get(game).Any(i => i.Id != "map" && i.Fixed));
+    }
+
+    [TestMethod]
+    [DataRow(false, "panes")]
+    [DataRow(true, "")]
+    public async Task TheMap_IsLeftOut_WhenItIsntInThePanes(bool gridmap, string position)
+    {
+        using var controller = await LoadController();
+        var game = controller.GetEditorData("game")!;
+        game.SetAttribute("gridmap", gridmap);
+        game.SetAttribute("mapposition", position);
+
+        Assert.AreEqual("inventory objects status compass -commands -customstatus", Show(Panes, game));
+    }
+
+    [TestMethod]
+    public async Task TheMap_GoesAfterThePanes_APaneOrderWithoutItNames()
+    {
+        // As the player has it: setMapPosition puts the map first, then setPaneOrder puts these
+        // before it
+        using var controller = await LoadController();
+        var game = controller.GetEditorData("game")!;
+        PutMapInPanes(game);
+        game.SetAttribute("paneorder", "compass;inventory;objects;status;commands;customstatus");
+
+        Assert.AreEqual("compass inventory objects status map -commands -customstatus", Show(Panes, game));
+    }
+
+    [TestMethod]
+    public async Task TheMap_GoesAfterStatusAndCompassAtTop()
+    {
+        using var controller = await LoadController();
+        var game = controller.GetEditorData("game")!;
+        PutMapInPanes(game);
+        game.SetAttribute("statusandcompassattop", true);
+
+        Assert.AreEqual("status compass map inventory objects -commands -customstatus", Show(Panes, game));
+    }
+
+    [TestMethod]
+    public async Task MovingTheMap_IsKeptInPaneOrder()
+    {
+        using var controller = await LoadController();
+        var game = controller.GetEditorData("game")!;
+        PutMapInPanes(game);
+
+        Panes.Set(game, Items("inventory objects map status compass -commands -customstatus"));
+
+        Assert.AreEqual("inventory;objects;map;status;compass;commands;customstatus", game.GetAttribute("paneorder"));
+        Assert.AreEqual("inventory objects map status compass -commands -customstatus", Show(Panes, game));
+    }
+
+    [TestMethod]
+    public async Task TheMap_KeepsItsPlace_WhileItsAboveTheGame()
+    {
+        using var controller = await LoadController();
+        var game = controller.GetEditorData("game")!;
+        PutMapInPanes(game);
+        Panes.Set(game, Items("inventory objects map status compass -commands -customstatus"));
+
+        game.SetAttribute("mapposition", "");
+        Panes.Set(game, Items("objects inventory status compass -commands -customstatus"));
+        Assert.AreEqual("objects;inventory;map;status;compass;commands;customstatus", game.GetAttribute("paneorder"));
+
+        game.SetAttribute("mapposition", "panes");
+        Assert.AreEqual("objects inventory map status compass -commands -customstatus", Show(Panes, game));
+    }
+
+    [TestMethod]
+    [DataRow("inventory objects status compass -commands -customstatus")]
+    [DataRow("inventory objects status compass -map -commands -customstatus")]
+    public async Task AListThatLeavesOutOrHidesTheMap_IsRefused_WhileItsInThePanes(string items)
+    {
+        using var controller = await LoadController();
+        var game = controller.GetEditorData("game")!;
+        PutMapInPanes(game);
+
+        Assert.ThrowsExactly<ArgumentException>(() => Panes.Set(game, Items(items)));
+    }
+
     // ── The room description ─────────────────────────────────────────────────────────────────
 
     [TestMethod]
