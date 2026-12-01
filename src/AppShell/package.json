@@ -24,6 +24,7 @@
     "@lezer/common": "^1.5.7",
     "@lezer/highlight": "^1.2.5",
     "@lucide/svelte": "^1.82.0",
+    "@textadventures/editor-search": "^1.0.0",
     "fflate": "^0.8.3"
   },
   "devDependencies": {
