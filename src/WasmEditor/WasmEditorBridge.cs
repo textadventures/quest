@@ -86,7 +86,10 @@ internal record ControlInfo(
     // table with Light and Dark columns, rather than as two separate rows.
     string? DarkAttribute = null,
     // <placeholder> - on a "csseditor" control: example text shown while it's empty.
-    string? Placeholder = null);
+    string? Placeholder = null,
+    // <blanklineafter> - on an "orderedlist" control: the boolean attribute that puts a blank line
+    // after an item, with "{id}" for the item's ID. Each shown row gets a button to turn it on.
+    string? BlankLineAfter = null);
 
 // LeftoverFeature is set when the tab is shown only because its feature (a "feature_..."
 // checkbox, on the game when LeftoverFeatureOnGame) is turned off while the element still has
@@ -4833,7 +4836,8 @@ public partial class WasmEditorBridge
                 ? _controller!.GetDropdownTypePreviews(ctrl)
                 : null,
             DarkAttribute: ctrl.ControlType == "colour" ? ctrl.GetString("darkattribute") : null,
-            Placeholder: ctrl.ControlType == "csseditor" ? ctrl.GetString("placeholder") : null);
+            Placeholder: ctrl.ControlType == "csseditor" ? ctrl.GetString("placeholder") : null,
+            BlankLineAfter: ctrl.ControlType == "orderedlist" ? ctrl.GetString("blanklineafter") : null);
     }
 
     // The attributes by their captions on the editor, where it has a control for them.

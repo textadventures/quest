@@ -21,6 +21,7 @@
     import { gameFonts } from "#lib/fonts.js";
     import AppearancePreview from "./AppearancePreview.svelte";
     import InterfacePreview from "./InterfacePreview.svelte";
+    import RoomDescriptionPreview from "./RoomDescriptionPreview.svelte";
     import OrderedList from "./OrderedList.svelte";
     import { CLASSIC_COLOURS, computeAppearance } from "#lib/appearance.js";
     import CodeEditor from "./CodeEditor.svelte";
@@ -1124,6 +1125,8 @@
             <AppearancePreview get={attrValue} gamebook={$isGamebook} />
         {:else if ctrl.controlType === "interfacepreview"}
             <InterfacePreview get={attrValue} onselect={focusAttribute} />
+        {:else if ctrl.controlType === "roomdescriptionpreview"}
+            <RoomDescriptionPreview get={attrValue} />
         {:else if ctrl.controlType === "orderedlist" && ctrl.options && ctrl.source && $selectedKey}
             <OrderedList
                 elementKey={$selectedKey}
@@ -1131,6 +1134,9 @@
                 labels={ctrl.options}
                 caption={ctrl.caption}
                 onresult={(result) => recordResult(ctrl.attribute ?? ctrl.source!, result)}
+                blankLineAfter={ctrl.blankLineAfter}
+                getBool={boolValue}
+                setBool={(attribute, value) => onCheckboxChange(attribute, value)}
             />
         {:else if ctrl.controlType === "exits" && $selectedKey}
             <ExitsEditor elementKey={$selectedKey} />
