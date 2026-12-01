@@ -140,6 +140,28 @@ test('play-local-file', async () => {
         console.log('PASS: file-association game booted, document.title:', await assocPlayerWindow.title());
         await assocPlayerWindow.close();
 
+        // A file-association open while this window is somewhere other than
+        // the Play tab (here the Create tab; in real use usually the editor)
+        // must launch the player without navigating this window: leaving the
+        // editor made the game being edited look like it had vanished.
+        // Sent from main exactly as routeOpenedFile's sendOpenPlayFile does.
+        const createUrl = `${new URL(win.url()).origin}/open`;
+        await win.goto(createUrl);
+        await win.waitForSelector('h1', { timeout: 30000 });
+        const [warmAssocPlayerWindow] = await Promise.all([
+            app.waitForEvent('window'),
+            app.evaluate(({ BrowserWindow }, file) => {
+                const editor = BrowserWindow.getAllWindows().find(w => !w.webContents.getURL().includes('/player/'));
+                editor.webContents.send('open-play-file', file);
+            }, { dirPath: gameDir, filename: 'restart-test.aslx' }),
+        ]);
+        await warmAssocPlayerWindow.waitForFunction(() => document.title === 'Simple', null, { timeout: 30000 });
+        if (win.url() !== createUrl) {
+            throw new Error(`Window navigated away from ${createUrl} to ${win.url()} for a file-association open`);
+        }
+        console.log('PASS: file-association open outside the Play tab launched the player and left this window on', win.url());
+        await warmAssocPlayerWindow.close();
+
         console.log('PASS: all checks passed');
     } catch (err) {
         console.error('FAIL:', err.message);
