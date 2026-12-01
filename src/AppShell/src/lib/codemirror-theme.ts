@@ -18,6 +18,14 @@ export const questEditorTheme = EditorView.theme({
         backgroundColor: "var(--color-surface-50-950)",
         color: "var(--color-surface-900-100)",
         fontSize: "var(--text-xs)",
+        // The Find and Go to line panels (@textadventures/editor-search)
+        "--ed-search-bg": "var(--color-surface-100-900)",
+        "--ed-search-border": "var(--color-surface-300-700)",
+        "--ed-search-field-bg": "var(--color-surface-50-950)",
+        "--ed-search-muted": "var(--color-surface-600-400)",
+        "--ed-search-accent": "var(--color-primary-500)",
+        "--ed-search-accent-fg": "var(--color-primary-contrast-500)",
+        "--ed-search-error": "var(--color-error-500)",
     },
     ".cm-content, .cm-gutters": {
         // matches the old textarea's "text-xs font-mono" — CodeMirror defaults to a much larger
@@ -34,6 +42,16 @@ export const questEditorTheme = EditorView.theme({
     "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection": {
         backgroundColor: "color-mix(in srgb, var(--color-primary-500) 25%, transparent)",
     },
+    // What Find matches: yellow, as CodeMirror's own is, but from the theme, as its fixed yellow
+    // turns olive on a dark background. The match the author is on is stronger, with an outline.
+    ".cm-searchMatch": {
+        backgroundColor: "color-mix(in srgb, var(--color-warning-500) 35%, transparent)",
+        borderRadius: "2px",
+    },
+    ".cm-searchMatch.cm-searchMatch-selected": {
+        backgroundColor: "color-mix(in srgb, var(--color-warning-500) 60%, transparent)",
+        outline: "1px solid var(--color-warning-700-300)",
+    },
     ".cm-activeLine": {
         backgroundColor: "color-mix(in srgb, var(--color-surface-600-400) 10%, transparent)",
     },
@@ -49,6 +67,10 @@ export const questEditorTheme = EditorView.theme({
     ".cm-matchingBracket, .cm-nonmatchingBracket": {
         backgroundColor: "color-mix(in srgb, var(--color-primary-500) 20%, transparent)",
         outline: "none",
+    },
+    ".cm-panels": {
+        backgroundColor: "var(--color-surface-100-900)",
+        color: "var(--color-surface-900-100)",
     },
 }, { dark: false });
 

@@ -5,7 +5,7 @@
     import { history, defaultKeymap, historyKeymap, indentWithTab } from "@codemirror/commands";
     import { bracketMatching, indentOnInput, codeFolding, foldGutter, foldKeymap } from "@codemirror/language";
     import { closeBrackets, closeBracketsKeymap, autocompletion, completionKeymap, acceptCompletion } from "@codemirror/autocomplete";
-    import { searchKeymap } from "@codemirror/search";
+    import { editorSearch, editorSearchKeymap } from "@textadventures/editor-search";
     import { javascript } from "@codemirror/lang-javascript";
     import { css } from "@codemirror/lang-css";
     import { questScript } from "#lib/quest-script-lang.js";
@@ -80,6 +80,9 @@
                 bracketMatching(),
                 closeBrackets(),
                 indentOnInput(),
+                // Find and Replace, and Go to line, in place of CodeMirror's own unstyled panels
+                // (#2907). Shared with Squiffy's editor, from textadventures/editor-kit.
+                editorSearch(),
                 // The completion keymap is registered below instead of CodeMirror's default
                 // one, so Enter can be left out of it (#2669).
                 autocompletion({ defaultKeymap: false }),
@@ -96,7 +99,7 @@
                     ...closeBracketsKeymap,
                     ...defaultKeymap,
                     ...historyKeymap,
-                    ...searchKeymap,
+                    ...editorSearchKeymap,
                     ...foldKeymap,
                     // Tab accepts a completion (Enter doesn't, see above) — acceptCompletion only
                     // returns true while a suggestion is open, so otherwise this falls through

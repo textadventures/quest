@@ -46,6 +46,8 @@ If your game uses libraries, a "find in files" feature lets you search every fil
 
 Most code editors - and the raw XML view itself - support regular expressions in find and replace, which turns a tedious edit into a single operation. Suppose two dozen objects each have a `look` script that prints a description and then some stats, and you'd rather have a type that prints a plain `desc` attribute and then the stats. A regex replace can pull the description text out of each `look` script and write it back as a `desc` attribute, in one pass. It's not something you'll do often, but when you do, it saves an afternoon.
 
+In the raw XML view, and any other code view in the editor, Ctrl+F (Cmd+F on a Mac) opens Find, with buttons for matching case, whole words and regular expressions. Ctrl+H (Cmd+Option+F) opens it with the Replace row showing, and Ctrl+Alt+G (Cmd+Option+G) goes to a line: type `12`, or `12:5` for a column too.
+
 ### Spell checking
 
 Many code editors have a spell checker, either built in or as an extension. Pointing one at your game file is a quick way to catch typos in room and object descriptions.
