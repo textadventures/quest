@@ -842,9 +842,20 @@
         }
     }
 
-    .qv-pane-item:hover,
-    .qv-pane-item[aria-expanded="true"] {
+    .qv-pane-item:hover {
         background-color: color-mix(in srgb, currentColor 8%, transparent);
+    }
+
+    /* An expanded item and its verbs share one shaded block, so the verbs plainly belong to it.
+       The item's own hover shading is left off inside the block. */
+    .qv-pane-list li:has(> .qv-pane-item[aria-expanded="true"]) {
+        border-radius: calc(var(--qv-radius) - 2px);
+        background-color: color-mix(in srgb, currentColor 7%, transparent);
+    }
+
+    .qv-pane-item[aria-expanded="true"] {
+        background: none;
+        font-weight: 600;
     }
 
     .qv-pane-item:focus-visible {
@@ -857,7 +868,7 @@
         display: flex;
         flex-wrap: wrap;
         gap: 0.25rem;
-        padding: 0.25rem 0.5rem 0.5rem 1rem;
+        padding: 0 0.5rem 0.5rem;
     }
 
     .qv-pane-verbs[hidden] {
@@ -869,7 +880,7 @@
         padding: 0.125rem 0.625rem;
         border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
         border-radius: var(--qv-radius);
-        background: none;
+        background-color: var(--qv-bg);
         color: inherit;
         font: inherit;
         cursor: pointer;
@@ -882,7 +893,7 @@
     }
 
     .qv-pane-verb:hover {
-        background-color: color-mix(in srgb, currentColor 10%, transparent);
+        background-color: color-mix(in srgb, currentColor 10%, var(--qv-bg));
     }
 
     .qv-pane-verb:focus-visible {
