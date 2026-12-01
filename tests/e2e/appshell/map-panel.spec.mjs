@@ -1,8 +1,9 @@
 // The editor's room map (MapPanel.svelte, issue #2917): the toolbar's Map button shows the game's
 // rooms laid out from their exits, beside the properties. Clicking a room selects it in the tree,
 // selecting a room (or something in one) in the tree shows it on the map, switching level when it
-// has to, the map redraws after an edit, an exit that disagrees with the map is reported, and on a
-// narrow window the map is a view of its own.
+// has to, the map redraws after an edit, an exit and its return exit that disagree are reported and
+// can be put right, changing one exit's length changes its return exit's, deleting an exit from the
+// tree offers to delete its return exit too, and on a narrow window the map is a view of its own.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
 
@@ -56,6 +57,7 @@ test('map-panel', async ({ baseURL }) => {
         const xml = await page.locator('.cm-content').first().innerText();
         if (!xml.includes('<object name="room">')) throw new Error('Expected a new game to have a room called "room"');
         const edited = xml
+            .replace('</game>', '<gridmap /></game>')
             .replace('<object name="room">', `<object name="room">${ROOM_EXITS}`)
             .replace('</asl>', `${MORE_ROOMS}</asl>`);
         await page.locator('.cm-content').first().click();
@@ -107,12 +109,14 @@ test('map-panel', async ({ baseURL }) => {
         await panel.locator('.map-panel-note').waitFor({ state: 'detached', timeout: 5000 });
         console.log('PASS: the note about the map shows only when asked for');
 
-        // --- The exit that disagrees is reported, with where it would put the room ---
+        // --- An exit and its return exit that disagree are reported as a pair ---
         const status = await panel.locator('.map-panel-status').textContent();
         if (!status.includes('1 exit disagrees with the map')) throw new Error(`Expected the map to report one exit disagreeing, got "${status}"`);
-        const conflictTitle = await panel.locator('.qv-editor-map-conflict title').textContent();
-        if (conflictTitle !== 'The exit south from Larder would put Kitchen here') throw new Error(`Unexpected conflict tooltip "${conflictTitle}"`);
-        console.log('PASS: an exit that disagrees with the map is reported, and drawn where it would put the room');
+        if (await panel.locator('.qv-editor-map-conflict').count() !== 0) throw new Error('Expected no ghost room for a pair that disagrees');
+        const pairTitles = await panel.locator('.qv-editor-map-pair title').allTextContents();
+        const pairTitle = 'The exit north from Kitchen and the exit south back from Larder don\'t match';
+        if (pairTitles.length !== 2 || pairTitles.some(t => t !== pairTitle)) throw new Error(`Expected both exits' lines marked "${pairTitle}", got ${JSON.stringify(pairTitles)}`);
+        console.log('PASS: an exit and its return exit that disagree are both marked, with no ghost room');
 
         // --- Two levels, the start room's shown first ---
         const level = panel.locator('select.map-panel-level');
@@ -149,6 +153,48 @@ test('map-panel', async ({ baseURL }) => {
         await page.click('[role="dialog"] button:has-text("Add")');
         await page.waitForFunction(() => !!document.querySelector('.map-panel .qv-editor-map-room[data-room="Attic"]'), null, { timeout: 10000 });
         console.log('PASS: a room added in the editor appears on the map');
+
+        // --- The problems list goes to the exit, and puts the pair right ---
+        await panel.locator('.map-panel-status').click();
+        const problem = panel.locator('.map-panel-problem').first();
+        await problem.waitFor({ timeout: 5000 });
+        const problemText = (await problem.locator('.map-panel-problem-go').textContent()).trim();
+        const expectedProblem = 'Kitchen → north and the way back, Larder → south, are different lengths (1 and 2)';
+        if (problemText !== expectedProblem) throw new Error(`Expected the problem "${expectedProblem}", got "${problemText}"`);
+        await problem.locator('.map-panel-problem-go').click();
+        await page.waitForFunction(() => document.querySelector('[data-selected]')?.textContent?.includes('Exit: Kitchen'), null, { timeout: 10000 });
+        await problem.getByRole('button', { name: 'Make both 1' }).click();
+        await page.waitForFunction(() => document.querySelector('.map-panel .qv-editor-map-pair') === null, null, { timeout: 10000 });
+        if (await panel.locator('.map-panel-problems').count() !== 0) throw new Error('Expected the problems list to close once there are none');
+        console.log('PASS: a problem goes to its exit, and "Make both" puts the pair right');
+
+        // --- Changing one exit's length changes its return exit's too ---
+        await treeRow(page, 'room').click({ timeout: 10000 });
+        const roomExit = page.locator('[data-scope="tree-view"] [data-part="item"]').filter({ hasText: 'Exit: Kitchen' }).first();
+        await roomExit.click({ timeout: 10000 });
+        await page.getByRole('tab', { name: 'Map' }).or(page.locator('button:has-text("Map")').filter({ hasNotText: 'Map Panel' })).first().click({ timeout: 10000 });
+        // The Map tab's first box is Length (its label isn't tied to it)
+        const lengthBox = page.locator('#workspace-content input[type="number"]').first();
+        if (await lengthBox.inputValue({ timeout: 10000 }) !== '1') throw new Error('Expected the exit to Kitchen to be 1 long');
+        await lengthBox.fill('3', { timeout: 10000 });
+        await lengthBox.press('Tab');
+        await page.waitForSelector('text=Changed the exit back from Kitchen to match.', { timeout: 10000 });
+        await page.waitForTimeout(400);
+        if (await panel.locator('.qv-editor-map-pair, .qv-editor-map-conflict').count() !== 0) throw new Error('Expected the pair to still agree after changing one of them');
+        console.log('PASS: changing an exit\'s length changes its return exit\'s to match, and says so');
+
+        // --- Deleting an exit from the tree offers to delete the way back too ---
+        const kitchenExits = () => page.locator('[data-scope="tree-view"] [data-part="item"]').filter({ hasText: 'Exit: Kitchen' }).count();
+        const before = await kitchenExits();
+        await roomExit.click({ timeout: 10000 });
+        await page.click('button[title^="Delete"]', { timeout: 10000 });
+        const dialog = page.locator('[role="dialog"]').filter({ hasText: 'matching exit back' });
+        await dialog.waitFor({ timeout: 5000 });
+        await dialog.getByRole('button', { name: 'Delete both' }).click();
+        await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), null, { timeout: 5000 });
+        if (await kitchenExits() !== before - 1) throw new Error('Expected deleting the exit to Kitchen to remove one "Exit: Kitchen" row');
+        if (await page.locator('[data-scope="tree-view"] [data-part="item"]').filter({ hasText: 'Exit: room' }).count() !== 0) throw new Error('Expected the exit back to room to be deleted too');
+        console.log('PASS: deleting an exit from the tree offers to delete its return exit, and Delete both does');
 
         // --- Closing it ---
         await panel.locator('.map-panel-close').click();

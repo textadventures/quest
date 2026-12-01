@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { get } from "svelte/store";
-    import { getMapData, modelVersion, selectNode, selectedKey, treeNodes, resolveAssetUrl } from "#lib/editor-store.js";
+    import { getMapData, modelVersion, selectNode, selectedKey, treeNodes, resolveAssetUrl, matchReturnExit } from "#lib/editor-store.js";
     import { t, tPlural } from "#lib/i18n/index.js";
     import { createEditorMap, type EditorMap, type Scene } from "#lib/map.js";
     import X from "@lucide/svelte/icons/x";
@@ -9,6 +9,7 @@
     import Scan from "@lucide/svelte/icons/scan";
     import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
     import Info from "@lucide/svelte/icons/info";
+    import ChevronDown from "@lucide/svelte/icons/chevron-down";
 
     // A read-only map of the game's rooms (issue #2917), laid out from their exits as the player's
     // map would lay them out, whether or not the game shows the map to players. Clicking a room
@@ -78,6 +79,7 @@
                 overlaps: room => t("mapPanel.overlapsTooltip", { room }),
                 exitConflict: (room, from, direction) => t("mapPanel.exitConflictTooltip", { room, from, direction }),
                 insideConflict: (room, child) => t("mapPanel.insideConflictTooltip", { room, child }),
+                pairMismatch: (from, direction, backFrom, backDirection) => t("mapPanel.pairTooltip", { from, direction, backFrom, backDirection }),
             },
         });
         draw();
@@ -126,7 +128,19 @@
     }
 
     const overlapCount = $derived(scene?.overlapping.length ?? 0);
-    const conflictCount = $derived(scene?.conflicts.length ?? 0);
+    // Exits that disagree with the map: pairs that don't match, and anything else
+    const conflictCount = $derived((scene?.mismatchedPairs.length ?? 0) + (scene?.conflicts.length ?? 0));
+    // The list of problems, opened from the line that counts them
+    let showProblems = $state(false);
+    $effect(() => {
+        if (overlapCount === 0 && conflictCount === 0) showProblems = false;
+    });
+
+    // Going to a problem selects its exit, or its room, as clicking it on the map would
+    function goTo(key: string): void {
+        void selectNode(key);
+        onactivate?.();
+    }
 </script>
 
 <section class="map-panel flex flex-1 min-w-0 flex-col bg-surface-50-950" aria-labelledby="map-panel-title">
@@ -159,14 +173,63 @@
             </button>
         {/if}
     </div>
-    <!-- Under the header, so it has the width to say it -->
-    <p class="map-panel-status border-b border-surface-200-800 px-3 py-1 text-xs text-warning-600-400" class:hidden={overlapCount === 0 && conflictCount === 0} role="status">{#if overlapCount > 0 || conflictCount > 0}<TriangleAlert size={12} class="inline align-[-2px]" />
-        {[
-            overlapCount > 0 ? tPlural("mapPanel.overlaps", overlapCount) : null,
-            conflictCount > 0 ? tPlural("mapPanel.conflicts", conflictCount) : null,
-        ].filter(Boolean).join(" · ")}{/if}</p>
+    <!-- Under the header, so it has the width to say it; opens the list of problems -->
+    <div class="border-b border-surface-200-800" class:hidden={overlapCount === 0 && conflictCount === 0}>
+        <button type="button" class="map-panel-status flex w-full items-center gap-1 px-3 py-1 text-left text-xs text-warning-600-400 hover:bg-surface-100-900" aria-expanded={showProblems} aria-controls="map-panel-problems" onclick={() => { showProblems = !showProblems; }}>
+            <span role="status" class="min-w-0 flex-1">{#if overlapCount > 0 || conflictCount > 0}<TriangleAlert size={12} class="inline align-[-2px]" />
+                {[
+                    overlapCount > 0 ? tPlural("mapPanel.overlaps", overlapCount) : null,
+                    conflictCount > 0 ? tPlural("mapPanel.conflicts", conflictCount) : null,
+                ].filter(Boolean).join(" · ")}{/if}</span>
+            <ChevronDown size={12} class={["shrink-0 transition-transform", showProblems && "rotate-180"]} />
+        </button>
+    </div>
     <div class="relative flex-1 min-h-0">
         <div class="qv-map-view absolute inset-0 overflow-hidden" bind:this={container}></div>
+        <!-- The problems, over the top of the map like the note. Each goes to its exit or room, and
+             an exit and its return exit that don't match can be made to. -->
+        {#if showProblems && scene}
+            <ul id="map-panel-problems" class="map-panel-problems absolute inset-x-0 top-0 z-20 max-h-[60%] overflow-y-auto border-b border-surface-200-800 bg-surface-50-950/95 py-1 text-xs shadow-sm">
+                {#each scene.mismatchedPairs as pair (pair.exit.name)}
+                    <li class="map-panel-problem px-3 py-1">
+                        <button type="button" class="map-panel-problem-go text-left hover:text-primary-500 hover:underline" onclick={() => goTo(pair.back.name)}>
+                            {pair.lengthsDiffer && !pair.offsetsDiffer
+                                ? t("mapPanel.pairLengths", { from: pair.exit.from, direction: pair.exit.direction, backFrom: pair.back.from, backDirection: pair.back.direction, length: pair.exit.length, backLength: pair.back.length })
+                                : t("mapPanel.pairOffsets", { from: pair.exit.from, direction: pair.exit.direction, backFrom: pair.back.from, backDirection: pair.back.direction })}
+                        </button>
+                        <span class="mt-1 flex flex-wrap gap-1">
+                            {#if pair.lengthsDiffer && !pair.offsetsDiffer}
+                                <button type="button" class="map-panel-fix btn btn-xs preset-tonal" onclick={() => matchReturnExit(pair.back.name)}>{t("mapPanel.useLength", { length: pair.exit.length })}</button>
+                                <button type="button" class="map-panel-fix btn btn-xs preset-tonal" onclick={() => matchReturnExit(pair.exit.name)}>{t("mapPanel.useLength", { length: pair.back.length })}</button>
+                            {:else}
+                                <button type="button" class="map-panel-fix btn btn-xs preset-tonal" onclick={() => matchReturnExit(pair.back.name)}>{t("mapPanel.matchExit", { from: pair.exit.from, direction: pair.exit.direction })}</button>
+                                <button type="button" class="map-panel-fix btn btn-xs preset-tonal" onclick={() => matchReturnExit(pair.exit.name)}>{t("mapPanel.matchExit", { from: pair.back.from, direction: pair.back.direction })}</button>
+                            {/if}
+                        </span>
+                    </li>
+                {/each}
+                {#each scene.conflicts as conflict, i (i)}
+                    <li class="map-panel-problem px-3 py-1">
+                        {#if conflict.exit}
+                            <button type="button" class="map-panel-problem-go text-left hover:text-primary-500 hover:underline" onclick={() => goTo(conflict.exit!.name)}>
+                                {t("mapPanel.exitConflict", { from: conflict.exit.from, direction: conflict.exit.direction, room: conflict.name })}
+                            </button>
+                        {:else}
+                            <button type="button" class="map-panel-problem-go text-left hover:text-primary-500 hover:underline" onclick={() => goTo(conflict.child ?? conflict.name)}>
+                                {t("mapPanel.insideConflict", { child: conflict.child ?? "", room: conflict.name })}
+                            </button>
+                        {/if}
+                    </li>
+                {/each}
+                {#each scene.overlaps as [room, other] (`${room}\n${other}`)}
+                    <li class="map-panel-problem px-3 py-1">
+                        <button type="button" class="map-panel-problem-go text-left hover:text-primary-500 hover:underline" onclick={() => goTo(room)}>
+                            {t("mapPanel.overlap", { room, other })}
+                        </button>
+                    </li>
+                {/each}
+            </ul>
+        {/if}
         <!-- Over the top of the map, so showing it doesn't move the map -->
         {#if showNote}
             <p id="map-panel-note" class="map-panel-note absolute inset-x-0 top-0 z-10 border-b border-surface-200-800 bg-surface-50-950/95 px-3 py-1.5 text-xs text-surface-600-400 shadow-sm">{t("mapPanel.note")}</p>

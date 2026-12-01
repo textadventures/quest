@@ -857,5 +857,16 @@
     "mapPanel.conflicts.other": "{count} salidas no coinciden con el mapa",
     "mapPanel.overlapsTooltip": "{room} se superpone a otro lugar",
     "mapPanel.exitConflictTooltip": "La salida {direction} de {from} pondría {room} aquí",
-    "mapPanel.insideConflictTooltip": "{child} está dentro de {room}, lo que pondría {room} aquí"
+    "mapPanel.insideConflictTooltip": "{child} está dentro de {room}, lo que pondría {room} aquí",
+
+    "editorStore.returnExitKept": "Se ha cambiado la salida de regreso desde {room} para que coincida.",
+    "editorStore.deleteReturnExitConfirm": "«{room}» tiene una salida de regreso correspondiente. ¿Eliminar esa también?",
+    "mapPanel.pairTooltip": "La salida {direction} desde {from} y la salida de regreso {backDirection} desde {backFrom} no coinciden",
+    "mapPanel.pairLengths": "{from} → {direction} y la salida de regreso, {backFrom} → {backDirection}, tienen longitudes distintas ({length} y {backLength})",
+    "mapPanel.pairOffsets": "{from} → {direction} y la salida de regreso, {backFrom} → {backDirection}, no están alineadas",
+    "mapPanel.useLength": "Poner ambas a {length}",
+    "mapPanel.matchExit": "Igualar a {from} → {direction}",
+    "mapPanel.exitConflict": "{from} → {direction} pondría {room} en otro sitio",
+    "mapPanel.insideConflict": "{child} está dentro de {room}, pero no encaja con él",
+    "mapPanel.overlap": "{room} se superpone a {other}"
 }

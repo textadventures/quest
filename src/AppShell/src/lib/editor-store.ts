@@ -10,7 +10,7 @@ import { LocalDraftAdapter, shouldShowBackupReminder, markBackupReminderResolved
 import { triggerDownload } from "./filesystem/download";
 import { withGuessedMimeType } from "./filesystem/mime";
 import { savePublishTarget, type PublishTarget } from "./publish-target";
-import { confirmDialog } from "./confirm";
+import { confirmDialog, chooseDialog } from "./confirm";
 import { showToast } from "./toast";
 import { t, tPlural, locale } from "./i18n";
 import type { MapData } from "./map";
@@ -792,6 +792,12 @@ export async function makeElementLocal(key: string): Promise<void> {
 export function setAttribute(elementKey: string, attribute: string, controlType: string, value: string): string {
     if (!_bridge) return "error";
     const result = _bridge.SetAttribute(elementKey, attribute, controlType, value);
+    // An exit's length or offset on the map: its return exit changed to match (ExitPairs)
+    const kept = _bridge.TakeKeptReturnExit();
+    if (kept) {
+        const room = get(treeNodes).find(n => n.key === kept)?.parent ?? "";
+        showToast(t("editorStore.returnExitKept", { room }), "info");
+    }
     if (result.startsWith("renamed:")) {
         const newKey = result.slice("renamed:".length);
         selectedKey.set(newKey);
@@ -2290,6 +2296,23 @@ const NO_FILENAME_PLACEHOLDER = "(filename not set)"; // EditorController.GetDis
 export async function deleteElement(key: string): Promise<void> {
     if (!_bridge) return;
     const node = get(treeNodes).find(n => n.key === key);
+    // An exit with a matching exit back offers to delete both, as the Exits tab does
+    if (node?.nodeType === "exit") {
+        const back = getReturnExit(key);
+        if (back) {
+            const room = get(treeNodes).find(n => n.key === back)?.parent ?? "";
+            const choice = await chooseDialog(t("editorStore.deleteReturnExitConfirm", { room }), [
+                { label: t("common.cancel"), value: "cancel" as const },
+                { label: t("exitsEditor.justThisOne"), value: "this" as const },
+                { label: t("exitsEditor.deleteBoth"), value: "both" as const, danger: true },
+            ]);
+            if (choice === null || choice === "cancel") return;
+            if (choice === "both") {
+                performDeleteElements([back, key]);
+                return;
+            }
+        }
+    }
     // Model edits are covered by Quest's own Undo, but an asset file lives outside that — its
     // deletion is permanent, so confirm before an element delete would take one out with it. Both
     // owning types are lockedaftercreate and only ever created with a real uploaded file (see
@@ -2325,18 +2348,25 @@ export async function deleteAssetAndOwner(key: string): Promise<void> {
 }
 
 function performDeleteElement(key: string) {
+    performDeleteElements([key]);
+}
+
+// More than one in one transaction, so one Undo brings them all back
+function performDeleteElements(keys: string[]) {
     if (!_bridge) return;
     // Same staleness as adding one (see createIncludedLibrary above): a removed library's
     // <editor> panes stay registered in _editorDefinitions until Initialise() re-runs, so a
     // deleted library can leave the editor showing panes for elements that no longer exist.
-    if (get(treeNodes).find(n => n.key === key)?.nodeType === "include") showLibraryReloadBanner.set(true);
-    _bridge.DeleteElement(key);
+    if (keys.some(key => get(treeNodes).find(n => n.key === key)?.nodeType === "include")) showLibraryReloadBanner.set(true);
+    if (keys.length === 1) _bridge.DeleteElement(keys[0]);
+    else _bridge.DeleteElements(JSON.stringify(keys));
     selectedKey.set(null);
     selectedData.set(null);
-    // Drop the deleted element from Back/Forward history too — it no longer resolves to
-    // anything, so leaving it in would let navigateBack/Forward select a dead key.
-    const keptBefore = _navHistory.slice(0, _navIndex + 1).filter(k => k !== key).length;
-    _navHistory = _navHistory.filter(k => k !== key);
+    // Drop the deleted elements from Back/Forward history too — they no longer resolve to
+    // anything, so leaving them in would let navigateBack/Forward select a dead key.
+    const deleted = new Set(keys);
+    const keptBefore = _navHistory.slice(0, _navIndex + 1).filter(k => !deleted.has(k)).length;
+    _navHistory = _navHistory.filter(k => !deleted.has(k));
     _navIndex = keptBefore - 1;
     updateNavFlags();
     refreshTree();
@@ -2349,6 +2379,19 @@ function performDeleteElement(key: string) {
 // always clears the selection, which is right when the deleted item might itself be selected, but
 // briefly nulling it out here would make PropertyEditor treat the reselect as a "different node"
 // and jump back to its first tab.
+// Makes an exit's map length and offsets match its return exit's, as one Undo (the map's fix for
+// an exit and its return exit that disagree)
+export function matchReturnExit(exitKey: string): void {
+    if (!_bridge?.MatchReturnExit(exitKey)) return;
+    refreshSelectedData();
+    refreshUndoRedo();
+}
+
+// The exit back from where an exit leads, the opposite way, or null (EditorCore's ExitPairs)
+export function getReturnExit(exitKey: string): string | null {
+    return _bridge?.GetReturnExit(exitKey) || null;
+}
+
 export function deleteChildElement(key: string) {
     if (!_bridge) return;
     _bridge.DeleteElement(key);

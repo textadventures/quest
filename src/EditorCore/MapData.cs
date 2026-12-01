@@ -78,10 +78,7 @@ internal static class MapDataBuilder
 
     public static MapData Build(WorldModel worldModel)
     {
-        var directionTypes = Directions
-            .Where(d => worldModel.Elements.ContainsKey(ElementType.ObjectType, d + "direction"))
-            .Select(d => (Name: d, Type: worldModel.Elements.Get(ElementType.ObjectType, d + "direction")))
-            .ToList();
+        var directionTypes = DirectionTypes(worldModel);
 
         var objects = worldModel.Elements.Objects.ToList();
         var exits = objects.Where(o => o.Type == ObjectType.Exit && o.Parent != null).ToList();
@@ -132,7 +129,7 @@ internal static class MapDataBuilder
             e.Name,
             e.Parent!.Name,
             (e.Fields.Get("to") as Element)?.Name,
-            directionTypes.FirstOrDefault(d => e.Fields.InheritsTypeRecursive(d.Type)).Name,
+            DirectionOf(directionTypes, e),
             e.Fields.GetString("alias"),
             Number(e, "grid_length", 1),
             Number(e, "grid_offset_x", 0),
@@ -144,6 +141,17 @@ internal static class MapDataBuilder
         return new MapData(start?.Name, mapRooms, mapExits,
             Number(game, "mapscale", 30), game.Fields.GetString("mapexitcolour"), Number(game, "mapexitwidth", 1));
     }
+
+    /// <summary>The direction an exit goes (north ... out), from the direction type it inherits, checked in CoreGrid's order.</summary>
+    public static string? DirectionOf(WorldModel worldModel, Element exit) => DirectionOf(DirectionTypes(worldModel), exit);
+
+    private static string? DirectionOf(List<(string Name, Element Type)> directionTypes, Element exit) =>
+        directionTypes.FirstOrDefault(d => exit.Fields.InheritsTypeRecursive(d.Type)).Name;
+
+    private static List<(string Name, Element Type)> DirectionTypes(WorldModel worldModel) => Directions
+        .Where(d => worldModel.Elements.ContainsKey(ElementType.ObjectType, d + "direction"))
+        .Select(d => (Name: d, Type: worldModel.Elements.Get(ElementType.ObjectType, d + "direction")))
+        .ToList();
 
     public static string ToJson(MapData data) => JsonSerializer.Serialize(data, MapDataJsonContext.Default.MapData);
 

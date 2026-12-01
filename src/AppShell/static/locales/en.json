@@ -857,5 +857,16 @@
     "mapPanel.conflicts.other": "{count} exits disagree with the map",
     "mapPanel.overlapsTooltip": "{room} overlaps another room",
     "mapPanel.exitConflictTooltip": "The exit {direction} from {from} would put {room} here",
-    "mapPanel.insideConflictTooltip": "{child} is inside {room}, which would put {room} here"
+    "mapPanel.insideConflictTooltip": "{child} is inside {room}, which would put {room} here",
+
+    "editorStore.returnExitKept": "Changed the exit back from {room} to match.",
+    "editorStore.deleteReturnExitConfirm": "There's a matching exit back from \"{room}\". Delete that one too?",
+    "mapPanel.pairTooltip": "The exit {direction} from {from} and the exit {backDirection} back from {backFrom} don't match",
+    "mapPanel.pairLengths": "{from} → {direction} and the way back, {backFrom} → {backDirection}, are different lengths ({length} and {backLength})",
+    "mapPanel.pairOffsets": "{from} → {direction} and the way back, {backFrom} → {backDirection}, don't line up",
+    "mapPanel.useLength": "Make both {length}",
+    "mapPanel.matchExit": "Match {from} → {direction}",
+    "mapPanel.exitConflict": "{from} → {direction} would put {room} somewhere else",
+    "mapPanel.insideConflict": "{child} is inside {room}, but doesn't line up with it",
+    "mapPanel.overlap": "{room} overlaps {other}"
 }
