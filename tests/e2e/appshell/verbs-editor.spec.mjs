@@ -98,10 +98,13 @@ test('verbs-editor', async ({ baseURL }) => {
         // keystroke (not just on selection changes), which silently discarded everything typed.
         const messageBox = page.locator('textarea');
         await messageBox.click();
-        await page.keyboard.type('You give it a sniff. Nothing.', { delay: 20 });
+        await page.keyboard.type('You give it a sniff.', { delay: 20 });
+        // Enter starts a new line, rather than committing the message.
+        await page.keyboard.press('Enter');
+        await page.keyboard.type('Nothing.', { delay: 20 });
         const typedValue = await messageBox.inputValue();
-        if (typedValue !== 'You give it a sniff. Nothing.') throw new Error(`Expected typed keystrokes to accumulate in the message box, got: ${JSON.stringify(typedValue)}`);
-        console.log('PASS: message text field accepts real keystrokes without resetting itself');
+        if (typedValue !== 'You give it a sniff.\nNothing.') throw new Error(`Expected typed keystrokes, including a newline from Enter, to accumulate in the message box, got: ${JSON.stringify(typedValue)}`);
+        console.log('PASS: message text field accepts real keystrokes and Enter adds a new line');
 
         // And it must actually commit (on blur) — reselecting the verb should show the saved text.
         await page.click('text=Behaviour');
@@ -109,7 +112,7 @@ test('verbs-editor', async ({ baseURL }) => {
         await smellListRow.click();
         await messageBox.waitFor({ timeout: 5000 });
         const persistedValue = await messageBox.inputValue();
-        if (persistedValue !== 'You give it a sniff. Nothing.') throw new Error(`Expected the message to persist after reselecting the verb, got: ${JSON.stringify(persistedValue)}`);
+        if (persistedValue !== 'You give it a sniff.\nNothing.') throw new Error(`Expected the message to persist after reselecting the verb, got: ${JSON.stringify(persistedValue)}`);
         console.log('PASS: message commits on blur and persists across reselection');
 
         // Switch behaviour to "Run a script".

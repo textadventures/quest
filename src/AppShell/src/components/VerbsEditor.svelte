@@ -320,7 +320,6 @@
                             value={editingMessage}
                             oninput={(e) => { editingMessage = (e.target as HTMLTextAreaElement).value; }}
                             onblur={commitMessage}
-                            onkeydown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); commitMessage(); } }}
                         ></textarea>
                     {/if}
                 </div>
