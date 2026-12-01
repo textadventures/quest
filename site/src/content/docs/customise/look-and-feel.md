@@ -34,6 +34,10 @@ The **Theme** is the quickest way to change the look of your game. Each theme is
 | Midnight | Soft white text on deep navy, with amber links and a plain command bar, in dark mode or not. |
 | Terminal | Green text on black in the VT323 font, with a plain command bar and a `>` prompt, in dark mode or not. |
 
+Here's the same game in each theme:
+
+![The same game in each of the eight themes: Standard, Parchment, Noir, Storybook, Novella, Typewriter, Midnight and Terminal](/images/themes.png)
+
 The themes' fonts are built into Quest Viva, so they look the same on every device, online or not, and you can choose them for any game (see [Text](#text)).
 
 Parchment, Noir and Storybook have colours for both light and dark mode, so players can switch between them (see [Light and dark](#light-and-dark)). Standard, Novella and Typewriter use the default light or dark mode colours. Midnight and Terminal look the same in either.
@@ -106,6 +110,8 @@ A new game leaves **Text colour**, **Link colour** and **Page colour** empty, so
 Setting the text, link or page colour gives the game its own colours instead, which stay the same in dark mode. Any of the three you leave empty is then black text, blue links or a white page. That way, your colours are never mixed with the player's dark ones.
 
 To give players in dark mode colours of your own too, set a page colour in the **Dark** column. Then the dark text, link and accent colours appear beside their light ones, and any of them you leave empty is the default dark mode colour. With a dark mode page colour, the game shows your light colours in light mode and your dark ones in dark mode.
+
+![The Parchment theme, which has colours for both modes: dark brown text on cream in light mode, and cream text on deep brown in dark mode](/images/theme-light-dark.png)
 
 While a game follows light and dark mode, either with the player's colours or with dark mode colours of your own, players get a light or dark button at the top of the game. It lets them choose **Light** or **Dark** whatever their device is set to, or go back to **Match my device**. Their choice is kept for every game they play in that browser.
 
