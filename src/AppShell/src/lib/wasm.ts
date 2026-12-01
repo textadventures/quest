@@ -125,6 +125,7 @@ export interface WasmBridge {
   CreateLookExitInDirection(roomKey: string, direction: string): string
   // Verbs editor API
   GetVerbAttributesInfo(): string
+  GetTextProcessorCommandsJson(): string
   GetExpressionFunctions(): string
   GetAttributeNames(): string
   AddVerb(elementKey: string, verbPattern: string): string

@@ -273,6 +273,7 @@ internal partial class ScriptDataJsonContext : JsonSerializerContext;
 [JsonSerializable(typeof(List<GameTemplateInfo>))]
 [JsonSerializable(typeof(ExitsData))]
 [JsonSerializable(typeof(List<VerbInfo>))]
+[JsonSerializable(typeof(List<TextProcessorCommand>))]
 [JsonSerializable(typeof(List<ExpressionFunctionData>))]
 [JsonSerializable(typeof(LocalCoverResult))]
 [JsonSerializable(typeof(List<FeatureLeftoverInfo>))]
@@ -3367,6 +3368,20 @@ public partial class WasmEditorBridge
             .ToList();
 
         return JsonSerializer.Serialize(verbs, WasmEditorJsonContext.Default.ListVerbInfo);
+    }
+
+    // The text processor toolbar's commands, for a richtext box that isn't an editor control
+    // with its own TextProcessorCommands (e.g. a verb's "Print a message" on the Verbs tab).
+    [JSExport]
+    public static string GetTextProcessorCommandsJson()
+    {
+        if (_controller == null)
+        {
+            return "[]";
+        }
+
+        return JsonSerializer.Serialize(GetTextProcessorCommands() ?? [],
+            WasmEditorJsonContext.Default.ListTextProcessorCommand);
     }
 
     // Feeds the expression-insert helper's Functions list — built-in engine functions plus the

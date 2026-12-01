@@ -125,6 +125,20 @@ test('verbs-editor', async ({ baseURL }) => {
         await messageBox.waitFor({ timeout: 5000 });
         console.log('PASS: the message line break is stored as <br/>');
 
+        // The message box has the same text processor toolbar as Description: Bold wraps the
+        // selection in <b>...</b> and commits it straight away.
+        await messageBox.evaluate((el) => { el.focus(); el.setSelectionRange(el.value.length - 'Nothing.'.length, el.value.length); });
+        await messageBox.locator('..').getByRole('button', { name: 'Bold', exact: true }).click();
+        const boldValue = await messageBox.inputValue();
+        if (boldValue !== 'You give it a sniff.\n<b>Nothing.</b>') throw new Error(`Expected Bold to wrap the selection, got: ${JSON.stringify(boldValue)}`);
+        await page.getByRole('button', { name: /^Attributes$/ }).click();
+        const boldStored = await page.locator('tr', { hasText: 'smell' }).locator('td').nth(1).getAttribute('title');
+        if (boldStored !== 'You give it a sniff.<br/><b>Nothing.</b>') throw new Error(`Expected the Bold edit to be committed, got: ${JSON.stringify(boldStored)}`);
+        await page.getByRole('button', { name: /^Verbs$/ }).click();
+        await smellListRow.click();
+        await messageBox.waitFor({ timeout: 5000 });
+        console.log('PASS: the message box has the text processor toolbar, and Bold commits');
+
         // Switch behaviour to "Run a script".
         await typeSelect.selectOption('script');
         await page.waitForSelector('button:has-text("Add script")', { timeout: 10000 });
