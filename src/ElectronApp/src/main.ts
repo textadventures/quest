@@ -228,9 +228,10 @@ function sendOpenRecentGame(game: RecentGame): void {
 }
 
 // Same delivery as sendOpenRecentGame, for a file-association open of a
-// play-kind file (.quest/.asl/.cas) — PlayCatalog.svelte's onOpenPlayFile
+// play-kind file (.quest/.asl/.cas) — AppShell's +layout.svelte onOpenPlayFile
 // listener (see preload.ts) launches a player window for it, the same as
-// its own file-picker/Recently Played flows.
+// the Play tab's own file-picker/Recently Played flows, without navigating
+// this window away from whatever it was showing (such as the editor).
 function sendOpenPlayFile(file: { dirPath: string; filename: string }): void {
     focusEditorWindow();
     editorWindow?.webContents.send("open-play-file", file);
