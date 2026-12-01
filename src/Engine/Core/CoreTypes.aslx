@@ -85,6 +85,7 @@
     <feature_annotations type="boolean">false</feature_annotations>
     <feature_advancedwearables type="boolean">false</feature_advancedwearables>
     <feature_advancedscripts type="boolean">false</feature_advancedscripts>
+    <feature_beforecommand type="boolean">false</feature_beforecommand>
     <deactivatecommandlinks type="boolean">false</deactivatecommandlinks>
     <donotclearmenus type="boolean">false</donotclearmenus>
     <showmenuresponses type="boolean">false</showmenuresponses>
