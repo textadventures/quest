@@ -78,14 +78,17 @@
     let editingMessage = $state("");
     let editingMessageOriginal = $state("");
 
+    // Like an object's Description, the message is saved as richtext: each line break is stored
+    // as a <br/> tag (which the player renders) rather than a raw newline (which it collapses),
+    // and shown here as a real line break.
     function syncMessageBuffer(attr: AttributeDataItem | null) {
-        editingMessage = attr && attr.type === "string" ? (attr.value ?? "") : "";
+        editingMessage = attr && attr.type === "string" ? (attr.value ?? "").replace(/<br\s*\/>/g, "\n") : "";
         editingMessageOriginal = editingMessage;
     }
 
     function commitMessage() {
         if (!selectedAttr || editingMessage === editingMessageOriginal) return;
-        setAttribute(elementKey, selectedAttr.name, "textbox", editingMessage);
+        setAttribute(elementKey, selectedAttr.name, "richtext", editingMessage);
         editingMessageOriginal = editingMessage;
     }
 

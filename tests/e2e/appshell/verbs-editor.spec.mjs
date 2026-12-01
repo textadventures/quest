@@ -115,6 +115,16 @@ test('verbs-editor', async ({ baseURL }) => {
         if (persistedValue !== 'You give it a sniff.\nNothing.') throw new Error(`Expected the message to persist after reselecting the verb, got: ${JSON.stringify(persistedValue)}`);
         console.log('PASS: message commits on blur and persists across reselection');
 
+        // Like an object's Description, the line break is stored as a <br/> tag, which the player
+        // renders, not as a raw newline, which it collapses.
+        await page.getByRole('button', { name: /^Attributes$/ }).click();
+        const storedValue = await page.locator('tr', { hasText: 'smell' }).locator('td').nth(1).getAttribute('title');
+        if (storedValue !== 'You give it a sniff.<br/>Nothing.') throw new Error(`Expected the message's line break to be stored as <br/>, got: ${JSON.stringify(storedValue)}`);
+        await page.getByRole('button', { name: /^Verbs$/ }).click();
+        await smellListRow.click();
+        await messageBox.waitFor({ timeout: 5000 });
+        console.log('PASS: the message line break is stored as <br/>');
+
         // Switch behaviour to "Run a script".
         await typeSelect.selectOption('script');
         await page.waitForSelector('button:has-text("Add script")', { timeout: 10000 });
