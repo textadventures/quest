@@ -14,6 +14,7 @@
     import { loadWasm } from "#lib/wasm.js";
     import { trapFocus } from "#lib/actions/trapFocus.js";
     import { t, locale } from "#lib/i18n/index.js";
+    import { SQUIFFY_URL } from "#lib/squiffy-links.js";
 
     interface Props {
         isElectronApp: boolean;
@@ -50,6 +51,9 @@
     // Remembered per type, so flipping Gamebook and back keeps the language chosen for each
     let lastTextAdventureTemplateId = "";
     let lastGamebookTemplateId = "";
+    // Gamebook mode keeps working, but new choice-based stories are pointed to Squiffy (#2918),
+    // so the Text adventure / Gamebook choice only appears once asked for.
+    let showGamebookOption = $state(false);
 
     // Game templates are labelled by their own language's name (e.g. "Deutsch", not "German" —
     // see EditorController.AddTemplateData's stem/`template=` attribute fallback), so the UI
@@ -215,24 +219,26 @@
         {:else if templatesError}
             <p class="text-error-600-400 text-sm">{templatesError}</p>
         {:else}
-            <fieldset class="flex flex-col gap-1 text-sm">
-                <legend class="mb-1">{t("openPage.gameType")}</legend>
-                <div class="flex gap-4">
-                    {#each [{ value: "textadventure", label: t("common.textAdventure") }, { value: "gamebook", label: t("common.gamebook") }] as type (type.value)}
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input
-                                type="radio"
-                                class="radio"
-                                name="gametype"
-                                checked={selectedTemplate?.type === type.value}
-                                disabled={creating}
-                                onchange={() => chooseType(type.value as "textadventure" | "gamebook")}
-                            />
-                            <span>{type.label}</span>
-                        </label>
-                    {/each}
-                </div>
-            </fieldset>
+            {#if showGamebookOption}
+                <fieldset class="flex flex-col gap-1 text-sm">
+                    <legend class="mb-1">{t("openPage.gameType")}</legend>
+                    <div class="flex gap-4">
+                        {#each [{ value: "textadventure", label: t("common.textAdventure") }, { value: "gamebook", label: t("common.gamebook") }] as type (type.value)}
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input
+                                    type="radio"
+                                    class="radio"
+                                    name="gametype"
+                                    checked={selectedTemplate?.type === type.value}
+                                    disabled={creating}
+                                    onchange={() => chooseType(type.value as "textadventure" | "gamebook")}
+                                />
+                                <span>{type.label}</span>
+                            </label>
+                        {/each}
+                    </div>
+                </fieldset>
+            {/if}
             {#if (selectedTemplate?.type === "textadventure" && textAdventureTemplates.length > 1) || (selectedTemplate?.type === "gamebook" && gamebookTemplates.length > 1)}
                 <label class="flex flex-col gap-1 text-sm">
                     <span>{t("openPage.language")}</span>
@@ -249,6 +255,14 @@
                     </select>
                 </label>
             {/if}
+            <p class="text-sm text-surface-600-400" data-testid="squiffy-prompt">
+                {t("openPage.choiceStoryPrompt")}
+                <a class="anchor" href={SQUIFFY_URL} target="_blank" rel="noopener noreferrer">{t("openPage.trySquiffy")}</a>
+                {#if !showGamebookOption && gamebookTemplates.length > 0}
+                    <br />
+                    <button type="button" class="anchor" data-testid="show-gamebook-option" disabled={creating} onclick={() => { showGamebookOption = true; chooseType("gamebook"); }}>{t("openPage.makeGamebookInstead")}</button>
+                {/if}
+            </p>
         {/if}
 
         {#if isElectronApp}

@@ -72,7 +72,7 @@ test('home-header-links', async ({ baseURL }) => {
         // navigation and can run against /open's HomeHeader instead.
         await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', 'Toolbar Icons Test');
-        await page.waitForSelector('text=Text adventure', { timeout: 10000 });
+        await page.waitForSelector('[data-testid="squiffy-prompt"]', { timeout: 10000 });
         await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForURL('**/edit', { timeout: 30000 });
         await page.waitForSelector('button[aria-label="More"]', { timeout: 30000 });

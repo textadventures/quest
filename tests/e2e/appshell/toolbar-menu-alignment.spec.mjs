@@ -15,7 +15,7 @@ test('toolbar-menu-alignment', async ({ baseURL }) => {
         await page.goto(`${baseURL}/open`);
         await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Toolbar Menu Alignment ${Date.now()}`);
-        await page.waitForSelector('text=Text adventure', { timeout: 10000 });
+        await page.waitForSelector('[data-testid="squiffy-prompt"]', { timeout: 10000 });
         await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="More"]', { timeout: 30000 });
         return page;

@@ -10,6 +10,12 @@ This page summarises what has changed in each Quest Viva release. If you're comi
 
 ## Quest Viva 6.2
 
+### New gamebooks: try Squiffy
+
+For a new story made of choices, Quest Viva now points you to [Squiffy](https://squiffystory.com/), textadventures.co.uk's tool for that kind of story. The "Create new game" section no longer offers Gamebook beside Text Adventure: click "Make a Quest gamebook instead" to make one. Opening a gamebook in the editor shows a note, once, that Squiffy can [convert it](https://squiffystory.com/converting-from-quest/).
+
+Gamebook mode still works, and gamebooks keep playing and can still be edited and published, but it won't get new features. See [Creating a gamebook](/tutorial/gamebook/).
+
 ### Putting the panes and the room description in order
 
 The panes on the game's _Interface_ tab and the lines of the automatic room description on the _Room Descriptions_ tab are now each a list that you drag into order. You can also move an item with its arrow buttons, or with Alt+↑ and Alt+↓. Untick an item to hide it.

@@ -175,6 +175,12 @@ contextBridge.exposeInMainWorld("electronApp", {
         get: (): Promise<string | null> => ipcRenderer.invoke("updateDismiss:get"),
         set: (version: string): Promise<void> => ipcRenderer.invoke("updateDismiss:set", version),
     },
+    dismissedNotices: {
+        // One-off editor notices dismissed for good, by id — see ElectronApp's
+        // dismissed-notices-store.ts for why this can't be localStorage.
+        get: (): Promise<string[]> => ipcRenderer.invoke("dismissedNotices:get"),
+        add: (id: string): Promise<void> => ipcRenderer.invoke("dismissedNotices:add", id),
+    },
     defaultCodeView: {
         // Whether ScriptEditor instances default to raw code view — see
         // ElectronApp's default-code-view-store.ts for why this can't be localStorage.

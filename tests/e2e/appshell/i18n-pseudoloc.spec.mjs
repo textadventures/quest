@@ -189,7 +189,14 @@ test('i18n-pseudoloc', async ({ baseURL }) => {
         const dialog = page.getByRole('dialog');
         assertPseudo('NewGameDialog heading', await dialog.locator('h2').textContent());
         await dialog.locator('input[type="text"]').fill('i18n Pseudoloc Test');
+        // The Squiffy line, and the link that shows the Game type choice (#2918).
+        await page.waitForSelector('[data-testid="show-gamebook-option"]', { timeout: 10000 });
+        assertPseudo('NewGameDialog "Try Squiffy" link', await dialog.locator('a[href^="https://squiffystory.com"]').textContent());
+        assertPseudo('NewGameDialog "Make a Quest gamebook instead" link', await page.getByTestId('show-gamebook-option').textContent());
+        await page.getByTestId('show-gamebook-option').click();
         await page.waitForSelector('input[name="gametype"]', { timeout: 10000 });
+        // Following the link selects Gamebook; the rest of this script needs a text adventure.
+        await page.check('input[name="gametype"] >> nth=0');
         const legends = await dialog.locator('legend').allTextContents();
         // Game type, plus "Keep it" where the browser can also save to a folder
         if (legends.length < 1) throw new Error('NewGameDialog: no legends found');

@@ -37,7 +37,7 @@ test('drafts-rekey-backup', async ({ baseURL }) => {
         await gotoOpen();
         await page.getByTestId('new-game').click({ timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', name);
-        await page.waitForSelector('text=Text adventure', { timeout: 10000 });
+        await page.waitForSelector('[data-testid="squiffy-prompt"]', { timeout: 10000 });
         await page.getByTestId('create-game').click();
         await page.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
     }

@@ -71,11 +71,14 @@ export async function createLocalDraft(page, baseUrl, name, { gameType } = {}) {
 
     await page.getByTestId('new-game').click();
     await page.fill('input[placeholder="Game name"]', name);
-    // Game type defaults to Text Adventure once the templates have loaded — no need
-    // to explicitly select it for a text-adventure capture.
-    await page.waitForSelector('text=Text Adventure', { timeout: 10000 });
+    // Game type defaults to Text Adventure once the templates have loaded. Gamebook
+    // sits behind a link since #2918, and following it selects Gamebook.
+    const showGamebook = page.getByTestId('show-gamebook-option');
+    await showGamebook.waitFor({ timeout: 10000 });
     if (gameType === 'Gamebook') {
-        await page.getByText('Gamebook', { exact: true }).click();
+        await showGamebook.click();
+        // Keep the one-off "Squiffy can convert this gamebook" note out of the screenshots.
+        await page.evaluate(() => localStorage.setItem('questviva-dismissed-notices', JSON.stringify(['gamebook-squiffy'])));
     }
     await page.getByTestId('create-game').click();
     await page.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });

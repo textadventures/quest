@@ -4,6 +4,12 @@ sidebar:
   order: 1
 ---
 
+:::tip[Starting a new story made of choices? Try Squiffy]
+For a new gamebook, we recommend [Squiffy](https://squiffystory.com/), textadventures.co.uk's tool for stories made of choices. It has a map of your story, checks for dead ends and pages nobody can reach, music and sound, transitions, saved games and a Back button. Quest Viva's gamebook mode still works, and gamebooks you've already made keep playing and can still be edited and published, but it won't get new features.
+
+Squiffy can convert a Quest gamebook, page scripts and sounds included. See [Converting from Quest](https://squiffystory.com/converting-from-quest/).
+:::
+
 A gamebook is a story the reader moves through by choosing. Each page shows some text and a handful of links, and each link leads to another page. If you have ever read a branching story where every page ends with "turn to 47", or played anything made with Twine or ChoiceScript, you already know the shape of it.
 
 Quest Viva makes gamebooks as well as text adventures, and they are a different kind of thing to write:
@@ -19,7 +25,7 @@ Neither is the grown-up version of the other. A gamebook is the right choice whe
 
 ## Creating one
 
-Open the editor - in your browser or the desktop app - and click **New game**. Enter a name, choose **Gamebook** as the game type, pick a language, and click **Create**. (In a browser that can save to your computer, choose "In a folder on this device" first if you would rather keep the game file yourself.)
+Open the editor - in your browser or the desktop app - and click **New game**. Enter a name, then click "Make a Quest gamebook instead", which chooses **Gamebook** as the game type. Pick a language, and click **Create**. (In a browser that can save to your computer, choose "In a folder on this device" first if you would rather keep the game file yourself.)
 
 ![](/images/gb01.png)
 

@@ -492,6 +492,9 @@
     "libraryReloadBanner.message": "Lade den Editor neu, um deine Bibliotheksänderungen anzuwenden.",
     "libraryReloadBanner.reloadButton": "Neu laden",
 
+    "gamebookSquiffyBanner.message": "Gamebooks funktionieren in Quest Viva weiterhin, neue Funktionen gibt es aber in Squiffy, das dieses Gamebook umwandeln kann.",
+    "gamebookSquiffyBanner.learnHow": "So wandelst du es um",
+
     "publishModal.title": "Veröffentlichen",
     "publishModal.description": "Wähle, wie du dein Spiel teilen möchtest.",
     "publishModal.optionOnlineTitle": "textadventures.co.uk",
@@ -691,6 +694,9 @@
     "openPage.loadingTemplates": "Vorlagen laden...",
     "openPage.gameType": "Spieltyp",
     "openPage.language": "Sprache",
+    "openPage.choiceStoryPrompt": "Schreibst du eine Geschichte aus Entscheidungen?",
+    "openPage.trySquiffy": "Probiere Squiffy",
+    "openPage.makeGamebookInstead": "Stattdessen ein Quest-Gamebook erstellen",
     "openPage.creating": "Erstellen...",
     "openPage.createButton": "Erstellen",
     "openPage.storageBlockedTitle": "Dieser Browser blockiert den Speicher",

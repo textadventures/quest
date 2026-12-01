@@ -88,7 +88,7 @@ test('disk-change-follow', async ({ baseURL }) => {
         await page.goto(`${baseURL}/open`);
         await page.getByTestId('new-game').click();
         await page.fill('input[placeholder="Game name"]', 'Follow Test');
-        await page.waitForSelector('text=Text adventure', { timeout: 10000 });
+        await page.waitForSelector('[data-testid="squiffy-prompt"]', { timeout: 10000 });
         await page.check('input[name="where"][value="folder"]');
         await page.getByTestId('create-game').click();
         await page.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });

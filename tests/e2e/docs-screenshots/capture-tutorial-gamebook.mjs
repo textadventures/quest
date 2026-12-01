@@ -32,8 +32,9 @@ await runCapture(async ({ page, baseUrl }) => {
     }
     await page.getByTestId('new-game').click();
     await page.fill('input[placeholder="Game name"]', 'The Lighthouse');
+    // Gamebook sits behind a link since #2918; following it selects Gamebook.
+    await page.getByTestId('show-gamebook-option').click();
     await page.waitForSelector('text=Gamebook', { timeout: 10000 });
-    await page.getByText('Gamebook', { exact: true }).click();
     const createButton = page.getByTestId('create-game');
     await capture(page, out('gb01.png'), { untilLocator: createButton, padding: 40 });
 

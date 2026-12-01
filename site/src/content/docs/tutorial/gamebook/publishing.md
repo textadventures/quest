@@ -4,6 +4,10 @@ sidebar:
   order: 5
 ---
 
+:::note
+For a new story made of choices, we recommend [Squiffy](https://squiffystory.com/), which can [convert a Quest gamebook](https://squiffystory.com/converting-from-quest/). Gamebook mode still works, but it won't get new features. See [Creating a gamebook](/tutorial/gamebook/).
+:::
+
 The Lighthouse works. Before anyone else reads it, there are two things worth doing: making it look like yours, and checking it.
 
 ## The look of it

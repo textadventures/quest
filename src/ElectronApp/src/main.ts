@@ -12,6 +12,7 @@ import { registerGameSaveHandlers } from "./ipc/gamesave";
 import { registerCatalogPlaysHandlers } from "./ipc/catalog-plays";
 import { registerUpdateDismissHandlers } from "./ipc/update-dismiss";
 import { registerDefaultCodeViewHandlers } from "./ipc/default-code-view";
+import { registerDismissedNoticesHandlers } from "./ipc/dismissed-notices";
 import { registerPublishTargetHandlers } from "./ipc/publish-target";
 import { registerFileWatchHandlers } from "./ipc/file-watch";
 import { registerLocaleHandlers } from "./ipc/locale";
@@ -651,6 +652,7 @@ if (!gotLock) {
         registerCatalogPlaysHandlers();
         registerUpdateDismissHandlers();
         registerDefaultCodeViewHandlers();
+        registerDismissedNoticesHandlers();
         registerPublishTargetHandlers();
         registerStartTabHandlers();
         registerHardwareAccelerationHandlers();

@@ -22,7 +22,8 @@ test('gamebook-mode', async ({ baseURL }) => {
         await page.goto(`${baseUrl}/open`);
         await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Gamebook Test ${Date.now()}`);
-        await page.waitForSelector('text=Game type', { timeout: 10000 });
+        // Gamebook sits behind a link since #2918; following it selects Gamebook.
+        await page.click('[data-testid="show-gamebook-option"]');
         await page.locator('label:has-text("Gamebook") input[type="radio"]').check();
         await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="More"]', { timeout: 30000 });
