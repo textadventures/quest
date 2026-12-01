@@ -1,0 +1,114 @@
+{
+  "game": "map.quest",
+  "mapData": {
+    "startRoom": "one",
+    "rooms": [
+      {
+        "name": "one",
+        "width": 1,
+        "length": 1,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "two",
+        "width": 1,
+        "length": 1,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "three",
+        "width": 2,
+        "length": 2,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      }
+    ],
+    "exits": [
+      {
+        "name": "exit1",
+        "room": "one",
+        "to": "two",
+        "direction": "east",
+        "alias": "east",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit2",
+        "room": "two",
+        "to": "one",
+        "direction": "west",
+        "alias": "west",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit3",
+        "room": "two",
+        "to": "three",
+        "direction": "north",
+        "alias": "north",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit4",
+        "room": "three",
+        "to": "two",
+        "direction": "south",
+        "alias": "south",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      }
+    ]
+  },
+  "coreGrid": {
+    "one": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "two": {
+      "x": 2,
+      "y": 0,
+      "z": 0
+    },
+    "three": {
+      "x": 1.5,
+      "y": -3,
+      "z": 0
+    }
+  }
+}

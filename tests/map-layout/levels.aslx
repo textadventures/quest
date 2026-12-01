@@ -1,0 +1,129 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- Floors, rooms inside rooms, and rooms the walk from the start room doesn't reach. The map
+       layout tests compare where the editor's map (ui-v2/src/map/layout.ts) and CoreGrid put
+       each room: see README.md. -->
+  <game name="LevelsMapLayout">
+    <gridmap />
+  </game>
+
+  <object name="Lobby">
+    <inherit name="editor_room" />
+    <attr name="grid_width" type="int">2</attr>
+    <attr name="grid_length" type="int">2</attr>
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+    <exit alias="up" to="Landing">
+      <inherit name="updirection" />
+    </exit>
+    <exit alias="down" to="Basement">
+      <inherit name="downdirection" />
+    </exit>
+    <exit alias="in" to="Cupboard">
+      <inherit name="indirection" />
+    </exit>
+    <exit alias="east" to="Yard">
+      <inherit name="eastdirection" />
+    </exit>
+  </object>
+
+  <object name="Landing">
+    <inherit name="editor_room" />
+    <exit alias="up" to="Roof">
+      <inherit name="updirection" />
+      <!-- Two floors up -->
+      <attr name="grid_length" type="int">2</attr>
+    </exit>
+    <exit alias="down" to="Lobby">
+      <inherit name="downdirection" />
+    </exit>
+  </object>
+
+  <object name="Roof">
+    <inherit name="editor_room" />
+    <attr name="grid_width" type="int">3</attr>
+  </object>
+
+  <object name="Basement">
+    <inherit name="editor_room" />
+    <attr name="grid_width" type="int">3</attr>
+    <attr name="grid_length" type="int">3</attr>
+    <exit alias="west" to="Cellar">
+      <inherit name="westdirection" />
+      <attr name="grid_length" type="int">2</attr>
+    </exit>
+  </object>
+
+  <object name="Cellar">
+    <inherit name="editor_room" />
+  </object>
+
+  <object name="Cupboard">
+    <inherit name="editor_room" />
+    <exit alias="out" to="Lobby">
+      <inherit name="outdirection" />
+    </exit>
+  </object>
+
+  <object name="Yard">
+    <inherit name="editor_room" />
+    <exit alias="east" to="Parlour">
+      <inherit name="eastdirection" />
+    </exit>
+  </object>
+
+  <!-- A house drawn around the rooms inside it: CoreGrid places it from the room the player is
+       in, and walks its own exits too -->
+  <object name="House">
+    <inherit name="editor_room" />
+    <attr name="grid_width" type="int">4</attr>
+    <attr name="grid_length" type="int">4</attr>
+    <attr name="grid_fill">LightGrey</attr>
+    <exit alias="south" to="Garage">
+      <inherit name="southdirection" />
+    </exit>
+
+    <object name="Parlour">
+      <inherit name="editor_room" />
+      <attr name="grid_width" type="int">2</attr>
+      <attr name="grid_length" type="int">2</attr>
+    </object>
+
+    <!-- No exit leads here, so only the editor's map places it, inside the house -->
+    <object name="Scullery">
+      <inherit name="editor_room" />
+      <grid_parent_offset_auto type="boolean">false</grid_parent_offset_auto>
+      <attr name="grid_parent_offset_x" type="int">3</attr>
+      <attr name="grid_parent_offset_y" type="int">0</attr>
+    </object>
+  </object>
+
+  <object name="Garage">
+    <inherit name="editor_room" />
+    <attr name="grid_width" type="int">2</attr>
+  </object>
+
+  <!-- Not reached from the Lobby: the shed only has a way out, so it's an island of its own -->
+  <object name="Shed">
+    <inherit name="editor_room" />
+    <exit alias="west" to="Yard">
+      <inherit name="westdirection" />
+    </exit>
+    <exit alias="up" to="Loft">
+      <inherit name="updirection" />
+    </exit>
+  </object>
+
+  <object name="Loft">
+    <inherit name="editor_room" />
+  </object>
+
+  <object name="Nowhere">
+    <inherit name="editor_room" />
+  </object>
+
+</asl>

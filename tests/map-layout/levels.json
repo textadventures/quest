@@ -1,0 +1,390 @@
+{
+  "game": "levels.aslx",
+  "mapData": {
+    "startRoom": "Lobby",
+    "rooms": [
+      {
+        "name": "Lobby",
+        "width": 2,
+        "length": 2,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Landing",
+        "width": 1,
+        "length": 1,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Roof",
+        "width": 3,
+        "length": 1,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Basement",
+        "width": 3,
+        "length": 3,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Cellar",
+        "width": 1,
+        "length": 1,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Cupboard",
+        "width": 1,
+        "length": 1,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Yard",
+        "width": 1,
+        "length": 1,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "House",
+        "width": 4,
+        "length": 4,
+        "fill": "LightGrey",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Parlour",
+        "parent": "House",
+        "width": 2,
+        "length": 2,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Scullery",
+        "parent": "House",
+        "width": 1,
+        "length": 1,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": false,
+        "parentOffsetX": 3,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Garage",
+        "width": 2,
+        "length": 1,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Shed",
+        "width": 1,
+        "length": 1,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Loft",
+        "width": 1,
+        "length": 1,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Nowhere",
+        "width": 1,
+        "length": 1,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      }
+    ],
+    "exits": [
+      {
+        "name": "exit1",
+        "room": "Lobby",
+        "to": "Landing",
+        "direction": "up",
+        "alias": "up",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit2",
+        "room": "Lobby",
+        "to": "Basement",
+        "direction": "down",
+        "alias": "down",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit3",
+        "room": "Lobby",
+        "to": "Cupboard",
+        "direction": "in",
+        "alias": "in",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit4",
+        "room": "Lobby",
+        "to": "Yard",
+        "direction": "east",
+        "alias": "east",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit5",
+        "room": "Landing",
+        "to": "Roof",
+        "direction": "up",
+        "alias": "up",
+        "length": 2,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit6",
+        "room": "Landing",
+        "to": "Lobby",
+        "direction": "down",
+        "alias": "down",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit7",
+        "room": "Basement",
+        "to": "Cellar",
+        "direction": "west",
+        "alias": "west",
+        "length": 2,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit8",
+        "room": "Cupboard",
+        "to": "Lobby",
+        "direction": "out",
+        "alias": "out",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit9",
+        "room": "Yard",
+        "to": "Parlour",
+        "direction": "east",
+        "alias": "east",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit10",
+        "room": "House",
+        "to": "Garage",
+        "direction": "south",
+        "alias": "south",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit11",
+        "room": "Shed",
+        "to": "Yard",
+        "direction": "west",
+        "alias": "west",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit12",
+        "room": "Shed",
+        "to": "Loft",
+        "direction": "up",
+        "alias": "up",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      }
+    ]
+  },
+  "coreGrid": {
+    "Lobby": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "Landing": {
+      "x": 0.5,
+      "y": 0.5,
+      "z": 1
+    },
+    "Basement": {
+      "x": -0.5,
+      "y": -0.5,
+      "z": -1
+    },
+    "Cupboard": {
+      "x": 0.5,
+      "y": 0.5,
+      "z": 0
+    },
+    "Yard": {
+      "x": 3,
+      "y": 0.5,
+      "z": 0
+    },
+    "Roof": {
+      "x": -0.5,
+      "y": 0.5,
+      "z": 3
+    },
+    "Cellar": {
+      "x": -3.5,
+      "y": 0.5,
+      "z": -1
+    },
+    "Parlour": {
+      "x": 5,
+      "y": 0,
+      "z": 0
+    },
+    "House": {
+      "x": 4,
+      "y": -1,
+      "z": 0
+    },
+    "Garage": {
+      "x": 5,
+      "y": 4,
+      "z": 0
+    }
+  }
+}

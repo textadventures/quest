@@ -1,0 +1,361 @@
+{
+  "game": "compass.aslx",
+  "mapData": {
+    "startRoom": "Hall",
+    "rooms": [
+      {
+        "name": "Hall",
+        "width": 3,
+        "length": 2,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Library",
+        "width": 2,
+        "length": 2,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Kitchen",
+        "width": 1,
+        "length": 2,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Pantry",
+        "width": 1,
+        "length": 1,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Garden",
+        "width": 4,
+        "length": 1,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Study",
+        "width": 1,
+        "length": 1,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Tower",
+        "width": 1,
+        "length": 1,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Gallery",
+        "width": 2,
+        "length": 1,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Shrubbery",
+        "width": 1,
+        "length": 1,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Greenhouse",
+        "width": 1,
+        "length": 2,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      },
+      {
+        "name": "Painting",
+        "width": 1,
+        "length": 1,
+        "fill": "White",
+        "border": "Black",
+        "borderWidth": 1,
+        "borderSides": 15,
+        "labelColour": "Black",
+        "parentOffsetAuto": true,
+        "parentOffsetX": 0,
+        "parentOffsetY": 0
+      }
+    ],
+    "exits": [
+      {
+        "name": "exit1",
+        "room": "Hall",
+        "to": "Library",
+        "direction": "north",
+        "alias": "north",
+        "length": 2,
+        "offsetX": 1,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit2",
+        "room": "Hall",
+        "to": "Kitchen",
+        "direction": "east",
+        "alias": "east",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit3",
+        "room": "Hall",
+        "to": "Garden",
+        "direction": "south",
+        "alias": "south",
+        "length": 3,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit4",
+        "room": "Hall",
+        "to": "Study",
+        "direction": "west",
+        "alias": "west",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit5",
+        "room": "Hall",
+        "to": "Tower",
+        "direction": "northeast",
+        "alias": "northeast",
+        "length": 2,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit6",
+        "room": "Hall",
+        "to": "Gallery",
+        "direction": "northwest",
+        "alias": "northwest",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit7",
+        "room": "Hall",
+        "to": "Shrubbery",
+        "direction": "southwest",
+        "alias": "southwest",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": false
+      },
+      {
+        "name": "exit8",
+        "room": "Hall",
+        "to": "Greenhouse",
+        "direction": "southeast",
+        "alias": "southeast",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": -1,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit9",
+        "room": "Kitchen",
+        "to": "Pantry",
+        "direction": "east",
+        "alias": "east",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit10",
+        "room": "Pantry",
+        "to": "Kitchen",
+        "direction": "west",
+        "alias": "west",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit11",
+        "room": "Garden",
+        "to": "Painting",
+        "direction": "south",
+        "alias": "south",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": true,
+        "visible": true
+      },
+      {
+        "name": "exit12",
+        "room": "Study",
+        "to": "Hall",
+        "direction": "east",
+        "alias": "east",
+        "length": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      },
+      {
+        "name": "exit13",
+        "room": "Tower",
+        "to": "Hall",
+        "direction": "southwest",
+        "alias": "southwest",
+        "length": 2,
+        "offsetX": 0,
+        "offsetY": 0,
+        "lookOnly": false,
+        "visible": true
+      }
+    ]
+  },
+  "coreGrid": {
+    "Hall": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "Library": {
+      "x": 1.5,
+      "y": -4,
+      "z": 0
+    },
+    "Kitchen": {
+      "x": 4,
+      "y": 0,
+      "z": 0
+    },
+    "Garden": {
+      "x": -0.5,
+      "y": 5,
+      "z": 0
+    },
+    "Study": {
+      "x": -2,
+      "y": 0.5,
+      "z": 0
+    },
+    "Tower": {
+      "x": 5,
+      "y": -3,
+      "z": 0
+    },
+    "Gallery": {
+      "x": -3,
+      "y": -2,
+      "z": 0
+    },
+    "Shrubbery": {
+      "x": -2,
+      "y": 3,
+      "z": 0
+    },
+    "Greenhouse": {
+      "x": 4,
+      "y": 2,
+      "z": 0
+    },
+    "Pantry": {
+      "x": 6,
+      "y": 0.5,
+      "z": 0
+    }
+  }
+}
