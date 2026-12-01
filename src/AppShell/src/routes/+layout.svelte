@@ -9,6 +9,9 @@
     import { PUBLIC_APPSHELL_VERSION, PUBLIC_BETA_SITE } from "$app/env/public";
     import { isLoaded, saveGame, saveGameAs, applyPendingCodeViewEdits, undo, redo, canUndo, canRedo, checkForExternalChanges } from "#lib/editor-store.js";
     import { isElectron } from "#lib/runtime.js";
+    import { playElectronFile } from "#lib/filesystem/local-play.js";
+    import { describeElectronError } from "#lib/filesystem/electron-adapter.js";
+    import { showToast } from "#lib/toast.js";
     import { initI18n, localeReady } from "#lib/i18n/index.js";
     import { initTheme } from "#lib/theme-store.js";
     import { initDefaultCodeView } from "#lib/code-view-store.js";
@@ -134,11 +137,22 @@
         // window already exists (ElectronApp's main.ts routeOpenedFile, via
         // preload.ts's player.onOpenPlayFile) — routed to root with the same
         // query shape a cold-start open uses (see main.ts's initialUrlPath),
-        // so PlayCatalog.svelte's own $effect handles both. Never touches
-        // the editor's own loaded game, so no saveGame() flush first.
+        // so PlayCatalog.svelte's own $effect handles both, with its busy
+        // state and inline errors. Anywhere else (the editor, Create, a game
+        // page) the player window is launched from here and this window stays
+        // where it is: navigating away from the editor made the game being
+        // edited look like it had vanished. The player handoff lives in
+        // local-play.ts, not PlayCatalog, so it doesn't need the Play tab
+        // mounted. Never touches the editor's loaded game either way.
         const unsubscribePlayFile = window.electronApp!.player.onOpenPlayFile((file) => {
-            const query = `?action=play-file&dir=${encodeURIComponent(file.dirPath)}&file=${encodeURIComponent(file.filename)}&t=${Date.now()}`;
-            void goto(`${rootPath}${query}`);
+            if (page.url.pathname === rootPath) {
+                const query = `?action=play-file&dir=${encodeURIComponent(file.dirPath)}&file=${encodeURIComponent(file.filename)}&t=${Date.now()}`;
+                void goto(`${rootPath}${query}`);
+                return;
+            }
+            playElectronFile(file.dirPath, file.filename).catch((err: unknown) => {
+                showToast(describeElectronError(err));
+            });
         });
         // Main-process file watcher (ElectronApp's ipc/file-watch.ts, armed by
         // electron-adapter.ts): the game or a library changed outside the editor,

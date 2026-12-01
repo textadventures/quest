@@ -30,8 +30,9 @@ async function resolveAdjacentLibraryFiles(adapter: FileAdapter): Promise<Record
 }
 
 // Singleton, not per-caller — only one channel is ever "the current answerer" at a time
-// regardless of which of PlayCatalog.svelte's call sites (the manual toolbar click, a
-// Recently Played replay, or the file-association effect) most recently launched a game,
+// regardless of which call site (PlayCatalog.svelte's toolbar click, Recently Played replay
+// or file-association effect, or +layout.svelte's file-association open from outside the
+// Play tab) most recently launched a game,
 // so "close the previous one before opening a new one" only needs one shared slot.
 let playChannel: BroadcastChannel | null = null;
 
@@ -43,7 +44,8 @@ export function closeLocalPlayChannel(): void {
 // Loads dirPath/filename's bytes, opens a dedicated Electron player window (see
 // ipc/player.ts's player:openWindow), and answers that window's game/resource-request
 // handoff over BroadcastChannel("quest-play-local") for as long as it stays open. Throws
-// on failure — the caller (PlayCatalog.svelte) owns its own busy/error UI around this call.
+// on failure — the caller (PlayCatalog.svelte, or +layout.svelte's toast) owns its own
+// busy/error UI around this call.
 export async function playElectronFile(dirPath: string, filename: string, onPlayed?: () => void): Promise<void> {
     const { bytes, adapter } = await loadElectronFile(dirPath, filename, "play");
     onPlayed?.();
