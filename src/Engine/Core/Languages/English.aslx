@@ -567,6 +567,7 @@
   <template name="ColourSchemeDark">Dark</template>
   <template name="MapZoomIn">Zoom in</template>
   <template name="MapZoomOut">Zoom out</template>
+  <template name="MoreBelowButton">More below</template>
   <template name="YouTubeVideoTitle">YouTube video</template>
   <template name="VimeoVideoTitle">Vimeo video</template>
   <template name="GameSaved">Game saved.</template>

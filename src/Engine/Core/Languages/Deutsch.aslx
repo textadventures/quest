@@ -618,6 +618,7 @@
   <template name="ColourSchemeDark">Dunkel</template>
   <template name="MapZoomIn">Vergrößern</template>
   <template name="MapZoomOut">Verkleinern</template>
+  <template name="MoreBelowButton">Weiter unten</template>
   <template name="YouTubeVideoTitle">YouTube-Video</template>
   <template name="VimeoVideoTitle">Vimeo-Video</template>
   <template name="GameSaved">Spiel gespeichert.</template>
