@@ -167,6 +167,13 @@ test('map-edit', async ({ baseURL }) => {
         await panel.waitFor({ state: 'detached', timeout: 10000 });
         console.log('PASS: on a narrow window, the first tap selects a room and the second goes on to its properties');
 
+        // The ⋯ menu's Map brings it back, showing the room
+        await page.click('button[title="More"]', { timeout: 10000 });
+        await page.getByRole('menuitem', { name: 'Map', exact: true }).click({ timeout: 10000 });
+        await panel.waitFor({ timeout: 10000 });
+        await panel.locator('.qv-editor-map-selection').waitFor({ state: 'attached', timeout: 5000 });
+        console.log('PASS: the ⋯ menu\'s Map shows the map again after going on to a room\'s properties');
+
         if (errors.length > 0) throw new Error(`Page errors: ${errors.join('; ')}`);
     } finally {
         await browser.close();

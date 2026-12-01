@@ -52,7 +52,8 @@
     let mobilePane = $state<"tree" | "props" | "map">("tree");
 
     // The map (MapPanel), for text adventures: beside the properties on a wide window, or a view
-    // of its own on a narrow one, which opening it switches to
+    // of its own on a narrow one, which opening it switches to. Going on from it to the
+    // properties closes it there, so the ⋯ menu's Map, which only opens it, can bring it back.
     const showMap = $derived($mapPanelOpen && !$isGamebook);
     let mapWidth = $state(420);
     const MAP_MIN_WIDTH = 240;
@@ -241,7 +242,7 @@
                     <MapPanel
                         onclose={() => mapPanelOpen.set(false)}
                         onback={() => { mapPanelOpen.set(false); mobilePane = "tree"; }}
-                        onactivate={() => { mobilePane = "props"; }}
+                        onactivate={() => { mobilePane = "props"; mapPanelOpen.set(false); }}
                     />
                 {/if}
             {/if}
