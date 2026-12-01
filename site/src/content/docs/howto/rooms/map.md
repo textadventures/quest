@@ -1,6 +1,6 @@
 ---
 title: Showing a map
-description: Turn on the automatic map, set the size and colour of each room, and handle levels, teleporting and clicks on the map
+description: Turn on the automatic map, set the size and colour of each room, draw on it from a script, and handle levels, teleporting and clicks on the map
 sidebar:
   order: 7
 ---
@@ -63,6 +63,105 @@ You can only go seven levels up from the starting room, and seven levels down.
 In and out exits put the other room on top of the current one, centred on it.
 
 Sometimes two exits lead to the same place: a shed to the east might be reached by going _east_ or by going _in_. The map uses whichever exit comes last in the room's list of exits, so put the _in_ exit above the _east_ exit. In the shed, likewise, put the _out_ exit above the _west_ exit.
+
+## Drawing on the map
+
+As well as the rooms it draws by itself, your scripts can draw on the map: mark where the treasure is buried, draw the route the player has been told to take, or put a picture of a ship in the harbour. The commands for this are in the **Drawing** category of "Add script". It only appears once the map is turned on, and it's listed under Advanced, at the bottom of the list of categories.
+
+### Grid squares
+
+Everything you draw is placed in grid squares, not pixels, the same as the rooms. The first room the player is in has its top-left corner at (0, 0), and each room is drawn from its top-left corner across and down. X increases to the east (right) and Y increases to the south (down), so a room one exit north of a 1x1 starting room is at (0, -2), and its middle is at (0.5, -1.5). The size of a square in pixels is the map's **Scale** on the game's _Interface_ tab.
+
+Positions can be fractions, such as 0.5 for the middle of a square. With the [classic interface](/customise/classic/), squares, images and SVG drawings are only placed at whole numbers, with any fraction dropped (so a width of 0.5 draws nothing), and grid lines start and end on whole squares. Lines and arrows can use fractions on both.
+
+### An example: marking the treasure
+
+Say your game starts on a beach, with a hilltop to the north, and you want the map to show where the treasure is when the player climbs the hill. Select the hilltop, go to its _Scripts_ tab, and in "After entering the room" click "Add script", choose the **Drawing** category, and add these three commands:
+
+1. **Show/hide custom drawing layer**, with the box ticked.
+2. **Draw arrow**, with the ID `route`, from X1 `0.5`, Y1 `-1.5` to X2 `3`, Y2 `-3.5`, colour red and border width `2`.
+3. **Draw custom layer grid square**, with the ID `treasure`, at X `3`, Y `-4`, width `1`, height `1`, label `X` and colour gold.
+
+Play the game and go north. An arrow now runs from the middle of the hilltop to a gold square marked X, a little to the north-east. In code, the same script is:
+
+```quest
+Grid_ShowCustomLayer (true)
+Grid_DrawArrow ("route", 0.5, -1.5, 3, -3.5, "red", 2)
+Grid_DrawSquare ("treasure", 3, -4, 1, 1, "X", "gold")
+```
+
+The script runs each time the player climbs the hill, but nothing is drawn twice: drawing something with an ID that's already on the map replaces it. Use a different ID for each thing you want to see at the same time.
+
+### The custom drawing layer
+
+The custom drawing layer sits on top of the map and moves with it. **Show/hide custom drawing layer** (`Grid_ShowCustomLayer`) shows it, and after that the drawing commands draw onto it rather than onto the map itself, until the map next draws a room or the player - which is usually when the player moves. So show the layer in the same script as the drawing, right before it, as in the example. Untick the box (`Grid_ShowCustomLayer (false)`) to hide it again, which hides what's on it without clearing it.
+
+Anything drawn while the custom layer isn't shown goes onto the map itself, on the level the player is on, so it fades with that level when the player goes up or down, like the rooms around it.
+
+**Clear custom drawing layer** (`Grid_ClearCustomLayer`) removes everything on the custom layer and leaves the map alone.
+
+**Center custom layer** (`Grid_SetCentre`) scrolls the map so that the point you give is in the middle of it - for example, to show the player where the treasure is even though it's far from where they're standing. It moves the whole map, not just the custom layer, and lasts until the map follows the player again when they next move.
+
+With the [classic interface](/customise/classic/), there's no custom layer. Showing it has no effect, so everything is drawn onto the map itself, on the player's level, and clearing it has no effect either.
+
+### What you can draw
+
+Colours can be any CSS colour, such as `red` or `#ffcc00`. Each command needs an ID where the list below shows one, and drawing again with the same ID replaces the old one.
+
+- **Draw line** (`Grid_DrawLine (x1, y1, x2, y2, colour, width)`) draws a straight line from one point to another. The width is in pixels. Lines have no ID, so you can't replace or move one later.
+- **Draw arrow** (`Grid_DrawArrow (id, x1, y1, x2, y2, colour, width)`) draws a line with an arrowhead at its second point.
+- **Draw grid lines** (`Grid_DrawGridLines (x1, y1, x2, y2, colour)`) draws a one-pixel grid over the area between two corners, with a line along every square's edge - handy while you're working out where things go. Grid lines have no ID.
+- **Draw custom layer grid square** (`Grid_DrawSquare (id, x, y, width, height, label, colour)`) draws a filled rectangle, the given number of squares across and down, from its top-left corner, with an optional label in black in the middle. It's drawn a pixel inside the grid squares, so a row of them shows thin gaps between.
+- **Add custom shape point** (`Grid_AddNewShapePoint (x, y)`) and **Draw custom shape** (`Grid_DrawShape (id, border, fill, opacity)`) draw any shape with straight sides. Add a point for each corner, in order round the shape, then draw it with a border colour, fill colour and opacity from 0 (invisible) to 1 (solid). Drawing the shape uses up the points, so the next shape starts afresh. Leave the border or fill colour empty to draw no border or no fill.
+- **Load SVG data** (`Grid_LoadSvg (data, id)`) and **Draw SVG data** (`Grid_DrawSvg (id, svgid, x, y, width, height)`) draw an SVG picture. Load it first, giving it an ID, then draw it with an ID of its own and the ID you loaded it with. You can draw one loaded picture as many times as you like, each with its own ID. It's stretched to fill the width and height you give, in squares.
+- **Draw image** (`Grid_DrawImage (id, url, x, y, width, height)`) draws a picture, such as a PNG or JPEG, stretched to fill the width and height you give, in squares. Give it the address of the picture; for a picture in your game, use `GetFileURL`, as in `GetFileURL("ship.png")` (see [Pictures](/howto/media/pictures)).
+
+This draws a blue lake from five points:
+
+```quest
+Grid_AddNewShapePoint (2, 1)
+Grid_AddNewShapePoint (4, 1)
+Grid_AddNewShapePoint (5, 3)
+Grid_AddNewShapePoint (3, 4)
+Grid_AddNewShapePoint (1, 3)
+Grid_DrawShape ("lake", "navy", "lightblue", 0.8)
+```
+
+And this loads `anchor.svg`, a file in your game, and draws it over the square at (2, 0):
+
+```quest
+Grid_LoadSvg (GetFileData("anchor.svg"), "anchor")
+Grid_DrawSvg ("harbour anchor", "anchor", 2, 0, 1, 1)
+```
+
+The SVG data is the text of the SVG file, which `GetFileData` reads for you. Any scripts in it are removed, and it can't run code.
+
+Re-using an ID to move a picture keeps its old picture on the classic interface, even if you give a new address or SVG ID; to change the picture there, give it a new ID.
+
+### After loading a saved game
+
+What your scripts draw isn't saved with the game. When the player loads a saved game, the map redraws the rooms they had seen, but not your drawings. To bring them back, put the drawing in a function and call it from the game's **User interface initialisation script** (on its _Advanced Scripts_ tab, see [Advanced game scripts](/howto/scripting/advanced-game-scripts)), which runs whenever a saved game is loaded, as well as where you first draw it. Give the drawing a flag so it's only redrawn once the player has seen it. For the treasure, create a function called `DrawTreasure` with this code:
+
+```quest
+Grid_ShowCustomLayer (true)
+Grid_DrawArrow ("route", 0.5, -1.5, 3, -3.5, "red", 2)
+Grid_DrawSquare ("treasure", 3, -4, 1, 1, "X", "gold")
+```
+
+In the hilltop's "After entering the room" script:
+
+```quest
+game.treasureshown = true
+DrawTreasure
+```
+
+And in the game's User interface initialisation script:
+
+```quest
+if (GetBoolean(game, "treasureshown")) {
+  DrawTreasure
+}
+```
 
 ## Planning your map with Trizbort
 

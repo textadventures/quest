@@ -156,7 +156,7 @@ With panes on, you can also:
 
 ### Map
 
-**Show a map that draws itself as the player explores** adds the map. **Scale (pixels per grid square)**, **Height (pixels)**, **Exit width** and **Exit colour** control how it looks, **Map can be dragged and zoomed** lets the player move it, and **Map position**, with the panes turned on, puts it above the game or in the panes. **Respond to clicks on the map**, under Advanced, lets your game react when the player clicks it. See [Showing a map](/howto/rooms/map).
+**Show a map that draws itself as the player explores** adds the map. **Scale (pixels per grid square)**, **Height (pixels)**, **Exit width** and **Exit colour** control how it looks, **Map can be dragged and zoomed** lets the player move it, and **Map position**, with the panes turned on, puts it above the game or in the panes. **Respond to clicks on the map**, under Advanced, lets your game react when the player clicks it. See [Showing a map](/howto/rooms/map). Scripts can also draw on the map, with the commands in the Drawing category of Add script: see [Drawing on the map](/howto/rooms/map#drawing-on-the-map).
 
 ### Links and menus
 

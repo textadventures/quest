@@ -391,7 +391,7 @@ On the map, draws a grid with line of the specified border from (x1,y1) to (x2,y
 Grid_DrawImage (string id, string url, int x, int y, int width, int height)
 ```
 
-On the map, draws the image from the specified URL, with its top-left corner at (x,y), stretched to the given width and height. The id is arbitrary - if you re-use the same id, the existing image is moved and resized, but keeps its original picture.
+On the map, draws the image from the specified URL, with its top-left corner at (x,y), stretched to the given width and height. The id is arbitrary - if you re-use the same id, the existing image is moved, resized and given the new picture. In the [classic interface](/customise/classic/) it keeps its original picture.
 
 Positions and sizes are in grid squares, not pixels. A grid square is the map's scale in pixels across (30 by default, set on the game's _Interface_ tab), and a room is one square unless you change its size. The first room is drawn at (0,0), so this draws an image the size of a room just to the right of it:
 
@@ -399,7 +399,7 @@ Positions and sizes are in grid squares, not pixels. A grid square is the map's 
 Grid_DrawImage ("picture", GetFileURL("picture.png"), 1, 0, 1, 1)
 ```
 
-The numbers must be whole - a width of 0.5 is rounded down to 0, and nothing is drawn. To draw an image at roughly its own size in pixels, choose a map scale that suits it.
+In the classic interface the numbers must be whole - a width of 0.5 is rounded down to 0, and nothing is drawn. To draw an image at roughly its own size in pixels, choose a map scale that suits it. See [Drawing on the map](/howto/rooms/map#drawing-on-the-map) for the other drawing functions.
 
 ## Grid_DrawLine
 ```quest
@@ -438,7 +438,7 @@ On the map, draws a square at (x,y) with the specified width and height. A fill 
 Grid_DrawSvg (string instance id, string symbol id, int x, int y, int width, int height)
 ```
 
-On the map, draws the specified SVG file (the symbol id must have been previously loaded using [Grid\_LoadSvg](#grid_loadsvg)). As with [Grid\_DrawImage](#grid_drawimage), positions and sizes are in grid squares. The instance id is arbitrary - if you re-use the same instance id, the existing symbol is moved and resized, but keeps its original SVG.
+On the map, draws the specified SVG file (the symbol id must have been previously loaded using [Grid\_LoadSvg](#grid_loadsvg)). As with [Grid\_DrawImage](#grid_drawimage), positions and sizes are in grid squares. The instance id is arbitrary - if you re-use the same instance id, the existing symbol is moved, resized and given the new SVG. In the [classic interface](/customise/classic/) it keeps its original SVG.
 
 ## Grid_GetGridCoordinateForPlayer
 ```quest
@@ -480,7 +480,7 @@ Grid_Redraw
 Grid_SetCentre (int x, int y)
 ```
 
-Scrolls the grid map so that (x, y) is centred in the view, instead of automatically following the player.
+Scrolls the grid map so that (x, y) is centred in the view. The map goes back to following the player when they next move.
 
 ## Grid_SetGridCoordinateForPlayer
 ```quest
