@@ -1,0 +1,100 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- A small game for the player interface screenshots on the docs site
+       (capture-player-interface.mjs): the new and classic interfaces, on a desktop and a phone,
+       and the themes. The script serves it with the markers below replaced by a theme or
+       <classicinterface />. It has links, objects in both panes, exits and a status attribute
+       drawn as a bar, so every part of the interface has something in it. -->
+  <game name="The Lighthouse">
+    <!--THEME-->
+    <!--CLASSIC-->
+    <showscore type="boolean">true</showscore>
+    <maxscore type="int">10</maxscore>
+    <pinnedstatusattributes type="simplestringlist">score;health</pinnedstatusattributes>
+    <statusattributemaximums type="stringdictionary">
+      <item>
+        <key>health</key>
+        <value>100</value>
+      </item>
+    </statusattributemaximums>
+    <start type="script">
+      msg ("The storm has been building all evening. By the time you reach the lighthouse, the rain is coming sideways off the sea.")
+    </start>
+  </game>
+
+  <object name="shore">
+    <inherit name="editor_room" />
+    <alias>small cove</alias>
+    <description>Waves break on the rocks below a white {object:lighthouse}. A narrow path climbs north to its door, and a beach runs away to the east.</description>
+    <object name="player">
+      <inherit name="defaultplayer" />
+      <health type="int">80</health>
+      <statusattributes type="stringdictionary">
+        <item>
+          <key>health</key>
+          <value>Health: !</value>
+        </item>
+      </statusattributes>
+      <object name="lantern">
+        <inherit name="editor_object" />
+        <look>An old storm lantern, its glass cracked but whole.</look>
+        <take />
+      </object>
+    </object>
+    <object name="lighthouse">
+      <inherit name="editor_object" />
+      <scenery />
+      <look>Tall and white, with its lamp dark. Someone should really light it.</look>
+    </object>
+    <object name="rope">
+      <inherit name="editor_object" />
+      <look>A coil of wet rope.</look>
+      <take />
+    </object>
+    <object name="driftwood">
+      <inherit name="editor_object" />
+      <look>A bleached branch, washed up by the tide.</look>
+      <take />
+    </object>
+    <exit alias="north" to="hall">
+      <inherit name="northdirection" />
+    </exit>
+    <exit alias="east" to="beach">
+      <inherit name="eastdirection" />
+    </exit>
+  </object>
+
+  <object name="beach">
+    <inherit name="editor_room" />
+    <alias>beach</alias>
+    <description>A strip of shingle, littered with seaweed.</description>
+    <exit alias="west" to="shore">
+      <inherit name="westdirection" />
+    </exit>
+  </object>
+
+  <object name="hall">
+    <inherit name="editor_room" />
+    <alias>lighthouse hall</alias>
+    <description>A round room at the foot of a spiral staircase.</description>
+    <exit alias="south" to="shore">
+      <inherit name="southdirection" />
+    </exit>
+    <exit alias="up" to="lamproom">
+      <inherit name="updirection" />
+    </exit>
+  </object>
+
+  <object name="lamproom">
+    <inherit name="editor_room" />
+    <alias>lamp room</alias>
+    <description>The great lamp sits in the middle of the room, cold and dark.</description>
+    <exit alias="down" to="hall">
+      <inherit name="downdirection" />
+    </exit>
+  </object>
+
+</asl>

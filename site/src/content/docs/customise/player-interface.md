@@ -5,6 +5,8 @@ description: The ways players can interact with your game - typing, links, panes
 
 Players can interact with a Quest Viva text adventure in several ways, and you decide which ones your game offers. This page describes each of them, how they behave on a phone, and where to go to change them.
 
+![A game in the player: the location bar at the top, the game's text with links, the command bar underneath, and the Inventory, Status, Places and Objects and Compass panes on the right](/images/player-interface-desktop.png)
+
 | Way to play | What the player does | Turn it on or off |
 |---|---|---|
 | Command bar | Types commands such as `take lamp` | _Interface_ tab: **Show command bar** |
@@ -20,7 +22,11 @@ Typing gives the player the most freedom, and asks the most of you: if a room de
 
 ## Links in the text
 
-With hyperlinks on, the objects and exits in room descriptions are links. Clicking an object shows a menu of its [display verbs](/customise/object-verbs), such as "Look at" and "Take"; clicking an exit goes that way. You can add your own links anywhere the text processor works, such as a room description or a message:
+With hyperlinks on, the objects and exits in room descriptions are links. Clicking an object shows a menu of its [display verbs](/customise/object-verbs), such as "Look at" and "Take"; clicking an exit goes that way.
+
+![The menu that appears when the player clicks "rope" in the text, with "Look at" and "Take"](/images/player-interface-verb-menu.png)
+
+You can add your own links anywhere the text processor works, such as a room description or a message:
 
 ```quest
 msg ("The guard looks bored. Perhaps you could {command:wait:wait for him to leave}.")
@@ -54,6 +60,8 @@ The player adapts to narrow screens, under 900 pixels wide:
 - The panes move to where **On a phone** puts them, on the Interface tab: by default, a drawer the player opens with the ☰ button at the top, next to Save / Load, and closes with the same button. See [Panes](/customise/panes#panes-on-a-phone).
 - A strip of the exits under the text stands in for the compass, and the status attributes you choose stay in view under the location bar.
 - Verb menus, the pane lists and the buttons get larger, so they're easy to tap. Links in the text stay the size of the text around them.
+
+![The same game on a phone: on the left, the score and health under the location bar and buttons for the exits above the command bar; on the right, the drawer of panes opened with the ☰ button](/images/player-interface-phone.png)
 
 The [classic interface](/customise/classic/) always uses a drawer, and moves the panes into it whenever the window is narrower than the game's display width.
 

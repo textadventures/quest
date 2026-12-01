@@ -14,6 +14,8 @@ This page summarises what has changed in each Quest Viva release. If you're comi
 
 The biggest change in 6.1 is a new interface for playing games. The old one dates back to [Quest 5.3, in 2012](https://archive.textadventures.co.uk/blog/2012/12/03/quest-5-3-beta-is-now-available). Quest Viva 6.0 made it work well on phones, but it still looked very much of its time. The new one has a cleaner, more modern look, and gives you more control over the layout.
 
+![A game in the new player interface](/images/player-interface-desktop.png)
+
 Here's what's different:
 
 - **Light and dark mode.** Games follow the light or dark setting on the player's device, and players can switch between the two with a button at the top of the game.

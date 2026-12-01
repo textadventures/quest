@@ -5,6 +5,12 @@ description: The interface from older versions of Quest - which games use it, wh
 
 Quest Viva has two player interfaces. A new game uses the new one, which works the same on a phone as on a wide screen, follows the player's light or dark mode, and lets you choose where the panes go. The **classic interface** is the one from Quest 5, kept so that older games play exactly as they always have.
 
+![A game in the classic interface: a blue location bar with Debug and Save / Load buttons, the game's text, and the Inventory, Status, Places and Objects and Compass panes in blue-headed boxes on the right](/images/classic-interface-desktop.png)
+
+Here's the same game in the new interface, for comparison:
+
+![The same game in the new interface](/images/player-interface-desktop.png)
+
 These games use the classic interface:
 
 - games written for Quest 5, or saved by an earlier version of Quest Viva, until they're saved again in the editor
