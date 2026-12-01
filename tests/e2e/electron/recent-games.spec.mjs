@@ -92,7 +92,7 @@ test('recent-games', async () => {
         async function createGame(name) {
             if (await win.getByRole('dialog').count() === 0) await win.getByTestId('new-game').click();
             await win.fill('input[placeholder="Game name"]', name);
-            await win.waitForSelector('[data-testid="create-game"]:enabled', { timeout: 10000 });
+            await win.waitForSelector('text=Text adventure', { timeout: 10000 });
             await win.getByTestId('create-game').click();
             await win.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
         }

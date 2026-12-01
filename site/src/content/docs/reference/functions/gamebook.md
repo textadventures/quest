@@ -5,7 +5,7 @@ sidebar:
 ---
 
 :::note
-For a new story made of choices, we recommend [Squiffy](https://squiffystory.com/), which can [convert a Quest gamebook](https://squiffystory.com/converting-from-quest/). Gamebook mode still works, but it won't get new features.
+For a new story made of choices, we recommend [Squiffy](https://squiffystory.com/), which can [convert a Quest Viva gamebook](https://squiffystory.com/converting-from-quest/). Gamebook mode still works, but it won't get new features.
 :::
 
 Functions for the Gamebook game type (see [Creating a gamebook](/tutorial/gamebook/)), defined in GamebookCore.aslx. Most of them are only available in gamebooks. `AddPageLink`, `RemovePageLink` and `HasSeenPage` also work with [Pages in a text adventure](/tutorial/using-pages), along with `ShowPage`, which is listed under [user interface functions](/reference/functions/user-interface).

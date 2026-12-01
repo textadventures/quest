@@ -30,10 +30,10 @@ await runCapture(async ({ page, baseUrl }) => {
         await page.getByRole('button', { name: 'Delete', exact: true }).click();
         await existing.waitFor({ state: 'detached', timeout: 10000 });
     }
-    // Gamebooks start from the Create tab's "Make a Quest gamebook instead" since #2918.
-    await page.getByTestId('new-gamebook').click();
+    await page.getByTestId('new-game').click();
     await page.fill('input[placeholder="Game name"]', 'The Lighthouse');
-    await page.waitForSelector('[data-testid="create-game"]:enabled', { timeout: 10000 });
+    await page.waitForSelector('text=Gamebook', { timeout: 10000 });
+    await page.getByText('Gamebook', { exact: true }).click();
     const createButton = page.getByTestId('create-game');
     await capture(page, out('gb01.png'), { untilLocator: createButton, padding: 40 });
 

@@ -5,7 +5,7 @@ sidebar:
 ---
 
 :::note
-For a new story made of choices, we recommend [Squiffy](https://squiffystory.com/), which can [convert a Quest gamebook](https://squiffystory.com/converting-from-quest/). Gamebook mode still works, but it won't get new features. See [Creating a gamebook](/tutorial/gamebook/).
+For a new story made of choices, we recommend [Squiffy](https://squiffystory.com/), which can [convert a Quest Viva gamebook](https://squiffystory.com/converting-from-quest/). Gamebook mode still works, but it won't get new features. See [Creating a gamebook](/tutorial/gamebook/).
 :::
 
 A gamebook is pages and the links between them, so this is the chapter that matters most. Everything after it is decoration on top.

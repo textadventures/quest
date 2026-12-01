@@ -5,7 +5,7 @@ sidebar:
 ---
 
 :::note
-For a new story made of choices, we recommend [Squiffy](https://squiffystory.com/), which can [convert a Quest gamebook](https://squiffystory.com/converting-from-quest/). Gamebook mode still works, but it won't get new features. See [Creating a gamebook](/tutorial/gamebook/).
+For a new story made of choices, we recommend [Squiffy](https://squiffystory.com/), which can [convert a Quest Viva gamebook](https://squiffystory.com/converting-from-quest/). Gamebook mode still works, but it won't get new features. See [Creating a gamebook](/tutorial/gamebook/).
 :::
 
 At the end of [Pages and links](/tutorial/gamebook/pages-and-links) The Lighthouse had a problem. The `Hall` page says the lantern lights up the room, whether or not the reader picked one up, and either way they can climb ninety-one pitch-dark steps.

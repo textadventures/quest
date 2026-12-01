@@ -60,7 +60,7 @@ for (const colorScheme of ['light', 'dark']) {
             await page.goto(`${baseURL}/open`);
             await page.click('button:has-text("New game")', { timeout: 30000 });
             await page.fill('input[placeholder="Game name"]', `Accessibility ${colorScheme}`);
-            await page.waitForSelector('[data-testid="create-game"]:enabled', { timeout: 10000 });
+            await page.waitForSelector('text=Text adventure', { timeout: 10000 });
             await audit('Create tab');
 
             await page.click('[role="dialog"] button:has-text("Create")');

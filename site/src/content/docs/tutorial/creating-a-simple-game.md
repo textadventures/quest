@@ -8,7 +8,7 @@ This tutorial guides you through creating your first text adventure game. If you
 
 ## Creating a blank game
 
-Open the editor - either in your browser, or the desktop app - and click **New game**. Enter a name like "Tutorial Game" and choose a language from the list - this tutorial will focus on creating a game in English, but the editor itself will look mostly the same whichever language you pick here.
+Open the editor - either in your browser, or the desktop app - and click **New game**. Enter a name like "Tutorial Game", ensure that "Text Adventure" is selected as the game type, and choose a language from the list - this tutorial will focus on creating a game in English, but the editor itself will look mostly the same whichever language you pick here.
 
 In a browser that can save to your computer, you can also choose where to keep the game: in the browser (the default), or in a folder if you'd rather store the game file yourself. Click **Create**, and you'll see the main Editor screen.
 

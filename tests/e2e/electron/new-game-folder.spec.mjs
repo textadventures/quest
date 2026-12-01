@@ -88,7 +88,7 @@ test('new-game-folder', async () => {
         // 2. Create it — no dialog stub in place for this step, so if the code
         // wrongly popped a real native picker, this would hang and time out
         // rather than silently pass.
-        await win.waitForSelector('[data-testid="create-game"]:enabled', { timeout: 10000 });
+        await win.waitForSelector('text=Text adventure', { timeout: 10000 });
         await win.getByTestId('create-game').click();
         await win.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
 
@@ -103,7 +103,7 @@ test('new-game-folder', async () => {
         await clickMenuItem('File', 'New Game…');
         await win.waitForSelector('[role="dialog"] input[placeholder="Game name"]', { timeout: 10000 });
         await win.fill('input[placeholder="Game name"]', 'Game A');
-        await win.waitForSelector('[data-testid="create-game"]:enabled', { timeout: 10000 });
+        await win.waitForSelector('text=Text adventure', { timeout: 10000 });
         await win.getByTestId('create-game').click();
         const errorLocator = win.locator('text=already exists');
         await errorLocator.waitFor({ timeout: 10000 });

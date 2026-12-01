@@ -69,17 +69,16 @@ export async function createLocalDraft(page, baseUrl, name, { gameType } = {}) {
         await existingDraft.waitFor({ state: 'detached', timeout: 10000 });
     }
 
-    // Gamebooks start from "Make a Quest gamebook instead" since #2918, which opens
-    // New game with Gamebook selected; New game itself makes a text adventure.
-    if (gameType === 'Gamebook') {
-        await page.getByTestId('new-gamebook').click();
-        // Keep the one-off "Squiffy can convert this gamebook" note out of the screenshots.
-        await page.evaluate(() => localStorage.setItem('questviva-dismissed-notices', JSON.stringify(['gamebook-squiffy'])));
-    } else {
-        await page.getByTestId('new-game').click();
-    }
+    await page.getByTestId('new-game').click();
     await page.fill('input[placeholder="Game name"]', name);
-    await page.waitForSelector('[data-testid="create-game"]:enabled', { timeout: 10000 });
+    // Game type defaults to Text Adventure once the templates have loaded — no need
+    // to explicitly select it for a text-adventure capture.
+    await page.waitForSelector('text=Text Adventure', { timeout: 10000 });
+    if (gameType === 'Gamebook') {
+        await page.getByText('Gamebook', { exact: true }).click();
+        // Keep the editor's one-off "Squiffy can convert this gamebook" note out of the screenshots.
+        await page.evaluate(() => localStorage.setItem('questviva-dismissed-notices', JSON.stringify(['gamebook-squiffy'])));
+    }
     await page.getByTestId('create-game').click();
     await page.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
 }

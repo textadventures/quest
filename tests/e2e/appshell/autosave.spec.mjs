@@ -20,7 +20,7 @@ test('autosave', async ({ baseURL }) => {
 
         await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', 'Autosave Test');
-        await page.waitForSelector('[data-testid="create-game"]:enabled', { timeout: 10000 });
+        await page.waitForSelector('text=Text adventure', { timeout: 10000 });
         await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
         console.log('PASS: local draft created and opened in the editor');

@@ -29,7 +29,6 @@
     import FileUp from "@lucide/svelte/icons/file-up";
     import X from "@lucide/svelte/icons/x";
     import { t } from "#lib/i18n/index.js";
-    import { SQUIFFY_URL } from "#lib/squiffy-links.js";
     import { DOCS_TUTORIAL_URL, DOCS_DOWNLOAD_URL } from "#lib/docs-links.js";
     import { checkBrowserStorage } from "#lib/filesystem/storage-check.js";
 
@@ -119,7 +118,7 @@
         const action = params.get("action");
         if (action === "new") {
             handledOpenNonce = nonce ?? "";
-            openNewGame(false);
+            newGameOpen = true;
         } else if (action === "open") {
             handledOpenNonce = nonce ?? "";
             void handleOpenFolder();
@@ -155,13 +154,6 @@
 
     // The New game dialog (NewGameDialog.svelte), which does all the creating
     let newGameOpen = $state(false);
-    // Opened from "Make a Quest gamebook instead" rather than New game (#2918)
-    let newGameIsGamebook = $state(false);
-
-    function openNewGame(gamebook: boolean) {
-        newGameIsGamebook = gamebook;
-        newGameOpen = true;
-    }
 
     // openGame() sets lastOpenGameError with the actual reason (a missing library, invalid XML,
     // ...) whenever it returns false — prefer that over a generic message so the user isn't just
@@ -407,7 +399,7 @@
                             : storageBlockedDetail !== null ? t("openPage.whereFolder")
                             : canUseFSA ? t("openPage.newGameHintEither")
                             : t("openPage.whereBrowserHint"),
-                        () => openNewGame(false),
+                        () => newGameOpen = true,
                         true,
                     )}
                     {#if isElectronApp}
@@ -435,17 +427,6 @@
                         {/if}
                     </div>
                 {/if}
-            </section>
-
-            <!-- Choice-based stories go to Squiffy rather than gamebook mode (#2918), framed as
-                 textadventures.co.uk/create frames the two tools. Gamebooks stay one click away. -->
-            <section aria-labelledby="squiffy-heading" class="flex flex-col gap-1 text-sm" data-testid="squiffy-section">
-                <h2 id="squiffy-heading" class="font-medium">{t("openPage.choiceStoryHeading")}</h2>
-                <p class="text-surface-600-400">{t("openPage.choiceStoryBody")}</p>
-                <p class="flex flex-wrap gap-x-4 gap-y-1">
-                    <a class="anchor" href={SQUIFFY_URL} target="_blank" rel="noopener noreferrer">{t("openPage.trySquiffy")}</a>
-                    <button type="button" class="anchor" data-testid="new-gamebook" onclick={() => openNewGame(true)}>{t("openPage.makeGamebookInstead")}</button>
-                </p>
             </section>
         {/if}
 
@@ -537,7 +518,6 @@
         {isElectronApp}
         {canUseFSA}
         storageBlocked={storageBlockedDetail !== null}
-        gamebook={newGameIsGamebook}
         onclose={() => newGameOpen = false}
     />
 {/if}

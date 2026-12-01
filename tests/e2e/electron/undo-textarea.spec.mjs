@@ -51,8 +51,11 @@ test('undo-textarea', async () => {
         await win.getByTestId('new-game').click({ timeout: 15000 });
         await win.fill('input[placeholder="Game name"]', gameName);
         // Pick "Text adventure" and its first available template before creating.
-        // Templates loaded; New game makes a text adventure (#2918).
-        await win.waitForSelector('[data-testid="create-game"]:enabled', { timeout: 15000 });
+        await win.locator('label:has-text("Text adventure")').click();
+        await win.waitForSelector('text=Please select a template.', { state: 'detached', timeout: 15000 }).catch(() => {});
+        const templateRadio = win.locator('input[type="radio"]').first();
+        await templateRadio.waitFor({ timeout: 15000 });
+        await templateRadio.click();
         await win.getByTestId('create-game').click();
 
         // Editor loaded once the tree's default "room" object is selectable.

@@ -40,7 +40,7 @@ test('local-drafts', async ({ baseURL }) => {
 
         await page.getByTestId('new-game').click();
         await page.fill('input[placeholder="Game name"]', 'Local Draft Test');
-        await page.waitForSelector('[data-testid="create-game"]:enabled', { timeout: 10000 }); // templates finished loading
+        await page.waitForSelector('text=Text adventure', { timeout: 10000 }); // templates finished loading
         if (await page.locator('input[name="where"]').count() !== 0) throw new Error('New game offers a folder without the File System Access API');
         await page.getByTestId('create-game').click();
         await page.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });

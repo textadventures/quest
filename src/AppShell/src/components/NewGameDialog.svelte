@@ -14,6 +14,7 @@
     import { loadWasm } from "#lib/wasm.js";
     import { trapFocus } from "#lib/actions/trapFocus.js";
     import { t, locale } from "#lib/i18n/index.js";
+    import { SQUIFFY_URL } from "#lib/squiffy-links.js";
 
     interface Props {
         isElectronApp: boolean;
@@ -21,13 +22,10 @@
         canUseFSA: boolean;
         // The browser won't let us keep drafts in OPFS, so a folder is the only place left
         storageBlocked: boolean;
-        // Opened from the Create tab's "Make a Quest gamebook instead". Otherwise the dialog makes a
-        // text adventure and doesn't offer a choice: new choice-based stories go to Squiffy (#2918).
-        gamebook?: boolean;
         onclose: () => void;
     }
 
-    const { isElectronApp, canUseFSA, storageBlocked, gamebook = false, onclose }: Props = $props();
+    const { isElectronApp, canUseFSA, storageBlocked, onclose }: Props = $props();
 
     type Where = "browser" | "folder";
     // Electron only ever makes a folder (it has its own location row below); a
@@ -85,7 +83,6 @@
             const defaultTemplate = loaded.find(tpl => tpl.label === defaultTemplateLabel())
                 ?? loaded.find(tpl => tpl.label === "English") ?? loaded[0];
             if (defaultTemplate) selectedTemplateId = defaultTemplate.id;
-            if (gamebook) chooseType("gamebook");
             templatesLoading = false;
         },
         (err: unknown) => {
@@ -219,26 +216,24 @@
         {:else if templatesError}
             <p class="text-error-600-400 text-sm">{templatesError}</p>
         {:else}
-            {#if gamebook}
-                <fieldset class="flex flex-col gap-1 text-sm">
-                    <legend class="mb-1">{t("openPage.gameType")}</legend>
-                    <div class="flex gap-4">
-                        {#each [{ value: "textadventure", label: t("common.textAdventure") }, { value: "gamebook", label: t("common.gamebook") }] as type (type.value)}
-                            <label class="flex items-center gap-2 cursor-pointer">
-                                <input
-                                    type="radio"
-                                    class="radio"
-                                    name="gametype"
-                                    checked={selectedTemplate?.type === type.value}
-                                    disabled={creating}
-                                    onchange={() => chooseType(type.value as "textadventure" | "gamebook")}
-                                />
-                                <span>{type.label}</span>
-                            </label>
-                        {/each}
-                    </div>
-                </fieldset>
-            {/if}
+            <fieldset class="flex flex-col gap-1 text-sm">
+                <legend class="mb-1">{t("openPage.gameType")}</legend>
+                <div class="flex gap-4">
+                    {#each [{ value: "textadventure", label: t("common.textAdventure") }, { value: "gamebook", label: t("common.gamebook") }] as type (type.value)}
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input
+                                type="radio"
+                                class="radio"
+                                name="gametype"
+                                checked={selectedTemplate?.type === type.value}
+                                disabled={creating}
+                                onchange={() => chooseType(type.value as "textadventure" | "gamebook")}
+                            />
+                            <span>{type.label}</span>
+                        </label>
+                    {/each}
+                </div>
+            </fieldset>
             {#if (selectedTemplate?.type === "textadventure" && textAdventureTemplates.length > 1) || (selectedTemplate?.type === "gamebook" && gamebookTemplates.length > 1)}
                 <label class="flex flex-col gap-1 text-sm">
                     <span>{t("openPage.language")}</span>
@@ -254,6 +249,13 @@
                         {/if}
                     </select>
                 </label>
+            {/if}
+            {#if selectedTemplate?.type === "gamebook"}
+                <!-- Gamebook mode keeps working but gets no new features: new choice-based stories go to Squiffy (#2918) -->
+                <p class="card preset-tonal-primary px-3 py-2 text-xs" data-testid="gamebook-squiffy-note">
+                    {t("openPage.gamebookSquiffyNote")}
+                    <a class="anchor" href={SQUIFFY_URL} target="_blank" rel="noopener noreferrer">{t("openPage.trySquiffy")}</a>
+                </p>
             {/if}
         {/if}
 

@@ -41,9 +41,10 @@ Every one of these includes `English.aslx`, so anything a translator hasn't got 
 
 Pick the language when you create the game - that's all there is to it:
 
-1. On the Create tab, click "New game" (or, for a gamebook, "Make a Quest gamebook instead") and type your game's name.
-2. Pick the language from the dropdown underneath. The list uses each language's own name.
-3. Click "Create".
+1. On the Create tab, click "New game" and type your game's name.
+2. Under "Game type", choose "Text Adventure" or "Gamebook".
+3. Pick the language from the dropdown underneath. The list uses each language's own name.
+4. Click "Create".
 
 Gamebooks offer English, Deutsch and Español only. A gamebook has no parser and few standard messages, so its text comes from the editor libraries rather than a game language library - see [the editor's own language](#the-editors-own-language) below.
 

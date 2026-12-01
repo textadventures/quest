@@ -40,8 +40,11 @@ test('gamebook-language-picker', async ({ baseURL }) => {
         await page.evaluate(loc => localStorage.setItem('questviva-ui-language', loc), locale);
         await page.reload();
 
-        await page.getByTestId('new-gamebook').click({ timeout: 30000 });
+        await page.getByTestId('new-game').click({ timeout: 30000 });
         await page.fill('[role="dialog"] input[type="text"]', name);
+        await page.waitForSelector('input[name="gametype"]', { timeout: 10000 });
+        // Second gametype radio is Gamebook (Textadventure, Gamebook — see NewGameDialog.svelte).
+        await page.click('input[name="gametype"] >> nth=1');
 
         await page.waitForSelector('select', { timeout: 10000 });
         if (templateLabel) await page.selectOption('select', { label: templateLabel });
@@ -55,8 +58,10 @@ test('gamebook-language-picker', async ({ baseURL }) => {
         await page.goto(`${baseUrl}/open`);
         await page.evaluate(() => localStorage.setItem('questviva-ui-language', 'de'));
         await page.reload();
-        await page.getByTestId('new-gamebook').click({ timeout: 30000 });
+        await page.getByTestId('new-game').click({ timeout: 30000 });
         await page.fill('[role="dialog"] input[type="text"]', 'DeutschGamebookTest');
+        await page.waitForSelector('input[name="gametype"]', { timeout: 10000 });
+        await page.click('input[name="gametype"] >> nth=1');
         await page.waitForSelector('select', { timeout: 10000 });
         const options = await page.$$eval('select option', els => els.map(el => el.textContent ?? ''));
         assertEqual('Gamebook template option count', options.length, 3);

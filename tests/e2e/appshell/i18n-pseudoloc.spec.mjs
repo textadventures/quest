@@ -185,20 +185,11 @@ test('i18n-pseudoloc', async ({ baseURL }) => {
         // --- Reach the editor via a local draft, to exercise Toolbar.svelte.
         // Selectors below are locale-agnostic (test ids, type/name attributes)
         // rather than by translated text, since openPage.* strings are pseudo here. ---
-        // The Squiffy section under Start (#2918)
-        const squiffy = page.getByTestId('squiffy-section');
-        assertPseudo('open/+page Squiffy heading', await squiffy.locator('h2').textContent());
-        assertPseudo('open/+page Squiffy body', await squiffy.locator('p').first().textContent());
-        assertPseudo('open/+page "Try Squiffy" link', await squiffy.locator('a[href^="https://squiffystory.com"]').textContent());
-        assertPseudo('open/+page "Make a Quest gamebook instead" button', await page.getByTestId('new-gamebook').textContent());
-        // Opened from "Make a Quest gamebook instead", the dialog shows the Game type choice
-        // with Gamebook selected; the rest of this script needs a text adventure.
-        await page.getByTestId('new-gamebook').click();
+        await page.getByTestId('new-game').click();
         const dialog = page.getByRole('dialog');
         assertPseudo('NewGameDialog heading', await dialog.locator('h2').textContent());
         await dialog.locator('input[type="text"]').fill('i18n Pseudoloc Test');
         await page.waitForSelector('input[name="gametype"]', { timeout: 10000 });
-        await page.check('input[name="gametype"] >> nth=0');
         const legends = await dialog.locator('legend').allTextContents();
         // Game type, plus "Keep it" where the browser can also save to a folder
         if (legends.length < 1) throw new Error('NewGameDialog: no legends found');
@@ -206,6 +197,11 @@ test('i18n-pseudoloc', async ({ baseURL }) => {
         const gameTypeLabels = await page.$$eval('input[name="gametype"] ~ span', els => els.map(el => el.textContent ?? ''));
         if (gameTypeLabels.length !== 2) throw new Error(`NewGameDialog game type radios: expected 2 labels, found ${gameTypeLabels.length}`);
         for (const text of gameTypeLabels) assertPseudo('NewGameDialog game type radio label', text);
+        // Choosing Gamebook shows a note recommending Squiffy (#2918); back to Text adventure after.
+        await page.check('input[name="gametype"] >> nth=1');
+        assertPseudo('NewGameDialog gamebook Squiffy note', await page.getByTestId('gamebook-squiffy-note').textContent());
+        await page.check('input[name="gametype"] >> nth=0');
+        if (await page.getByTestId('gamebook-squiffy-note').count() !== 0) throw new Error('Gamebook Squiffy note should go when Text adventure is chosen');
         assertPseudo('NewGameDialog Create button', await page.getByTestId('create-game').textContent());
         await page.getByTestId('create-game').click();
         // .toolbar-icon-btn only exists in Toolbar.svelte — waiting on the generic
