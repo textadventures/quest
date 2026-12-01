@@ -868,5 +868,9 @@
     "mapPanel.matchExit": "Igualar a {from} → {direction}",
     "mapPanel.exitConflict": "{from} → {direction} pondría {room} en otro sitio",
     "mapPanel.insideConflict": "{child} está dentro de {room}, pero no encaja con él",
-    "mapPanel.overlap": "{room} se superpone a {other}"
+    "mapPanel.overlap": "{room} se superpone a {other}",
+    "exitsEditor.leadsTo": "Lleva a",
+    "exitsEditor.toExistingRoom": "Un lugar que ya existe",
+    "exitsEditor.toNewRoom": "Un lugar nuevo",
+    "exitsEditor.newRoomName": "Nombre del lugar nuevo"
 }

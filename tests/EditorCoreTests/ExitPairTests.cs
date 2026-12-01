@@ -50,7 +50,16 @@ public class ExitPairTests
     public async Task Init()
     {
         _controller = new EditorController();
+        // The tree's events, which adding and removing elements raise
+        _controller.ClearTree += (_, _) => { };
+        _controller.BeginTreeUpdate += (_, _) => { };
+        _controller.EndTreeUpdate += (_, _) => { };
+        _controller.AddedNode += (_, _) => { };
+        _controller.RemovedNode += (_, _) => { };
+        _controller.RetitledNode += (_, _) => { };
         Assert.IsTrue(await _controller.Initialise(new GameData(Encoding.UTF8.GetBytes(Game), "exitpairs.aslx")));
+        // As the editor's host does once a game is loaded, which adding a room relies on
+        _controller.UpdateTree();
     }
 
     [TestCleanup]
@@ -145,5 +154,33 @@ public class ExitPairTests
     public void MatchReturnExit_WithNoReturnExit_DoesNothing()
     {
         Assert.IsFalse(_controller.MatchReturnExit("hall_west"));
+    }
+
+    [TestMethod]
+    public async Task CreateRoomWithExit_MakesTheRoomBesideThisOne_WithTheExitAndTheWayBack_AsOneUndo()
+    {
+        var exit = _controller.CreateRoomWithExit("kitchen", "pantry", "east", "eastdirection", "west", "westdirection");
+
+        Assert.IsTrue(_controller.IsRoom("pantry"));
+        Assert.AreEqual(_controller.GetEditorData("kitchen")!.GetAttribute("parent"),
+            _controller.GetEditorData("pantry")!.GetAttribute("parent"));
+        Assert.AreEqual("pantry", ((IEditableObjectReference)_controller.GetEditorData(exit)!.GetAttribute("to")!).Reference);
+        var back = _controller.GetReturnExit(exit);
+        Assert.IsNotNull(back, "the new room's exit back should pair with the new exit");
+        Assert.AreEqual(exit, _controller.GetReturnExit(back));
+
+        await _controller.Undo();
+        Assert.IsFalse(_controller.IsRoom("pantry"));
+        Assert.IsNull(_controller.GetEditorData(exit));
+        Assert.IsNull(_controller.GetEditorData(back));
+    }
+
+    [TestMethod]
+    public void CreateRoomWithExit_WithNoWayBack_MakesOneExit()
+    {
+        var exit = _controller.CreateRoomWithExit("kitchen", "pantry", "east", "eastdirection", null, null);
+
+        Assert.IsNull(_controller.GetReturnExit(exit));
+        Assert.AreEqual(0, _controller.GetObjectNames("exit", "pantry", true).Count());
     }
 }

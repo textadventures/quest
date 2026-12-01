@@ -14,7 +14,7 @@ This page summarises what has changed in each Quest Viva release. If you're comi
 
 The editor can now show a map of all your rooms as you write, laid out from their exits just as the player's map would be, whether or not you've turned the map on for players. Click the map button in the toolbar. Clicking a room on the map selects it, and selecting a room in the tree shows it on the map. The map also points out exits that disagree with the layout and rooms drawn on top of each other, so you can fix them without playing the game to find them. An exit and the exit back that don't match can be put right with one click, and changing an exit's length on its _Map_ tab now changes the exit back to match. See [Seeing the map in the editor](/howto/rooms/map#seeing-the-map-in-the-editor).
 
-Deleting an exit from the tree now offers to delete the exit back too, as the room's _Exits_ tab already did.
+Deleting an exit from the tree now offers to delete the exit back too, as the room's _Exits_ tab already did. And when you create an exit on the _Exits_ tab, it can lead to a new room, made there and then with the exit back. See [Exits](/howto/rooms/exits).
 
 ### New gamebooks: try Squiffy
 

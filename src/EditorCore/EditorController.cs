@@ -1731,6 +1731,33 @@ public sealed class EditorController : IDisposable
         WorldModel.UndoLogger.EndTransaction();
     }
 
+    /// <summary>
+    /// Makes a new room beside fromRoom (with the same parent) and an exit to it in a direction,
+    /// and the exit back if inverseAlias is given, as one Undo: the Exits tab's "a new room" and,
+    /// later, the map's. Returns the new exit's key.
+    /// </summary>
+    public string CreateRoomWithExit(string fromRoom, string newRoom, string alias, string type,
+        string? inverseAlias, string? inverseType)
+    {
+        var parent = WorldModel.Elements.Get(ElementType.Object, fromRoom).Parent?.Name;
+        WorldModel.UndoLogger.StartTransaction($"Create room '{newRoom}' {alias} of {fromRoom}");
+        try
+        {
+            CreateNewObject(newRoom, parent, "editor_room", null);
+            var exit = CreateNewExitInternal(fromRoom, newRoom, alias, false, type, false);
+            if (inverseAlias != null && inverseType != null)
+            {
+                CreateNewExitInternal(newRoom, fromRoom, inverseAlias, false, inverseType, false);
+            }
+
+            return exit;
+        }
+        finally
+        {
+            WorldModel.UndoLogger.EndTransaction();
+        }
+    }
+
     public string CreateNewExit(string parent)
     {
         return CreateNewAnonymousObject(parent, "exit", ObjectType.Exit);
