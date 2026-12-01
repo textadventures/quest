@@ -20,7 +20,7 @@
         createExit, createTurnScript, createCommand, createVerb,
         deleteElement,
         assetManagerOpen,
-        codeViewPanelOpen,
+        codeViewPanelOpen, mapPanelOpen,
         codeViewCloseRequested,
         applyPendingCodeViewEdits,
         showBackupReminder, treePanelVisible, revealBackupReminder,
@@ -49,6 +49,7 @@
     import Circle from "@lucide/svelte/icons/circle";
     import Ellipsis from "@lucide/svelte/icons/ellipsis";
     import FileCode from "@lucide/svelte/icons/file-code";
+    import MapIcon from "@lucide/svelte/icons/map";
     import SettingsIcon from "@lucide/svelte/icons/settings";
     import BookOpen from "@lucide/svelte/icons/book-open";
     import DiscordIcon from "#components/DiscordIcon.svelte";
@@ -221,6 +222,7 @@
             { label: $hasActiveCmView ? t("toolbar.undoInCodeEditor") : t("toolbar.undo"), action: handleUndo, icon: Undo2, disabled: $hasActiveCmView ? false : !$canUndo },
             { label: $hasActiveCmView ? t("toolbar.redoInCodeEditor") : t("toolbar.redo"), action: handleRedo, icon: Redo2, disabled: $hasActiveCmView ? false : !$canRedo },
             { label: t("toolbar.rawXmlCodeView"), action: handleToggleCodeView, icon: FileCode },
+            ...(!$isGamebook ? [{ label: t("toolbar.map"), action: () => mapPanelOpen.set(true), icon: MapIcon, disabled: $codeViewPanelOpen }] : []),
             ...fileItems,
             ...links,
         ];
@@ -342,6 +344,11 @@
                 <button type="button" class="toolbar-icon-btn !hidden md:!inline-flex" onclick={handleUndo} disabled={$hasActiveCmView ? false : !$canUndo} title={$hasActiveCmView ? t("toolbar.undoInCodeEditor") : t("toolbar.undo")} aria-label={$hasActiveCmView ? t("toolbar.undoInCodeEditor") : t("toolbar.undo")}><Undo2 size={16} /></button>
                 <button type="button" class="toolbar-icon-btn !hidden md:!inline-flex" onclick={handleRedo} disabled={$hasActiveCmView ? false : !$canRedo} title={$hasActiveCmView ? t("toolbar.redoInCodeEditor") : t("toolbar.redo")} aria-label={$hasActiveCmView ? t("toolbar.redoInCodeEditor") : t("toolbar.redo")}><Redo2 size={16} /></button>
                 <button type="button" class="toolbar-icon-btn !hidden md:!inline-flex" onclick={handleToggleCodeView} title={t("toolbar.rawXmlCodeView")} aria-label={t("toolbar.rawXmlCodeView")}><FileCode size={16} /></button>
+                {#if !$isGamebook}
+                    <!-- The room map, beside the properties (MapPanel). Not while the raw XML panel
+                         is open, which takes the place of the whole workspace. -->
+                    <button type="button" class="toolbar-icon-btn toolbar-map-btn !hidden md:!inline-flex" class:toolbar-icon-btn-on={$mapPanelOpen} onclick={() => mapPanelOpen.update(open => !open)} disabled={$codeViewPanelOpen} title={t("toolbar.map")} aria-label={t("toolbar.map")} aria-pressed={$mapPanelOpen}><MapIcon size={16} /></button>
+                {/if}
                 <div class="toolbar-divider hidden md:block"></div>
                 {#if $gameFilename}
                     <button type="button" class="btn btn-xs preset-filled-primary-500" onclick={handlePreview} title={t("toolbar.previewGame")}><Play size={14} /> <span class="hidden md:inline">{t("toolbar.preview")}</span></button>
@@ -369,6 +376,10 @@
         color: var(--color-surface-600-400);
     }
     .toolbar-icon-btn:hover:not(:disabled) {
+        background-color: var(--color-surface-200-800);
+        color: var(--color-primary-500);
+    }
+    .toolbar-icon-btn-on {
         background-color: var(--color-surface-200-800);
         color: var(--color-primary-500);
     }

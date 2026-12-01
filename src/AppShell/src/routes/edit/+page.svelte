@@ -4,7 +4,7 @@
     import { goto } from "$app/navigation";
     import { base } from "#lib/base-path.js";
     import { get } from "svelte/store";
-    import { isLoaded, isDirty, isEditingField, watchForExternalChanges, markFieldEditing, clearFieldEditing, saveGame, loadingStatus, addElementModal, addJavascriptModalOpen, addLibraryModalOpen, assetManagerOpen, publishModalOpen, codeViewPanelOpen, checkPanelOpen, lastOpenGameError, lastFailedGameBytes, createRoom, createObject, createPage, createFunction, createTimer, createWalkthrough, createTemplate, createDynamicTemplate, createObjectType, createJavascript, createIncludedLibrary, moveElementModal, moveElement, moveToFolderModal, setFunctionFolder, treePanelVisible, backupReminderFocusPending, codeViewCloseRequested } from "#lib/editor-store.js";
+    import { isLoaded, isDirty, isEditingField, watchForExternalChanges, markFieldEditing, clearFieldEditing, saveGame, loadingStatus, addElementModal, addJavascriptModalOpen, addLibraryModalOpen, assetManagerOpen, publishModalOpen, codeViewPanelOpen, checkPanelOpen, lastOpenGameError, lastFailedGameBytes, createRoom, createObject, createPage, createFunction, createTimer, createWalkthrough, createTemplate, createDynamicTemplate, createObjectType, createJavascript, createIncludedLibrary, moveElementModal, moveElement, moveToFolderModal, setFunctionFolder, treePanelVisible, backupReminderFocusPending, codeViewCloseRequested, mapPanelOpen, isGamebook } from "#lib/editor-store.js";
     import Toolbar from "#components/Toolbar.svelte";
     import UpgradeBanner from "#components/UpgradeBanner.svelte";
     import LibraryReloadBanner from "#components/LibraryReloadBanner.svelte";
@@ -14,6 +14,7 @@
     import PropertyEditor from "#components/PropertyEditor.svelte";
     import CodeViewPanel from "#components/CodeViewPanel.svelte";
     import CheckPanel from "#components/CheckPanel.svelte";
+    import MapPanel from "#components/MapPanel.svelte";
     import SafeModeEditor from "#components/SafeModeEditor.svelte";
     import { isNarrow } from "#lib/layout.svelte.js";
     import AddElementModal from "#components/AddElementModal.svelte";
@@ -48,7 +49,20 @@
     // isNarrow flips (e.g. rotating a tablet past the breakpoint) — resuming
     // on whichever pane was active is less surprising than snapping back to
     // the tree.
-    let mobilePane = $state<"tree" | "props">("tree");
+    let mobilePane = $state<"tree" | "props" | "map">("tree");
+
+    // The map (MapPanel), for text adventures: beside the properties on a wide window, or a view
+    // of its own on a narrow one, which opening it switches to
+    const showMap = $derived($mapPanelOpen && !$isGamebook);
+    let mapWidth = $state(420);
+    const MAP_MIN_WIDTH = 240;
+    const MAP_MAX_WIDTH = 1000;
+    $effect(() => {
+        if ($mapPanelOpen && isNarrow.current) mobilePane = "map";
+    });
+    $effect(() => {
+        if (!showMap && mobilePane === "map") mobilePane = "tree";
+    });
 
     // The toolbar shows the backup reminder on its "Saved" chip while the tree (and so the
     // reminder card at its foot) isn't on screen.
@@ -64,15 +78,22 @@
     });
 
     function handleSplitterPointerDown(e: PointerEvent) {
+        dragSplitter(e, treeWidth, 1, width => { treeWidth = Math.min(TREE_MAX_WIDTH, Math.max(TREE_MIN_WIDTH, width)); });
+    }
+
+    // The map's splitter is on its left, so dragging left widens it
+    function handleMapSplitterPointerDown(e: PointerEvent) {
+        dragSplitter(e, mapWidth, -1, width => { mapWidth = Math.min(MAP_MAX_WIDTH, Math.max(MAP_MIN_WIDTH, width)); });
+    }
+
+    function dragSplitter(e: PointerEvent, startWidth: number, direction: 1 | -1, setWidth: (width: number) => void) {
         e.preventDefault();
         const startX = e.clientX;
-        const startWidth = treeWidth;
         document.body.style.cursor = "col-resize";
         document.body.style.userSelect = "none";
 
         function onMove(moveEvent: PointerEvent) {
-            const next = startWidth + (moveEvent.clientX - startX);
-            treeWidth = Math.min(TREE_MAX_WIDTH, Math.max(TREE_MIN_WIDTH, next));
+            setWidth(startWidth + direction * (moveEvent.clientX - startX));
         }
         function onUp() {
             document.removeEventListener("pointermove", onMove);
@@ -206,6 +227,23 @@
                 <div class={isNarrow.current && mobilePane !== "props" ? "hidden" : "contents"}>
                     <PropertyEditor onback={isNarrow.current ? () => { mobilePane = "tree"; } : undefined} />
                 </div>
+                {#if showMap && !isNarrow.current}
+                    <div
+                        role="separator"
+                        aria-orientation="vertical"
+                        class="w-1 shrink-0 cursor-col-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
+                        onpointerdown={handleMapSplitterPointerDown}
+                    ></div>
+                    <div class="flex shrink-0 border-l border-surface-200-800" style:width="{mapWidth}px">
+                        <MapPanel onclose={() => mapPanelOpen.set(false)} />
+                    </div>
+                {:else if showMap && mobilePane === "map"}
+                    <MapPanel
+                        onclose={() => mapPanelOpen.set(false)}
+                        onback={() => { mapPanelOpen.set(false); mobilePane = "tree"; }}
+                        onactivate={() => { mobilePane = "props"; }}
+                    />
+                {/if}
             {/if}
         </div>
         <!-- Hidden while Code View is open: its unapplied edits aren't in what was checked, and a

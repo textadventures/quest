@@ -20,6 +20,19 @@ Run your game and move between rooms. When the player first enters a room, it's 
 
 Quest Viva works out where each room goes from its exits: a room to the north of the lounge is drawn above it, and so on. You don't place rooms by hand.
 
+### Seeing the map in the editor
+
+You can see the whole map while you write, whether or not you've turned it on for players. Click the map button in the editor's toolbar (on a phone, it's in the ⋯ menu), and the map appears beside the room's properties, laid out from the exits just as the player's map would be, with a dot in the room the player starts in. Click a room on the map to select it. Select a room, or anything in one, in the tree, and the map shows that room. If your game has rooms upstairs or downstairs, choose a level at the top of the map.
+
+The editor's map also shows you where the layout goes wrong:
+
+- An exit that would put a room somewhere other than where the map has it - an exit back that's too long, say, or a [loop](#loops) whose distances don't match - is drawn as a dashed square where it would put the room. Hover over it to see which exit it is.
+- Rooms drawn on top of each other are outlined in red.
+- Hidden exits are dashed.
+- Rooms no exit leads to, such as a room the player only reaches by a script, are drawn beside the rest, as the map can't know where they go.
+
+The map shows the game as you've written it: exits and map settings that a script changes while the game is running aren't on it.
+
 By default, each room is drawn as a 1x1 square. To change that, select the room and go to its _Map_ tab (it only appears once the map is turned on). There you can set the room's **Width** and **Length** in grid squares, its **Fill colour**, **Border colour**, **Border width** and **Border type**, and a **Label** with its own **Label colour**. Here's the tutorial game with a 5x3 yellow lounge and a 2x2 sky blue kitchen, with labels added:
 
 ![](/images/Map2.png)

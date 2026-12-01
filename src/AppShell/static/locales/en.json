@@ -838,5 +838,24 @@
     "webFont.remove": "Stop using it",
     "webFont.help": "From Google Fonts, when the player is online. Copy it into the game so it works offline and nothing is asked of Google.",
     "webFont.offline": "You need to be online to copy it.",
-    "webFont.notFound": "Couldn't find {font} on Fontsource. Check you're online, or add a font with Fonts…."
+    "webFont.notFound": "Couldn't find {font} on Fontsource. Check you're online, or add a font with Fonts….",
+
+    "toolbar.map": "Map",
+    "mapPanel.title": "Map",
+    "mapPanel.backToTree": "Back",
+    "mapPanel.zoomIn": "Zoom in",
+    "mapPanel.zoomOut": "Zoom out",
+    "mapPanel.fit": "Fit the map to the view",
+    "mapPanel.level": "Level",
+    "mapPanel.levelOption": "Level {level}",
+    "mapPanel.empty": "There are no rooms yet.",
+    "mapPanel.about": "About the map",
+    "mapPanel.note": "Laid out from the rooms' exits, as the player's map would be. Players only see a map if you turn it on in the game's Interface tab.",
+    "mapPanel.overlaps.one": "{count} room overlaps another",
+    "mapPanel.overlaps.other": "{count} rooms overlap others",
+    "mapPanel.conflicts.one": "{count} exit disagrees with the map",
+    "mapPanel.conflicts.other": "{count} exits disagree with the map",
+    "mapPanel.overlapsTooltip": "{room} overlaps another room",
+    "mapPanel.exitConflictTooltip": "The exit {direction} from {from} would put {room} here",
+    "mapPanel.insideConflictTooltip": "{child} is inside {room}, which would put {room} here"
 }

@@ -10,8 +10,12 @@
 // classes (v2.css has the player's). The editor-only drawing takes its colours from these
 // custom properties, where set: --qv-map-name, --qv-map-hidden-exit, --qv-map-warning and
 // --qv-map-selection.
+//
+// Room names are drawn at the same size on screen whatever the zoom, so zooming in gives them
+// more room: each is fitted to its room (fitLabel) again after the zoom changes, and hovering
+// over a room shows its whole name.
 
-import { type Scene, type SceneOptions, type SceneRoom, buildScene, levelBounds, roomAt } from './editor-scene.ts';
+import { type Scene, type SceneOptions, type SceneRoom, buildScene, fitLabel, levelBounds, roomAt } from './editor-scene.ts';
 import type { MapData } from './layout.ts';
 import { createView } from './renderer.ts';
 import type { MapView } from './types.ts';
@@ -60,6 +64,25 @@ const DEFAULT_STRINGS: EditorMapStrings = {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+// Room names, in screen pixels
+const NAME_FONT_PX = 11;
+const NAME_LINE_PX = 13;
+const NAME_PADDING_PX = 3;
+const NAME_FONT = 'system-ui, sans-serif';
+
+let measureContext: CanvasRenderingContext2D | null = null;
+function measureName(text: string): number {
+    measureContext ??= document.createElement('canvas').getContext('2d');
+    if (!measureContext) return text.length * NAME_FONT_PX * 0.6;
+    measureContext.font = `${NAME_FONT_PX}px ${NAME_FONT}`;
+    return measureContext.measureText(text).width;
+}
+
+interface NameLabel {
+    room: SceneRoom & { top: boolean };
+    text: SVGTextElement;
+}
+
 function svg<K extends keyof SVGElementTagNameMap>(name: K, attributes: Record<string, string | number> = {}): SVGElementTagNameMap[K] {
     const element = document.createElementNS(SVG_NS, name);
     for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, String(value));
@@ -81,6 +104,9 @@ class EditorMapView implements EditorMap {
     #level = 0;
     #selected: string | null = null;
     #selection: SVGRectElement | null = null;
+    #names: NameLabel[] = [];
+    #namesZoom = 0;
+    #namesFrame = 0;
 
     constructor(container: HTMLElement, options: EditorMapOptions) {
         this.#options = options;
@@ -90,6 +116,7 @@ class EditorMapView implements EditorMap {
             animate: () => false,
             strings: () => this.#strings,
             clicked: (x, y) => this.#clicked(x, y),
+            viewChanged: () => this.#scheduleNames(),
         });
         container.classList.add('qv-editor-map');
     }
@@ -124,6 +151,7 @@ class EditorMapView implements EditorMap {
             this.fit();
         }
         this.#drawSelection();
+        this.#fitNames(true);
         return scene;
     }
 
@@ -153,7 +181,45 @@ class EditorMapView implements EditorMap {
     }
 
     destroy(): void {
+        if (this.#namesFrame) cancelAnimationFrame(this.#namesFrame);
         this.#map.destroy();
+    }
+
+    // At most once a frame, however fast the wheel turns
+    #scheduleNames(): void {
+        if (this.#namesFrame || !this.#scene) return;
+        this.#namesFrame = requestAnimationFrame(() => {
+            this.#namesFrame = 0;
+            this.#fitNames(false);
+        });
+    }
+
+    // Fits each name to its room at the current zoom, in lines NAME_FONT_PX high on screen
+    #fitNames(force: boolean): void {
+        const scene = this.#scene;
+        if (!scene) return;
+        const zoom = this.#map.view().zoom;
+        if (!force && zoom === this.#namesZoom) return;
+        this.#namesZoom = zoom;
+        const s = scene.scale;
+        const toMap = (px: number) => px / zoom;
+        for (const { room, text } of this.#names) {
+            const lines = fitLabel(
+                room.name,
+                room.width * s * zoom - 2 * NAME_PADDING_PX,
+                room.length * s * zoom - 2 * NAME_PADDING_PX,
+                NAME_LINE_PX, measureName);
+            text.setAttribute('font-size', String(toMap(NAME_FONT_PX)));
+            const x = (room.x + room.width / 2) * s;
+            const firstY = room.top
+                ? room.y * s + toMap(NAME_PADDING_PX + NAME_LINE_PX / 2)
+                : (room.y + room.length / 2) * s - toMap(((lines.length - 1) * NAME_LINE_PX) / 2);
+            text.replaceChildren(...lines.map((line, i) => {
+                const tspan = svg('tspan', { x, y: firstY + toMap(i * NAME_LINE_PX), 'dominant-baseline': 'central' });
+                tspan.textContent = line;
+                return tspan;
+            }));
+        }
     }
 
     #room(name: string): SceneRoom | undefined {
@@ -185,16 +251,24 @@ class EditorMapView implements EditorMap {
             }));
         }
 
-        for (const room of scene.unlabelled) {
-            const text = svg('text', {
-                class: 'qv-editor-map-name',
-                x: (room.x + room.width / 2) * s, y: room.top ? room.y * s + 3 : (room.y + room.length / 2) * s,
-                'text-anchor': 'middle', 'dominant-baseline': room.top ? 'hanging' : 'central',
-                style: 'fill: var(--qv-map-name, #6b7280); font: 10px system-ui, sans-serif; pointer-events: none',
-            });
-            text.textContent = room.name;
-            this.#map.overlay(room.z).append(text);
+        // Under everything else: something to hover over for each room's whole name, the innermost
+        // room on top
+        for (const room of scene.rooms) {
+            this.#map.overlay(room.z).append(titled(svg('rect', {
+                class: 'qv-editor-map-room', 'data-room': room.name, ...box(room, 0),
+                style: 'fill: transparent',
+            }), room.name));
         }
+
+        // Filled in by #fitNames, which fits them to the zoom
+        this.#names = scene.unlabelled.map(room => {
+            const text = svg('text', {
+                class: 'qv-editor-map-name', 'data-room': room.name, 'text-anchor': 'middle',
+                style: `fill: var(--qv-map-name, #6b7280); font-family: ${NAME_FONT}; pointer-events: none`,
+            });
+            this.#map.overlay(room.z).append(text);
+            return { room, text };
+        });
 
         for (const room of scene.overlapping) {
             this.#map.overlay(room.z).append(titled(svg('rect', {

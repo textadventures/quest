@@ -2,7 +2,10 @@
   "extends": "$app/tsconfig",
   "compilerOptions": {
     "sourceMap": true,
-    "strict": true
+    "strict": true,
+    // The player's map code (#lib/map.ts) imports its own .ts files with their extension, so
+    // Node can run its tests
+    "allowImportingTsExtensions": true
   },
   "include": [
     "src",

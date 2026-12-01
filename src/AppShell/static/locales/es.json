@@ -838,5 +838,24 @@
     "webFont.remove": "Dejar de usarla",
     "webFont.help": "De Google Fonts, cuando el jugador tiene conexión. Cópiala en el juego para que funcione sin conexión y no se le pida nada a Google.",
     "webFont.offline": "Necesitas conexión para copiarla.",
-    "webFont.notFound": "No se encontró {font} en Fontsource. Comprueba que tienes conexión, o añade una fuente con Fuentes…."
+    "webFont.notFound": "No se encontró {font} en Fontsource. Comprueba que tienes conexión, o añade una fuente con Fuentes….",
+
+    "toolbar.map": "Mapa",
+    "mapPanel.title": "Mapa",
+    "mapPanel.backToTree": "Atrás",
+    "mapPanel.zoomIn": "Acercar",
+    "mapPanel.zoomOut": "Alejar",
+    "mapPanel.fit": "Ajustar el mapa a la vista",
+    "mapPanel.level": "Nivel",
+    "mapPanel.levelOption": "Nivel {level}",
+    "mapPanel.empty": "Todavía no hay lugares.",
+    "mapPanel.about": "Acerca del mapa",
+    "mapPanel.note": "Dispuesto a partir de las salidas de los lugares, como lo haría el mapa del jugador. Los jugadores solo ven un mapa si lo activas en la pestaña «Interfaz» del juego.",
+    "mapPanel.overlaps.one": "{count} lugar se superpone a otro",
+    "mapPanel.overlaps.other": "{count} lugares se superponen a otros",
+    "mapPanel.conflicts.one": "{count} salida no coincide con el mapa",
+    "mapPanel.conflicts.other": "{count} salidas no coinciden con el mapa",
+    "mapPanel.overlapsTooltip": "{room} se superpone a otro lugar",
+    "mapPanel.exitConflictTooltip": "La salida {direction} de {from} pondría {room} aquí",
+    "mapPanel.insideConflictTooltip": "{child} está dentro de {room}, lo que pondría {room} aquí"
 }

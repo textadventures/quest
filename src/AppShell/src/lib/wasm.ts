@@ -121,6 +121,8 @@ export interface WasmBridge {
   CreateTimer(name: string): string
   CreateExit(parent: string): string
   GetExitsData(roomKey: string): string
+  // Every room and exit, for the editor's map: EditorCore's MapData as JSON, or "null"
+  GetMapData(): string
   CreateExitInDirection(roomKey: string, direction: string, to: string, createInverse: boolean): string
   CreateLookExitInDirection(roomKey: string, direction: string): string
   // Verbs editor API

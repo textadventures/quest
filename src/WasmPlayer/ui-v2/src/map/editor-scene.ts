@@ -6,7 +6,7 @@
 // the editor shows (room names, hidden exits, overlaps, conflicts and the selection) is drawn by
 // editor-map.ts above them.
 
-import { type MapData, type MapLayout, type MapRoom, layoutMap, packIslands } from './layout.ts';
+import { type MapData, type MapExit, type MapLayout, type MapRoom, layoutMap, packIslands } from './layout.ts';
 
 /** A room's square on the map, in grid squares, with its island moved into place. */
 export interface SceneRoom {
@@ -30,7 +30,8 @@ export interface SceneLine {
 
 /**
  * Where an exit, or a room inside this one, would put a room that's already somewhere else.
- * Exits are often unnamed, so it says which room the exit leads from, and which way.
+ * Exits are often unnamed, so it says which room the exit leads from, and which way, in the
+ * game's own word for it (its alias), or else the direction.
  */
 export interface SceneConflict extends SceneRoom {
     exit?: { name: string; from: string; direction: string };
@@ -70,6 +71,10 @@ export interface SceneOptions {
 
 // What 610 CoreGrid draws the player with (Grid_DrawPlayerInRoom).
 const PLAYER_RADIUS = 5;
+
+function exitConflict(exit: MapExit): { name: string; from: string; direction: string } {
+    return { name: exit.name, from: exit.room, direction: exit.alias || exit.direction || '' };
+}
 
 export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
     const layout = layoutMap(data);
@@ -161,7 +166,7 @@ export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
             z: c.expected.z,
             width: room.width,
             length: room.length,
-            exit: c.exit ? { name: c.exit, from: exits.get(c.exit)!.room, direction: exits.get(c.exit)!.direction! } : undefined,
+            exit: c.exit ? exitConflict(exits.get(c.exit)!) : undefined,
             child: c.child,
         };
     });
@@ -213,4 +218,52 @@ export function levelBounds(scene: Scene, z: number): Scene['bounds'] | undefine
         maxX: Math.max(...rooms.map(r => r.x + r.width)),
         maxY: Math.max(...rooms.map(r => r.y + r.length)),
     };
+}
+
+/**
+ * A room's name broken into lines that fit its square: wrapped at spaces, as many lines as fit
+ * (at most maxLines), with an ellipsis where it's cut short. Empty when not even one character
+ * and the ellipsis fit. width, height and lineHeight are in whatever units measure gives.
+ */
+export function fitLabel(
+    text: string, width: number, height: number, lineHeight: number,
+    measure: (s: string) => number, maxLines = 3,
+): string[] {
+    const lineCount = Math.min(maxLines, Math.floor(height / lineHeight));
+    const words = text.trim().split(/\s+/).filter(Boolean);
+    if (lineCount < 1 || words.length === 0) return [];
+
+    const lines: string[] = [];
+    for (const word of words) {
+        const last = lines.length > 0 ? lines[lines.length - 1] : null;
+        if (last !== null && measure(`${last} ${word}`) <= width) {
+            lines[lines.length - 1] = `${last} ${word}`;
+        } else {
+            lines.push(word);
+        }
+    }
+
+    const cut = lines.length > lineCount;
+    const kept = lines.slice(0, lineCount);
+    const fitted: string[] = [];
+    for (let i = 0; i < kept.length; i++) {
+        const line = kept[i];
+        const isLast = i === kept.length - 1;
+        if (measure(line) <= width && !(isLast && cut)) {
+            fitted.push(line);
+            continue;
+        }
+        // Too wide, or the last line of a name that goes on: as much as fits, then an ellipsis
+        let end = line.length;
+        if (isLast && cut && measure(`${line}…`) <= width) {
+            fitted.push(`${line}…`);
+            break;
+        }
+        while (end > 0 && measure(`${line.slice(0, end).trimEnd()}…`) > width) end--;
+        if (end === 0) break;
+        fitted.push(`${line.slice(0, end).trimEnd()}…`);
+        // Anything after a line that had to be cut short would read as the wrong name
+        break;
+    }
+    return fitted;
 }

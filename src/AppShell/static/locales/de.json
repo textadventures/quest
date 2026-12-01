@@ -838,5 +838,24 @@
     "webFont.remove": "Nicht mehr verwenden",
     "webFont.help": "Von Google Fonts, wenn der Spieler online ist. Kopiere sie ins Spiel, damit es offline funktioniert und nichts bei Google angefragt wird.",
     "webFont.offline": "Zum Kopieren musst du online sein.",
-    "webFont.notFound": "{font} wurde bei Fontsource nicht gefunden. Prüfe, ob du online bist, oder füge mit „Schriftarten…“ eine Schriftart hinzu."
+    "webFont.notFound": "{font} wurde bei Fontsource nicht gefunden. Prüfe, ob du online bist, oder füge mit „Schriftarten…“ eine Schriftart hinzu.",
+
+    "toolbar.map": "Karte",
+    "mapPanel.title": "Karte",
+    "mapPanel.backToTree": "Zurück",
+    "mapPanel.zoomIn": "Vergrößern",
+    "mapPanel.zoomOut": "Verkleinern",
+    "mapPanel.fit": "Karte an die Ansicht anpassen",
+    "mapPanel.level": "Ebene",
+    "mapPanel.levelOption": "Ebene {level}",
+    "mapPanel.empty": "Es gibt noch keine Räume.",
+    "mapPanel.about": "Über die Karte",
+    "mapPanel.note": "Aus den Ausgängen der Räume angeordnet, wie es die Karte des Spielers tun würde. Spieler sehen eine Karte nur, wenn du sie im Reiter „Interface“ des Spiels einschaltest.",
+    "mapPanel.overlaps.one": "{count} Raum überschneidet sich mit einem anderen",
+    "mapPanel.overlaps.other": "{count} Räume überschneiden sich mit anderen",
+    "mapPanel.conflicts.one": "{count} Ausgang passt nicht zur Karte",
+    "mapPanel.conflicts.other": "{count} Ausgänge passen nicht zur Karte",
+    "mapPanel.overlapsTooltip": "{room} überschneidet sich mit einem anderen Raum",
+    "mapPanel.exitConflictTooltip": "Der Ausgang {direction} von {from} würde {room} hierhin setzen",
+    "mapPanel.insideConflictTooltip": "{child} liegt in {room}, wodurch {room} hierhin käme"
 }

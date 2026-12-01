@@ -14,6 +14,8 @@ export interface MapHost {
      * to a square), whether or not the game wants clicks. The editor's map selects rooms with it.
      */
     clicked?(x: number, y: number): void;
+    /** The view has moved or zoomed (MapView.view() says where to); the editor's map refits room names to the zoom. */
+    viewChanged?(): void;
 }
 
 export interface MapRenderer {

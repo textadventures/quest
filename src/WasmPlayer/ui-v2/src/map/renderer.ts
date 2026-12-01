@@ -242,11 +242,11 @@ class SvgMap implements MapView {
         const se = this.#point(maxX, maxY);
         const width = this.#svg.clientWidth;
         const height = this.#svg.clientHeight;
-        // A square's margin on each side, and no closer in than the scale the game
-        // draws at, so a small map isn't blown up.
+        // A square's margin on each side, and no closer in than twice the scale the game draws
+        // at, so a small map is easy to read without being blown up.
         const margin = this.#scale;
         if (width > 0 && height > 0) {
-            const zoom = Math.min(width / (se.x - nw.x + 2 * margin), height / (se.y - nw.y + 2 * margin), 1);
+            const zoom = Math.min(width / (se.x - nw.x + 2 * margin), height / (se.y - nw.y + 2 * margin), 2);
             this.#zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
         }
         this.#centreOn({ x: (nw.x + se.x) / 2, y: (nw.y + se.y) / 2 });
@@ -552,6 +552,7 @@ class SvgMap implements MapView {
         const tx = width / 2 - this.#zoom * this.#centre.x;
         const ty = height / 2 - this.#zoom * this.#centre.y;
         this.#viewport.setAttribute('transform', `translate(${tx} ${ty}) scale(${this.#zoom})`);
+        this.#host.viewChanged?.();
     }
 
     /** The map point under a point in the SVG's own pixels. */
