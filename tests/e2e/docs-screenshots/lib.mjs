@@ -60,23 +60,24 @@ export async function setScriptCodeView(page, codeViewButtonLocator, scriptText)
 // that name is deleted first, keeping repeat runs idempotent.
 export async function createLocalDraft(page, baseUrl, name, { gameType } = {}) {
     await page.goto(`${baseUrl}/open`);
-    await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+    await page.getByTestId('new-game').waitFor({ timeout: 30000 });
 
     const existingDraft = page.locator(`text=${name}.aslx`);
     if (await existingDraft.count() > 0) {
-        await existingDraft.locator('..').locator('button[title="Delete draft"]').click();
+        await existingDraft.locator('xpath=ancestor::li').locator('button[title="Delete draft"]').click();
         await page.getByRole('button', { name: 'Delete', exact: true }).click();
         await existingDraft.waitFor({ state: 'detached', timeout: 10000 });
     }
 
+    await page.getByTestId('new-game').click();
     await page.fill('input[placeholder="Game name"]', name);
-    // Game type defaults to Text Adventure once the name field triggers the extra
-    // fields to appear — no need to explicitly select it for a text-adventure capture.
+    // Game type defaults to Text Adventure once the templates have loaded — no need
+    // to explicitly select it for a text-adventure capture.
     await page.waitForSelector('text=Text Adventure', { timeout: 10000 });
     if (gameType === 'Gamebook') {
         await page.getByText('Gamebook', { exact: true }).click();
     }
-    await page.click('button:has-text("Create local draft")');
+    await page.getByTestId('create-game').click();
     await page.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
 }
 

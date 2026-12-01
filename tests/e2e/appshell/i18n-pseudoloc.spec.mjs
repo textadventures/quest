@@ -166,45 +166,39 @@ test('i18n-pseudoloc', async ({ baseURL }) => {
         await page.waitForSelector('button.home-header-link', { timeout: 30000 });
         assertPseudo('HomeHeader Settings button (Create tab)', await page.getAttribute('button.home-header-link', 'title'));
 
-        // --- open/+page.svelte chrome (PR 5) — h1, section labels, the Import
-        // button + its help popover, and the create-form labels below. All of
-        // these render unconditionally on a fresh browser-build /open (no
-        // server, no FSA), unlike Recent/local-drafts which depend on prior state. ---
-        // h1.text-3xl (not a bare "h1") — HomeHeader has its own "Quest Viva" <h1>
+        // --- open/+page.svelte chrome (PR 5) — h1, the Start heading and its
+        // cards, then the New game dialog. All of these render unconditionally on
+        // a fresh browser-build /open, unlike Recent/local-drafts which depend on
+        // prior state. ---
+        // h1.text-2xl (not a bare "h1") — HomeHeader has its own "Quest Viva" <h1>
         // (a brand name, deliberately left untranslated) earlier in the DOM.
-        await page.waitForSelector('h1.text-3xl', { timeout: 30000 });
-        assertPseudo('open/+page title', await page.textContent('h1.text-3xl'));
-        assertPseudo('open/+page "Open existing game" label', await page.textContent('p.self-start >> nth=0'));
-        // Scoped to the Import row's own container — a generic text/class match risks
-        // catching HomeHeader's DownloadButton (also pseudo-bracketed) earlier in the DOM.
-        assertPseudo('open/+page Import game file button', await page.textContent('.flex.items-center.gap-2.w-full > button.preset-filled-primary-500'));
-        assertPseudo('open/+page "About importing games" aria-label', await page.getAttribute('.import-help button', 'aria-label'));
-        await page.click('.import-help button');
-        const importHelpLines = await page.$$eval('.import-help .absolute p', els => els.map(el => el.textContent ?? ''));
-        if (importHelpLines.length !== 2) throw new Error(`open/+page import help: expected 2 lines, found ${importHelpLines.length}`);
-        for (const text of importHelpLines) assertPseudo('open/+page import help line', text);
-        await page.click('.import-help button'); // close the popover again
+        await page.waitForSelector('h1.text-2xl', { timeout: 30000 });
+        assertPseudo('open/+page title', await page.textContent('h1.text-2xl'));
+        assertPseudo('open/+page "Start" heading', await page.textContent('#start-heading'));
+        // Each start card: its label and its hint
+        for (const id of ['new-game', 'import-game']) {
+            const spans = await page.getByTestId(id).locator('span').allTextContents();
+            if (spans.length !== 2) throw new Error(`open/+page ${id} card: expected 2 spans, found ${spans.length}`);
+            for (const text of spans) assertPseudo(`open/+page ${id} card text`, text);
+        }
 
         // --- Reach the editor via a local draft, to exercise Toolbar.svelte.
-        // Selectors below are locale-agnostic (type/name attributes, DOM position)
+        // Selectors below are locale-agnostic (test ids, type/name attributes)
         // rather than by translated text, since openPage.* strings are pseudo here. ---
-        await page.waitForSelector('input[type="text"]', { timeout: 30000 });
-        await page.fill('input[type="text"]', 'i18n Pseudoloc Test');
+        await page.getByTestId('new-game').click();
+        const dialog = page.getByRole('dialog');
+        assertPseudo('NewGameDialog heading', await dialog.locator('h2').textContent());
+        await dialog.locator('input[type="text"]').fill('i18n Pseudoloc Test');
         await page.waitForSelector('input[name="gametype"]', { timeout: 10000 });
-        // Scoped to its own wrapper — "Open existing game" (self-start, earlier in
-        // the DOM) shares the exact same p.text-sm.text-surface-600-400 classes,
-        // and a bare class match would silently pick that up instead.
-        assertPseudo('open/+page "Game type" label', await page.textContent('.flex.flex-col.gap-1 > p.text-sm'));
+        const legends = await dialog.locator('legend').allTextContents();
+        // Game type, plus "Keep it" where the browser can also save to a folder
+        if (legends.length < 1) throw new Error('NewGameDialog: no legends found');
+        for (const text of legends) assertPseudo('NewGameDialog legend', text);
         const gameTypeLabels = await page.$$eval('input[name="gametype"] ~ span', els => els.map(el => el.textContent ?? ''));
-        if (gameTypeLabels.length !== 2) throw new Error(`open/+page game type radios: expected 2 labels, found ${gameTypeLabels.length}`);
-        for (const text of gameTypeLabels) assertPseudo('open/+page game type radio label', text);
-        // "Create local draft" is the last filled-primary button on this branch of
-        // /open (after the earlier "Import game file" button) — not selected by
-        // its own (now pseudo) text, same reasoning as the DOM-position selectors
-        // used throughout the rest of this script.
-        assertPseudo('open/+page Create-local-draft button', await page.locator('button.preset-filled-primary-500').last().textContent());
-        assertPseudo('open/+page "Stored in this browser only" copy', await page.textContent('.flex-col.gap-1.flex-1 p.text-xs'));
-        await page.locator('button.preset-filled-primary-500').last().click();
+        if (gameTypeLabels.length !== 2) throw new Error(`NewGameDialog game type radios: expected 2 labels, found ${gameTypeLabels.length}`);
+        for (const text of gameTypeLabels) assertPseudo('NewGameDialog game type radio label', text);
+        assertPseudo('NewGameDialog Create button', await page.getByTestId('create-game').textContent());
+        await page.getByTestId('create-game').click();
         // .toolbar-icon-btn only exists in Toolbar.svelte — waiting on the generic
         // "header [title]" here can transiently match HomeHeader's still-mounted
         // <header> (with DownloadButton's own [title]) mid-navigation to /edit.

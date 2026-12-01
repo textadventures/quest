@@ -58,12 +58,12 @@ for (const colorScheme of ['light', 'dark']) {
             await page.waitForSelector('#settings-theme', { state: 'detached', timeout: 5000 });
 
             await page.goto(`${baseURL}/open`);
-            await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+            await page.click('button:has-text("New game")', { timeout: 30000 });
             await page.fill('input[placeholder="Game name"]', `Accessibility ${colorScheme}`);
             await page.waitForSelector('text=Text adventure', { timeout: 10000 });
             await audit('Create tab');
 
-            await page.click('button:has-text("Create local draft")');
+            await page.click('[role="dialog"] button:has-text("Create")');
             await page.waitForSelector('button[title="More"]', { timeout: 60000 });
             await audit('editor, game');
 

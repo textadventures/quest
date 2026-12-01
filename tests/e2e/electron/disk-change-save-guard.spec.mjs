@@ -89,11 +89,12 @@ test('disk-change-save-guard', async () => {
         }, gamesRoot);
         await win.waitForSelector('a:has-text("Create")', { timeout: 30000 });
         await win.click('a:has-text("Create")');
+        await win.getByTestId('new-game').click({ timeout: 30000 });
         await win.fill('input[placeholder="Game name"]', 'Guard');
         await win.waitForSelector('text=Text adventure', { timeout: 10000 });
         await win.click('button:has-text("Change location…")');
         await win.waitForFunction((dir) => document.body.innerText.includes(dir), gamesRoot, { timeout: 10000 });
-        await win.click('button:has-text("Create")');
+        await win.getByTestId('create-game').click();
         await win.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
 
         // --- 1. Nothing unsaved: reloads by itself ---

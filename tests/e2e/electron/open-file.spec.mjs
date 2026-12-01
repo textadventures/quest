@@ -7,7 +7,7 @@
 //
 // A hand-written minimal .aslx isn't enough for the engine to load (missing
 // templates etc. — see examples/blank.aslx for how much a real one needs),
-// so this creates a real game through the app's own "Create new game" form
+// so this creates a real game through the app's own New game dialog
 // first, then duplicates the generated file under a second name in the same
 // folder — giving a folder with two siblings without depending on the
 // engine's exact minimum-viable-game shape.
@@ -66,17 +66,19 @@ test('open-file', async () => {
         await win.waitForSelector('a:has-text("Create")', { timeout: 30000 });
         await win.click('a:has-text("Create")');
         await win.waitForSelector('button:has-text("Open game…")', { timeout: 30000 });
+        if (await win.getByTestId('open-game-folder').count() !== 0) throw new Error('"Open game folder" shown on Electron');
         console.log('PASS: create-game page shows "Open game…" (not "Open game folder") on Electron');
 
         // 2. Create a real game via the app's own form, into gamesRoot directly
         // (bypassing the default Documents/Quest Games location) so it's easy to
         // find on disk afterwards.
         await stubPicker(gamesRoot);
+        await win.getByTestId('new-game').click();
         await win.fill('input[placeholder="Game name"]', 'First');
         await win.waitForSelector('text=Text adventure', { timeout: 10000 });
         await win.click('button:has-text("Change location…")');
         await win.waitForFunction((dir) => document.body.innerText.includes(dir), gamesRoot, { timeout: 10000 });
-        await win.click('button:has-text("Create")');
+        await win.getByTestId('create-game').click();
         await win.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
 
         const gameDir = join(gamesRoot, 'First');
@@ -89,6 +91,9 @@ test('open-file', async () => {
         // files — should load it immediately, no "choose one" screen (the old
         // folder-then-disambiguate behavior this replaces would have shown one).
         await clickMenuItem('File', 'New Game…');
+        // File > New Game… opens the New game dialog on /open; close it to get at the page.
+        await win.getByRole('dialog').waitFor({ timeout: 10000 });
+        await win.keyboard.press('Escape');
         await win.waitForSelector('button:has-text("Open game…")', { timeout: 10000 });
         await stubPicker(secondAslx);
         await win.click('button:has-text("Open game…")');
@@ -100,6 +105,9 @@ test('open-file', async () => {
         // 4. Native "Open Game…" menu item (renamed from "Open Game Folder…")
         // works the same way, via the ?action=open&t=<nonce> query-string path.
         await clickMenuItem('File', 'New Game…');
+        // File > New Game… opens the New game dialog on /open; close it to get at the page.
+        await win.getByRole('dialog').waitFor({ timeout: 10000 });
+        await win.keyboard.press('Escape');
         await win.waitForSelector('button:has-text("Open game…")', { timeout: 10000 });
         await stubPicker(firstAslx);
         await clickMenuItem('File', 'Open Game…');

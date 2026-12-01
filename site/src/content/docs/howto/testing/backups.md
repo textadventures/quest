@@ -17,7 +17,7 @@ Keep more than just the latest one. If you only ever keep a single backup and ov
 
 ## Games saved to a folder
 
-If your game is an ordinary file on disk - the desktop app always saves this way, and so does "Save to folder…" in a browser that supports it - it survives all of the above, because it isn't tied to any one browser or browser profile.
+If your game is an ordinary file on disk - the desktop app always saves this way, and so does a new game you keep "In a folder on this device" in a browser that supports it - it survives all of the above, because it isn't tied to any one browser or browser profile.
 
 That's not the same as being safe from *you*, though. The editor's own **Undo** button only reverses edits made in your current session - close the game and reopen it, and that history is gone.
 

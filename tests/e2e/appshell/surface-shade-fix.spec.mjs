@@ -39,7 +39,7 @@ test('surface-shade-fix', async ({ baseURL }) => {
         // The Vite dev server injects the stylesheet from JS, so wait for the
         // page to render and the rule to arrive instead of sleeping a fixed time
         // (a 1s sleep lost that race on a busy CI runner).
-        await page0.locator('text=Create new game').waitFor({ timeout: 10000 });
+        await page0.locator('button:has-text("New game")').waitFor({ timeout: 10000 });
         const readCss = () => page0.evaluate(() => {
             let all = '';
             for (const s of document.styleSheets) {
@@ -64,7 +64,7 @@ test('surface-shade-fix', async ({ baseURL }) => {
             const ctx = await browser.newContext({ colorScheme: scheme });
             const page = await ctx.newPage();
             await page.goto(`${baseUrl}/open`);
-            const label = page.locator('text=Create new game');
+            const label = page.locator('button:has-text("New game") > span.text-surface-600-400');
             await label.waitFor({ timeout: 10000 });
             const color = await label.evaluate(el => getComputedStyle(el).color);
             const [r, g, b] = await toRgb(page, color);
@@ -73,7 +73,7 @@ test('surface-shade-fix', async ({ baseURL }) => {
             // Skeleton's "surface" scale has a faint blue-grey tint by design, so
             // allow some channel spread rather than requiring pure neutral grey.
             const isMidToned = Math.max(r, g, b) - Math.min(r, g, b) <= 50 && r > 40 && r < 220;
-            console.log(`  ${scheme}: "Create new game" label color=${color} -> rgb(${r},${g},${b})`);
+            console.log(`  ${scheme}: "New game" card hint color=${color} -> rgb(${r},${g},${b})`);
             if (isBlack || isWhite) throw new Error(`${scheme} mode: label rendered default ${isBlack ? 'black' : 'white'} — utility still broken`);
             if (!isMidToned) throw new Error(`${scheme} mode: label rendered unexpected color rgb(${r},${g},${b}) — expected a muted mid-tone grey`);
             console.log(`PASS: ${scheme} mode renders a muted grey label`);

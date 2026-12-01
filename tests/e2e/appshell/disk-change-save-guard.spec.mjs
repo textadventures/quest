@@ -1,6 +1,6 @@
 // The editor must never autosave over a change made to the game file outside it (by an AI agent
 // or a text editor, say) — issue #2922. Drives a game opened through File System Access
-// ("Save to folder…"), with showDirectoryPicker stubbed to hand back a folder in the page's own
+// (a new game kept "In a folder on this device"), with showDirectoryPicker stubbed to hand back a folder in the page's own
 // origin-private file system: a real FileSystemDirectoryHandle that the test can also write to
 // from page.evaluate, standing in for the other program.
 //
@@ -99,9 +99,11 @@ test('disk-change-save-guard', async ({ baseURL }) => {
 
     try {
         await page.goto(`${baseURL}/open`);
+        await page.getByTestId('new-game').click();
         await page.fill('input[placeholder="Game name"]', 'Guard Test');
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('button:has-text("Save to folder…")');
+        await page.check('input[name="where"][value="folder"]');
+        await page.getByTestId('create-game').click();
         await page.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
 
         // --- 1. Keep my changes ---

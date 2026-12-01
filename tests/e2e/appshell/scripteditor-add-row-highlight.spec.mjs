@@ -16,10 +16,10 @@ test('scripteditor-add-row-highlight', async ({ baseURL }) => {
         await page.goto(`${baseURL}/open`);
         // Buttons fade their background in, so read colours with transitions off.
         await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
-        await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+        await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Add Row Highlight Test ${Date.now()}`);
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('button:has-text("Create local draft")');
+        await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="More"]', { timeout: 30000 });
 
         await page.click('text=room');

@@ -68,10 +68,10 @@ test('backup-reminder', async ({ baseURL }) => {
 
     try {
         await page.goto(`${baseURL}/open`);
-        await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+        await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', GAME_NAME);
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('button:has-text("Create local draft")');
+        await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
 
         // Edited today only: no reminder, however many saves.

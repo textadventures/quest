@@ -50,7 +50,7 @@ Second, your files. Every asset the editor knows about is included, whether your
 
 The **Publish** dialog tells you how many files it is including and their total size. **Show files** lists them, largest first. Where the files come from depends on how your game is stored:
 
-- **A folder** (the desktop app, or "Save to folder…" in the browser): every file in that folder is included, and the dialog names it. If your game file sits in a folder with lots of unrelated things in it, such as your Downloads folder, move the game into a folder of its own.
+- **A folder** (the desktop app, or "In a folder on this device" when you make a new game in the browser): every file in that folder is included, and the dialog names it. If your game file sits in a folder with lots of unrelated things in it, such as your Downloads folder, move the game into a folder of its own.
 - **A local draft** (stored in the browser): there is no folder to tidy. The files are exactly the ones listed under **Manage assets…**, which is also where you delete the ones you have stopped using.
 
 ## Size limitations

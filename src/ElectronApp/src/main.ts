@@ -163,7 +163,7 @@ function broadcastRecentChanged(kind: RecentKind): void {
 function sendMenuAction(action: MenuAction): void {
     if (!editorWindow) {
         if (staticServer && (action === "new-game" || action === "open-file")) {
-            const query = action === "open-file" ? `?action=open&t=${Date.now()}` : "";
+            const query = `?action=${action === "open-file" ? "open" : "new"}&t=${Date.now()}`;
             createEditorWindow(staticServer.port, null, `/open${query}`);
         }
         return;
