@@ -95,7 +95,7 @@
                         // nonce guarantees a real navigation every time; routes/open/+page.svelte
                         // reacts to it via $app/state's page (not onMount), which re-runs on
                         // every navigation, remount or not.
-                        const query = action === "open-file" ? `?action=open&t=${Date.now()}` : "";
+                        const query = `?action=${action === "open-file" ? "open" : "new"}&t=${Date.now()}`;
                         void goto(`${base}/open${query}`);
                     })();
                     break;

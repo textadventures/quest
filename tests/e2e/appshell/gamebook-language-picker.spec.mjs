@@ -40,17 +40,16 @@ test('gamebook-language-picker', async ({ baseURL }) => {
         await page.evaluate(loc => localStorage.setItem('questviva-ui-language', loc), locale);
         await page.reload();
 
-        await page.waitForSelector('input[type="text"]', { timeout: 30000 });
-        await page.fill('input[type="text"]', name);
+        await page.getByTestId('new-game').click({ timeout: 30000 });
+        await page.fill('[role="dialog"] input[type="text"]', name);
         await page.waitForSelector('input[name="gametype"]', { timeout: 10000 });
-        // Second gametype radio is Gamebook (Textadventure, Gamebook — see open/+page.svelte).
+        // Second gametype radio is Gamebook (Textadventure, Gamebook — see NewGameDialog.svelte).
         await page.click('input[name="gametype"] >> nth=1');
 
         await page.waitForSelector('select', { timeout: 10000 });
         if (templateLabel) await page.selectOption('select', { label: templateLabel });
 
-        // "Create local draft" is the last filled-primary button on this branch of /open.
-        await page.locator('button.preset-filled-primary-500').last().click();
+        await page.getByTestId('create-game').click();
         await page.waitForSelector('header .toolbar-icon-btn', { timeout: 30000 });
     }
 
@@ -59,8 +58,8 @@ test('gamebook-language-picker', async ({ baseURL }) => {
         await page.goto(`${baseUrl}/open`);
         await page.evaluate(() => localStorage.setItem('questviva-ui-language', 'de'));
         await page.reload();
-        await page.waitForSelector('input[type="text"]', { timeout: 30000 });
-        await page.fill('input[type="text"]', 'DeutschGamebookTest');
+        await page.getByTestId('new-game').click({ timeout: 30000 });
+        await page.fill('[role="dialog"] input[type="text"]', 'DeutschGamebookTest');
         await page.waitForSelector('input[name="gametype"]', { timeout: 10000 });
         await page.click('input[name="gametype"] >> nth=1');
         await page.waitForSelector('select', { timeout: 10000 });
@@ -73,7 +72,7 @@ test('gamebook-language-picker', async ({ baseURL }) => {
         const selectedLabel = await page.$eval('select', el => el.selectedOptions[0]?.textContent ?? '');
         assertEqual('Gamebook template default (de locale)', selectedLabel, 'Deutsch');
 
-        await page.locator('button.preset-filled-primary-500').last().click();
+        await page.getByTestId('create-game').click();
         await page.waitForSelector('header .toolbar-icon-btn', { timeout: 30000 });
 
         // "Sprache:" (Language) field should default to "de" via the new
@@ -167,10 +166,10 @@ test('gamebook-language-picker', async ({ baseURL }) => {
         await page.goto(`${baseUrl}/open`);
         await page.evaluate(() => localStorage.setItem('questviva-ui-language', 'en'));
         await page.reload();
-        await page.waitForSelector('button.preset-filled-primary-500', { timeout: 30000 });
+        await page.getByTestId('import-game').waitFor({ timeout: 30000 });
         const [fileChooser] = await Promise.all([
             page.waitForEvent('filechooser'),
-            page.click('button.preset-filled-primary-500'), // "Import game file" — first such button on a fresh /open
+            page.getByTestId('import-game').click(),
         ]);
         await fileChooser.setFiles(oldGamebookPath);
         await page.waitForSelector('header .toolbar-icon-btn', { timeout: 30000 });

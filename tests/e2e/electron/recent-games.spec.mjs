@@ -7,7 +7,7 @@
 // Debug, npm run build in AppShell and ElectronApp) so dist/ and
 // resources/app-static exist.
 //
-// Games are created through the app's own "Create new game" flow (at the
+// Games are created through the app's own New game dialog (at the
 // default location, stubbed to a throwaway temp dir) rather than hand-
 // written .aslx fixtures — a hand-written minimal game is a lot of surface
 // to get right (see examples/blank.aslx), and this exercises the real
@@ -86,13 +86,14 @@ test('recent-games', async () => {
             }, labelPath);
         }
 
-        // Drives the "Create new game" form at the default location (stubbed
-        // above to gamesRoot) — exercises createElectronGame()'s trackRecent()
-        // call.
+        // Drives the New game dialog at the default location (stubbed above to
+        // gamesRoot) — exercises createElectronGame()'s trackRecent() call. File >
+        // New Game… leaves the dialog already open.
         async function createGame(name) {
+            if (await win.getByRole('dialog').count() === 0) await win.getByTestId('new-game').click();
             await win.fill('input[placeholder="Game name"]', name);
             await win.waitForSelector('text=Text adventure', { timeout: 10000 });
-            await win.click('button:has-text("Create")');
+            await win.getByTestId('create-game').click();
             await win.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
         }
 
@@ -119,7 +120,7 @@ test('recent-games', async () => {
         // default — the /open form lives behind the "Create" tab.
         await win.waitForSelector('a:has-text("Create")', { timeout: 30000 });
         await win.click('a:has-text("Create")');
-        await win.waitForSelector('button:has-text("Open game…")', { timeout: 30000 });
+        await win.getByTestId('open-game').waitFor({ timeout: 30000 });
         const noneYet = await win.isVisible('text=Recent');
         console.log('PASS: no "Recent" section before anything is opened:', !noneYet);
         if (noneYet) throw new Error('Recent section shown with an empty list');
@@ -129,7 +130,7 @@ test('recent-games', async () => {
 
         // 2. Create Game A.
         await createGame('Game A');
-        console.log('PASS: Game A created via "Create new game"');
+        console.log('PASS: Game A created via the New game dialog');
 
         // 3. Go back to /open via File > New Game… (the only in-app way back to
         // /open without a picker — see +layout.svelte's comment on why menu
@@ -148,6 +149,9 @@ test('recent-games', async () => {
         // load it directly, no picker.
         await createGame('Game B');
         await clickMenuItem('File', 'New Game…');
+        // File > New Game… opens the New game dialog on /open; close it to get at the page.
+        await win.getByRole('dialog').waitFor({ timeout: 10000 });
+        await win.keyboard.press('Escape');
         await win.waitForSelector('text=Game B.aslx', { timeout: 10000 });
         await win.click('button:has-text("Game A.aslx")');
         await waitForGameLoaded('Game A.aslx');
@@ -162,10 +166,13 @@ test('recent-games', async () => {
         // 6. Remove one entry from the /open page, confirm it's gone from both
         // the page and the native menu.
         await clickMenuItem('File', 'New Game…');
+        // File > New Game… opens the New game dialog on /open; close it to get at the page.
+        await win.getByRole('dialog').waitFor({ timeout: 10000 });
+        await win.keyboard.press('Escape');
         await win.waitForSelector('text=Game A.aslx', { timeout: 20000 });
         // Icon-only button since #2020 — "Remove from Recent" only lives in its
         // title/aria-label now, not as visible text content.
-        const gameARow = win.locator('div.flex.items-center.gap-2.w-full', { hasText: 'Game A.aslx' }).locator('button[title="Remove from Recent"]');
+        const gameARow = win.locator('li', { hasText: 'Game A.aslx' }).locator('button[title="Remove from Recent"]');
         await gameARow.click();
         await win.waitForSelector('text=Game A.aslx', { state: 'detached', timeout: 5000 }).catch(() => {});
         const gameAStillListed = await win.isVisible('text=Game A.aslx');

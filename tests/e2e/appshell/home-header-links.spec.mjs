@@ -70,10 +70,10 @@ test('home-header-links', async ({ baseURL }) => {
         // Toolbar — inside the editor (/edit), reached by creating a local draft.
         // waitForURL matters: without it the assertions below race the SPA
         // navigation and can run against /open's HomeHeader instead.
-        await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+        await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', 'Toolbar Icons Test');
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('button:has-text("Create local draft")');
+        await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForURL('**/edit', { timeout: 30000 });
         await page.waitForSelector('button[aria-label="More"]', { timeout: 30000 });
 

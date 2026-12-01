@@ -18,10 +18,10 @@ test('ordered-list', async ({ baseURL }) => {
         page.on('pageerror', err => errors.push(err.message));
 
         await page.goto(`${baseURL}/open`);
-        await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+        await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Ordered List Test ${Date.now()}`);
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('button:has-text("Create local draft")');
+        await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="More"]', { timeout: 30000 });
         await page.locator('[data-value="game"][data-part="branch-control"]').click();
         const openTab = (name) => page.getByRole('button', { name, exact: true }).click();

@@ -16,8 +16,8 @@ test('library-element-scroll', async ({ baseURL }) => {
         page.on('pageerror', err => console.log('[pageerror]', err.message));
 
         await page.goto(`${baseUrl}/open`);
-        await page.waitForSelector('input[type="text"]', { timeout: 30000 });
-        await page.fill('input[type="text"]', 'Library Scroll Test');
+        await page.click('button:has-text("New game")', { timeout: 30000 });
+        await page.fill('[role="dialog"] input[type="text"]', 'Library Scroll Test');
         // The template list (the language dropdown) fills in once WasmEditor has loaded.
         await page.waitForFunction(() => (document.querySelector('select')?.options.length ?? 0) > 0, null, { timeout: 60000 });
         await page.locator('button.preset-filled-primary-500').last().click();

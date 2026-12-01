@@ -37,11 +37,10 @@ test('storage-blocked', async ({ baseURL }) => {
         check(await notice.getByRole('link', { name: 'Get the desktop app' }).isVisible(), 'the notice links to the desktop app');
         check(!text.includes('open a game folder'), "the notice doesn't offer a game folder where there's no File System Access API");
 
-        check(await page.locator('button:has-text("Import game file")').count() === 0, 'no Import game file button');
-        check(await page.locator('button:has-text("Create local draft")').count() === 0, 'no Create local draft button');
-        check(await page.locator('input[placeholder="Game name"]').count() === 0, 'no create form');
+        check(await page.getByTestId('import-game').count() === 0, 'no Import game file card');
+        check(await page.getByTestId('new-game').count() === 0, 'no New game card');
+        check(await page.locator('#start-heading').count() === 0, 'no empty "Start" heading');
         check(await page.locator('text=Your local drafts').count() === 0, 'no drafts list');
-        check(await page.locator('text=Open existing game').count() === 0, 'no empty "Open existing game" heading');
         check(pageErrors.length === 0, `no uncaught page errors on /open (${pageErrors.join('; ')})`);
 
         // Reading window.localStorage itself throws here, and the locale and theme stores used to do

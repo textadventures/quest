@@ -19,7 +19,7 @@ Neither is the grown-up version of the other. A gamebook is the right choice whe
 
 ## Creating one
 
-Open the editor - in your browser or the desktop app - and find the "Create new game" section. Enter a name, choose **Gamebook** as the game type, pick a language, and click "Create local draft" (or "Save to folder…" if you would rather keep the game file yourself).
+Open the editor - in your browser or the desktop app - and click **New game**. Enter a name, choose **Gamebook** as the game type, pick a language, and click **Create**. (In a browser that can save to your computer, choose "In a folder on this device" first if you would rather keep the game file yourself.)
 
 ![](/images/gb01.png)
 

@@ -45,10 +45,10 @@ test('tab-help', async ({ baseURL }) => {
 
     async function run() {
         await page.goto(`${baseUrl}/open`);
-        await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+        await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Tab Help ${Date.now()}`);
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('button:has-text("Create local draft")');
+        await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="More"]', { timeout: 30000 });
 
         // --- game element ---
@@ -159,11 +159,11 @@ test('tab-help', async ({ baseURL }) => {
         // so a naive curation pass pointed its Page tab at the TA dialogue-pages
         // guide. A gamebook page is Name/Page type/Picture - a different thing.
         await page.goto(`${baseUrl}/open`);
-        await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+        await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Tab Help GB ${Date.now()}`);
         await page.waitForSelector('text=Gamebook', { timeout: 10000 });
         await page.getByText('Gamebook', { exact: true }).first().click();
-        await page.click('button:has-text("Create local draft")');
+        await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="More"]', { timeout: 30000 });
         await page.click('text=Page1');
         await selectTab('Page');

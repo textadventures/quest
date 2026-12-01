@@ -2,8 +2,8 @@
 // error (#2908). Chromium can't be set to block OPFS the way Firefox can (see
 // appshell-firefox/storage-blocked.spec.mjs), so navigator.storage.getDirectory is stubbed to
 // reject the way it does there. Chromium has the File System Access API, so here the notice should
-// say a game folder still works, and Open game folder and Save to folder… should stay while the
-// local-draft controls go.
+// say a game folder still works, and Open game folder and making a new game in a folder should
+// stay while the local-draft controls go.
 //
 // Requires the AppShell dev server running locally:
 //   npx vite dev --port 5174   (in src/AppShell)
@@ -34,17 +34,18 @@ test('storage-blocked', async ({ baseURL }) => {
         check(text.includes('SecurityError: The operation is insecure.'), "the notice gives the browser's own message as a detail");
         check(text.includes('open a game folder'), 'the notice says a game folder still works');
 
-        check(await page.locator('button:has-text("Import game file")').count() === 0, 'no Import game file button');
+        check(await page.getByTestId('import-game').count() === 0, 'no Import game file card');
         check(await page.locator('text=Your local drafts').count() === 0, 'no drafts list');
-        check(await page.locator('button:has-text("Open game folder")').isVisible(), 'Open game folder is still offered');
+        check(await page.getByTestId('open-game-folder').isVisible(), 'Open game folder is still offered');
 
+        await page.getByTestId('new-game').click();
         await page.fill('input[placeholder="Game name"]', 'Blocked Storage Test');
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        check(await page.locator('button:has-text("Create local draft")').count() === 0, 'no Create local draft button');
-        check(await page.locator('button:has-text("Save to folder…")').isVisible(), 'Save to folder… is still offered');
+        check(await page.locator('input[name="where"]').count() === 0, 'no choice of where to keep it: only a folder is possible');
+        check(await page.locator("[role=dialog] >> text=You'll choose the folder next").isVisible(), 'the dialog says a folder will be chosen');
 
         // Enter in the name box used to go straight to a local draft, and fail with the browser's error.
-        // It now goes to the folder picker instead; nothing should land in the form's error.
+        // It goes to the folder picker instead; nothing should land in the dialog's error.
         await page.evaluate(() => {
             window.showDirectoryPicker = () => {
                 window.__pickerCalled = true;
@@ -54,7 +55,7 @@ test('storage-blocked', async ({ baseURL }) => {
         await page.press('input[placeholder="Game name"]', 'Enter');
         await page.waitForFunction(() => window.__pickerCalled === true, null, { timeout: 10000 });
         console.log('PASS: Enter in the name box opens the folder picker');
-        await page.locator('button:has-text("Save to folder…")').waitFor({ timeout: 10000 });
+        await page.getByTestId('create-game').waitFor({ timeout: 10000 });
         check(await page.locator('text=SecurityError').count() === 1, "the browser's message appears only in the notice, not as a form error");
         check(pageErrors.length === 0, `no uncaught page errors (${pageErrors.join('; ')})`);
     } finally {

@@ -44,14 +44,14 @@ test('selectall-textbox', async () => {
 
         await win.waitForSelector('a:has-text("Create")', { timeout: 30000 });
         await win.click('a:has-text("Create")');
-        await win.waitForSelector('input[placeholder="Game name"]', { timeout: 15000 });
+        await win.getByTestId('new-game').click({ timeout: 15000 });
         await win.fill('input[placeholder="Game name"]', gameName);
         await win.locator('label:has-text("Text adventure")').click();
         await win.waitForSelector('text=Please select a template.', { state: 'detached', timeout: 15000 }).catch(() => {});
         const templateRadio = win.locator('input[type="radio"]').first();
         await templateRadio.waitFor({ timeout: 15000 });
         await templateRadio.click();
-        await win.click('button:has-text("Create"):near(:text("Will be created as a new folder"))');
+        await win.getByTestId('create-game').click();
 
         await win.waitForSelector('input[placeholder="Filter..."]', { timeout: 30000 });
         console.log('[editor] editor loaded');

@@ -19,10 +19,11 @@ test('advanced-tree', async ({ baseURL }) => {
 
     async function run() {
         await page.goto(`${BASE}/open`, { waitUntil: "networkidle" });
+        await page.getByRole("button", { name: /New game/ }).click();
         await page.getByPlaceholder("Game name").fill("Advanced Tree Test");
         await page.waitForSelector("select");
         await page.waitForTimeout(1000);
-        await page.getByText("Create local draft").click();
+        await page.locator('[role="dialog"] button:has-text("Create")').click();
         await page.waitForSelector("text=Advanced", { timeout: 15000 });
         await page.waitForTimeout(500);
         console.log("PASS: local draft created, editor loaded");

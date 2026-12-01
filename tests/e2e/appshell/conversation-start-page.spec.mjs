@@ -66,10 +66,10 @@ test('conversation-start-page', async ({ baseURL }) => {
 
     try {
         await page.goto(`${baseURL}/open`);
-        await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+        await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Speak Page Test ${Date.now()}`);
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('button:has-text("Create local draft")');
+        await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="Add element"]', { timeout: 30000 });
 
         await selectTreeNode('room');
