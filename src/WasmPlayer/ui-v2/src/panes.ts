@@ -6,9 +6,13 @@
 // data-qv-part="pane" and data-qv-pane (the contract's part names), and is a <details>, so it
 // can be collapsed.
 //
-// A list pane's items (inventory, places and objects) are buttons that open the same verb menu as
-// an object link in the transcript (#2613, decision 1).
+// A list pane's items (inventory, places and objects) are buttons that expand in place to show the
+// object's verbs as a row of buttons. Unlike the verb menu that an object link in the transcript
+// opens, an expanded item stays open after a verb is chosen, and across turns while the object is
+// still listed, so a player can use several of its verbs in a row, one click each, as legacy's
+// verb buttons allowed. Each pane has at most one item open.
 
+import { sendCommand } from './engine';
 import { decorateLinks } from './links';
 import { type EngineListItem, listItem, setList } from './lists';
 import { player } from './player';
@@ -85,24 +89,12 @@ export function updateList(listName: string, items: Record<string, string>): voi
     setList(name, kept.map(listItem));
     const target = pane(name);
     if (!target) return;
+    // The open item is forgotten once its object has left the list.
+    const open = openItems.get(name);
+    if (open !== undefined && !kept.some((item) => itemKey(item) === open)) openItems.delete(name);
     const list = document.createElement('ul');
     list.className = 'qv-pane-list';
-    for (const item of kept) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'qv-pane-item';
-        button.innerHTML = item.Text;
-        button.setAttribute('aria-haspopup', 'menu');
-        button.setAttribute('aria-expanded', 'false');
-        button.dataset.verbs = (item.Verbs ?? []).join('/');
-        // The verb menu sends "<verb> <name>", with the name mapped to the element in metadata,
-        // as legacy's verb buttons do. The display text can differ from the name.
-        button.dataset.qvName = item.ElementName;
-        if (item.ElementId) button.dataset.elementid = item.ElementId;
-        const li = document.createElement('li');
-        li.append(button);
-        list.append(li);
-    }
+    kept.forEach((item, index) => list.append(listEntry(name, item, `qv-${name}-verbs-${index}`)));
     if (!list.childElementCount) {
         const empty = document.createElement('p');
         empty.className = 'qv-pane-empty';
@@ -113,6 +105,81 @@ export function updateList(listName: string, items: Record<string, string>): voi
         target.body.replaceChildren(list);
     }
     player()?.verbMenu?.closeIfStale();
+}
+
+// The open item in each list pane, by its element ID (or name, for a game too old to send IDs).
+const openItems = new Map<string, string>();
+
+const itemKey = (item: EngineListItem): string => item.ElementId || item.ElementName;
+
+export function resetPaneItems(): void {
+    openItems.clear();
+}
+
+function listEntry(paneName: string, item: EngineListItem, verbsId: string): HTMLLIElement {
+    const li = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'qv-pane-item';
+    button.innerHTML = item.Text;
+    button.dataset.qvKey = itemKey(item);
+    li.append(button);
+    const verbs = (item.Verbs ?? []).map(String).map((v) => v.trim()).filter(Boolean);
+    // No verbs yet: the engine hasn't said what the object can do, so there's nothing to expand.
+    if (!verbs.length) return li;
+
+    const row = document.createElement('div');
+    row.id = verbsId;
+    row.className = 'qv-pane-verbs';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', button.textContent?.trim() ?? '');
+    for (const verb of verbs) {
+        const verbButton = document.createElement('button');
+        verbButton.type = 'button';
+        verbButton.className = 'qv-pane-verb';
+        verbButton.textContent = verb;
+        // "<verb> <name>", with the name mapped to the element in metadata, as legacy's verb
+        // buttons send it. The display text can differ from the name.
+        verbButton.dataset.command = `${verb.toLowerCase()} ${item.ElementName}`;
+        verbButton.dataset.qvName = item.ElementName;
+        if (item.ElementId) verbButton.dataset.elementid = item.ElementId;
+        row.append(verbButton);
+    }
+    const isOpen = openItems.get(paneName) === itemKey(item);
+    row.hidden = !isOpen;
+    button.setAttribute('aria-expanded', String(isOpen));
+    button.setAttribute('aria-controls', verbsId);
+    li.append(row);
+    return li;
+}
+
+/** A click on a pane item: expands it to show its verbs, or collapses it if it's open. */
+export function togglePaneItem(button: HTMLElement): void {
+    const target = button.closest<QvPane>('qv-pane');
+    const row = button.nextElementSibling as HTMLElement | null;
+    if (!target || !row?.classList.contains('qv-pane-verbs')) return;
+    const opening = row.hidden;
+    for (const other of target.body.querySelectorAll<HTMLElement>('.qv-pane-item[aria-expanded="true"]')) {
+        other.setAttribute('aria-expanded', 'false');
+        (other.nextElementSibling as HTMLElement).hidden = true;
+    }
+    if (opening) {
+        row.hidden = false;
+        button.setAttribute('aria-expanded', 'true');
+        openItems.set(target.name, button.dataset.qvKey ?? '');
+        // A long list in a scrolling pane shouldn't leave the verbs out of sight.
+        row.scrollIntoView({ block: 'nearest' });
+    } else {
+        openItems.delete(target.name);
+    }
+}
+
+/** A click on one of an expanded pane item's verbs. */
+export function choosePaneVerb(verb: HTMLElement): void {
+    const name = verb.dataset.qvName ?? '';
+    const metadata: Record<string, string> = {};
+    if (verb.dataset.elementid) metadata[name] = verb.dataset.elementid;
+    sendCommand(verb.dataset.command ?? '', metadata);
 }
 
 // ── Commands and custom status ──────────────────────────────────────────────

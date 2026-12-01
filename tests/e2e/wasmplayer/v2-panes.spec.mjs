@@ -3,8 +3,10 @@
 //
 // - Wide: the panes are a column beside the game, with no drawer button. Inventory and places and
 //   objects list their items as buttons (exits left out), labelled by the game's interface
-//   strings. An item opens the verb menu, which sends "<verb> <name>" with metadata naming the
-//   element, as legacy's verb buttons do. An empty list shows its own wording. The command pane,
+//   strings. An item expands in place to show its verbs as buttons, each sending "<verb> <name>"
+//   with metadata naming the element, as legacy's verb buttons do. It stays expanded after a verb
+//   is chosen, so another verb is one click, and only one item in a pane is open at a time. An
+//   empty list shows its own wording. The command pane,
 //   custom status pane and an author's pane are set through QuestUI. setPaneOrder, collapsing a
 //   pane, and setVisible for one pane and for all of them work.
 // - Narrow: the panes are a drawer from the top bar's button. It opens with focus inside, closes
@@ -99,17 +101,32 @@ test('v2-panes', async ({ baseURL }) => {
             check(layout.labels.join('/') === 'Inventory/Places and Objects/Compass', `panes are labelled by the game's interface strings (${layout.labels.join('/')})`);
             check((await items(page, 'inventory')).join('/') === 'coin', 'the inventory lists what the player carries');
             check((await items(page, 'objects')).join('/') === 'brass lamp', 'places and objects lists the room, leaving out exits');
-            check(await page.evaluate(() => document.querySelector('qv-pane[data-qv-pane="objects"] .qv-pane-item').getAttribute('aria-haspopup')) === 'menu',
-                'a pane item is a button that opens a menu');
+            const lamp = 'qv-pane[data-qv-pane="objects"] .qv-pane-item';
+            const lampVerbs = 'qv-pane[data-qv-pane="objects"] .qv-pane-verbs';
+            check(await page.$eval(lamp, (b) => b.getAttribute('aria-expanded')) === 'false' && await page.$eval(lampVerbs, (r) => r.hidden),
+                'a pane item starts collapsed, with its verbs hidden');
             await audit(page, 'with the panes beside the game');
 
-            await page.click('qv-pane[data-qv-pane="objects"] .qv-pane-item');
-            const verbs = await page.evaluate(() => [...document.querySelectorAll('qv-verb-menu [role="menuitem"]')].map((b) => b.textContent));
-            check(verbs.includes('Take'), `a pane item opens the verb menu (${verbs.join('/')})`);
-            await page.click('qv-verb-menu [role="menuitem"]:text-is("Take")');
+            await page.click(lamp);
+            const verbs = await page.$$eval(`${lampVerbs} .qv-pane-verb`, (els) => els.map((b) => b.checkVisibility() ? b.textContent : ''));
+            check(verbs.includes('Look at') && verbs.includes('Take'), `clicking a pane item shows its verbs under it (${verbs.join('/')})`);
+            check(await page.$eval(lamp, (b) => b.getAttribute('aria-expanded')) === 'true', 'the expanded item is marked aria-expanded');
+            await audit(page, 'with a pane item expanded');
+
+            await page.click('qv-pane[data-qv-pane="inventory"] .qv-pane-item');
+            check(await page.$eval(lamp, (b) => b.getAttribute('aria-expanded')) === 'true',
+                'expanding an item in one pane leaves another pane\'s item open');
+            await page.click('qv-pane[data-qv-pane="inventory"] .qv-pane-item');
+            check(await page.$eval('qv-pane[data-qv-pane="inventory"] .qv-pane-verbs', (r) => r.hidden),
+                'clicking an expanded item again collapses it');
+
+            await page.click(`${lampVerbs} .qv-pane-verb:text-is("Look at")`);
+            await waitForTurn(page, 'A brass lamp.', 'choosing Look at');
+            check(await page.$eval(lampVerbs, (r) => !r.hidden), 'the item stays expanded after a verb is chosen');
+            await page.click(`${lampVerbs} .qv-pane-verb:text-is("Take")`);
             await waitForTurn(page, 'You pick it up.', 'choosing Take');
             check(await page.evaluate(() => document.querySelector('qv-output').textContent.includes('> take brass lamp')),
-                'choosing a verb sends "<verb> <name>", and the game acts on that object');
+                'choosing a second verb straight away sends "<verb> <name>", and the game acts on that object');
             await page.waitForFunction(() => [...document.querySelectorAll('qv-pane[data-qv-pane="inventory"] .qv-pane-item')].some((b) => b.textContent === 'brass lamp'),
                 null, { timeout: 5000 }).catch(() => { throw new Error("the inventory didn't update after taking the lamp"); });
             const objects = await page.evaluate(() => document.querySelector('qv-pane[data-qv-pane="objects"] .qv-pane-empty')?.textContent ?? '');
@@ -182,7 +199,7 @@ test('v2-panes', async ({ baseURL }) => {
             await page.click('.qv-panes-button');
             await page.waitForTimeout(300);
             await page.click('qv-pane[data-qv-pane="inventory"] .qv-pane-item');
-            await page.click('qv-verb-menu [role="menuitem"]:text-is("Look at")');
+            await page.click('qv-pane[data-qv-pane="inventory"] .qv-pane-verb:text-is("Look at")');
             await waitForTurn(page, 'A shiny coin.', 'choosing Look at from the drawer');
             await page.waitForTimeout(300);
             check(!(await drawer()).open, 'the drawer closes once a command chosen in it is sent');

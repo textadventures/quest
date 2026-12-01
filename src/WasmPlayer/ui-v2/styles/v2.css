@@ -842,14 +842,63 @@
         }
     }
 
-    .qv-pane-item:hover,
-    .qv-pane-item[aria-expanded="true"] {
+    .qv-pane-item:hover {
         background-color: color-mix(in srgb, currentColor 8%, transparent);
+    }
+
+    /* An expanded item and its verbs share one shaded block, so the verbs plainly belong to it.
+       The item's own hover shading is left off inside the block. */
+    .qv-pane-list li:has(> .qv-pane-item[aria-expanded="true"]) {
+        border-radius: calc(var(--qv-radius) - 2px);
+        background-color: color-mix(in srgb, currentColor 7%, transparent);
+    }
+
+    .qv-pane-item[aria-expanded="true"] {
+        background: none;
+        font-weight: 600;
     }
 
     .qv-pane-item:focus-visible {
         outline: 2px solid var(--qv-focus-ring);
         outline-offset: -2px;
+    }
+
+    /* An expanded pane item's verbs (panes.ts), a row of buttons under it that wraps as needed. */
+    .qv-pane-verbs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+        padding: 0 0.5rem 0.5rem;
+    }
+
+    .qv-pane-verbs[hidden] {
+        display: none;
+    }
+
+    .qv-pane-verb {
+        min-height: 44px;
+        padding: 0.125rem 0.625rem;
+        border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+        border-radius: var(--qv-radius);
+        background-color: var(--qv-bg);
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+    }
+
+    @media (pointer: fine) {
+        .qv-pane-verb {
+            min-height: 0;
+        }
+    }
+
+    .qv-pane-verb:hover {
+        background-color: color-mix(in srgb, currentColor 10%, var(--qv-bg));
+    }
+
+    .qv-pane-verb:focus-visible {
+        outline: 2px solid var(--qv-focus-ring);
+        outline-offset: 1px;
     }
 
     .qv-pane-empty {
