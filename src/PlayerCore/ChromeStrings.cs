@@ -55,6 +55,7 @@ public static class ChromeStrings
         ["MapLabel"] = "Map",
         ["MapZoomIn"] = "Zoom in",
         ["MapZoomOut"] = "Zoom out",
+        ["MoreBelowButton"] = "More below",
         ["ColourSchemeButton"] = "Light or dark",
         ["ColourSchemeSystem"] = "Match my device",
         ["ColourSchemeLight"] = "Light",
