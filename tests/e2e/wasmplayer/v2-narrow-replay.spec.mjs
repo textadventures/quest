@@ -130,6 +130,14 @@ test('v2-narrow-replay', async ({ baseURL }) => {
             `the open drawer stays inside the window (${Math.round(drawer.left)}-${Math.round(drawer.right)} across, ${Math.round(drawer.top)}-${Math.round(drawer.bottom)} down)`);
         check(drawer.items > 0 && drawer.minItem >= MIN_TARGET, `pane rows are 44px targets (${drawer.minItem}px)`);
         check(drawer.minFont >= MIN_TEXT, `with 16px text (${drawer.minFont}px)`);
+        // An expanded pane item's verbs are touch targets too.
+        await page.click('[data-qv-part="panes"] .qv-pane-item[aria-expanded]');
+        const paneVerbs = await page.$$eval('[data-qv-part="panes"] .qv-pane-verbs:not([hidden]) .qv-pane-verb', els => els.map(el => ({
+            height: el.getBoundingClientRect().height,
+            font: parseFloat(getComputedStyle(el).fontSize),
+        })));
+        check(paneVerbs.length > 0 && paneVerbs.every(v => v.height >= MIN_TARGET), `an expanded pane item's verbs are 44px targets (${paneVerbs[0]?.height}px)`);
+        check(paneVerbs.every(v => v.font >= MIN_TEXT), `with 16px text (${paneVerbs[0]?.font}px)`);
         // A phone has no Escape key, so tapping outside has to close it.
         await page.mouse.click(10, 400);
         await page.waitForTimeout(400);
