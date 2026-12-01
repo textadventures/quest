@@ -10,8 +10,8 @@
 // - Clicking it pages down by less than a screen, so nothing is skipped, and it hides once the
 //   end of the turn is in view above the command bar. With the keyboard, Enter does the same and
 //   focus ends up back in the command input.
-// - Scrolling back up shows it again, scrolling to the end hides it, and clearing the screen
-//   leaves it hidden.
+// - Once the end has been in view, scrolling back up leaves it hidden; the next long turn shows
+//   it again, and clearing the screen leaves it hidden.
 // - axe-core finds no WCAG A/AA violations while it shows, in light and dark.
 //
 // Requires the WasmPlayer dev server running locally:
@@ -168,10 +168,15 @@ test('v2-more-below', async ({ baseURL }) => {
             g = await geometry(page);
             check(g.endBottom <= g.barTop + 1, `${label} after ${clicks} clicks the end of the turn is in view above the command bar, and the button has gone`);
 
-            // ── Reading back up, and the keyboard ───────────────────────────────
+            // ── Reading back up doesn't bring it back ────────────────────────────
             await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
             await settle(page);
-            check(await shown(page), `${label} scrolling back up shows it again`);
+            check(!(await shown(page)), `${label} scrolling back up after reading to the end leaves it hidden`);
+
+            // ── Another long turn, with the keyboard ────────────────────────────
+            await send(page, 'long', 'The long turn ends here.');
+            await settle(page);
+            check(await shown(page), `${label} new output below the fold shows it again`);
             await page.focus(more);
             let presses = 0;
             while (await shown(page)) {
@@ -184,10 +189,10 @@ test('v2-more-below', async ({ baseURL }) => {
 
             await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
             await settle(page);
-            check(await shown(page), `${label} it shows again after scrolling up`);
+            check(!(await shown(page)), `${label} it stays hidden after scrolling up again`);
             await page.evaluate(() => window.scrollTo({ top: document.scrollingElement.scrollHeight, behavior: 'instant' }));
             await settle(page);
-            check(!(await shown(page)), `${label} scrolling to the end hides it`);
+            check(!(await shown(page)), `${label} and at the end`);
 
             await send(page, 'cls', 'Cleared.');
             await settle(page);
