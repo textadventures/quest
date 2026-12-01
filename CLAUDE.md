@@ -33,7 +33,7 @@ node src/WasmPlayer/dev-server.mjs --release    # Release (trimmed) build
 # Open: http://localhost:5175/?url=/examples/simple.aslx
 ```
 
-Tests use MSTest with Moq (mocking) and Shouldly (assertions).
+Tests use MSTest with Moq (mocking) and Shouldly (assertions). Player UI v2's TypeScript has its own `node:test` tests in `src/WasmPlayer/ui-v2/test/` (`npm run test:v2` in `src/WasmPlayer`, no install needed), including the editor map's layout, checked against CoreGrid through the fixtures in `tests/map-layout` (see its README).
 
 ### e2e tests (`tests/e2e/`)
 

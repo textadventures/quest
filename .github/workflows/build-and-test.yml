@@ -229,3 +229,14 @@ jobs:
       # Run tests
       - name: Test
         run: dotnet test --no-build --configuration Release --verbosity normal
+
+      # Player UI v2's own tests, such as the editor map's layout against the CoreGrid fixtures
+      # the Test step checks. Node runs the TypeScript directly, so they need no npm install.
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Test player UI v2
+        run: npm run test:v2
+        working-directory: src/WasmPlayer

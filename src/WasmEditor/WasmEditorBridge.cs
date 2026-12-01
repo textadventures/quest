@@ -2737,6 +2737,11 @@ public partial class WasmEditorBridge
             .FirstOrDefault(c => c.ControlType == "exits");
     }
 
+    // Every room and exit in the game, for the editor's map (issue #2917): the input to
+    // ui-v2/src/map/layout.ts, as EditorCore's MapData.
+    [JSExport]
+    public static string GetMapData() => _controller?.GetMapDataJson() ?? "null";
+
     [JSExport]
     public static string GetExitsData(string roomKey)
     {

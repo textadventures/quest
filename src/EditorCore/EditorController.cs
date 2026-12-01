@@ -911,6 +911,12 @@ public sealed class EditorController : IDisposable
         return result;
     }
 
+    /// <summary>The game's rooms and exits, for the editor's map (see <see cref="MapData"/>).</summary>
+    public MapData GetMapData() => MapDataBuilder.Build(WorldModel);
+
+    /// <summary><see cref="GetMapData"/> as JSON, in the shape the map's layout reads.</summary>
+    public string GetMapDataJson() => MapDataBuilder.ToJson(GetMapData());
+
     public IEditorData? GetEditorData(string elementKey)
     {
         if (elementKey == StylesheetNode)

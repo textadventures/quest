@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "tailwindcss -i styles/chrome.css -o wwwroot/chrome.css --minify && node scripts/scope-css.mjs wwwroot/chrome.css && node scripts/build-icons.mjs && node scripts/inject-version.mjs && npm run build:v2",
-    "build:v2": "tsc -p ui-v2 && node ui-v2/build.mjs"
+    "build:v2": "tsc -p ui-v2 && node ui-v2/build.mjs",
+    "test:v2": "node --test \"ui-v2/test/*.test.mjs\""
   },
   "devDependencies": {
     "@skeletonlabs/skeleton": "^5.0.6",
