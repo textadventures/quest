@@ -1,9 +1,11 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { get } from "svelte/store";
-    import { getMapData, modelVersion, selectNode, selectedKey, treeNodes, resolveAssetUrl, matchReturnExit } from "#lib/editor-store.js";
+    import { getMapData, getExitsData, modelVersion, selectNode, selectedKey, treeNodes, resolveAssetUrl, matchReturnExit, createExitInDirection, deleteElement } from "#lib/editor-store.js";
     import { t, tPlural } from "#lib/i18n/index.js";
-    import { createEditorMap, type EditorMap, type Scene } from "#lib/map.js";
+    import { COMPASS_ORDER, createEditorMap, returnExitFree, type AddExitRequest, type Direction, type EditorMap, type Scene } from "#lib/map.js";
+    import { showToast } from "#lib/toast.js";
+    import MapAddExit from "./MapAddExit.svelte";
     import X from "@lucide/svelte/icons/x";
     import ChevronLeft from "@lucide/svelte/icons/chevron-left";
     import Scan from "@lucide/svelte/icons/scan";
@@ -11,15 +13,20 @@
     import Info from "@lucide/svelte/icons/info";
     import ChevronDown from "@lucide/svelte/icons/chevron-down";
 
-    // A read-only map of the game's rooms (issue #2917), laid out from their exits as the player's
+    // A map of the game's rooms (issue #2917), laid out from their exits as the player's
     // map would lay them out, whether or not the game shows the map to players. Clicking a room
     // selects it, and selecting a room (or anything in one) in the tree shows it here. The layout
     // and drawing are the player's own (src/WasmPlayer/ui-v2/src/map, through #lib/map.ts). It redraws from the
     // whole game after every change, so it's never out of step with the properties.
+    //
+    // Rooms and exits can be added on it (issue #3142): the selected room has a handle each way
+    // it has no exit yet, which adds an exit (MapAddExit), or connects to another room when
+    // dragged onto it. Clicking an exit's line selects it, and Delete deletes it, offering to
+    // delete its exit back too, as the tree does.
     interface Props {
         onclose: () => void;
         // On a narrow window the map is a view of its own, with a way back to the tree, and
-        // clicking a room goes on to its properties
+        // clicking the selected room again goes on to its properties
         onback?: () => void;
         onactivate?: () => void;
     }
@@ -31,8 +38,60 @@
     let level = $state(0);
     // What the map is, under the header, for whoever asks
     let showNote = $state(false);
-    // A room clicked on the map is selected in the tree too, which shouldn't then move the map
-    let clickedRoom: string | null = null;
+    // A room or exit clicked on the map is selected in the tree too, which shouldn't then move the map
+    let clickedKey: string | null = null;
+    // Adding an exit from a handle: the popup beside it
+    let adding = $state<(AddExitRequest & { left: number; top: number; word: string }) | null>(null);
+    let mapArea: HTMLDivElement;
+
+    // The game's words for the directions, which EditorCore's exits take: the same for every room
+    let compassWords: string[] | null = null;
+    function directionWord(direction: Direction): string {
+        if (!compassWords) {
+            const room = scene?.rooms[0]?.name;
+            const compass = room ? getExitsData(room)?.compass : undefined;
+            if (compass?.length === COMPASS_ORDER.length) compassWords = compass.map(c => c.direction);
+        }
+        return compassWords?.[COMPASS_ORDER.indexOf(direction)] ?? direction;
+    }
+
+    function addExit(request: AddExitRequest): void {
+        const area = mapArea.getBoundingClientRect();
+        const at = request.anchor.getBoundingClientRect();
+        // Below the handle, kept inside the map (the popup is 16rem wide at most)
+        const width = Math.min(256, area.width - 16);
+        adding = {
+            ...request,
+            word: directionWord(request.direction),
+            left: Math.max(8, Math.min(at.left - area.left, area.width - width - 8)),
+            top: Math.max(8, Math.min(at.bottom - area.top + 4, area.height - 220)),
+        };
+    }
+
+    function closeAdding(): void {
+        const anchor = adding?.anchor;
+        adding = null;
+        if (anchor?.isConnected) anchor.focus();
+    }
+
+    // After adding, the room the exit leads to is selected, so the next can be added from there
+    function added(to: string): void {
+        adding = null;
+        void selectNode(to);
+    }
+
+    function connect(room: string, direction: Direction, to: string): void {
+        const data = getMapData();
+        const result = createExitInDirection(room, directionWord(direction), to, !data || returnExitFree(data, to, direction));
+        if (result.startsWith("error:")) {
+            showToast(result.slice("error:".length));
+            return;
+        }
+        if (result.startsWith("warning:")) showToast(result.slice("warning:".length).split("|")[0], "info");
+        // It's in view already, where it was dropped
+        clickedKey = to;
+        void selectNode(to);
+    }
 
     // Rooms' pictures are assets, whose URLs take a moment to find. Not state: the map is told
     // to redraw once they're found.
@@ -43,6 +102,7 @@
         if (!map || !data) return;
         scene = map.show(data);
         level = map.level;
+        compassWords = null;
         // Draw without pictures not found yet, then again once they are
         const missing = [...new Set(data.rooms.map(r => r.image).filter((f): f is string => !!f && !(f in imageUrls)))];
         if (missing.length === 0) return;
@@ -67,11 +127,19 @@
     onMount(() => {
         map = createEditorMap(container, {
             imageUrl: file => imageUrls[file],
-            onSelect: room => {
-                clickedRoom = room;
+            editable: true,
+            onSelect: (room, again) => {
+                clickedKey = room;
                 void selectNode(room);
-                onactivate?.();
+                if (again) onactivate?.();
             },
+            onSelectExit: exit => {
+                clickedKey = exit;
+                void selectNode(exit);
+            },
+            onAddExit: addExit,
+            onConnect: connect,
+            onDeleteExit: exit => { void deleteElement(exit); },
             strings: {
                 map: t("mapPanel.title"),
                 zoomIn: t("mapPanel.zoomIn"),
@@ -80,6 +148,11 @@
                 exitConflict: (room, from, direction) => t("mapPanel.exitConflictTooltip", { room, from, direction }),
                 insideConflict: (room, child) => t("mapPanel.insideConflictTooltip", { room, child }),
                 pairMismatch: (from, direction, backFrom, backDirection) => t("mapPanel.pairTooltip", { from, direction, backFrom, backDirection }),
+                direction: directionWord,
+                addExit: (direction, room) => t("mapPanel.addExit", { direction, room }),
+                addExitTo: (direction, room, to) => t("mapPanel.addExitTo", { direction, room, to }),
+                addExitBar: t("mapPanel.addExitBar"),
+                deleteExit: (direction, room) => t("mapPanel.deleteExit", { direction, room }),
             },
         });
         draw();
@@ -105,15 +178,25 @@
         return null;
     }
 
-    // Redrawing after an edit keeps the view where it is: only a new selection moves it
+    // Redrawing after an edit keeps the view where it is: only a new selection moves it. An exit
+    // is shown as its line, where it has one.
     let shownKey: string | null | undefined = undefined;
     $effect(() => {
         const key = $selectedKey;
         if (!scene || !map) return;
-        const room = roomFor(key, scene);
-        map.select(room, { reveal: key !== shownKey && room !== null && room !== clickedRoom });
-        shownKey = key;
-        clickedRoom = null;
+        const reveal = key !== shownKey && key !== clickedKey;
+        let found = true;
+        if (key && get(treeNodes).find(n => n.key === key)?.nodeType === "exit" && scene.exitLines.some(l => l.exit === key)) {
+            map.selectExit(key, { reveal });
+        } else {
+            const room = roomFor(key, scene);
+            map.select(room, { reveal: reveal && room !== null });
+            found = room !== null || key === null;
+        }
+        if (key !== shownKey) adding = null;
+        // A room just added isn't drawn until the map redraws, so it's revealed then
+        if (found) shownKey = key;
+        clickedKey = null;
         level = map.level;
     });
 
@@ -184,8 +267,22 @@
             <ChevronDown size={12} class={["shrink-0 transition-transform", showProblems && "rotate-180"]} />
         </button>
     </div>
-    <div class="relative flex-1 min-h-0">
+    <div class="relative flex-1 min-h-0" bind:this={mapArea}>
         <div class="qv-map-view absolute inset-0 overflow-hidden" bind:this={container}></div>
+        {#if adding}
+            {#key adding}
+                <MapAddExit
+                    room={adding.room}
+                    direction={adding.direction}
+                    directionWord={adding.word}
+                    occupant={adding.occupant}
+                    left={adding.left}
+                    top={adding.top}
+                    oncreated={added}
+                    onclose={closeAdding}
+                />
+            {/key}
+        {/if}
         <!-- The problems, over the top of the map like the note. Each goes to its exit or room, and
              an exit and its return exit that don't match can be made to. -->
         {#if showProblems && scene}
@@ -297,6 +394,77 @@
     .map-panel :global(.qv-map-zoom button:hover) {
         background-color: var(--color-surface-200-800);
         color: var(--color-primary-500);
+    }
+    /* Adding rooms and exits: handles round the selected room, big enough to tap on a touch
+       screen, and the bar of up, down, in and out opposite the zoom buttons */
+    .map-panel :global(.qv-editor-map-handle),
+    .map-panel :global(.qv-editor-map-delete-exit) {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.375rem;
+        height: 1.375rem;
+        border-radius: 9999px;
+        border: 1px solid var(--color-primary-500);
+        background-color: var(--color-primary-500);
+        color: var(--color-primary-contrast-500);
+        font: 600 0.875rem/1 system-ui, sans-serif;
+        box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+    }
+    .map-panel :global(.qv-editor-map-handle:hover),
+    .map-panel :global(.qv-editor-map-handle:focus-visible) {
+        background-color: var(--color-primary-600);
+    }
+    /* A room is there already: this one connects to it */
+    .map-panel :global(.qv-editor-map-handle-occupied) {
+        background-color: var(--color-surface-50-950);
+        color: var(--color-primary-500);
+    }
+    .map-panel :global(.qv-editor-map-handle-occupied:hover) {
+        background-color: var(--color-surface-200-800);
+    }
+    .map-panel :global(.qv-editor-map-delete-exit) {
+        border-color: var(--color-error-500);
+        background-color: var(--color-error-500);
+        color: var(--color-error-contrast-500);
+    }
+    .map-panel :global(.qv-editor-map-level-bar) {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.25rem;
+        border: 1px solid var(--color-surface-200-800);
+        border-radius: var(--radius-container);
+        background-color: var(--color-surface-50-950);
+        font: 0.75rem/1 system-ui, sans-serif;
+        color: var(--color-surface-600-400);
+    }
+    .map-panel :global(.qv-editor-map-level-bar .qv-editor-map-handle) {
+        width: auto;
+        padding: 0 0.5rem;
+        border-radius: var(--radius-base);
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+    .map-panel :global(.qv-editor-map-level-bar .qv-editor-map-handle:disabled) {
+        border-color: var(--color-surface-200-800);
+        background-color: transparent;
+        color: var(--color-surface-400-600);
+        box-shadow: none;
+    }
+    .map-panel :global(.qv-editor-map-level-bar-label) {
+        padding: 0 0.25rem;
+    }
+    @media (pointer: coarse) {
+        .map-panel :global(.qv-editor-map-handle),
+        .map-panel :global(.qv-editor-map-delete-exit) {
+            width: 2rem;
+            height: 2rem;
+            font-size: 1rem;
+        }
+        .map-panel :global(.qv-editor-map-level-bar .qv-editor-map-handle) {
+            height: 2rem;
+        }
     }
     :global(.dark) .map-panel :global(.qv-map-svg [fill="white" i]) {
         fill: var(--color-surface-900);

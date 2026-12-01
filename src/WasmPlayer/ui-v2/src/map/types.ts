@@ -41,6 +41,10 @@ export interface MapView extends MapRenderer {
      * (grid squares times the scale). clearAllLayers removes it with its level.
      */
     overlay(z: number): SVGGElement;
+    /** A point on the page (a pointer event's clientX and clientY) in grid squares. */
+    toGrid(clientX: number, clientY: number): { x: number; y: number };
+    /** A point in grid squares in pixels from the map's top left, at the current view. */
+    toScreen(x: number, y: number): { x: number; y: number };
     /** Stops watching the container's size and any animation. */
     destroy(): void;
 }

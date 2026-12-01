@@ -148,7 +148,7 @@ interface ExitPlacement {
 }
 
 /** Where CoreGrid puts the room an exit leads to, as Grid_CalculateMapCoordinates does. */
-function placeThroughExit(from: Position, room: MapRoom, exit: MapExit, to: MapRoom): ExitPlacement | undefined {
+export function placeThroughExit(from: Position, room: MapRoom, exit: MapExit, to: MapRoom): ExitPlacement | undefined {
     if (!exit.direction) {
         return undefined;
     }

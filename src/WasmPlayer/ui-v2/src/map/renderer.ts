@@ -587,6 +587,19 @@ class SvgMap implements MapView {
         this.#applyView();
     }
 
+    toGrid(clientX: number, clientY: number): Point {
+        const box = this.#svg.getBoundingClientRect();
+        const at = this.#toMap(clientX - box.left, clientY - box.top);
+        return { x: at.x / this.#scale, y: at.y / this.#scale };
+    }
+
+    toScreen(x: number, y: number): Point {
+        return {
+            x: (x * this.#scale - this.#centre.x) * this.#zoom + this.#svg.clientWidth / 2,
+            y: (y * this.#scale - this.#centre.y) * this.#zoom + this.#svg.clientHeight / 2,
+        };
+    }
+
     #setInteractive(on: boolean): void {
         this.#interactive = on;
         this.#zoomButtons.hidden = !on;
