@@ -23,7 +23,7 @@ Quest Viva supports two styles of game, and you choose which you want when you c
 
 ![](/images/overview-textadventure.png)
 
-**Gamebooks** are branching stories rather than explorable worlds. The player reads a passage, picks from a set of options at the end of it, and that choice decides which passage comes next.
+**Gamebooks** are branching stories rather than explorable worlds. The player reads a passage, picks from a set of options at the end of it, and that choice decides which passage comes next. Quest Viva still makes and plays gamebooks, but for a new choice-based story we recommend [Squiffy](https://squiffystory.com/), which can [convert a Quest Viva gamebook](https://squiffystory.com/converting-from-quest/).
 
 ![](/images/overview-gamebook.png)
 

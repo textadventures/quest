@@ -146,6 +146,14 @@ interface ElectronPublishTargetApi {
     set(gameId: string, target: string): Promise<void>;
 }
 
+// One-off editor notices dismissed for good, by id — persisted to a userData
+// file (ElectronApp's dismissed-notices-store.ts), not localStorage — see
+// dismissed-notices.ts for why.
+interface ElectronDismissedNoticesApi {
+    get(): Promise<string[]>;
+    add(id: string): Promise<void>;
+}
+
 // Whether ScriptEditor instances default to raw code view — persisted to a
 // userData file (ElectronApp's default-code-view-store.ts), not localStorage
 // — see code-view-store.ts for why.
@@ -207,6 +215,7 @@ interface ElectronApi {
     catalogPlays: ElectronCatalogPlaysApi;
     updateDismiss: ElectronUpdateDismissApi;
     uiState: ElectronUiStateApi;
+    dismissedNotices: ElectronDismissedNoticesApi;
     defaultCodeView: ElectronDefaultCodeViewApi;
     startTab: ElectronStartTabApi;
     hardwareAcceleration: ElectronHardwareAccelerationApi;

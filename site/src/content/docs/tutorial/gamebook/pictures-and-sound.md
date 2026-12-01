@@ -4,6 +4,10 @@ sidebar:
   order: 3
 ---
 
+:::note
+For a new choice-based story, we recommend [Squiffy](https://squiffystory.com/), which can [convert a Quest Viva gamebook](https://squiffystory.com/converting-from-quest/). Gamebook mode still works, but it won't get new features. See [Creating a gamebook](/tutorial/gamebook/).
+:::
+
 A page doesn't have to be only text. The **Page type** drop-down at the top of the _Page_ tab is where most of this lives, and the _Action_ tab handles sound.
 
 | Page type | What it does |

@@ -492,6 +492,9 @@
     "libraryReloadBanner.message": "Lade den Editor neu, um deine Bibliotheksänderungen anzuwenden.",
     "libraryReloadBanner.reloadButton": "Neu laden",
 
+    "gamebookSquiffyBanner.message": "Der Gamebook-Modus funktioniert weiter, bekommt aber keine neuen Funktionen. Squiffy, unser Werkzeug für Geschichten mit Entscheidungen, kann dieses Gamebook umwandeln, damit du dort weiterschreiben kannst.",
+    "gamebookSquiffyBanner.learnHow": "So wandelst du es um",
+
     "publishModal.title": "Veröffentlichen",
     "publishModal.description": "Wähle, wie du dein Spiel teilen möchtest.",
     "publishModal.optionOnlineTitle": "textadventures.co.uk",
@@ -691,6 +694,7 @@
     "openPage.loadingTemplates": "Vorlagen laden...",
     "openPage.gameType": "Spieltyp",
     "openPage.language": "Sprache",
+    "openPage.gamebookSquiffyNote": "Für neue Geschichten mit Entscheidungen empfehlen wir {squiffy}. Es zeigt deine Geschichte beim Schreiben als Karte, findet Sackgassen und kaputte Links und lässt dich Links überall in deinen Text setzen.",
     "openPage.creating": "Erstellen...",
     "openPage.createButton": "Erstellen",
     "openPage.storageBlockedTitle": "Dieser Browser blockiert den Speicher",

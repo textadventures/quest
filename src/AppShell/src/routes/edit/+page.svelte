@@ -8,6 +8,7 @@
     import Toolbar from "#components/Toolbar.svelte";
     import UpgradeBanner from "#components/UpgradeBanner.svelte";
     import LibraryReloadBanner from "#components/LibraryReloadBanner.svelte";
+    import GamebookSquiffyBanner from "#components/GamebookSquiffyBanner.svelte";
     import FileChangedExternallyBanner from "#components/FileChangedExternallyBanner.svelte";
     import TreePanel from "#components/TreePanel.svelte";
     import PropertyEditor from "#components/PropertyEditor.svelte";
@@ -179,6 +180,7 @@
         <Toolbar />
         <UpgradeBanner />
         <LibraryReloadBanner />
+        <GamebookSquiffyBanner />
         <FileChangedExternallyBanner />
         <div id="workspace-content" tabindex="-1" class="flex flex-1 overflow-hidden" oninput={handleFieldInput} onfocusout={clearFieldEditing}>
             {#if $codeViewPanelOpen}

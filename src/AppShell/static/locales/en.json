@@ -492,6 +492,9 @@
     "libraryReloadBanner.message": "Reload the editor to apply your library changes.",
     "libraryReloadBanner.reloadButton": "Reload",
 
+    "gamebookSquiffyBanner.message": "Gamebook mode keeps working, but it won't get new features. Squiffy, our tool for choice-based stories, can convert this gamebook so you can carry on there.",
+    "gamebookSquiffyBanner.learnHow": "How to convert it",
+
     "publishModal.title": "Publish",
     "publishModal.description": "Choose how to share your game.",
     "publishModal.optionOnlineTitle": "textadventures.co.uk",
@@ -691,6 +694,7 @@
     "openPage.loadingTemplates": "Loading templates...",
     "openPage.gameType": "Game type",
     "openPage.language": "Language",
+    "openPage.gamebookSquiffyNote": "We recommend {squiffy} for new choice-based stories. It maps your story as you write, spots dead ends and broken links, and lets you put links anywhere in your text.",
     "openPage.creating": "Creating...",
     "openPage.createButton": "Create",
     "openPage.storageBlockedTitle": "This browser is blocking storage",

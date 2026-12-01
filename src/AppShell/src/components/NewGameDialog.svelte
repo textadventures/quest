@@ -14,6 +14,7 @@
     import { loadWasm } from "#lib/wasm.js";
     import { trapFocus } from "#lib/actions/trapFocus.js";
     import { t, locale } from "#lib/i18n/index.js";
+    import { SQUIFFY_URL } from "#lib/squiffy-links.js";
 
     interface Props {
         isElectronApp: boolean;
@@ -47,6 +48,8 @@
     const selectedTemplate = $derived(templates.find(tpl => tpl.id === selectedTemplateId) ?? null);
     const textAdventureTemplates = $derived(templates.filter(tpl => tpl.type === "textadventure"));
     const gamebookTemplates = $derived(templates.filter(tpl => tpl.type === "gamebook"));
+    // "{squiffy}" marks where the link goes, since word order differs between languages
+    const squiffyNoteParts = $derived(t("openPage.gamebookSquiffyNote").split("{squiffy}"));
     // Remembered per type, so flipping Gamebook and back keeps the language chosen for each
     let lastTextAdventureTemplateId = "";
     let lastGamebookTemplateId = "";
@@ -248,6 +251,12 @@
                         {/if}
                     </select>
                 </label>
+            {/if}
+            {#if selectedTemplate?.type === "gamebook"}
+                <!-- Gamebook mode keeps working but gets no new features: new choice-based stories go to Squiffy (#2918) -->
+                <p class="card preset-tonal-primary px-3 py-2 text-xs" data-testid="gamebook-squiffy-note">
+                    {squiffyNoteParts[0]}<a class="anchor" href={SQUIFFY_URL} target="_blank" rel="noopener noreferrer">Squiffy</a>{squiffyNoteParts[1] ?? ""}
+                </p>
             {/if}
         {/if}
 

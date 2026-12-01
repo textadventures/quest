@@ -76,6 +76,8 @@ export async function createLocalDraft(page, baseUrl, name, { gameType } = {}) {
     await page.waitForSelector('text=Text Adventure', { timeout: 10000 });
     if (gameType === 'Gamebook') {
         await page.getByText('Gamebook', { exact: true }).click();
+        // Keep the editor's one-off "Squiffy can convert this gamebook" note out of the screenshots.
+        await page.evaluate(() => localStorage.setItem('questviva-dismissed-notices', JSON.stringify(['gamebook-squiffy'])));
     }
     await page.getByTestId('create-game').click();
     await page.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });

@@ -197,6 +197,11 @@ test('i18n-pseudoloc', async ({ baseURL }) => {
         const gameTypeLabels = await page.$$eval('input[name="gametype"] ~ span', els => els.map(el => el.textContent ?? ''));
         if (gameTypeLabels.length !== 2) throw new Error(`NewGameDialog game type radios: expected 2 labels, found ${gameTypeLabels.length}`);
         for (const text of gameTypeLabels) assertPseudo('NewGameDialog game type radio label', text);
+        // Choosing Gamebook shows a note recommending Squiffy (#2918); back to Text adventure after.
+        await page.check('input[name="gametype"] >> nth=1');
+        assertPseudo('NewGameDialog gamebook Squiffy note', await page.getByTestId('gamebook-squiffy-note').textContent());
+        await page.check('input[name="gametype"] >> nth=0');
+        if (await page.getByTestId('gamebook-squiffy-note').count() !== 0) throw new Error('Gamebook Squiffy note should go when Text adventure is chosen');
         assertPseudo('NewGameDialog Create button', await page.getByTestId('create-game').textContent());
         await page.getByTestId('create-game').click();
         // .toolbar-icon-btn only exists in Toolbar.svelte — waiting on the generic
