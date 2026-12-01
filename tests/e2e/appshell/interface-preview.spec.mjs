@@ -160,21 +160,31 @@ test('interface-preview', async ({ baseURL }) => {
         await checkbox('Show command bar').check();
         await settle();
 
-        // A map: above the game, then the first pane, which on a phone with no panes is above the game
+        // A map: above the game, then a pane, which on a phone with no panes is above the game.
+        // In the panes it's in the list too, after the panes paneorder names, as the player has it,
+        // with no checkbox, and it moves like the others.
         await checkbox('Show a map that draws itself as the player explores').check();
         await settle();
         s = await screens();
         if (!s.wide.parts.includes('map') || s.wide.panes.includes('map')) throw new Error(`the map isn't above the game: ${JSON.stringify(s.wide)}`);
+        if (await paneList.locator('li[data-item="map"]').count() !== 0) throw new Error('the map is in the list of panes while it\'s above the game');
         await dropdown('Map position').selectOption({ label: 'In the panes' });
         await settle();
+        expectEqual('the list of panes with the map in them', await paneOrder(), 'commands objects status compass map -inventory -customstatus');
+        if (await paneList.locator('li[data-item="map"] input[type="checkbox"]').count() !== 0) throw new Error('the map\'s row has a checkbox');
         s = await screens();
-        expectEqual('the panes with the map in them', s.wide.panes, ['map', 'commands', 'objects', 'compass']);
+        expectEqual('the panes with the map in them', s.wide.panes, ['commands', 'objects', 'compass', 'map']);
         if (s.wide.parts.includes('map')) throw new Error('the map is above the game as well as in the panes');
+        await movePane('Map', 'up', 4);
+        expectEqual('the list of panes after moving the map up', await paneOrder(), 'map commands objects status compass -inventory -customstatus');
+        s = await screens();
+        expectEqual('the panes with the map moved first', s.wide.panes, ['map', 'commands', 'objects', 'compass']);
+        console.log('PASS: the map is in the list of panes while it\'s in the panes, and moves like them');
         await dropdown('On a phone').selectOption({ label: 'No panes' });
         await settle();
         s = await screens();
         if (!s.phone.parts.includes('map')) throw new Error(`on a phone with no panes, the map isn't above the game: ${JSON.stringify(s.phone)}`);
-        console.log('PASS: the map is above the game, or the first pane, and above the game on a phone with no panes');
+        console.log('PASS: the map is above the game, or a pane, and above the game on a phone with no panes');
         await shot('map-in-panes');
 
         // No panes at all

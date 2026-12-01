@@ -114,6 +114,7 @@ const itemKey = (item: EngineListItem): string => item.ElementId || item.Element
 
 export function resetPaneItems(): void {
     openItems.clear();
+    paneOrder = [];
 }
 
 function listEntry(paneName: string, item: EngineListItem, verbsId: string): HTMLLIElement {
@@ -220,12 +221,21 @@ export function addPane(id: string, title?: string, html?: string): void {
     element.setContent(html ?? '');
 }
 
+// The last order setPaneOrder was given, for a pane made after it: the map's, which only exists once
+// the layout has panes to put it in (setMapPosition), and that can be after the game sets its order
+let paneOrder: string[] = [];
+
 /** QuestUI.setPaneOrder: these panes first, in this order; the rest keep their places after. */
 export function setPaneOrder(parts: string[] | string): void {
+    paneOrder = Array.isArray(parts) ? parts.map(String) : String(parts ?? '').split(';');
+    applyPaneOrder();
+}
+
+/** Puts the panes back in setPaneOrder's order, after one has been added. */
+export function applyPaneOrder(): void {
     const region = player()?.panes;
     if (!region) return;
-    const names = Array.isArray(parts) ? parts.map(String) : String(parts ?? '').split(';');
-    for (const name of [...names].reverse()) {
+    for (const name of [...paneOrder].reverse()) {
         const element = pane(name);
         if (element) region.prepend(element);
     }

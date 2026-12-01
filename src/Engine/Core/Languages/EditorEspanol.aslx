@@ -236,6 +236,7 @@
   <template name="EditorGameShowpanesInventory,">Mostrar paneles (inventario, lugares y objetos, brújula)</template>
   <template name="EditorGamePaneOrderHelp">Arrastrar los paneles al orden deseado, o usar los botones de flecha. Desmarcar un panel para ocultarlo. El panel de estado solo aparece cuando hay algo que mostrar en él.</template>
   <template name="EditorGamePaneOrder">Paneles</template>
+  <template name="EditorGamePaneMap">Mapa</template>
   <template name="EditorGamePaneInventory">Inventario</template>
   <template name="EditorGamePaneObjects">Lugares y objetos</template>
   <template name="EditorGamePaneStatus">Estado</template>

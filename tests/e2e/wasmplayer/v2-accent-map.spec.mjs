@@ -7,7 +7,7 @@
 // - A game's accentcolour is drawn as given on the light scheme, and lightened on the dark one,
 //   unless the game has sent its own background too. Its interfacefont is the panes' font, and its
 //   interfacefontsize (15pt, 20px) the size the panes and top bar are drawn at.
-// - mapposition "panes" puts the map in the first pane, drawn and with no collapse button at
+// - mapposition "panes" puts the map in a pane, where paneorder puts it (second), drawn and with no collapse button at
 //   either width; a layout with no panes puts it back above the game, as does setMapPosition
 //   ("header").
 // - The top bar's buttons are icons, named by a hidden label that is also their tooltip.
@@ -86,7 +86,7 @@ test('v2-accent-map', async ({ baseURL }) => {
                 topbarSize: css('.qv-topbar', 'fontSize'),
                 mapInPane: !!region?.closest('qv-pane[data-qv-pane="map"]'),
                 mapInHeader: !!region?.closest('.qv-header'),
-                mapPaneFirst: document.querySelector('[data-qv-part="panes"] qv-pane')?.dataset.qvPane === 'map',
+                paneNames: [...document.querySelectorAll('[data-qv-part="panes"] > qv-pane')].map(p => p.dataset.qvPane),
                 mapPaneShown: !!document.querySelector('qv-pane[data-qv-pane="map"]:not([hidden])'),
                 mapDrawn: !!svg && svg.width > 50 && svg.height > 50
                     && !!region.querySelector('.qv-map-player'),
@@ -131,7 +131,8 @@ test('v2-accent-map', async ({ baseURL }) => {
             check(a.panesFont.startsWith('Verdana'), `the panes are in the game's interface font (${a.panesFont})`);
             check(a.panesSize === '19px' && a.topbarSize === '19px',
                 `the panes and top bar are drawn at the game's interface font size (${a.panesSize}, ${a.topbarSize})`);
-            check(a.mapInPane && a.mapPaneFirst && a.mapPaneShown, 'the map is the first pane');
+            check(a.mapInPane && a.paneNames.slice(0, 3).join() === 'inventory,map,objects' && a.mapPaneShown,
+                `the map is the second pane, where paneorder puts it (${a.paneNames.join()})`);
             check(a.mapDrawn, 'the map is drawn in its pane, with the player on it');
             await audit(page, 'with the map in the panes (light)');
 

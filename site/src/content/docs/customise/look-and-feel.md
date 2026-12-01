@@ -152,7 +152,7 @@ At the top of the tab, a preview shows the player in miniature, on a wide screen
 
 With panes on, you can also:
 
-- **Panes** - the panes in order, each ticked to show it or unticked to hide it. Drag one by its handle, or use its arrow buttons, to move it. The Status pane only appears when there are [status attributes](/reference/attributes/status) to show. The command pane and custom status pane, which you fill from a script, start unticked. See [Panes](/customise/panes).
+- **Panes** - the panes in order, each ticked to show it or unticked to hide it. Drag one by its handle, or use its arrow buttons, to move it. The Status pane only appears when there are [status attributes](/reference/attributes/status) to show. The command pane and custom status pane, which you fill from a script, start unticked. When **Map position** puts the map in the panes, the map is in the list too, so you can move it among them, but it has no checkbox: turn it off or put it above the game in the [Map](#map) section. See [Panes](/customise/panes).
 
 ### Map
 

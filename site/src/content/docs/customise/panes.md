@@ -24,6 +24,7 @@ Select the `game` object and go to the _Interface_ tab. **Show panes (inventory,
 - choose **Where the panes go**: **Beside the game (in a drawer on a phone)**, the default; **In a sheet opened from beside the command bar**, which keeps the text full width; or **No panes**
 - choose differently for a narrow screen with **On a phone**: **Same as above**, the default, **In a drawer opened from the top bar**, the sheet, or none
 - put the panes in the order you want in the **Panes** list, by dragging one by its handle or using its arrow buttons (or Alt+↑ and Alt+↓ on its checkbox)
+- move the [map](/howto/rooms/map) among the panes, when its **Map position** is **In the panes**. It's in the list then, without a checkbox
 - untick a pane to hide it. The command pane and custom status pane start unticked, as they're off until you want them (see below).
 
 [Look and feel](/customise/look-and-feel#the-interface-tab) describes each option. The classic interface always has its panes beside the game, in a drawer on a phone.

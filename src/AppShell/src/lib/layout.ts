@@ -14,9 +14,9 @@ export interface LayoutLook {
     border: boolean;
     commandBar: boolean;
     pictureFrame: boolean;
-    // Where the map is, if the game has one: above the game, or as the first pane
+    // Where the map is, if the game has one: above the game, or as a pane
     map: "header" | "panes" | null;
-    // The panes shown, in order, the map first when it's one of them
+    // The panes shown, in order, the map among them when it's in the panes
     panes: PaneId[];
     // Where the panes go on a wide screen, and on a phone (sidepanes there is a drawer)
     wide: Preset;
@@ -25,9 +25,10 @@ export interface LayoutLook {
     exitsStrip: boolean;
 }
 
-const DEFAULT_ORDER: PaneId[] = ["inventory", "objects", "status", "compass", "commands", "customstatus"];
+// The map's pane is first unless paneorder puts it somewhere else (setMapPosition, setPaneOrder)
+const DEFAULT_ORDER: PaneId[] = ["map", "inventory", "objects", "status", "compass", "commands", "customstatus"];
 // statusandcompassattop (Core's setPaneOrder): these first, the rest after in their places
-const STATUS_FIRST: PaneId[] = ["commands", "customstatus", "status", "compass", "inventory", "objects"];
+const STATUS_FIRST: PaneId[] = ["commands", "customstatus", "status", "compass", "map", "inventory", "objects"];
 
 // The Interface tab's pane numbers (EditorCore's PaneLayout): paneorder's panes first, the rest after
 // in their places, or without one, statusandcompassattop's order
@@ -60,14 +61,14 @@ export function computeLayout(get: (attribute: string) => string | null): Layout
         commands: bool("commandpane"),
         customstatus: bool("customstatuspane"),
     };
-    let panes = paneOrder(str("paneorder"), bool("statusandcompassattop")).filter(p => shown[p]);
 
     // The map goes in the panes only while there are panes to put it in, else above the game
     let map: LayoutLook["map"] = null;
     if (bool("gridmap")) {
         map = str("mapposition") === "panes" && wide !== "nopanes" ? "panes" : "header";
-        if (map === "panes") panes = ["map", ...panes];
+        shown.map = map === "panes";
     }
+    const panes = paneOrder(str("paneorder"), bool("statusandcompassattop")).filter(p => shown[p]);
 
     return {
         locationName: bool("showlocation"),

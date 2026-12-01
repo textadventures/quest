@@ -240,6 +240,7 @@
   <template name="EditorGameShowpanesInventory,">Show panes (inventory, places and objects, compass)</template>
   <template name="EditorGamePaneOrderHelp">Drag the panes into the order you want, or use the arrow buttons. Untick a pane to hide it. The Status pane only appears when there is something to show in it.</template>
   <template name="EditorGamePaneOrder">Panes</template>
+  <template name="EditorGamePaneMap">Map</template>
   <template name="EditorGamePaneInventory">Inventory</template>
   <template name="EditorGamePaneObjects">Places and objects</template>
   <template name="EditorGamePaneStatus">Status</template>
