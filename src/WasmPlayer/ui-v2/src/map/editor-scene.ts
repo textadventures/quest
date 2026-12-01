@@ -1,0 +1,216 @@
+// What the editor's map draws (issue #2917), worked out from a game's MapData without the DOM, so
+// Node can test it (test/editor-scene.test.mjs). editor-map.ts draws it.
+//
+// Rooms, their labels, exits' lines and the start room's dot go through the same renderer calls
+// CoreGrid makes, with the same arguments, so they look as they would to the player. What only
+// the editor shows (room names, hidden exits, overlaps, conflicts and the selection) is drawn by
+// editor-map.ts above them.
+
+import { type MapData, type MapLayout, type MapRoom, layoutMap, packIslands } from './layout.ts';
+
+/** A room's square on the map, in grid squares, with its island moved into place. */
+export interface SceneRoom {
+    name: string;
+    x: number;
+    y: number;
+    z: number;
+    width: number;
+    length: number;
+}
+
+/** A line, in grid squares. */
+export interface SceneLine {
+    exit: string;
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    z: number;
+}
+
+/**
+ * Where an exit, or a room inside this one, would put a room that's already somewhere else.
+ * Exits are often unnamed, so it says which room the exit leads from, and which way.
+ */
+export interface SceneConflict extends SceneRoom {
+    exit?: { name: string; from: string; direction: string };
+    child?: string;
+}
+
+export interface Scene {
+    layout: MapLayout;
+    /** Pixels per grid square. */
+    scale: number;
+    /** Renderer calls (MapRenderer.call), in order. */
+    calls: [string, unknown[]][];
+    /** Every room, in the order they're drawn: a room inside another after it. */
+    rooms: SceneRoom[];
+    /** Exits the player's map doesn't draw because they're hidden (visible = false). */
+    hiddenExits: SceneLine[];
+    /**
+     * Rooms with no label of their own, which the editor names: in the middle, or along the top
+     * for the start room (whose middle has the player's dot) and a room with another inside it.
+     */
+    unlabelled: (SceneRoom & { top: boolean })[];
+    /** Rooms that overlap another on the same level. */
+    overlapping: SceneRoom[];
+    conflicts: SceneConflict[];
+    /** Every level any room is on, lowest first. */
+    levels: number[];
+    /** The start room, if there is one. */
+    start?: SceneRoom;
+    /** The squares the rooms cover, on all levels. */
+    bounds: { minX: number; minY: number; maxX: number; maxY: number };
+}
+
+export interface SceneOptions {
+    /** The URL to draw a room's picture (grid_image) from, or undefined for none. */
+    imageUrl?(file: string): string | undefined;
+}
+
+// What 610 CoreGrid draws the player with (Grid_DrawPlayerInRoom).
+const PLAYER_RADIUS = 5;
+
+export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
+    const layout = layoutMap(data);
+    const offsets = packIslands(layout.islands);
+    const rooms = new Map(data.rooms.map(r => [r.name, r]));
+    const exits = new Map(data.exits.map(e => [e.name, e]));
+
+    const sceneRooms = new Map<string, SceneRoom>();
+    for (const placed of layout.rooms) {
+        const offset = offsets[placed.island];
+        sceneRooms.set(placed.room.name, {
+            name: placed.room.name,
+            x: placed.x + offset.dx,
+            y: placed.y + offset.dy,
+            z: placed.z,
+            width: placed.room.width,
+            length: placed.room.length,
+        });
+    }
+
+    // A room inside another is drawn after it, as Grid_DrawRoom draws a room's parent first.
+    const depth = (room: MapRoom): number => {
+        let d = 0;
+        for (let r = room.parent; r && rooms.has(r) && d < rooms.size; r = rooms.get(r)!.parent) d++;
+        return d;
+    };
+    const drawOrder = data.rooms
+        .map((room, index) => ({ room, index, depth: depth(room) }))
+        .sort((a, b) => a.depth - b.depth || a.index - b.index)
+        .map(r => r.room);
+
+    const islandOf = new Map(layout.rooms.map(p => [p.room.name, p.island]));
+    const exitColour = data.exitColour ?? 'Black';
+    const exitWidth = data.exitWidth ?? 1;
+    const calls: [string, unknown[]][] = [];
+    const hiddenExits: SceneLine[] = [];
+    const unlabelled: (SceneRoom & { top: boolean })[] = [];
+    const encloses = (outer: SceneRoom, inner: SceneRoom) => outer !== inner && outer.z === inner.z
+        && inner.x >= outer.x && inner.y >= outer.y
+        && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.length <= outer.y + outer.length;
+    const allRooms = [...sceneRooms.values()];
+
+    for (const room of drawOrder) {
+        const at = sceneRooms.get(room.name)!;
+        const image = room.image ? options.imageUrl?.(room.image) ?? '' : '';
+        calls.push(['drawBox', [
+            at.x, at.y, at.z, room.width, room.length,
+            room.border ?? 'Black', room.borderWidth, room.fill ?? 'White', room.borderSides, image,
+        ]]);
+        if (room.label) {
+            // Where Grid_DrawRoom puts it
+            calls.push(['drawLabel', [at.x + room.width / 2, at.y + room.length / 2 - 0.5, at.z, room.label, room.labelColour ?? 'Black']]);
+        } else {
+            unlabelled.push({ ...at, top: room.name === data.startRoom || allRooms.some(r => encloses(at, r)) });
+        }
+
+        // Its exits' lines, on its level. Grid_DrawRoom draws an exit only when it's visible and
+        // has a length; the editor shows the hidden ones its own way.
+        const offset = offsets[islandOf.get(room.name)!];
+        for (const line of layout.exits) {
+            if (line.exit.room !== room.name || line.exit.length <= 0) continue;
+            const shifted = {
+                exit: line.exit.name,
+                x1: line.x1 + offset.dx, y1: line.y1 + offset.dy,
+                x2: line.x2 + offset.dx, y2: line.y2 + offset.dy,
+                z: line.z,
+            };
+            if (line.exit.visible) {
+                calls.push(['drawLine', [shifted.x1, shifted.y1, shifted.x2, shifted.y2, exitColour, exitWidth]]);
+            } else {
+                hiddenExits.push(shifted);
+            }
+        }
+    }
+
+    const start = data.startRoom ? sceneRooms.get(data.startRoom) : undefined;
+    if (start) {
+        calls.push(['drawPlayer', [start.x + start.width / 2, start.y + start.length / 2, start.z, PLAYER_RADIUS, 'black', 2, 'yellow']]);
+    }
+
+    const overlapNames = new Set(layout.overlaps.flat());
+    const conflicts: SceneConflict[] = layout.conflicts.map(c => {
+        const room = rooms.get(c.room)!;
+        const offset = offsets[islandOf.get(c.room)!];
+        return {
+            name: c.room,
+            x: c.expected.x + offset.dx,
+            y: c.expected.y + offset.dy,
+            z: c.expected.z,
+            width: room.width,
+            length: room.length,
+            exit: c.exit ? { name: c.exit, from: exits.get(c.exit)!.room, direction: exits.get(c.exit)!.direction! } : undefined,
+            child: c.child,
+        };
+    });
+
+    const all = [...sceneRooms.values()];
+    const ordered = drawOrder.map(r => sceneRooms.get(r.name)!);
+    return {
+        layout,
+        scale: data.scale && data.scale > 0 ? data.scale : 30,
+        calls,
+        rooms: ordered,
+        hiddenExits,
+        unlabelled,
+        overlapping: ordered.filter(r => overlapNames.has(r.name)),
+        conflicts,
+        levels: [...new Set(all.map(r => r.z))].sort((a, b) => a - b),
+        start,
+        bounds: all.length === 0
+            ? { minX: 0, minY: 0, maxX: 0, maxY: 0 }
+            : {
+                minX: Math.min(...all.map(r => r.x)),
+                minY: Math.min(...all.map(r => r.y)),
+                maxX: Math.max(...all.map(r => r.x + r.width)),
+                maxY: Math.max(...all.map(r => r.y + r.length)),
+            },
+    };
+}
+
+/**
+ * The room at a point on a level, in grid squares: the smallest one there, so a room inside
+ * another is picked over the one around it.
+ */
+export function roomAt(scene: Scene, x: number, y: number, z: number): string | undefined {
+    let best: SceneRoom | undefined;
+    for (const room of scene.rooms) {
+        if (room.z !== z || x < room.x || y < room.y || x > room.x + room.width || y > room.y + room.length) continue;
+        if (!best || room.width * room.length < best.width * best.length) best = room;
+    }
+    return best?.name;
+}
+
+/** The squares a level's rooms cover, or undefined if it has none. */
+export function levelBounds(scene: Scene, z: number): Scene['bounds'] | undefined {
+    const rooms = scene.rooms.filter(r => r.z === z);
+    if (rooms.length === 0) return undefined;
+    return {
+        minX: Math.min(...rooms.map(r => r.x)),
+        minY: Math.min(...rooms.map(r => r.y)),
+        maxX: Math.max(...rooms.map(r => r.x + r.width)),
+        maxY: Math.max(...rooms.map(r => r.y + r.length)),
+    };
+}

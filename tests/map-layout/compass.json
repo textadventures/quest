@@ -304,7 +304,10 @@
         "lookOnly": false,
         "visible": true
       }
-    ]
+    ],
+    "scale": 30,
+    "exitColour": "Black",
+    "exitWidth": 1
   },
   "coreGrid": {
     "Hall": {

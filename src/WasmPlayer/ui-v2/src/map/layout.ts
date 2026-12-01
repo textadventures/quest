@@ -58,6 +58,11 @@ export interface MapData {
     startRoom?: string;
     rooms: MapRoom[];
     exits: MapExit[];
+    /** game.mapscale: pixels per grid square. */
+    scale?: number;
+    /** game.mapexitcolour and game.mapexitwidth, for exits' lines. */
+    exitColour?: string;
+    exitWidth?: number;
 }
 
 export interface Position {
