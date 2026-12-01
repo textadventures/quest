@@ -146,3 +146,12 @@ test('the start room and a room with another inside it are named along the top',
     assert.equal(top.get('Parlour'), false);
     assert.equal(top.get('Yard'), false);
 });
+
+test('a conflict names the exit by its alias, the game\'s own word for the direction', () => {
+    const scene = buildScene({
+        startRoom: 'A',
+        rooms: [room('A'), room('B'), room('C')],
+        exits: [exit('A', 'east', 'B'), exit('A', 'south', 'C'), exit('B', 'south', 'C', { length: 2, alias: 'süden' })],
+    });
+    assert.equal(scene.conflicts[0].exit.direction, 'süden');
+});

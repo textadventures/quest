@@ -90,7 +90,12 @@ export default defineConfig({
     strictPort: true,
     fs: {
       // The fonts built into the player (#lib/builtin-fonts.ts), which the editor shows too
-      allow: [searchForWorkspaceRoot(process.cwd()), fileURLToPath(new URL('../WasmPlayer/wwwroot/fonts', import.meta.url))]
+      // and the player's map code, which the editor's map uses (#lib/map.ts)
+      allow: [
+        searchForWorkspaceRoot(process.cwd()),
+        fileURLToPath(new URL('../WasmPlayer/wwwroot/fonts', import.meta.url)),
+        fileURLToPath(new URL('../WasmPlayer/ui-v2/src/map', import.meta.url))
+      ]
     },
     proxy: {
       // Proxy WasmPlayer through the same origin so BroadcastChannel works between editor and player tabs.

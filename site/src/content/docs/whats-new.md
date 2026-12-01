@@ -10,6 +10,10 @@ This page summarises what has changed in each Quest Viva release. If you're comi
 
 ## Quest Viva 6.2
 
+### A map of your rooms in the editor
+
+The editor can now show a map of all your rooms as you write, laid out from their exits just as the player's map would be, whether or not you've turned the map on for players. Click the map button in the toolbar. Clicking a room on the map selects it, and selecting a room in the tree shows it on the map. The map also points out exits that disagree with the layout and rooms drawn on top of each other, so you can fix them without playing the game to find them. See [Seeing the map in the editor](/howto/rooms/map#seeing-the-map-in-the-editor).
+
 ### New gamebooks: try Squiffy
 
 For a new choice-based story, Quest Viva now points you to [Squiffy](https://squiffystory.com/), our tool for that kind of story, which maps your story as you write and spots dead ends and broken links. Choosing Gamebook in the New game dialog shows a note recommending it, and opening a gamebook in the editor shows a note, once, that Squiffy can [convert it](https://squiffystory.com/converting-from-quest/).

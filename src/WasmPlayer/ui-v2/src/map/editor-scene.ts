@@ -6,7 +6,7 @@
 // the editor shows (room names, hidden exits, overlaps, conflicts and the selection) is drawn by
 // editor-map.ts above them.
 
-import { type MapData, type MapLayout, type MapRoom, layoutMap, packIslands } from './layout.ts';
+import { type MapData, type MapExit, type MapLayout, type MapRoom, layoutMap, packIslands } from './layout.ts';
 
 /** A room's square on the map, in grid squares, with its island moved into place. */
 export interface SceneRoom {
@@ -30,7 +30,8 @@ export interface SceneLine {
 
 /**
  * Where an exit, or a room inside this one, would put a room that's already somewhere else.
- * Exits are often unnamed, so it says which room the exit leads from, and which way.
+ * Exits are often unnamed, so it says which room the exit leads from, and which way, in the
+ * game's own word for it (its alias), or else the direction.
  */
 export interface SceneConflict extends SceneRoom {
     exit?: { name: string; from: string; direction: string };
@@ -70,6 +71,10 @@ export interface SceneOptions {
 
 // What 610 CoreGrid draws the player with (Grid_DrawPlayerInRoom).
 const PLAYER_RADIUS = 5;
+
+function exitConflict(exit: MapExit): { name: string; from: string; direction: string } {
+    return { name: exit.name, from: exit.room, direction: exit.alias || exit.direction || '' };
+}
 
 export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
     const layout = layoutMap(data);
@@ -161,7 +166,7 @@ export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
             z: c.expected.z,
             width: room.width,
             length: room.length,
-            exit: c.exit ? { name: c.exit, from: exits.get(c.exit)!.room, direction: exits.get(c.exit)!.direction! } : undefined,
+            exit: c.exit ? exitConflict(exits.get(c.exit)!) : undefined,
             child: c.child,
         };
     });

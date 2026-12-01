@@ -13,6 +13,7 @@ import { savePublishTarget, type PublishTarget } from "./publish-target";
 import { confirmDialog } from "./confirm";
 import { showToast } from "./toast";
 import { t, tPlural, locale } from "./i18n";
+import type { MapData } from "./map";
 import type { TreeNode, EditorDataResponse, ScriptBlockData, ScriptCommandCategoriesData, ExpressionTemplateData, ExpressionTemplate, FullAttributeData, ExitsData, VerbInfo, ExpressionFunctionInfo, TextProcessorCommand, FeatureLeftover, CheckProblem, OrderedListItem } from "./types";
 
 export type AddElementModalState = { type: "room" | "object" | "page" | "function" | "timer" | "walkthrough" | "template" | "dynamictemplate" | "type"; parent: string | null; folder: string | null } | null;
@@ -265,6 +266,7 @@ export function applyPendingCodeViewEdits(): Promise<boolean> {
 }
 
 function refreshUndoRedo() {
+    modelVersion.update(n => n + 1);
     canUndo.set(_bridge?.CanUndo() ?? false);
     canRedo.set(_bridge?.CanRedo() ?? false);
     const dirty = _bridge?.IsDirty() ?? false;
@@ -2131,7 +2133,21 @@ async function refreshSelectedDataAsync() {
 
 function refreshTree() {
     if (!_bridge) return;
+    modelVersion.update(n => n + 1);
     treeNodes.set(JSON.parse(_bridge.GetTreeNodes()));
+}
+
+// ── Map ─────────────────────────────────────────────────────────────────────
+
+// Goes up whenever the game may have changed (every refreshUndoRedo and refreshTree), for views
+// that redraw from the whole game, such as the map. Nothing else about it means anything.
+export const modelVersion = writable(0);
+export const mapPanelOpen = writable(false);
+
+// Every room and exit, for the map (MapPanel.svelte): the input to ui-v2's map layout.
+export function getMapData(): MapData | null {
+    if (!_bridge) return null;
+    return JSON.parse(_bridge.GetMapData()) as MapData | null;
 }
 
 // ── Element creation / deletion ─────────────────────────────────────────────

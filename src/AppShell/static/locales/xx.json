@@ -702,5 +702,23 @@
     "webFont.remove": "[Stóp úsíng ít]",
     "webFont.help": "[Fróm Góóglé Fónts, whén thé pláyér ís ónlíné. Cópy ít íntó thé gámé só ít wórks ófflíné ánd nóthíng ís áskéd óf Góóglé.]",
     "webFont.offline": "[Yóú nééd tó bé ónlíné tó cópy ít.]",
-    "webFont.notFound": "[Cóúldn't fínd {font} ón Fóntsóúrcé. Chéck yóú'ré ónlíné, ór ádd á fónt wíth Fónts….]"
+    "webFont.notFound": "[Cóúldn't fínd {font} ón Fóntsóúrcé. Chéck yóú'ré ónlíné, ór ádd á fónt wíth Fónts….]",
+
+    "toolbar.map": "[Máp]",
+    "mapPanel.title": "[Máp]",
+    "mapPanel.backToTree": "[Báck]",
+    "mapPanel.zoomIn": "[Zóóm ín]",
+    "mapPanel.zoomOut": "[Zóóm óút]",
+    "mapPanel.fit": "[Fít thé máp tó thé víéw]",
+    "mapPanel.level": "[Lévél]",
+    "mapPanel.levelOption": "[Lévél {level}]",
+    "mapPanel.empty": "[Théré áré nó róóms yét.]",
+    "mapPanel.note": "[Láíd óút fróm thé róóms' éxíts, ás thé pláyér's máp wóúld bé. Pláyérs ónly séé á máp íf yóú túrn ít ón ín thé gámé's Íntérfácé táb.]",
+    "mapPanel.overlaps.one": "[{count} róóm óvérláps ánóthér]",
+    "mapPanel.overlaps.other": "[{count} róóms óvérláp óthérs]",
+    "mapPanel.conflicts.one": "[{count} éxít díságréés wíth thé máp]",
+    "mapPanel.conflicts.other": "[{count} éxíts díságréé wíth thé máp]",
+    "mapPanel.overlapsTooltip": "[{room} óvérláps ánóthér róóm]",
+    "mapPanel.exitConflictTooltip": "[Thé éxít {direction} fróm {from} wóúld pút {room} héré]",
+    "mapPanel.insideConflictTooltip": "[{child} ís ínsídé {room}, whích wóúld pút {room} héré]"
 }
