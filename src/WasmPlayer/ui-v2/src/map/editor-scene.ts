@@ -6,7 +6,7 @@
 // the editor shows (room names, hidden exits, overlaps, conflicts and the selection) is drawn by
 // editor-map.ts above them.
 
-import { type MapData, type MapExit, type MapLayout, type MapRoom, layoutMap, packIslands } from './layout.ts';
+import { type Direction, type MapData, type MapExit, type MapLayout, type MapRoom, layoutMap, packIslands } from './layout.ts';
 
 /** A room's square on the map, in grid squares, with its island moved into place. */
 export interface SceneRoom {
@@ -29,13 +29,43 @@ export interface SceneLine {
 }
 
 /**
- * Where an exit, or a room inside this one, would put a room that's already somewhere else.
- * Exits are often unnamed, so it says which room the exit leads from, and which way, in the
- * game's own word for it (its alias), or else the direction.
+ * An exit, for saying which one: exits are often unnamed, so by the room it leads from, and
+ * which way, in the game's own word for it (its alias), or else the direction.
+ */
+export interface SceneExit {
+    name: string;
+    from: string;
+    to: string;
+    direction: string;
+    length: number;
+    offsetX: number;
+    offsetY: number;
+}
+
+/**
+ * Where an exit, or a room inside this one, would put a room that's already somewhere else,
+ * when it isn't just an exit and its return exit disagreeing (ScenePair): a loop whose
+ * distances don't add up, say.
  */
 export interface SceneConflict extends SceneRoom {
-    exit?: { name: string; from: string; direction: string };
+    exit?: SceneExit;
     child?: string;
+}
+
+/**
+ * An exit and its return exit that don't agree on how long the way between them is, or where
+ * it starts (their offsets should be opposites), so the map can't draw them in one place. Which
+ * of the two is wrong is the author's to say.
+ */
+export interface ScenePair {
+    exit: SceneExit;
+    back: SceneExit;
+    lengthsDiffer: boolean;
+    offsetsDiffer: boolean;
+    /** Both exits' lines, where they have them (up, down, in and out have none). */
+    lines: SceneLine[];
+    /** The two rooms. */
+    rooms: SceneRoom[];
 }
 
 export interface Scene {
@@ -56,6 +86,9 @@ export interface Scene {
     /** Rooms that overlap another on the same level. */
     overlapping: SceneRoom[];
     conflicts: SceneConflict[];
+    mismatchedPairs: ScenePair[];
+    /** Pairs of rooms on the same level that overlap, by name. */
+    overlaps: [string, string][];
     /** Every level any room is on, lowest first. */
     levels: number[];
     /** The start room, if there is one. */
@@ -72,8 +105,40 @@ export interface SceneOptions {
 // What 610 CoreGrid draws the player with (Grid_DrawPlayerInRoom).
 const PLAYER_RADIUS = 5;
 
-function exitConflict(exit: MapExit): { name: string; from: string; direction: string } {
-    return { name: exit.name, from: exit.room, direction: exit.alias || exit.direction || '' };
+function sceneExit(exit: MapExit): SceneExit {
+    return {
+        name: exit.name, from: exit.room, to: exit.to ?? '', direction: exit.alias || exit.direction || '',
+        length: exit.length, offsetX: exit.offsetX, offsetY: exit.offsetY,
+    };
+}
+
+const OPPOSITE: Partial<Record<Direction, Direction>> = {
+    north: 'south', south: 'north', east: 'west', west: 'east',
+    northeast: 'southwest', southwest: 'northeast', northwest: 'southeast', southeast: 'northwest',
+    up: 'down', down: 'up', in: 'out', out: 'in',
+};
+
+/**
+ * The exit back from where an exit leads, the opposite way, if there's exactly one, as
+ * EditorCore's ExitPairs finds it.
+ */
+export function findReturnExit(data: MapData, exit: MapExit): MapExit | undefined {
+    const opposite = exit.direction ? OPPOSITE[exit.direction] : undefined;
+    if (!opposite || exit.lookOnly || !exit.to) return undefined;
+    const matches = data.exits.filter(e => e !== exit && e.room === exit.to && e.to === exit.room
+        && !e.lookOnly && e.direction === opposite);
+    return matches.length === 1 ? matches[0] : undefined;
+}
+
+// Whether a pair puts both rooms in the same places whichever way you go: the same length (in
+// and out have none), and offsets that are opposites, so both lines start from the same ends.
+function pairDisagreement(exit: MapExit, back: MapExit): { lengthsDiffer: boolean; offsetsDiffer: boolean } {
+    const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+    const usesLength = exit.direction !== 'in' && exit.direction !== 'out';
+    return {
+        lengthsDiffer: usesLength && !near(exit.length, back.length),
+        offsetsDiffer: !near(exit.offsetX, -back.offsetX) || !near(exit.offsetY, -back.offsetY),
+    };
 }
 
 export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
@@ -111,6 +176,7 @@ export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
     const exitWidth = data.exitWidth ?? 1;
     const calls: [string, unknown[]][] = [];
     const hiddenExits: SceneLine[] = [];
+    const linesByExit = new Map<string, SceneLine>();
     const unlabelled: (SceneRoom & { top: boolean })[] = [];
     const encloses = (outer: SceneRoom, inner: SceneRoom) => outer !== inner && outer.z === inner.z
         && inner.x >= outer.x && inner.y >= outer.y
@@ -142,6 +208,7 @@ export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
                 x2: line.x2 + offset.dx, y2: line.y2 + offset.dy,
                 z: line.z,
             };
+            linesByExit.set(line.exit.name, shifted);
             if (line.exit.visible) {
                 calls.push(['drawLine', [shifted.x1, shifted.y1, shifted.x2, shifted.y2, exitColour, exitWidth]]);
             } else {
@@ -156,7 +223,33 @@ export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
     }
 
     const overlapNames = new Set(layout.overlaps.flat());
-    const conflicts: SceneConflict[] = layout.conflicts.map(c => {
+
+    // An exit that disagrees with the map because it and its return exit don't match is shown as
+    // that pair, which the author can put right; anything else (a loop that doesn't add up, a
+    // room inside another) as where it would put the room.
+    const mismatchedPairs: ScenePair[] = [];
+    const seenPairs = new Set<string>();
+    const looseConflicts = layout.conflicts.filter(c => {
+        const exit = c.exit ? exits.get(c.exit) : undefined;
+        const back = exit ? findReturnExit(data, exit) : undefined;
+        if (!exit || !back) return true;
+        const disagreement = pairDisagreement(exit, back);
+        if (!disagreement.lengthsDiffer && !disagreement.offsetsDiffer) return true;
+        const key = [exit.name, back.name].sort().join('\n');
+        if (!seenPairs.has(key)) {
+            seenPairs.add(key);
+            // The exit walked first, then the one that disagreed with it
+            mismatchedPairs.push({
+                exit: sceneExit(back),
+                back: sceneExit(exit),
+                ...disagreement,
+                lines: [linesByExit.get(back.name), linesByExit.get(exit.name)].filter((l): l is SceneLine => !!l),
+                rooms: [sceneRooms.get(back.room), sceneRooms.get(exit.room)].filter((r): r is SceneRoom => !!r),
+            });
+        }
+        return false;
+    });
+    const conflicts: SceneConflict[] = looseConflicts.map(c => {
         const room = rooms.get(c.room)!;
         const offset = offsets[islandOf.get(c.room)!];
         return {
@@ -166,7 +259,7 @@ export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
             z: c.expected.z,
             width: room.width,
             length: room.length,
-            exit: c.exit ? exitConflict(exits.get(c.exit)!) : undefined,
+            exit: c.exit ? sceneExit(exits.get(c.exit)!) : undefined,
             child: c.child,
         };
     });
@@ -182,6 +275,8 @@ export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
         unlabelled,
         overlapping: ordered.filter(r => overlapNames.has(r.name)),
         conflicts,
+        mismatchedPairs,
+        overlaps: layout.overlaps,
         levels: [...new Set(all.map(r => r.z))].sort((a, b) => a - b),
         start,
         bounds: all.length === 0

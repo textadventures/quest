@@ -28,6 +28,8 @@ export interface EditorMapStrings {
     overlaps(room: string): string;
     /** The tooltip where an exit would put a room that's somewhere else. */
     exitConflict(room: string, from: string, direction: string): string;
+    /** The tooltip on an exit and its return exit that don't match. */
+    pairMismatch(from: string, direction: string, backFrom: string, backDirection: string): string;
     /** The tooltip where a room inside this one would put it, when it's somewhere else. */
     insideConflict(room: string, child: string): string;
 }
@@ -60,6 +62,8 @@ const DEFAULT_STRINGS: EditorMapStrings = {
     overlaps: room => `${room} overlaps another room`,
     exitConflict: (room, from, direction) => `The exit ${direction} from ${from} would put ${room} here`,
     insideConflict: (room, child) => `${child} is inside ${room}, which would put ${room} here`,
+    pairMismatch: (from, direction, backFrom, backDirection) =>
+        `The exit ${direction} from ${from} and the exit ${backDirection} back from ${backFrom} don't match`,
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -275,6 +279,30 @@ class EditorMapView implements EditorMap {
                 class: 'qv-editor-map-overlap', ...box(room, 2),
                 style: 'fill: none; stroke: var(--qv-map-warning, #dc2626); stroke-width: 2; stroke-dasharray: 4 2',
             }), this.#strings.overlaps(room.name)));
+        }
+
+        // An exit and its return exit that don't match: both their lines, over the ones the
+        // player's map draws, or the two rooms for a pair with no lines (up, down, in and out)
+        for (const pair of scene.mismatchedPairs) {
+            const tooltip = this.#strings.pairMismatch(pair.exit.from, pair.exit.direction, pair.back.from, pair.back.direction);
+            for (const line of pair.lines) {
+                const g = svg('g', { class: 'qv-editor-map-pair', 'data-exit': line.exit });
+                const ends = { x1: line.x1 * s, y1: line.y1 * s, x2: line.x2 * s, y2: line.y2 * s };
+                g.append(
+                    svg('line', { ...ends, style: 'stroke: var(--qv-map-warning, #dc2626); stroke-width: 3; stroke-dasharray: 5 3' }),
+                    // Wider than it looks, so it's easy to hover over
+                    svg('line', { ...ends, style: 'stroke: transparent; stroke-width: 10' }),
+                );
+                this.#map.overlay(line.z).append(titled(g, tooltip));
+            }
+            if (pair.lines.length === 0) {
+                for (const room of pair.rooms) {
+                    this.#map.overlay(room.z).append(titled(svg('rect', {
+                        class: 'qv-editor-map-pair', ...box(room, 2),
+                        style: 'fill: none; stroke: var(--qv-map-warning, #dc2626); stroke-width: 2; stroke-dasharray: 5 3',
+                    }), tooltip));
+                }
+            }
         }
 
         for (const conflict of scene.conflicts) {

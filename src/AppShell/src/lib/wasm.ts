@@ -123,6 +123,11 @@ export interface WasmBridge {
   GetExitsData(roomKey: string): string
   // Every room and exit, for the editor's map: EditorCore's MapData as JSON, or "null"
   GetMapData(): string
+  // An exit and its return exit (EditorCore's ExitPairs): the exit back, or "", and the return
+  // exit the last SetAttribute changed to keep its map length or offset in step, once, or ""
+  GetReturnExit(exitKey: string): string
+  TakeKeptReturnExit(): string
+  MatchReturnExit(exitKey: string): boolean
   CreateExitInDirection(roomKey: string, direction: string, to: string, createInverse: boolean): string
   CreateLookExitInDirection(roomKey: string, direction: string): string
   // Verbs editor API

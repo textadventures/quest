@@ -721,5 +721,16 @@
     "mapPanel.conflicts.other": "[{count} éxíts díságréé wíth thé máp]",
     "mapPanel.overlapsTooltip": "[{room} óvérláps ánóthér róóm]",
     "mapPanel.exitConflictTooltip": "[Thé éxít {direction} fróm {from} wóúld pút {room} héré]",
-    "mapPanel.insideConflictTooltip": "[{child} ís ínsídé {room}, whích wóúld pút {room} héré]"
+    "mapPanel.insideConflictTooltip": "[{child} ís ínsídé {room}, whích wóúld pút {room} héré]",
+
+    "editorStore.returnExitKept": "[Chángéd thé éxít báck fróm {room} tó mátch.]",
+    "editorStore.deleteReturnExitConfirm": "[Théré's á mátchíng éxít báck fróm \"{room}\". Délété thát óné tóó?]",
+    "mapPanel.pairTooltip": "[Thé éxít {direction} fróm {from} ánd thé éxít {backDirection} báck fróm {backFrom} dón't mátch]",
+    "mapPanel.pairLengths": "[{from} → {direction} ánd thé wáy báck, {backFrom} → {backDirection}, áré dífférént léngths ({length} ánd {backLength})]",
+    "mapPanel.pairOffsets": "[{from} → {direction} ánd thé wáy báck, {backFrom} → {backDirection}, dón't líné úp]",
+    "mapPanel.useLength": "[Máké bóth {length}]",
+    "mapPanel.matchExit": "[Mátch {from} → {direction}]",
+    "mapPanel.exitConflict": "[{from} → {direction} wóúld pút {room} sóméwhéré élsé]",
+    "mapPanel.insideConflict": "[{child} ís ínsídé {room}, bút dóésn't líné úp wíth ít]",
+    "mapPanel.overlap": "[{room} óvérláps {other}]"
 }

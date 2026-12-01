@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { buildScene, fitLabel, levelBounds, roomAt } from '../src/map/editor-scene.ts';
+import { buildScene, findReturnExit, fitLabel, levelBounds, roomAt } from '../src/map/editor-scene.ts';
 
 const fixtures = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../tests/map-layout');
 const loadFixture = name => JSON.parse(readFileSync(path.join(fixtures, `${name}.json`), 'utf8')).mapData;
@@ -187,4 +187,62 @@ test('fitLabel gives nothing when not even a letter and the ellipsis fit', () =>
 
 test('fitLabel uses at most maxLines', () => {
     assert.deepEqual(fitLabel('a b c d e', 2, 100, 1, mono, 3), ['a', 'b', 'c…']);
+});
+
+test('an exit and its return exit of different lengths are shown as a pair, not a ghost room', () => {
+    const scene = buildScene({
+        startRoom: 'A',
+        rooms: [room('A', { width: 2 }), room('B')],
+        exits: [exit('A', 'south', 'B', { name: 'down', length: 3 }), exit('B', 'north', 'A', { name: 'up', alias: 'n' })],
+    });
+    assert.deepEqual(scene.conflicts, []);
+    assert.equal(scene.mismatchedPairs.length, 1);
+    const pair = scene.mismatchedPairs[0];
+    // The exit the walk went through first, then the one that disagreed
+    assert.deepEqual([pair.exit.name, pair.exit.from, pair.exit.direction, pair.exit.length], ['down', 'A', 'south', 3]);
+    assert.deepEqual([pair.back.name, pair.back.from, pair.back.direction, pair.back.length], ['up', 'B', 'n', 1]);
+    assert.equal(pair.lengthsDiffer, true);
+    assert.equal(pair.offsetsDiffer, false);
+    assert.deepEqual(pair.lines.map(l => l.exit), ['down', 'up']);
+});
+
+test('a pair whose offsets aren\'t opposites doesn\'t line up', () => {
+    const scene = buildScene({
+        startRoom: 'A',
+        rooms: [room('A', { width: 3 }), room('B')],
+        exits: [exit('A', 'south', 'B', { offsetX: 1 }), exit('B', 'north', 'A', { offsetX: 1 })],
+    });
+    assert.equal(scene.mismatchedPairs.length, 1);
+    assert.equal(scene.mismatchedPairs[0].offsetsDiffer, true);
+    assert.equal(scene.mismatchedPairs[0].lengthsDiffer, false);
+});
+
+test('a pair that matches, offsets opposite, is no problem', () => {
+    const scene = buildScene({
+        startRoom: 'A',
+        rooms: [room('A', { width: 3 }), room('B')],
+        exits: [exit('A', 'south', 'B', { offsetX: 1, length: 2 }), exit('B', 'north', 'A', { offsetX: -1, length: 2 })],
+    });
+    assert.deepEqual(scene.mismatchedPairs, []);
+    assert.deepEqual(scene.conflicts, []);
+});
+
+test('an up and down pair that disagrees outlines the two rooms, having no lines', () => {
+    const scene = buildScene({
+        startRoom: 'A',
+        rooms: [room('A'), room('B')],
+        exits: [exit('A', 'up', 'B', { length: 2 }), exit('B', 'down', 'A')],
+    });
+    const pair = scene.mismatchedPairs[0];
+    assert.deepEqual(pair.lines, []);
+    assert.deepEqual(pair.rooms.map(r => r.name).sort(), ['A', 'B']);
+});
+
+test('findReturnExit wants exactly one exit back the opposite way, not one to look through', () => {
+    const there = exit('A', 'east', 'B');
+    const back = exit('B', 'west', 'A');
+    const look = exit('B', 'west', 'A', { lookOnly: true });
+    assert.equal(findReturnExit({ rooms: [], exits: [there, back, look] }, there), back);
+    assert.equal(findReturnExit({ rooms: [], exits: [there, look] }, there), undefined);
+    assert.equal(findReturnExit({ rooms: [], exits: [there, back, exit('B', 'west', 'A')] }, there), undefined);
 });

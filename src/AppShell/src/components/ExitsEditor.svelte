@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { selectNode, deleteChildElement, deleteChildElements, swapElements, createExit, getExitsData, createExitInDirection, createLookExitInDirection, scriptVersion } from "#lib/editor-store.js";
+    import { selectNode, deleteChildElement, deleteChildElements, swapElements, createExit, getExitsData, createExitInDirection, createLookExitInDirection, scriptVersion, getReturnExit } from "#lib/editor-store.js";
     import { chooseDialog } from "#lib/confirm.js";
     import type { ExitsData, CompassDirectionInfo } from "#lib/types.js";
     import Combobox from "./Combobox.svelte";
@@ -32,26 +32,15 @@
         data = getExitsData(key);
     }
 
-    // Exits aren't stored as linked pairs — "also create the return exit" is a one-time
-    // convenience at creation time, not a persisted relationship — so the best a "return exit"
-    // can do is match by shape: the destination room having its own exit aliased to the inverse
-    // direction that points back to this room. Returns null for non-directional aliases (no
-    // inverse to look for) and for look exits (one-way by definition, no return exit possible).
-    function findReciprocalExit(alias: string | null, to: string | null, lookOnly: boolean): string | null {
-        if (!data || lookOnly || !alias || !to) return null;
-        const inverseDirection = data.compass.find(d => d.direction === alias)?.inverseDirection;
-        if (!inverseDirection) return null;
-        const destData = getExitsData(to);
-        const reciprocal = destData?.allExits.find(e => e.alias === inverseDirection && e.to === elementKey && !e.lookOnly);
-        return reciprocal?.key ?? null;
-    }
-
     // deleteChildElement()/deleteChildElements() leave the current selection alone (unlike
     // deleteElement(), which always clears it) — the exit being deleted here is always a child of
     // elementKey (the room), never the room itself, so there's nothing to reselect, and the room's
     // own tabs/attributes don't depend on which exits it has.
-    async function deleteExit(exitKey: string, alias: string | null, to: string | null, lookOnly: boolean) {
-        const reciprocalKey = findReciprocalExit(alias, to, lookOnly);
+    // Exits aren't stored as linked pairs, so the exit back is matched by its shape: the
+    // destination's exit back to this room, the opposite way (EditorCore's ExitPairs, which the
+    // tree's Delete and the map length and offset use too).
+    async function deleteExit(exitKey: string, to: string | null) {
+        const reciprocalKey = getReturnExit(exitKey);
         if (reciprocalKey) {
             const choice = await chooseDialog(t("exitsEditor.reciprocalDeleteConfirm", { name: to ?? "" }), [
                 { label: t("common.cancel"), value: "cancel" as const },
@@ -156,7 +145,7 @@
                     class="btn btn-xs preset-outlined-error-500 px-1 py-0 text-xs leading-none flex-shrink-0"
                     title={t("common.delete")}
                     aria-label={t("common.delete")}
-                    onclick={() => void deleteExit(dir.exitKey!, dir.direction, dir.to, dir.lookOnly)}
+                    onclick={() => void deleteExit(dir.exitKey!, dir.to)}
                 >×</button>
             </div>
         </div>
@@ -283,7 +272,7 @@
                                 class="btn btn-xs preset-tonal-error px-1 py-0 text-xs leading-none"
                                 title={t("common.delete")}
                                 aria-label={t("common.delete")}
-                                onclick={() => void deleteExit(exit.key, exit.alias, exit.to, exit.lookOnly)}
+                                onclick={() => void deleteExit(exit.key, exit.to)}
                             >×</button>
                         </div>
                     </div>

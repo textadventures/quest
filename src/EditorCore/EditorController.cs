@@ -911,6 +911,86 @@ public sealed class EditorController : IDisposable
         return result;
     }
 
+    /// <summary>
+    /// The exit back from where this exit leads, the opposite way (see <see cref="ExitPairs"/>), or
+    /// null if there isn't exactly one.
+    /// </summary>
+    public string? GetReturnExit(string exitKey) =>
+        WorldModel.Elements.ContainsKey(ElementType.Object, exitKey)
+            ? ExitPairs.FindReturnExit(WorldModel, WorldModel.Elements.Get(ElementType.Object, exitKey))?.Name
+            : null;
+
+    /// <summary>
+    /// After an exit's map length or offset has been set (in the same transaction, so one Undo
+    /// takes back both), sets its return exit's to match, if they matched before. Returns the
+    /// return exit, or null if it was left alone.
+    /// </summary>
+    public string? KeepReturnExitInStep(string exitKey, string attribute, object? oldValue)
+    {
+        if (!ExitPairs.IsKeptInStep(attribute) || !WorldModel.Elements.ContainsKey(ElementType.Object, exitKey))
+        {
+            return null;
+        }
+
+        var exit = WorldModel.Elements.Get(ElementType.Object, exitKey);
+        var returnExit = ExitPairs.FindReturnExit(WorldModel, exit);
+        if (returnExit == null ||
+            ExitPairs.Number(oldValue) is not { } before ||
+            ExitPairs.Number(exit.Fields.Get(attribute)) is not { } after ||
+            ExitPairs.Number(returnExit.Fields.Get(attribute)) is not { } current ||
+            ExitPairs.ReturnValue(attribute, before, after, current) is not { } value)
+        {
+            return null;
+        }
+
+        // Whole numbers stay ints, as the Map tab's number boxes set them
+        object typed = Math.Abs(value - Math.Round(value)) < 1e-9 ? (object)(int)Math.Round(value) : value;
+        GetEditorData(returnExit.Name)!.SetAttribute(attribute, typed);
+        return returnExit.Name;
+    }
+
+    /// <summary>
+    /// Makes an exit's map length and offsets match its return exit's (the same length, opposite
+    /// offsets), as one undoable change, for an exit and return exit that disagree on the map.
+    /// False if it has no return exit.
+    /// </summary>
+    public bool MatchReturnExit(string exitKey)
+    {
+        if (!WorldModel.Elements.ContainsKey(ElementType.Object, exitKey))
+        {
+            return false;
+        }
+
+        var exit = WorldModel.Elements.Get(ElementType.Object, exitKey);
+        var returnExit = ExitPairs.FindReturnExit(WorldModel, exit);
+        if (returnExit == null)
+        {
+            return false;
+        }
+
+        var data = GetEditorData(exitKey)!;
+        StartTransaction("Match the exit back");
+        try
+        {
+            foreach (var (attribute, value) in ExitPairs.MatchingValues(returnExit))
+            {
+                if (ExitPairs.Number(exit.Fields.Get(attribute)) is { } current && Math.Abs(current - value) < 1e-9)
+                {
+                    continue;
+                }
+
+                data.SetAttribute(attribute,
+                    Math.Abs(value - Math.Round(value)) < 1e-9 ? (object)(int)Math.Round(value) : value);
+            }
+        }
+        finally
+        {
+            EndTransaction();
+        }
+
+        return true;
+    }
+
     /// <summary>The game's rooms and exits, for the editor's map (see <see cref="MapData"/>).</summary>
     public MapData GetMapData() => MapDataBuilder.Build(WorldModel);
 

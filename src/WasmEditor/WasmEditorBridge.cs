@@ -714,6 +714,8 @@ public partial class WasmEditorBridge
 
         _pendingRenameNewKey = null;
         _pendingRetitle = false;
+        _keptReturnExit = null;
+        var oldValue = data.GetAttribute(attribute);
         _controller.StartTransaction($"Set {attribute}");
         try
         {
@@ -722,6 +724,9 @@ public partial class WasmEditorBridge
             {
                 return $"error:{EditorController.GetValidationError(result, typedValue)}";
             }
+
+            // An exit's length or offset on the map: its return exit follows, if it was in step
+            _keptReturnExit = _controller.KeepReturnExitInStep(elementKey, attribute, oldValue);
 
             if (_pendingRenameNewKey != null)
             {
@@ -735,6 +740,25 @@ public partial class WasmEditorBridge
             _controller.EndTransaction();
         }
     }
+
+    private static string? _keptReturnExit;
+
+    // The return exit the last SetAttribute changed to match (KeepReturnExitInStep), once, or "".
+    [JSExport]
+    public static string TakeKeptReturnExit()
+    {
+        var key = _keptReturnExit ?? "";
+        _keptReturnExit = null;
+        return key;
+    }
+
+    // Makes an exit's map length and offsets match its return exit's, as one undoable change.
+    [JSExport]
+    public static bool MatchReturnExit(string exitKey) => _controller?.MatchReturnExit(exitKey) ?? false;
+
+    // The exit back from where an exit leads (ExitPairs), or "" if there isn't exactly one.
+    [JSExport]
+    public static string GetReturnExit(string exitKey) => _controller?.GetReturnExit(exitKey) ?? "";
 
     [JSExport]
     public static string SetMultiType(string elementKey, string attribute, string newType)

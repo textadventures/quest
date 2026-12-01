@@ -857,5 +857,16 @@
     "mapPanel.conflicts.other": "{count} Ausgänge passen nicht zur Karte",
     "mapPanel.overlapsTooltip": "{room} überschneidet sich mit einem anderen Raum",
     "mapPanel.exitConflictTooltip": "Der Ausgang {direction} von {from} würde {room} hierhin setzen",
-    "mapPanel.insideConflictTooltip": "{child} liegt in {room}, wodurch {room} hierhin käme"
+    "mapPanel.insideConflictTooltip": "{child} liegt in {room}, wodurch {room} hierhin käme",
+
+    "editorStore.returnExitKept": "Der Rückweg von {room} wurde passend geändert.",
+    "editorStore.deleteReturnExitConfirm": "Es gibt einen passenden Rückweg von „{room}“. Soll dieser auch gelöscht werden?",
+    "mapPanel.pairTooltip": "Der Ausgang {direction} von {from} und der Rückweg {backDirection} von {backFrom} passen nicht zusammen",
+    "mapPanel.pairLengths": "{from} → {direction} und der Rückweg {backFrom} → {backDirection} sind unterschiedlich lang ({length} und {backLength})",
+    "mapPanel.pairOffsets": "{from} → {direction} und der Rückweg {backFrom} → {backDirection} liegen nicht auf einer Linie",
+    "mapPanel.useLength": "Beide auf {length} setzen",
+    "mapPanel.matchExit": "An {from} → {direction} anpassen",
+    "mapPanel.exitConflict": "{from} → {direction} würde {room} woanders hinsetzen",
+    "mapPanel.insideConflict": "{child} liegt in {room}, passt aber nicht dazu",
+    "mapPanel.overlap": "{room} überschneidet sich mit {other}"
 }

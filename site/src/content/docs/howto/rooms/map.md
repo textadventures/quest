@@ -24,9 +24,10 @@ Quest Viva works out where each room goes from its exits: a room to the north of
 
 You can see the whole map while you write, whether or not you've turned it on for players. Click the map button in the editor's toolbar (on a phone, it's in the ⋯ menu), and the map appears beside the room's properties, laid out from the exits just as the player's map would be, with a dot in the room the player starts in. Click a room on the map to select it. Select a room, or anything in one, in the tree, and the map shows that room. If your game has rooms upstairs or downstairs, choose a level at the top of the map.
 
-The editor's map also shows you where the layout goes wrong:
+The editor's map also shows you where the layout goes wrong. A line under the map's header counts the problems; click it for the list, and click a problem to select its exit or room.
 
-- An exit that would put a room somewhere other than where the map has it - an exit back that's too long, say, or a [loop](#loops) whose distances don't match - is drawn as a dashed square where it would put the room. Hover over it to see which exit it is.
+- An exit and the exit back that don't match - one longer than the other, say - have both their lines marked in red. The list says how they differ, with a button for each way of making them match.
+- An exit that would put a room somewhere else for any other reason, such as a [loop](#loops) whose distances don't add up, is drawn as a dashed square where it would put the room. Hover over it to see which exit it is.
 - Rooms drawn on top of each other are outlined in red.
 - Hidden exits are dashed.
 - Rooms no exit leads to, such as a room the player only reaches by a script, are drawn beside the rest, as the map can't know where they go.
@@ -41,7 +42,7 @@ By default, each room is drawn as a 1x1 square. To change that, select the room 
 
 Each exit is drawn as a line one grid square long. To change that, select the exit in the tree and go to its _Map_ tab, where you can set its **Length**. A length of 0 draws the two rooms right next to each other with no line - which also means the player can't see there's an exit there.
 
-If you change the length of an exit, change the exit coming back the other way to match. Otherwise the rooms end up in different places depending on which way the player walked.
+An exit and the exit coming back the other way need the same length, or the rooms end up in different places depending on which way the player walked. So when you change an exit's length (or its offset) in the editor, the exit back changes to match, as long as the two matched before. If you've deliberately made them different, the exit back is left alone.
 
 A very large room can be split into more than one location. Say the lobby is huge, and the player can be at its east end or its west end. Set the **Border type** of the east end to "Path West" and of the west end to "Path East", so the side where the two halves meet has no border, and give the exits between them a length of 0 in both directions. In the illustration below, the border width of both rooms is 3 to show the effect more clearly:
 
