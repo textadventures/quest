@@ -6,7 +6,8 @@
 // button says so. Clicking it pages down by a screenful, less a couple of lines, rather than
 // jumping to the end: the player is reading from the top, and a jump would skip whatever was
 // between. It hides once the end of the output (and the command bar) is in view, and never shows
-// when everything fits.
+// when everything fits. Once the end has been in view it stays hidden until more output arrives:
+// a player scrolling back up to reread has already seen what's below.
 //
 // It isn't a live region and nothing announces it: it's an ordinary button in the tab order,
 // between the transcript and the command bar.
@@ -26,6 +27,9 @@ export class QvMore extends HTMLElement {
     #frame = 0;
     #showTimer = 0;
     #resizeObserver: ResizeObserver | null = null;
+    #mutationObserver: MutationObserver | null = null;
+    // Whether the end of the output has been in view since anything was last added to it.
+    #seenEnd = false;
 
     connectedCallback(): void {
         this.#button = this.querySelector('button');
@@ -39,6 +43,15 @@ export class QvMore extends HTMLElement {
         for (const part of [p?.output, p?.commandBar, p?.querySelector('.qv-footer'), p?.querySelector('.qv-header')]) {
             if (part) this.#resizeObserver.observe(part);
         }
+        // Anything added to the output is something not yet read. Removals (a cleared screen, a
+        // menu's options hidden once answered) aren't.
+        this.#mutationObserver = new MutationObserver((records) => {
+            if (records.some((r) => r.type === 'characterData' || r.addedNodes.length > 0)) {
+                this.#seenEnd = false;
+                this.#schedule();
+            }
+        });
+        if (p?.output) this.#mutationObserver.observe(p.output, { childList: true, characterData: true, subtree: true });
         this.#schedule();
     }
 
@@ -48,6 +61,8 @@ export class QvMore extends HTMLElement {
         window.removeEventListener('resize', this.#schedule);
         this.#resizeObserver?.disconnect();
         this.#resizeObserver = null;
+        this.#mutationObserver?.disconnect();
+        this.#mutationObserver = null;
         cancelAnimationFrame(this.#frame);
         clearTimeout(this.#showTimer);
         this.#frame = this.#showTimer = 0;
@@ -66,7 +81,9 @@ export class QvMore extends HTMLElement {
         const button = this.#button;
         if (!button) return;
         const below = measure();
-        if (!below) {
+        if (!below || this.#seenEnd) {
+            // Fitting counts as seeing the end too, so nothing that was in view shows it later.
+            if (!below) this.#seenEnd = true;
             clearTimeout(this.#showTimer);
             this.#showTimer = 0;
             this.#hide();
@@ -79,7 +96,7 @@ export class QvMore extends HTMLElement {
         this.#showTimer = window.setTimeout(() => {
             this.#showTimer = 0;
             // Still true once things have settled?
-            if (measure()) button.hidden = false;
+            if (!this.#seenEnd && measure()) button.hidden = false;
         }, SHOW_DELAY);
     }
 
