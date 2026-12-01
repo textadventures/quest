@@ -14,6 +14,7 @@ import { bindMenu } from './links';
 import { resetMap } from './map';
 import { finishTextEffects } from './text-effects';
 import { sendCommand, sendEvent } from './engine';
+import { QvMore } from './more';
 import { QvOutput, rememberImageSize } from './output';
 import { setPictureFrame } from './picture-frame';
 import { player, QvPlayer } from './player';
@@ -31,6 +32,7 @@ customElements.define('qv-output', QvOutput);
 customElements.define('qv-command-bar', QvCommandBar);
 customElements.define('qv-verb-menu', QvVerbMenu);
 customElements.define('qv-pane', QvPane);
+customElements.define('qv-more', QvMore);
 
 window.QuestUI = QuestUI;
 // The globals author JS has always used, kept as QuestUI's aliases (as on legacy).
