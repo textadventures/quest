@@ -1089,6 +1089,23 @@
         font-family: var(--qv-font-ui);
     }
 
+    /* The command pane's commands, when the game puts them in the strip too, come after the exits,
+       a little apart from them and in the text colour rather than the accent, so they don't read
+       as more ways out. */
+    .qv-exit-command {
+        border-color: color-mix(in srgb, var(--qv-text) 25%, var(--qv-bg));
+        background-color: color-mix(in srgb, var(--qv-text) 6%, var(--qv-bg));
+        color: var(--qv-text);
+    }
+
+    .qv-exit-command:hover {
+        background-color: color-mix(in srgb, var(--qv-text) 12%, var(--qv-bg));
+    }
+
+    .qv-exit-command-first {
+        margin-left: 8px;
+    }
+
     qv-player:is([data-qv-layout="drawer"], [data-qv-layout="sheet"]) .qv-status-bar.qv-status-bar-active {
         display: flex;
         flex-basis: 100%;

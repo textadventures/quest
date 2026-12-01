@@ -214,6 +214,7 @@ These have no Core caller today. They're the supported versions of the survey's 
 |---|---|
 | `addPane(id, title, html)`, `setPaneContent(id, html)` | inserting accordion sections by hand; `setCustomStatus` (custom status pane) |
 | `setCommands(list)` | `setCommands` (command pane). Each entry is `Label`, or `Label:command` when the command differs from its label; the command is sent in lower case. A `;`-separated string, as legacy took, also works |
+| `setCommandsInExitStrip(on)` | moving the command pane under the output by hand. Also shows its commands in the exits strip, after the exits, wherever the strip shows (the drawer and sheet layouts), while the command pane is shown and between turns. Legacy has no strip and ignores it |
 | `setAutoScroll(on)` | `scrollToEnd = function(){}` |
 | `setContinueOnClick(on)` | a window handler that checks `_waitMode` and calls `endWait()` |
 | `fadePreviousOutput(on)` | fading `#divOutput` children |
@@ -234,6 +235,7 @@ So most authors never write JS, 610 Core has a function for each hook except the
 | `AddPane(id, title)` | `addPane(id, title, "")` | `game.custompanes` (a string dictionary, id → title) |
 | `SetPaneContent(id, html)` | `setPaneContent` | `game.panecontents` (a string dictionary, id → HTML), so content set before its pane is added still shows |
 | `SetCommandPane(commands)` | `setCommands`, then shows the command pane | `game.commandpanecommands` (a string list; a `;`-separated string is split) |
+| `SetCommandsInExitStrip(on)` | `setCommandsInExitStrip` | `game.commandsinexitstrip` (the Interface tab's checkbox under the command pane) |
 | `SetAutoScroll(on)` | `setAutoScroll` | `game.autoscroll`, `true` by default |
 | `SetContinueOnClick(on)` | `setContinueOnClick` | `game.continueonclick` |
 | `SetFadePreviousOutput(on)` | `fadePreviousOutput` | `game.fadepreviousoutput` |

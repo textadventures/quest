@@ -4,7 +4,7 @@
 // unknown names are ignored.
 
 import type { QuestUIContract, QuestUIMap } from './contract';
-import { renderCompass } from './compass';
+import { renderCompass, updateExitStrip } from './compass';
 import type { StatusAttribute } from './contract';
 import { setStatusAttributes } from './status';
 import { sendCommand, sendEvent } from './engine';
@@ -121,6 +121,10 @@ export const QuestUI: QuestUIContract = {
     addPane: (id, title, html) => addPane(String(id), title == null ? undefined : String(title), html == null ? undefined : String(html)),
     setPaneContent: (id, html) => setPaneContent(String(id), String(html ?? '')),
     setCommands: (list) => setCommands(list),
+    setCommandsInExitStrip: (on) => {
+        state.commandsInExitStrip = !!on;
+        updateExitStrip();
+    },
     setAutoScroll: (on) => {
         state.autoScroll = !!on;
     },

@@ -847,6 +847,13 @@
       </control>
 
       <control>
+        <controltype>checkbox</controltype>
+        <caption>[EditorGameCommandsInExitStrip]</caption>
+        <attribute>commandsinexitstrip</attribute>
+        <onlydisplayif>game.showpanes and game.commandpane and not GetBoolean(game, "classicinterface")</onlydisplayif>
+      </control>
+
+      <control>
         <controltype>label</controltype>
         <caption>[EditorGameShowCustomStatusPaneHelp]</caption>
         <onlydisplayif>game.showpanes and game.customstatuspane</onlydisplayif>

@@ -12,6 +12,7 @@
 // still listed, so a player can use several of its verbs in a row, one click each, as legacy's
 // verb buttons allowed. Each pane has at most one item open.
 
+import { updateExitStrip } from './compass';
 import { sendCommand } from './engine';
 import { decorateLinks } from './links';
 import { type EngineListItem, listItem, setList } from './lists';
@@ -190,15 +191,16 @@ export function choosePaneVerb(verb: HTMLElement): void {
  * legacy's setCommands took them (as one ";"-separated string, which still works).
  */
 export function setCommands(list: string[] | string): void {
-    const target = pane('commands');
-    if (!target) return;
     const entries = (Array.isArray(list) ? list.map(String) : String(list ?? '').split(';')).filter((e) => e.trim());
-    const html = entries.map((entry) => {
+    state.commands = entries.map((entry) => {
         const [label, command] = entry.split(':');
-        const escaped = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-        return `<a class="cmdlink commandlink" data-elementid="" data-command="${escaped((command ?? label).trim().toLowerCase())}">${escaped(label.trim())}</a>`;
-    }).join(' ');
-    target.setContent(html);
+        return { label: label.trim(), command: (command ?? label).trim().toLowerCase() };
+    });
+    const escaped = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    pane('commands')?.setContent(state.commands
+        .map(({ label, command }) => `<a class="cmdlink commandlink" data-elementid="" data-command="${escaped(command)}">${escaped(label)}</a>`)
+        .join(' '));
+    updateExitStrip();
 }
 
 /** QuestUI.setPaneContent: an author pane's HTML, or the custom status pane's. */

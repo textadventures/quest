@@ -1159,6 +1159,11 @@
     JS.QuestUI.fadePreviousOutput (on)
   </function>
 
+  <function name="SetCommandsInExitStrip" parameters="on">
+    game.commandsinexitstrip = on
+    JS.QuestUI.setCommandsInExitStrip (on)
+  </function>
+
   <function name="SetCommandPlaceholder" parameters="text">
     game.commandplaceholder = text
     JS.QuestUI.setCommandPlaceholder (text)

@@ -257,6 +257,17 @@ It's kept when a saved game is loaded. It's available in games saved as version 
 
 Does not return a value.
 
+## SetCommandsInExitStrip
+```quest
+SetCommandsInExitStrip (boolean on)
+```
+
+Sets whether the [command pane](/customise/panes#the-command-pane)'s commands also appear beside the exits under the text on a phone, wherever the panes are tucked away in a drawer or sheet. It's the script version of the checkbox under the command pane on the game's _Interface_ tab. The classic interface ignores it.
+
+It's kept when a saved game is loaded.
+
+Does not return a value.
+
 ## SetCommandPlaceholder
 ```quest
 SetCommandPlaceholder (string text)

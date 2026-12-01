@@ -327,6 +327,9 @@
       if (not game.mapinteractive) {
         JS.QuestUI.setMapInteractive (false)
       }
+      if (GetBoolean(game, "commandsinexitstrip")) {
+        JS.QuestUI.setCommandsInExitStrip (true)
+      }
     ]]>
   </function>
 

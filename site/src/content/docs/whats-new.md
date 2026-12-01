@@ -26,6 +26,10 @@ Each line of the room description also has a button that puts a blank line after
 
 Games you've already made keep their panes and room descriptions exactly as they were. See [Panes](/customise/panes#the-standard-panes) and [Room description layout](/customise/look-and-feel#room-description-layout).
 
+### Command buttons beside the exits on a phone
+
+On a phone, the [command pane](/customise/panes#the-command-pane)'s commands can now sit beside the exits in the strip under the text, so the player can tap INVENTORY or LOOK without opening the panes. Tick the new checkbox under the **Panes** list on the _Interface_ tab, or use `SetCommandsInExitStrip`. See [Command buttons on a phone](/customise/panes#command-buttons-on-a-phone).
+
 ### Start a conversation without a script
 
 A character's _Setup_ tab now has a "Conversation" section, where you choose the page that a conversation with them starts at. `SPEAK TO` and `TALK TO` then start the conversation, so you no longer need a "speak to" verb that runs `ShowPage`. Two checkboxes set whether the player must choose an option and whether turn scripts run after each choice. A character's own "speak to" verb still takes priority, so games you've already made are unchanged. See [Dialogue trees with Pages](/howto/characters/talking#dialogue-trees-with-pages).
