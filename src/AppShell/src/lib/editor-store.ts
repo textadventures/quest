@@ -13,7 +13,7 @@ import { savePublishTarget, type PublishTarget } from "./publish-target";
 import { confirmDialog } from "./confirm";
 import { showToast } from "./toast";
 import { t, tPlural, locale } from "./i18n";
-import type { TreeNode, EditorDataResponse, ScriptBlockData, ScriptCommandCategoriesData, ExpressionTemplateData, ExpressionTemplate, FullAttributeData, ExitsData, VerbInfo, ExpressionFunctionInfo, FeatureLeftover, CheckProblem, OrderedListItem } from "./types";
+import type { TreeNode, EditorDataResponse, ScriptBlockData, ScriptCommandCategoriesData, ExpressionTemplateData, ExpressionTemplate, FullAttributeData, ExitsData, VerbInfo, ExpressionFunctionInfo, TextProcessorCommand, FeatureLeftover, CheckProblem, OrderedListItem } from "./types";
 
 export type AddElementModalState = { type: "room" | "object" | "page" | "function" | "timer" | "walkthrough" | "template" | "dynamictemplate" | "type"; parent: string | null; folder: string | null } | null;
 
@@ -2533,6 +2533,12 @@ export function createLookExitInDirection(roomKey: string, direction: string): s
 export function getVerbAttributesInfo(): VerbInfo[] {
     if (!_bridge) return [];
     try { return JSON.parse(_bridge.GetVerbAttributesInfo()); }
+    catch { return []; }
+}
+
+export function getTextProcessorCommands(): TextProcessorCommand[] {
+    if (!_bridge) return [];
+    try { return JSON.parse(_bridge.GetTextProcessorCommandsJson()); }
     catch { return []; }
 }
 

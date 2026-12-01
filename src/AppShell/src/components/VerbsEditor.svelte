@@ -1,9 +1,10 @@
 <script lang="ts">
-    import { fullAttributeData, scriptVersion, setAttribute, removeAttribute, changeAttributeType, getVerbAttributesInfo, addVerb, listAttributeFocus } from "#lib/editor-store.js";
+    import { fullAttributeData, scriptVersion, setAttribute, removeAttribute, changeAttributeType, getVerbAttributesInfo, addVerb, listAttributeFocus, getTextProcessorCommands } from "#lib/editor-store.js";
     import type { AttributeDataItem } from "#lib/types.js";
     import ScriptEditor from "./ScriptEditor.svelte";
     import ScriptDictionaryEditor from "./ScriptDictionaryEditor.svelte";
     import Combobox from "./Combobox.svelte";
+    import TextProcessorToolbar from "./TextProcessorToolbar.svelte";
     import X from "@lucide/svelte/icons/x";
     import { t } from "#lib/i18n/index.js";
 
@@ -85,6 +86,10 @@
         editingMessage = attr && attr.type === "string" ? (attr.value ?? "").replace(/<br\s*\/>/g, "\n") : "";
         editingMessageOriginal = editingMessage;
     }
+
+    // Same toolbar as an object's Description. The command list comes from the game's editor
+    // library, so it is fixed for as long as this tab is open.
+    const textProcessorCommands = getTextProcessorCommands();
 
     function commitMessage() {
         if (!selectedAttr || editingMessage === editingMessageOriginal) return;
@@ -316,7 +321,15 @@
                     {:else if attr.type === "scriptdictionary"}
                         <ScriptDictionaryEditor elementKey={elementKey} attribute={attr.name} value={attr.value} keySource="object" />
                     {:else}
+                        {#if textProcessorCommands.length}
+                            <TextProcessorToolbar
+                                commands={textProcessorCommands}
+                                textareaId="verb-message"
+                                onchange={(v) => { editingMessage = v; commitMessage(); }}
+                            />
+                        {/if}
                         <textarea
+                            id="verb-message"
                             autocapitalize="off"
                             class="input text-xs py-1 px-1.5 w-full resize-none"
                             rows="4"
