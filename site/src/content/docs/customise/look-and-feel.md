@@ -178,22 +178,27 @@ With panes on, you can also:
 
 ## The Room Descriptions tab
 
-These options control what happens when the player enters a room or types `LOOK`.
+These options control what happens when the player enters a room or types `LOOK`. The preview at the top shows what the player sees on going into a room after a turn, and changes as you change the options. A blank line in it is drawn as a faint dashed line.
 
-- **Automatically generate room descriptions** - on by default. The game builds each description from the room's name, the objects in it, its exits and the description you wrote. Untick it to show only your own description, and list the objects and exits yourself.
+### When entering a room
+
 - **Show room description when entering a room** - untick it and the player only sees the description when they type `LOOK`.
 - **Put an extra newline when entering a room** - a blank line before the new room's description.
+- **Clear screen when entering a room** - start each room on a clean screen. If the exit has a message, it's printed after the clear so the player still sees it.
+
+### Commands and menus
+
 - **Display commands entered by the player** - repeat each command in the text, like `> take lamp`, including commands the player runs by clicking. With **Display hyperlinks in commands** too, the object's name in a repeated command is itself a link.
 - **Put an extra newline before each turn** - a blank line before each command's output.
 - **Automatically generate object display verbs list** - adds verbs from each object's _Verbs_ tab to its menus. See [Object verbs](/customise/object-verbs#verbs-added-automatically).
-- **Clear screen when entering a room** - start each room on a clean screen. If the exit has a message, it's printed after the clear so the player still sees it.
 
 ### Room description layout
 
-With automatic descriptions on, **Lines of the room description** lists the four lines in the order they're printed: **Room name**, **Objects list**, **Exits list** and **Description**, to start with. Drag a line by its handle to move it, or use its arrow buttons (or Alt+↑ and Alt+↓ on its checkbox). Untick a line to leave it out altogether.
+**Automatically generate room descriptions** is on by default. The game builds each description from the room's name, the objects in it, its exits and the description you wrote. Untick it to show only your own description, and list the objects and exits yourself.
+
+With automatic descriptions on, **Lines of the room description** lists the four lines in the order they're printed: **Room name**, **Objects list**, **Exits list** and **Description**, to start with. Drag a line by its handle to move it, or use its arrow buttons (or Alt+↑ and Alt+↓ on its checkbox). Untick a line to leave it out altogether. A line's blank line button, beside its arrows, puts a blank line after it, and the list leaves a gap below the line to show it.
 
 - **Use "You are in" prefix (turn off to display room name in bold instead)** - "You are in a kitchen." or just **Kitchen** as a heading. Each room can change the prefix with **Description prefix** on its _Room_ tab.
-- **Put a newline after the room name**, **...the objects list**, **...the exits list** and **...the description** - a blank line after that part.
 
 ## Changing the look during the game
 

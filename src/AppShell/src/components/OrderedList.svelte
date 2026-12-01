@@ -5,6 +5,8 @@
     // it below the shown ones. A fixed item, such as the map among the panes, has no checkbox.
     // EditorCore's OrderedLists keeps each change, as one undo step, in whatever attributes the
     // game uses for them.
+    // With blankLineAfter (the lines of the room description), each shown row also has a button
+    // that puts a blank line after it, and the list leaves a gap below a row that has one.
     import { tick } from "svelte";
     import { selectedData, getOrderedList, setOrderedList } from "#lib/editor-store.js";
     import { t } from "#lib/i18n/index.js";
@@ -12,8 +14,9 @@
     import GripVertical from "@lucide/svelte/icons/grip-vertical";
     import ChevronUp from "@lucide/svelte/icons/chevron-up";
     import ChevronDown from "@lucide/svelte/icons/chevron-down";
+    import BetweenHorizontalEnd from "@lucide/svelte/icons/between-horizontal-end";
 
-    let { elementKey, source, labels, caption, onresult }: {
+    let { elementKey, source, labels, caption, onresult, blankLineAfter = null, getBool, setBool }: {
         elementKey: string;
         // Which list (OrderedLists.Get)
         source: string;
@@ -21,7 +24,17 @@
         labels: ControlOption[];
         caption: string | null;
         onresult: (result: string) => void;
+        // The boolean attribute that puts a blank line after an item, with "{id}" for its ID
+        blankLineAfter?: string | null;
+        getBool?: (attribute: string) => boolean;
+        setBool?: (attribute: string, value: boolean) => void;
     } = $props();
+
+    const gapAttribute = (id: string) => blankLineAfter ? blankLineAfter.replaceAll("{id}", id) : null;
+    const hasGap = (id: string) => {
+        const attribute = gapAttribute(id);
+        return !!attribute && !!getBool?.(attribute);
+    };
 
     // Read again whenever the element's data changes, after an undo as well as an edit here
     let saved = $derived.by(() => {
@@ -131,6 +144,7 @@
                 class="flex items-center gap-1.5 rounded-container border border-surface-200-800 bg-surface-50-950 pl-1 pr-1 min-h-8"
                 class:opacity-60={!item.shown}
                 class:ordered-list-dragging={dragging?.id === item.id}
+                class:ordered-list-gap={item.shown && hasGap(item.id)}
                 data-item={item.id}
                 data-shown={item.shown}
             >
@@ -166,6 +180,19 @@
                         <span class="text-xs">{name}</span>
                     </label>
                 {/if}
+                {#if item.shown && blankLineAfter && setBool}
+                    {@const gap = hasGap(item.id)}
+                    <button
+                        type="button"
+                        class="btn-icon btn-icon-sm {gap ? "preset-tonal-primary" : "hover:preset-tonal text-surface-500"}"
+                        data-part="gap"
+                        aria-pressed={gap}
+                        aria-label={t("orderedList.blankLineAfter", { name })}
+                        title={t("orderedList.blankLineAfter", { name })}
+                        onclick={() => setBool(gapAttribute(item.id)!, !gap)}
+                        onkeydown={(e) => onkeydown(e, item.id)}
+                    ><BetweenHorizontalEnd size={14} /></button>
+                {/if}
                 {#if item.shown}
                     <!-- aria-disabled rather than disabled, so a button keeps focus when its row
                          reaches the end it moves towards -->
@@ -199,6 +226,21 @@
 <style>
     .ordered-list-handle {
         touch-action: none;
+    }
+
+    /* A blank line after this row: a gap below it, with a dashed line across the gap */
+    .ordered-list-gap {
+        position: relative;
+        margin-bottom: 0.9rem;
+    }
+
+    .ordered-list-gap::after {
+        content: "";
+        position: absolute;
+        left: 0.5rem;
+        right: 0.5rem;
+        bottom: calc(-0.5rem - 1px);
+        border-top: 1px dashed rgb(128 128 128 / 0.5);
     }
 
     .ordered-list-dragging {

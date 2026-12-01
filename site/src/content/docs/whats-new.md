@@ -22,6 +22,8 @@ The panes on the game's _Interface_ tab and the lines of the automatic room desc
 
 The list of panes replaces the separate options for hiding the compass, inventory and places and objects, showing the command pane and custom status pane, and putting status and compass above the inventory. It can put the panes in any order, and it can hide the Status pane too. The list of lines replaces typing a number from 0 to 4 for each line of the room description.
 
+Each line of the room description also has a button that puts a blank line after it, in place of the four "Put a newline after..." options. A preview at the top of the _Room Descriptions_ tab shows what the player sees on going into a room, so you can see what each option does as you change it.
+
 Games you've already made keep their panes and room descriptions exactly as they were. See [Panes](/customise/panes#the-standard-panes) and [Room description layout](/customise/look-and-feel#room-description-layout).
 
 ### Start a conversation without a script

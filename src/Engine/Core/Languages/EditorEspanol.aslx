@@ -293,8 +293,10 @@ a.cmdlink {
   <template name="EditorGamePutanextraBeforeTurn">Agregar una línea adicional antes de cada movida</template>
   <template name="EditorGameDisplayhyperlinks">Mostrar hipervínculos en los comandos</template>
   <template name="EditorGameAutomaticallyObjectList">Generar automáticamente menú de verbos para los objetos</template>
+  <template name="EditorGameEnteringRoomCaption">Al entrar en un lugar</template>
+  <template name="EditorGameCommandsCaption">Comandos y menús</template>
   <template name="EditorGameRoomdescription">Diseño de descripción del lugar</template>
-  <template name="EditorGameRoomDescriptionOrderHelp">Arrastrar las líneas de la descripción automática del lugar al orden deseado, o usar los botones de flecha. Desmarcar una línea para ocultarla.</template>
+  <template name="EditorGameRoomDescriptionOrderHelp">Arrastrar las líneas de la descripción automática del lugar al orden deseado, o usar los botones de flecha. Desmarcar una línea para ocultarla, y usar su botón de línea en blanco para añadir una línea en blanco después.</template>
   <template name="EditorGameRoomDescriptionOrder">Líneas de la descripción del lugar</template>
   <template name="EditorGameRoomname">Nombre del lugar</template>
   <template name="EditorGameClearscreenonroomenter">Limpiar pantalla al entrar a un lugar</template>
@@ -305,10 +307,6 @@ a.cmdlink {
   <template name="EditorGameObjectslist">Lista de objetos</template>
   <template name="EditorGameExitslist">Lista de salidas</template>
   <template name="EditorGameUseYouAreIn">Usar prefijo "[EstásEn]" (desactivar para mostrar en su lugar el nombre del sitio en negrita)</template>
-  <template name="EditorGamePutanewline">Añadir una línea después del nombre del lugar</template>
-  <template name="EditorGamePutanewline2">Añadir una línea después de la lista de objetos</template>
-  <template name="EditorGamePutanewline3">Añadir una línea después de la lista de salidas</template>
-  <template name="EditorGamePutanewline4">Añadir una línea después de la descripción</template>
   <template name="EditorGamePlayer">Jugador</template>
   <template name="EditorGamePlayerobject">Objeto jugador</template>
   <template name="EditorGameIfnoplayer">Si ningún objeto es especificado como jugador, Quest Viva usará el objeto  llamado "Jugador" (y lo creará en el primer lugar si no existe)</template>

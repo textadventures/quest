@@ -103,6 +103,9 @@ export interface ControlInfo {
   darkAttribute?: string | null
   // <placeholder> - on a "csseditor" control: example text shown while it's empty.
   placeholder?: string | null
+  // <blanklineafter> - on an "orderedlist" control: the boolean attribute that puts a blank line
+  // after an item, with "{id}" for the item's ID.
+  blankLineAfter?: string | null
 }
 
 // A theme's look (EditorController.GetDropdownTypePreviews). A null colour is the player's own,

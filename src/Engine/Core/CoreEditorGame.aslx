@@ -1079,10 +1079,14 @@
       <helpurl>/customise/look-and-feel/#the-room-descriptions-tab</helpurl>
       <advanced/>
 
+      <!-- What the player sees on going into a room, as this tab sets it up (RoomDescriptionPreview.svelte) -->
       <control>
-        <controltype>checkbox</controltype>
-        <caption>[EditorGameAutomatically]</caption>
-        <attribute>autodescription</attribute>
+        <controltype>roomdescriptionpreview</controltype>
+      </control>
+
+      <control>
+        <controltype>title</controltype>
+        <caption>[EditorGameEnteringRoomCaption]</caption>
       </control>
       <control>
         <controltype>checkbox</controltype>
@@ -1097,13 +1101,18 @@
       </control>
       <control>
         <controltype>checkbox</controltype>
-        <caption>[EditorGameDisplaycommands]</caption>
-        <attribute>echocommand</attribute>
+        <caption>[EditorGameClearscreenonroomenter]</caption>
+        <attribute>clearscreenonroomenter</attribute>
+      </control>
+
+      <control>
+        <controltype>title</controltype>
+        <caption>[EditorGameCommandsCaption]</caption>
       </control>
       <control>
         <controltype>checkbox</controltype>
-        <caption>[EditorGamePutanextraBeforeTurn]</caption>
-        <attribute>command_newline</attribute>
+        <caption>[EditorGameDisplaycommands]</caption>
+        <attribute>echocommand</attribute>
       </control>
       <control>
         <controltype>checkbox</controltype>
@@ -1113,23 +1122,28 @@
       </control>
       <control>
         <controltype>checkbox</controltype>
-        <caption>[EditorGameAutomaticallyObjectList]</caption>
-        <attribute>autodisplayverbs</attribute>
+        <caption>[EditorGamePutanextraBeforeTurn]</caption>
+        <attribute>command_newline</attribute>
       </control>
       <control>
         <controltype>checkbox</controltype>
-        <caption>[EditorGameClearscreenonroomenter]</caption>
-        <attribute>clearscreenonroomenter</attribute>
+        <caption>[EditorGameAutomaticallyObjectList]</caption>
+        <attribute>autodisplayverbs</attribute>
       </control>
 
       <control>
         <controltype>title</controltype>
         <caption>[EditorGameRoomdescription]</caption>
-        <onlydisplayif>game.autodescription</onlydisplayif>
+      </control>
+      <control>
+        <controltype>checkbox</controltype>
+        <caption>[EditorGameAutomatically]</caption>
+        <attribute>autodescription</attribute>
       </control>
 
       <!-- The lines in order, each shown or hidden (OrderedList.svelte), made from the
-           autodescription_ numbers (EditorCore's RoomDescriptionLayout) -->
+           autodescription_ numbers (EditorCore's RoomDescriptionLayout), each with a button for
+           the blank line after it (autodescription_..._newline) -->
       <control>
         <controltype>label</controltype>
         <caption>[EditorGameRoomDescriptionOrderHelp]</caption>
@@ -1141,6 +1155,7 @@
         <source>roomdescription</source>
         <caption>[EditorGameRoomDescriptionOrder]</caption>
         <validvalues type="simplestringdictionary">youarein=[EditorGameRoomname]; youcansee=[EditorGameObjectslist]; youcango=[EditorGameExitslist]; description=[EditorGameDescription]</validvalues>
+        <blanklineafter>autodescription_{id}_newline</blanklineafter>
         <onlydisplayif>game.autodescription</onlydisplayif>
       </control>
 
@@ -1148,34 +1163,6 @@
         <controltype>checkbox</controltype>
         <attribute>autodescription_youarein_useprefix</attribute>
         <caption>[EditorGameUseYouAreIn]</caption>
-        <onlydisplayif>game.autodescription</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>checkbox</controltype>
-        <attribute>autodescription_youarein_newline</attribute>
-        <caption>[EditorGamePutanewline]</caption>
-        <onlydisplayif>game.autodescription</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>checkbox</controltype>
-        <attribute>autodescription_youcansee_newline</attribute>
-        <caption>[EditorGamePutanewline2]</caption>
-        <onlydisplayif>game.autodescription</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>checkbox</controltype>
-        <attribute>autodescription_youcango_newline</attribute>
-        <caption>[EditorGamePutanewline3]</caption>
-        <onlydisplayif>game.autodescription</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>checkbox</controltype>
-        <attribute>autodescription_description_newline</attribute>
-        <caption>[EditorGamePutanewline4]</caption>
         <onlydisplayif>game.autodescription</onlydisplayif>
       </control>
 
