@@ -1,5 +1,5 @@
 // Ad-hoc manual verification: a game whose contents the engine rejects (e.g. an
-// unknown function in a script) must show the load error on the start screen
+// attribute naming an object that doesn't exist) must show the load error on the start screen
 // instead of hanging on the loading spinner forever. Previously initWasmPlayer
 // wrote the errors to the game output pane (hidden under the #qv-start overlay)
 // then threw before the overlay was removed, so every boot path without a catch
@@ -22,7 +22,7 @@ test('game-load-error', async ({ baseURL }) => {
         // visibility, not the class.
         await page.waitForSelector('#qv-error', { state: 'visible', timeout: 30000 });
         const errorText = await page.$eval('#qv-error', el => el.textContent);
-        if (!errorText.includes("Function not found: 'missing_function'")) {
+        if (!errorText.includes("Element not found: 'missing_object'")) {
             throw new Error(`${label}: expected the engine error text on the start screen, got: ${errorText}`);
         }
         console.log(`PASS: ${label}`);
@@ -64,7 +64,7 @@ test('game-load-error', async ({ baseURL }) => {
         if (!errorText.includes('Failed to load game due to the following errors:')) {
             throw new Error(`${label}: expected the editor-style error header, got: ${JSON.stringify(errorText)}`);
         }
-        if (!errorText.includes("* Error: Error adding script attribute 'speak' to element 'person': Function not found: 'missing_function'")) {
+        if (!errorText.includes("* Error: Error adding attribute 'friend' to element 'person': Element not found: 'missing_object'")) {
             throw new Error(`${label}: expected the editor-style bulleted error, got: ${JSON.stringify(errorText)}`);
         }
         if (!errorText.includes('errors:\n\n')) {
