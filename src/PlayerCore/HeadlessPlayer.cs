@@ -6,7 +6,8 @@ namespace QuestViva.PlayerCore;
 
 // The IPlayer behind a HeadlessSession. Every IPlayer member is a UI hook; a headless run no-ops
 // all but the text channels and the ones the session inspects (menu / question / wait / pause).
-internal sealed class HeadlessPlayer(Action<string> emit) : IPlayer
+internal sealed class HeadlessPlayer(Action<string> emit, Action clearScreen, Action<string> loadHtml, HeadlessOptions options)
+    : IPlayer
 {
     public MenuData? PendingMenu;
     public string? PendingQuestion;
@@ -21,6 +22,15 @@ internal sealed class HeadlessPlayer(Action<string> emit) : IPlayer
     // The status pane's lines: score, health and the like. Games set it three ways, depending on
     // the Quest version and Core library they were published with.
     public IReadOnlyList<string> Status = [];
+
+    // With HeadlessOptions.Saving: set when the game asks to be saved, for the host to save it.
+    public bool SaveRequested;
+
+    // With HeadlessOptions.Transcripts: whether the game wants a transcript kept, and its name.
+    // TranscriptViewRequested is set when the player asks to see it.
+    public bool TranscriptOn;
+    public string? TranscriptName;
+    public bool TranscriptViewRequested;
 
     private const string SavingUnavailable = "[Saving isn't available here, so the game hasn't been saved.]<br/>";
     private const string TranscriptNotKept = "[Transcripts aren't available here, so this one won't be saved.]<br/>";
@@ -67,19 +77,66 @@ internal sealed class HeadlessPlayer(Action<string> emit) : IPlayer
         {
             RestartRequested = true;
         }
-        // There's nowhere to keep a transcript. Core still prints its "Start of a transcript"
-        // header (and, later, "End of transcript."), so say so rather than seem to record one.
-        // enableTranscript and showTranscript are what games published before Quest Viva 6.1 call.
-        else if (function is "QuestUI.transcript.enable" or "enableTranscript")
+        else if (function is "QuestUI.clearScreen" or "clearScreen")
         {
-            emit(TranscriptNotKept);
+            clearScreen();
         }
-        else if (function is "QuestUI.transcript.show" or "showTranscript")
+        // A saved game's output, which the game replays when it's loaded.
+        else if (function == "loadHtml" && parameters is [string html, ..])
         {
-            emit(TranscriptsUnavailable);
+            loadHtml(html);
+        }
+        // enableTranscript, disableTranscript, killTranscript and showTranscript are what games
+        // published before Quest Viva 6.1 call.
+        else if (function.StartsWith("QuestUI.transcript.", StringComparison.Ordinal)
+                 || function is "enableTranscript" or "disableTranscript" or "killTranscript" or "showTranscript")
+        {
+            Transcript(function.Replace("QuestUI.transcript.", "").Replace("Transcript", ""),
+                parameters is [string name, ..] ? name : null);
         }
 
         return Task.CompletedTask;
+    }
+
+    private void Transcript(string action, string? name)
+    {
+        if (!options.Transcripts)
+        {
+            // There's nowhere to keep a transcript. Core still prints its "Start of a transcript"
+            // header (and, later, "End of transcript."), so say so rather than seem to record one.
+            if (action == "enable")
+            {
+                emit(TranscriptNotKept);
+            }
+            else if (action == "show")
+            {
+                emit(TranscriptsUnavailable);
+            }
+
+            return;
+        }
+
+        switch (action)
+        {
+            case "enable":
+                TranscriptOn = true;
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    TranscriptName = name.Trim();
+                }
+
+                break;
+            case "setName" when !string.IsNullOrWhiteSpace(name):
+                TranscriptName = name.Trim();
+                break;
+            case "disable":
+            case "kill":
+                TranscriptOn = false;
+                break;
+            case "show":
+                TranscriptViewRequested = true;
+                break;
+        }
     }
 
     public void SetWindowMenu(MenuData menuData) { }
@@ -103,7 +160,7 @@ internal sealed class HeadlessPlayer(Action<string> emit) : IPlayer
     public Task<string> GetUrlAsync(string filename) => Task.FromResult(filename);
     public void LocationUpdated(string location) { }
     public void UpdateGameName(string name) { }
-    public void ClearScreen() { }
+    public void ClearScreen() => clearScreen();
     public Task ShowPictureAsync(string filename) => Task.CompletedTask;
     public void SetPanesVisible(string data) { }
     // Quest 4, and request (SetStatus, ...) in older Core libraries: lines separated by newlines
@@ -120,9 +177,19 @@ internal sealed class HeadlessPlayer(Action<string> emit) : IPlayer
     public void SetFont(string fontName) { }
     public void SetFontSize(string fontSize) { }
     public void Speak(string text) { }
-    // Every save command (Core's, requestsave, Quest 1–4's) ends here, and nothing else would tell
-    // the player that nothing was saved.
-    public void RequestSave(string? html) => emit(SavingUnavailable);
+    // Every save command (Core's, requestsave, Quest 1–4's) ends here. Without a host that saves,
+    // nothing else would tell the player that nothing was saved.
+    public void RequestSave(string? html)
+    {
+        if (options.Saving)
+        {
+            SaveRequested = true;
+        }
+        else
+        {
+            emit(SavingUnavailable);
+        }
+    }
     public void Show(string element) { }
     public void Hide(string element) { }
     public void SetCompassDirections(IEnumerable<string> dirs) { }

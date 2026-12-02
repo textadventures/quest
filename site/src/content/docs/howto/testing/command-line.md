@@ -41,7 +41,17 @@ qv play mygame.aslx
 
 plays a game in the terminal. Type commands as you would in the browser; menus and questions show as numbered options. Add `--seed` and a number to play with the same random numbers every time.
 
-`qv` can't save a game or keep a transcript, and says so if the game tries. Copy the text from your terminal if you want a record of the game.
+Type `save` to save the game. `qv` asks what to call the file, suggesting a name, and saves it in the folder you ran it from. To carry on from it later, play the save itself:
+
+```bash
+qv play mygame.quest-save
+```
+
+`qv` finds the game it's a save of where it was when you saved, or next to the save. If it can't, or for a game from Quest 4 or earlier, whose saves are `.qsg` files, name both: `qv play mygame.asl --load mygame.qsg`. A save from the browser player's **Save to file** works too.
+
+Type `transcript on` to keep a transcript, as in the browser. The name you give it becomes a text file in the folder you ran `qv` from, and a name you've used before adds to that file. `transcript off` stops it.
+
+When the game clears the screen, so does `qv`, unless its output is going to a file or another program.
 
 ## Checking a game for problems
 
