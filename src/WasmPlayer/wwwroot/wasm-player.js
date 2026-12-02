@@ -367,6 +367,7 @@ function stageAdjacentFiles(files) {
 function ui_init() { }
 
 function sendEndWait() {
+    window.QuestGamepad?.endWait();
     // The short delay lets the browser paint endWait()'s hidden Continue link
     // before the engine resumes and (in the WASM build, which runs it on the
     // one UI thread) blocks painting for the rest of the turn.
@@ -790,6 +791,7 @@ window.WebPlayer = {
     },
 
     setCanSave(value) {
+        currentCanSave = value;
         const cmdSave = document.getElementById("cmdSave");
         if (cmdSave) cmdSave.style.display = value ? "initial" : "none";
         playerUi.setCanSave(value);
@@ -848,6 +850,7 @@ window.WebPlayer = {
 // events (legacy/questui.js).
 async function playerTurn(run) {
     window.notifyQuestUITurn?.(true);
+    window.QuestGamepad?.markTurnStart();
     turnsInFlight++;
     try {
         // A live interface change being applied finishes first (applyInterfaceChanges).
@@ -866,6 +869,30 @@ async function playerTurn(run) {
 // change waits for both to be over.
 let turnsInFlight = 0;
 let turnPending = false;
+let currentCanSave = false;
+
+// A game controller (gamepad.js): what it needs of the host.
+window.QuestGamepad?.attach({
+    sendCommand(text) {
+        if (typeof window.sendCommand === 'function') window.sendCommand(text);
+    },
+    commandWord(name) {
+        try {
+            return Bridge?.GetCommandWord(name) ?? '';
+        } catch {
+            return '';
+        }
+    },
+    outputElement: () => playerUi?.getOutputElement() ?? null,
+    // Start opens the saved games dialog, when its button would: not mid-turn, and not where
+    // saving is turned off.
+    openPlayerMenu() {
+        if (!currentCanSave || turnPending || turnsInFlight > 0 || !WebPlayer.onSaveClick) return;
+        if (document.getElementById('qv-saves')?.open) return;
+        WebPlayer.onSaveClick();
+    },
+    chromeString: (key, fallback) => WebPlayer.chromeStrings?.[key] ?? fallback,
+});
 
 // Whoever is waiting for the turn to be over (whenTurnOver): a save a game's script asks for waits
 // until then, so it has the whole turn rather than however much had run when it was asked for.
@@ -1231,6 +1258,7 @@ function preloadRuntime() {
 async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, isPreview = false, recordWalkthrough = null, runWalkthrough = null, adjacentFiles = null, allowDebug = false) {
     currentIsPreview = isPreview;
     currentAllowDebug = allowDebug;
+    window.QuestGamepad?.reset();
     prefetchPlayerUi(playerUiOverride() ?? (isPreview ? 'v2' : 'legacy'));
     const builder = await loadRuntimeBuilder();
     const runtime = await builder.create();
@@ -1244,14 +1272,20 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
         bindMenu: (linkId, verbs, text, elementId) => playerUi.bindMenu(linkId, verbs, text, elementId),
         showMenu: (caption, optionsJson, allowCancel) => playerUi.showMenu(caption, JSON.parse(optionsJson), allowCancel),
         showQuestion: (caption) => playerUi.showQuestion(caption),
-        beginWait: () => playerUi.beginWait(),
+        beginWait: () => {
+            window.QuestGamepad?.beginWait();
+            playerUi.beginWait();
+        },
         setTurnPending: (pending) => {
             turnPending = pending;
             playerUi.setTurnPending(pending);
             if (!pending) scheduleInterfaceChanges();
         },
         beginPause: (ms) => whenClockRuns(() => playerUi.beginPause(ms)),
-        dismissPrompt: () => playerUi.dismissPrompt(),
+        dismissPrompt: () => {
+            window.QuestGamepad?.endWait();
+            playerUi.dismissPrompt();
+        },
         updateLocation: (loc) => playerUi.updateLocation(loc),
         setGameName: (name) => {
             currentGameName = name;
@@ -1264,7 +1298,10 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
         setBackground: (colour) => playerUi.setBackground(colour),
         setForeground: (colour) => playerUi.setForeground(colour),
         updateList: (listName, itemsJson) => playerUi.updateList(listName, JSON.parse(itemsJson)),
-        updateCompass: (data) => playerUi.updateCompass(data),
+        updateCompass: (data) => {
+            window.QuestGamepad?.updateCompass(data);
+            playerUi.updateCompass(data);
+        },
         updateObjectLinks: (verbsJson) => playerUi.updateObjectLinks(JSON.parse(verbsJson)),
         gameFinished: () => playerUi.gameFinished(),
         requestNextTimerTick: (seconds) => whenClockRuns(() => playerUi.requestNextTimerTick(seconds)),
@@ -1285,7 +1322,11 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
             try { globalEval(call); } catch (e) { console.error(e); }
         },
         jsYield: () => new Promise(resolve => setTimeout(resolve, 0)),
-        setCompassDirections: (dirsJson) => playerUi.setCompassDirections(JSON.parse(dirsJson)),
+        setCompassDirections: (dirsJson) => {
+            const directions = JSON.parse(dirsJson);
+            window.QuestGamepad?.setCompassDirections(directions);
+            playerUi.setCompassDirections(directions);
+        },
         setInterfaceString: (name, text) => playerUi.setInterfaceString(name, text),
         setPanelContents: (html) => playerUi.setPanelContents(html),
         consoleError: (msg) => console.error('[Quest]', msg),

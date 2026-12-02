@@ -571,5 +571,8 @@
   <template name="YouTubeVideoTitle">YouTube video</template>
   <template name="VimeoVideoTitle">Vimeo video</template>
   <template name="GameSaved">Game saved.</template>
+  <template name="ControllerConnected">Controller connected.</template>
+  <template name="ControllerDisconnected">Controller disconnected.</template>
+  <template name="ControllerNotRecognised">Controller connected, but its buttons aren't recognised.</template>
 
 </library>

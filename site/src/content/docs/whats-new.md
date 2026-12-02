@@ -32,6 +32,10 @@ Each line of the room description also has a button that puts a blank line after
 
 Games you've already made keep their panes and room descriptions exactly as they were. See [Panes](/customise/panes#the-standard-panes) and [Room description layout](/customise/look-and-feel#room-description-layout).
 
+### Playing with a game controller
+
+Players can now play any game with a game controller, in the browser, the desktop app and in both the current and classic interfaces. The d-pad moves, the shoulder buttons move between links, menu choices and buttons, and other buttons look, check the inventory, wait and read the last output again. It's made with screen reader users in mind: the screen reader reads out each link or choice as the controller reaches it. Games don't need changing. See [Playing with a game controller](/customise/game-controllers).
+
 ### Command buttons beside the exits on a phone
 
 On a phone, the [command pane](/customise/panes#the-command-pane)'s commands can now sit beside the exits in the strip under the text, so the player can tap INVENTORY or LOOK without opening the panes. Tick the new checkbox under the **Panes** list on the _Interface_ tab, or use `SetCommandsInExitStrip`. See [Command buttons on a phone](/customise/panes#command-buttons-on-a-phone).

@@ -63,6 +63,10 @@ public static class ChromeStrings
         ["YouTubeVideoTitle"] = "YouTube video",
         ["VimeoVideoTitle"] = "Vimeo video",
         ["GameSaved"] = "Game saved.",
+        // Said when a game controller connects or disconnects (gamepad.js).
+        ["ControllerConnected"] = "Controller connected.",
+        ["ControllerDisconnected"] = "Controller disconnected.",
+        ["ControllerNotRecognised"] = "Controller connected, but its buttons aren't recognised.",
         // Core's own template, which games already have in every language, standing in for
         // QuestUI.setInterfaceString("CompassLabel") until the game sets it.
         ["CompassLabel"] = "Compass",

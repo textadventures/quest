@@ -781,5 +781,8 @@
   <template name="YouTubeVideoTitle">Vídeo de YouTube</template>
   <template name="VimeoVideoTitle">Vídeo de Vimeo</template>
   <template name="GameSaved">Partida guardada.</template>
+  <template name="ControllerConnected">Mando conectado.</template>
+  <template name="ControllerDisconnected">Mando desconectado.</template>
+  <template name="ControllerNotRecognised">Mando conectado, pero no se reconocen sus botones.</template>
 
 </library>

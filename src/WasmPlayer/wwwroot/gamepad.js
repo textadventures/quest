@@ -1,0 +1,415 @@
+// Playing with a game controller (issue #3044), through the browser's Gamepad API. It belongs to
+// the host, not to either player UI, so it works the same on legacy and v2, and in games that
+// don't know about it. The controller mostly acts as a keyboard would: it moves focus between the
+// choices on screen and uses the focused one, which screen readers already announce, and it sends
+// commands through the UI's own sendCommand, which already ignores them while a turn is running.
+//
+// The standard layout (https://w3c.github.io/gamepad/#remapping):
+//
+//   D-pad or left stick   north / south / west / east, in the game's own words
+//   LT or RT held + d-pad up / down / out / in
+//   LB / RB               previous / next choice (links, buttons, menu items)
+//   A                     use the focused choice, as Enter does
+//   B                     close a menu or popup, or cancel a menu that can be cancelled
+//   X / Y                 look / inventory
+//   LT or RT held + X     wait
+//   LT or RT held + Y     read the last output again (as does Back)
+//   Start                 open the saved games dialog
+//
+// While a menu, dialog or popup is open the d-pad moves between its choices instead, and while
+// the game waits for a key press, any button continues.
+//
+// wasm-player.js tells it what the game is doing (QuestGamepad.beginWait and so on) and gives it
+// the host calls it needs (attach). A controller only reaches the page once a button has been
+// pressed while the page has focus, which is when gamepadconnected fires.
+
+(function () {
+    'use strict';
+
+    const BUTTONS = {
+        a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7,
+        back: 8, start: 9, up: 12, down: 13, left: 14, right: 15,
+    };
+    const STICK_THRESHOLD = 0.6;
+    const TRIGGER_THRESHOLD = 0.5;
+    // LB and RB repeat while held, after a pause, so a long list can be walked through.
+    const REPEAT_DELAY = 450;
+    const REPEAT_INTERVAL = 180;
+    const REPEATING = new Set(['lb', 'rb']);
+
+    // Core's default compass words, in its order; the game replaces them with its own
+    // (setCompassDirections) when it starts.
+    const DEFAULT_DIRECTIONS = ['northwest', 'north', 'northeast', 'west', 'east', 'southwest', 'south',
+        'southeast', 'up', 'down', 'in', 'out'];
+    const DIRECTION_INDEX = { north: 1, west: 3, east: 4, south: 6, up: 8, down: 9, in: 10, out: 11 };
+    const DEFAULT_COMMANDS = { look: 'look', inventory: 'inventory', wait: 'wait' };
+
+    let host = null;
+    let directions = DEFAULT_DIRECTIONS;
+    // The directions the player can go in now, from updateCompass; null until the game says, and
+    // then nothing is held back.
+    let availableDirections = null;
+    let waiting = false;
+    let turnStart = null;
+    const pads = new Map();
+    let polling = false;
+    let announcer = null;
+
+    // ── What the host tells it ──────────────────────────────────────────────────────────────────
+
+    const QuestGamepad = {
+        /**
+         * host: {
+         *   sendCommand(text)       sends a command as if the player had typed it
+         *   commandWord(name)       the game's word for "look", "inventory" or "wait", or ""
+         *   outputElement()         the element holding the game's output, or null
+         *   openPlayerMenu()        opens the saved games dialog, if it can be now
+         *   chromeString(key, text) a player string in the game's language
+         * }
+         */
+        attach(newHost) {
+            host = newHost;
+            window.addEventListener('gamepadconnected', onConnected);
+            window.addEventListener('gamepaddisconnected', onDisconnected);
+            // One that was connected before this page loaded, and has been used on it already.
+            for (const pad of getPads()) addPad(pad, false);
+            startPolling();
+        },
+        reset() {
+            directions = DEFAULT_DIRECTIONS;
+            availableDirections = null;
+            waiting = false;
+            turnStart = null;
+        },
+        setCompassDirections(dirs) {
+            if (Array.isArray(dirs) && dirs.length >= DEFAULT_DIRECTIONS.length) directions = dirs;
+        },
+        updateCompass(data) {
+            availableDirections = typeof data === 'string' ? data.split('/').filter(Boolean) : null;
+        },
+        beginWait() {
+            waiting = true;
+        },
+        endWait() {
+            waiting = false;
+        },
+        /** The player has started a turn: what the game shows from now on is that turn's output. */
+        markTurnStart() {
+            const output = host?.outputElement();
+            turnStart = output ? { output, length: output.textContent.length } : null;
+        },
+        /** The text of the last turn's output, for "read it again". */
+        lastOutputText,
+    };
+    window.QuestGamepad = QuestGamepad;
+
+    // ── Controllers coming and going ────────────────────────────────────────────────────────────
+
+    function getPads() {
+        try {
+            return [...(navigator.getGamepads?.() ?? [])].filter(Boolean);
+        } catch {
+            // Blocked by the page's permissions policy (an iframe without allow="gamepad").
+            return [];
+        }
+    }
+
+    function addPad(pad, announceIt) {
+        if (pads.has(pad.index)) return;
+        // What's already held down when it connects doesn't count as a press.
+        pads.set(pad.index, { pressed: readInputs(pad), heldSince: new Map() });
+        if (announceIt) {
+            announce(pad.mapping === 'standard'
+                ? string('ControllerConnected', 'Controller connected.')
+                : string('ControllerNotRecognised', "Controller connected, but its buttons aren't recognised."));
+        }
+    }
+
+    function onConnected(e) {
+        const pad = e.gamepad ?? getPads().find(p => !pads.has(p.index));
+        if (pad) addPad(pad, true);
+        startPolling();
+    }
+
+    function onDisconnected(e) {
+        const index = e.gamepad?.index;
+        if (index === undefined || !pads.delete(index)) return;
+        announce(string('ControllerDisconnected', 'Controller disconnected.'));
+    }
+
+    function startPolling() {
+        if (polling || pads.size === 0) return;
+        polling = true;
+        requestAnimationFrame(poll);
+    }
+
+    // Each frame, while a controller is connected. requestAnimationFrame stops in a background
+    // tab, which is right: a controller shouldn't play a game the player isn't looking at.
+    function poll(now) {
+        if (pads.size === 0) {
+            polling = false;
+            return;
+        }
+        const current = new Map(getPads().map(p => [p.index, p]));
+        for (const [index, padState] of pads) {
+            const pad = current.get(index);
+            if (pad && pad.mapping === 'standard') update(pad, padState, now);
+        }
+        requestAnimationFrame(poll);
+    }
+
+    // ── Reading buttons ─────────────────────────────────────────────────────────────────────────
+
+    function readInputs(pad) {
+        const held = new Set();
+        const button = (i, threshold = 0.5) => {
+            const b = pad.buttons[i];
+            return !!b && (b.pressed || b.value > threshold);
+        };
+        for (const [name, i] of Object.entries(BUTTONS)) {
+            if (button(i, name === 'lt' || name === 'rt' ? TRIGGER_THRESHOLD : 0.5)) held.add(name);
+        }
+        // The left stick, by whichever way it's pushed furthest, as the d-pad.
+        const [x = 0, y = 0] = pad.axes;
+        if (Math.max(Math.abs(x), Math.abs(y)) > STICK_THRESHOLD) {
+            if (Math.abs(x) > Math.abs(y)) held.add(x > 0 ? 'right' : 'left');
+            else held.add(y > 0 ? 'down' : 'up');
+        }
+        return held;
+    }
+
+    function update(pad, padState, now) {
+        const held = readInputs(pad);
+        const modifier = held.has('lt') || held.has('rt');
+        for (const name of held) {
+            if (name === 'lt' || name === 'rt') continue;
+            if (!padState.pressed.has(name)) {
+                padState.heldSince.set(name, now);
+                press(name, modifier);
+            } else if (REPEATING.has(name)) {
+                const since = padState.heldSince.get(name) ?? now;
+                if (now - since >= REPEAT_DELAY) {
+                    padState.heldSince.set(name, now - REPEAT_DELAY + REPEAT_INTERVAL);
+                    press(name, modifier);
+                }
+            }
+        }
+        for (const name of padState.pressed) {
+            if (!held.has(name)) padState.heldSince.delete(name);
+        }
+        padState.pressed = held;
+    }
+
+    // ── What each button does ───────────────────────────────────────────────────────────────────
+
+    function press(name, modifier) {
+        const scope = openScope();
+        if (waiting && !scope) {
+            continueWait();
+            return;
+        }
+        // In a menu, dialog or popup, the d-pad moves between its choices, and the buttons that
+        // send commands do nothing: the game isn't what the player is looking at.
+        if (scope) {
+            if (['up', 'down', 'left', 'right'].includes(name)) {
+                moveFocus(name === 'up' || name === 'left' ? -1 : 1);
+                return;
+            }
+            if (name === 'x' || name === 'y') return;
+        }
+        switch (name) {
+            case 'up': return go(modifier ? 'up' : 'north');
+            case 'down': return go(modifier ? 'down' : 'south');
+            case 'left': return go(modifier ? 'out' : 'west');
+            case 'right': return go(modifier ? 'in' : 'east');
+            case 'lb': return moveFocus(-1);
+            case 'rb': return moveFocus(1);
+            case 'a': return activate();
+            case 'b': return cancel();
+            case 'x': return command(modifier ? 'wait' : 'look');
+            case 'y': return modifier ? readAgain() : command('inventory');
+            case 'back': return readAgain();
+            case 'start': return host?.openPlayerMenu();
+        }
+    }
+
+    function go(direction) {
+        const word = directions[DIRECTION_INDEX[direction]];
+        if (!word) return;
+        if (availableDirections && !availableDirections.includes(word)) return;
+        host?.sendCommand(word);
+    }
+
+    function command(name) {
+        host?.sendCommand(host.commandWord(name) || DEFAULT_COMMANDS[name]);
+    }
+
+    // As any key does: both UIs listen for a key press on the page to end a wait.
+    function continueWait() {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', {
+            key: 'Enter', code: 'Enter', bubbles: true, cancelable: true,
+        }));
+    }
+
+    function readAgain() {
+        const text = lastOutputText();
+        if (text) announce(text);
+    }
+
+    function lastOutputText() {
+        const output = host?.outputElement();
+        if (!output) return '';
+        const text = output.textContent ?? '';
+        // A cleared screen, or a different game since: all of what's there now is the last output.
+        const sameOutput = turnStart && turnStart.output === output && turnStart.length <= text.length;
+        return (sameOutput ? text.slice(turnStart.length) : text).replace(/\s+/g, ' ').trim();
+    }
+
+    // ── Choices and focus ───────────────────────────────────────────────────────────────────────
+
+    const CHOICE_SELECTOR = 'a[href], a.cmdlink, button, select, summary, [tabindex], [role="menuitem"], '
+        + '[role="option"], input[type="checkbox"], input[type="radio"], input[type="button"], '
+        + 'input[type="submit"]';
+
+    function isVisible(el) {
+        return el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+    }
+
+    function isChoice(el) {
+        if (el.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), '
+            + 'textarea, [contenteditable=""], [contenteditable="true"]')) {
+            return false;
+        }
+        if (el.disabled || el.getAttribute('aria-disabled') === 'true' || el.classList.contains('disabled')) return false;
+        // A roving item (a menu item or list option) is reachable even with tabindex -1, as the
+        // arrow keys reach it; anything else with tabindex -1 has been taken out of Tab's order.
+        if (el.tabIndex < 0 && el.hasAttribute('tabindex') && !el.matches('[role="menuitem"], [role="option"]')) {
+            return false;
+        }
+        if (el.closest('[inert], [aria-hidden="true"]')) return false;
+        return isVisible(el);
+    }
+
+    function lastOf(selector, test = isVisible) {
+        let nodes;
+        try {
+            nodes = [...document.querySelectorAll(selector)];
+        } catch {
+            return null; // :popover-open in a browser without popovers
+        }
+        return nodes.reverse().find(test) ?? null;
+    }
+
+    // What's open on top of the game, whose choices the controller moves between: a menu or
+    // popup first, then a modal dialog (v2's menus, the host's own), then legacy's jQuery UI
+    // dialog. Null when nothing is.
+    function openScope() {
+        return lastOf('div[id^="jjmenu"]')
+            ?? lastOf(':popover-open')
+            ?? lastOf('dialog[open]', (d) => d.matches(':modal'))
+            ?? lastOf('.ui-dialog');
+    }
+
+    function moveFocus(delta) {
+        const scope = openScope() ?? document.body;
+        const active = document.activeElement;
+
+        // Legacy's menu dialog is a list box: move through its options first.
+        if (active instanceof HTMLSelectElement && scope.contains(active)) {
+            const next = active.selectedIndex + delta;
+            if (next >= 0 && next < active.options.length) {
+                active.selectedIndex = next;
+                active.dispatchEvent(new Event('change', { bubbles: true }));
+                return;
+            }
+        }
+
+        const choices = [...scope.querySelectorAll(CHOICE_SELECTOR)].filter(isChoice);
+        if (choices.length === 0) return;
+        let target;
+        const index = choices.indexOf(active);
+        if (index >= 0) {
+            target = choices[index + delta];
+        } else if (active && active !== document.body && scope.contains(active)) {
+            // From the command box (or anything else that isn't a choice), the nearest choice
+            // that way, as Tab and Shift+Tab would: back from the command box is the newest output.
+            target = delta > 0
+                ? choices.find(el => active.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
+                : choices.findLast(el => active.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING);
+        } else {
+            target = delta > 0 ? choices[0] : choices[choices.length - 1];
+        }
+        if (!target) return;
+        target.focus();
+        // An old game's link that was never made focusable.
+        if (document.activeElement !== target) {
+            target.setAttribute('tabindex', '0');
+            target.focus();
+        }
+    }
+
+    function activate() {
+        const el = document.activeElement;
+        if (!el || el === document.body || !isChoice(el)) return;
+        if (el instanceof HTMLSelectElement) {
+            // Legacy's menu dialog: its first button chooses the selected option.
+            el.closest('.ui-dialog')?.querySelector('.ui-dialog-buttonpane button')?.click();
+            return;
+        }
+        if (el.matches('[role="option"]')) {
+            // A list option's Enter does more than a click (legacy's lists move on to the verbs).
+            el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }));
+            return;
+        }
+        el.click();
+    }
+
+    function cancel() {
+        const active = document.activeElement;
+        const escape = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true });
+        (active && active !== document.body ? active : document.body).dispatchEvent(escape);
+        // A menu that handles Escape itself (legacy's verb menus, v2's).
+        if (escape.defaultPrevented) return;
+
+        const popover = lastOf(':popover-open');
+        if (popover) {
+            popover.hidePopover();
+            return;
+        }
+        // What Escape does to a modal dialog, which a made-up key press doesn't: a cancel event,
+        // which a dialog that can't be cancelled refuses.
+        const dialog = lastOf('dialog[open]', (d) => d.matches(':modal'));
+        if (dialog) {
+            const cancelEvent = new Event('cancel', { cancelable: true });
+            dialog.dispatchEvent(cancelEvent);
+            if (!cancelEvent.defaultPrevented) dialog.close();
+            return;
+        }
+        // Legacy's jQuery UI dialogs: only one that can be cancelled shows its close button.
+        const close = lastOf('.ui-dialog')?.querySelector('.ui-dialog-titlebar-close');
+        if (close && isVisible(close)) close.click();
+    }
+
+    // ── Saying things ───────────────────────────────────────────────────────────────────────────
+
+    function string(key, fallback) {
+        return host?.chromeString(key, fallback) ?? fallback;
+    }
+
+    function announce(text) {
+        if (!announcer) {
+            announcer = document.createElement('div');
+            announcer.id = 'qv-gamepad-announce';
+            announcer.setAttribute('role', 'status');
+            announcer.setAttribute('aria-live', 'polite');
+            Object.assign(announcer.style, {
+                position: 'absolute', width: '1px', height: '1px', overflow: 'hidden',
+                clip: 'rect(0 0 0 0)', clipPath: 'inset(50%)', whiteSpace: 'nowrap', margin: '-1px',
+            });
+            document.body.append(announcer);
+        }
+        // Emptied first, so the same text said twice is still read the second time.
+        announcer.textContent = '';
+        setTimeout(() => { announcer.textContent = text; }, 50);
+    }
+})();
