@@ -156,7 +156,7 @@ Rules that apply to every member:
   - `game.statusattributemaximums` (a string dictionary) gives an attribute a maximum: a number, or the name of another attribute of the same element (`maxhealth`). `max` is sent only when that resolves to a number.
   - `game.pinnedstatusattributes` (a string list) keeps an attribute in view in the location bar: `pinned` is `true` for those, and absent otherwise.
 
-v2 draws an attribute with a `value` and a positive `max` as a bar, and shows the pinned ones in the `status-bar` part of the top bar in every layout but `gamebook` (#2903): between the location and the buttons on a wide layout, and on a row under them on a narrow one. It's hidden only by `setVisible("status-bar", false)`, not with the status pane or the panes, so a `nopanes` game, or one with the status pane turned off, still has somewhere to show its score. Legacy shows `text` only.
+v2 draws an attribute with a `value` and a positive `max` as a bar, and shows the pinned ones in the `status-bar` part of the top bar instead of the status pane, in every layout but `gamebook` (#2903): between the location and the buttons on a wide layout, and on a row under them on a narrow one. The status pane lists the rest, and goes when there are none. The bar doesn't follow the status pane or the panes, so a `nopanes` game still has somewhere to show its score. `setVisible("status-bar", false)` hides it and puts the pinned items back in the status pane. `lists().status` still has every item. Legacy shows `text` only.
 
 ### Layout presets
 

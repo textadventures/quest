@@ -65,7 +65,7 @@ Total score: <b>!/10</b>
 A status attribute that's a number can be drawn as a bar, such as health out of 100, and any status attribute can be kept in view in the location bar, which is handy on a phone, where the Status pane is tucked away in a drawer, and in a game without panes. Both are set on the game's _Attributes_ tab, by the attribute's name:
 
 - **Status attribute maximums (shown as bars)** - the attribute's maximum: a number, or the name of another attribute on the same object, such as `maxhealth`. The Status pane shows a bar under the attribute's text.
-- **Status attributes to keep in view in the location bar** - shown in the location bar as well as the Status pane, whatever the layout, even with the panes or the Status pane turned off.
+- **Status attributes to keep in view in the location bar** - shown in the location bar instead of the Status pane, whatever the layout, even with no panes.
 
 In code, these are `game.statusattributemaximums`, a string dictionary, and `game.pinnedstatusattributes`, a string list. The classic interface shows the text only. See [Panes](/customise/panes#status-attributes-as-bars) for an example.
 

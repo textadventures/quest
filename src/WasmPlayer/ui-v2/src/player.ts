@@ -4,7 +4,7 @@
 
 import type { QvCommandBar } from './command-bar';
 import { updateExitStrip } from './compass';
-import { updateStatusBar } from './status';
+import { renderStatus } from './status';
 import { handleClick, handleKeyDown, updateLinks } from './links';
 import { setMapVisible, toggleMapCollapsed, updateMap } from './map';
 import type { QvOutput } from './output';
@@ -283,8 +283,9 @@ export class QvPlayer extends HTMLElement {
                 }
         }
         // The exits strip follows the compass: hiding it, or all the panes, hides the strip too.
+        // Hiding the pinned status bar puts its items back in the status pane.
         updateExitStrip();
-        updateStatusBar();
+        renderStatus();
     }
 
     // A panes button only makes sense while the region and at least one pane in it show.

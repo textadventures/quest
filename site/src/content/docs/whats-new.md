@@ -46,7 +46,7 @@ On a phone, the [command pane](/customise/panes#the-command-pane)'s commands can
 
 ### Score and turns in the location bar
 
-Status attributes you keep in view, such as the score or the turn count, now show in the location bar on a wide screen too, beside the room name, and not only on a phone. They show even with no panes, or with the Status pane unticked, so you can put the score at the top of the game without any JavaScript. The setting is now called **Status attributes to keep in view in the location bar**, on the game's _Attributes_ tab. A game that already keeps attributes in view shows them in the location bar on a wide screen from now on, as well as in the Status pane. See [Status attributes as bars](/customise/panes#status-attributes-as-bars).
+Status attributes you keep in view, such as the score or the turn count, now live in the location bar at every screen size, beside the room name on a wide screen, and no longer only on a phone. They show even with no panes, so you can put the score at the top of the game without any JavaScript. They leave the Status pane, which lists the rest, so nothing is shown twice. The setting is now called **Status attributes to keep in view in the location bar**, on the game's _Attributes_ tab. A game that already keeps attributes in view shows them in the location bar on a wide screen from now on, instead of in the Status pane. See [Status attributes as bars](/customise/panes#status-attributes-as-bars).
 
 ### Start a conversation without a script
 

@@ -3,12 +3,12 @@
 // (game.pinnedstatusattributes) and gives health and mana maximums
 // (game.statusattributemaximums), which 610 Core sends as "pinned" and "max":
 //
-// - Wide: the status pane lists every attribute's text, with a bar (role="meter") for each that
-//   has a maximum. A bar follows its value from turn to turn. The pinned status bar shows just the
-//   pinned attributes, in the top bar's row between the location and the buttons (#2903), and stays
-//   when the game hides the status pane or all the panes.
-// - Narrow: the pinned status bar is a row of the top bar under the location, and goes when the
-//   game hides it with setVisible("status-bar").
+// - Wide: the pinned attributes are in the pinned status bar, in the top bar's row between the
+//   location and the buttons (#2903), and the status pane lists the rest. Each attribute with a
+//   maximum gets a bar (role="meter"), which follows its value from turn to turn. The pinned bar
+//   stays when the game hides the status pane or all the panes.
+// - Narrow: the pinned status bar is a row of the top bar under the location. When the game hides
+//   it with setVisible("status-bar"), the pinned attributes go back to the status pane.
 // - A game with no status attributes has no status pane.
 // - axe-core finds no WCAG A/AA violations at either width.
 //
@@ -88,17 +88,18 @@ test('v2-status', async ({ baseURL }) => {
 
         {
             const { page, errors } = await open(1200);
-            let pane = await describe(page, 'qv-pane[data-qv-pane="status"]');
-            check(pane.shown && pane.items.map((i) => i.text).join(' / ') === 'Score: 0 / Health: 70% / Mana: 3 / Gold: 5',
-                `the status pane lists every attribute (${pane.items.map((i) => i.text).join(' / ')})`);
-            const [score, health, mana, gold] = pane.items;
+            const pane = await describe(page, 'qv-pane[data-qv-pane="status"]');
+            check(pane.shown && pane.items.map((i) => i.text).join(' / ') === 'Mana: 3 / Gold: 5',
+                `the status pane lists the attributes that aren't pinned (${pane.items.map((i) => i.text).join(' / ')})`);
+            let bar = await describe(page, '[data-qv-part="status-bar"]');
+            check(bar.shown && bar.items.map((i) => i.text).join(' / ') === 'Score: 0 / Health: 70%',
+                `the pinned status bar shows the pinned attributes (${bar.items.map((i) => i.text).join(' / ')})`);
+            const [score, health] = bar.items;
+            const [mana, gold] = pane.items;
             check(health.now === '70' && health.max === '100' && health.fill === '70%' && health.labelled,
                 'an attribute with a numeric maximum gets a bar, labelled by its text');
             check(mana.now === '3' && mana.max === '8', "a maximum can come from another attribute (mana's from maxmana)");
             check(score.now === null && gold.now === null, 'attributes without a maximum are text only');
-            let bar = await describe(page, '[data-qv-part="status-bar"]');
-            check(bar.shown && bar.items.map((i) => i.text).join(' / ') === 'Score: 0 / Health: 70%',
-                `on a wide layout the pinned status bar shows just the pinned attributes too (${bar.items.map((i) => i.text).join(' / ')})`);
             const row = await page.evaluate(() => {
                 const box = (sel) => document.querySelector(sel).getBoundingClientRect();
                 const location = box('[data-qv-part="location"]');
@@ -114,7 +115,7 @@ test('v2-status', async ({ baseURL }) => {
             await audit(page, 'with the status pane and pinned status bar');
 
             await send(page, 'hurt', 'Ouch.');
-            await page.waitForFunction(() => document.querySelector('qv-pane[data-qv-pane="status"] [data-qv-status="health"] [role="meter"]')
+            await page.waitForFunction(() => document.querySelector('[data-qv-part="status-bar"] [data-qv-status="health"] [role="meter"]')
                 ?.getAttribute('aria-valuenow') === '50', null, { timeout: 5000 })
                 .catch(() => { throw new Error("the health bar didn't follow the value"); });
             console.log('PASS: a bar follows its value from turn to turn');
@@ -147,7 +148,10 @@ test('v2-status', async ({ baseURL }) => {
             check(under, 'on a narrow layout it is a row under the location');
 
             await send(page, 'hidepinned', 'Pinned hidden.');
-            check(!(await describe(page, '[data-qv-part="status-bar"]')).shown, 'setVisible("status-bar", false) hides the pinned bar');
+            const back = await describe(page, 'qv-pane[data-qv-pane="status"]');
+            check(!(await describe(page, '[data-qv-part="status-bar"]')).shown
+                && back.items.map((i) => i.text).join(' / ') === 'Score: 0 / Health: 70% / Mana: 3 / Gold: 5',
+                `setVisible("status-bar", false) hides the pinned bar and puts its attributes back in the status pane (${back.items.map((i) => i.text).join(' / ')})`);
 
             if (errors.length) throw new Error(`narrow: page errors:\n  ${errors.join('\n  ')}`);
             await page.close();
