@@ -68,6 +68,8 @@ export interface QuestUIMap {
     drawGridLines(...args: unknown[]): void;
     showCustomLayer(visible: unknown): void;
     clearCustomLayer(): void;
+    /** Takes away the drawing with this id, whatever it is (610, #3127). */
+    removeDrawing(id: unknown): void;
     clearAllLayers(): void;
     /** Makes level z current, so drawing goes there (#3124). Not a Grid_* function. */
     setLevel(z: unknown): void;

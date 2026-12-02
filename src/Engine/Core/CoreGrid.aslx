@@ -256,6 +256,11 @@
     Grid_RecordDrawing ("drawLine", "", null, Grid_DrawingArgs(6, x1, y1, x2, y2, border, borderWidth))
   </function>
 
+  <function name="Grid_DrawLineWithId" parameters="id, x1, y1, x2, y2, border, borderWidth">
+    JS.QuestUI.map.drawLine(x1, y1, x2, y2, border, borderWidth, id)
+    Grid_RecordDrawing ("drawLine", "objects", id, Grid_DrawingArgs(6, x1, y1, x2, y2, border, borderWidth))
+  </function>
+
   <function name="Grid_DrawArrow" parameters="id, x1, y1, x2, y2, border, borderWidth">
     JS.QuestUI.map.drawArrow(id, x1, y1, x2, y2, border, borderWidth)
     Grid_RecordDrawing ("drawArrow", "objects", id, Grid_DrawingArgs(6, x1, y1, x2, y2, border, borderWidth))
@@ -264,6 +269,33 @@
   <function name="Grid_DrawGridLines" parameters="x1, y1, x2, y2, border">
     JS.QuestUI.map.drawGridLines(x1, y1, x2, y2, border)
     Grid_RecordDrawing ("drawGridLines", "", null, Grid_DrawingArgs(5, x1, y1, x2, y2, border, null))
+  </function>
+
+  <function name="Grid_DrawGridLinesWithId" parameters="id, x1, y1, x2, y2, border">
+    JS.QuestUI.map.drawGridLines(x1, y1, x2, y2, border, id)
+    Grid_RecordDrawing ("drawGridLines", "objects", id, Grid_DrawingArgs(5, x1, y1, x2, y2, border, null))
+  </function>
+
+  <function name="Grid_RemoveDrawing" parameters="id">
+    <![CDATA[
+      // Whatever has the ID, of any kind, as the map removes it (#3127)
+      JS.QuestUI.map.removeDrawing(id)
+      if (HasAttribute(game, "grid_drawings")) {
+        key = ToString(id)
+        kept = NewList()
+        foreach (drawing, game.grid_drawings) {
+          if (DictionaryContains(drawing, "id")) {
+            if (DictionaryItem(drawing, "id") <> key) {
+              list add (kept, drawing)
+            }
+          }
+          else {
+            list add (kept, drawing)
+          }
+        }
+        game.grid_drawings = kept
+      }
+    ]]>
   </function>
 
   <function name="Grid_SetCentre" parameters="x, y">
@@ -449,13 +481,23 @@
       }
       switch (DictionaryItem(drawing, "call")) {
         case ("drawLine") {
-          JS.QuestUI.map.drawLine(ListItem(a, 0), ListItem(a, 1), ListItem(a, 2), ListItem(a, 3), ListItem(a, 4), ListItem(a, 5))
+          if (id = null) {
+            JS.QuestUI.map.drawLine(ListItem(a, 0), ListItem(a, 1), ListItem(a, 2), ListItem(a, 3), ListItem(a, 4), ListItem(a, 5))
+          }
+          else {
+            JS.QuestUI.map.drawLine(ListItem(a, 0), ListItem(a, 1), ListItem(a, 2), ListItem(a, 3), ListItem(a, 4), ListItem(a, 5), id)
+          }
         }
         case ("drawArrow") {
           JS.QuestUI.map.drawArrow(id, ListItem(a, 0), ListItem(a, 1), ListItem(a, 2), ListItem(a, 3), ListItem(a, 4), ListItem(a, 5))
         }
         case ("drawGridLines") {
-          JS.QuestUI.map.drawGridLines(ListItem(a, 0), ListItem(a, 1), ListItem(a, 2), ListItem(a, 3), ListItem(a, 4))
+          if (id = null) {
+            JS.QuestUI.map.drawGridLines(ListItem(a, 0), ListItem(a, 1), ListItem(a, 2), ListItem(a, 3), ListItem(a, 4))
+          }
+          else {
+            JS.QuestUI.map.drawGridLines(ListItem(a, 0), ListItem(a, 1), ListItem(a, 2), ListItem(a, 3), ListItem(a, 4), id)
+          }
         }
         case ("drawSquare") {
           JS.QuestUI.map.drawSquare(id, ListItem(a, 0), ListItem(a, 1), ListItem(a, 2), ListItem(a, 3), ListItem(a, 4), ListItem(a, 5))

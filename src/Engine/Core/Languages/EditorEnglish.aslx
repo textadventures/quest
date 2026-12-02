@@ -548,11 +548,14 @@ a.cmdlink {
   <template name="EditorScriptsDrawingShowHidecustom">Show/hide custom drawing layer</template>
   <template name="EditorScriptsDrawingShowcustom">Show custom drawing layer</template>
   <template name="EditorScriptsDrawingClearcustom">Clear custom drawing layer</template>
+  <template name="EditorScriptsDrawingRemovedrawing">Remove drawing</template>
+  <template name="EditorScriptsDrawingRemovedrawingwithid">Remove drawing with ID</template>
   <template name="EditorScriptsDrawingDrawline">Draw line</template>
   <template name="EditorScriptsDrawingDrawlinefromX1">Draw line from X1</template>
   <template name="EditorScriptsDrawingDrawlinefromY1">, Y1</template>
   <template name="EditorScriptsDrawingDrawlinetoX2">to X2</template>
   <template name="EditorScriptsDrawingDrawlinetoY2">, Y2</template>
+  <template name="EditorScriptsDrawingDrawlinewithid">Draw line with ID</template>
   <template name="EditorScriptsDrawingColour">Colour</template>
   <template name="EditorScriptsDrawingBorderwidth">Border width</template>
   <template name="EditorScriptsDrawingDrawarrow">Draw arrow</template>
@@ -566,6 +569,7 @@ a.cmdlink {
   <template name="EditorScriptsDrawingDrawgridlinesfromY1">, Y1</template>
   <template name="EditorScriptsDrawingDrawgridlinestoX2">to X2</template>
   <template name="EditorScriptsDrawingDrawgridlinestoY2">, Y2</template>
+  <template name="EditorScriptsDrawingDrawgridlineswithid">Draw grid lines with ID</template>
   <template name="EditorScriptsDrawingCentercustom">Center custom layer</template>
   <template name="EditorScriptsDrawingCentercustomX">Center custom layer at X</template>
   <template name="EditorScriptsDrawingCentercustomY">, Y</template>

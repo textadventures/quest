@@ -128,4 +128,37 @@ public class MapDrawingTests
         calls.ShouldContain(c => c.Name == "drawArrow");
         calls.ShouldContain(c => c.Name == "drawLine" && Text(c.Args[4]) == "red");
     }
+
+    [TestMethod]
+    public async Task LinesWithAnId_AreDrawnAgainWithIt_AndReplaceEarlierOnes()
+    {
+        var driver = await GameDriver.LoadAsync("mapdrawingtest.aslx");
+        await driver.SendCommandAsync("idlines");
+
+        var restored = await SaveAndRestoreAsync(driver);
+        var calls = MapCalls(restored);
+
+        calls.Where(c => c.Name == "drawLine" && Text(c.Args[4]) == "green").ShouldHaveSingleItem()
+            .Args.Select(Text).ShouldBe(["0", "0", "3", "3", "green", "2", "edge"]);
+        calls.Where(c => c.Name == "drawGridLines").ShouldHaveSingleItem()
+            .Args.Select(Text).ShouldBe(["0", "0", "2", "2", "grey", "grid"]);
+    }
+
+    [TestMethod]
+    public async Task RemovingADrawing_ForgetsIt_AndNothingElse()
+    {
+        var driver = await GameDriver.LoadAsync("mapdrawingtest.aslx");
+        await driver.SendCommandAsync("drawlevel");
+        await driver.SendCommandAsync("idlines");
+        await driver.SendCommandAsync("removedrawings");
+        MapCalls(driver).Where(c => c.Name == "removeDrawing").Select(c => Text(c.Args[0])).ShouldBe(["edge", "arrow"]);
+
+        var restored = await SaveAndRestoreAsync(driver);
+        var calls = MapCalls(restored);
+
+        calls.ShouldNotContain(c => c.Name == "drawArrow");
+        calls.ShouldNotContain(c => c.Name == "drawLine" && Text(c.Args[4]) == "green");
+        calls.ShouldContain(c => c.Name == "drawLine" && Text(c.Args[4]) == "red");
+        calls.ShouldContain(c => c.Name == "drawGridLines");
+    }
 }

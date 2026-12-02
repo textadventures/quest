@@ -4,7 +4,8 @@
   <include ref="Core.aslx"/>
 
   <!-- MapDrawingTests: a game's drawings on the map, which a saved game draws again (#3124). The
-       hall has an exit, whose line the map draws but doesn't record. -->
+       hall has an exit, whose line the map draws but doesn't record. Lines and grid lines can
+       have an ID, and Grid_RemoveDrawing removes a drawing by ID (#3127). -->
   <game name="MapDrawingTest">
     <gridmap />
   </game>
@@ -61,6 +62,24 @@
     <pattern>clearcustom</pattern>
     <script>
       Grid_ClearCustomLayer
+    </script>
+  </command>
+
+  <command name="idlines">
+    <pattern>idlines</pattern>
+    <script>
+      Grid_DrawLineWithId ("edge", 0, 0, 1, 1, "green", 1)
+      Grid_DrawLineWithId ("edge", 0, 0, 3, 3, "green", 2)
+      Grid_DrawGridLinesWithId ("grid", 0, 0, 4, 4, "grey")
+      Grid_DrawGridLinesWithId ("grid", 0, 0, 2, 2, "grey")
+    </script>
+  </command>
+
+  <command name="removedrawings">
+    <pattern>removedrawings</pattern>
+    <script>
+      Grid_RemoveDrawing ("edge")
+      Grid_RemoveDrawing ("arrow")
     </script>
   </command>
 

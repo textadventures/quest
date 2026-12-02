@@ -41,6 +41,7 @@ const map: QuestUIMap = {
     drawGridLines: forward('drawGridLines'),
     showCustomLayer: forward('showCustomLayer'),
     clearCustomLayer: forward('clearCustomLayer'),
+    removeDrawing: forward('removeDrawing'),
     clearAllLayers: forward('clearAllLayers'),
     setLevel: forward('setLevel'),
 };
