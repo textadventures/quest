@@ -106,6 +106,7 @@ class SvgMap implements MapView {
     // The view: the map point at the centre, and the zoom.
     #centre: Point = { x: 0, y: 0 };
     #zoom = 1;
+    #gestureScale = 1;
 
     #player: SVGCircleElement | null = null;
     #playerAt: Point = { x: 0, y: 0 };
@@ -139,6 +140,11 @@ class SvgMap implements MapView {
         this.#svg.addEventListener('pointerup', (e) => this.#pointerUp(e));
         this.#svg.addEventListener('pointercancel', (e) => this.#pointerEnd(e));
         this.#svg.addEventListener('wheel', (e) => this.#wheel(e), { passive: false });
+        this.#svg.addEventListener('gesturestart', (e) => {
+            e.preventDefault();
+            this.#gestureScale = 1;
+        });
+        this.#svg.addEventListener('gesturechange', (e) => this.#gesture(e));
         this.#svg.addEventListener('keydown', (e) => this.#keyDown(e));
         this.#resizeObserver = new ResizeObserver(() => this.#applyView());
         this.#resizeObserver.observe(this.#svg);
@@ -771,10 +777,21 @@ class SvgMap implements MapView {
     #wheel(e: WheelEvent): void {
         if (!this.#interactive) return;
         e.preventDefault();
-        // About one step of legacy's 1.1 per wheel notch.
         const pixels = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 33 : e.deltaY;
         const at = this.#local(e);
-        this.#zoomBy(1.1 ** (-pixels / 100), at.x, at.y);
+        // A touchpad pinch comes as a stream of wheel events with ctrlKey set and small deltas, a
+        // few pixels each, so it zooms by much more per pixel than a wheel notch (about 100
+        // pixels, one step of legacy's 1.1) does, or a pinch barely moves the map.
+        this.#zoomBy(e.ctrlKey ? 2 ** (-pixels / 50) : 1.1 ** (-pixels / 100), at.x, at.y);
+    }
+
+    // Safari sends a touchpad pinch as gesture events instead, with the scale since it started.
+    #gesture(e: Event & { scale?: number; clientX?: number; clientY?: number }): void {
+        if (!this.#interactive || e.scale == null) return;
+        e.preventDefault();
+        const box = this.#svg.getBoundingClientRect();
+        this.#zoomBy(e.scale / this.#gestureScale, (e.clientX ?? 0) - box.left, (e.clientY ?? 0) - box.top);
+        this.#gestureScale = e.scale;
     }
 
     #keyDown(e: KeyboardEvent): void {

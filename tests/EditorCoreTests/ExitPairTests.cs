@@ -183,4 +183,56 @@ public class ExitPairTests
         Assert.IsNull(_controller.GetReturnExit(exit));
         Assert.AreEqual(0, _controller.GetObjectNames("exit", "pantry", true).Count());
     }
+
+    private double Size(string room, string attribute) =>
+        Convert.ToDouble(_controller.GetEditorData(room)!.GetAttribute(attribute));
+
+    [TestMethod]
+    public async Task CreateRoomWithExit_In_FromASmallRoom_GrowsItToFitTheNewRoomInside()
+    {
+        _controller.CreateRoomWithExit("kitchen", "larder", "in", "indirection", "out", "outdirection");
+
+        Assert.AreEqual(3, Size("kitchen", "grid_width"));
+        Assert.AreEqual(3, Size("kitchen", "grid_length"));
+        Assert.AreEqual(1, Size("larder", "grid_width"));
+        Assert.AreEqual(1, Size("larder", "grid_length"));
+
+        await _controller.Undo();
+        Assert.AreEqual(1, Size("kitchen", "grid_width"));
+        Assert.AreEqual(1, Size("kitchen", "grid_length"));
+    }
+
+    [TestMethod]
+    public void CreateRoomWithExit_In_FromABigRoom_MakesASmallerRoomAndLeavesItBe()
+    {
+        var kitchen = _controller.GetEditorData("kitchen")!;
+        kitchen.SetAttribute("grid_width", 5);
+        kitchen.SetAttribute("grid_length", 4);
+
+        _controller.CreateRoomWithExit("kitchen", "larder", "in", "indirection", null, null);
+
+        Assert.AreEqual(5, Size("kitchen", "grid_width"));
+        Assert.AreEqual(4, Size("kitchen", "grid_length"));
+        Assert.AreEqual(3, Size("larder", "grid_width"));
+        Assert.AreEqual(2, Size("larder", "grid_length"));
+    }
+
+    [TestMethod]
+    public void CreateRoomWithExit_Out_MakesABiggerRoomAround()
+    {
+        _controller.CreateRoomWithExit("kitchen", "yard", "out", "outdirection", "in", "indirection");
+
+        Assert.AreEqual(1, Size("kitchen", "grid_width"));
+        Assert.AreEqual(3, Size("yard", "grid_width"));
+        Assert.AreEqual(3, Size("yard", "grid_length"));
+    }
+
+    [TestMethod]
+    public void CreateRoomWithExit_East_LeavesSizesAlone()
+    {
+        _controller.CreateRoomWithExit("kitchen", "pantry", "east", "eastdirection", null, null);
+
+        Assert.AreEqual(1, Size("kitchen", "grid_width"));
+        Assert.AreEqual(1, Size("pantry", "grid_width"));
+    }
 }
