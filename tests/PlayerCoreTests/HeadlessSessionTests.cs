@@ -487,6 +487,37 @@ public class HeadlessSessionTests
         Assert.IsFalse((await saved.SendAsync("look")).SaveRequested);
     }
 
+    // A game refuses saves by setting game.cansave to false, and the save command says why instead
+    // of asking the host to save (#3026).
+    [TestMethod]
+    public async Task SaveIsRefusedWhileTheGameSaysSo()
+    {
+        var session = await StartWithOptionsAsync();
+        await session.SendAsync("testnosave");
+        var step = await session.SendAsync("save");
+        Assert.IsFalse(step.SaveRequested);
+        StringAssert.Contains(step.Text, "You can't save right now.");
+
+        await session.SendAsync("testnosavewhy");
+        step = await session.SendAsync("save");
+        Assert.IsFalse(step.SaveRequested);
+        StringAssert.Contains(step.Text, "Not in the dungeon.");
+
+        await session.SendAsync("testcansave");
+        Assert.IsTrue((await session.SendAsync("save")).SaveRequested);
+    }
+
+    // The deprecated requestsave script command goes the same way.
+    [TestMethod]
+    public async Task RequestSaveScriptIsRefusedToo()
+    {
+        var session = await StartWithOptionsAsync();
+        await session.SendAsync("testnosave");
+        var step = await session.SendAsync("testrequestsave");
+        Assert.IsFalse(step.SaveRequested);
+        StringAssert.Contains(step.Text, "You can't save right now.");
+    }
+
     [TestMethod]
     public async Task SavesAndLoadsAQuest4Game()
     {

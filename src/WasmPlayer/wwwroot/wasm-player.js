@@ -844,6 +844,11 @@ window.WebPlayer = {
         return Bridge.GetSaveGameBytes();
     },
 
+    // The game's reason for refusing a save right now (game.cansave false), or null.
+    saveRefusal() {
+        return Bridge?.GetSaveRefusal?.() ?? null;
+    },
+
 };
 
 // One engine round trip started by the player, bracketed for QuestUI's turnStarted/turnEnded
@@ -1974,8 +1979,25 @@ let renamingSave = null;
 let currentSaves = [];
 
 async function refreshSavesList(mode = 'manage') {
+    updateSaveRefusal();
     currentSaves = await listSavesOrReportBlocked(WebPlayer.gameId);
     renderSavesList(currentSaves, mode);
+}
+
+// A game can refuse saves for a while (game.cansave false), for example while the player is in a
+// dungeon. The dialog then hides what would make a new save and says why, but loading stays (#3026).
+// Returns whether saving is refused.
+function updateSaveRefusal() {
+    const dlg = document.getElementById('qv-saves');
+    const refusal = WebPlayer.saveRefusal();
+    const notice = document.getElementById('qv-saves-refused');
+    if (refusal) {
+        dlg.dataset.saveRefused = '';
+        if (notice) notice.textContent = refusal;
+    } else {
+        delete dlg.dataset.saveRefused;
+    }
+    return !!refusal;
 }
 
 // Lists the game's saves, or, when the browser won't open IndexedDB at all (a Firefox private
@@ -2020,6 +2042,7 @@ function downloadSaveBytes(bytes) {
 }
 
 async function downloadSaveToFile() {
+    if (updateSaveRefusal()) return;
     const bytes = await WebPlayer.uiSaveGame(GameSaver.outputHtmlForSave());
     downloadSaveBytes(bytes);
     playerUi.clearUnsavedProgress();
@@ -2130,7 +2153,7 @@ function ensureSavesDialogWired() {
                 (cs().OverwriteSaveConfirm ?? 'Overwrite "[name]"?').replace('[name]', saveTitle(slotIndex)),
                 cs().OverwriteSave ?? 'Overwrite');
             if (!ok) { opener?.focus(); return; }
-            await GameSaver.overwrite(slotIndex);
+            if (!await GameSaver.overwrite(slotIndex)) { await refreshSavesList(); return; }
             await refreshSavesList();
             document.querySelector(`#qv-saves-list [data-slot="${slotIndex}"]`)?.focus();
         } else if (action === 'rename') {
@@ -2177,10 +2200,12 @@ function ensureSavesDialogWired() {
         e.preventDefault();
         const input = document.getElementById('qv-saves-name-input');
         const button = document.getElementById('qv-saves-save-new');
+        let saved = null;
         await withBusyButton(button, cs().SavingBusy ?? 'Saving…', async () => {
-            await GameSaver.save(input.value.trim() || undefined);
+            saved = await GameSaver.save(input.value.trim() || undefined);
         });
-        input.value = '';
+        // Not saved: the game started refusing saves while the dialog was open.
+        if (saved) input.value = '';
         await refreshSavesList();
     });
 
@@ -2259,6 +2284,7 @@ async function openSavesDialog(mode, gameId = WebPlayer.gameId) {
         saveMenu.hidePopover();
     }
     dlg.dataset.mode = mode;
+    updateSaveRefusal();
     dlg.setAttribute('aria-labelledby', mode === 'boot' ? 'qv-saves-heading-boot' : 'qv-saves-heading-manage');
     currentSaves = await listSavesOrReportBlocked(gameId);
     renderSavesList(currentSaves, mode);

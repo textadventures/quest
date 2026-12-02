@@ -574,5 +574,6 @@
   <template name="ControllerConnected">Controller connected.</template>
   <template name="ControllerDisconnected">Controller disconnected.</template>
   <template name="ControllerNotRecognised">Controller connected, but its buttons aren't recognised.</template>
+  <template name="SaveRefused">You can't save right now.</template>
 
 </library>

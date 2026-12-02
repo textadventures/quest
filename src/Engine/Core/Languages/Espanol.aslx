@@ -784,5 +784,6 @@
   <template name="ControllerConnected">Mando conectado.</template>
   <template name="ControllerDisconnected">Mando desconectado.</template>
   <template name="ControllerNotRecognised">Mando conectado, pero no se reconocen sus botones.</template>
+  <template name="SaveRefused">Ahora mismo no puedes guardar la partida.</template>
 
 </library>

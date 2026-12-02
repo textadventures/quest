@@ -56,6 +56,10 @@ An object, a room, the player or the game can now have a "Before command" script
 
 The script editor's _Player_ category has two new commands: **Prevent player leaving**, which makes every exit show your message instead of moving the player, and **Allow player to leave**, which lets them move again. Leave the message empty to use the default one. See [Stopping the player leaving](/howto/rooms/doors#stopping-the-player-leaving).
 
+### Stop the player saving
+
+Two more commands in the _Player_ category, **Prevent saving** and **Allow saving**, let you refuse saves for a while, for example in a dungeon. Typing SAVE shows your message instead, and so does the Save button, which still lets the player load a save or start again. Before, a game could change its SAVE command, but the Save button saved anyway. See [Stopping the player saving](/howto/player/saving).
+
 ### Cancelling a timeout
 
 A timeout that you've given a name, with "Run script after a number of turns (with name)" or "Run script after a number of seconds (with name)", can now be cancelled with the new `CancelTurnTimeout` and `CancelTimeout` functions, in the Turn Scripts and Timers categories. Previously you had to destroy it.
