@@ -7,6 +7,8 @@
       OutputTextNoBr ("two")
       msg (".")
       msg ("next line")
+      picture ("map.png")
+      msg ("after the picture")
     </start>
   </game>
   <object name="room">

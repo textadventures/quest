@@ -593,13 +593,44 @@ public sealed partial class HeadlessSession
     // a line break, as in a browser player, so OutputTextNoBr and msg's nobr run on.
     public static string JoinText(IEnumerable<string> chunks) => Normalise(string.Concat(chunks));
 
-    // Strips the constrained HTML Quest emits down to plain text.
+    // Strips the constrained HTML Quest emits down to plain text. A picture becomes a marker
+    // saying what it shows, so a player in a terminal knows it's there: its alt text if it has
+    // some, or else its file name. A picture with alt="" is decorative and is left out.
     public static string HtmlToText(string html)
     {
-        var text = Regex.Replace(html, "<br\\s*/?>", "\n");
+        var text = ImgTagRegex().Replace(html, m => PictureMarker(m.Value));
+        text = Regex.Replace(text, "<br\\s*/?>", "\n");
         text = Regex.Replace(text, "<[^>]+>", "");
         return WebUtility.HtmlDecode(text);
     }
+
+    private static string PictureMarker(string tag)
+    {
+        var alt = ImgAttributeRegex("alt").Match(tag);
+        if (alt.Success)
+        {
+            var altText = WebUtility.HtmlDecode(alt.Groups["value"].Value).Trim();
+            return altText.Length > 0 ? $"[Picture: {WebUtility.HtmlEncode(altText)}]" : "";
+        }
+
+        var src = ImgAttributeRegex("src").Match(tag);
+        if (!src.Success || src.Groups["value"].Value.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+        {
+            return "[Picture]";
+        }
+
+        // The file name without any path, query string or fragment, which a URL from the host may
+        // carry.
+        var path = WebUtility.HtmlDecode(src.Groups["value"].Value).Split('?', '#')[0];
+        var name = Uri.UnescapeDataString(path[(path.LastIndexOfAny(['/', '\\']) + 1)..]);
+        return name.Length > 0 ? $"[Picture: {WebUtility.HtmlEncode(name)}]" : "[Picture]";
+    }
+
+    [GeneratedRegex("""<img\b(?:"[^"]*"|'[^']*'|[^>"'])*>""", RegexOptions.IgnoreCase)]
+    private static partial Regex ImgTagRegex();
+
+    private static Regex ImgAttributeRegex(string name) =>
+        new($"""\s{name}\s*=\s*(?:"(?<value>[^"]*)"|'(?<value>[^']*)'|(?<value>[^\s>"']+))""", RegexOptions.IgnoreCase);
 
     // Stable for diffing: strips trailing whitespace from each line, collapses runs of blank lines
     // to one, and ends with a single newline.

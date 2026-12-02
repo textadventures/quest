@@ -59,6 +59,14 @@
       }
     </script>
   </command>
+  <command name="cmd_picture">
+    <pattern>testpicture</pattern>
+    <script><![CDATA[
+      picture ("map.png")
+      msg ("<img src=\"door.png\" alt=\"A red door\" /> stands here.")
+      msg ("<img src=\"rule.png\" alt=\"\" />after the rule")
+    ]]></script>
+  </command>
   <command name="cmd_nobr">
     <pattern>testnobr</pattern>
     <script>

@@ -161,7 +161,13 @@ internal sealed class HeadlessPlayer(Action<string> emit, Action clearScreen, Ac
     public void LocationUpdated(string location) { }
     public void UpdateGameName(string name) { }
     public void ClearScreen() => clearScreen();
-    public Task ShowPictureAsync(string filename) => Task.CompletedTask;
+    // Quest 1–4, and ASL before v540: HtmlToText turns the picture into a marker on its own line,
+    // as a browser player shows it.
+    public Task ShowPictureAsync(string filename)
+    {
+        emit($"<img src=\"{System.Net.WebUtility.HtmlEncode(filename)}\" /><br/>");
+        return Task.CompletedTask;
+    }
     public void SetPanesVisible(string data) { }
     // Quest 4, and request (SetStatus, ...) in older Core libraries: lines separated by newlines
     // or <br>.

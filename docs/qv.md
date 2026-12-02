@@ -12,6 +12,8 @@
 
 `qv play` saves games and keeps transcripts as files in the current folder, and clears the screen when the game does, if its output is a terminal. It asks `HeadlessSession` for them with `HeadlessOptions`: a save command sets `HeadlessStep.SaveRequested` and `SaveAsync` makes the save, `TranscriptOn`/`TranscriptName` follow the game's transcript, and a `ClearScreen` output marks where the game cleared the screen. `qv play <save>.quest-save` finds the game from the save's `original` attribute, or beside the save; `--load` names the save instead, as a Quest 1–4 `.qsg` needs. `serve` and `mcp` don't ask, so `HeadlessPlayer` prints a bracketed note when the game asks for a save or a transcript, rather than seeming to do it.
 
+In every mode, `HeadlessSession.HtmlToText` turns a picture into a marker: `[Picture: <alt>]` from an `<img>`'s `alt` text, `[Picture: <file name>]` without one (Core's `picture` gives none), and nothing for `alt=""`, which marks a decorative picture. Quest 1–4 and pre-v540 games show pictures through `IPlayer.ShowPictureAsync`, which `HeadlessPlayer` turns into the same marker. A walkthrough's transcript shows them too.
+
 The source is `src/Cli`; [headless-session.md](headless-session.md) has the design and plans.
 
 ## `qv walkthrough`
