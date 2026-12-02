@@ -856,6 +856,7 @@
     "mapPanel.overlaps.other": "{count} lugares se superponen a otros",
     "mapPanel.conflicts.one": "{count} salida no coincide con el mapa",
     "mapPanel.conflicts.other": "{count} salidas no coinciden con el mapa",
+    "mapPanel.roomPositionTooltip": "{room}\nEsquina superior izquierda: {x}, {y}\nCentro: {middleX}, {middleY}",
     "mapPanel.overlapsTooltip": "{room} se superpone a otro lugar",
     "mapPanel.exitConflictTooltip": "La salida {direction} de {from} pondría {room} aquí",
     "mapPanel.insideConflictTooltip": "{child} está dentro de {room}, lo que pondría {room} aquí",

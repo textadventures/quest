@@ -93,6 +93,25 @@ test('islands are moved into a row beside the start island', () => {
     assert.equal(shed.y, lobbyIsland.minY);
 });
 
+test('a room reached from the start room has where the player\'s map puts it, and an island\'s rooms don\'t', () => {
+    const scene = buildScene({
+        startRoom: 'A',
+        rooms: [room('A'), room('B', { width: 3 }), room('C')],
+        exits: [exit('A', 'north', 'B')],
+    });
+    const at = name => scene.rooms.find(r => r.name === name);
+    assert.deepEqual(at('A').position, { x: 0, y: 0 });
+    // Centred on the exit from the middle of A, as CoreGrid puts it
+    assert.deepEqual(at('B').position, { x: -1, y: -2 });
+    // No exit leads to C, so the player's map puts it on a new level of its own when they get there
+    assert.equal(at('C').position, undefined);
+});
+
+test('with no start room, no room has a position', () => {
+    const scene = buildScene({ rooms: [room('A'), room('B')], exits: [exit('A', 'east', 'B')] });
+    assert.ok(scene.rooms.every(r => r.position === undefined));
+});
+
 test('lists every level, and a level\'s bounds cover its rooms', () => {
     const scene = buildScene(loadFixture('levels'));
     assert.deepEqual(scene.levels, [-1, 0, 1, 3]);

@@ -856,6 +856,7 @@
     "mapPanel.overlaps.other": "{count} Räume überschneiden sich mit anderen",
     "mapPanel.conflicts.one": "{count} Ausgang passt nicht zur Karte",
     "mapPanel.conflicts.other": "{count} Ausgänge passen nicht zur Karte",
+    "mapPanel.roomPositionTooltip": "{room}\nObere linke Ecke: {x}, {y}\nMitte: {middleX}, {middleY}",
     "mapPanel.overlapsTooltip": "{room} überschneidet sich mit einem anderen Raum",
     "mapPanel.exitConflictTooltip": "Der Ausgang {direction} von {from} würde {room} hierhin setzen",
     "mapPanel.insideConflictTooltip": "{child} liegt in {room}, wodurch {room} hierhin käme",

@@ -386,6 +386,13 @@ Grid_DrawArrow (string id, int x1, int y1, int x2, int y2, string border, int bo
 
 On the map, draws an arrow of the specified border colour and thickness from (x1,y1) to (x2,y2). The id is arbitrary - if reused, the existing arrow with the same id will be removed.
 
+## Grid_DrawArrowBetweenRooms
+```quest
+Grid_DrawArrowBetweenRooms (string id, object from, object to, string border, int borderwidth)
+```
+
+Draws an arrow like [Grid_DrawArrow](#grid_drawarrow), from the middle of one room to the middle of the other, wherever the map puts them. As with [Grid_GetRoomX](#grid_getroomx), the rooms needn't have been reached yet, but it's an error if no exit leads to one of them from the rooms on the map. See [Where a room is](/howto/rooms/map#where-a-room-is).
+
 ## Grid_DrawGridLines
 ```quest
 Grid_DrawGridLines (int x1, int y1, int x2, int y2, string border)
@@ -469,6 +476,14 @@ Grid_DrawSvg (string instance id, string symbol id, int x, int y, int width, int
 
 On the map, draws the specified SVG file (the symbol id must have been previously loaded using [Grid\_LoadSvg](#grid_loadsvg)). As with [Grid\_DrawImage](#grid_drawimage), positions and sizes are in grid squares. The instance id is arbitrary - if you re-use the same instance id, the existing symbol is moved, resized and given the new SVG. In the [classic interface](/customise/classic/) it keeps its original SVG.
 
+## Grid_FindRoomCoordinates
+
+```quest
+Grid_FindRoomCoordinates (object room)
+```
+
+Returns a dictionary of the room's x, y and z on the map for `game.pov`, or null if no exit leads to it from a room on the map. Used by [Grid_GetRoomX](#grid_getroomx) and the functions like it.
+
 ## Grid_ForgetDrawings
 
 ```quest
@@ -496,6 +511,36 @@ Grid_GetPlayerCoordinatesForRoom(playerobject, room)
 ```quest
 Grid_GetRoomBooleanForPlayer(playerobject, room, attribute)
 ```
+
+## Grid_GetRoomCentreX
+```quest
+double Grid_GetRoomCentreX (object room)
+```
+
+Returns the x coordinate of the middle of the room on the map, in grid squares. See [Grid_GetRoomX](#grid_getroomx).
+
+## Grid_GetRoomCentreY
+```quest
+double Grid_GetRoomCentreY (object room)
+```
+
+Returns the y coordinate of the middle of the room on the map, in grid squares. See [Grid_GetRoomX](#grid_getroomx).
+
+## Grid_GetRoomX
+```quest
+double Grid_GetRoomX (object room)
+```
+
+Returns the x coordinate of the room's top-left corner on the map, in grid squares, for drawing on the map. [Grid_GetRoomY](#grid_getroomy) gives the y coordinate, and [Grid_GetRoomCentreX](#grid_getroomcentrex) and [Grid_GetRoomCentreY](#grid_getroomcentrey) the room's middle.
+
+A room the player hasn't reached yet gives where the map will put it, worked out through the exits from the rooms already on the map, without changing the map. It's an error if no exit leads to the room from those, as the map only places such a room once the player gets there. See [Where a room is](/howto/rooms/map#where-a-room-is).
+
+## Grid_GetRoomY
+```quest
+double Grid_GetRoomY (object room)
+```
+
+Returns the y coordinate of the room's top-left corner on the map, in grid squares. See [Grid_GetRoomX](#grid_getroomx).
 
 ## Grid_LoadSvg
 ```quest
@@ -542,6 +587,14 @@ Grid_ReplayDrawings
 ```
 
 Draws again what the game's scripts have drawn on the map, each on the layer it was drawn on, and shows or hides the custom drawing layer as it was. Called when a saved game is loaded, after [Grid_Redraw](#grid_redraw).
+
+## Grid_RoomNotOnMapMessage
+
+```quest
+string Grid_RoomNotOnMapMessage (object room)
+```
+
+The error message for a room that [Grid_GetRoomX](#grid_getroomx) and the functions like it can't find on the map.
 
 ## Grid_SetCentre
 ```quest

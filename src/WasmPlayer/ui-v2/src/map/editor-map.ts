@@ -33,6 +33,11 @@ export interface EditorMapStrings {
     map: string;
     zoomIn: string;
     zoomOut: string;
+    /**
+     * The tooltip on a room the player's map puts in a known place: where its top-left corner and
+     * its middle are, in grid squares, for drawing on the map.
+     */
+    roomPosition(room: string, x: string, y: string, middleX: string, middleY: string): string;
     /** The tooltip on a room that overlaps another. */
     overlaps(room: string): string;
     /** The tooltip where an exit would put a room that's somewhere else. */
@@ -101,6 +106,7 @@ const DEFAULT_STRINGS: EditorMapStrings = {
     map: 'Map',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
+    roomPosition: (room, x, y, middleX, middleY) => `${room}\nTop-left corner: ${x}, ${y}\nMiddle: ${middleX}, ${middleY}`,
     overlaps: room => `${room} overlaps another room`,
     exitConflict: (room, from, direction) => `The exit ${direction} from ${from} would put ${room} here`,
     insideConflict: (room, child) => `${child} is inside ${room}, which would put ${room} here`,
@@ -145,6 +151,11 @@ function svg<K extends keyof SVGElementTagNameMap>(name: K, attributes: Record<s
     const element = document.createElementNS(SVG_NS, name);
     for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, String(value));
     return element;
+}
+
+// A position in grid squares as a script would have it, whatever the language: 0.5, not 0,5
+function coordinate(value: number): string {
+    return String(Math.round(value * 1000) / 1000 + 0);
 }
 
 function titled<T extends SVGElement>(element: T, text: string): T {
@@ -372,13 +383,17 @@ class EditorMapView implements EditorMap {
             }));
         }
 
-        // Under everything else: something to hover over for each room's whole name, the innermost
-        // room on top
+        // Under everything else: something to hover over for each room's whole name, and where
+        // it is for the Drawing commands, the innermost room on top
         for (const room of scene.rooms) {
+            const tooltip = room.position
+                ? this.#strings.roomPosition(room.name, coordinate(room.position.x), coordinate(room.position.y),
+                    coordinate(room.position.x + room.width / 2), coordinate(room.position.y + room.length / 2))
+                : room.name;
             this.#map.overlay(room.z).append(titled(svg('rect', {
                 class: 'qv-editor-map-room', 'data-room': room.name, ...box(room, 0),
                 style: 'fill: transparent',
-            }), room.name));
+            }), tooltip));
         }
 
         // Filled in by #fitNames, which fits them to the zoom

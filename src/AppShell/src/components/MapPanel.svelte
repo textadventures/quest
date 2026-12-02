@@ -144,6 +144,7 @@
                 map: t("mapPanel.title"),
                 zoomIn: t("mapPanel.zoomIn"),
                 zoomOut: t("mapPanel.zoomOut"),
+                roomPosition: (room, x, y, middleX, middleY) => t("mapPanel.roomPositionTooltip", { room, x, y, middleX, middleY }),
                 overlaps: room => t("mapPanel.overlapsTooltip", { room }),
                 exitConflict: (room, from, direction) => t("mapPanel.exitConflictTooltip", { room, from, direction }),
                 insideConflict: (room, child) => t("mapPanel.insideConflictTooltip", { room, child }),
