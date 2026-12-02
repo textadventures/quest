@@ -13,36 +13,27 @@
 //
 // A font setting is a CSS font-family list, such as 'Literata', Georgia, serif. The player writes
 // it into style="" attributes, so family names are quoted with single quotes, never double.
+//
+// Finding, downloading and reading fonts, and writing @font-face rules, is
+// @textadventures/fonts, shared with Squiffy's Fonts dialog (textadventures/editor-kit). What's
+// here is Quest Viva's own: the player's fonts, where a game keeps its fonts, and the comment at
+// the top of a font's file.
 
 import { get, writable } from "svelte/store";
+import {
+    article, commentText, cssString, dataUrl, downloadFont, faceFormat, firstFamily, fontFaceRule, fontFamilyIn, fontsourceId,
+    type FontCategory, type FontFace, type FontSummary, type FontDetails, type LocalFontFace,
+} from "@textadventures/fonts";
 import { assets, getAssetText, putAssetText, deleteAssetByKey, addListItem, removeListItem } from "./editor-store";
 
-const API = "https://api.fontsource.org/v1/fonts";
-const LICENCE_URL = (id: string, version: string) => `https://cdn.jsdelivr.net/npm/@fontsource/${id}@${version}/LICENSE`;
+export {
+    type FontCategory, type FontSummary, type FontDetails, type FontFace, type FontFormat, type LocalFontFace, type FontFileInfo,
+    DEFAULT_SUBSETS, subsetLabel, fontsourceId, fetchCatalogue, fetchFontDetails, previewUrl,
+    fontFamilyIn, firstFamily, FONT_CATEGORIES, FONT_FILE_ACCEPT, readLocalFontFiles,
+} from "@textadventures/fonts";
 
 export const FONT_FILE_EXTENSION = ".font.css";
 export const FONT_FILES_ATTRIBUTE = "fontfiles";
-
-export type FontCategory = "serif" | "sans-serif" | "display" | "handwriting" | "monospace" | string;
-
-// A font in Fontsource's list
-export interface FontSummary {
-    id: string;
-    family: string;
-    category: FontCategory;
-    subsets: string[];
-    weights: number[];
-    styles: string[];
-    license?: string;
-}
-
-// A font's files: variants[weight][style][subset].url.woff2. The subsets of a font with a lot of
-// characters, such as a Japanese one, are numbered ("0", "1", ...), with unicodeRange keys "[0]" etc.
-export interface FontDetails extends FontSummary {
-    npmVersion?: string;
-    unicodeRange: Record<string, string>;
-    variants: Record<string, Record<string, Record<string, { url: Record<string, string> }>>>;
-}
 
 // A font to choose for the game's text or interface
 export interface FontChoice {
@@ -109,10 +100,6 @@ export const RECOMMENDED_FONTS: { id: string; family: string; category: FontCate
     { id: "uncial-antiqua", family: "Uncial Antiqua", category: "display" },
 ];
 
-// The subsets a new font has to start with, if it has them: enough for English and most
-// European languages
-export const DEFAULT_SUBSETS = ["latin", "latin-ext"];
-
 // The fonts to fall back on, for characters the font doesn't have, or while it loads
 export function fallbackFor(category: FontCategory): string {
     switch (category) {
@@ -123,110 +110,16 @@ export function fallbackFor(category: FontCategory): string {
 }
 
 // A family name quoted for a font-family list. Single quotes: see the top of this file.
-export const quoteFamily = (family: string) => `'${family.replace(/['\\]/g, "\\$&")}'`;
+export const quoteFamily = (family: string) => cssString(family, "'");
 
 // The font-family list for a font, with fonts to fall back on
 export const fontStack = (family: string, category: FontCategory) => `${quoteFamily(family)}, ${fallbackFor(category)}`;
 
-// The first family in a font-family list, unquoted: the font it's for
-export function firstFamily(stack: string): string {
-    const match = /^\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^,]*))/.exec(stack);
-    if (!match) return "";
-    return (match[1] ?? match[2] ?? match[3] ?? "").replace(/\\(.)/g, "$1").trim();
-}
-
-// A subset's name to show, e.g. "latin-ext" -> "Latin Extended"
-export function subsetLabel(subset: string): string {
-    return subset.split("-").map(word => word === "ext" ? "Extended" : word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
-}
-
-let catalogue: Promise<FontSummary[]> | undefined;
-
-// Fontsource's whole list, fetched once. Fails offline.
-export function fetchCatalogue(): Promise<FontSummary[]> {
-    catalogue ??= fetchJson<FontSummary[]>(API).catch((error: unknown) => {
-        catalogue = undefined;
-        throw error;
-    });
-    return catalogue;
-}
-
-export const fetchFontDetails = (id: string) => fetchJson<FontDetails>(`${API}/${encodeURIComponent(id)}`);
-
-async function fetchJson<T>(url: string): Promise<T> {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${url} answered ${response.status}`);
-    return await response.json() as T;
-}
-
-// The URL of a font's normal, regular weight Latin file, to show its name in the font
-export function previewUrl(id: string): string {
-    return `https://cdn.jsdelivr.net/fontsource/fonts/${encodeURIComponent(id)}@latest/latin-400-normal.woff2`;
-}
-
-// Fontsource's id for a family, such as "Special Elite" -> "special-elite", to find a web font by
-// the name a game gave it
-export const fontsourceId = (family: string) => family.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-
-export interface FontFace {
-    weight: number;
-    style: "normal" | "italic";
-    // The subset's key in the font's variants, and its unicode-range, if it has one
-    subset: string;
-    unicodeRange?: string;
-    url: string;
-}
-
-// The weights a game needs: the regular one (400, or the closest there is) for its text, and a
-// bold one (700, or the heaviest heavier one) for <b> and headings, if the font has one
-export function chooseWeights(weights: number[]): number[] {
-    if (!weights.length) return [];
-    const regular = [...weights].sort((a, b) => Math.abs(a - 400) - Math.abs(b - 400) || a - b)[0];
-    const heavier = weights.filter(w => w >= regular + 200);
-    const bold = heavier.includes(700) ? 700 : heavier.length ? Math.max(...heavier) : undefined;
-    return bold === undefined ? [regular] : [regular, bold];
-}
-
-// The files to download for a font: its regular and bold weights, normal and italic, in the
-// chosen subsets. A subset that isn't among the font's files by name (such as "japanese") is the
-// font's numbered subsets.
-export function chooseFaces(font: FontDetails, subsets: string[]): FontFace[] {
-    const faces: FontFace[] = [];
-    for (const weight of chooseWeights(font.weights)) {
-        for (const style of ["normal", "italic"] as const) {
-            const files = font.variants[String(weight)]?.[style];
-            if (!files) continue;
-            const keys = Object.keys(files);
-            const numbered = keys.filter(key => /^\d+$/.test(key));
-            const wanted = new Set(subsets.flatMap(subset => keys.includes(subset) ? [subset] : numbered));
-            for (const subset of keys.filter(key => wanted.has(key))) {
-                const url = files[subset].url.woff2 ?? files[subset].url.woff;
-                if (!url) continue;
-                faces.push({
-                    weight, style, subset, url,
-                    unicodeRange: font.unicodeRange[subset] ?? font.unicodeRange[`[${subset}]`],
-                });
-            }
-        }
-    }
-    return faces;
-}
-
-function base64(bytes: Uint8Array): string {
-    let binary = "";
-    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    return btoa(binary);
-}
-
-// A comment can't contain the end of a comment
-const commentText = (text: string) => text.replace(/\*\//g, "* /").trimEnd();
-
 // A font's file: a note of what it is, its licence, and an @font-face rule for each face, with
 // the face's file embedded
 export function fontFileCss(font: FontSummary, faces: FontFace[], files: Uint8Array[], licence: string | undefined): string {
-    const article = /^[aeiou]/.test(font.category) ? "an" : "a";
     const lines = [
-        `/* ${font.family}, ${article} ${font.category} font from Fontsource: https://fontsource.org/fonts/${font.id}`,
+        `/* ${font.family}, ${article(font.category)} ${font.category} font from Fontsource: https://fontsource.org/fonts/${font.id}`,
         "   Added by Quest Viva's Fonts dialog, which makes this file: there's no need to edit it.",
         ...(licence
             ? [`   Its licence${font.license ? ` (${font.license})` : ""}, which has to stay with the font:`, "", commentText(licence)]
@@ -235,27 +128,10 @@ export function fontFileCss(font: FontSummary, faces: FontFace[], files: Uint8Ar
         "",
     ];
     for (const [i, face] of faces.entries()) {
-        const format = face.url.endsWith(".woff") ? "woff" : "woff2";
-        lines.push(
-            "@font-face {",
-            `    font-family: ${quoteFamily(font.family)};`,
-            `    font-style: ${face.style};`,
-            `    font-weight: ${face.weight};`,
-            "    font-display: swap;",
-            `    src: url(data:font/${format};base64,${base64(files[i])}) format("${format}");`,
-            ...(face.unicodeRange ? [`    unicode-range: ${face.unicodeRange};`] : []),
-            "}",
-            "",
-        );
+        const format = faceFormat(face);
+        lines.push(fontFaceRule({ ...face, family: font.family, url: dataUrl(files[i], format), format }, "'"));
     }
     return lines.join("\n");
-}
-
-// The family a font file's @font-face rules are for, if it has any
-export function fontFamilyIn(css: string): string | undefined {
-    const match = /@font-face\s*\{[^}]*?font-family\s*:\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^;}]+))/i.exec(css);
-    if (!match) return undefined;
-    return (match[1] ?? match[2] ?? match[3]).replace(/\\(.)/g, "$1").trim();
 }
 
 // The kind of font a file this file made is for, from its first line, so it can fall back on a
@@ -266,181 +142,16 @@ export function categoryIn(css: string): FontCategory | undefined {
 
 // ── Fonts from the author's own files ────────────────────────────────────────
 
-// The kinds of font to choose from for one added from a file, which decide the fonts it falls
-// back on
-export const FONT_CATEGORIES = ["serif", "sans-serif", "monospace", "display", "handwriting"];
-
-export const FONT_FILE_ACCEPT = ".ttf,.otf,.woff,.woff2";
-
-export type FontFormat = "truetype" | "opentype" | "woff" | "woff2";
-
-// One of the files of a font added from the author's own files: one weight and style
-export interface LocalFontFace {
-    name: string;
-    bytes: Uint8Array;
-    format: FontFormat;
-    weight: number;
-    style: "normal" | "italic";
-}
-
-// What a font file says about itself, where it can be read: TrueType, OpenType and WOFF files,
-// not WOFF2 ones, whose tables are compressed together
-export interface FontFileInfo {
-    family?: string;
-    weight?: number;
-    italic?: boolean;
-}
-
-const tagAt = (bytes: Uint8Array, at: number) => String.fromCharCode(bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]);
-
-// A font file's format, from its first bytes. A font collection (.ttc) isn't one the player can use.
-export function fontFormatOf(bytes: Uint8Array): FontFormat | undefined {
-    if (bytes.length < 12) return undefined;
-    const tag = tagAt(bytes, 0);
-    if (tag === "wOFF") return "woff";
-    if (tag === "wOF2") return "woff2";
-    if (tag === "OTTO") return "opentype";
-    if (tag === "true" || (bytes[0] === 0 && bytes[1] === 1 && bytes[2] === 0 && bytes[3] === 0)) return "truetype";
-    return undefined;
-}
-
-async function inflate(bytes: Uint8Array): Promise<Uint8Array> {
-    const stream = new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate"));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
-}
-
-// A table of a TrueType, OpenType or WOFF file
-async function fontTable(bytes: Uint8Array, format: FontFormat, tag: string): Promise<DataView | undefined> {
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    if (format === "truetype" || format === "opentype") {
-        const count = view.getUint16(4);
-        for (let i = 0; i < count; i++) {
-            const at = 12 + i * 16;
-            if (at + 16 > bytes.length) return undefined;
-            if (tagAt(bytes, at) !== tag) continue;
-            const offset = view.getUint32(at + 8), length = view.getUint32(at + 12);
-            return offset + length <= bytes.length ? new DataView(bytes.buffer, bytes.byteOffset + offset, length) : undefined;
-        }
-    } else if (format === "woff") {
-        const count = view.getUint16(12);
-        for (let i = 0; i < count; i++) {
-            const at = 44 + i * 20;
-            if (at + 20 > bytes.length) return undefined;
-            if (tagAt(bytes, at) !== tag) continue;
-            const offset = view.getUint32(at + 4), compressed = view.getUint32(at + 8), length = view.getUint32(at + 12);
-            if (offset + compressed > bytes.length) return undefined;
-            const data = bytes.subarray(offset, offset + compressed);
-            const table = compressed < length ? await inflate(data) : data;
-            return new DataView(table.buffer, table.byteOffset, table.byteLength);
-        }
-    }
-    return undefined;
-}
-
-// The family in a font's name table: its typographic family (name 16) if it has one, as that
-// groups a family's weights together, or else its family (name 1). Windows names (UTF-16) in US
-// English first, then any Windows name, then Mac Roman ones.
-function familyIn(name: DataView): string | undefined {
-    if (name.byteLength < 6) return undefined;
-    const count = name.getUint16(2), strings = name.getUint16(4);
-    const found: { id: number; rank: number; text: string }[] = [];
-    for (let i = 0; i < count && 6 + i * 12 + 12 <= name.byteLength; i++) {
-        const at = 6 + i * 12;
-        const platform = name.getUint16(at), language = name.getUint16(at + 4), id = name.getUint16(at + 6);
-        const length = name.getUint16(at + 8), offset = strings + name.getUint16(at + 10);
-        if ((id !== 1 && id !== 16) || offset + length > name.byteLength) continue;
-        let text = "";
-        if (platform === 3 || platform === 0) {
-            for (let j = 0; j + 1 < length; j += 2) text += String.fromCharCode(name.getUint16(offset + j));
-        } else if (platform === 1) {
-            for (let j = 0; j < length; j++) text += String.fromCharCode(name.getUint8(offset + j));
-        } else continue;
-        const rank = platform === 3 && language === 0x409 ? 0 : platform === 1 ? 2 : 1;
-        if (text.trim()) found.push({ id, rank, text: text.trim() });
-    }
-    found.sort((a, b) => (b.id - a.id) || (a.rank - b.rank));
-    return found[0]?.text;
-}
-
-export async function readFontFileInfo(bytes: Uint8Array, format: FontFormat): Promise<FontFileInfo> {
-    try {
-        const info: FontFileInfo = {};
-        const name = await fontTable(bytes, format, "name");
-        if (name) info.family = familyIn(name);
-        const os2 = await fontTable(bytes, format, "OS/2");
-        if (os2 && os2.byteLength >= 64) {
-            const weight = os2.getUint16(4);
-            if (weight >= 1 && weight <= 1000) info.weight = weight;
-            info.italic = (os2.getUint16(62) & 1) !== 0;
-        }
-        return info;
-    } catch {
-        // A file the browser can still use, but whose tables can't be read
-        return {};
-    }
-}
-
-const WEIGHT_WORDS: [RegExp, number][] = [
-    [/(?:extra|ultra)[-_ ]?light/i, 200], [/(?:semi|demi)[-_ ]?bold/i, 600], [/(?:extra|ultra)[-_ ]?bold/i, 800],
-    [/hairline|thin/i, 100], [/light/i, 300], [/medium/i, 500], [/bold/i, 700], [/black|heavy/i, 900],
-];
-
-// A font file's weight, style and family from its name, such as "MyFont-BoldItalic.ttf", for a
-// file that doesn't say (a WOFF2 one), or doesn't say it all
-export function guessFromFilename(filename: string): { family: string; weight: number; style: "normal" | "italic" } {
-    const base = filename.replace(/\.[^.]+$/, "");
-    const dash = base.search(/[-_](?=[^-_]*$)/);
-    const suffix = dash >= 0 ? base.slice(dash + 1) : "";
-    const styleWords = /^(?:(?:extra|ultra|semi|demi)?(?:light|bold)|thin|hairline|medium|black|heavy|regular|normal|book|roman|italic|oblique|it)+$/i;
-    const describesStyle = suffix !== "" && styleWords.test(suffix);
-    const weight = WEIGHT_WORDS.find(([pattern]) => pattern.test(suffix))?.[1] ?? 400;
-    const italic = describesStyle && /italic|oblique|it$/i.test(suffix);
-    const family = (describesStyle ? base.slice(0, dash) : base).replace(/[-_]+/g, " ").trim() || base;
-    return { family, weight, style: italic ? "italic" : "normal" };
-}
-
-// Reads font files the author chose, for the Fonts dialog to add as one font. Throws, naming the
-// file, for one that isn't a font the player can use.
-export async function readLocalFontFiles(files: File[]): Promise<{ family: string; faces: LocalFontFace[] }> {
-    let family: string | undefined;
-    const faces: LocalFontFace[] = [];
-    for (const file of files) {
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const format = fontFormatOf(bytes);
-        if (!format) throw new Error(file.name);
-        const info = await readFontFileInfo(bytes, format);
-        const guess = guessFromFilename(file.name);
-        family ??= info.family ?? guess.family;
-        faces.push({
-            name: file.name, bytes, format,
-            weight: info.weight ?? guess.weight,
-            style: (info.italic ?? guess.style === "italic") ? "italic" : "normal",
-        });
-    }
-    return { family: family ?? "", faces };
-}
-
 // The file for a font added from the author's own files
 export function localFontFileCss(family: string, category: FontCategory, faces: LocalFontFace[]): string {
-    const article = /^[aeiou]/.test(category) ? "an" : "a";
     const lines = [
-        `/* ${commentText(family)}, ${article} ${category} font from the author's own files: ${commentText(faces.map(f => f.name).join(", "))}`,
+        `/* ${commentText(family)}, ${article(category)} ${category} font from the author's own files: ${commentText(faces.map(f => f.name).join(", "))}`,
         "   Added by Quest Viva's Fonts dialog, which makes this file: there's no need to edit it.",
         "*/",
         "",
     ];
     for (const face of faces) {
-        const mime = { truetype: "font/ttf", opentype: "font/otf", woff: "font/woff", woff2: "font/woff2" }[face.format];
-        lines.push(
-            "@font-face {",
-            `    font-family: ${quoteFamily(family)};`,
-            `    font-style: ${face.style};`,
-            `    font-weight: ${face.weight};`,
-            "    font-display: swap;",
-            `    src: url(data:${mime};base64,${base64(face.bytes)}) format("${face.format}");`,
-            "}",
-            "",
-        );
+        lines.push(fontFaceRule({ family, style: face.style, weight: face.weight, url: dataUrl(face.bytes, face.format), format: face.format }, "'"));
     }
     return lines.join("\n");
 }
@@ -539,22 +250,7 @@ export function refreshGameFonts(listed: string | null): Promise<void> {
 // Downloads a font into the game, as one file, and lists it in game.fontfiles. Returns the file.
 export async function addFont(gameKey: string, listed: string | null, font: FontDetails, subsets: string[],
     onprogress?: (done: number, total: number) => void): Promise<string> {
-    const faces = chooseFaces(font, subsets);
-    if (!faces.length) throw new Error(`${font.family} has no files to download.`);
-    let done = 0;
-    const download = async (url: string) => {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`Couldn't download ${font.family}: ${url} answered ${response.status}.`);
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        onprogress?.(++done, faces.length);
-        return bytes;
-    };
-    const [files, licence] = await Promise.all([
-        Promise.all(faces.map(face => download(face.url))),
-        font.npmVersion
-            ? fetch(LICENCE_URL(font.id, font.npmVersion)).then(r => r.ok ? r.text() : undefined).catch(() => undefined)
-            : Promise.resolve(undefined),
-    ]);
+    const { faces, files, licence } = await downloadFont(font, subsets, onprogress);
 
     // Everything's downloaded, so nothing changes in the game unless the whole font can be added
     const file = `${font.id}${FONT_FILE_EXTENSION}`;
