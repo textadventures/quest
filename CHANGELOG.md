@@ -1,5 +1,93 @@
 # Changelog
 
+## [6.2.0-beta.1](https://github.com/textadventures/quest/compare/v6.1.0...v6.2.0-beta.1) (2026-12-02)
+
+
+### Features
+
+* **Desktop:** add a setting to run under X11 instead of Wayland ([#3099](https://github.com/textadventures/quest/issues/3099)) ([7ae1b99](https://github.com/textadventures/quest/commit/7ae1b999be46e333d589971989e74b3ebd17e32b))
+* **Desktop:** add a setting to turn off hardware acceleration ([#3066](https://github.com/textadventures/quest/issues/3066)) ([de15256](https://github.com/textadventures/quest/commit/de15256a169b1833d2af8181c8b77b4f6aef5776))
+* **Desktop:** build the Microsoft Store package for arm64 as well as x64 ([#2977](https://github.com/textadventures/quest/issues/2977)) ([463e38a](https://github.com/textadventures/quest/commit/463e38aa1786327552a1feb39c98e4a5d054a8e7))
+* **Desktop:** remember window size and maximized state, and allow opening on Create ([#3029](https://github.com/textadventures/quest/issues/3029)) ([99cb79a](https://github.com/textadventures/quest/commit/99cb79a1b14879c90963dac5e3deb0c40094ac16))
+* **Editor:** a map of the game's rooms beside the properties ([#3137](https://github.com/textadventures/quest/issues/3137)) ([d8aaad2](https://github.com/textadventures/quest/commit/d8aaad2d43038411c6601bfd25f4fecfc1f121cf))
+* **Editor:** add Before command scripts, so objects, rooms and the player can step in on any command ([#3100](https://github.com/textadventures/quest/issues/3100)) ([db055dd](https://github.com/textadventures/quest/commit/db055ddc420c499e49549f3e4ae064f9106639e6))
+* **Editor:** add CancelTurnTimeout and CancelTimeout, and let a named timeout be re-armed ([#3070](https://github.com/textadventures/quest/issues/3070)) ([707dc8e](https://github.com/textadventures/quest/commit/707dc8e7a34ae5d0b4bee6b6b5ed9eda74f81faf))
+* **Editor:** add Prevent player leaving and Allow player to leave script blocks ([#3069](https://github.com/textadventures/quest/issues/3069)) ([d814d38](https://github.com/textadventures/quest/commit/d814d38ef88438b7d57f5803c2b64cca99813f73))
+* **Editor:** add rooms and exits on the map ([#3145](https://github.com/textadventures/quest/issues/3145)) ([6588456](https://github.com/textadventures/quest/commit/6588456f65fc795f5b999e66839900e61f22141d))
+* **Editor:** add the text processor toolbar to a verb's "Print a message" box ([#3114](https://github.com/textadventures/quest/issues/3114)) ([667df8f](https://github.com/textadventures/quest/commit/667df8fc5e151ee5650826b1030e8c004f51d61d))
+* **Editor:** blank line buttons in the room description's list of lines, and a Room Descriptions preview ([#3129](https://github.com/textadventures/quest/issues/3129)) ([39123ef](https://github.com/textadventures/quest/commit/39123ef3c549c58368ff5a9d54835faf36854cfd))
+* **Editor:** create a new library from the Add Library dialog ([#3067](https://github.com/textadventures/quest/issues/3067)) ([4a80629](https://github.com/textadventures/quest/commit/4a80629f278f5e06f8b8883a96a898309e452fe7))
+* **Editor:** create an exit to a new room from the Exits tab ([#3143](https://github.com/textadventures/quest/issues/3143)) ([826a056](https://github.com/textadventures/quest/commit/826a05626c1d64b3b22d6c72dec30ff3b7e8262b))
+* **Editor:** drag to order the panes and the lines of the room description ([#3013](https://github.com/textadventures/quest/issues/3013)) ([4990c01](https://github.com/textadventures/quest/commit/4990c01b49056141434329cecd3133bb1a26a21c))
+* **Editor:** draw the editor's map with the player's SVG renderer ([#3136](https://github.com/textadventures/quest/issues/3136)) ([3180e79](https://github.com/textadventures/quest/commit/3180e79880b2cc8008c3e56c60836caccfcba82e))
+* **Editor:** keep an exit and its return exit in step, and show where they disagree ([#3139](https://github.com/textadventures/quest/issues/3139)) ([f997e79](https://github.com/textadventures/quest/commit/f997e79f201401262a37b761fa258d5a414ee142))
+* **Editor:** lay out the Create tab like Squiffy's start page, with a New game dialog ([#3116](https://github.com/textadventures/quest/issues/3116)) ([4923b75](https://github.com/textadventures/quest/commit/4923b75cc66208f7472f53580baa8aa7c4b21c8c))
+* **Editor:** let the map dock above the tabs as well as beside them ([#3168](https://github.com/textadventures/quest/issues/3168)) ([01a5a36](https://github.com/textadventures/quest/commit/01a5a369180629d8e59ef483d5d335c69166969a))
+* **Editor:** make do print a message verb, and show a verb's attribute name ([#3065](https://github.com/textadventures/quest/issues/3065)) ([58d5a0d](https://github.com/textadventures/quest/commit/58d5a0de4ee44092364af58f6f88b705fdf4815b))
+* **Editor:** point new gamebooks to Squiffy ([#3117](https://github.com/textadventures/quest/issues/3117)) ([174aec2](https://github.com/textadventures/quest/commit/174aec2e4fcc9b2d75528e5a6304f776a3060c95))
+* **Editor:** room and exit data and a TypeScript layout for the editor's map ([#3131](https://github.com/textadventures/quest/issues/3131)) ([e20e980](https://github.com/textadventures/quest/commit/e20e980f8a53cded78fb1a99dca7da8b2b4e5081))
+* **Editor:** show what's in each room on the map ([#3171](https://github.com/textadventures/quest/issues/3171)) ([191eca1](https://github.com/textadventures/quest/commit/191eca12fb89fe5fcb8291fb01dc4ed1fd5b8f25))
+* **Editor:** show where rooms are on the map, for drawing on it ([#3166](https://github.com/textadventures/quest/issues/3166)) ([91600d2](https://github.com/textadventures/quest/commit/91600d2d19d6b4a920bec3eed81656384a38d5f1))
+* **Editor:** start a character's conversation from a page set on the Setup tab ([#3071](https://github.com/textadventures/quest/issues/3071)) ([0ffe62c](https://github.com/textadventures/quest/commit/0ffe62c8bf89282b5fd451cd0ba9a722316eeb95))
+* **Editor:** the code editor's Find and Replace and Go to line, from editor-search ([#3144](https://github.com/textadventures/quest/issues/3144)) ([aac4d67](https://github.com/textadventures/quest/commit/aac4d6726105a5e1a3094b289e956d74ce3d1a63))
+* **Player:** let a game refuse saves from the Save button as well as the save command ([#3165](https://github.com/textadventures/quest/issues/3165)) ([1acc7c6](https://github.com/textadventures/quest/commit/1acc7c6a2bf49ab0e55436c7fd84cb80f60ac201))
+* **Player:** let map lines and grid lines be removed by ID ([#3163](https://github.com/textadventures/quest/issues/3163)) ([e0f2f0f](https://github.com/textadventures/quest/commit/e0f2f0f3e84855fee27ea226412d6d40e6801b73))
+* **Player:** pane items expand in place to show their verbs as buttons ([#3106](https://github.com/textadventures/quest/issues/3106)) ([6e9be77](https://github.com/textadventures/quest/commit/6e9be779e81eb9f8ff60770cbb5890c38d1d75b6))
+* **Player:** play games with a game controller ([#3167](https://github.com/textadventures/quest/issues/3167)) ([e5ddd22](https://github.com/textadventures/quest/commit/e5ddd22f4a966cb984c3ed1a60870d48e5863696))
+* **Player:** qv play saves games, keeps transcripts and clears the screen ([#3161](https://github.com/textadventures/quest/issues/3161)) ([b51facc](https://github.com/textadventures/quest/commit/b51facc648d85523abf1f335c772a671dfd16db4))
+* **Player:** show a "More below" button while a turn carries on below the fold ([#3107](https://github.com/textadventures/quest/issues/3107)) ([29f8672](https://github.com/textadventures/quest/commit/29f8672a43669ccd7ad5e21bb6d6f4630ce9e01e))
+* **Player:** show pictures in qv as [Picture: ...] markers, using alt text when there is some ([#3164](https://github.com/textadventures/quest/issues/3164)) ([89f7f98](https://github.com/textadventures/quest/commit/89f7f984956af570761e71cf6de3a016b655264a))
+* **Player:** show pinned status attributes in the location bar in every layout ([#3169](https://github.com/textadventures/quest/issues/3169)) ([e7c75ac](https://github.com/textadventures/quest/commit/e7c75ac657669578a7c9f224bb7cb87dad1cae4f))
+* **Player:** show the command pane's commands beside the exits on a phone ([#3132](https://github.com/textadventures/quest/issues/3132)) ([9ddcf1b](https://github.com/textadventures/quest/commit/9ddcf1b9d15372bf73504d2c2a2abc5711f8666a))
+
+
+### Bug Fixes
+
+* **Desktop:** keep a missing Recently Played card until Remove finishes ([#3015](https://github.com/textadventures/quest/issues/3015)) ([d927421](https://github.com/textadventures/quest/commit/d92742177be503df609b50e35072608350f5a423))
+* **Desktop:** open a .quest from the OS in a player window without leaving the editor ([#3104](https://github.com/textadventures/quest/issues/3104)) ([5b1a349](https://github.com/textadventures/quest/commit/5b1a3496a0421166f5265e8a2bec9785448d903d))
+* **Editor:** accept the &lt;key&gt;/&lt;value&gt; item shape in scriptdictionary XML ([#3077](https://github.com/textadventures/quest/issues/3077)) ([8cefe65](https://github.com/textadventures/quest/commit/8cefe65ad9b70821c6704672828ee7964bd7d90c))
+* **Editor:** give game.feature_beforecommand a default, so Add script works again ([#3113](https://github.com/textadventures/quest/issues/3113)) ([3146bc2](https://github.com/textadventures/quest/commit/3146bc2e96bfb2f16c71a2910e902d3dff38d0fe))
+* **Editor:** let a walkthrough answer a wait or menu already on screen ([#3049](https://github.com/textadventures/quest/issues/3049)) ([1ac9d82](https://github.com/textadventures/quest/commit/1ac9d8228251f349c13c2b7907ba0766ce611e12))
+* **Editor:** let Enter add a new line in a verb's "Print a message" box, shown in the game ([#3110](https://github.com/textadventures/quest/issues/3110)) ([92cd61a](https://github.com/textadventures/quest/commit/92cd61a4344018d5213ff5b6d4e2f48d69ab0ac9))
+* **Editor:** make walkthrough menu steps fail loudly, replay recorded menu clicks, and offer Debug for ?url= .aslx games ([#3078](https://github.com/textadventures/quest/issues/3078)) ([27d133a](https://github.com/textadventures/quest/commit/27d133aef63999684eb460a8b8345f4506213741))
+* **Editor:** put the map in the Interface tab's pane list, and tidy the Map section ([#3122](https://github.com/textadventures/quest/issues/3122)) ([26fff3a](https://github.com/textadventures/quest/commit/26fff3acc18b4b8afb5347766858a09267989fcc))
+* **Editor:** save the new order after Move up/down in the tree ([#3028](https://github.com/textadventures/quest/issues/3028)) ([49e13ed](https://github.com/textadventures/quest/commit/49e13edf12d6b1b2be8d62a62dd76b036d25509f))
+* **Editor:** say what the font pickers' Default means, and offer the system font for text ([#3158](https://github.com/textadventures/quest/issues/3158)) ([17bd09b](https://github.com/textadventures/quest/commit/17bd09b1a6e3096bd0be9bed7ee10b891704d32e))
+* **Editor:** show a library tab's own helpurl link ([#3074](https://github.com/textadventures/quest/issues/3074)) ([4b17439](https://github.com/textadventures/quest/commit/4b1743989481d7663e46537a325b670b696a3297))
+* end transcripts with "End of transcript.", and say when qv can't save or keep one ([#3120](https://github.com/textadventures/quest/issues/3120)) ([a9dbc4b](https://github.com/textadventures/quest/commit/a9dbc4b1055b5ca71d183a893aebd93e360f51cd))
+* keep play-beta.questviva.com out of search results ([#3055](https://github.com/textadventures/quest/issues/3055)) ([b13e531](https://github.com/textadventures/quest/commit/b13e53186fd848227def78a757df1587c184da74))
+* **Player:** answer an inline menu or question by typing an option's text ([#3051](https://github.com/textadventures/quest/issues/3051)) ([3567a9b](https://github.com/textadventures/quest/commit/3567a9b58b11eec2739076f5abba1caed5b3ea3a))
+* **Player:** conjugate French verbs to agree with their subject ([#3064](https://github.com/textadventures/quest/issues/3064)) ([29199aa](https://github.com/textadventures/quest/commit/29199aae9ee7e2dd4b8bb542408801c58b739d11))
+* **Player:** don't scroll for an event that prints nothing ([#2993](https://github.com/textadventures/quest/issues/2993)) ([03cd25e](https://github.com/textadventures/quest/commit/03cd25e6998ffb186bc2ae045a62245de0860976))
+* **Player:** evaluate an operator's null operand once, by upgrading NCalc to 7.6 ([#3080](https://github.com/textadventures/quest/issues/3080)) ([b206463](https://github.com/textadventures/quest/commit/b20646322f9b08be96097da5096c330b8af124a6))
+* **Player:** give each object its own copy of a =&gt; script ([#3020](https://github.com/textadventures/quest/issues/3020)) ([fc3e2d1](https://github.com/textadventures/quest/commit/fc3e2d172d47f8f05fc99e99ebb0e47b9dde9377))
+* **Player:** hyphenate ToWords compound tens, say "one thousand", and keep the sign out of range ([#3075](https://github.com/textadventures/quest/issues/3075)) ([8fb3a9d](https://github.com/textadventures/quest/commit/8fb3a9d75e6807a8f23ddc8598f891fa03bd0120))
+* **Player:** keep "Game saved." out of the saved transcript on both save paths ([#3032](https://github.com/textadventures/quest/issues/3032)) ([21c4dd5](https://github.com/textadventures/quest/commit/21c4dd51bf667658b73203e34a9f805b5e5bfccc))
+* **Player:** keep "More below" hidden after reading to the end and scrolling back up ([#3111](https://github.com/textadventures/quest/issues/3111)) ([8124b5d](https://github.com/textadventures/quest/commit/8124b5d562c7c0f8e3092e33581f1156171beed6))
+* **Player:** keep map drawings when loading a saved game, and on the custom layer while it's shown ([#3159](https://github.com/textadventures/quest/issues/3159)) ([ccf7f13](https://github.com/textadventures/quest/commit/ccf7f13b6c4426ad876a573ac37338d5252702a8))
+* **Player:** keep OutputTextNoBr text on one line in qv ([#3047](https://github.com/textadventures/quest/issues/3047)) ([5372c5a](https://github.com/textadventures/quest/commit/5372c5ae86f8c853f53062ba820385107dc6b0ab))
+* **Player:** keep space under a gamebook page's options in the v2 player ([#3038](https://github.com/textadventures/quest/issues/3038)) ([c884a4f](https://github.com/textadventures/quest/commit/c884a4facd3777ef9ad910d5c0f6d789556867f4))
+* **Player:** keep the splash screen's own look while the game starts ([#2998](https://github.com/textadventures/quest/issues/2998)) ([7256bbe](https://github.com/textadventures/quest/commit/7256bbe90422c31a6fc0b0ae3daf086f6f1546d7))
+* **Player:** make pane rows shorter with a mouse ([#3010](https://github.com/textadventures/quest/issues/3010)) ([a53904e](https://github.com/textadventures/quest/commit/a53904e9599efed03cc79fed887a54ab282b15f7))
+* **Player:** make ShowMenu() and Ask() follow the game's menu options, from ASL 620 ([#3079](https://github.com/textadventures/quest/issues/3079)) ([0e775bf](https://github.com/textadventures/quest/commit/0e775bf782a779be992d95522a9e950bd0e0c541))
+* **Player:** only prefer a room command over a global one when they match equally strongly ([#3072](https://github.com/textadventures/quest/issues/3072)) ([961be62](https://github.com/textadventures/quest/commit/961be62040a181412e9948b2612788b987685f94))
+* **Player:** print "Game saved." in order when a game asks for a save ([#2999](https://github.com/textadventures/quest/issues/2999)) ([73f5b3b](https://github.com/textadventures/quest/commit/73f5b3b11c819183b212e9c71634125324f77bd7))
+* **Player:** scroll to a ShowMenu response ([#2989](https://github.com/textadventures/quest/issues/2989)) ([a6071c8](https://github.com/textadventures/quest/commit/a6071c8356e5c774431c34214835b251bb52411d))
+* **Player:** tell Safari/iOS 17 and older to update instead of hanging ([#3154](https://github.com/textadventures/quest/issues/3154)) ([aad4779](https://github.com/textadventures/quest/commit/aad47798057e27e3ac03512972594cc45f278b47))
+* **Player:** work out 2+3*4 in Quest 4 games ([#3019](https://github.com/textadventures/quest/issues/3019)) ([858716b](https://github.com/textadventures/quest/commit/858716b0335a0230cacd40cff011c5cb86404694))
+* restart the game when RESTART is confirmed in qv ([#3048](https://github.com/textadventures/quest/issues/3048)) ([c75d5a8](https://github.com/textadventures/quest/commit/c75d5a8871cd523f91a1e85ad1c08966741f4fba))
+
+
+### Performance Improvements
+
+* **Player:** obscure a script's strings once when splitting it into lines ([#3173](https://github.com/textadventures/quest/issues/3173)) ([028c8fb](https://github.com/textadventures/quest/commit/028c8fbee5f5152bc83b77b42b6693b166ffa690))
+* **Player:** parse scripts the first time they run instead of while the game loads ([#3148](https://github.com/textadventures/quest/issues/3148)) ([b5ae17c](https://github.com/textadventures/quest/commit/b5ae17caad40b6ca50df6d3746db6ed70e03618f))
+
+
+### Documentation
+
+* move the plugin and the release docs on to 6.1 being stable ([#2973](https://github.com/textadventures/quest/issues/2973)) ([42c6223](https://github.com/textadventures/quest/commit/42c6223534f91e6ef3a5e0669d3bbeb2171bf0c6))
+
 ## [6.1.0](https://github.com/textadventures/quest/compare/v6.1.0-beta.4...v6.1.0) (2026-11-27)
 
 The first stable release of Quest Viva 6.1, with everything from the 6.1 betas: a new player interface with light and dark mode, new themes, your own fonts and stylesheet, Check game, a better script editor, bug reports you can replay, publishing straight to textadventures.co.uk, and `qv`, a command-line tool for authors. See [What's new in Quest Viva 6.1](https://questviva.com/whats-new/#quest-viva-61) for the full story, and the [changelog](https://github.com/textadventures/quest/blob/main/CHANGELOG.md) for every change in the 6.1.0 betas.
