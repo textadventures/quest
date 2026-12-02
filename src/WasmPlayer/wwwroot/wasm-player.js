@@ -3028,6 +3028,39 @@ function showFileProtocolError() {
     errorEl.style.display = 'block';
 }
 
+// The .NET runtime this player is built on can't start in Safari 17 or older, on Mac or iOS:
+// JavaScriptCore there fails to parse its scripts, and the load mostly hangs with nothing shown
+// (#3153). Every browser on iOS is WebKit underneath, so there the iOS version is what counts;
+// on a Mac it's Safari's own version (Chrome, Edge and Firefox bring their own engines). Returns
+// a short name for the browser, such as "Safari 17" or "iOS 16", or null when it's fine.
+function unsupportedWebKit(ua = navigator.userAgent) {
+    const ios = /(?:iPhone|iPad|iPod).* OS (\d+)_/.exec(ua);
+    if (ios) return Number(ios[1]) < 18 ? `iOS ${ios[1]}` : null;
+    // A Mac, or an iPad asking for desktop sites, which reports Safari's version the same way.
+    if (!ua.includes('Macintosh') || /Chrome|Chromium|CriOS|FxiOS|Firefox|Edg|Electron/.test(ua)) return null;
+    const safari = /Version\/(\d+)[.\d]* (?:Mobile\/\S+ )?Safari\//.exec(ua);
+    return safari && Number(safari[1]) < 18 ? `Safari ${safari[1]}` : null;
+}
+
+function showUnsupportedBrowserError() {
+    document.documentElement.classList.remove('qv-booting');
+    const pickers = document.getElementById('qv-pickers');
+    const msg = document.getElementById('qv-loading-msg');
+    const errorEl = document.getElementById('qv-error');
+    if (msg) msg.style.display = 'none';
+    if (pickers) pickers.style.display = 'none';
+    if (!errorEl) return;
+    const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent)
+        || (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
+    errorEl.innerHTML = '<strong>This browser is too old to play Quest games.</strong> '
+        + (isIos
+            ? 'Please update your iPhone or iPad to iOS 18 or later (in Settings, General, Software Update), '
+            : 'Please update Safari to version 18 or later (macOS updates it through System Settings, '
+                + 'General, Software Update), or use another browser such as Chrome, Edge or Firefox, ')
+        + 'then open this page again.';
+    errorEl.style.display = 'block';
+}
+
 // The AppShell tab that was going to hand over game bytes (see the
 // `source=local` boot branch below) turned out not to be there to answer —
 // closed, navigated away, or superseded by a newer Start click in that same
@@ -3291,6 +3324,21 @@ async function fetchGameBytes(url) {
 (function () {
     if (window.location.protocol === 'file:') {
         document.addEventListener('DOMContentLoaded', showFileProtocolError);
+        return;
+    }
+
+    // Before anything starts downloading: the runtime won't start here anyway. For a game from
+    // textadventures.co.uk, still report it as failed, so these loads show up in its data.
+    const unsupported = unsupportedWebKit();
+    if (unsupported) {
+        const id = new URLSearchParams(window.location.search).get('id');
+        if (id) {
+            const apiRoot = window.QuestVivaConfig?.textAdventuresApiRoot
+                ?? 'https://textadventures.co.uk/api/';
+            progressUrl = `${apiRoot}gameprogress/${encodeURIComponent(id)}`;
+            reportProgress('failed', `Unsupported browser: ${unsupported}`);
+        }
+        document.addEventListener('DOMContentLoaded', showUnsupportedBrowserError);
         return;
     }
 
