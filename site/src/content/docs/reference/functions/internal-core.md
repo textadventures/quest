@@ -408,6 +408,14 @@ Grid_DrawImage ("picture", GetFileURL("picture.png"), 1, 0, 1, 1)
 
 In the classic interface the numbers must be whole - a width of 0.5 is rounded down to 0, and nothing is drawn. To draw an image at roughly its own size in pixels, choose a map scale that suits it. See [Drawing on the map](/howto/rooms/map#drawing-on-the-map) for the other drawing functions.
 
+## Grid_DrawingArgs
+
+```quest
+Grid_DrawingArgs (count, a1, a2, a3, a4, a5, a6)
+```
+
+Used by the drawing functions to record a drawing's arguments, so it can be drawn again when a saved game is loaded.
+
 ## Grid_DrawLine
 ```quest
 Grid_DrawLine (int x1, int y1, int x2, int y2, string border, int borderwidth)
@@ -447,6 +455,14 @@ Grid_DrawSvg (string instance id, string symbol id, int x, int y, int width, int
 
 On the map, draws the specified SVG file (the symbol id must have been previously loaded using [Grid\_LoadSvg](#grid_loadsvg)). As with [Grid\_DrawImage](#grid_drawimage), positions and sizes are in grid squares. The instance id is arbitrary - if you re-use the same instance id, the existing symbol is moved, resized and given the new SVG. In the [classic interface](/customise/classic/) it keeps its original SVG.
 
+## Grid_ForgetDrawings
+
+```quest
+Grid_ForgetDrawings (boolean custom)
+```
+
+Forgets the recorded drawings on the custom drawing layer, or on the map itself, so they aren't drawn again when a saved game is loaded. Used by [Grid_ClearCustomLayer](#grid_clearcustomlayer) and [Grid_ClearAllLayers](#grid_clearalllayers).
+
 ## Grid_GetGridCoordinateForPlayer
 ```quest
 Grid_GetGridCoordinateForPlayer(playerobject, room, coordinate)
@@ -476,11 +492,27 @@ Loads an SVG file and associates it with an id, so it can subsequently be drawn 
 
 The data parameter is the raw file data for the SVG file - you can load a string with file data using the [GetFileData](/reference/functions/general#getfiledata) function.
 
+## Grid_RecordDrawing
+
+```quest
+Grid_RecordDrawing (call, kind, id, args)
+```
+
+Used by the drawing functions to record a drawing, so it can be drawn again when a saved game is loaded.
+
 ## Grid_Redraw
 
 ```quest
 Grid_Redraw
 ```
+
+## Grid_ReplayDrawing
+
+```quest
+Grid_ReplayDrawing (drawing)
+```
+
+Draws one recorded drawing again. Used by [Grid_ReplayDrawings](#grid_replaydrawings).
 
 ## Grid_ReplayDrawings
 
