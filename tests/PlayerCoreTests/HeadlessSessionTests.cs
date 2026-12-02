@@ -169,6 +169,36 @@ public class HeadlessSessionTests
     }
 
     [TestMethod]
+    public async Task PicturesShowAsMarkers()
+    {
+        var session = await StartAsync();
+        var step = await session.SendAsync("testpicture");
+        Assert.AreEqual("> testpicture\n[Picture: map.png]\n[Picture: A red door] stands here.\nafter the rule\n", step.Text);
+    }
+
+    [TestMethod]
+    public async Task PicturesShowAsMarkersBeforeV540()
+    {
+        // Older games show a picture through IPlayer.ShowPictureAsync rather than as HTML.
+        var session = await StartAsync("headless530.aslx");
+        StringAssert.Contains(session.Opening.Text, "\nnext line\n[Picture: map.png]\nafter the picture\n");
+    }
+
+    [TestMethod]
+    [DataRow("<img src=\"map.png\" />", "[Picture: map.png]")]
+    [DataRow("<IMG SRC='pics/map%20one.png?v=2'>", "[Picture: map one.png]")]
+    [DataRow("<img src=\"https://example.com/a/b.jpg#x\"/>", "[Picture: b.jpg]")]
+    [DataRow("<img src=\"data:image/png;base64,AAAA\" />", "[Picture]")]
+    [DataRow("<img class=\"x\" />", "[Picture]")]
+    [DataRow("<img src=\"a.png\" alt=\"Fish &amp; chips\" />", "[Picture: Fish & chips]")]
+    [DataRow("<img alt=\"a > b\" src=\"a.png\" />!", "[Picture: a > b]!")]
+    [DataRow("<img src=\"a.png\" alt=\"&lt;b&gt;\" />", "[Picture: <b>]")]
+    [DataRow("<img src=\"a.png\" alt=\"\" />x", "x")]
+    [DataRow("<img src=\"a.png\" data-alt=\"no\" />", "[Picture: a.png]")]
+    public void HtmlToTextShowsPictures(string html, string expected) =>
+        Assert.AreEqual(expected, HeadlessSession.HtmlToText(html));
+
+    [TestMethod]
     public async Task SynchronousSoundIsAdvancedAutomatically()
     {
         var session = await StartAsync();

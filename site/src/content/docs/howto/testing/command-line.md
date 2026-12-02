@@ -81,7 +81,7 @@ Walkthroughs use the same random numbers as the editor's **Play**: the walkthrou
 qv preview mygame.aslx
 ```
 
-serves the game in Quest Viva's browser player on your own computer, and prints the address to open. Playing in the terminal can't show pictures, sounds, your stylesheet or your JavaScript, so this is how you see what players will see.
+serves the game in Quest Viva's browser player on your own computer, and prints the address to open. Playing in the terminal can't show pictures, sounds, your stylesheet or your JavaScript, so this is how you see what players will see. In the terminal, a picture shows only as a note such as `[Picture: map.png]`, or the picture's description if you wrote it with an `alt` attribute: `<img src="door.png" alt="A red door" />` shows as `[Picture: A red door]`.
 
 Leave the page open while you edit: whenever a file in the game's folder changes, the page reloads and starts the game again. The Debugger is available, as in the editor's preview. The player is built into `qv`, and only your own computer can reach it.
 
