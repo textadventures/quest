@@ -136,7 +136,10 @@
     }
 </script>
 
-<div class="px-3 py-1.5">
+<!-- relative: the sr-only announcement below is absolutely positioned, and with no positioned
+     ancestor it would sit against the page, not the editor pane that scrolls, so a long tab
+     would make the whole page scroll -->
+<div class="relative px-3 py-1.5">
     <ul bind:this={list} class="flex flex-col gap-1" aria-label={caption ?? undefined} data-ordered-list={source}>
         {#each items as item, index (item.id)}
             {@const name = label(item.id)}
