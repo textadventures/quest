@@ -6,7 +6,8 @@
 //
 // The standard layout (https://w3c.github.io/gamepad/#remapping):
 //
-//   D-pad or left stick   north / south / west / east, in the game's own words
+//   D-pad or left stick   north / south / west / east, in the game's own words; two arrows
+//                         together on the d-pad, or the stick pushed to a corner, the diagonals
 //   LT or RT held + d-pad up / down / out / in
 //   LB / RB               previous / next choice (links, buttons, menu items)
 //   A                     use the focused choice, as Enter does
@@ -29,9 +30,19 @@
 
     const BUTTONS = {
         a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7,
-        back: 8, start: 9, up: 12, down: 13, left: 14, right: 15,
+        back: 8, start: 9,
     };
+    const DPAD = { up: 12, down: 13, left: 14, right: 15 };
+    // The stick counts as pushed past STICK_THRESHOLD, and as let go below STICK_RELEASE, so it
+    // doesn't flicker on and off at the edge.
     const STICK_THRESHOLD = 0.6;
+    const STICK_RELEASE = 0.4;
+    // The stick has to stay in one of its eight directions this long before it moves, so pushing
+    // it to a corner doesn't go north on the way to northeast.
+    const STICK_SETTLE = 60;
+    // A thumb rolling onto a d-pad corner lands on one arrow a moment before the other. Where a
+    // diagonal exit could be what's meant, the first arrow waits this long for the second.
+    const DIAGONAL_WAIT = 80;
     const TRIGGER_THRESHOLD = 0.5;
     // LB and RB repeat while held, after a pause, so a long list can be walked through.
     const REPEAT_DELAY = 450;
@@ -42,7 +53,18 @@
     // (setCompassDirections) when it starts.
     const DEFAULT_DIRECTIONS = ['northwest', 'north', 'northeast', 'west', 'east', 'southwest', 'south',
         'southeast', 'up', 'down', 'in', 'out'];
-    const DIRECTION_INDEX = { north: 1, west: 3, east: 4, south: 6, up: 8, down: 9, in: 10, out: 11 };
+    const DIRECTION_INDEX = {
+        northwest: 0, north: 1, northeast: 2, west: 3, east: 4, southwest: 5, south: 6, southeast: 7,
+        up: 8, down: 9, in: 10, out: 11,
+    };
+    // The stick's eight directions, anticlockwise from east, as Math.atan2 measures.
+    const STICK_POINTS = ['east', 'northeast', 'north', 'northwest', 'west', 'southwest', 'south', 'southeast'];
+    const DIAGONALS_BESIDE = {
+        north: ['northeast', 'northwest'], east: ['northeast', 'southeast'],
+        south: ['southeast', 'southwest'], west: ['northwest', 'southwest'],
+    };
+    // With a trigger held, the d-pad's arrows go up, down, out and in.
+    const WITH_TRIGGER = { north: 'up', south: 'down', west: 'out', east: 'in' };
     const DEFAULT_COMMANDS = { look: 'look', inventory: 'inventory', wait: 'wait' };
 
     let host = null;
@@ -122,7 +144,13 @@
     function addPad(pad, announceIt) {
         if (pads.has(pad.index)) return;
         // What's already held down when it connects doesn't count as a press.
-        pads.set(pad.index, { pressed: readInputs(pad), heldSince: new Map() });
+        const stickPoint = readStick(pad, null);
+        pads.set(pad.index, {
+            pressed: readInputs(pad),
+            heldSince: new Map(),
+            dpad: { pending: null, done: !!readDpad(pad) },
+            stick: { point: stickPoint, since: 0, done: !!stickPoint },
+        });
         if (pad.mapping === 'standard') kind = controllerKind(pad);
         if (announceIt) {
             const text = pad.mapping === 'standard'
@@ -178,13 +206,72 @@
         for (const [name, i] of Object.entries(BUTTONS)) {
             if (button(i, name === 'lt' || name === 'rt' ? TRIGGER_THRESHOLD : 0.5)) held.add(name);
         }
-        // The left stick, by whichever way it's pushed furthest, as the d-pad.
-        const [x = 0, y = 0] = pad.axes;
-        if (Math.max(Math.abs(x), Math.abs(y)) > STICK_THRESHOLD) {
-            if (Math.abs(x) > Math.abs(y)) held.add(x > 0 ? 'right' : 'left');
-            else held.add(y > 0 ? 'down' : 'up');
-        }
         return held;
+    }
+
+    const isHeld = (pad, i) => !!pad.buttons[i] && (pad.buttons[i].pressed || pad.buttons[i].value > 0.5);
+
+    // The compass point the d-pad's arrows make together, or null. Opposite arrows cancel out.
+    function readDpad(pad) {
+        const dx = isHeld(pad, DPAD.right) - isHeld(pad, DPAD.left);
+        const dy = isHeld(pad, DPAD.up) - isHeld(pad, DPAD.down);
+        if (!dx && !dy) return null;
+        return STICK_POINTS[(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8];
+    }
+
+    // The compass point the left stick is pushed towards, or null; `previous` is the one it was
+    // pushed towards last time, which it keeps until it's let go further.
+    function readStick(pad, previous) {
+        const [x = 0, y = 0] = pad.axes;
+        if (Math.hypot(x, y) < (previous ? STICK_RELEASE : STICK_THRESHOLD)) return null;
+        // The stick's y is positive downwards.
+        return STICK_POINTS[(Math.round(Math.atan2(-y, x) / (Math.PI / 4)) + 8) % 8];
+    }
+
+    // Whether the arrow just pressed could be the first half of a diagonal the player can take,
+    // so is worth waiting for the second. Not in a menu, while waiting for a key, or with a
+    // trigger held, where diagonals mean nothing.
+    function mightBeDiagonal(point, modifier) {
+        if (modifier || waiting || openScope() || !DIAGONALS_BESIDE[point]) return false;
+        if (!availableDirections) return true;
+        return DIAGONALS_BESIDE[point].some(p => availableDirections.includes(directions[DIRECTION_INDEX[p]]));
+    }
+
+    function updateDirections(pad, padState, now, modifier) {
+        // The d-pad: one move per press, waiting briefly for a second arrow where that matters.
+        const dpad = padState.dpad;
+        const point = readDpad(pad);
+        if (!point) {
+            // Let go before the wait was up: a quick tap of one arrow.
+            if (dpad.pending) direction(dpad.pending.point, dpad.pending.modifier);
+            dpad.pending = null;
+            dpad.done = false;
+        } else if (!dpad.done) {
+            if (dpad.pending) {
+                if (!DIAGONALS_BESIDE[point] || now >= dpad.pending.deadline) {
+                    direction(DIAGONALS_BESIDE[point] ? dpad.pending.point : point, dpad.pending.modifier);
+                    dpad.pending = null;
+                    dpad.done = true;
+                }
+            } else if (mightBeDiagonal(point, modifier)) {
+                dpad.pending = { point, modifier, deadline: now + DIAGONAL_WAIT };
+            } else {
+                direction(point, modifier);
+                dpad.done = true;
+            }
+        }
+
+        // The left stick: one move per push, once it has settled on a direction.
+        const stick = padState.stick;
+        const stickPoint = readStick(pad, stick.point);
+        if (stickPoint !== stick.point) {
+            stick.point = stickPoint;
+            stick.since = now;
+            if (!stickPoint) stick.done = false;
+        } else if (stickPoint && !stick.done && now - stick.since >= STICK_SETTLE) {
+            direction(stickPoint, modifier);
+            stick.done = true;
+        }
     }
 
     function update(pad, padState, now) {
@@ -208,6 +295,7 @@
             if (!held.has(name)) padState.heldSince.delete(name);
         }
         padState.pressed = held;
+        updateDirections(pad, padState, now, modifier);
     }
 
     // ── What each button does ───────────────────────────────────────────────────────────────────
@@ -223,20 +311,10 @@
             continueWait();
             return;
         }
-        // In a menu, dialog or popup, the d-pad moves between its choices, and the buttons that
-        // send commands do nothing: the game isn't what the player is looking at.
-        if (scope) {
-            if (['up', 'down', 'left', 'right'].includes(name)) {
-                moveFocus(name === 'up' || name === 'left' ? -1 : 1);
-                return;
-            }
-            if (name === 'x' || name === 'y') return;
-        }
+        // In a menu, dialog or popup, the buttons that send commands do nothing: the game isn't
+        // what the player is looking at.
+        if (scope && (name === 'x' || name === 'y')) return;
         switch (name) {
-            case 'up': return go(modifier ? 'up' : 'north');
-            case 'down': return go(modifier ? 'down' : 'south');
-            case 'left': return go(modifier ? 'out' : 'west');
-            case 'right': return go(modifier ? 'in' : 'east');
             case 'lb': return moveFocus(-1);
             case 'rb': return moveFocus(1);
             case 'a': return activate();
@@ -247,10 +325,37 @@
         }
     }
 
-    function go(direction) {
-        const word = directions[DIRECTION_INDEX[direction]];
+    // A compass point from the d-pad or the stick.
+    function direction(point, modifier) {
+        const scope = openScope();
+        if (waiting && !scope) {
+            continueWait();
+            return;
+        }
+        // In a menu, dialog or popup, up and left go to the previous choice, down and right the next.
+        if (scope) {
+            if (point === 'north' || point === 'west') moveFocus(-1);
+            else if (point === 'south' || point === 'east') moveFocus(1);
+            return;
+        }
+        if (modifier) {
+            if (WITH_TRIGGER[point]) go(WITH_TRIGGER[point]);
+            return;
+        }
+        go(point);
+    }
+
+    function go(point) {
+        const word = directions[DIRECTION_INDEX[point]];
         if (!word) return;
-        if (availableDirections && !availableDirections.includes(word)) return;
+        // Where the compass button would be disabled, say so rather than taking a turn over it.
+        // Not in the transcript: it's said, and shown for a moment.
+        if (availableDirections && !availableDirections.includes(word)) {
+            const text = string('ControllerNoExit', "You can't go [direction].").replace('[direction]', word);
+            announce(text);
+            showToast(text, 2500);
+            return;
+        }
         host?.sendCommand(word);
     }
 
@@ -438,6 +543,7 @@
 
     function buttonElement(button) {
         if (button === 'dpad') return document.createTextNode(string('ControllerDpad', 'D-pad'));
+        if (button === 'dpadcorner') return document.createTextNode(string('ControllerDpadCorner', 'Two d-pad arrows'));
         const name = BUTTON_NAMES[kind][button];
         if (!Array.isArray(name)) return document.createTextNode(name);
         const span = document.createElement('span');
@@ -451,6 +557,7 @@
     // The guide's rows: the buttons (joined by + when held together, / for either), and what they do.
     const HELP_ROWS = [
         [['dpad'], 'ControllerHelpMove', 'Go north, south, west or east'],
+        [['dpadcorner'], 'ControllerHelpMoveDiagonal', 'Go northeast, northwest, southeast or southwest'],
         [['triggers', '+', 'dpad'], 'ControllerHelpMoveVertical', 'Go up, down, out or in'],
         [['lb', '/', 'rb'], 'ControllerHelpChoices', 'Previous or next link or button'],
         [['a'], 'ControllerHelpUse', "Use the link or button you're on"],
@@ -526,14 +633,14 @@
         menu.querySelector('.space-y-2 button:not(:disabled)')?.focus();
     }
 
-    function showToast(text) {
+    function showToast(text, duration = 6000) {
         const toast = document.getElementById('qv-controller-toast');
         const card = toast?.firstElementChild;
         if (!toast || !card) return;
         card.textContent = text;
         toast.classList.remove('hidden');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toast.classList.add('hidden'), 6000);
+        toastTimer = setTimeout(() => toast.classList.add('hidden'), duration);
     }
 
     // ── Saying things ───────────────────────────────────────────────────────────────────────────

@@ -86,6 +86,11 @@ public static class ChromeStrings
         ["ControllerHelpWait"] = "Wait",
         ["ControllerHelpReadAgain"] = "Read the last text again",
         ["ControllerHelpMenu"] = "Open the controller menu",
+        ["ControllerDpadCorner"] = "Two d-pad arrows",
+        ["ControllerHelpMoveDiagonal"] = "Go northeast, northwest, southeast or southwest",
+        // Said and shown briefly, not sent to the game, for a direction with no exit. [direction] is
+        // the game's own word for it.
+        ["ControllerNoExit"] = "You can't go [direction].",
         // Core's own template, which games already have in every language, standing in for
         // QuestUI.setInterfaceString("CompassLabel") until the game sets it.
         ["CompassLabel"] = "Compass",

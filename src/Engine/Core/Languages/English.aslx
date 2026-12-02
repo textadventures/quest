@@ -591,6 +591,9 @@
   <template name="ControllerHelpWait">Wait</template>
   <template name="ControllerHelpReadAgain">Read the last text again</template>
   <template name="ControllerHelpMenu">Open the controller menu</template>
+  <template name="ControllerDpadCorner">Two d-pad arrows</template>
+  <template name="ControllerHelpMoveDiagonal">Go northeast, northwest, southeast or southwest</template>
+  <template name="ControllerNoExit">You can't go [direction].</template>
   <template name="SaveRefused">You can't save right now.</template>
 
 </library>

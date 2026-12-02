@@ -41,6 +41,17 @@
     <exit alias="up" to="attic">
       <inherit name="updirection"/>
     </exit>
+    <exit alias="northeast" to="garden">
+      <inherit name="northeastdirection"/>
+    </exit>
+  </object>
+
+  <object name="garden">
+    <inherit name="editor_room"/>
+    <description>You are in the garden.</description>
+    <exit alias="southwest" to="hall">
+      <inherit name="southwestdirection"/>
+    </exit>
   </object>
 
   <object name="kitchen">

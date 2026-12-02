@@ -2,8 +2,10 @@
 // Playwright can't plug in a real controller, so navigator.getGamepads returns a fake one whose
 // buttons the test presses, and the test fires gamepadconnected itself.
 //
-// Checks that the d-pad moves (with a trigger held for up and down), that a direction the room
-// has no exit for is ignored, that X and Y send look and inventory, that Back reads the last
+// Checks that the d-pad moves (with a trigger held for up and down), that two arrows together or
+// rolled onto a corner go diagonally, as does the stick pushed to a corner, that a quick tap of
+// one arrow beside a diagonal exit still goes straight, that a direction the room has no exit for
+// is said and not sent, that X and Y send look and inventory, that Back reads the last
 // output again, that any button continues a wait, that the shoulder buttons move between a menu's
 // links and A picks one, and that Start opens the controller menu, whose guide names the buttons
 // as the controller does (a PlayStation controller on legacy, an Xbox one on v2) and whose Saved
@@ -109,13 +111,67 @@ for (const ui of ['legacy', 'v2']) {
 
             // D-pad up is north.
             await expectMore('You are in the kitchen.', () => press('up'));
-            // There's no way east from the kitchen, so d-pad right sends nothing. Had it sent "east",
-            // its reply would come before the next move's.
+            // There's no way east from the kitchen, so d-pad right says so, and sends nothing. Had
+            // it sent "east", the game's reply would come before the next move's.
             await press('right');
+            await expectAnnouncement("You can't go east.");
+            if (!(await page.locator('#qv-controller-toast').isVisible())) throw new Error('No note on screen for "east"');
             await expectMore('You are in the hall.', () => press('down'));
             if (await page.getByText("You can't go there.").count() > 0) {
                 throw new Error('D-pad right sent "east" though the kitchen has no exit that way');
             }
+            const output = page.locator(ui === 'legacy' ? '#divOutput' : 'qv-output');
+            if (await output.getByText("You can't go east.").count() > 0) {
+                throw new Error('The no-exit note went into the transcript');
+            }
+
+            // Diagonals: up and right together go northeast, and back with down and left.
+            const pressTogether = async (...names) => {
+                await page.evaluate((indexes) => {
+                    for (const i of indexes) window.__pad.buttons[i] = { pressed: true, touched: true, value: 1 };
+                }, names.map(n => BUTTON[n]));
+                await frames();
+                await page.evaluate((indexes) => {
+                    for (const i of indexes) window.__pad.buttons[i] = { pressed: false, touched: false, value: 0 };
+                }, names.map(n => BUTTON[n]));
+                await frames();
+            };
+            await expectMore('You are in the garden.', () => pressTogether('up', 'right'));
+            await expectMore('You are in the hall.', () => pressTogether('down', 'left'));
+            // Rolling a thumb onto the corner: up a moment before right still goes northeast.
+            // One frame apart: gamepad.js's poll runs before this frame callback, so it has seen up
+            // alone, and sees right join it on the next frame.
+            await expectMore('You are in the garden.', async () => {
+                await page.evaluate(([up, right]) => new Promise(resolve => {
+                    window.__pad.buttons[up] = { pressed: true, touched: true, value: 1 };
+                    requestAnimationFrame(() => {
+                        window.__pad.buttons[right] = { pressed: true, touched: true, value: 1 };
+                        resolve();
+                    });
+                }), [BUTTON.up, BUTTON.right]);
+                await frames();
+                await hold('up', false);
+                await hold('right', false);
+            });
+            await expectMore('You are in the hall.', () => pressTogether('down', 'left'));
+            // In the hall, up is beside the northeast exit, so it waits for a second arrow, but a
+            // quick tap still goes north.
+            await expectMore('You are in the kitchen.', () => press('up'));
+            await expectMore('You are in the hall.', () => press('down'));
+            // The stick pushed to a corner goes diagonally, once it has settled there.
+            const stick = (x, y) => page.evaluate(([x, y]) => { window.__pad.axes = [x, y, 0, 0]; }, [x, y]);
+            await expectMore('You are in the garden.', async () => {
+                await stick(0.75, -0.75);
+                await page.waitForTimeout(150);
+                await stick(0, 0);
+                await frames();
+            });
+            await expectMore('You are in the hall.', async () => {
+                await stick(-0.75, 0.75);
+                await page.waitForTimeout(150);
+                await stick(0, 0);
+                await frames();
+            });
 
             // A trigger held with the d-pad: up and down.
             await hold('rt', true);
@@ -174,10 +230,11 @@ for (const ui of ['legacy', 'v2']) {
             await press('a');
             await dialogOpen('qv-controller-help', true);
             const rows = await page.locator('#qv-controller-help-list li').allTextContents();
-            if (rows.length !== 10) throw new Error(`Expected 10 rows in the guide, got ${rows.length}`);
+            if (rows.length !== 11) throw new Error(`Expected 11 rows in the guide, got ${rows.length}`);
             focused = await focusedText();
             if (!focused.includes('Go north, south, west or east')) throw new Error(`The guide opened on "${focused}"`);
             // The shoulder buttons step through the rows, named as this controller names its buttons.
+            await press('rb');
             await press('rb');
             await press('rb');
             await press('rb');

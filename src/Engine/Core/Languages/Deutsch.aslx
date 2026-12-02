@@ -642,6 +642,9 @@
   <template name="ControllerHelpWait">Warten</template>
   <template name="ControllerHelpReadAgain">Den letzten Text noch einmal vorlesen</template>
   <template name="ControllerHelpMenu">Das Controller-Menü öffnen</template>
+  <template name="ControllerDpadCorner">Zwei Pfeile am Steuerkreuz</template>
+  <template name="ControllerHelpMoveDiagonal">Nach Nordosten, Nordwesten, Südosten oder Südwesten gehen</template>
+  <template name="ControllerNoExit">Kein Ausgang: [direction].</template>
   <template name="SaveRefused">Du kannst gerade nicht speichern.</template>
 
   <!-- Explicit copies of English.aslx's own values (both already reached via

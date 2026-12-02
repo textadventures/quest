@@ -18,6 +18,7 @@ Controllers that the browser recognises as having the standard layout work strai
 | Button | What it does |
 |---|---|
 | D-pad or left stick | Go north, south, west or east |
+| Two d-pad arrows together, or the left stick pushed to a corner | Go northeast, northwest, southeast or southwest |
 | Left or right trigger held, with the d-pad | Go up (↑), down (↓), out (←) or in (→) |
 | Left and right shoulder buttons (LB and RB) | Move to the previous or next link or button |
 | A (✕ on PlayStation) | Use the link or button you're on, as Enter does |
@@ -43,7 +44,11 @@ The shoulder buttons move between the links in the text, verb menus, menu choice
 
 While a menu, a verb menu or the saved games dialog is open, the d-pad moves between its choices too.
 
-The directions use the game's own words, so they work in a game written in another language, and a direction with no exit from the room is ignored. Look, inventory and wait use the game's own commands too.
+The directions use the game's own words, so they work in a game written in another language. Look, inventory and wait use the game's own commands too.
+
+For a diagonal, roll your thumb onto a corner of the d-pad. In a room with a diagonal exit beside the arrow you press first, the player waits a moment (less than a tenth of a second) to see if a second arrow follows, so a corner reached a little unevenly still counts. Everywhere else, and for a quick tap, the move happens straight away. The left stick goes in eight directions, once it has settled on one.
+
+A direction with no exit from the room, one whose compass button would be greyed out, isn't sent to the game. Instead the player says "You can't go northeast." and shows it for a moment, without it going into the transcript or taking a turn.
 
 When the game is waiting for a key press ("Continue"), any button continues. While the game is busy, buttons that would send a command do nothing, just as typing a command would.
 
@@ -52,7 +57,7 @@ When the game is waiting for a key press ("Continue"), any button continues. Whi
 Most games work with a controller as they are. A few things make a game easier to play with one:
 
 - **Use links and menus.** Anything that needs typed words, such as `ask the guard about the key`, still needs a keyboard. Links in the text, object verb menus and menus made with `ShowMenu` can all be reached and used with the controller.
-- **Keep the compass.** The d-pad goes north, south, east and west, and with a trigger up, down, in and out. The diagonals still need a keyboard, or a link.
+- **Keep the compass directions.** The d-pad and stick go in all eight compass directions, and with a trigger up, down, in and out. They use the game's compass words, and know which ways have exits from the compass.
 - **Keep the standard commands.** Look, inventory and wait are sent as the game's own words for them, taken from the commands' patterns. A game that removes those commands, or replaces them with patterns that need more than a single word, won't respond to those buttons.
 
 Players who also use the keyboard can switch between them at any time.

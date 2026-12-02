@@ -801,6 +801,9 @@
   <template name="ControllerHelpWait">Esperar</template>
   <template name="ControllerHelpReadAgain">Volver a leer el último texto</template>
   <template name="ControllerHelpMenu">Abrir el menú del mando</template>
+  <template name="ControllerDpadCorner">Dos flechas de la cruceta</template>
+  <template name="ControllerHelpMoveDiagonal">Ir al noreste, noroeste, sureste o suroeste</template>
+  <template name="ControllerNoExit">No hay salida: [direction].</template>
   <template name="SaveRefused">Ahora mismo no puedes guardar la partida.</template>
 
 </library>
