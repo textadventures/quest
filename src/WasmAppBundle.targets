@@ -26,6 +26,27 @@
         <EnableHotReloadInRuntimeConfigDevFile>false</EnableHotReloadInRuntimeConfigDevFile>
     </PropertyGroup>
 
+    <!-- Throw away the build's webcil conversions whenever restore changes, so a package upgrade
+         can't leave the old version's .wasm in the bundle. The SDK's _ConvertBuildDllsToWebcil
+         only reconverts a DLL that is newer than its .wasm, but a package's DLLs are dated when
+         NuGet first downloaded them. A checkout that built before picking up an upgrade (a
+         worktree merging main, or switching from a release branch) therefore holds a .wasm newer
+         than the new DLL, and kept shipping it: NCalc 6.3.2 against an Engine built for 7.6
+         failed every game load with a type load error. NuGet rewrites project.assets.json only
+         when the resolved packages change, so ordinary incremental builds keep their conversions.
+         Publish needs no guard: it converts every time and compares content. -->
+    <Target Name="ResetWebcilAfterRestoreChange"
+            BeforeTargets="_ConvertBuildDllsToWebcil"
+            Inputs="$(ProjectAssetsFile)"
+            Outputs="$(IntermediateOutputPath)webcil-restore.stamp">
+        <Error Condition="'$(_WasmBuildWebcilPath)' == ''" Text="_WasmBuildWebcilPath is not set: the WebAssembly SDK changed how it lays out webcil conversions, so ResetWebcilAfterRestoreChange needs updating."/>
+        <RemoveDir Directories="$(_WasmBuildWebcilPath)"/>
+        <Touch Files="$(IntermediateOutputPath)webcil-restore.stamp" AlwaysCreate="true"/>
+        <ItemGroup>
+            <FileWrites Include="$(IntermediateOutputPath)webcil-restore.stamp"/>
+        </ItemGroup>
+    </Target>
+
     <!-- `dotnet build`: untrimmed framework, for the dev servers. Skipped during `dotnet publish`'s
          own build phase so the publish below is the only thing writing the shipped AppBundle.
          A build doesn't lay _framework/ out on disk (since .NET 11 only dotnet.js reaches
