@@ -742,17 +742,21 @@
     font-size: var(--text-base);
 }
 
+/* Two columns, the buttons and what they do, shared by every row (subgrid), so the rows line up
+   whether or not an action wraps onto a second line. */
 .qv-controller-help-list {
     display: grid;
-    gap: 0.25rem;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 0;
 }
 
 /* Each row is focusable, so a controller's shoulder buttons step through them and a screen reader
    reads one at a time. */
 .qv-controller-help-list li {
-    display: flex;
-    gap: 1rem;
-    justify-content: space-between;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    column-gap: 1.5rem;
     align-items: baseline;
     padding: 0.25rem 0.5rem;
     border-radius: 0.375rem;
