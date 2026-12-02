@@ -15,6 +15,7 @@
     import { initI18n, localeReady } from "#lib/i18n/index.js";
     import { initTheme } from "#lib/theme-store.js";
     import { initDefaultCodeView } from "#lib/code-view-store.js";
+    import { initMapDock } from "#lib/map-dock-store.js";
     import HomeHeader from "#components/HomeHeader.svelte";
     import HomeTabs from "#components/HomeTabs.svelte";
     import BetaBanner from "#components/BetaBanner.svelte";
@@ -76,6 +77,7 @@
 
     onMount(() => {
         void initDefaultCodeView();
+        void initMapDock();
     });
 
     onMount(() => {

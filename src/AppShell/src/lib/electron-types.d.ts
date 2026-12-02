@@ -162,6 +162,13 @@ interface ElectronDefaultCodeViewApi {
     set(enabled: boolean): Promise<void>;
 }
 
+// Where the editor's map docks — persisted to a userData file (ElectronApp's
+// map-dock-store.ts), not localStorage — see map-dock-store.ts for why.
+interface ElectronMapDockApi {
+    get(): Promise<"side" | "top" | null>;
+    set(dock: "side" | "top"): Promise<void>;
+}
+
 interface ElectronStartTabApi {
     get(): Promise<"play" | "create">;
     set(tab: "play" | "create"): Promise<void>;
@@ -217,6 +224,7 @@ interface ElectronApi {
     uiState: ElectronUiStateApi;
     dismissedNotices: ElectronDismissedNoticesApi;
     defaultCodeView: ElectronDefaultCodeViewApi;
+    mapDock: ElectronMapDockApi;
     startTab: ElectronStartTabApi;
     hardwareAcceleration: ElectronHardwareAccelerationApi;
     forceX11: ElectronForceX11Api;
