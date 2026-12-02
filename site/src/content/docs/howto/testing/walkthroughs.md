@@ -21,7 +21,7 @@ The walkthrough editor is a list of steps you can add, edit and reorder by hand,
 
 **Record** opens the game, replays any steps the walkthrough already has, and then records everything you do from there as new steps. A banner at the top of the player shows "Recording — 3 steps" as you go; click its stop button when you are done, and the steps appear in the editor. Because recording replays what is already there first, you can come back to a walkthrough later and carry on from where it ended.
 
-Recording captures menu choices and yes/no answers as well as commands, so a walkthrough that goes through a conversation replays it correctly.
+Recording captures menu choices and yes/no answers as well as commands, so a walkthrough that goes through a conversation replays it correctly. See [Answering menus and questions](#answering-menus-and-questions) for how they're written.
 
 **Play** runs the steps without recording.
 
@@ -64,8 +64,8 @@ When the game stops to ask something, an ordinary step won't do - the walkthroug
 | The game is waiting at | Answer it with |
 |---|---|
 | `Ask(...)` or the `ask` script command | `answer:yes` or `answer:no` |
-| `ShowMenu(...)` or the `show menu` script command | `menu:` followed by the option's key |
-| `ShowMenu (...) { }` or `Ask (...) { }`, the forms with a script block | `event:ShowMenuResponse;` followed by the option's key |
+| `ShowMenu(...)`, `ShowMenu (...) { }` or the `show menu` script command | `menu:` followed by the option's key |
+| `Ask (...) { }` | `menu:` followed by the key of Yes or No |
 | `GetInput()` | An ordinary step containing whatever the player would type |
 
 `answer:` only understands `yes` and `no`; anything else stops the walkthrough with "Question response was invalid".
@@ -79,7 +79,9 @@ menu:potato
 
 If the key isn't one of the options, the walkthrough stops with "Menu response was not an option".
 
-If you forget one of these lines altogether, the walkthrough stops and says so - "No menu response defined in walkthrough", or "Question response not defined in walkthrough". The exception is the block forms, which the walkthrough runner isn't told about: there, a `menu:` step is simply swallowed by the menu, and the walkthrough runs to the end without ever answering it. Use `event:ShowMenuResponse;…` for those - which is what Record produces anyway. (`Ask (...) { }` is a menu underneath, with the keys `[Yes]` and `[No]`.)
+A menu or question that shows its options as numbered links in the game's text can also be answered with an ordinary step: the option's number, or its text, just as a player could type them. That's what Record writes when you click one of those links, so a recorded walkthrough may answer a menu with a plain `2`. Any other command dismisses a menu that can be cancelled and then runs, as it would for a player.
+
+If a step doesn't answer what the game is waiting for, the walkthrough stops and says so - "No menu response defined in walkthrough", "Question response not defined in walkthrough", or, for a `menu:` or `answer:` step when nothing is waiting, "No menu is waiting for an answer" or "No question is waiting for an answer". `Ask (...) { }` is a menu underneath, so answer it with `menu:` rather than `answer:`; its keys are the words on its Yes and No links. `event:ShowMenuResponse;` followed by the key, which is what Record produces for these menus, works too.
 
 ## Assertions
 

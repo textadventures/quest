@@ -10,11 +10,12 @@ public class WalkthroughRunner(IGameDebug game, string walkthrough)
 
     private readonly IGame _game = (IGame) game;
     private bool _cancelled;
-    private IDictionary<string, string>? _menuOptions;
+    private MenuData? _menu;
     private bool _pausing;
     private int _queuedTickSeconds;
     private bool _showingMenu;
     private bool _showingQuestion;
+    private bool _questionInline;
     private bool _waiting;
 
     public int Steps => game.Walkthroughs.Walkthroughs[walkthrough].Steps.Length;
@@ -52,6 +53,16 @@ public class WalkthroughRunner(IGameDebug game, string walkthrough)
             else if (_showingQuestion)
             {
                 await SetQuestionResponse(cmd);
+            }
+            else if (cmd.StartsWith("menu:"))
+            {
+                await SetBlockMenuResponse(cmd[5..]);
+            }
+            else if (cmd.StartsWith("answer:"))
+            {
+                // Ask (...) { } is a menu underneath, which IPlayer.ShowQuestion never hears about.
+                throw new Exception("No question is waiting for an answer: " +
+                                    "for Ask (...) { }, use event:ShowMenuResponse;<key>");
             }
             else if (cmd.StartsWith("assert:"))
             {
@@ -160,17 +171,18 @@ public class WalkthroughRunner(IGameDebug game, string walkthrough)
     {
         _showingMenu = true;
         WriteLine("Menu: " + menu.Caption);
-        _menuOptions = menu.Options;
+        _menu = menu;
     }
 
     private async Task SetMenuResponse(string response)
     {
+        var menu = _menu!;
         if (response.StartsWith("menu:"))
         {
             _showingMenu = false;
             var menuResponse = response[5..];
             WriteLine("  - " + menuResponse);
-            if (_menuOptions!.ContainsKey(menuResponse))
+            if (menu.Options.ContainsKey(menuResponse))
             {
                 await _game.SetMenuResponse(menuResponse);
             }
@@ -179,15 +191,58 @@ public class WalkthroughRunner(IGameDebug game, string walkthrough)
                 throw new Exception("Menu response was not an option");
             }
         }
+        else if (menu.Inline)
+        {
+            // A v600+ menu is drawn as numbered links that send their number as a command, which
+            // is what Record captures - so the step is the option's number (or text), or else a
+            // command that dismisses a menu that can be cancelled, as typing one does.
+            var key = WalkthroughPrompts.InlineMenuKey(menu, response);
+            if (key == null && !menu.AllowCancel)
+            {
+                throw new Exception("Menu response was not an option");
+            }
+
+            _showingMenu = false;
+            WriteLine("  - " + response);
+            if (key != null)
+            {
+                await _game.SetMenuResponse(key);
+            }
+            else
+            {
+                await _game.SendCommand(response);
+            }
+        }
         else
         {
             throw new Exception("No menu response defined in walkthrough");
         }
     }
 
+    // menu:<key> with no menu shown through IPlayer.ShowMenu: a ShowMenu (...) { } menu, which
+    // prints its own links. Without this the step went to the parser as a command, which the menu
+    // swallowed - as it did every step after it, so the walkthrough "passed" without running.
+    private async Task SetBlockMenuResponse(string key)
+    {
+        if (!await WalkthroughPrompts.IsBlockMenuWaitingAsync(game))
+        {
+            throw new Exception("No menu is waiting for an answer");
+        }
+
+        WriteLine("Menu");
+        WriteLine("  - " + key);
+        if (!await WalkthroughPrompts.IsBlockMenuOptionAsync(game, key))
+        {
+            throw new Exception("Menu response was not an option");
+        }
+
+        await _game.SendEvent("ShowMenuResponse", key);
+    }
+
     public void ShowQuestion(string question, bool inline)
     {
         _showingQuestion = true;
+        _questionInline = inline;
         WriteLine("Question: " + question);
     }
 
@@ -209,6 +264,13 @@ public class WalkthroughRunner(IGameDebug game, string walkthrough)
                 default:
                     throw new Exception("Question response was invalid");
             }
+        }
+        else if (_questionInline && WalkthroughPrompts.InlineQuestionAnswer(response) is { } answer)
+        {
+            // A v600+ question's Yes/No links send 1 or 2 as a command, which is what Record captures.
+            _showingQuestion = false;
+            WriteLine("  - " + response);
+            await _game.SetQuestionResponse(answer);
         }
         else
         {

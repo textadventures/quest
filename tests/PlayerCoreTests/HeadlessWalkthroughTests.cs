@@ -86,6 +86,62 @@ public class HeadlessWalkthroughTests
     }
 
     [TestMethod]
+    public async Task InlineMenuAndQuestionAcceptTheNumberALinkSends()
+    {
+        // What recording captures when the player clicks a v600+ menu or question's links (#2377).
+        var result = await RunAsync("inlinenumbers");
+        Assert.IsTrue(result.Passed, result.Failure);
+    }
+
+    [TestMethod]
+    public async Task CommandDismissesAnInlineMenuThatCanBeCancelledAndRuns()
+    {
+        var result = await RunAsync("inlinecancel");
+        Assert.IsTrue(result.Passed, result.Failure);
+    }
+
+    [TestMethod]
+    public async Task InlineMenuNumberThatIsntAnOptionFails()
+    {
+        var result = await RunAsync("inlinewrongnumber");
+        Assert.AreEqual(2, result.FailedStep);
+        StringAssert.Contains(result.Failure, "menu:<key>");
+    }
+
+    [TestMethod]
+    public async Task MenuStepAnswersAScriptBlockMenu()
+    {
+        // ShowMenu (...) { } never calls IPlayer.ShowMenu, and a menu: step used to be swallowed by
+        // its intercept along with every step after it (#2377).
+        var result = await RunAsync("blockmenu");
+        Assert.IsTrue(result.Passed, result.Failure);
+    }
+
+    [TestMethod]
+    public async Task ScriptBlockMenuAnswerThatIsntAnOptionFails()
+    {
+        var result = await RunAsync("blockmenuwrongkey");
+        Assert.AreEqual(2, result.FailedStep);
+        StringAssert.Contains(result.Failure, "isn't one of the menu's options");
+    }
+
+    [TestMethod]
+    public async Task MenuStepWithNoMenuFails()
+    {
+        var result = await RunAsync("menuwithnomenu");
+        Assert.AreEqual(1, result.FailedStep);
+        StringAssert.Contains(result.Failure, "No menu");
+    }
+
+    [TestMethod]
+    public async Task AnswerStepForAScriptBlockAskFails()
+    {
+        var result = await RunAsync("answerwithnoquestion");
+        Assert.AreEqual(2, result.FailedStep);
+        StringAssert.Contains(result.Failure, "event:ShowMenuResponse");
+    }
+
+    [TestMethod]
     public async Task GameEndingBeforeTheLastStepFails()
     {
         var result = await RunAsync("endsearly");
