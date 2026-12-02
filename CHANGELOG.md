@@ -39,21 +39,17 @@
 
 * **Editor:** accept the &lt;key&gt;/&lt;value&gt; item shape in scriptdictionary XML ([#3077](https://github.com/textadventures/quest/issues/3077)) ([8cefe65](https://github.com/textadventures/quest/commit/8cefe65ad9b70821c6704672828ee7964bd7d90c))
 * **Editor:** give game.feature_beforecommand a default, so Add script works again ([#3113](https://github.com/textadventures/quest/issues/3113)) ([3146bc2](https://github.com/textadventures/quest/commit/3146bc2e96bfb2f16c71a2910e902d3dff38d0fe))
-* **Editor:** make walkthrough menu steps fail loudly, replay recorded menu clicks, and offer Debug for ?url= .aslx games ([#3078](https://github.com/textadventures/quest/issues/3078)) ([27d133a](https://github.com/textadventures/quest/commit/27d133aef63999684eb460a8b8345f4506213741))
 * **Editor:** put the map in the Interface tab's pane list, and tidy the Map section ([#3122](https://github.com/textadventures/quest/issues/3122)) ([26fff3a](https://github.com/textadventures/quest/commit/26fff3acc18b4b8afb5347766858a09267989fcc))
-* **Editor:** say what the font pickers' Default means, and offer the system font for text ([#3158](https://github.com/textadventures/quest/issues/3158)) ([17bd09b](https://github.com/textadventures/quest/commit/17bd09b1a6e3096bd0be9bed7ee10b891704d32e))
 * **Editor:** show a library tab's own helpurl link ([#3074](https://github.com/textadventures/quest/issues/3074)) ([4b17439](https://github.com/textadventures/quest/commit/4b1743989481d7663e46537a325b670b696a3297))
 * **Player:** conjugate French verbs to agree with their subject ([#3064](https://github.com/textadventures/quest/issues/3064)) ([29199aa](https://github.com/textadventures/quest/commit/29199aae9ee7e2dd4b8bb542408801c58b739d11))
 * **Player:** evaluate an operator's null operand once, by upgrading NCalc to 7.6 ([#3080](https://github.com/textadventures/quest/issues/3080)) ([b206463](https://github.com/textadventures/quest/commit/b20646322f9b08be96097da5096c330b8af124a6))
 * **Player:** hyphenate ToWords compound tens, say "one thousand", and keep the sign out of range ([#3075](https://github.com/textadventures/quest/issues/3075)) ([8fb3a9d](https://github.com/textadventures/quest/commit/8fb3a9d75e6807a8f23ddc8598f891fa03bd0120))
 * **Player:** keep map drawings when loading a saved game, and on the custom layer while it's shown ([#3159](https://github.com/textadventures/quest/issues/3159)) ([ccf7f13](https://github.com/textadventures/quest/commit/ccf7f13b6c4426ad876a573ac37338d5252702a8))
 * **Player:** make ShowMenu() and Ask() follow the game's menu options, from ASL 620 ([#3079](https://github.com/textadventures/quest/issues/3079)) ([0e775bf](https://github.com/textadventures/quest/commit/0e775bf782a779be992d95522a9e950bd0e0c541))
-* **Player:** tell Safari/iOS 17 and older to update instead of hanging ([#3154](https://github.com/textadventures/quest/issues/3154)) ([aad4779](https://github.com/textadventures/quest/commit/aad47798057e27e3ac03512972594cc45f278b47))
 
 
 ### Performance Improvements
 
-* **Player:** obscure a script's strings once when splitting it into lines ([#3173](https://github.com/textadventures/quest/issues/3173)) ([028c8fb](https://github.com/textadventures/quest/commit/028c8fbee5f5152bc83b77b42b6693b166ffa690))
 * **Player:** parse scripts the first time they run instead of while the game loads ([#3148](https://github.com/textadventures/quest/issues/3148)) ([b5ae17c](https://github.com/textadventures/quest/commit/b5ae17caad40b6ca50df6d3746db6ed70e03618f))
 
 
