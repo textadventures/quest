@@ -5,7 +5,9 @@
 // Checks that the d-pad moves (with a trigger held for up and down), that a direction the room
 // has no exit for is ignored, that X and Y send look and inventory, that Back reads the last
 // output again, that any button continues a wait, that the shoulder buttons move between a menu's
-// links and A picks one, and that Start opens the saved games dialog and B closes it.
+// links and A picks one, and that Start opens the controller menu, whose guide names the buttons
+// as the controller does (a PlayStation controller on legacy, an Xbox one on v2) and whose Saved
+// games button opens the saved games dialog.
 //
 // Requires the WasmPlayer dev server running locally:
 //   node src/WasmPlayer/dev-server.mjs
@@ -18,20 +20,47 @@ import { chromium } from 'playwright';
 const GAME = '/e2e-fixtures/gamepad-test.aslx';
 const BUTTON = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, back: 8, start: 9, up: 12, down: 13, left: 14, right: 15 };
 
+// Ids as Chrome gives them, and the names the guide should use for A and Start.
+const CONTROLLERS = {
+    legacy: { id: 'Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 09cc)', a: '✕ Cross', start: 'Options' },
+    v2: { id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', a: 'A', start: 'Menu' },
+};
+
 for (const ui of ['legacy', 'v2']) {
     test(`gamepad (${ui})`, async ({ baseURL }) => {
+        const controller = CONTROLLERS[ui];
         const browser = await chromium.launch();
         const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
         try {
-            await page.addInitScript(() => {
+            await page.addInitScript((id) => {
                 const pad = {
-                    id: 'Fake controller', index: 0, connected: true, mapping: 'standard', timestamp: 0,
+                    id, index: 0, connected: true, mapping: 'standard', timestamp: 0,
                     axes: [0, 0, 0, 0],
                     buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
                 };
                 window.__pad = pad;
                 // As in a browser, the page sees no controller until one has been used on it.
                 navigator.getGamepads = () => [window.__padConnected ? pad : null, null, null, null];
+            }, controller.id);
+            // The legacy UI puts focus back in #txtCommand a little after a turn's output appears,
+            // from setPanelHeight()'s 100ms timer among others (see legacy-panes-keyboard.spec.mjs),
+            // which would take it from a link the controller had just moved to. This counts the
+            // setPanelHeight() calls whose timer hasn't fired yet.
+            await page.addInitScript(() => {
+                let setPanelHeight;
+                window.__pendingPanelHeights = 0;
+                Object.defineProperty(window, 'setPanelHeight', {
+                    configurable: true,
+                    get: () => setPanelHeight,
+                    set: fn => {
+                        setPanelHeight = function (...args) {
+                            window.__pendingPanelHeights++;
+                            const result = fn.apply(this, args);
+                            setTimeout(() => window.__pendingPanelHeights--, 100);
+                            return result;
+                        };
+                    },
+                });
             });
 
             await page.goto(`${baseURL}/?url=${encodeURIComponent(GAME)}&ui=${ui}`);
@@ -76,7 +105,7 @@ for (const ui of ['legacy', 'v2']) {
                 Object.defineProperty(e, 'gamepad', { value: window.__pad });
                 window.dispatchEvent(e);
             });
-            await expectAnnouncement('Controller connected.');
+            await expectAnnouncement(`Controller connected. Press ${controller.start} for the controller menu.`);
 
             // D-pad up is north.
             await expectMore('You are in the kitchen.', () => press('up'));
@@ -114,6 +143,11 @@ for (const ui of ['legacy', 'v2']) {
                 await input.press('Enter');
             });
             await page.getByText('blue').first().waitFor({ timeout: 15000 });
+            if (ui === 'legacy') {
+                await page.waitForFunction(() => window.__pendingPanelHeights === 0
+                    && !!window.$('#txtCommand').data('inview')
+                    && !window.$('html,body').is(':animated'), null, { timeout: 15000 });
+            }
             let focused = '';
             for (let i = 0; i < 6 && !focused.includes('green'); i++) {
                 await press('lb');
@@ -125,14 +159,60 @@ for (const ui of ['legacy', 'v2']) {
             if (!focused.includes('blue')) throw new Error(`RB moved to "${focused}", not "blue"`);
             await press('lb');
             await expectMore('You picked green.', () => press('a'));
+            const hallsBefore = await page.getByText('You are in the hall.').count();
 
-            // Start opens the saved games dialog; B closes it.
+            const dialogOpen = (id, open) => page.waitForFunction(
+                ([id, open]) => document.getElementById(id)?.open === open, [id, open], { timeout: 5000 });
+
+            // Start opens the controller menu, on its first button, Saved games. RB moves on to
+            // Controller buttons, and A opens the guide on its first row.
             await press('start');
-            await page.waitForFunction(() => document.getElementById('qv-saves')?.open === true, null, { timeout: 5000 });
-            // In the dialog, X sends nothing.
-            await press('x');
+            await dialogOpen('qv-controller-menu', true);
+            focused = await focusedText();
+            if (focused !== 'Saved games') throw new Error(`The menu opened on "${focused}", not "Saved games"`);
+            await press('rb');
+            await press('a');
+            await dialogOpen('qv-controller-help', true);
+            const rows = await page.locator('#qv-controller-help-list li').allTextContents();
+            if (rows.length !== 10) throw new Error(`Expected 10 rows in the guide, got ${rows.length}`);
+            focused = await focusedText();
+            if (!focused.includes('Go north, south, west or east')) throw new Error(`The guide opened on "${focused}"`);
+            // The shoulder buttons step through the rows, named as this controller names its buttons.
+            await press('rb');
+            await press('rb');
+            await press('rb');
+            focused = await focusedText();
+            if (!focused.startsWith(controller.a) || !focused.includes("Use the link or button you're on")) {
+                throw new Error(`Expected the row for ${controller.a}, got "${focused}"`);
+            }
+            if (!rows.some(r => r.startsWith(controller.start) && r.includes('Open the controller menu'))) {
+                throw new Error(`No row for ${controller.start}: ${JSON.stringify(rows)}`);
+            }
+            // B closes the guide, back to the menu.
             await press('b');
-            await page.waitForFunction(() => document.getElementById('qv-saves')?.open === false, null, { timeout: 5000 });
+            await dialogOpen('qv-controller-help', false);
+            await dialogOpen('qv-controller-menu', true);
+            // LB goes back to Saved games, and A opens the saved games dialog in place of the menu.
+            await press('lb');
+            await press('a');
+            await dialogOpen('qv-saves', true);
+            await dialogOpen('qv-controller-menu', false);
+            // In the dialog, X sends nothing, and Start doesn't open the menu over it.
+            await press('x');
+            await press('start');
+            if (await page.evaluate(() => document.getElementById('qv-controller-menu').open)) {
+                throw new Error('Start opened the controller menu over the saved games dialog');
+            }
+            await press('b');
+            await dialogOpen('qv-saves', false);
+            // Start opens the menu and closes it again.
+            await press('start');
+            await dialogOpen('qv-controller-menu', true);
+            await press('start');
+            await dialogOpen('qv-controller-menu', false);
+            if (await page.getByText('You are in the hall.').count() !== hallsBefore) {
+                throw new Error('A button in a dialog sent a command to the game');
+            }
 
             await page.evaluate(() => {
                 window.__padConnected = false;

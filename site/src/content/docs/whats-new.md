@@ -34,7 +34,7 @@ Games you've already made keep their panes and room descriptions exactly as they
 
 ### Playing with a game controller
 
-Players can now play any game with a game controller, in the browser, the desktop app and in both the current and classic interfaces. The d-pad moves, the shoulder buttons move between links, menu choices and buttons, and other buttons look, check the inventory, wait and read the last output again. It's made with screen reader users in mind: the screen reader reads out each link or choice as the controller reaches it. Games don't need changing. See [Playing with a game controller](/customise/game-controllers).
+Players can now play any game with a game controller, in the browser, the desktop app and in both the current and classic interfaces. The d-pad moves, the shoulder buttons move between links, menu choices and buttons, and other buttons look, check the inventory, wait and read the last output again. It's made with screen reader users in mind: the screen reader reads out each link or choice as the controller reaches it. The Start button opens a menu with the saved games and a guide to the buttons, named as the player's own controller names them. Games don't need changing. See [Playing with a game controller](/customise/game-controllers).
 
 ### Command buttons beside the exits on a phone
 

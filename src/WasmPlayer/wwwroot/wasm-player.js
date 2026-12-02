@@ -889,13 +889,13 @@ window.QuestGamepad?.attach({
         }
     },
     outputElement: () => playerUi?.getOutputElement() ?? null,
-    // Start opens the saved games dialog, when its button would: not mid-turn, and not where
-    // saving is turned off.
-    openPlayerMenu() {
-        if (!currentCanSave || turnPending || turnsInFlight > 0 || !WebPlayer.onSaveClick) return;
-        if (document.getElementById('qv-saves')?.open) return;
-        WebPlayer.onSaveClick();
+    // The controller menu's Saved games button, which works as the Save / Load button does: not
+    // mid-turn, and not at all where saving is turned off.
+    savedGames() {
+        if (!currentCanSave || !WebPlayer.onSaveClick) return 'off';
+        return turnPending || turnsInFlight > 0 ? 'busy' : 'ready';
     },
+    openSavedGames: () => WebPlayer.onSaveClick?.(),
     chromeString: (key, fallback) => WebPlayer.chromeStrings?.[key] ?? fallback,
 });
 
@@ -1162,6 +1162,8 @@ function swapInPlayerUi() {
     const debuggerDialogEl = document.getElementById('questVivaDebugger');
     const restartingEl = document.getElementById('qv-restarting');
     const recordingEl = document.getElementById('qv-recording');
+    const controllerEls = ['qv-controller-menu', 'qv-controller-help', 'qv-controller-toast']
+        .map(id => document.getElementById(id)).filter(Boolean);
     startScreenEl?.remove();
     savesDialogEl?.remove();
     debuggerDialogEl?.remove();
@@ -1175,6 +1177,7 @@ function swapInPlayerUi() {
     if (debuggerDialogEl) document.body.appendChild(debuggerDialogEl);
     if (restartingEl) document.body.appendChild(restartingEl);
     if (recordingEl) document.body.appendChild(recordingEl);
+    for (const el of controllerEls) document.body.appendChild(el);
     // This is a genuinely fresh chrome (see above) — addExternalScript's
     // dedupe-by-URL must not carry over, or the game's external
     // scripts silently no-op against it on the very next Initialise() call

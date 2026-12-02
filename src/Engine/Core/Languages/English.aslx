@@ -571,9 +571,26 @@
   <template name="YouTubeVideoTitle">YouTube video</template>
   <template name="VimeoVideoTitle">Vimeo video</template>
   <template name="GameSaved">Game saved.</template>
-  <template name="ControllerConnected">Controller connected.</template>
+  <template name="ControllerConnected">Controller connected. Press [button] for the controller menu.</template>
   <template name="ControllerDisconnected">Controller disconnected.</template>
   <template name="ControllerNotRecognised">Controller connected, but its buttons aren't recognised.</template>
+  <template name="ControllerMenuTitle">Controller menu</template>
+  <template name="ControllerHelpTitle">Controller buttons</template>
+  <template name="ControllerDpad">D-pad</template>
+  <template name="ControllerButtonCross">Cross</template>
+  <template name="ControllerButtonCircle">Circle</template>
+  <template name="ControllerButtonSquare">Square</template>
+  <template name="ControllerButtonTriangle">Triangle</template>
+  <template name="ControllerHelpMove">Go north, south, west or east</template>
+  <template name="ControllerHelpMoveVertical">Go up, down, out or in</template>
+  <template name="ControllerHelpChoices">Previous or next link or button</template>
+  <template name="ControllerHelpUse">Use the link or button you're on</template>
+  <template name="ControllerHelpCancel">Close a menu, or cancel</template>
+  <template name="ControllerHelpLook">Look</template>
+  <template name="ControllerHelpInventory">Inventory</template>
+  <template name="ControllerHelpWait">Wait</template>
+  <template name="ControllerHelpReadAgain">Read the last text again</template>
+  <template name="ControllerHelpMenu">Open the controller menu</template>
   <template name="SaveRefused">You can't save right now.</template>
 
 </library>

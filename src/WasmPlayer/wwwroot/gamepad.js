@@ -14,10 +14,11 @@
 //   X / Y                 look / inventory
 //   LT or RT held + X     wait
 //   LT or RT held + Y     read the last output again (as does Back)
-//   Start                 open the saved games dialog
+//   Start                 open the controller menu: saved games, and a guide to the buttons
 //
 // While a menu, dialog or popup is open the d-pad moves between its choices instead, and while
-// the game waits for a key press, any button continues.
+// the game waits for a key press, any button continues. The guide names the buttons as the
+// connected controller does (✕ and Options on a PlayStation controller, A and Menu on an Xbox one).
 //
 // wasm-player.js tells it what the game is doing (QuestGamepad.beginWait and so on) and gives it
 // the host calls it needs (attach). A controller only reaches the page once a button has been
@@ -54,6 +55,9 @@
     const pads = new Map();
     let polling = false;
     let announcer = null;
+    // The kind of controller last used, for naming its buttons.
+    let kind = 'xbox';
+    let toastTimer;
 
     // ── What the host tells it ──────────────────────────────────────────────────────────────────
 
@@ -63,7 +67,8 @@
          *   sendCommand(text)       sends a command as if the player had typed it
          *   commandWord(name)       the game's word for "look", "inventory" or "wait", or ""
          *   outputElement()         the element holding the game's output, or null
-         *   openPlayerMenu()        opens the saved games dialog, if it can be now
+         *   savedGames()            'off' where there's no saving, 'busy' mid-turn, else 'ready'
+         *   openSavedGames()        opens the saved games dialog
          *   chromeString(key, text) a player string in the game's language
          * }
          */
@@ -118,10 +123,14 @@
         if (pads.has(pad.index)) return;
         // What's already held down when it connects doesn't count as a press.
         pads.set(pad.index, { pressed: readInputs(pad), heldSince: new Map() });
+        if (pad.mapping === 'standard') kind = controllerKind(pad);
         if (announceIt) {
-            announce(pad.mapping === 'standard'
-                ? string('ControllerConnected', 'Controller connected.')
-                : string('ControllerNotRecognised', "Controller connected, but its buttons aren't recognised."));
+            const text = pad.mapping === 'standard'
+                ? string('ControllerConnected', 'Controller connected. Press [button] for the controller menu.')
+                    .replace('[button]', buttonName('start'))
+                : string('ControllerNotRecognised', "Controller connected, but its buttons aren't recognised.");
+            announce(text);
+            showToast(text);
         }
     }
 
@@ -180,6 +189,7 @@
 
     function update(pad, padState, now) {
         const held = readInputs(pad);
+        if (held.size > 0 && !padState.pressed.size) kind = controllerKind(pad);
         const modifier = held.has('lt') || held.has('rt');
         for (const name of held) {
             if (name === 'lt' || name === 'rt') continue;
@@ -203,6 +213,11 @@
     // ── What each button does ───────────────────────────────────────────────────────────────────
 
     function press(name, modifier) {
+        // Start opens and closes the controller menu, whatever else is going on.
+        if (name === 'start') {
+            toggleMenu();
+            return;
+        }
         const scope = openScope();
         if (waiting && !scope) {
             continueWait();
@@ -229,7 +244,6 @@
             case 'x': return command(modifier ? 'wait' : 'look');
             case 'y': return modifier ? readAgain() : command('inventory');
             case 'back': return readAgain();
-            case 'start': return host?.openPlayerMenu();
         }
     }
 
@@ -388,6 +402,138 @@
         // Legacy's jQuery UI dialogs: only one that can be cancelled shows its close button.
         const close = lastOf('.ui-dialog')?.querySelector('.ui-dialog-titlebar-close');
         if (close && isVisible(close)) close.click();
+    }
+
+    // ── The controller menu and its guide ──────────────────────────────────────────────────────
+
+    function controllerKind(pad) {
+        const id = pad.id ?? '';
+        if (/054c|playstation|dualshock|dualsense|wireless controller/i.test(id)) {
+            return /0ce6|0df2|dualsense/i.test(id) ? 'ps5' : 'ps4';
+        }
+        if (/057e|nintendo|pro controller|joy-con/i.test(id)) return 'nintendo';
+        return 'xbox';
+    }
+
+    // Each kind's names for the buttons of the standard layout, which is by position: the bottom
+    // face button is A on an Xbox controller, ✕ on a PlayStation one and B on a Nintendo one. A
+    // shape is [symbol, string key, English name]: the symbol is shown, its name read out.
+    const SHAPES = {
+        a: ['✕', 'ControllerButtonCross', 'Cross'],
+        b: ['○', 'ControllerButtonCircle', 'Circle'],
+        x: ['□', 'ControllerButtonSquare', 'Square'],
+        y: ['△', 'ControllerButtonTriangle', 'Triangle'],
+    };
+    const BUTTON_NAMES = {
+        xbox: { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', triggers: 'LT/RT', back: 'View', start: 'Menu' },
+        ps4: { ...SHAPES, lb: 'L1', rb: 'R1', triggers: 'L2/R2', back: 'Share', start: 'Options' },
+        ps5: { ...SHAPES, lb: 'L1', rb: 'R1', triggers: 'L2/R2', back: 'Create', start: 'Options' },
+        nintendo: { a: 'B', b: 'A', x: 'Y', y: 'X', lb: 'L', rb: 'R', triggers: 'ZL/ZR', back: '−', start: '+' },
+    };
+
+    function buttonName(button) {
+        const name = BUTTON_NAMES[kind][button];
+        return Array.isArray(name) ? `${name[0]} ${string(name[1], name[2])}` : name;
+    }
+
+    function buttonElement(button) {
+        if (button === 'dpad') return document.createTextNode(string('ControllerDpad', 'D-pad'));
+        const name = BUTTON_NAMES[kind][button];
+        if (!Array.isArray(name)) return document.createTextNode(name);
+        const span = document.createElement('span');
+        const symbol = document.createElement('span');
+        symbol.setAttribute('aria-hidden', 'true');
+        symbol.textContent = name[0] + ' ';
+        span.append(symbol, string(name[1], name[2]));
+        return span;
+    }
+
+    // The guide's rows: the buttons (joined by + when held together, / for either), and what they do.
+    const HELP_ROWS = [
+        [['dpad'], 'ControllerHelpMove', 'Go north, south, west or east'],
+        [['triggers', '+', 'dpad'], 'ControllerHelpMoveVertical', 'Go up, down, out or in'],
+        [['lb', '/', 'rb'], 'ControllerHelpChoices', 'Previous or next link or button'],
+        [['a'], 'ControllerHelpUse', "Use the link or button you're on"],
+        [['b'], 'ControllerHelpCancel', 'Close a menu, or cancel'],
+        [['x'], 'ControllerHelpLook', 'Look'],
+        [['y'], 'ControllerHelpInventory', 'Inventory'],
+        [['triggers', '+', 'x'], 'ControllerHelpWait', 'Wait'],
+        [['back'], 'ControllerHelpReadAgain', 'Read the last text again'],
+        [['start'], 'ControllerHelpMenu', 'Open the controller menu'],
+    ];
+
+    function renderHelp() {
+        const list = document.getElementById('qv-controller-help-list');
+        if (!list) return;
+        list.replaceChildren(...HELP_ROWS.map(([buttons, key, fallback]) => {
+            const row = document.createElement('li');
+            row.tabIndex = 0;
+            const names = document.createElement('span');
+            names.className = 'qv-controller-button';
+            for (const part of buttons) {
+                names.append(part === '+' || part === '/' ? ` ${part} ` : buttonElement(part));
+            }
+            const action = document.createElement('span');
+            action.textContent = string(key, fallback);
+            row.append(names, action);
+            return row;
+        }));
+    }
+
+    let dialogsWired = false;
+
+    function wireDialogs() {
+        if (dialogsWired) return;
+        dialogsWired = true;
+        for (const close of document.querySelectorAll('.qv-controller-close')) {
+            close.addEventListener('click', () => close.closest('dialog')?.close());
+        }
+        document.getElementById('qv-controller-menu-saves')?.addEventListener('click', () => {
+            document.getElementById('qv-controller-menu')?.close();
+            if (host?.savedGames() === 'ready') host.openSavedGames();
+        });
+        document.getElementById('qv-controller-menu-help')?.addEventListener('click', openHelp);
+    }
+
+    function openHelp() {
+        const help = document.getElementById('qv-controller-help');
+        if (!help) return;
+        wireDialogs();
+        renderHelp();
+        if (!help.open) help.showModal();
+        help.querySelector('#qv-controller-help-list li')?.focus();
+    }
+
+    function toggleMenu() {
+        const menu = document.getElementById('qv-controller-menu');
+        const help = document.getElementById('qv-controller-help');
+        if (!menu) return;
+        if (menu.open || help?.open) {
+            help?.close();
+            menu.close();
+            return;
+        }
+        // Not over another dialog or menu, such as the saved games dialog: B closes that first.
+        if (openScope()) return;
+        wireDialogs();
+        const saves = document.getElementById('qv-controller-menu-saves');
+        if (saves) {
+            const state = host?.savedGames() ?? 'off';
+            saves.hidden = state === 'off';
+            saves.disabled = state !== 'ready';
+        }
+        menu.showModal();
+        menu.querySelector('.space-y-2 button:not(:disabled)')?.focus();
+    }
+
+    function showToast(text) {
+        const toast = document.getElementById('qv-controller-toast');
+        const card = toast?.firstElementChild;
+        if (!toast || !card) return;
+        card.textContent = text;
+        toast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.add('hidden'), 6000);
     }
 
     // ── Saying things ───────────────────────────────────────────────────────────────────────────

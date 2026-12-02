@@ -9,7 +9,7 @@ A controller is especially useful to players who use a screen reader. The screen
 
 ## Connecting a controller
 
-Connect the controller to the computer, then press any button on it while the game is open. Browsers only let a page use a controller after one of its buttons has been pressed. A screen reader then says "Controller connected".
+Connect the controller to the computer, then press any button on it while the game is open. Browsers only let a page use a controller after one of its buttons has been pressed. The player then says "Controller connected. Press Options for the controller menu." (naming the controller's own Start button), on screen and to a screen reader.
 
 Controllers that the browser recognises as having the standard layout work straight away, as most Xbox and PlayStation controllers do. If the browser doesn't recognise a controller's buttons, the screen reader says so, and the controller does nothing.
 
@@ -25,8 +25,19 @@ Controllers that the browser recognises as having the standard layout work strai
 | X (□ on PlayStation) | Look |
 | Y (△ on PlayStation) | Inventory |
 | Trigger held, with X | Wait |
-| Back, or trigger held with Y | Read the last thing the game said again |
-| Start | Open the saved games dialog, if the game can be saved |
+| Back (Share on PS4, Create on PS5), or trigger held with Y | Read the last thing the game said again |
+| Start (Options on PlayStation) | Open the controller menu |
+
+## The controller menu
+
+The Start button opens a small menu with two choices:
+
+- **Saved games** opens the same dialog as the Save / Load button. It isn't there in a game that can't be saved.
+- **Controller buttons** shows a guide to the buttons, named as the connected controller names them: ✕, ○, L1 and Options on a PlayStation controller, A, B, LB and Menu on an Xbox one. Each line of the guide is its own stop for the shoulder buttons, so a screen reader reads them one at a time.
+
+Press B (○ on PlayStation) to close the guide or the menu, or Start again to close both.
+
+## How the buttons behave
 
 The shoulder buttons move between the links in the text, verb menus, menu choices, the compass and the panes, in the same order as Tab and Shift+Tab. Pressing LB from the command bar goes to the newest link in the text. Hold LB or RB to move through a long list.
 

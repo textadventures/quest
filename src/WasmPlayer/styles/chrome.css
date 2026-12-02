@@ -81,6 +81,8 @@
    explicitly, so font-family is the only property that needs resetting here. */
 :scope#qv-start,
 :scope#qv-saves,
+:scope.qv-controller-dialog,
+:scope#qv-controller-toast,
 :scope#questVivaDebugger,
 :scope#qv-restarting,
 :scope#qv-recording {
@@ -720,4 +722,62 @@
         width: 1rem;
         height: 1rem;
     }
+}
+
+/* Playing with a game controller (gamepad.js): its menu and button guide, dialogs like #qv-saves,
+   and the note shown when one connects. */
+:scope.qv-controller-dialog {
+    border: none;
+    border-radius: 0.75rem;
+    padding: 0;
+    max-width: 28rem;
+    width: 100%;
+}
+
+:scope.qv-controller-dialog::backdrop {
+    background: rgb(0 0 0 / 0.5);
+}
+
+:scope.qv-controller-dialog .card {
+    font-size: var(--text-base);
+}
+
+.qv-controller-help-list {
+    display: grid;
+    gap: 0.25rem;
+}
+
+/* Each row is focusable, so a controller's shoulder buttons step through them and a screen reader
+   reads one at a time. */
+.qv-controller-help-list li {
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
+}
+
+.qv-controller-help-list li:focus-visible,
+.qv-controller-help-list li:focus {
+    outline: 2px solid var(--color-primary-500);
+    outline-offset: 1px;
+}
+
+.qv-controller-button {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+:scope#qv-controller-toast.hidden {
+    display: none;
+}
+
+:scope#qv-controller-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 1.5rem;
+    transform: translateX(-50%);
+    z-index: 1000;
+    max-width: calc(100% - 2rem);
 }

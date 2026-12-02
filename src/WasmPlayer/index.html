@@ -227,6 +227,42 @@
     </div>
 </dialog>
 
+<!-- Playing with a game controller (gamepad.js): the menu its Start button opens, and the guide to
+     its buttons. The guide's rows are filled in by gamepad.js, named as the connected controller
+     names its buttons. Both are kept across the player UI swap, as #qv-saves is. -->
+<dialog id="qv-controller-menu" class="qv-chrome qv-controller-dialog" aria-labelledby="qv-controller-menu-heading">
+    <div class="card preset-filled-surface-100-900 w-full p-5 space-y-4" data-theme="wintry">
+        <div class="flex items-center justify-between gap-4">
+            <h2 class="h4" id="qv-controller-menu-heading" data-chrome-key="ControllerMenuTitle">Controller menu</h2>
+            <button type="button" class="qv-controller-close btn-icon btn-icon-sm hover:preset-tonal" aria-label="Close" data-chrome-key-aria-label="CloseDialog">
+                <svg class="qv-icon" aria-hidden="true"><use href="#x"></use></svg>
+            </button>
+        </div>
+        <div class="space-y-2">
+            <button id="qv-controller-menu-saves" type="button" class="btn preset-filled-primary-700-300 w-full" data-chrome-key="SavedGamesHeading">Saved games</button>
+            <button id="qv-controller-menu-help" type="button" class="btn preset-tonal w-full" data-chrome-key="ControllerHelpTitle">Controller buttons</button>
+        </div>
+    </div>
+</dialog>
+
+<dialog id="qv-controller-help" class="qv-chrome qv-controller-dialog" aria-labelledby="qv-controller-help-heading">
+    <div class="card preset-filled-surface-100-900 w-full p-5 space-y-4" data-theme="wintry">
+        <div class="flex items-center justify-between gap-4">
+            <h2 class="h4" id="qv-controller-help-heading" data-chrome-key="ControllerHelpTitle">Controller buttons</h2>
+            <button type="button" class="qv-controller-close btn-icon btn-icon-sm hover:preset-tonal" aria-label="Close" data-chrome-key-aria-label="CloseDialog">
+                <svg class="qv-icon" aria-hidden="true"><use href="#x"></use></svg>
+            </button>
+        </div>
+        <ul id="qv-controller-help-list" class="qv-controller-help-list"></ul>
+    </div>
+</dialog>
+
+<!-- Shown for a few seconds when a controller connects. Screen readers hear the same words from
+     gamepad.js's live region, so this one is hidden from them. -->
+<div id="qv-controller-toast" class="qv-chrome qv-controller-toast hidden" aria-hidden="true">
+    <div class="card preset-filled-surface-900-100 px-4 py-2 text-sm" data-theme="wintry"></div>
+</div>
+
 <!-- Debugger — only ever shown in editor-preview sessions (see wasm-player.js's
      WebPlayer.setCanDebug call in initWasmPlayer). #cmdDebug (in playercore.htm,
      part of the shared player chrome) opens it non-modally — see
