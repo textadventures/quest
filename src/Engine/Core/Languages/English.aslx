@@ -571,5 +571,6 @@
   <template name="YouTubeVideoTitle">YouTube video</template>
   <template name="VimeoVideoTitle">Vimeo video</template>
   <template name="GameSaved">Game saved.</template>
+  <template name="SaveRefused">You can't save right now.</template>
 
 </library>

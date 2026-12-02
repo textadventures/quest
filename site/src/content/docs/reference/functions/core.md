@@ -37,6 +37,13 @@ AllowPlayerLeaving ()
 
 Lets the player go through exits again after [PreventPlayerLeaving](#preventplayerleaving). Equivalent to `game.pov.notallowedtoexit = null`.
 
+## AllowSaving
+```quest
+AllowSaving ()
+```
+
+Lets the player save again after [PreventSaving](#preventsaving). Sets `game.cansave` to true and removes `game.cansavemessage`.
+
 ## BeforeCommandParameters
 ```quest
 dictionary BeforeCommandParameters (object cmd, dictionary params)
@@ -346,6 +353,13 @@ PreventPlayerLeaving (string message)
 ```
 
 Stops the player going through any exit: each one prints **message** instead. An empty string uses the default message, "You can't go anywhere right now." Sets `game.pov.notallowedtoexit`, so it stays with that player object if you change the POV. Scripts can still move the player. Undo it with [AllowPlayerLeaving](#allowplayerleaving). See [Stopping the player leaving](/howto/rooms/doors#stopping-the-player-leaving).
+
+## PreventSaving
+```quest
+PreventSaving (string message)
+```
+
+Stops the player saving until [AllowSaving](#allowsaving): typing SAVE prints **message** instead, and the Save button's saved games show it and only offer loading. An empty string uses the default message, "You can't save right now." Sets [game.cansave](/reference/attributes/all#cansave) to false and [game.cansavemessage](/reference/attributes/all#cansavemessage) to **message**. See [Stopping the player saving](/howto/player/saving).
 
 ## RunCommand
 ```quest

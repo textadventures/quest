@@ -781,5 +781,6 @@
   <template name="YouTubeVideoTitle">Vídeo de YouTube</template>
   <template name="VimeoVideoTitle">Vídeo de Vimeo</template>
   <template name="GameSaved">Partida guardada.</template>
+  <template name="SaveRefused">Ahora mismo no puedes guardar la partida.</template>
 
 </library>

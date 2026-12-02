@@ -1,0 +1,35 @@
+<asl version="600">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <game name="Save refused test">
+  </game>
+
+  <object name="room">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="editor_object" />
+      <inherit name="editor_player" />
+    </object>
+  </object>
+
+  <!-- A game refusing saves for a while (#3026): game.cansave false, with its own reason. -->
+  <command name="enterdungeon">
+    <pattern>enter dungeon</pattern>
+    <script>
+      game.cansave = false
+      game.cansavemessage = "You can't save in the dungeon."
+      msg ("IN-DUNGEON")
+    </script>
+  </command>
+
+  <command name="leavedungeon">
+    <pattern>leave dungeon</pattern>
+    <script>
+      game.cansave = true
+      msg ("OUT-OF-DUNGEON")
+    </script>
+  </command>
+
+</asl>

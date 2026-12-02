@@ -54,6 +54,9 @@
         <None Update="preventleavingtest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
+        <None Update="preventsavingtest.aslx">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
         <None Update="authorhookstest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>

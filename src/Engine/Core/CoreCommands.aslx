@@ -472,6 +472,22 @@
     game.pov.notallowedtoexit = null
   </function>
 
+  <!-- Refuses saves until AllowSaving, for example while the player is in a dungeon: the save
+       command prints the message instead, and the player's saves dialog shows it and only offers
+       loading. An empty message uses the default (SaveRefused). See WorldModel.GetSaveRefusal. -->
+  <function name="PreventSaving" parameters="message">
+    if (not TypeOf(message) = "string") {
+      message = ""
+    }
+    game.cansave = false
+    game.cansavemessage = message
+  </function>
+
+  <function name="AllowSaving">
+    game.cansave = true
+    game.cansavemessage = null
+  </function>
+
   <function name="TryOpenClose" parameters="doopen, object">
     if (doopen) {
       action = "open"

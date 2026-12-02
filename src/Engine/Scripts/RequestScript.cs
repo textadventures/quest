@@ -199,7 +199,7 @@ public class RequestScript : ScriptBase
                 _worldModel.PlayerUi.SetInterfaceString(args[0], args[1]);
                 break;
             case Request.RequestSave:
-                _worldModel.PlayerUi.RequestSave(null);
+                await _worldModel.RequestSaveAsync();
                 break;
             case Request.SetPanelContents:
                 _worldModel.PlayerUi.SetPanelContents(data);

@@ -753,6 +753,10 @@ a.cmdlink {
   <template name="EditorScriptsPlayerPreventleaving">Impedir que el jugador salga, con el mensaje (déjalo vacío para usar el predeterminado):</template>
   <template name="EditorScriptsPlayerAllowleavingTitle">Permitir que el jugador salga</template>
   <template name="EditorScriptsPlayerAllowleaving">Permitir de nuevo que el jugador salga</template>
+  <template name="EditorScriptsPlayerPreventsavingTitle">Impedir que el jugador guarde</template>
+  <template name="EditorScriptsPlayerPreventsaving">Impedir que el jugador guarde la partida, con el mensaje (déjalo vacío para usar el predeterminado):</template>
+  <template name="EditorScriptsPlayerAllowsavingTitle">Permitir que el jugador guarde</template>
+  <template name="EditorScriptsPlayerAllowsaving">Permitir que el jugador vuelva a guardar la partida</template>
   <template name="EditorScriptsScriptsScripts">Programas</template>
   <template name="EditorScriptsScriptsFailedtoload">Error al cargar el guión de:</template>
   <template name="EditorScriptsScriptsComment">Comentario</template>

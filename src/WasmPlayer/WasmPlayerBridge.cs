@@ -429,6 +429,12 @@ public partial class WasmPlayerBridge
     [JSExport]
     public static byte[] GetSaveGameBytes() => _pendingSaveBytes ?? [];
 
+    // Why the game won't be saved right now (game.cansave is false), or null when it can be. The
+    // saves dialog asks before offering to save, and GameSaver again before it saves. Quest 1–4
+    // games have no such attribute.
+    [JSExport]
+    public static string? GetSaveRefusal() => (_game as WorldModel)?.GetSaveRefusal();
+
     // ── Debugger ─────────────────────────────────────────────────────────────
     // Surfaces IGameDebug's data as JSON strings for a plain-JS dialog (see
     // wasm-player.js) to render, following the existing convention for

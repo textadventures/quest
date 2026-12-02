@@ -210,6 +210,16 @@
     display: none;
 }
 
+/* Set by updateSaveRefusal when the game refuses saves right now (game.cansave false): everything
+   that would make a new save goes, and #qv-saves-refused says why. Loading, and downloading a save
+   that already exists, stay. */
+:scope#qv-saves[data-save-refused] #qv-saves-save-form,
+:scope#qv-saves[data-save-refused] #qv-saves-download,
+:scope#qv-saves[data-save-refused] .qv-saves-menu [role="menuitem"].qv-saves-menu-save,
+:scope#qv-saves:not([data-save-refused]) #qv-saves-refused {
+    display: none;
+}
+
 /* Hidden by renderSavesList when the boot prompt has no saves besides the one Continue loads. */
 :scope#qv-saves #qv-saves-other-heading[hidden] {
     display: none;

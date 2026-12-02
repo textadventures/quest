@@ -5,11 +5,12 @@ using QuestViva.EditorCore;
 namespace QuestViva.EditorCoreTests;
 
 // The "Prevent player leaving" and "Allow player to leave" commands in the script editor's Player
-// category (#2330), which set and clear game.pov.notallowedtoexit through Core functions.
+// category (#2330), which set and clear game.pov.notallowedtoexit through Core functions, and
+// "Prevent saving" and "Allow saving" beside them (#3026), which set game.cansave.
 [TestClass]
 public class PreventLeavingScriptCommandTests
 {
-    private static readonly string[] Functions = ["PreventPlayerLeaving", "AllowPlayerLeaving"];
+    private static readonly string[] Functions = ["PreventPlayerLeaving", "AllowPlayerLeaving", "PreventSaving", "AllowSaving"];
 
     private static async Task<EditorController> LoadController(string templateName)
     {

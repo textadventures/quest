@@ -157,4 +157,37 @@
       <caption>[EditorScriptsPlayerAllowleaving]</caption>
     </control>
   </editor>
+
+  <editor>
+    <appliesto>(function)PreventSaving</appliesto>
+    <display>Prevent saving, with message #0</display>
+    <category>[EditorScriptsPlayerPlayer]</category>
+    <create>PreventSaving ("")</create>
+    <add>[EditorScriptsPlayerPreventsavingTitle]</add>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsPlayerPreventsaving]</caption>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <attribute>0</attribute>
+      <simple>message</simple>
+      <expand/>
+    </control>
+  </editor>
+
+  <editor>
+    <appliesto>(function)AllowSaving</appliesto>
+    <display>Allow saving</display>
+    <category>[EditorScriptsPlayerPlayer]</category>
+    <create>AllowSaving ()</create>
+    <add>[EditorScriptsPlayerAllowsavingTitle]</add>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsPlayerAllowsaving]</caption>
+    </control>
+  </editor>
 </library>
