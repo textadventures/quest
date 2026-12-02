@@ -336,7 +336,8 @@
     ],
     "scale": 30,
     "exitColour": "Black",
-    "exitWidth": 1
+    "exitWidth": 1,
+    "objects": []
   },
   "coreGrid": {
     "Lobby": {

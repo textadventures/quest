@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { buildScene, findReturnExit, fitLabel, levelBounds, roomAt } from '../src/map/editor-scene.ts';
+import { buildScene, findReturnExit, fitLabel, fitObjects, levelBounds, objectAt, roomAt } from '../src/map/editor-scene.ts';
 
 const fixtures = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../tests/map-layout');
 const loadFixture = name => JSON.parse(readFileSync(path.join(fixtures, `${name}.json`), 'utf8')).mapData;
@@ -264,4 +264,78 @@ test('findReturnExit wants exactly one exit back the opposite way, not one to lo
     assert.equal(findReturnExit({ rooms: [], exits: [there, back, look] }, there), back);
     assert.equal(findReturnExit({ rooms: [], exits: [there, look] }, there), undefined);
     assert.equal(findReturnExit({ rooms: [], exits: [there, back, exit('B', 'west', 'A')] }, there), undefined);
+});
+
+const object = (name, inRoom, extra = {}) => ({ name, room: inRoom, scenery: false, visible: true, character: false, ...extra });
+
+test('lists what\'s in each room, in the order the rooms are drawn, and only rooms with something in', () => {
+    const scene = buildScene({
+        startRoom: 'A',
+        rooms: [room('A'), room('B'), room('C')],
+        exits: [exit('A', 'east', 'B'), exit('B', 'east', 'C')],
+        objects: [object('lamp', 'C'), object('bob', 'A', { character: true }), object('rug', 'C', { scenery: true })],
+    });
+    assert.deepEqual(scene.contents.map(c => [c.room.name, c.objects.map(o => o.name)]), [['A', ['bob']], ['C', ['lamp', 'rug']]]);
+    assert.deepEqual(scene.contents.map(c => c.listable), [true, true]);
+});
+
+test('what\'s in a room with a label of its own, or another room inside it, is only counted', () => {
+    const scene = buildScene({
+        startRoom: 'A',
+        rooms: [
+            room('A', { label: 'Hall' }),
+            room('B', { width: 3, length: 3 }),
+            room('C', { parent: 'B', parentOffsetAuto: false, parentOffsetX: 1, parentOffsetY: 1 }),
+        ],
+        exits: [exit('A', 'east', 'B')],
+        objects: [object('lamp', 'A'), object('rug', 'B'), object('key', 'C')],
+    });
+    assert.deepEqual(scene.contents.map(c => [c.room.name, c.listable]), [['A', false], ['B', false], ['C', true]]);
+});
+
+test('a game with no objects has no contents, and objects in a room not on the map are left out', () => {
+    assert.deepEqual(buildScene({ startRoom: 'A', rooms: [room('A')], exits: [] }).contents, []);
+    const scene = buildScene({ startRoom: 'A', rooms: [room('A')], exits: [], objects: [object('lamp', 'nowhere')] });
+    assert.deepEqual(scene.contents, []);
+});
+
+// Every character is 1 wide, and a line is 1 high
+const width1 = s => s.length;
+const more = n => `+${n}`;
+const named = (...names) => names.map(name => ({ name }));
+
+test('fitObjects lists every object when they fit, a line each', () => {
+    assert.deepEqual(fitObjects(named('lamp', 'rug'), 10, 2, 1, width1, more),
+        [{ text: 'lamp', object: 'lamp' }, { text: 'rug', object: 'rug' }]);
+});
+
+test('fitObjects says how many more there are when they don\'t all fit', () => {
+    assert.deepEqual(fitObjects(named('a', 'b', 'c', 'd'), 10, 3, 1, width1, more),
+        [{ text: 'a', object: 'a' }, { text: 'b', object: 'b' }, { text: '+2' }]);
+});
+
+test('fitObjects cuts a name too wide short', () => {
+    assert.deepEqual(fitObjects(named('lantern'), 4, 1, 1, width1, more), [{ text: 'lan…', object: 'lantern' }]);
+    assert.deepEqual(fitObjects(named('brass lamp'), 7, 1, 1, width1, more), [{ text: 'brass…', object: 'brass lamp' }]);
+});
+
+test('fitObjects gives null when it can\'t list them, so the room counts them', () => {
+    // Not a line
+    assert.equal(fitObjects(named('lamp'), 10, 0.5, 1, width1, more), null);
+    // One line for two: it would only say how many more
+    assert.equal(fitObjects(named('lamp', 'rug'), 10, 1, 1, width1, more), null);
+    // Too narrow for a letter and the ellipsis
+    assert.equal(fitObjects(named('lamp'), 1, 1, 1, width1, more), null);
+    assert.deepEqual(fitObjects([], 0, 0, 1, width1, more), []);
+});
+
+test('objectAt finds the object on the line under a point, and nothing for the more line or outside', () => {
+    const lines = [{ text: 'lamp', object: 'lamp' }, { text: 'rug', object: 'rug' }, { text: '+1' }];
+    const at = { name: 'A', x: 0, y: 0, z: 0, width: 2, length: 2 };
+    assert.equal(objectAt(lines, at, 0.5, 0.25, 1, 0.6), 'lamp');
+    assert.equal(objectAt(lines, at, 0.5, 0.25, 1, 0.8), 'rug');
+    assert.equal(objectAt(lines, at, 0.5, 0.25, 1, 1.1), undefined);
+    assert.equal(objectAt(lines, at, 0.5, 0.25, 1, 1.5), undefined);
+    assert.equal(objectAt(lines, at, 0.5, 0.25, 1, 0.4), undefined);
+    assert.equal(objectAt(lines, at, 0.5, 0.25, 3, 0.6), undefined);
 });

@@ -54,10 +54,23 @@ export interface MapExit {
     visible: boolean;
 }
 
+/** An object directly inside a room, for listing on the editor's map (issue #3147). */
+export interface MapObject {
+    name: string;
+    room: string;
+    alias?: string;
+    scenery: boolean;
+    visible: boolean;
+    /** Inherits npc_type, as male and female do. */
+    character: boolean;
+}
+
 export interface MapData {
     startRoom?: string;
     rooms: MapRoom[];
     exits: MapExit[];
+    /** What's directly in each room, not counting the player, exits or rooms. Not used for the layout. */
+    objects?: MapObject[];
     /** game.mapscale: pixels per grid square. */
     scale?: number;
     /** game.mapexitcolour and game.mapexitwidth, for exits' lines. */

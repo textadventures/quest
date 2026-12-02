@@ -3,7 +3,7 @@
     import { get } from "svelte/store";
     import { getMapData, getExitsData, modelVersion, selectNode, selectedKey, treeNodes, resolveAssetUrl, matchReturnExit, createExitInDirection, deleteElement } from "#lib/editor-store.js";
     import { t, tPlural } from "#lib/i18n/index.js";
-    import { COMPASS_ORDER, createEditorMap, returnExitFree, type AddExitRequest, type Direction, type EditorMap, type Scene } from "#lib/map.js";
+    import { COMPASS_ORDER, createEditorMap, returnExitFree, type AddExitRequest, type Direction, type EditorMap, type MapObject, type Scene } from "#lib/map.js";
     import { showToast } from "#lib/toast.js";
     import MapAddExit from "./MapAddExit.svelte";
     import X from "@lucide/svelte/icons/x";
@@ -27,6 +27,9 @@
     // it has no exit yet, which adds an exit (MapAddExit), or connects to another room when
     // dragged onto it. Clicking an exit's line selects it, and Delete deletes it, offering to
     // delete its exit back too, as the tree does.
+    //
+    // What's in each room is listed in it once it's big enough, or counted until then (issue
+    // #3147), and clicking an object selects it.
     interface Props {
         onclose: () => void;
         // On a narrow window the map is a view of its own, with a way back to the tree, and
@@ -82,6 +85,16 @@
     function added(to: string): void {
         adding = null;
         void selectNode(to);
+    }
+
+    function objectTooltip(object: MapObject): string {
+        const label = object.alias ? t("mapPanel.objectAlias", { name: object.name, alias: object.alias }) : object.name;
+        const notes = [
+            object.character ? t("mapPanel.objectCharacter") : null,
+            object.scenery ? t("mapPanel.objectScenery") : null,
+            object.visible ? null : t("mapPanel.objectHidden"),
+        ].filter(Boolean).join(", ");
+        return notes ? t("mapPanel.objectNotes", { object: label, notes }) : label;
     }
 
     function connect(room: string, direction: Direction, to: string): void {
@@ -141,6 +154,11 @@
                 clickedKey = exit;
                 void selectNode(exit);
             },
+            onSelectObject: (object, again) => {
+                clickedKey = object;
+                void selectNode(object);
+                if (again) onactivate?.();
+            },
             onAddExit: addExit,
             onConnect: connect,
             onDeleteExit: exit => { void deleteElement(exit); },
@@ -158,6 +176,9 @@
                 addExitTo: (direction, room, to) => t("mapPanel.addExitTo", { direction, room, to }),
                 addExitBar: t("mapPanel.addExitBar"),
                 deleteExit: (direction, room) => t("mapPanel.deleteExit", { direction, room }),
+                moreObjects: count => tPlural("mapPanel.moreObjects", count),
+                object: objectTooltip,
+                roomObjects: (room, objects) => t("mapPanel.roomObjectsTooltip", { room, objects: objects.join("\n") }),
             },
         });
         draw();
@@ -195,7 +216,8 @@
             map.selectExit(key, { reveal });
         } else {
             const room = roomFor(key, scene);
-            map.select(room, { reveal: reveal && room !== null });
+            // An object listed in its room is picked out there
+            map.select(room, { reveal: reveal && room !== null, object: key });
             found = room !== null || key === null;
         }
         if (key !== shownKey) adding = null;
@@ -362,6 +384,9 @@
        theme's, as v2 does on its dark scheme. */
     .map-panel {
         --qv-map-name: var(--color-surface-600-400);
+        --qv-map-object: var(--color-surface-900-100);
+        --qv-map-count: var(--color-surface-500);
+        --qv-map-count-text: var(--color-surface-50);
         --qv-map-hidden-exit: var(--color-surface-400-600);
         --qv-map-warning: var(--color-error-500);
         --qv-map-selection: var(--color-primary-500);

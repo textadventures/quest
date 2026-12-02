@@ -67,6 +67,69 @@ public class MapLayoutFixtureTests
         controller.Dispose();
     }
 
+    [TestMethod]
+    public async Task GetMapData_ListsWhatIsDirectlyInEachRoom()
+    {
+        const string game = """
+            <asl version="610">
+              <include ref="English.aslx" />
+              <include ref="Core.aslx" />
+              <game name="Test">
+                <gameid>map-objects</gameid>
+              </game>
+              <object name="hall">
+                <inherit name="editor_room" />
+                <object name="player">
+                  <inherit name="editor_player" />
+                  <object name="torch" />
+                </object>
+                <object name="lamp">
+                  <alias>brass lamp</alias>
+                </object>
+                <object name="rug">
+                  <scenery />
+                </object>
+                <object name="ghost">
+                  <visible type="boolean">false</visible>
+                </object>
+                <object name="bob">
+                  <inherit name="namedmale" />
+                </object>
+                <object name="box">
+                  <object name="key" />
+                </object>
+                <object name="cupboard">
+                  <inherit name="editor_room" />
+                </object>
+                <exit alias="east" to="kitchen">
+                  <inherit name="eastdirection" />
+                </exit>
+              </object>
+              <object name="kitchen">
+                <inherit name="editor_room" />
+              </object>
+            </asl>
+            """;
+        var controller = new EditorController();
+        Assert.IsTrue(await controller.Initialise(new GameData(System.Text.Encoding.UTF8.GetBytes(game), "objects.aslx")));
+
+        var data = controller.GetMapData();
+        controller.Dispose();
+
+        // Not the player or what they carry, not what's in the box, and not the room inside the hall
+        CollectionAssert.AreEqual(new[] { "lamp", "rug", "ghost", "bob", "box" }, data.Objects.Select(o => o.Name).ToArray());
+        Assert.IsTrue(data.Objects.All(o => o.Room == "hall"));
+        var objects = data.Objects.ToDictionary(o => o.Name);
+        Assert.AreEqual("brass lamp", objects["lamp"].Alias);
+        Assert.IsNull(objects["rug"].Alias);
+        Assert.IsTrue(objects["rug"].Scenery);
+        Assert.IsFalse(objects["lamp"].Scenery);
+        Assert.IsFalse(objects["ghost"].Visible);
+        Assert.IsTrue(objects["lamp"].Visible);
+        Assert.IsTrue(objects["bob"].Character);
+        Assert.IsFalse(objects["box"].Character);
+    }
+
     private static async Task<string> BuildFixtureAsync(string gamePath)
     {
         var bytes = await File.ReadAllBytesAsync(gamePath);
