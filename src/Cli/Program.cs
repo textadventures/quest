@@ -10,9 +10,18 @@ var seedOption = new Option<int?>("--seed")
     Description = "Seed the game's random numbers, so the same commands give the same results"
 };
 
-var play = new Command("play", "Play a game in the terminal") { gameArgument, seedOption };
-play.SetAction((parseResult, _) =>
-    PlayCommand.RunAsync(parseResult.GetValue(gameArgument)!, parseResult.GetValue(seedOption)));
+var playGameArgument = new Argument<FileInfo>("game")
+{
+    Description = "The game to play: a .quest or .aslx file, or an .asl or .cas file from Quest 4 or earlier. " +
+                  "A .quest-save carries on from that saved game"
+};
+var loadOption = new Option<FileInfo?>("--load")
+{
+    Description = "Carry on from this saved game of the game: a .quest-save, or a .qsg for Quest 4 or earlier"
+};
+var play = new Command("play", "Play a game in the terminal") { playGameArgument, seedOption, loadOption };
+play.SetAction((parseResult, _) => PlayCommand.RunAsync(parseResult.GetValue(playGameArgument)!,
+    parseResult.GetValue(seedOption), parseResult.GetValue(loadOption)));
 
 var serve = new Command("serve", "Play a game over a JSON-lines protocol on stdin/stdout, for programs to drive");
 serve.SetAction((_, _) => ServeCommand.RunAsync());

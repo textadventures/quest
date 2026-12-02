@@ -6,9 +6,11 @@ internal static class StepText
 {
     // A step's text as one normalised string, without the game's echo of the command: whoever sent
     // the command already has it.
-    public static string Format(HeadlessStep step, string? input)
+    public static string Format(HeadlessStep step, string? input) => Format(step.Output, input);
+
+    public static string Format(IEnumerable<HeadlessOutput> output, string? input)
     {
-        var lines = HeadlessSession.JoinText(step.Output.Where(o => o.Kind == HeadlessOutputKind.Text).Select(o => o.Text))
+        var lines = HeadlessSession.JoinText(output.Where(o => o.Kind == HeadlessOutputKind.Text).Select(o => o.Text))
             .Split('\n').ToList();
 
         var first = lines.FindIndex(l => l.Trim().Length > 0);

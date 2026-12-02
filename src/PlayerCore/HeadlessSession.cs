@@ -10,12 +10,24 @@ namespace QuestViva.PlayerCore;
 public enum HeadlessOutputKind
 {
     Text,
-    Error
+    Error,
+    ClearScreen
 }
 
 // One chunk of output, in the order the game produced it. Text is already converted to plain text;
-// Error is the message of a script error the engine logged.
+// Error is the message of a script error the engine logged; ClearScreen, with no text, is where the
+// game cleared the screen.
 public sealed record HeadlessOutput(HeadlessOutputKind Kind, string Text);
+
+// What the host can do that a headless session otherwise says isn't available. With Saving, a save
+// command sets HeadlessStep.SaveRequested for the host to call SaveAsync. With Transcripts, the
+// session tracks whether the game wants a transcript kept (TranscriptOn, TranscriptName) and
+// HeadlessStep.TranscriptViewRequested says the player asked to see it; the host keeps it.
+public sealed record HeadlessOptions
+{
+    public bool Saving { get; init; }
+    public bool Transcripts { get; init; }
+}
 
 // Everything one call produced, and what the game is waiting for afterwards.
 public sealed class HeadlessStep
@@ -32,6 +44,10 @@ public sealed class HeadlessStep
     // True when the game restarted during this step, as Core's restart command does once the player
     // says yes. The output then ends with the restarted game's opening text.
     public bool Restarted { get; init; }
+
+    // With HeadlessOptions.Saving or Transcripts, see there.
+    public bool SaveRequested { get; init; }
+    public bool TranscriptViewRequested { get; init; }
 
     // What a browser player shows in its compass and side panes, as display names: the exits (both
     // compass directions and named places), the visible objects, and the inventory. CompassVisible and
@@ -82,6 +98,11 @@ public sealed partial class HeadlessSession
 
     private readonly GameData _gameData;
     private readonly int _seed;
+    private readonly HeadlessOptions _options;
+
+    // The game's output so far as HTML, which a save keeps so that loading it shows where the
+    // player was, as a browser player's save does.
+    private readonly StringBuilder _outputHtml = new();
 
     // _world is the same game as _game for Quest 5 and later, and null for a Quest 1–4 game, which
     // V4Game plays. All three are replaced when the game restarts.
@@ -95,10 +116,11 @@ public sealed partial class HeadlessSession
     private List<ListData> _objects = [];
     private List<ListData> _inventory = [];
 
-    private HeadlessSession(GameData gameData, int seed)
+    private HeadlessSession(GameData gameData, int seed, HeadlessOptions options)
     {
         _gameData = gameData;
         _seed = seed;
+        _options = options;
     }
 
     // Every chunk of output as it is produced, including any from Assert/Evaluate, which return
@@ -114,32 +136,43 @@ public sealed partial class HeadlessSession
     public GameState State => _world?.State ?? (_finished ? GameState.Finished : GameState.Running);
     public bool Finished => State == GameState.Finished;
 
+    // With HeadlessOptions.Transcripts: whether the game wants a transcript kept, and the name the
+    // player gave it, if any. Core turns a loaded game's transcript back on without its name, which
+    // the game keeps in game.transcriptname.
+    public bool TranscriptOn => _player.TranscriptOn;
+    public string? TranscriptName => _player.TranscriptName ?? _world?.Game.Fields.GetString("transcriptname");
+
+    // What a saved game of this one is usually called: .quest-save, or .qsg for Quest 1–4.
+    public string SaveExtension => _world != null ? ".quest-save" : ".qsg";
+
     // The underlying game, for privileged inspection such as IGameDebug.GetObjects.
     public IGameDebug Game => (IGameDebug) _game;
 
+    // saveData is a saved game of this one to carry on from: a .quest-save, or a .qsg for Quest 1–4.
     public static async Task<HeadlessSession> StartAsync(GameData gameData, int seed = DefaultSeed,
-        Action<HeadlessOutput>? onOutput = null)
+        Action<HeadlessOutput>? onOutput = null, HeadlessOptions? options = null, byte[]? saveData = null)
     {
-        var session = new HeadlessSession(gameData, seed);
+        var session = new HeadlessSession(gameData, seed, options ?? new HeadlessOptions());
         if (onOutput != null)
         {
             session.OutputWritten += onOutput;
         }
 
-        await session.LoadAsync();
+        await session.LoadAsync(saveData);
         session.Opening = await session.RunStepAsync(session.BeginAsync);
         return session;
     }
 
-    // Loads a fresh copy of the game, with a fresh player, ready to Begin.
-    private async Task LoadAsync()
+    // Loads a fresh copy of the game, or a saved game of it, with a fresh player, ready to Begin.
+    private async Task LoadAsync(byte[]? saveData = null)
     {
         // Loading reads the game's stream to the end, so each load, the first and every restart,
         // gets its own.
         var gameData = _gameData.Reopen();
+        var save = saveData == null ? null : new MemoryStream(saveData);
         var game = Quest4Extensions.Contains(Path.GetExtension(gameData.Filename).ToLowerInvariant())
-            ? (IGame) new V4Game(gameData, null)
-            : new WorldModel(gameData, null);
+            ? (IGame) new V4Game(gameData, save)
+            : new WorldModel(gameData, save);
         game.SetRandomSeed(_seed);
         // A game left behind by a restart is never run again, but ignore it all the same.
         game.LogError += ex =>
@@ -178,16 +211,33 @@ public sealed partial class HeadlessSession
             }
         };
 
-        var player = new HeadlessPlayer(html =>
-        {
-            if (game == _game)
+        var player = new HeadlessPlayer(
+            html =>
             {
-                WriteHtml(html);
-            }
-        });
+                if (game == _game)
+                {
+                    WriteHtml(html);
+                }
+            },
+            () =>
+            {
+                if (game == _game)
+                {
+                    Write(new HeadlessOutput(HeadlessOutputKind.ClearScreen, ""));
+                }
+            },
+            html =>
+            {
+                if (game == _game)
+                {
+                    ShowLoadedOutput(html);
+                }
+            },
+            _options);
 
         _game = game;
         _world = game as WorldModel;
+        _outputHtml.Clear();
         _player = player;
         _finished = false;
         _pendingTick = 0;
@@ -197,8 +247,9 @@ public sealed partial class HeadlessSession
 
         if (!await game.Initialise(player))
         {
-            throw new InvalidOperationException(
-                $"Game '{_gameData.GameId}' failed to load: {string.Join("; ", game.Errors)}");
+            throw new InvalidOperationException(saveData == null
+                ? $"Game '{_gameData.GameId}' failed to load: {string.Join("; ", game.Errors)}"
+                : $"The saved game couldn't be loaded into '{_gameData.GameId}': {string.Join("; ", game.Errors)}");
         }
     }
 
@@ -272,6 +323,10 @@ public sealed partial class HeadlessSession
         _player.PendingQuestion = null;
         return RunStepAsync(() => _game.SetQuestionResponse(answer));
     }
+
+    // The game as it is now, as a browser player saves it: a .quest-save's XML, or for a Quest 1–4
+    // game a .qsg. StartAsync's saveData carries on from it.
+    public Task<byte[]> SaveAsync() => _game.SaveAsync(_outputHtml.ToString());
 
     // Advances the game clock, firing any timers that come due - the stand-in for a browser
     // player's one-second interval, for games gated on real-time timers. SetTimeout timers are
@@ -370,6 +425,11 @@ public sealed partial class HeadlessSession
 
     private HeadlessStep CurrentStep(IReadOnlyList<HeadlessOutput> output, bool restarted = false)
     {
+        var saveRequested = _player.SaveRequested;
+        var transcriptViewRequested = _player.TranscriptViewRequested;
+        _player.SaveRequested = false;
+        _player.TranscriptViewRequested = false;
+
         // The objects list includes the exits too; a browser player draws those in the compass.
         var exitKeys = _exits.Select(ListKey).ToHashSet();
         // Quest 1–4 games always show their panes and compass.
@@ -382,6 +442,8 @@ public sealed partial class HeadlessSession
             PendingQuestionInline = PendingQuestionInline,
             Finished = Finished,
             Restarted = restarted,
+            SaveRequested = saveRequested,
+            TranscriptViewRequested = transcriptViewRequested,
             Exits = DisplayNames(_exits),
             Objects = DisplayNames(_objects.Where(o => !exitKeys.Contains(ListKey(o)))),
             Inventory = DisplayNames(_inventory),
@@ -463,12 +525,37 @@ public sealed partial class HeadlessSession
             html = output.Groups["nobr"].Success ? output.Groups["text"].Value : output.Groups["text"].Value + "<br/>";
         }
 
+        _outputHtml.Append(html);
         var text = HtmlToText(html);
         if (text.Length > 0)
         {
             Write(new HeadlessOutput(HeadlessOutputKind.Text, text));
         }
     }
+
+    // A loaded save replays the output the player had seen. Only the end of it is shown, from the
+    // last command that printed anything, so the player sees where they were without the whole
+    // game scrolling past: usually the save command itself prints nothing.
+    private void ShowLoadedOutput(string html)
+    {
+        _outputHtml.Clear().Append(html);
+        var lines = Normalise(HtmlToText(BlockEndRegex().Replace(html, "$0<br/>"))).TrimEnd('\n').Split('\n');
+        var last = lines.Length;
+        do
+        {
+            last = Array.FindLastIndex(lines, last - 1, l => l.StartsWith("> ", StringComparison.Ordinal));
+        } while (last > 0 && lines.Skip(last + 1).All(l => l.Length == 0 || l.StartsWith("> ", StringComparison.Ordinal)));
+
+        var text = string.Join('\n', lines.Skip(Math.Max(last, 0)));
+        if (text.Trim().Length > 0)
+        {
+            Write(new HeadlessOutput(HeadlessOutputKind.Text, text + "\n"));
+        }
+    }
+
+    // A browser player's output is in <div>s and <p>s, which end lines without a <br/>.
+    [GeneratedRegex("</(div|p)>", RegexOptions.IgnoreCase)]
+    private static partial Regex BlockEndRegex();
 
     private void Write(HeadlessOutput output)
     {

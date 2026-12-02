@@ -165,6 +165,14 @@
       x = nosuchthing.attr
     </script>
   </command>
+  <command name="cmd_clear">
+    <pattern>testclear</pattern>
+    <script>
+      msg ("before clear")
+      ClearScreen
+      msg ("after clear")
+    </script>
+  </command>
   <command name="cmd_oldrestart">
     <pattern>testoldrestart</pattern>
     <script>
