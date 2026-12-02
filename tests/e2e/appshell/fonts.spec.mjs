@@ -149,7 +149,7 @@ test('fonts', async ({ baseURL }) => {
         expect('the preview\'s font with Lora', (await sampleFont()).startsWith('Lora'), await sampleFont());
         const css = await page.evaluate(() => document.head.querySelector('style[data-game-font="lora.font.css"]')?.textContent ?? '');
         expect('the font file', css.startsWith('/* Lora, a serif font from Fontsource') && css.includes('a test licence') && !css.includes('*/ (a test')
-            && (css.match(/@font-face/g) ?? []).length === 8 && css.includes('src: url(data:font/woff2;base64,'), css.slice(0, 400));
+            && (css.match(/@font-face/g) ?? []).length === 8 && css.includes("src: url('data:font/woff2;base64,"), css.slice(0, 400));
         await textFont.click();
         const gameOptions = await page.getByRole('listbox').locator('[data-font-option]').allInnerTexts();
         await page.keyboard.press('Escape');
