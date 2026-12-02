@@ -734,6 +734,7 @@
     "fontPicker.addFonts": "Añadir fuentes…",
     "fontPicker.builtIn": "Incluidas en Quest Viva",
     "fontPicker.system": "En la mayoría de los ordenadores",
+    "fontPicker.systemFont": "Fuente del sistema",
     "fontPicker.custom": "Personalizada…",
     "fontPicker.customLabel": "Personalizada",
     "fontPicker.customInput": "{label}: una lista de fuentes, como la da CSS",

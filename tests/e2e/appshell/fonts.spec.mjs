@@ -4,7 +4,9 @@
 // - The text font is a picker (FontPicker.svelte), not a box to type in, and there's no Web font
 //   box or Google Fonts link for a new game.
 // - A font built into the player (Literata) can be chosen, and the editor shows it in that font.
-// - The interface font has Default, which empties the setting, and Custom… shows a box to type in.
+// - The device's system font (the player's interface font) can be chosen for the text too.
+// - The interface font has System font, which empties the setting, and Custom… shows a box to type
+//   in. The system font isn't also in its list. An empty verb menu font is Same as interface font.
 // - Fonts… adds a font from Fontsource, as <id>.font.css with the font and its licence in it,
 //   lists it in game.fontfiles and makes it the game's text font, which the Preview's player loads.
 // - Removing it deletes the file and puts the text font back to the fonts after it.
@@ -91,8 +93,21 @@ test('fonts', async ({ baseURL }) => {
         expect('the editor\'s copy of the built-in Literata', literata, 'it isn\'t loaded');
         console.log('PASS: a font built into the player can be chosen, and the editor shows it');
 
-        // The interface font: Default and Custom…
-        expect('a new game\'s interface font', (await uiFont.getAttribute('aria-label')) === 'Interface font: Default', await uiFont.getAttribute('aria-label'));
+        // The system font, for text to match the interface
+        await choose(textFont, 'System font');
+        expect('the text font after choosing System font', (await textFont.getAttribute('aria-label')) === 'Font: System font', await textFont.getAttribute('aria-label'));
+        expect('the preview\'s font', (await sampleFont()).startsWith('system-ui'), await sampleFont());
+        await choose(textFont, 'Literata');
+        console.log('PASS: the system font can be chosen for the text');
+
+        // The interface font: System font and Custom…
+        expect('a new game\'s interface font', (await uiFont.getAttribute('aria-label')) === 'Interface font: System font', await uiFont.getAttribute('aria-label'));
+        const menuFont = page.getByRole('button', { name: /^Verb menu font: / });
+        expect('a new game\'s verb menu font', (await menuFont.getAttribute('aria-label')) === 'Verb menu font: Same as interface font', await menuFont.getAttribute('aria-label'));
+        await uiFont.click();
+        const systemOptions = await page.getByRole('listbox').getByRole('option', { name: 'System font', exact: true }).count();
+        await page.keyboard.press('Escape');
+        expect('the interface font\'s System font choices', systemOptions === 1, `${systemOptions} of them`);
         await choose(uiFont, 'Nunito');
         expect('the interface font after choosing Nunito', (await uiFont.getAttribute('aria-label')) === 'Interface font: Nunito', await uiFont.getAttribute('aria-label'));
         await choose(uiFont, 'Custom…');
@@ -103,9 +118,9 @@ test('fonts', async ({ baseURL }) => {
         await custom.blur();
         await page.waitForTimeout(300);
         expect('the custom font', (await custom.inputValue()) === "'Book Antiqua', Palatino, serif", await custom.inputValue());
-        await choose(uiFont, 'Default');
-        expect('the interface font back to Default', (await uiFont.getAttribute('aria-label')) === 'Interface font: Default', await uiFont.getAttribute('aria-label'));
-        console.log('PASS: the interface font has Default and Custom…');
+        await choose(uiFont, 'System font');
+        expect('the interface font back to System font', (await uiFont.getAttribute('aria-label')) === 'Interface font: System font', await uiFont.getAttribute('aria-label'));
+        console.log('PASS: the interface font has System font and Custom…, and the verb menu font says what its default is');
 
         // Adding a font with the Fonts dialog, opened from a font picker's Add fonts…
         await textFont.click();

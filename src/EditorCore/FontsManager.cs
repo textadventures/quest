@@ -14,6 +14,7 @@ internal class FontsManager
         "'Courier Prime', 'Courier New', Courier, monospace",
         "'Special Elite', 'Courier New', Courier, monospace",
         "VT323, 'Lucida Console', Monaco, monospace",
+        "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
         "Georgia, serif",
         "'Palatino Linotype', 'Book Antiqua', Palatino, serif",
         "'Times New Roman', Times, serif",
