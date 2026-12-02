@@ -15,13 +15,15 @@ namespace QuestViva.EditorCore;
 /// <param name="Scale">game.mapscale: pixels per grid square.</param>
 /// <param name="ExitColour">game.mapexitcolour, the colour of exits' lines.</param>
 /// <param name="ExitWidth">game.mapexitwidth, how thick they are.</param>
+/// <param name="Objects">What's in each room (issue #3147), in the game's order.</param>
 public sealed record MapData(
     string? StartRoom,
     IReadOnlyList<MapRoom> Rooms,
     IReadOnlyList<MapExit> Exits,
     double Scale,
     string? ExitColour,
-    double ExitWidth);
+    double ExitWidth,
+    IReadOnlyList<MapObject> Objects);
 
 /// <summary>A room, with the attributes the map draws it from (defaultroom's grid_*).</summary>
 /// <param name="Parent">The room this one is inside, which CoreGrid draws around it.</param>
@@ -61,6 +63,22 @@ public sealed record MapExit(
     bool LookOnly,
     bool Visible);
 
+/// <summary>
+/// An object directly inside a room: not an exit, not the player (the start room's dot), and not
+/// a room, which is drawn as one. What's inside it, a key in a box, isn't listed.
+/// </summary>
+/// <param name="Room">The room it's in.</param>
+/// <param name="Scenery">Whether it's scenery, which the player doesn't see listed.</param>
+/// <param name="Visible">False for a hidden object (visible = false).</param>
+/// <param name="Character">Whether it's a character: it inherits npc_type, as male and female do.</param>
+public sealed record MapObject(
+    string Name,
+    string Room,
+    string? Alias,
+    bool Scenery,
+    bool Visible,
+    bool Character);
+
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(MapData))]
@@ -86,7 +104,8 @@ internal static class MapDataBuilder
         // A room is anything the editor calls one, anything an exit leads from or to, the room
         // the player starts in, and anything one of those is inside: CoreGrid places and draws
         // all of them. (A hand-written game's rooms needn't be editor_rooms.)
-        var start = StartRoom(worldModel);
+        var pov = Pov(worldModel);
+        var start = pov?.Parent;
         var rooms = new HashSet<Element>();
         void AddRoom(Element? room)
         {
@@ -137,9 +156,24 @@ internal static class MapDataBuilder
             e.Fields.Get("lookonly") is true,
             e.Fields.Get("visible") is not false)).ToList();
 
+        var npcType = worldModel.Elements.ContainsKey(ElementType.ObjectType, "npc_type")
+            ? worldModel.Elements.Get(ElementType.ObjectType, "npc_type")
+            : null;
+        var mapObjects = objects
+            .Where(o => o.Type == ObjectType.Object && o != pov && !rooms.Contains(o)
+                && o.Parent != null && rooms.Contains(o.Parent))
+            .Select(o => new MapObject(
+                o.Name,
+                o.Parent!.Name,
+                NullIfEmpty(o.Fields.GetString("alias")),
+                o.Fields.Get("scenery") is true,
+                o.Fields.Get("visible") is not false,
+                npcType != null && o.Fields.InheritsTypeRecursive(npcType))).ToList();
+
         var game = worldModel.Game;
         return new MapData(start?.Name, mapRooms, mapExits,
-            Number(game, "mapscale", 30), game.Fields.GetString("mapexitcolour"), Number(game, "mapexitwidth", 1));
+            Number(game, "mapscale", 30), game.Fields.GetString("mapexitcolour"), Number(game, "mapexitwidth", 1),
+            mapObjects);
     }
 
     /// <summary>The direction an exit goes (north ... out), from the direction type it inherits, checked in CoreGrid's order.</summary>
@@ -155,10 +189,11 @@ internal static class MapDataBuilder
 
     public static string ToJson(MapData data) => JsonSerializer.Serialize(data, MapDataJsonContext.Default.MapData);
 
-    // Where Core's InitialiseGame puts the player: game.pov, or else the object called "player".
-    // (If there's neither, Core makes one in the first object, which isn't worth guessing at.)
-    // game.start can move the player somewhere else, which the map can't know about.
-    private static Element? StartRoom(WorldModel worldModel)
+    // The player, whose room is where Core's InitialiseGame starts the game: game.pov, or else the
+    // object called "player". (If there's neither, Core makes one in the first object, which
+    // isn't worth guessing at.) game.start can move the player somewhere else, which the map
+    // can't know about.
+    private static Element? Pov(WorldModel worldModel)
     {
         var pov = worldModel.Game.Fields.Get("pov") as Element;
         if (pov == null && worldModel.Elements.ContainsKey(ElementType.Object, "player"))
@@ -166,7 +201,7 @@ internal static class MapDataBuilder
             pov = worldModel.Elements.Get(ElementType.Object, "player");
         }
 
-        return pov?.Parent;
+        return pov;
     }
 
     private static double Number(Element element, string attribute, double fallback) =>

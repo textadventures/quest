@@ -15,6 +15,12 @@
 // more room: each is fitted to its room (fitLabel) again after the zoom changes, and hovering
 // over a room shows its whole name.
 //
+// What's in each room (issue #3147) is listed under its name the same way, once the room is big
+// enough on screen (fitObjects), and clicking one selects it (onSelectObject). Until then, or in a
+// room with a label of its own or another room inside it, a count in its corner says how many
+// there are, and hovering over it lists them, once the room is big enough for that. Scenery and hidden objects are muted, as the player
+// doesn't see them listed, and characters are in bold.
+//
 // With options.editable, the author can add rooms and exits on it (issue #3142): the selected
 // room has a handle on each side and corner with no exit yet, and a bar for up, down, in and out.
 // Clicking one asks the host (onAddExit) to make an exit that way, to a new room or one that
@@ -24,8 +30,11 @@
 // It's topology only: moving rooms and changing exits' lengths wait for QV7 (#3138).
 
 import { type ExitHandle, LEVEL_DIRECTIONS, exitHandles } from './editor-edits.ts';
-import { type Scene, type SceneLine, type SceneOptions, type SceneRoom, buildScene, exitAt, findReturnExit, fitLabel, levelBounds, roomAt } from './editor-scene.ts';
-import type { Direction, MapData } from './layout.ts';
+import {
+    type FittedObject, type Scene, type SceneContents, type SceneLine, type SceneOptions, type SceneRoom,
+    PLAYER_BORDER, PLAYER_RADIUS, buildScene, exitAt, findReturnExit, fitLabel, fitObjects, levelBounds, objectAt, roomAt,
+} from './editor-scene.ts';
+import type { Direction, MapData, MapObject } from './layout.ts';
 import { createView } from './renderer.ts';
 import type { MapView } from './types.ts';
 
@@ -56,6 +65,12 @@ export interface EditorMapStrings {
     addExitBar: string;
     /** The button beside a selected exit. */
     deleteExit(direction: string, room: string): string;
+    /** The last line of a room's objects, when there are more than fit. */
+    moreObjects(count: number): string;
+    /** The tooltip on an object listed in a room. */
+    object(object: MapObject): string;
+    /** The tooltip on the count of what's in a room: each object's tooltip, a line each. */
+    roomObjects(room: string, objects: string[]): string;
 }
 
 /** A handle was clicked: the host asks which room the exit should lead to, and makes it. */
@@ -72,6 +87,8 @@ export interface EditorMapOptions extends SceneOptions {
     strings?: Partial<EditorMapStrings>;
     /** A room was clicked on the map; again when it was selected already. */
     onSelect?(room: string, again: boolean): void;
+    /** An object listed in a room was clicked; again when it was selected already. */
+    onSelectObject?(object: string, again: boolean): void;
     /** Shows the handles for adding rooms and exits, and lets exits be selected and deleted. */
     editable?: boolean;
     /** An exit's line was clicked on the map. */
@@ -90,8 +107,11 @@ export interface EditorMap {
     /** The level shown. */
     readonly level: number;
     setLevel(z: number): void;
-    /** Outlines a room, or nothing. reveal switches to its level and centres on it. */
-    select(room: string | null, options?: { reveal?: boolean }): void;
+    /**
+     * Outlines a room, or nothing. reveal switches to its level and centres on it. object picks
+     * out one of the objects listed in it, when the selection is one.
+     */
+    select(room: string | null, options?: { reveal?: boolean; object?: string | null }): void;
     /**
      * Picks out an exit's line, and its return exit's. An exit with no line (up, down, in and out)
      * outlines its room instead. reveal is as for select.
@@ -117,6 +137,16 @@ const DEFAULT_STRINGS: EditorMapStrings = {
     addExitTo: (direction, room, to) => `Add an exit ${direction} from ${room} to ${to}`,
     addExitBar: 'Add an exit',
     deleteExit: (direction, room) => `Delete the exit ${direction} from ${room}`,
+    moreObjects: count => `and ${count} more`,
+    object: object => {
+        const notes = [
+            object.character ? 'character' : null,
+            object.scenery ? 'scenery' : null,
+            object.visible ? null : 'hidden',
+        ].filter(Boolean);
+        return `${object.alias ? `${object.name} (${object.alias})` : object.name}${notes.length ? ` - ${notes.join(', ')}` : ''}`;
+    },
+    roomObjects: (room, objects) => `${room}:\n${objects.join('\n')}`,
 };
 
 // Handles' and buttons' distance from what they belong to, in screen pixels
@@ -133,18 +163,37 @@ const NAME_FONT_PX = 11;
 const NAME_LINE_PX = 13;
 const NAME_PADDING_PX = 3;
 const NAME_FONT = 'system-ui, sans-serif';
+// Between a room's name and what's in it
+const OBJECTS_GAP_PX = 2;
+// The count of what's in a room, in its top-right corner
+const COUNT_RADIUS_PX = 7;
+const COUNT_FONT_PX = 9;
 
 let measureContext: CanvasRenderingContext2D | null = null;
-function measureName(text: string): number {
+function measure(text: string, weight: number): number {
     measureContext ??= document.createElement('canvas').getContext('2d');
     if (!measureContext) return text.length * NAME_FONT_PX * 0.6;
-    measureContext.font = `${NAME_FONT_PX}px ${NAME_FONT}`;
+    measureContext.font = `${weight} ${NAME_FONT_PX}px ${NAME_FONT}`;
     return measureContext.measureText(text).width;
 }
+const measureName = (text: string) => measure(text, 400);
+// As if in bold, which characters and the name over a list are, so whatever's listed fits
+const measureObject = (text: string) => measure(text, 600);
 
-interface NameLabel {
-    room: SceneRoom & { top: boolean };
-    text: SVGTextElement;
+// What the editor writes in a room: its name, if it has no label of its own, and what's in it,
+// fitted to it at the zoom by #fitText
+interface RoomText {
+    room: SceneRoom;
+    /** Along the top, whether or not it lists anything. */
+    top: boolean;
+    name: SVGTextElement | null;
+    contents: SceneContents | null;
+    list: SVGGElement | null;
+    count: SVGGElement | null;
+    /** What's listed, and where, in grid squares, for clicking on. */
+    lines: FittedObject[];
+    linesTop: number;
+    lineHeight: number;
 }
 
 function svg<K extends keyof SVGElementTagNameMap>(name: K, attributes: Record<string, string | number> = {}): SVGElementTagNameMap[K] {
@@ -173,9 +222,10 @@ class EditorMapView implements EditorMap {
     #level = 0;
     #selected: string | null = null;
     #selection: SVGRectElement | null = null;
-    #names: NameLabel[] = [];
-    #namesZoom = 0;
-    #namesFrame = 0;
+    #selectedObject: string | null = null;
+    #texts: RoomText[] = [];
+    #textZoom = 0;
+    #textFrame = 0;
     #data: MapData | null = null;
     #selectedExit: string | null = null;
     #exitHighlight: SVGGElement | null = null;
@@ -195,7 +245,7 @@ class EditorMapView implements EditorMap {
             strings: () => this.#strings,
             clicked: (x, y) => this.#clicked(x, y),
             viewChanged: () => {
-                this.#scheduleNames();
+                this.#scheduleText();
                 this.#placeControls();
             },
         });
@@ -240,7 +290,7 @@ class EditorMapView implements EditorMap {
             this.fit();
         }
         this.#drawSelection();
-        this.#fitNames(true);
+        this.#fitText(true);
         this.#drawControls();
         return scene;
     }
@@ -254,9 +304,14 @@ class EditorMapView implements EditorMap {
         this.#drawControls();
     }
 
-    select(room: string | null, options: { reveal?: boolean } = {}): void {
+    select(room: string | null, options: { reveal?: boolean; object?: string | null } = {}): void {
         this.#selected = room;
         this.#selectedExit = null;
+        const object = options.object ?? null;
+        if (object !== this.#selectedObject) {
+            this.#selectedObject = object;
+            this.#fitText(true);
+        }
         this.#drawSelection();
         const at = room ? this.#room(room) : undefined;
         if (at && options.reveal) {
@@ -275,6 +330,10 @@ class EditorMapView implements EditorMap {
         }
         this.#selected = null;
         this.#selectedExit = exit;
+        if (this.#selectedObject) {
+            this.#selectedObject = null;
+            this.#fitText(true);
+        }
         this.#drawSelection();
         if (options.reveal) {
             if (line.z !== this.#level) this.setLevel(line.z);
@@ -291,46 +350,128 @@ class EditorMapView implements EditorMap {
     }
 
     destroy(): void {
-        if (this.#namesFrame) cancelAnimationFrame(this.#namesFrame);
+        if (this.#textFrame) cancelAnimationFrame(this.#textFrame);
         this.#controls.remove();
         this.#map.destroy();
     }
 
     // At most once a frame, however fast the wheel turns
-    #scheduleNames(): void {
-        if (this.#namesFrame || !this.#scene) return;
-        this.#namesFrame = requestAnimationFrame(() => {
-            this.#namesFrame = 0;
-            this.#fitNames(false);
+    #scheduleText(): void {
+        if (this.#textFrame || !this.#scene) return;
+        this.#textFrame = requestAnimationFrame(() => {
+            this.#textFrame = 0;
+            this.#fitText(false);
         });
     }
 
-    // Fits each name to its room at the current zoom, in lines NAME_FONT_PX high on screen
-    #fitNames(force: boolean): void {
+    // Fits each room's name, and what's in it, to the room at the current zoom, in lines
+    // NAME_FONT_PX high on screen: a list under the name if there's space, or else a count.
+    #fitText(force: boolean): void {
         const scene = this.#scene;
         if (!scene) return;
         const zoom = this.#map.view().zoom;
-        if (!force && zoom === this.#namesZoom) return;
-        this.#namesZoom = zoom;
+        if (!force && zoom === this.#textZoom) return;
+        this.#textZoom = zoom;
         const s = scene.scale;
         const toMap = (px: number) => px / zoom;
-        for (const { room, text } of this.#names) {
-            const lines = fitLabel(
-                room.name,
-                room.width * s * zoom - 2 * NAME_PADDING_PX,
-                room.length * s * zoom - 2 * NAME_PADDING_PX,
-                NAME_LINE_PX, measureName);
-            text.setAttribute('font-size', String(toMap(NAME_FONT_PX)));
+        for (const entry of this.#texts) {
+            const { room, name, contents } = entry;
+            const width = room.width * s * zoom - 2 * NAME_PADDING_PX;
+            const height = room.length * s * zoom - 2 * NAME_PADDING_PX;
+
+            // A list has the name above it in at most two lines, and the rest of the room: in the
+            // start room, the rest below the player's dot in its middle
+            let nameLines: string[] = [];
+            let listed: FittedObject[] | null = null;
+            let linesTopPx = NAME_PADDING_PX;
+            if (contents?.listable) {
+                // In bold, as a heading
+                nameLines = name ? fitLabel(room.name, width, height, NAME_LINE_PX, measureObject, 2) : [];
+                if (nameLines.length > 0) linesTopPx += nameLines.length * NAME_LINE_PX + OBJECTS_GAP_PX;
+                if (room === scene.start) {
+                    const belowDot = (room.length * s / 2 + PLAYER_RADIUS + PLAYER_BORDER / 2) * zoom + OBJECTS_GAP_PX;
+                    linesTopPx = Math.max(linesTopPx, belowDot);
+                }
+                listed = fitObjects(contents.objects, width, height + NAME_PADDING_PX - linesTopPx,
+                    NAME_LINE_PX, measureObject, this.#strings.moreObjects);
+            }
+            // Only once it fits in a corner, clear of the middle
+            const countSize = 2 * (2 * COUNT_RADIUS_PX + NAME_PADDING_PX);
+            const counted = contents !== null && listed === null
+                && Math.min(room.width, room.length) * s * zoom >= countSize;
+            if (!listed) {
+                // Clear of the count, on both sides so a name in the middle stays there
+                const countSpace = counted ? 2 * (2 * COUNT_RADIUS_PX + OBJECTS_GAP_PX) : 0;
+                nameLines = name ? fitLabel(room.name, width - countSpace, height, NAME_LINE_PX, measureName) : [];
+            }
+
             const x = (room.x + room.width / 2) * s;
-            const firstY = room.top
-                ? room.y * s + toMap(NAME_PADDING_PX + NAME_LINE_PX / 2)
-                : (room.y + room.length / 2) * s - toMap(((lines.length - 1) * NAME_LINE_PX) / 2);
-            text.replaceChildren(...lines.map((line, i) => {
-                const tspan = svg('tspan', { x, y: firstY + toMap(i * NAME_LINE_PX), 'dominant-baseline': 'central' });
-                tspan.textContent = line;
-                return tspan;
-            }));
+            if (name) {
+                const firstY = entry.top || listed
+                    ? room.y * s + toMap(NAME_PADDING_PX + NAME_LINE_PX / 2)
+                    : (room.y + room.length / 2) * s - toMap(((nameLines.length - 1) * NAME_LINE_PX) / 2);
+                name.setAttribute('font-size', String(toMap(NAME_FONT_PX)));
+                name.setAttribute('font-weight', listed ? '600' : '400');
+                name.replaceChildren(...nameLines.map((line, i) => {
+                    const tspan = svg('tspan', { x, y: firstY + toMap(i * NAME_LINE_PX), 'dominant-baseline': 'central' });
+                    tspan.textContent = line;
+                    return tspan;
+                }));
+            }
+
+            entry.lines = listed ?? [];
+            entry.linesTop = room.y + toMap(linesTopPx) / s;
+            entry.lineHeight = toMap(NAME_LINE_PX) / s;
+            entry.list?.replaceChildren(...entry.lines.map((line, i) => this.#objectLine(
+                line, contents!, x, room.y * s + toMap(linesTopPx + (i + 0.5) * NAME_LINE_PX), toMap(NAME_FONT_PX))));
+
+            if (entry.count) {
+                entry.count.setAttribute('display', counted ? 'inline' : 'none');
+                const cx = (room.x + room.width) * s - toMap(NAME_PADDING_PX + COUNT_RADIUS_PX);
+                const cy = room.y * s + toMap(NAME_PADDING_PX + COUNT_RADIUS_PX);
+                const [circle, text] = [entry.count.querySelector('circle')!, entry.count.querySelector('text')!];
+                circle.setAttribute('cx', String(cx));
+                circle.setAttribute('cy', String(cy));
+                circle.setAttribute('r', String(toMap(COUNT_RADIUS_PX)));
+                text.setAttribute('x', String(cx));
+                text.setAttribute('y', String(cy));
+                text.setAttribute('font-size', String(toMap(COUNT_FONT_PX)));
+            }
         }
+    }
+
+    #objectLine(line: FittedObject, contents: SceneContents, x: number, y: number, fontSize: number): SVGTextElement {
+        const object = line.object !== undefined ? contents.objects.find(o => o.name === line.object) : undefined;
+        const classes = ['qv-editor-map-object'];
+        let style = `font-family: ${NAME_FONT}; fill: var(--qv-map-object, #374151)`;
+        if (!object) {
+            classes.push('qv-editor-map-object-more');
+            style = `font-family: ${NAME_FONT}; fill: var(--qv-map-name, #6b7280); font-style: italic`;
+        } else {
+            if (object.character) {
+                classes.push('qv-editor-map-object-character');
+                style += '; font-weight: 600';
+            }
+            if (object.scenery || !object.visible) {
+                classes.push('qv-editor-map-object-muted');
+                style += '; opacity: 0.55; font-style: italic';
+            }
+            if (object.name === this.#selectedObject) {
+                classes.push('qv-editor-map-object-selected');
+                style += '; fill: var(--qv-map-selection, #2563eb); text-decoration: underline';
+            }
+            style += '; cursor: pointer';
+        }
+        const text = svg('text', {
+            class: classes.join(' '), x, y, 'font-size': fontSize,
+            'text-anchor': 'middle', 'dominant-baseline': 'central', style,
+        });
+        text.textContent = line.text;
+        if (object) {
+            text.dataset.object = object.name;
+            return titled(text, this.#strings.object(object));
+        }
+        return text;
     }
 
     #room(name: string): SceneRoom | undefined {
@@ -344,6 +485,15 @@ class EditorMapView implements EditorMap {
     #clicked(x: number, y: number): void {
         const scene = this.#scene;
         if (!scene) return;
+        for (const entry of this.#texts) {
+            if (entry.room.z !== this.#level || entry.lines.length === 0) continue;
+            const object = objectAt(entry.lines, entry.room, entry.linesTop, entry.lineHeight, x, y);
+            if (!object) continue;
+            const again = object === this.#selectedObject;
+            this.select(entry.room.name, { object });
+            this.#options.onSelectObject?.(object, again);
+            return;
+        }
         const room = roomAt(scene, x, y, this.#level);
         if (room) {
             const again = room === this.#selected;
@@ -367,7 +517,7 @@ class EditorMapView implements EditorMap {
         this.#options.onDeleteExit?.(this.#selectedExit);
     }
 
-    // Names, hidden exits and warnings go in each level's overlay, so they fade with it.
+    // Names, what's in rooms, hidden exits and warnings go in each level's overlay, so they fade with it.
     #drawEditorLayer(scene: Scene): void {
         const s = scene.scale;
         const box = (r: SceneRoom, inset: number) => ({
@@ -396,14 +546,38 @@ class EditorMapView implements EditorMap {
             }), tooltip));
         }
 
-        // Filled in by #fitNames, which fits them to the zoom
-        this.#names = scene.unlabelled.map(room => {
-            const text = svg('text', {
-                class: 'qv-editor-map-name', 'data-room': room.name, 'text-anchor': 'middle',
-                style: `fill: var(--qv-map-name, #6b7280); font-family: ${NAME_FONT}; pointer-events: none`,
-            });
-            this.#map.overlay(room.z).append(text);
-            return { room, text };
+        // Filled in by #fitText, which fits them to the zoom
+        const unlabelled = new Map(scene.unlabelled.map(r => [r.name, r]));
+        const contents = new Map(scene.contents.map(c => [c.room.name, c]));
+        this.#texts = scene.rooms.filter(r => unlabelled.has(r.name) || contents.has(r.name)).map(room => {
+            const overlay = this.#map.overlay(room.z);
+            let name: SVGTextElement | null = null;
+            if (unlabelled.has(room.name)) {
+                name = svg('text', {
+                    class: 'qv-editor-map-name', 'data-room': room.name, 'text-anchor': 'middle',
+                    style: `fill: var(--qv-map-name, #6b7280); font-family: ${NAME_FONT}; pointer-events: none`,
+                });
+                overlay.append(name);
+            }
+            const inRoom = contents.get(room.name) ?? null;
+            let list: SVGGElement | null = null;
+            let count: SVGGElement | null = null;
+            if (inRoom) {
+                list = svg('g', { class: 'qv-editor-map-objects', 'data-room': room.name });
+                count = titled(svg('g', { class: 'qv-editor-map-count', 'data-room': room.name, display: 'none' }),
+                    this.#strings.roomObjects(room.name, inRoom.objects.map(o => this.#strings.object(o))));
+                const label = svg('text', {
+                    'text-anchor': 'middle', 'dominant-baseline': 'central',
+                    style: `fill: var(--qv-map-count-text, white); font-family: ${NAME_FONT}; font-weight: 600`,
+                });
+                label.textContent = String(inRoom.objects.length);
+                count.append(svg('circle', { style: 'fill: var(--qv-map-count, #6b7280)' }), label);
+                overlay.append(list, count);
+            }
+            return {
+                room, top: unlabelled.get(room.name)?.top ?? false, name, contents: inRoom, list, count,
+                lines: [], linesTop: 0, lineHeight: 0,
+            };
         });
 
         for (const room of scene.overlapping) {

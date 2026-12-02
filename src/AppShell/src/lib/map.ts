@@ -5,4 +5,4 @@
 export { createEditorMap, type AddExitRequest, type EditorMap } from "../../../WasmPlayer/ui-v2/src/map/editor-map.ts";
 export { COMPASS_ORDER, returnExitFree } from "../../../WasmPlayer/ui-v2/src/map/editor-edits.ts";
 export type { Scene } from "../../../WasmPlayer/ui-v2/src/map/editor-scene.ts";
-export type { Direction, MapData } from "../../../WasmPlayer/ui-v2/src/map/layout.ts";
+export type { Direction, MapData, MapObject } from "../../../WasmPlayer/ui-v2/src/map/layout.ts";

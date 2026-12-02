@@ -130,7 +130,8 @@ test('map-panel', async ({ baseURL }) => {
         // --- Clicking a room on the map selects it in the tree ---
         const kitchen = panel.locator('.qv-editor-map-room[data-room="Kitchen"]');
         const box = await kitchen.boundingBox();
-        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        // In its corner: the spoon in it may be listed in its middle, and clicking that selects the spoon
+        await page.mouse.click(box.x + 4, box.y + 4);
         await page.waitForSelector('[data-value="Kitchen"][data-selected]', { timeout: 10000 });
         if (await panel.locator('.qv-editor-map-selection').count() !== 1) throw new Error('Expected the clicked room to be outlined');
         console.log('PASS: clicking a room on the map selects it in the tree and outlines it');

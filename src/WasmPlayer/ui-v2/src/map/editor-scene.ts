@@ -3,10 +3,10 @@
 //
 // Rooms, their labels, exits' lines and the start room's dot go through the same renderer calls
 // CoreGrid makes, with the same arguments, so they look as they would to the player. What only
-// the editor shows (room names, hidden exits, overlaps, conflicts and the selection) is drawn by
-// editor-map.ts above them.
+// the editor shows (room names, what's in each room, hidden exits, overlaps, conflicts and the
+// selection) is drawn by editor-map.ts above them.
 
-import { type Direction, type MapData, type MapExit, type MapLayout, type MapRoom, layoutMap, packIslands } from './layout.ts';
+import { type Direction, type MapData, type MapExit, type MapLayout, type MapObject, type MapRoom, layoutMap, packIslands } from './layout.ts';
 
 /** A room's square on the map, in grid squares, with its island moved into place. */
 export interface SceneRoom {
@@ -74,6 +74,17 @@ export interface ScenePair {
     rooms: SceneRoom[];
 }
 
+/**
+ * What's in a room (issue #3147). It's listed in the room when there's space, or else counted,
+ * but only counted in a room whose middle has something else in it already: a label of its own,
+ * or another room.
+ */
+export interface SceneContents {
+    room: SceneRoom;
+    objects: MapObject[];
+    listable: boolean;
+}
+
 export interface Scene {
     layout: MapLayout;
     /** Pixels per grid square. */
@@ -91,6 +102,8 @@ export interface Scene {
      * for the start room (whose middle has the player's dot) and a room with another inside it.
      */
     unlabelled: (SceneRoom & { top: boolean })[];
+    /** What's in each room that has anything in it, in the order the rooms are drawn. */
+    contents: SceneContents[];
     /** Rooms that overlap another on the same level. */
     overlapping: SceneRoom[];
     conflicts: SceneConflict[];
@@ -110,8 +123,9 @@ export interface SceneOptions {
     imageUrl?(file: string): string | undefined;
 }
 
-// What 610 CoreGrid draws the player with (Grid_DrawPlayerInRoom).
-const PLAYER_RADIUS = 5;
+// What 610 CoreGrid draws the player with (Grid_DrawPlayerInRoom), in pixels at the map's scale.
+export const PLAYER_RADIUS = 5;
+export const PLAYER_BORDER = 2;
 
 function sceneExit(exit: MapExit): SceneExit {
     return {
@@ -228,7 +242,7 @@ export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
 
     const start = data.startRoom ? sceneRooms.get(data.startRoom) : undefined;
     if (start) {
-        calls.push(['drawPlayer', [start.x + start.width / 2, start.y + start.length / 2, start.z, PLAYER_RADIUS, 'black', 2, 'yellow']]);
+        calls.push(['drawPlayer', [start.x + start.width / 2, start.y + start.length / 2, start.z, PLAYER_RADIUS, 'black', PLAYER_BORDER, 'yellow']]);
     }
 
     const overlapNames = new Set(layout.overlaps.flat());
@@ -275,6 +289,19 @@ export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
 
     const all = [...sceneRooms.values()];
     const ordered = drawOrder.map(r => sceneRooms.get(r.name)!);
+
+    const objectsByRoom = new Map<string, MapObject[]>();
+    for (const object of data.objects ?? []) {
+        if (!sceneRooms.has(object.room)) continue;
+        const list = objectsByRoom.get(object.room) ?? [];
+        list.push(object);
+        objectsByRoom.set(object.room, list);
+    }
+    const contents: SceneContents[] = ordered.filter(r => objectsByRoom.has(r.name)).map(r => ({
+        room: r,
+        objects: objectsByRoom.get(r.name)!,
+        listable: !rooms.get(r.name)!.label && !allRooms.some(other => encloses(r, other)),
+    }));
     return {
         layout,
         scale: data.scale && data.scale > 0 ? data.scale : 30,
@@ -283,6 +310,7 @@ export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
         hiddenExits,
         exitLines: [...linesByExit.values()],
         unlabelled,
+        contents,
         overlapping: ordered.filter(r => overlapNames.has(r.name)),
         conflicts,
         mismatchedPairs,
@@ -349,6 +377,54 @@ export function levelBounds(scene: Scene, z: number): Scene['bounds'] | undefine
         maxX: Math.max(...rooms.map(r => r.x + r.width)),
         maxY: Math.max(...rooms.map(r => r.y + r.length)),
     };
+}
+
+/**
+ * The object listed at a point in a room, if any: lines is what fitObjects gave, drawn from top
+ * (the first line's top edge) down, lineHeight apart, and a point counts if it's between the
+ * room's sides. All in grid squares.
+ */
+export function objectAt(
+    lines: readonly FittedObject[], room: SceneRoom, top: number, lineHeight: number, x: number, y: number,
+): string | undefined {
+    if (x < room.x || x > room.x + room.width || y < top) return undefined;
+    const index = Math.floor((y - top) / lineHeight);
+    return index < lines.length ? lines[index].object : undefined;
+}
+
+/** A line of a room's list of objects: an object, or how many more there are. */
+export interface FittedObject {
+    text: string;
+    /** The object's name, or undefined for the line that says how many more. */
+    object?: string;
+}
+
+/**
+ * What's in a room, a line each, fitted to the space under its name: each cut short with an
+ * ellipsis if it's too wide, and if there are more than fit, as many as fit with a line saying
+ * how many more (more). Null when they can't be listed at all, when not even one, or two for a
+ * room with two or more, fits: the room then shows how many there are instead.
+ */
+export function fitObjects(
+    objects: readonly { name: string }[], width: number, height: number, lineHeight: number,
+    measure: (s: string) => number, more: (count: number) => string,
+): FittedObject[] | null {
+    if (objects.length === 0) return [];
+    const lineCount = Math.floor(height / lineHeight);
+    if (lineCount < Math.min(objects.length, 2)) return null;
+    const shown = objects.length <= lineCount ? objects.length : lineCount - 1;
+    const lines: FittedObject[] = [];
+    for (const object of objects.slice(0, shown)) {
+        const [text] = fitLabel(object.name, width, lineHeight, lineHeight, measure, 1);
+        if (!text) return null;
+        lines.push({ text, object: object.name });
+    }
+    if (shown < objects.length) {
+        const [text] = fitLabel(more(objects.length - shown), width, lineHeight, lineHeight, measure, 1);
+        if (!text) return null;
+        lines.push({ text });
+    }
+    return lines;
 }
 
 /**
