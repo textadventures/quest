@@ -59,7 +59,8 @@ test('map-room-position', async ({ baseURL }) => {
             const box = page.getByRole('combobox', { name: label, exact: true });
             await box.click();
             await box.fill(room);
-            const listbox = page.locator(`#${await box.getAttribute('aria-controls')}`);
+            // The id is random and may start with a digit, which `#id` can't select
+            const listbox = page.locator(`[id="${await box.getAttribute('aria-controls')}"]`);
             await listbox.getByRole('option', { name: room, exact: true }).click();
         }
         await pickRoom('from the middle of room', 'room');
