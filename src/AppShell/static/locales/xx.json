@@ -631,6 +631,7 @@
     "fontPicker.addFonts": "[Ádd fónts…]",
     "fontPicker.builtIn": "[Búílt íntó Qúést Vívá]",
     "fontPicker.system": "[Ón móst cómpútérs]",
+    "fontPicker.systemFont": "[Systém fónt]",
     "fontPicker.custom": "[Cústóm…]",
     "fontPicker.customLabel": "[Cústóm]",
     "fontPicker.customInput": "[{label}: á líst óf fónts, ás CSS gívés thém]",

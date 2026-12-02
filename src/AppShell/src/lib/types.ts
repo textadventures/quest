@@ -106,6 +106,14 @@ export interface ControlInfo {
   // <blanklineafter> - on an "orderedlist" control: the boolean attribute that puts a blank line
   // after an item, with "{id}" for the item's ID.
   blankLineAfter?: string | null
+  // <defaultcaption> - on a nullable "font" control: what its empty choice is called.
+  defaultCaption?: string | null
+  // <defaultfont> - on a nullable "font" control: the font its empty choice is shown in, when
+  // that's not the device's system font.
+  defaultFont?: string | null
+  // <defaultfrom> - on a nullable "font" control: another font control's attribute, whose font
+  // the empty choice means, and is shown in, once that one is set.
+  defaultFrom?: string | null
 }
 
 // A theme's look (EditorController.GetDropdownTypePreviews). A null colour is the player's own,

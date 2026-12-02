@@ -234,6 +234,7 @@
         <caption>[EditorGameInterfacefont]</caption>
         <attribute>interfacefont</attribute>
         <nullable/>
+        <defaultcaption>[EditorGameInterfacefontDefault]</defaultcaption>
         <onlydisplayif>not GetBoolean(game, "classicinterface")</onlydisplayif>
       </control>
 
@@ -253,13 +254,26 @@
       </control>
 
       <!-- The font of the menus that open from links. Empty is the interface font in the new
-           interface, and Arial in the classic one. The preview shows a menu open. -->
+           interface, and Arial in the classic one, so each has its own control saying so. The
+           preview shows a menu open. -->
       <control>
         <controltype>font</controltype>
         <caption>[EditorGameMenuFont]</caption>
         <attribute>menufont</attribute>
         <nullable/>
-        <onlydisplayif>game.enablehyperlinks</onlydisplayif>
+        <defaultcaption>[EditorGameMenuFontDefault]</defaultcaption>
+        <defaultfrom>interfacefont</defaultfrom>
+        <onlydisplayif>game.enablehyperlinks and not GetBoolean(game, "classicinterface")</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>font</controltype>
+        <caption>[EditorGameMenuFont]</caption>
+        <attribute>menufont</attribute>
+        <nullable/>
+        <defaultcaption>Arial</defaultcaption>
+        <defaultfont>Arial, Helvetica, sans-serif</defaultfont>
+        <onlydisplayif>game.enablehyperlinks and GetBoolean(game, "classicinterface")</onlydisplayif>
       </control>
 
       <control>
