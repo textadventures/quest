@@ -47,6 +47,8 @@ export interface FontDetails extends FontSummary {
 // A font to choose for the game's text or interface
 export interface FontChoice {
     family: string;
+    // The i18n key of its name, for one that isn't a font's own name (the system font)
+    labelKey?: string;
     // The font-family list to set
     stack: string;
 }
@@ -61,22 +63,30 @@ export const BUILT_IN_FONTS: FontChoice[] = [
     { family: "VT323", stack: "VT323, 'Lucida Console', Monaco, monospace" },
 ];
 
+// The player's interface font when a game doesn't choose one: v2.css's --qv-font-ui
+export const SYSTEM_UI_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+
 // Fonts most computers have, as EditorCore's FontsManager lists them
 export const SYSTEM_FONTS: FontChoice[] = [
-    "Georgia, serif",
-    "'Palatino Linotype', 'Book Antiqua', Palatino, serif",
-    "'Times New Roman', Times, serif",
-    "Arial, Helvetica, sans-serif",
-    "'Arial Black', Gadget, sans-serif",
-    "'Comic Sans MS', cursive, sans-serif",
-    "Impact, Charcoal, sans-serif",
-    "'Lucida Sans Unicode', 'Lucida Grande', sans-serif",
-    "Tahoma, Geneva, sans-serif",
-    "'Trebuchet MS', Helvetica, sans-serif",
-    "Verdana, Geneva, sans-serif",
-    "'Courier New', Courier, monospace",
-    "'Lucida Console', Monaco, monospace",
-].map(stack => ({ family: firstFamily(stack), stack }));
+    // What the device uses for its own menus and buttons, and the player for its interface
+    // (v2.css's --qv-font-ui), so a game's text can match its panes and buttons
+    { family: "system-ui", labelKey: "fontPicker.systemFont", stack: SYSTEM_UI_FONT },
+    ...[
+        "Georgia, serif",
+        "'Palatino Linotype', 'Book Antiqua', Palatino, serif",
+        "'Times New Roman', Times, serif",
+        "Arial, Helvetica, sans-serif",
+        "'Arial Black', Gadget, sans-serif",
+        "'Comic Sans MS', cursive, sans-serif",
+        "Impact, Charcoal, sans-serif",
+        "'Lucida Sans Unicode', 'Lucida Grande', sans-serif",
+        "Tahoma, Geneva, sans-serif",
+        "'Trebuchet MS', Helvetica, sans-serif",
+        "Verdana, Geneva, sans-serif",
+        "'Courier New', Courier, monospace",
+        "'Lucida Console', Monaco, monospace",
+    ].map(stack => ({ family: firstFamily(stack), stack })),
+];
 
 // Good fonts for reading a game in, offered before the whole list is searched. The fonts built
 // into the player aren't here: they can be chosen without adding them.

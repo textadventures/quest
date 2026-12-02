@@ -166,6 +166,7 @@
   <template name="EditorGameOnScreenCaption">Auf dem Bildschirm</template>
   <template name="EditorGameLinksMenusCaption">Links und Menüs</template>
   <template name="EditorGameMenuFont">Schriftart der Verbmenüs</template>
+  <template name="EditorGameMenuFontDefault">Wie Schriftart der Oberfläche</template>
   <template name="EditorGamePictureframeHelp">Jeder Raum kann ein eigenes Bild haben, oder ein Skript legt eines fest.</template>
   <template name="EditorGameShowCommandPaneHelp">Mit dem Skriptbefehl "Befehlsbereich festlegen" füllen.</template>
   <template name="EditorGameShowCustomStatusPaneHelp">Mit dem Skriptbefehl "Inhalt eines Bereichs festlegen" und der ID customstatus füllen.</template>
@@ -185,7 +186,7 @@
   <template name="EditorGameUnderlinehyperlinks">Links unterstreichen</template>
   <template name="EditorGameAfterusing">Einen Kommando-Link nach dem Anklicken deaktivieren</template>
   <template name="EditorGameVerbMenus">Verbmenüs</template>
-  <template name="EditorGameMenuFontHelp">Die Schriftart und -größe der Menüs, die sich über Links öffnen. „Standard“ ist die Schriftart der Oberfläche. Die Größe leer lassen für den Standardwert.</template>
+  <template name="EditorGameMenuFontHelp">Die Schriftart und -größe der Menüs, die sich über Links öffnen. Die Größe leer lassen für den Standardwert.</template>
   <template name="EditorGameMenuFontClassicHelp">Die Schriftart und -größe der Menüs, die sich über Links öffnen. Die Größe leer lassen für den Standardwert.</template>
   <template name="EditorGameBackground">Hintergrundfarbe</template>
   <template name="EditorGameHoverbackground">Hintergrundfarbe unter dem Mauszeiger</template>
@@ -205,7 +206,8 @@
   <template name="EditorGamePanesCaption">Spielleisten</template>
   <template name="EditorGameMapinteractive">Karte kann verschoben und gezoomt werden</template>
   <template name="EditorGameInterfacefont">Schriftart der Oberfläche</template>
-  <template name="EditorGameInterfacefontHelp">Die Schriftart und -größe der Raumleiste, der Bereiche und der Schaltflächen. Die Größe leer lassen für den Standardwert.</template>
+  <template name="EditorGameInterfacefontDefault">Systemschrift</template>
+  <template name="EditorGameInterfacefontHelp">Die Schriftart und -größe der Raumleiste, der Bereiche und der Schaltflächen. Die Systemschrift ist die, die das Gerät des Spielers für seine eigenen Menüs und Schaltflächen verwendet. Die Größe leer lassen für den Standardwert.</template>
   <template name="EditorGameAccentColour">Akzentfarbe</template>
   <template name="EditorGameAccentColourHelp">Die Akzentfarbe ist für Links, den Kompass und die Eingabeaufforderung.</template>
   <template name="EditorGameLightDarkHelp">So funktionieren der helle und der dunkle Modus</template>

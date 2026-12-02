@@ -769,6 +769,8 @@
             value={attrValue(ctrl.attribute!) ?? ""}
             fonts={$gameFonts}
             allowDefault={ctrl.nullable}
+            defaultLabel={ctrl.defaultCaption ?? undefined}
+            defaultFont={(ctrl.defaultFrom ? attrValue(ctrl.defaultFrom)?.trim() : null) || ctrl.defaultFont || undefined}
             label={ctrl.caption ?? ctrl.attribute!}
             onchange={(v) => onTextChange(ctrl.attribute!, "font", v, ctrl.nullable)}
         />

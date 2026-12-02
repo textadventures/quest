@@ -734,6 +734,7 @@
     "fontPicker.addFonts": "Add fonts…",
     "fontPicker.builtIn": "Built into Quest Viva",
     "fontPicker.system": "On most computers",
+    "fontPicker.systemFont": "System font",
     "fontPicker.custom": "Custom…",
     "fontPicker.customLabel": "Custom",
     "fontPicker.customInput": "{label}: a list of fonts, as CSS gives them",

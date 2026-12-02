@@ -8,22 +8,25 @@
     import ChevronDown from "@lucide/svelte/icons/chevron-down";
     import Check from "@lucide/svelte/icons/check";
     import Plus from "@lucide/svelte/icons/plus";
-    import { BUILT_IN_FONTS, SYSTEM_FONTS, findFont, firstFamily, fontsDialogOpen, type FontChoice, type GameFont } from "#lib/fonts.js";
+    import { BUILT_IN_FONTS, SYSTEM_FONTS, SYSTEM_UI_FONT, findFont, firstFamily, fontsDialogOpen, type FontChoice, type GameFont } from "#lib/fonts.js";
     import { t } from "#lib/i18n/index.js";
     import "#lib/builtin-fonts.js";
 
-    let { value, fonts, allowDefault = false, label, onchange }: {
+    let { value, fonts, allowDefault = false, defaultLabel, defaultFont = SYSTEM_UI_FONT, label, onchange }: {
         value: string;
         // The game's own fonts
         fonts: GameFont[];
         // Whether there's a Default choice, which empties the setting (the interface font)
         allowDefault?: boolean;
+        // What the Default choice is called, saying what it means ("System font")
+        defaultLabel?: string;
+        // The font the Default choice means, which it's shown in
+        defaultFont?: string;
         // The control's caption, for the list's name
         label: string;
         onchange: (value: string) => void;
     } = $props();
 
-    const DEFAULT_UI_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     const id = `font-picker-${Math.random().toString(36).slice(2)}`;
 
     interface Option {
@@ -38,10 +41,17 @@
     }
     interface Group { heading: string | null; options: Option[] }
 
-    const choice = (prefix: string) => (f: FontChoice): Option => ({ key: `${prefix}:${f.stack}`, label: f.family, stack: f.stack, font: f.stack });
+    const fontName = (f: FontChoice) => f.labelKey ? t(f.labelKey) : f.family;
+    const choice = (prefix: string) => (f: FontChoice): Option => ({ key: `${prefix}:${f.stack}`, label: fontName(f), stack: f.stack, font: f.stack });
+    const normalised = (stack: string) => stack.replace(/"/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
+    const sameFont = (a: string, b: string) => normalised(a) === normalised(b);
+    let defaultName = $derived(defaultLabel || t("fontPicker.default"));
+    // A listed font the Default choice already is (the system font, for the interface font) is
+    // left out, unless it's the setting
+    const notDefault = (f: FontChoice) => !allowDefault || !sameFont(f.stack, defaultFont) || sameFont(f.stack, value);
 
     let groups = $derived<Group[]>([
-        ...(allowDefault ? [{ heading: null, options: [{ key: "default", label: t("fontPicker.default"), stack: "", font: DEFAULT_UI_FONT }] }] : []),
+        ...(allowDefault ? [{ heading: null, options: [{ key: "default", label: defaultName, stack: "", font: defaultFont }] }] : []),
         {
             heading: t("fontPicker.gameFonts"),
             options: [
@@ -50,7 +60,7 @@
             ],
         },
         { heading: t("fontPicker.builtIn"), options: BUILT_IN_FONTS.map(choice("builtin")) },
-        { heading: t("fontPicker.system"), options: SYSTEM_FONTS.map(choice("system")) },
+        { heading: t("fontPicker.system"), options: SYSTEM_FONTS.filter(notDefault).map(choice("system")) },
         { heading: null, options: [{ key: "custom", label: t("fontPicker.custom"), stack: null, font: "inherit" }] },
     ]);
     let options = $derived(groups.flatMap(g => g.options));
@@ -66,8 +76,8 @@
                 ?? options.find(o => o.stack && firstFamily(o.stack).toLowerCase() === firstFamily(value).toLowerCase())?.key
                 ?? "custom");
 
-    let shownLabel = $derived(custom ? t("fontPicker.customLabel") : !value.trim() ? t("fontPicker.default") : found?.font.family ?? value);
-    let shownFont = $derived(custom ? "inherit" : !value.trim() ? DEFAULT_UI_FONT : value);
+    let shownLabel = $derived(custom ? t("fontPicker.customLabel") : !value.trim() ? defaultName : found ? fontName(found.font) : value);
+    let shownFont = $derived(custom ? "inherit" : !value.trim() ? defaultFont : value);
 
     let open = $state(false);
     let active = $state(0);
