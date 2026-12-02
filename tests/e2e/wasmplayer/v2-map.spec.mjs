@@ -12,7 +12,9 @@
 //   script and event handlers never run.
 // - setMapInteractive(false) stops panning and zooming but not clicks; setVisible("map", false)
 //   hides the map.
-// - Loading a save redraws the map the saved game had.
+// - Once shown, the custom layer takes the drawing even after the player has moved (#3125).
+// - Loading a save redraws the map the saved game had, and what the game drew on it, on the layer
+//   it was drawn on (#3124).
 // - On a narrow layout the map takes at most 40% of the height and a top bar button collapses it;
 //   under reduced motion the dot moves at once.
 // - axe-core finds no WCAG A/AA violations at either width.
@@ -266,6 +268,10 @@ test('v2-map', async ({ baseURL }) => {
             m = await map(page);
             check(m.custom.display === 'inline' && m.custom.arrows === 1,
                 "drawing a room keeps the custom layer showing, and the room's exits go on the map, not on it");
+            await send(page, 'drawmore', 'More drawn.');
+            m = await map(page);
+            check(m.custom.squares === 2 && m.custom.arrows === 2,
+                `after the player moves, drawing still goes on the custom layer while it's shown (${JSON.stringify(m.custom)})`);
 
             await send(page, 'hidecustom', 'Custom hidden.');
             check((await map(page)).custom.display === 'none', 'showCustomLayer(false) hides the custom layer');
@@ -304,6 +310,8 @@ test('v2-map', async ({ baseURL }) => {
         {
             const { page, errors } = await open(1200);
             await send(page, 'north', 'A library.');
+            await send(page, 'levelline', 'Level line drawn.');
+            await send(page, 'custom', 'Custom drawn.');
             await page.click('#cmdSave');
             await page.waitForFunction(() => document.getElementById('qv-saves')?.open, null, { timeout: 5000 })
                 .catch(() => { throw new Error("Save / Load didn't open the host's dialog"); });
@@ -324,11 +332,17 @@ test('v2-map', async ({ baseURL }) => {
             await page.waitForFunction(() => !document.querySelector('qv-output').textContent.includes('An attic.') && window.canSendCommand,
                 null, { timeout: 30000 })
                 .catch(() => { throw new Error("loading didn't restore the saved game"); });
-            await page.waitForFunction(() => document.querySelectorAll('[data-qv-part="map"] svg text').length === 2, null, { timeout: 10000 })
+            await page.waitForFunction(() => document.querySelectorAll('[data-qv-part="map"] svg g[data-z]:not(.qv-map-custom) text').length === 2, null, { timeout: 10000 })
                 .catch(() => { throw new Error('the map was never redrawn after loading'); });
             await settled(page, 'Library');
             const m = await map(page);
             check(m.labels.join() === 'Hall,Library' && m.shown, `loading a save redraws the saved game's map (${m.labels})`);
+            check(m.custom.display === 'inline' && m.custom.squares === 1 && m.custom.squareText.join() === 'X'
+                && m.custom.arrows === 1 && m.custom.polygons === 1 && m.custom.uses === 1 && m.custom.images === 1,
+                `loading a save draws the custom layer again, and shows it (${JSON.stringify(m.custom)})`);
+            const levelLine = await page.evaluate(() => [...document.querySelectorAll('[data-qv-part="map"] g[data-z]:not(.qv-map-custom) line')]
+                .filter((l) => l.getAttribute('stroke') === 'purple').map((l) => l.closest('g[data-z]').getAttribute('data-z')));
+            check(levelLine.join() === '0', `and draws a line drawn on the map itself again on its level (${levelLine})`);
             check(await mapScriptLoads(page) === 1, 'map.js is still only loaded once');
 
             if (errors.length) throw new Error(`restore: page errors:\n  ${errors.join('\n  ')}`);

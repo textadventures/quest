@@ -1,0 +1,67 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- MapDrawingTests: a game's drawings on the map, which a saved game draws again (#3124). The
+       hall has an exit, whose line the map draws but doesn't record. -->
+  <game name="MapDrawingTest">
+    <gridmap />
+  </game>
+
+  <object name="hall">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+    <exit alias="east" to="cellar">
+      <inherit name="eastdirection" />
+    </exit>
+  </object>
+
+  <object name="cellar">
+    <inherit name="editor_room" />
+    <exit alias="west" to="hall">
+      <inherit name="westdirection" />
+    </exit>
+  </object>
+
+  <command name="drawlevel">
+    <pattern>drawlevel</pattern>
+    <script>
+      Grid_DrawLine (0, 0, 2, 2, "red", 3)
+      Grid_DrawArrow ("arrow", 1, 1, 3, 3, "blue", 2)
+    </script>
+  </command>
+
+  <command name="moveArrow">
+    <pattern>movearrow</pattern>
+    <script>
+      Grid_DrawArrow ("arrow", 5, 5, 6, 6, "green", 1)
+    </script>
+  </command>
+
+  <command name="drawcustom">
+    <pattern>drawcustom</pattern>
+    <script>
+      Grid_ShowCustomLayer (true)
+      Grid_DrawSquare ("square", 4, 4, 2, 1, "X", "pink")
+      Grid_AddNewShapePoint (0, 0)
+      Grid_AddNewShapePoint (1, 0)
+      Grid_AddNewShapePoint (1, 1)
+      Grid_DrawShape ("shape", "black", "yellow", 0.5)
+      Grid_LoadSvg ("&lt;svg xmlns='http://www.w3.org/2000/svg'&gt;&lt;/svg&gt;", "sym")
+      Grid_DrawSvg ("svg1", "sym", 2, 2, 1, 1)
+      Grid_DrawImage ("img1", "https://example.test/i.png", 3, 3, 1, 1)
+      Grid_DrawGridLines (0, 0, 4, 4, "grey")
+    </script>
+  </command>
+
+  <command name="clearcustom">
+    <pattern>clearcustom</pattern>
+    <script>
+      Grid_ClearCustomLayer
+    </script>
+  </command>
+
+</asl>

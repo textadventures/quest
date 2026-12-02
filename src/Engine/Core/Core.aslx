@@ -112,6 +112,7 @@
         if (game.pov <> null) {
           if (game.pov.parent <> null) {
             Grid_Redraw
+            Grid_ReplayDrawings
             Grid_DrawPlayerInRoom (game.pov.parent)
           }
         }
