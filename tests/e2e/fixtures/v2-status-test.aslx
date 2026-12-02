@@ -71,6 +71,18 @@
     </script>
   </command>
 
+  <command name="pinall">
+    <pattern>pinall</pattern>
+    <script>
+      list add (game.pinnedstatusattributes, "mana")
+      list add (game.pinnedstatusattributes, "gold")
+      JS.QuestUI.setVisible ("inventory", false)
+      JS.QuestUI.setVisible ("objects", false)
+      JS.QuestUI.setVisible ("compass", false)
+      msg ("All pinned.")
+    </script>
+  </command>
+
   <command name="hidepinned">
     <pattern>hidepinned</pattern>
     <script>

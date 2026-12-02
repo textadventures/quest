@@ -82,7 +82,7 @@ export class QvPlayer extends HTMLElement {
             if (name) button.title = name;
         });
         this.#updateLayout();
-        this.#updatePanesButton();
+        this.updatePanesButton();
     }
 
     get topbar(): HTMLElement | null {
@@ -273,13 +273,13 @@ export class QvPlayer extends HTMLElement {
                 this.#setHidden(this.panes, !visible);
                 if (!visible) setDrawerOpen(false, { restoreFocus: false });
                 updateMap();
-                this.#updatePanesButton();
+                this.updatePanesButton();
                 break;
             default:
                 // A pane by name: built-in, or one an author added.
                 if (builtInPanes.includes(part) || pane(part)) {
                     this.#setHidden(pane(part), !visible);
-                    this.#updatePanesButton();
+                    this.updatePanesButton();
                 }
         }
         // The exits strip follows the compass: hiding it, or all the panes, hides the strip too.
@@ -288,8 +288,11 @@ export class QvPlayer extends HTMLElement {
         renderStatus();
     }
 
-    // A panes button only makes sense while the region and at least one pane in it show.
-    #updatePanesButton(): void {
+    /**
+     * A panes button only makes sense while the region and at least one pane in it show. The status
+     * pane empties when every status attribute is pinned (status.ts), which calls this too.
+     */
+    updatePanesButton(): void {
         const region = this.panes;
         if (!region) return;
         const anyPane = [...region.querySelectorAll<HTMLElement>('qv-pane')]

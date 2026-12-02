@@ -7,8 +7,10 @@
 //   location and the buttons (#2903), and the status pane lists the rest. Each attribute with a
 //   maximum gets a bar (role="meter"), which follows its value from turn to turn. The pinned bar
 //   stays when the game hides the status pane or all the panes.
-// - Narrow: the pinned status bar is a row of the top bar under the location. When the game hides
-//   it with setVisible("status-bar"), the pinned attributes go back to the status pane.
+// - Narrow: the pinned status bar is a row of the top bar under the location. With every attribute
+//   pinned and the other panes hidden, there's no pane to open, so the panes button goes. When the
+//   game hides the bar with setVisible("status-bar"), the pinned attributes go back to the status
+//   pane, and the button comes back.
 // - A game with no status attributes has no status pane.
 // - axe-core finds no WCAG A/AA violations at either width.
 //
@@ -147,11 +149,19 @@ test('v2-status', async ({ baseURL }) => {
                 >= document.querySelector('[data-qv-part="location"]').getBoundingClientRect().bottom);
             check(under, 'on a narrow layout it is a row under the location');
 
+            const panesButton = () => page.evaluate(() => [...document.querySelectorAll('.qv-panes-button')].some((b) => b.offsetHeight > 0));
+            check(await panesButton(), 'the panes button shows while there are panes to open');
+            await send(page, 'pinall', 'All pinned.');
+            const all = await describe(page, '[data-qv-part="status-bar"]');
+            check(all.items.length === 4 && !(await describe(page, 'qv-pane[data-qv-pane="status"]')).items.length && !(await panesButton()),
+                'with every attribute pinned and the other panes hidden, the panes button goes');
+
             await send(page, 'hidepinned', 'Pinned hidden.');
             const back = await describe(page, 'qv-pane[data-qv-pane="status"]');
             check(!(await describe(page, '[data-qv-part="status-bar"]')).shown
                 && back.items.map((i) => i.text).join(' / ') === 'Score: 0 / Health: 70% / Mana: 3 / Gold: 5',
                 `setVisible("status-bar", false) hides the pinned bar and puts its attributes back in the status pane (${back.items.map((i) => i.text).join(' / ')})`);
+            check(await panesButton(), '…and the panes button comes back');
 
             if (errors.length) throw new Error(`narrow: page errors:\n  ${errors.join('\n  ')}`);
             await page.close();

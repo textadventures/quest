@@ -87,7 +87,11 @@ export function renderStatus(): void {
         list.append(...listed.map((item) => itemElement(item, 'li')));
         statusPane.body.replaceChildren(list);
         // With nothing to show the pane goes, as legacy's does; the game's setVisible still wins.
-        statusPane.toggleAttribute('data-qv-empty', listed.length === 0);
+        // The panes button goes too if that leaves no pane to open.
+        if (statusPane.hasAttribute('data-qv-empty') !== (listed.length === 0)) {
+            statusPane.toggleAttribute('data-qv-empty', listed.length === 0);
+            root?.updatePanesButton();
+        }
     }
     if (bar) {
         bar.replaceChildren(...pinned.map((item) => itemElement(item, 'span')));
