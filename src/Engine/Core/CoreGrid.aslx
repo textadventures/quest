@@ -266,6 +266,23 @@
     Grid_RecordDrawing ("drawArrow", "objects", id, Grid_DrawingArgs(6, x1, y1, x2, y2, border, borderWidth))
   </function>
 
+  <function name="Grid_DrawArrowBetweenRooms" parameters="id, from, to, border, borderWidth">
+    // From the middle of one room to the middle of the other (#3128)
+    fromcoordinates = Grid_FindRoomCoordinates(from)
+    if (fromcoordinates = null) {
+      error (Grid_RoomNotOnMapMessage(from))
+    }
+    tocoordinates = Grid_FindRoomCoordinates(to)
+    if (tocoordinates = null) {
+      error (Grid_RoomNotOnMapMessage(to))
+    }
+    x1 = DictionaryItem(fromcoordinates, "x") + from.grid_width/2.0
+    y1 = DictionaryItem(fromcoordinates, "y") + from.grid_length/2.0
+    x2 = DictionaryItem(tocoordinates, "x") + to.grid_width/2.0
+    y2 = DictionaryItem(tocoordinates, "y") + to.grid_length/2.0
+    Grid_DrawArrow (id, x1, y1, x2, y2, border, borderWidth)
+  </function>
+
   <function name="Grid_DrawGridLines" parameters="x1, y1, x2, y2, border">
     JS.QuestUI.map.drawGridLines(x1, y1, x2, y2, border)
     Grid_RecordDrawing ("drawGridLines", "", null, Grid_DrawingArgs(5, x1, y1, x2, y2, border, null))
@@ -601,6 +618,142 @@
       dictionary add (coordinatedata, room.name, NewDictionary())
     }
     return (DictionaryItem(coordinatedata, room.name))
+  </function>
+
+  <!--
+    Where a room is on the map, in grid squares, for drawing on it (#3128): the top-left corner of
+    its box, or its middle. A room the player hasn't reached yet is worked out the way the map
+    will place it, through the exits from the rooms already on it.
+  -->
+  <function name="Grid_GetRoomX" parameters="room" type="double">
+    coordinates = Grid_FindRoomCoordinates(room)
+    if (coordinates = null) {
+      error (Grid_RoomNotOnMapMessage(room))
+    }
+    return (DictionaryItem(coordinates, "x"))
+  </function>
+
+  <function name="Grid_GetRoomY" parameters="room" type="double">
+    coordinates = Grid_FindRoomCoordinates(room)
+    if (coordinates = null) {
+      error (Grid_RoomNotOnMapMessage(room))
+    }
+    return (DictionaryItem(coordinates, "y"))
+  </function>
+
+  <function name="Grid_GetRoomCentreX" parameters="room" type="double">
+    coordinates = Grid_FindRoomCoordinates(room)
+    if (coordinates = null) {
+      error (Grid_RoomNotOnMapMessage(room))
+    }
+    return (DictionaryItem(coordinates, "x") + room.grid_width/2.0)
+  </function>
+
+  <function name="Grid_GetRoomCentreY" parameters="room" type="double">
+    coordinates = Grid_FindRoomCoordinates(room)
+    if (coordinates = null) {
+      error (Grid_RoomNotOnMapMessage(room))
+    }
+    return (DictionaryItem(coordinates, "y") + room.grid_length/2.0)
+  </function>
+
+  <!--
+    Each function above raises the error itself: a function that fails returns null to whatever
+    called it, which would carry on and fail again, less helpfully.
+  -->
+  <function name="Grid_RoomNotOnMapMessage" parameters="room" type="string">
+    if (room = null) {
+      return ("Can't find where a room is on the map, as no room was given")
+    }
+    return ("Can't find where " + room.name + " is on the map, as no exit leads to it from a room that's on the map")
+  </function>
+
+  <function name="Grid_FindRoomCoordinates" parameters="room" type="dictionary">
+    <![CDATA[
+      // The room's coordinates for game.pov, or null if no exit leads to it from a room on the map
+      if (room = null) {
+        return (null)
+      }
+      coordinatedata = Grid_GetPlayerCoordinateDictionary(game.pov)
+      if (DictionaryContains(coordinatedata, room.name)) {
+        coordinates = DictionaryItem(coordinatedata, room.name)
+        if (DictionaryContains(coordinates, "x") and DictionaryContains(coordinates, "y") and DictionaryContains(coordinates, "z")) {
+          return (coordinates)
+        }
+      }
+
+      // Not on the map yet, so carry on placing rooms through exits, as the player would, from
+      // the rooms on the map the player hasn't been to. This places them on a copy of the
+      // player's coordinates, held by the game object for Grid_CalculateMapCoordinates, so the
+      // map itself doesn't change.
+      copy = NewDictionary()
+      frontier = NewObjectList()
+      foreach (key, coordinatedata) {
+        item = DictionaryItem(coordinatedata, key)
+        if (DictionaryContains(item, "x") and DictionaryContains(item, "y") and DictionaryContains(item, "z")) {
+          itemcopy = NewDictionary()
+          dictionary add (itemcopy, "x", DictionaryItem(item, "x"))
+          dictionary add (itemcopy, "y", DictionaryItem(item, "y"))
+          dictionary add (itemcopy, "z", DictionaryItem(item, "z"))
+          dictionary add (copy, key, itemcopy)
+          visited = false
+          if (DictionaryContains(item, "grid_isdrawn")) {
+            visited = DictionaryItem(item, "grid_isdrawn")
+          }
+          if (not visited) {
+            obj = GetObject(key)
+            if (obj <> null) {
+              list add (frontier, obj)
+            }
+          }
+        }
+      }
+
+      // Placing rooms also marks them and their exits to be drawn, so put that back afterwards
+      renders = NewDictionary()
+      foreach (obj, ListCombine(AllObjects(), AllExits())) {
+        dictionary add (renders, obj.name, GetBoolean(obj, "grid_render"))
+      }
+
+      game.grid_coordinates = copy
+      // The attribute holds its own copy of the dictionary
+      copy = game.grid_coordinates
+      result = null
+      done = NewObjectList()
+      while (result = null and ListCount(frontier) > 0) {
+        next = ObjectListItem(frontier, 0)
+        list remove (frontier, next)
+        if (not ListContains(done, next)) {
+          list add (done, next)
+          Grid_CalculateMapCoordinates (next, game)
+          if (DictionaryContains(copy, room.name)) {
+            placed = DictionaryItem(copy, room.name)
+            if (DictionaryContains(placed, "z")) {
+              result = placed
+            }
+          }
+          foreach (exit, AllExits()) {
+            if (exit.parent = next and exit.to <> null and not GetBoolean(exit, "lookonly")) {
+              if (not ListContains(done, exit.to)) {
+                list add (frontier, exit.to)
+              }
+            }
+          }
+        }
+      }
+      game.grid_coordinates = null
+
+      foreach (obj, ListCombine(AllObjects(), AllExits())) {
+        if (DictionaryContains(renders, obj.name)) {
+          render = DictionaryItem(renders, obj.name)
+          if (GetBoolean(obj, "grid_render") <> render) {
+            obj.grid_render = render
+          }
+        }
+      }
+
+      return (result)
+    ]]>
   </function>
 
   <function name="MergePOVCoordinates">

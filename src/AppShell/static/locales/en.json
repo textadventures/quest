@@ -856,6 +856,7 @@
     "mapPanel.overlaps.other": "{count} rooms overlap others",
     "mapPanel.conflicts.one": "{count} exit disagrees with the map",
     "mapPanel.conflicts.other": "{count} exits disagree with the map",
+    "mapPanel.roomPositionTooltip": "{room}\nTop-left corner: {x}, {y}\nMiddle: {middleX}, {middleY}",
     "mapPanel.overlapsTooltip": "{room} overlaps another room",
     "mapPanel.exitConflictTooltip": "The exit {direction} from {from} would put {room} here",
     "mapPanel.insideConflictTooltip": "{child} is inside {room}, which would put {room} here",

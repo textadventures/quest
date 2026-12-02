@@ -567,6 +567,10 @@ a.cmdlink {
   <template name="EditorScriptsDrawingArrowfromY1">, Y1</template>
   <template name="EditorScriptsDrawingArrowtoX2">hasta X2</template>
   <template name="EditorScriptsDrawingArrowtoY2">, Y2</template>
+  <template name="EditorScriptsDrawingDrawarrowbetweenrooms">Dibujar flecha entre habitaciones</template>
+  <template name="EditorScriptsDrawingDrawarrowbetweenroomswithid">Dibujar flecha entre habitaciones con Código</template>
+  <template name="EditorScriptsDrawingArrowfromroom">desde el centro de la habitación</template>
+  <template name="EditorScriptsDrawingArrowtoroom">hasta el centro de la habitación</template>
   <template name="EditorScriptsDrawingDrawgridlines">Dibujar cuadrícula desde</template>
   <template name="EditorScriptsDrawingDrawgridlinesfromX1">Dibujar cuadrícula desde X1</template>
   <template name="EditorScriptsDrawingDrawgridlinesfromY1">, Y1</template>

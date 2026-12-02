@@ -96,10 +96,12 @@ test('map-panel', async ({ baseURL }) => {
         const shortened = await panel.locator('.qv-editor-map-name[data-room="Kitchen"]').textContent();
         if (shortened !== '' && !shortened.endsWith('…')) throw new Error(`Expected the kitchen's name to be cut short when zoomed out, got "${shortened}"`);
         const hover = await panel.locator('.qv-editor-map-room[data-room="Kitchen"] title').textContent();
-        if (hover !== 'Kitchen') throw new Error(`Expected hovering over the kitchen to show its name, got "${hover}"`);
+        // ...and where it is, for the Drawing commands (#3128): east of the 1x1 start room, past a 1-long exit
+        const kitchenHover = 'Kitchen\nTop-left corner: 2, 0\nMiddle: 2.5, 0.5';
+        if (hover !== kitchenHover) throw new Error(`Expected hovering over the kitchen to show ${JSON.stringify(kitchenHover)}, got ${JSON.stringify(hover)}`);
         await panel.locator('.map-panel-fit').click();
         await page.waitForFunction(() => document.querySelector('.map-panel .qv-editor-map-name[data-room="Kitchen"]')?.textContent === 'Kitchen', null, { timeout: 5000 });
-        console.log('PASS: names fit their rooms, are cut short when zoomed out, and show in full on hover');
+        console.log('PASS: names fit their rooms, are cut short when zoomed out, and show in full on hover, with where the room is');
 
         // --- What the map is, behind the info button ---
         if (await panel.locator('.map-panel-note').count() !== 0) throw new Error('Expected the note about the map to be hidden at first');

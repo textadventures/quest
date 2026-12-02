@@ -564,6 +564,10 @@ a.cmdlink {
   <template name="EditorScriptsDrawingArrowfromY1">, Y1</template>
   <template name="EditorScriptsDrawingArrowtoX2">zu X2</template>
   <template name="EditorScriptsDrawingArrowtoY2">, Y2</template>
+  <template name="EditorScriptsDrawingDrawarrowbetweenrooms">Zeichne Pfeil zwischen Räumen</template>
+  <template name="EditorScriptsDrawingDrawarrowbetweenroomswithid">Zeichne Pfeil zwischen Räumen mit ID</template>
+  <template name="EditorScriptsDrawingArrowfromroom">von der Mitte des Raums</template>
+  <template name="EditorScriptsDrawingArrowtoroom">zur Mitte des Raums</template>
   <template name="EditorScriptsDrawingDrawgridlines">Zeichne Gitterlinien</template>
   <template name="EditorScriptsDrawingDrawgridlinesfromX1">Zeichne Gitterlinien von X1</template>
   <template name="EditorScriptsDrawingDrawgridlinesfromY1">, Y1</template>

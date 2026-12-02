@@ -16,6 +16,12 @@ export interface SceneRoom {
     z: number;
     width: number;
     length: number;
+    /**
+     * Where the player's map puts the room's top-left corner, for drawing on the map (#3128):
+     * the room's position before its island was moved. Only for a room reached through exits
+     * from the start room, as the player's map puts anything else on a new level of its own.
+     */
+    position?: { x: number; y: number };
 }
 
 /** A line, in grid squares. */
@@ -159,6 +165,7 @@ export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
             z: placed.z,
             width: placed.room.width,
             length: placed.room.length,
+            ...(data.startRoom && placed.island === 0 ? { position: { x: placed.x, y: placed.y } } : {}),
         });
     }
 

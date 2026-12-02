@@ -16,6 +16,10 @@ The editor can now show a map of all your rooms as you write, laid out from thei
 
 Deleting an exit from the tree now offers to delete the exit back too, as the room's _Exits_ tab already did. And when you create an exit on the _Exits_ tab, it can lead to a new room, made there and then with the exit back. See [Exits](/howto/rooms/exits).
 
+### Drawing on the map by room
+
+Drawing on the map no longer means working out where rooms are from their sizes and exit lengths. Hover over a room on the editor's map to see where it is, in grid squares. In a script, `Grid_GetRoomX`, `Grid_GetRoomY`, `Grid_GetRoomCentreX` and `Grid_GetRoomCentreY` give a room's position, even for a room the player hasn't reached yet, and the new **Draw arrow between rooms** command draws an arrow from one room to another. See [Where a room is](/howto/rooms/map#where-a-room-is).
+
 ### New gamebooks: try Squiffy
 
 For a new choice-based story, Quest Viva now points you to [Squiffy](https://squiffystory.com/), our tool for that kind of story, which maps your story as you write and spots dead ends and broken links. Choosing Gamebook in the New game dialog shows a note recommending it, and opening a gamebook in the editor shows a note, once, that Squiffy can [convert it](https://squiffystory.com/converting-from-quest/).

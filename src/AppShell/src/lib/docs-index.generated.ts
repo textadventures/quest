@@ -44,6 +44,7 @@ export const DOCS_INDEX: Readonly<Record<string, DocsIndexEntry>> = {
     "(function)Grid_AddNewShapePoint": { path: "/reference/functions/internal-core/#grid_addnewshapepoint" },
     "(function)Grid_ClearCustomLayer": { path: "/reference/functions/internal-core/#grid_clearcustomlayer" },
     "(function)Grid_DrawArrow": { path: "/reference/functions/internal-core/#grid_drawarrow" },
+    "(function)Grid_DrawArrowBetweenRooms": { path: "/reference/functions/internal-core/#grid_drawarrowbetweenrooms" },
     "(function)Grid_DrawGridLines": { path: "/reference/functions/internal-core/#grid_drawgridlines" },
     "(function)Grid_DrawGridLinesWithId": { path: "/reference/functions/internal-core/#grid_drawgridlineswithid" },
     "(function)Grid_DrawImage": { path: "/reference/functions/internal-core/#grid_drawimage" },

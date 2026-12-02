@@ -34,6 +34,8 @@ The editor's map also shows you where the layout goes wrong. A line under the ma
 
 The map shows the game as you've written it: exits and map settings that a script changes while the game is running aren't on it.
 
+Hover over a room to see where it is, in [grid squares](#grid-squares), for [drawing on the map](#drawing-on-the-map): the tooltip gives the room's top-left corner and its middle. Rooms no exit leads to from the start room don't show this, as the player's map only places them once the player gets there.
+
 ### Adding rooms and exits on the map
 
 You can build your game's rooms on the editor's map, as well as in the tree. Select a room on the map, and a **+** appears on each side and corner that has no exit yet, with a bar for **up**, **down**, **in** and **out** at the bottom left.
@@ -101,6 +103,19 @@ Everything you draw is placed in grid squares, not pixels, the same as the rooms
 
 Positions can be fractions, such as 0.5 for the middle of a square. With the [classic interface](/customise/classic/), squares, images and SVG drawings are only placed at whole numbers, with any fraction dropped (so a width of 0.5 draws nothing), and grid lines start and end on whole squares. Lines and arrows can use fractions on both.
 
+### Where a room is
+
+You don't need to work out where a room is from room sizes and exit lengths. In the editor, hover over the room on the [editor's map](#seeing-the-map-in-the-editor) to see its top-left corner and its middle.
+
+A script can ask too, which saves changing the numbers when you move a room or make an exit longer. These functions give a room's position on the map, in grid squares:
+
+- `Grid_GetRoomX (room)` and `Grid_GetRoomY (room)`: its top-left corner.
+- `Grid_GetRoomCentreX (room)` and `Grid_GetRoomCentreY (room)`: its middle.
+
+To use one in a Drawing command, click **fx** beside a box to use an expression there, and type it in, such as `Grid_GetRoomCentreX (attic)`. To draw an arrow between two rooms, you don't need them at all: **Draw arrow between rooms** (`Grid_DrawArrowBetweenRooms (id, from, to, colour, width)`) draws one from the middle of one room to the middle of the other.
+
+They work for rooms the player hasn't reached yet, giving where the map will put them, so you can point the way to somewhere the player hasn't been. That's worked out through the exits from the rooms already on the map, so a room that no exit leads to from those, such as a room the player only reaches by a script, can't be found until the player has been there: asking for one is an error. Where exits disagree about where a room goes (the editor's map warns about these), the room's position depends on which way the player arrives.
+
 ### An example: marking the treasure
 
 Say your game starts on a beach, with a hilltop to the north, and you want the map to show where the treasure is when the player climbs the hill. Select the hilltop, go to its _Scripts_ tab, and in "After entering the room" click "Add script", choose the **Drawing** category, and add these three commands:
@@ -137,6 +152,7 @@ Colours can be any CSS colour, such as `red` or `#ffcc00`. Each command needs an
 
 - **Draw line** (`Grid_DrawLine (x1, y1, x2, y2, colour, width)`) draws a straight line from one point to another. The width is in pixels. A line drawn this way has no ID, so you can't replace or remove it later; to do that, use **Draw line with ID** (`Grid_DrawLineWithId (id, x1, y1, x2, y2, colour, width)`) instead.
 - **Draw arrow** (`Grid_DrawArrow (id, x1, y1, x2, y2, colour, width)`) draws a line with an arrowhead at its second point.
+- **Draw arrow between rooms** (`Grid_DrawArrowBetweenRooms (id, from, to, colour, width)`) draws an arrow from the middle of one room to the middle of the other (see [Where a room is](#where-a-room-is)).
 - **Draw grid lines** (`Grid_DrawGridLines (x1, y1, x2, y2, colour)`) draws a one-pixel grid over the area between two corners, with a line along every square's edge - handy while you're working out where things go. To be able to replace or remove them later, use **Draw grid lines with ID** (`Grid_DrawGridLinesWithId (id, x1, y1, x2, y2, colour)`) instead.
 - **Draw custom layer grid square** (`Grid_DrawSquare (id, x, y, width, height, label, colour)`) draws a filled rectangle, the given number of squares across and down, from its top-left corner, with an optional label in black in the middle. It's drawn a pixel inside the grid squares, so a row of them shows thin gaps between.
 - **Add custom shape point** (`Grid_AddNewShapePoint (x, y)`) and **Draw custom shape** (`Grid_DrawShape (id, border, fill, opacity)`) draw any shape with straight sides. Add a point for each corner, in order round the shape, then draw it with a border colour, fill colour and opacity from 0 (invisible) to 1 (solid). Drawing the shape uses up the points, so the next shape starts afresh. Leave the border or fill colour empty to draw no border or no fill.
