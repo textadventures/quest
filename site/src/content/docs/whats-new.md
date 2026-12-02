@@ -44,6 +44,10 @@ Players can now play any game with a game controller, in the browser, the deskto
 
 On a phone, the [command pane](/customise/panes#the-command-pane)'s commands can now sit beside the exits in the strip under the text, so the player can tap INVENTORY or LOOK without opening the panes. Tick the new checkbox under the **Panes** list on the _Interface_ tab, or use `SetCommandsInExitStrip`. See [Command buttons on a phone](/customise/panes#command-buttons-on-a-phone).
 
+### Score and turns in the location bar
+
+Status attributes you keep in view, such as the score or the turn count, now show in the location bar on a wide screen too, beside the room name, and not only on a phone. They show even with no panes, or with the Status pane unticked, so you can put the score at the top of the game without any JavaScript. The setting is now called **Status attributes to keep in view in the location bar**, on the game's _Attributes_ tab. A game that already keeps attributes in view shows them in the location bar on a wide screen from now on, as well as in the Status pane. See [Status attributes as bars](/customise/panes#status-attributes-as-bars).
+
 ### Start a conversation without a script
 
 A character's _Setup_ tab now has a "Conversation" section, where you choose the page that a conversation with them starts at. `SPEAK TO` and `TALK TO` then start the conversation, so you no longer need a "speak to" verb that runs `ShowPage`. Two checkboxes set whether the player must choose an option and whether turn scripts run after each choice. A character's own "speak to" verb still takes priority, so games you've already made are unchanged. See [Dialogue trees with Pages](/howto/characters/talking#dialogue-trees-with-pages).
