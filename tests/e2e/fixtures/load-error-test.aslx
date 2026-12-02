@@ -14,9 +14,7 @@
       <object name="person">
         <inherit name="editor_object" />
         <inherit name="male" />
-        <speak type="script">
-          missing_function()
-        </speak>
+        <friend type="object">missing_object</friend>
       </object>
     </object>
   </game>
