@@ -89,7 +89,16 @@ internal record ControlInfo(
     string? Placeholder = null,
     // <blanklineafter> - on an "orderedlist" control: the boolean attribute that puts a blank line
     // after an item, with "{id}" for the item's ID. Each shown row gets a button to turn it on.
-    string? BlankLineAfter = null);
+    string? BlankLineAfter = null,
+    // <defaultcaption> - on a <nullable/> "font" control: what its empty choice is called, which
+    // says what the setting is when it's not set ("System font", "Same as interface font").
+    string? DefaultCaption = null,
+    // <defaultfont> - on a <nullable/> "font" control: the font its empty choice is shown in, when
+    // that's not the device's system font.
+    string? DefaultFont = null,
+    // <defaultfrom> - on a <nullable/> "font" control: another font control's attribute, whose
+    // font the empty choice means, and is shown in, once that one is set.
+    string? DefaultFrom = null);
 
 // LeftoverFeature is set when the tab is shown only because its feature (a "feature_..."
 // checkbox, on the game when LeftoverFeatureOnGame) is turned off while the element still has
@@ -4908,7 +4917,10 @@ public partial class WasmEditorBridge
                 : null,
             DarkAttribute: ctrl.ControlType == "colour" ? ctrl.GetString("darkattribute") : null,
             Placeholder: ctrl.ControlType == "csseditor" ? ctrl.GetString("placeholder") : null,
-            BlankLineAfter: ctrl.ControlType == "orderedlist" ? ctrl.GetString("blanklineafter") : null);
+            BlankLineAfter: ctrl.ControlType == "orderedlist" ? ctrl.GetString("blanklineafter") : null,
+            DefaultCaption: ctrl.ControlType == "font" ? ctrl.GetString("defaultcaption") : null,
+            DefaultFont: ctrl.ControlType == "font" ? ctrl.GetString("defaultfont") : null,
+            DefaultFrom: ctrl.ControlType == "font" ? ctrl.GetString("defaultfrom") : null);
     }
 
     // The attributes by their captions on the editor, where it has a control for them.

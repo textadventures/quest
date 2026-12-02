@@ -166,6 +166,7 @@
   <template name="EditorGameOnScreenCaption">On screen</template>
   <template name="EditorGameLinksMenusCaption">Links and menus</template>
   <template name="EditorGameMenuFont">Verb menu font</template>
+  <template name="EditorGameMenuFontDefault">Same as interface font</template>
   <template name="EditorGamePictureframeHelp">Each room can have its own picture, or a script can set one.</template>
   <template name="EditorGameShowCommandPaneHelp">Fill it with the "Set the command pane" script command.</template>
   <template name="EditorGameCommandsInExitStrip">Also show its commands beside the exits under the text on a phone</template>
@@ -186,7 +187,7 @@
   <template name="EditorGameUnderlinehyperlinks">Underline links</template>
   <template name="EditorGameAfterusing">Deactivate a command link once it's been clicked</template>
   <template name="EditorGameVerbMenus">Verb menus</template>
-  <template name="EditorGameMenuFontHelp">The font and size of the menus that open from links. Default is the interface font. Leave the size empty for the default.</template>
+  <template name="EditorGameMenuFontHelp">The font and size of the menus that open from links. Leave the size empty for the default.</template>
   <template name="EditorGameMenuFontClassicHelp">The font and size of the menus that open from links. Leave the size empty for the default.</template>
   <template name="EditorGameBackground">Background colour</template>
   <template name="EditorGameHoverbackground">Background colour under the pointer</template>
@@ -207,7 +208,8 @@
   <template name="EditorGamePanesCaption">Game panes</template>
   <template name="EditorGameMapinteractive">Map can be dragged and zoomed</template>
   <template name="EditorGameInterfacefont">Interface font</template>
-  <template name="EditorGameInterfacefontHelp">The font and size of the location bar, panes and buttons. Leave the size empty for the default.</template>
+  <template name="EditorGameInterfacefontDefault">System font</template>
+  <template name="EditorGameInterfacefontHelp">The font and size of the location bar, panes and buttons. System font is the one the player's device uses for its own menus and buttons. Leave the size empty for the default.</template>
   <template name="EditorGameAccentColour">Accent colour</template>
   <template name="EditorGameAccentColourHelp">The accent colour is for links, the compass and the command prompt.</template>
   <template name="EditorGameLightDarkHelp">How light and dark mode work</template>
