@@ -1,6 +1,6 @@
 // Status attributes: the status pane, and the pinned status bar (the "status-bar" part) that keeps
-// the attributes a game pins in view under the top bar wherever the pane is in the drawer or
-// sheet.
+// the attributes a game pins in view in the top bar, whatever the layout: beside the location on a
+// wide screen, and under it on a narrow one.
 //
 // 610 Core sends structured items (QuestUI.setStatusAttributes): each has the formatted text, and
 // may have a numeric value, a max (drawn as a bar) and pinned. Older games send pre-formatted
@@ -82,16 +82,15 @@ export function renderStatus(): void {
 }
 
 /**
- * The pinned status bar: the pinned items only, shown in the drawer and sheet layouts while the
- * status pane would be showing (the game hasn't hidden it or the panes).
+ * The pinned status bar: the pinned items only, in every layout but a gamebook's (v2.css). It's a
+ * part of its own, hidden with setVisible("status-bar"), and doesn't follow the status pane or the
+ * panes: a game can hide those and keep its score in the top bar.
  */
 export function updateStatusBar(): void {
     const root = player();
     const bar = root?.statusBar;
     if (!root || !bar) return;
-    const statusPane = pane('status');
-    const shown = !!statusPane && !statusPane.hidden && !root.panes?.hidden;
-    const pinned = shown ? items.filter((item) => item.pinned) : [];
+    const pinned = items.filter((item) => item.pinned);
     bar.replaceChildren(...pinned.map((item) => itemElement(item, 'span')));
     bar.classList.toggle('qv-status-bar-active', pinned.length > 0);
     root.updateTopbar();

@@ -83,7 +83,7 @@ Each part of the player carries a `data-qv-part` attribute, which you can select
 | `panes` | All the panes together: beside the game, or in the drawer or sheet on a phone |
 | `pane` | One pane. Its `data-qv-pane` says which: `inventory`, `objects` (Places and Objects), `status`, `compass`, `commands` (the command pane), `customstatus`, `map`, or the ID of a pane you've [added yourself](/customise/panes#adding-your-own-panes) |
 | `exits` | The strip of exits under the text, shown on a phone instead of the compass |
-| `status-bar` | The status attributes kept in view on a phone (see [Status attributes as bars](/customise/panes#status-attributes-as-bars)) |
+| `status-bar` | The status attributes kept in view in the location bar (see [Status attributes as bars](/customise/panes#status-attributes-as-bars)) |
 | `menu` | A verb menu, or a menu of choices |
 
 So `[data-qv-part="output"]` is the game text, and `[data-qv-pane="inventory"]` is the Inventory pane:

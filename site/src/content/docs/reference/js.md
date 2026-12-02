@@ -126,7 +126,7 @@ Each item in `inventory` and `objects` has:
 | `elementId` | The object's ID in the game |
 | `verbs` | The verbs its menu has, such as `Look at` and `Take`, as a list |
 
-Each item in `status` has `text`, the line the Status pane shows, and may also have `name` (the attribute), `label`, `value`, `max` (for a bar) and `pinned` (kept in view on a phone). A game made before Quest Viva only gives `text`.
+Each item in `status` has `text`, the line the Status pane shows, and may also have `name` (the attribute), `label`, `value`, `max` (for a bar) and `pinned` (kept in view in the location bar). A game made before Quest Viva only gives `text`.
 
 A link like the game text's object links opens a verb menu, and keeps its verbs up to date after each turn. Give it the classes `cmdlink elementmenu`, the item's `elementId` as `data-elementid` and its verbs, joined with `/`, as `data-verbs`. For a link that runs a command, such as going through an exit, use the classes `cmdlink commandlink`, an empty `data-elementid` and the command as `data-command`. Put them in a pane of your own with `setPaneContent`.
 

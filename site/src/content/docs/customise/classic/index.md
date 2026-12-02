@@ -39,7 +39,7 @@ Most of the game's Appearance and Interface tab options work in both interfaces.
 | **Where the panes go** and **On a phone** | Beside the game, in a sheet, or none | Always beside the game, in a drawer on a phone |
 | **Accent colour**, **Interface font**, **Map position** | Yes | No |
 | **Colour scheme for panes**, **Classic location style** | No: the panes follow the game's colours | Yes |
-| Status attributes as bars, and kept in view on a phone | Yes | Shown as text |
+| Status attributes as bars, and kept in view in the location bar | Yes | Shown as text, in the Status pane |
 | The previews on the Appearance and Interface tabs | Yes | No |
 | Styling with your own CSS | [Part names and tokens](/customise/css) | [Element IDs](/customise/classic/css) |
 | The player's own JavaScript functions | `QuestUI`, `sendCommand` and `ASLEvent` | All of them, as in Quest 5 - see [JS functions (classic interface)](/reference/js-classic/) |

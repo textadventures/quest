@@ -103,7 +103,7 @@ export class QvPlayer extends HTMLElement {
         return this.querySelector('[data-qv-part="exits"]');
     }
 
-    /** The pinned status bar in the top bar, in the drawer and sheet layouts (status.ts). */
+    /** The pinned status bar in the top bar (status.ts). */
     get statusBar(): HTMLElement | null {
         return this.querySelector('[data-qv-part="status-bar"]');
     }
@@ -164,9 +164,8 @@ export class QvPlayer extends HTMLElement {
         // A map kept in the panes goes back to the header in a layout without them.
         updateMap();
         requestAnimationFrame(() => requestAnimationFrame(() => this.removeAttribute('data-qv-layout-changing')));
-        // The exits strip and pinned status bar show only where the panes aren't beside the game.
+        // The exits strip shows only where the panes aren't beside the game.
         updateExitStrip();
-        updateStatusBar();
         this.updateTopbar();
     }
 
@@ -283,8 +282,7 @@ export class QvPlayer extends HTMLElement {
                     this.#updatePanesButton();
                 }
         }
-        // The exits strip follows the compass, and the pinned status bar the status pane: hiding
-        // either pane, or all of them, hides those too.
+        // The exits strip follows the compass: hiding it, or all the panes, hides the strip too.
         updateExitStrip();
         updateStatusBar();
     }

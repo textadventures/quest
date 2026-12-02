@@ -63,4 +63,20 @@
     </script>
   </command>
 
+  <command name="hidepanes">
+    <pattern>hidepanes</pattern>
+    <script>
+      JS.QuestUI.setVisible ("panes", false)
+      msg ("Panes hidden.")
+    </script>
+  </command>
+
+  <command name="hidepinned">
+    <pattern>hidepinned</pattern>
+    <script>
+      JS.QuestUI.setVisible ("status-bar", false)
+      msg ("Pinned hidden.")
+    </script>
+  </command>
+
 </asl>
