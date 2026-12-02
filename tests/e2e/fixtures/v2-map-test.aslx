@@ -87,6 +87,23 @@
     </script>
   </command>
 
+  <command name="drawmore">
+    <pattern>drawmore</pattern>
+    <script>
+      Grid_DrawSquare ("box2", 5, 3, 1, 1, "Z", "#fde68a")
+      Grid_DrawLine (0, 1, 3, 1, "orange", 2)
+      msg ("More drawn.")
+    </script>
+  </command>
+
+  <command name="levelline">
+    <pattern>levelline</pattern>
+    <script>
+      Grid_DrawLine (0, 2, 3, 2, "purple", 2)
+      msg ("Level line drawn.")
+    </script>
+  </command>
+
   <command name="lines">
     <pattern>lines</pattern>
     <script>
@@ -103,10 +120,17 @@
     <script>
       Grid_RemoveDrawing ("edge")
       Grid_RemoveDrawing ("grid")
-      Grid_RemoveDrawing ("box")
       Grid_RemoveDrawing ("pic")
       Grid_RemoveDrawing ("nothing")
       msg ("Lines removed.")
+    </script>
+  </command>
+
+  <command name="unedge">
+    <pattern>unedge</pattern>
+    <script>
+      Grid_RemoveDrawing ("edge")
+      msg ("Edge removed.")
     </script>
   </command>
 

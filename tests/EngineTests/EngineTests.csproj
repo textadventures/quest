@@ -93,6 +93,9 @@
         <None Update="mapimagetest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
+        <None Update="mapdrawingtest.aslx">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
         <None Update="texteffectstest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>

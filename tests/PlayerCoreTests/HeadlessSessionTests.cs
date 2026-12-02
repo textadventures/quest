@@ -9,6 +9,13 @@ public class HeadlessSessionTests
     private static Task<HeadlessSession> StartAsync(string filename = "headless.aslx") =>
         HeadlessSession.StartAsync(new GameData(File.ReadAllBytes(filename), filename));
 
+    // As qv play starts a game: it saves games and keeps transcripts itself.
+    private static readonly HeadlessOptions SaveAndTranscripts = new() { Saving = true, Transcripts = true };
+
+    private static Task<HeadlessSession> StartWithOptionsAsync(string filename = "headless.aslx", byte[]? saveData = null) =>
+        HeadlessSession.StartAsync(new GameData(File.ReadAllBytes(filename), filename),
+            options: SaveAndTranscripts, saveData: saveData);
+
     [TestMethod]
     public async Task OpeningHasStartText()
     {
@@ -430,5 +437,75 @@ public class HeadlessSessionTests
 
         step = await session.SendAsync("view transcript");
         StringAssert.Contains(step.Text, "Transcripts aren't available here.");
+    }
+
+    // qv play saves games itself, so a save command asks it to instead of saying it can't.
+    [TestMethod]
+    public async Task SavesAndLoadsWhenTheHostCanSave()
+    {
+        var session = await StartWithOptionsAsync();
+        await session.SendAsync("take lamp");
+        var step = await session.SendAsync("save");
+        Assert.IsTrue(step.SaveRequested);
+        Assert.DoesNotContain("Saving isn't available here", step.Text);
+        Assert.AreEqual(".quest-save", session.SaveExtension);
+
+        var saved = await StartWithOptionsAsync(saveData: await session.SaveAsync());
+        // The end of the output the player had seen: the last command that printed anything.
+        Assert.AreEqual("> take lamp\nYou pick it up.\n\n> save\n", saved.Opening.Text);
+        CollectionAssert.AreEqual(new[] { "lamp" }, saved.Opening.Inventory.ToList());
+        Assert.IsFalse((await saved.SendAsync("look")).SaveRequested);
+    }
+
+    [TestMethod]
+    public async Task SavesAndLoadsAQuest4Game()
+    {
+        var session = await StartWithOptionsAsync("quest4.asl");
+        await session.SendAsync("take red book");
+        Assert.IsTrue((await session.SendAsync("save")).SaveRequested);
+        Assert.AreEqual(".qsg", session.SaveExtension);
+
+        var saved = await StartWithOptionsAsync("quest4.asl", await session.SaveAsync());
+        Assert.IsTrue(await saved.AssertAsync("got <book>"));
+    }
+
+    [TestMethod]
+    public async Task TracksTheTranscriptWhenTheHostKeepsOne()
+    {
+        var session = await StartWithOptionsAsync();
+        Assert.IsFalse(session.TranscriptOn);
+
+        await session.SendAsync("transcript on");
+        var step = await session.SendAsync("mine");
+        Assert.DoesNotContain("Transcripts aren't available here", step.Text);
+        Assert.IsTrue(session.TranscriptOn);
+        Assert.AreEqual("mine", session.TranscriptName);
+
+        step = await session.SendAsync("view transcript");
+        Assert.IsTrue(step.TranscriptViewRequested);
+        Assert.DoesNotContain("Transcripts aren't available here", step.Text);
+
+        await session.SendAsync("save");
+        var saved = await StartWithOptionsAsync(saveData: await session.SaveAsync());
+        // Core turns a loaded game's transcript back on without its name.
+        Assert.IsTrue(saved.TranscriptOn);
+        Assert.AreEqual("mine", saved.TranscriptName);
+
+        await session.SendAsync("transcript off");
+        Assert.IsFalse(session.TranscriptOn);
+    }
+
+    [TestMethod]
+    public async Task MarksWhereTheGameClearedTheScreen()
+    {
+        var session = await StartAsync();
+        var step = await session.SendAsync("testclear");
+        var output = step.Output.ToList();
+        var clear = output.FindIndex(o => o.Kind == HeadlessOutputKind.ClearScreen);
+        Assert.IsGreaterThan(0, clear);
+        Assert.AreEqual("before clear\n", HeadlessSession.JoinText(output.Take(clear).Select(o => o.Text)).Replace("> testclear\n", ""));
+        Assert.AreEqual("after clear\n", HeadlessSession.JoinText(output.Skip(clear + 1).Select(o => o.Text)));
+        // Text leaves the marker out.
+        Assert.AreEqual("> testclear\nbefore clear\nafter clear\n", step.Text);
     }
 }

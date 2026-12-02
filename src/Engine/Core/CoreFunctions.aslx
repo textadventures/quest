@@ -172,7 +172,7 @@
       if (game.pov <> object) {
         game.pov = object
         if (game.gridmap) {
-          JS.QuestUI.map.clearAllLayers()
+          Grid_ClearAllLayers
           Grid_Redraw
         }
         OnEnterRoom (null)

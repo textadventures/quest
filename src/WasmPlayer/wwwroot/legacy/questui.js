@@ -286,7 +286,9 @@
         drawGridLines: function () { Grid_DrawGridLines.apply(null, arguments); },
         showCustomLayer: function (visible) { Grid_ShowCustomLayer(visible); },
         clearCustomLayer: function () { Grid_ClearCustomLayer(); },
-        clearAllLayers: function () { Grid_ClearAllLayers(); }
+        clearAllLayers: function () { Grid_ClearAllLayers(); },
+        // Not a Grid_* function: CoreGrid uses it to replay a saved game's drawings (#3124).
+        setLevel: function (z) { Grid_SetLevel(z); }
     };
 
     function setMapInteractive(on) {

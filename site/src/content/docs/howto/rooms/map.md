@@ -121,11 +121,11 @@ The script runs each time the player climbs the hill, but nothing is drawn twice
 
 ### The custom drawing layer
 
-The custom drawing layer sits on top of the map and moves with it. **Show/hide custom drawing layer** (`Grid_ShowCustomLayer`) shows it, and after that the drawing commands draw onto it rather than onto the map itself, until the map next draws a room or the player - which is usually when the player moves. So show the layer in the same script as the drawing, right before it, as in the example. Untick the box (`Grid_ShowCustomLayer (false)`) to hide it again, which hides what's on it without clearing it.
+The custom drawing layer sits on top of the map and moves with it. **Show/hide custom drawing layer** (`Grid_ShowCustomLayer`) shows it, and while it's shown the drawing commands draw onto it rather than onto the map itself. Untick the box (`Grid_ShowCustomLayer (false)`) to hide it again, which hides what's on it without clearing it.
 
 Anything drawn while the custom layer isn't shown goes onto the map itself, on the level the player is on, so it fades with that level when the player goes up or down, like the rooms around it.
 
-**Clear custom drawing layer** (`Grid_ClearCustomLayer`) removes everything on the custom layer and leaves the map alone. To remove one drawing, wherever it was drawn, use **Remove drawing** (`Grid_RemoveDrawing (id)`) with its ID - for example `Grid_RemoveDrawing ("route")` takes away the arrow in the example above, and leaves the square.
+**Clear custom drawing layer** (`Grid_ClearCustomLayer`) removes everything on the custom layer and leaves the map alone. `Grid_ClearAllLayers` does the opposite: it removes the rooms and everything drawn on the map itself, and leaves the custom layer alone. To remove one drawing, wherever it was drawn, use **Remove drawing** (`Grid_RemoveDrawing (id)`) with its ID - for example `Grid_RemoveDrawing ("route")` takes away the arrow in the example above, and leaves the square.
 
 **Center custom layer** (`Grid_SetCentre`) scrolls the map so that the point you give is in the middle of it - for example, to show the player where the treasure is even though it's far from where they're standing. It moves the whole map, not just the custom layer, and lasts until the map follows the player again when they next move.
 
@@ -167,28 +167,11 @@ Re-using an ID to move a picture keeps its old picture on the classic interface,
 
 ### After loading a saved game
 
-What your scripts draw isn't saved with the game. When the player loads a saved game, the map redraws the rooms they had seen, but not your drawings. To bring them back, put the drawing in a function and call it from the game's **User interface initialisation script** (on its _Advanced Scripts_ tab, see [Advanced game scripts](/howto/scripting/advanced-game-scripts)), which runs whenever a saved game is loaded, as well as where you first draw it. Give the drawing a flag so it's only redrawn once the player has seen it. For the treasure, create a function called `DrawTreasure` with this code:
+What your scripts draw is saved with the game. When the player loads a saved game, the map draws it again, each drawing on the layer it was drawn on, after the rooms the player had seen, and shows the custom layer if it was showing.
 
-```quest
-Grid_ShowCustomLayer (true)
-Grid_DrawArrow ("route", 0.5, -1.5, 3, -3.5, "red", 2)
-Grid_DrawSquare ("treasure", 3, -4, 1, 1, "X", "gold")
-```
+Pictures from **Draw image** are saved by their address, so an address that only works for a while, such as one your own JavaScript made, won't bring the picture back.
 
-In the hilltop's "After entering the room" script:
-
-```quest
-game.treasureshown = true
-DrawTreasure
-```
-
-And in the game's User interface initialisation script:
-
-```quest
-if (GetBoolean(game, "treasureshown")) {
-  DrawTreasure
-}
-```
+A game published with Quest Viva 6.1 or earlier keeps the version of the map it was published with, which doesn't save drawings. Publish it again to pick this up.
 
 ## Planning your map with Trizbort
 
@@ -294,7 +277,7 @@ Another approach is to throw the map away and start again from the new room. Thi
 ```quest
 game.pov.grid_coordinates = null
 MoveObject (game.pov, room)
-JS.QuestUI.map.clearAllLayers ()
+Grid_ClearAllLayers
 Grid_Redraw
 Grid_DrawPlayerInRoom (game.pov.parent)
 ```
@@ -323,7 +306,7 @@ else {
   game.pov.grid_coordinates = null
 }
 MoveObject (game.pov, to)
-JS.QuestUI.map.clearAllLayers ()
+Grid_ClearAllLayers
 Grid_Redraw
 Grid_DrawPlayerInRoom (game.pov.parent)
 ```
