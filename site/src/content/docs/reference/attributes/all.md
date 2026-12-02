@@ -105,6 +105,14 @@ See also [firstenter](#firstenter), [enter](#enter), [visited](#visited).
 
 "canlockopen" is a [boolean](/reference/attributes/types#boolean) attribute, specifying whether an object can be locked while it is open (thereby locking it open, so the object would have to be unlocked before it could be closed).
 
+## cansave
+
+"cansave" is a [boolean](/reference/attributes/types#boolean) attribute of the game. While it's false, the player can't save: typing SAVE (anything that calls `request (RequestSave, "")` or [requestsave](/reference/script-commands#requestsave)) prints [cansavemessage](#cansavemessage) instead, and the Save button's saved games show it and only offer loading. It only refuses when it's actually false, so a game that never sets it can always be saved. [PreventSaving](/reference/functions/core#preventsaving) and [AllowSaving](/reference/functions/core#allowsaving) set it for you. See [Stopping the player saving](/howto/player/saving).
+
+## cansavemessage
+
+"cansavemessage" is a [string](/reference/attributes/types#string) attribute of the game: what the player is told when [cansave](#cansave) is false and they try to save. If it's empty or not set, the player sees the SaveRefused template, "You can't save right now."
+
 ## clearframe
 
 "clearframe" is a [boolean](/reference/attributes/types#boolean) attribute, which is only relevant if [useframe](#useframe) is turned on. If clearframe is set to true, if a room does not define a [picture attribute](#picture-attribute), the static picture frame is cleared for that room. If clearframe is set to false, the previous room's image would remain on the screen.

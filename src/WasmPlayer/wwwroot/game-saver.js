@@ -183,8 +183,12 @@ const GameSaver = (() => {
     // Saves the game as it is now into slotIndex, or a new slot. A save with no name is shown by
     // where the player was and when (see renderSavesList in wasm-player.js), so none is made up.
     // announced: the caller already showed "Game saved." (saveRequested), so only clear the
-    // unsaved-progress flag.
+    // unsaved-progress flag. Returns null without saving when the game refuses saves right now
+    // (game.cansave false). The saves dialog already hides its save controls then, so this only
+    // catches the game changing its mind while the dialog is open (a timer). A save the game asked
+    // for (announced) was checked by the engine when it asked.
     async function saveCurrentGame(slotIndex, name, announced = false) {
+        if (!announced && WebPlayer.saveRefusal?.()) return null;
         const gameId = WebPlayer.gameId;
         const saveData = outputHtmlForSave();
         const result = await WebPlayer.uiSaveGame(saveData);

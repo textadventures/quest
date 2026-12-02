@@ -177,6 +177,10 @@
 
         <div id="qv-saves-error" class="hidden card preset-tonal-error p-3 text-sm"></div>
 
+        <!-- The game's reason for refusing saves right now (game.cansave false), set by
+             updateSaveRefusal in wasm-player.js. Saving is hidden then; loading isn't. -->
+        <p id="qv-saves-refused" class="qv-manage-only card preset-tonal p-3 text-sm"></p>
+
         <!-- Manage: save the game as it is now, into a new slot. The name is optional: an unnamed
              save is shown by where the player was and when (renderSavesList in wasm-player.js). -->
         <form id="qv-saves-save-form" class="qv-manage-only flex gap-2">
@@ -213,7 +217,7 @@
              wasm-player.js. A popover, so it sits above the dialog and closes on Escape or a click
              elsewhere. -->
         <div id="qv-saves-menu" class="qv-saves-menu" popover role="menu">
-            <button type="button" role="menuitem" data-menu-action="overwrite"><svg class="qv-icon qv-icon-sm" aria-hidden="true"><use href="#save"></use></svg><span data-chrome-key="OverwriteSave">Overwrite</span></button>
+            <button type="button" role="menuitem" data-menu-action="overwrite" class="qv-saves-menu-save"><svg class="qv-icon qv-icon-sm" aria-hidden="true"><use href="#save"></use></svg><span data-chrome-key="OverwriteSave">Overwrite</span></button>
             <button type="button" role="menuitem" data-menu-action="rename"><svg class="qv-icon qv-icon-sm" aria-hidden="true"><use href="#pencil"></use></svg><span data-chrome-key="RenameSave">Rename</span></button>
             <button type="button" role="menuitem" data-menu-action="download"><svg class="qv-icon qv-icon-sm" aria-hidden="true"><use href="#download"></use></svg><span data-chrome-key="SaveToFile">Save to file</span></button>
             <button type="button" role="menuitem" data-menu-action="delete" class="qv-saves-menu-danger"><svg class="qv-icon qv-icon-sm" aria-hidden="true"><use href="#trash"></use></svg><span data-chrome-key="DeleteSave">Delete</span></button>

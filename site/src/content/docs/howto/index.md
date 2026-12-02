@@ -15,7 +15,7 @@ What the player can do with things: [features](/howto/objects/features) that giv
 
 ## The player
 
-[Changing which object the player controls](/howto/player/player-object), and letting the player [create their own character](/howto/player/character-creation).
+[Changing which object the player controls](/howto/player/player-object), letting the player [create their own character](/howto/player/character-creation), and [stopping the player saving](/howto/player/saving) for a while.
 
 ## Characters and conversation
 

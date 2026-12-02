@@ -801,6 +801,32 @@ public partial class WorldModel : IGame, IGameDebug
     public string? GetGameStylesheet() =>
         Version >= WorldModelVersion.v610 ? Game.Fields.GetString("stylesheet") : null;
 
+    // A game refuses saving by setting game.cansave to false, e.g. while the player is in a dungeon,
+    // and can say why in game.cansavemessage. Null when saving is allowed. Only an explicit false
+    // refuses: a published .quest file carries its own frozen copy of Core, so an older game has no
+    // default for cansave at all, and that has to mean "allowed". Every way of saving checks this:
+    // the save command (RequestSaveAsync), the player's Save button and saves dialog, and qv.
+    public string? GetSaveRefusal()
+    {
+        if (Game.Fields.Get("cansave") is not false) return null;
+        var message = Game.Fields.GetString("cansavemessage");
+        if (!string.IsNullOrWhiteSpace(message)) return message;
+        return Template.GetText("SaveRefused", false) ?? "You can't save right now.";
+    }
+
+    // request (RequestSave, "") and requestsave: asks the player to save, unless the game is
+    // refusing saves right now, in which case it says why instead.
+    internal async Task RequestSaveAsync()
+    {
+        var refusal = GetSaveRefusal();
+        if (refusal != null)
+        {
+            await PrintAsync(refusal);
+            return;
+        }
+        PlayerUi.RequestSave(null);
+    }
+
     public Task<byte[]> SaveAsync(string html)
     {
         var saveData = Save(SaveMode.SavedGame, html: html);

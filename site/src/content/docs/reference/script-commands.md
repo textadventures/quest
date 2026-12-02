@@ -484,6 +484,8 @@ Asks the player to save the game, as though they had clicked Save themselves. Ta
 
 This replaces `request (RequestSave, "")`, which does the same thing - see [request](#request) above. There is also a [RequestSave](/reference/functions/internal-core#requestsave) function that calls it, kept for older games.
 
+While the game's [cansave](/reference/attributes/all#cansave) attribute is false, both print [cansavemessage](/reference/attributes/all#cansavemessage) instead of asking to save. See [Stopping the player saving](/howto/player/saving).
+
 ## requestspeak
 ```quest
 requestspeak (string text)

@@ -38,6 +38,31 @@
       game.score = game.score + 5
     </script>
   </command>
+  <command name="cmd_nosave">
+    <pattern>testnosave</pattern>
+    <script>
+      game.cansave = false
+    </script>
+  </command>
+  <command name="cmd_nosavewhy">
+    <pattern>testnosavewhy</pattern>
+    <script>
+      game.cansave = false
+      game.cansavemessage = "Not in the dungeon."
+    </script>
+  </command>
+  <command name="cmd_requestsave">
+    <pattern>testrequestsave</pattern>
+    <script>
+      requestsave
+    </script>
+  </command>
+  <command name="cmd_cansave">
+    <pattern>testcansave</pattern>
+    <script>
+      game.cansave = true
+    </script>
+  </command>
   <command name="cmd_nopanes">
     <pattern>testnopanes</pattern>
     <script>
