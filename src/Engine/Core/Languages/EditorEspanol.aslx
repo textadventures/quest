@@ -551,11 +551,14 @@ a.cmdlink {
   <template name="EditorScriptsDrawingShowHidecustom">Mostrar/ocultar área de dibujo personalizada</template>
   <template name="EditorScriptsDrawingShowcustom">Mostrar diseño de dibujo personalizado</template>
   <template name="EditorScriptsDrawingClearcustom">Quitar diseño de dibujo personalizado</template>
+  <template name="EditorScriptsDrawingRemovedrawing">Quitar dibujo</template>
+  <template name="EditorScriptsDrawingRemovedrawingwithid">Quitar dibujo con Código</template>
   <template name="EditorScriptsDrawingDrawline">Dibujar línea</template>
   <template name="EditorScriptsDrawingDrawlinefromX1">Dibujar línea desde X1</template>
   <template name="EditorScriptsDrawingDrawlinefromY1">, Y1</template>
   <template name="EditorScriptsDrawingDrawlinetoX2">hasta X2</template>
   <template name="EditorScriptsDrawingDrawlinetoY2">, Y2</template>
+  <template name="EditorScriptsDrawingDrawlinewithid">Dibujar línea con Código</template>
   <template name="EditorScriptsDrawingColour">Color</template>
   <template name="EditorScriptsDrawingBorderwidth">Grosor del borde</template>
   <template name="EditorScriptsDrawingDrawarrow">Dibujar flecha</template>
@@ -569,6 +572,7 @@ a.cmdlink {
   <template name="EditorScriptsDrawingDrawgridlinesfromY1">, Y1</template>
   <template name="EditorScriptsDrawingDrawgridlinestoX2">hasta X2</template>
   <template name="EditorScriptsDrawingDrawgridlinestoY2">, Y2</template>
+  <template name="EditorScriptsDrawingDrawgridlineswithid">Dibujar cuadrícula con Código</template>
   <template name="EditorScriptsDrawingCentercustom">Centrar diseño personalizado en</template>
   <template name="EditorScriptsDrawingCentercustomX">Centrar diseño personalizado en X</template>
   <template name="EditorScriptsDrawingCentercustomY">, Y</template>

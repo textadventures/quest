@@ -36,6 +36,27 @@
   </editor>
 
   <editor>
+    <appliesto>(function)Grid_RemoveDrawing</appliesto>
+    <display>Remove drawing</display>
+    <category>[EditorScriptsDrawingDrawing]</category>
+    <create>Grid_RemoveDrawing ("")</create>
+    <add>[EditorScriptsDrawingRemovedrawing]</add>
+    <advanced/>
+    <onlydisplayif>game.gridmap</onlydisplayif>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsDrawingRemovedrawingwithid]</caption>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <simple>name</simple>
+      <attribute>0</attribute>
+    </control>
+  </editor>
+
+  <editor>
     <appliesto>(function)Grid_DrawLine</appliesto>
     <display>Draw line</display>
     <category>[EditorScriptsDrawingDrawing]</category>
@@ -117,6 +138,102 @@
       <simple>pixels</simple>
       <simpleeditor>number</simpleeditor>
       <attribute>5</attribute>
+    </control>
+  </editor>
+
+  <editor>
+    <appliesto>(function)Grid_DrawLineWithId</appliesto>
+    <display>Draw line with ID</display>
+    <category>[EditorScriptsDrawingDrawing]</category>
+    <create>Grid_DrawLineWithId ("",0,0,1,1,"black",1)</create>
+    <add>[EditorScriptsDrawingDrawlinewithid]</add>
+    <advanced/>
+    <onlydisplayif>game.gridmap</onlydisplayif>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsDrawingDrawlinewithid]</caption>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <simple>name</simple>
+      <attribute>0</attribute>
+    </control>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsDrawingDrawlinefromX1]</caption>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <simple>co-ordinate</simple>
+      <simpleeditor>number</simpleeditor>
+      <attribute>1</attribute>
+    </control>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsDrawingDrawlinefromY1]</caption>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <simple>co-ordinate</simple>
+      <simpleeditor>number</simpleeditor>
+      <attribute>2</attribute>
+    </control>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsDrawingDrawlinetoX2]</caption>
+      <breakbefore/>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <simple>co-ordinate</simple>
+      <simpleeditor>number</simpleeditor>
+      <attribute>3</attribute>
+    </control>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsDrawingDrawlinetoY2]</caption>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <simple>co-ordinate</simple>
+      <simpleeditor>number</simpleeditor>
+      <attribute>4</attribute>
+    </control>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsDrawingColour]</caption>
+      <breakbefore/>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <simple>colour</simple>
+      <simpleeditor>colour</simpleeditor>
+      <attribute>5</attribute>
+      <validvalues type="simplestringlist">[HTMLColorNames]</validvalues>
+    </control>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsDrawingBorderwidth]</caption>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <simple>pixels</simple>
+      <simpleeditor>number</simpleeditor>
+      <attribute>6</attribute>
     </control>
   </editor>
 
@@ -286,6 +403,91 @@
       <simple>colour</simple>
       <simpleeditor>colour</simpleeditor>
       <attribute>4</attribute>
+      <validvalues type="simplestringlist">[HTMLColorNames]</validvalues>
+    </control>
+
+  </editor>
+
+  <editor>
+    <appliesto>(function)Grid_DrawGridLinesWithId</appliesto>
+    <display>Draw grid lines with ID</display>
+    <category>[EditorScriptsDrawingDrawing]</category>
+    <create>Grid_DrawGridLinesWithId ("",0,0,10,10,"black")</create>
+    <add>[EditorScriptsDrawingDrawgridlineswithid]</add>
+    <advanced/>
+    <onlydisplayif>game.gridmap</onlydisplayif>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsDrawingDrawgridlineswithid]</caption>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <simple>name</simple>
+      <attribute>0</attribute>
+    </control>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsDrawingDrawgridlinesfromX1]</caption>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <simple>co-ordinate</simple>
+      <simpleeditor>number</simpleeditor>
+      <attribute>1</attribute>
+    </control>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsDrawingDrawgridlinesfromY1]</caption>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <simple>co-ordinate</simple>
+      <simpleeditor>number</simpleeditor>
+      <attribute>2</attribute>
+    </control>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsDrawingDrawgridlinestoX2]</caption>
+      <breakbefore/>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <simple>co-ordinate</simple>
+      <simpleeditor>number</simpleeditor>
+      <attribute>3</attribute>
+    </control>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsDrawingDrawgridlinestoY2]</caption>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <simple>co-ordinate</simple>
+      <simpleeditor>number</simpleeditor>
+      <attribute>4</attribute>
+    </control>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsDrawingColour]</caption>
+      <breakbefore/>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <simple>colour</simple>
+      <simpleeditor>colour</simpleeditor>
+      <attribute>5</attribute>
       <validvalues type="simplestringlist">[HTMLColorNames]</validvalues>
     </control>
 

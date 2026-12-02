@@ -384,7 +384,14 @@ On the map, draws an arrow of the specified border colour and thickness from (x1
 Grid_DrawGridLines (int x1, int y1, int x2, int y2, string border)
 ```
 
-On the map, draws a grid with line of the specified border from (x1,y1) to (x2,y2).
+On the map, draws a grid with line of the specified border from (x1,y1) to (x2,y2). The grid has no id, so it can't be removed on its own later; use [Grid_DrawGridLinesWithId](#grid_drawgridlineswithid) for that.
+
+## Grid_DrawGridLinesWithId
+```quest
+Grid_DrawGridLinesWithId (string id, int x1, int y1, int x2, int y2, string border)
+```
+
+Draws grid lines like [Grid_DrawGridLines](#grid_drawgridlines), with an id. The id is arbitrary, and shared with arrows, lines, squares and shapes: if reused, the existing drawing with the same id is removed. Remove it with [Grid_RemoveDrawing](#grid_removedrawing). In the [classic interface](/customise/classic/) the id is ignored.
 
 ## Grid_DrawImage
 ```quest
@@ -406,7 +413,14 @@ In the classic interface the numbers must be whole - a width of 0.5 is rounded d
 Grid_DrawLine (int x1, int y1, int x2, int y2, string border, int borderwidth)
 ```
 
-On the map, draws a line of the specified border colour and thickness from (x1,y1) to (x2,y2).
+On the map, draws a line of the specified border colour and thickness from (x1,y1) to (x2,y2). The line has no id, so it can't be removed on its own later; use [Grid_DrawLineWithId](#grid_drawlinewithid) for that.
+
+## Grid_DrawLineWithId
+```quest
+Grid_DrawLineWithId (string id, int x1, int y1, int x2, int y2, string border, int borderwidth)
+```
+
+Draws a line like [Grid_DrawLine](#grid_drawline), with an id. The id is arbitrary, and shared with arrows, grid lines, squares and shapes: if reused, the existing drawing with the same id is removed. Remove it with [Grid_RemoveDrawing](#grid_removedrawing). In the [classic interface](/customise/classic/) the id is ignored.
 
 ## Grid_DrawPlayerInRoom
 
@@ -474,6 +488,13 @@ The data parameter is the raw file data for the SVG file - you can load a string
 ```quest
 Grid_Redraw
 ```
+
+## Grid_RemoveDrawing
+```quest
+Grid_RemoveDrawing (string id)
+```
+
+Removes the drawing with this id from the map, whether it's on the custom layer or on a map level: an arrow, square, shape, SVG drawing or image, or a line or grid lines drawn with [Grid_DrawLineWithId](#grid_drawlinewithid) or [Grid_DrawGridLinesWithId](#grid_drawgridlineswithid). If an SVG drawing or image shares the id with one of the others, all of them are removed. Does nothing if nothing has the id, and in the [classic interface](/customise/classic/).
 
 ## Grid_SetCentre
 ```quest

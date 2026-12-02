@@ -6,7 +6,8 @@
   <!-- Player UI v2's map (wasmplayer/v2-map.spec.mjs): a hall with a library to the north and
        an attic up a level, each 3 squares across, on a 300px map that answers clicks. Commands
        draw on the custom layer (a square, an arrow, a shape, an SVG symbol with a script in it,
-       and an image), redraw the square under the same id, hide the custom layer, turn map
+       and an image), redraw the square under the same id, draw and redraw a line and grid lines
+       with ids, remove drawings by id, hide the custom layer, turn map
        interaction off and hide the map. -->
   <game name="V2MapTest">
     <gridmap />
@@ -83,6 +84,29 @@
     <script>
       Grid_DrawSquare ("box", 5, 0, 1, 1, "Y", "#86efac")
       msg ("Square redrawn.")
+    </script>
+  </command>
+
+  <command name="lines">
+    <pattern>lines</pattern>
+    <script>
+      Grid_DrawLineWithId ("edge", 0, 6, 3, 6, "green", 2)
+      Grid_DrawLineWithId ("edge", 0, 7, 3, 7, "green", 2)
+      Grid_DrawGridLinesWithId ("grid", 0, 6, 3, 9, "grey")
+      Grid_DrawGridLinesWithId ("grid", 0, 6, 2, 8, "grey")
+      msg ("Lines drawn.")
+    </script>
+  </command>
+
+  <command name="unlines">
+    <pattern>unlines</pattern>
+    <script>
+      Grid_RemoveDrawing ("edge")
+      Grid_RemoveDrawing ("grid")
+      Grid_RemoveDrawing ("box")
+      Grid_RemoveDrawing ("pic")
+      Grid_RemoveDrawing ("nothing")
+      msg ("Lines removed.")
     </script>
   </command>
 

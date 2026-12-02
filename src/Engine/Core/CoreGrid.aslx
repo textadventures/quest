@@ -243,12 +243,24 @@
     JS.QuestUI.map.drawLine(x1, y1, x2, y2, border, borderWidth)
   </function>
 
+  <function name="Grid_DrawLineWithId" parameters="id, x1, y1, x2, y2, border, borderWidth">
+    JS.QuestUI.map.drawLine(x1, y1, x2, y2, border, borderWidth, id)
+  </function>
+
   <function name="Grid_DrawArrow" parameters="id, x1, y1, x2, y2, border, borderWidth">
     JS.QuestUI.map.drawArrow(id, x1, y1, x2, y2, border, borderWidth)
   </function>
 
   <function name="Grid_DrawGridLines" parameters="x1, y1, x2, y2, border">
     JS.QuestUI.map.drawGridLines(x1, y1, x2, y2, border)
+  </function>
+
+  <function name="Grid_DrawGridLinesWithId" parameters="id, x1, y1, x2, y2, border">
+    JS.QuestUI.map.drawGridLines(x1, y1, x2, y2, border, id)
+  </function>
+
+  <function name="Grid_RemoveDrawing" parameters="id">
+    JS.QuestUI.map.removeDrawing(id)
   </function>
 
   <function name="Grid_SetCentre" parameters="x, y">

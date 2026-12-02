@@ -8,8 +8,9 @@
 // - A click sends the grid square to GridSquareClick; dragging pans without clicking; the wheel,
 //   the zoom buttons and the keyboard zoom and pan.
 // - The custom layer is an overlay: shown, it sits above the map (which stays visible), drawing a
-//   room doesn't hide it, and a square redrawn under the same id replaces it. An SVG symbol's
-//   script and event handlers never run.
+//   room doesn't hide it, and a square redrawn under the same id replaces it. A line and grid
+//   lines drawn with an id are replaced the same way, and Grid_RemoveDrawing takes away whatever
+//   has an id (#3127). An SVG symbol's script and event handlers never run.
 // - setMapInteractive(false) stops panning and zooming but not clicks; setVisible("map", false)
 //   hides the map.
 // - Loading a save redraws the map the saved game had.
@@ -105,6 +106,9 @@ test('v2-map', async ({ baseURL }) => {
                     polygons: custom.querySelectorAll('polygon').length,
                     uses: custom.querySelectorAll('use').length,
                     images: custom.querySelectorAll('image').length,
+                    lineYs: [...custom.querySelectorAll('line')].map((l) => l.getAttribute('y1')),
+                    // Grid lines are the only unfilled paths; an arrowhead's path has no fill.
+                    gridLines: [...custom.querySelectorAll('path[fill="none"]')].map((p) => p.getAttribute('d')),
                 } : null,
                 zoomButtons: [...(region?.querySelectorAll('.qv-map-zoom button') ?? [])]
                     .map((b) => ({ label: b.getAttribute('aria-label'), width: b.offsetWidth, height: b.offsetHeight })),
@@ -261,6 +265,20 @@ test('v2-map', async ({ baseURL }) => {
             await send(page, 'redraw', 'Square redrawn.');
             m = await map(page);
             check(m.custom.squares === 1 && m.custom.squareText.join() === 'Y', 'a square redrawn under the same id replaces the old one');
+
+            await send(page, 'lines', 'Lines drawn.');
+            m = await map(page);
+            // The arrow is at y = -1 squares (-30px), the redrawn line at 7 (210px).
+            check(m.custom.lineYs.join() === '-30,210',
+                `a line redrawn under the same id replaces the old one (${m.custom.lineYs})`);
+            check(m.custom.gridLines.length === 1 && m.custom.gridLines[0] === 'M0,180L0,240M30,180L30,240M60,180L60,240M0,180L60,180M0,210L60,210M0,240L60,240',
+                `grid lines redrawn under the same id replace the old ones (${JSON.stringify(m.custom.gridLines)})`);
+
+            await send(page, 'unlines', 'Lines removed.');
+            m = await map(page);
+            check(m.custom.lineYs.join() === '-30' && m.custom.gridLines.length === 0 && m.custom.squares === 0 && m.custom.images === 0
+                && m.custom.polygons === 1 && m.custom.uses === 1,
+                `Grid_RemoveDrawing removes the line, grid lines, square and image with those ids, and nothing else (${JSON.stringify(m.custom)})`);
 
             await send(page, 'south', 'A hall.');
             m = await map(page);

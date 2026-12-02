@@ -68,6 +68,8 @@ export interface QuestUIMap {
     drawGridLines(...args: unknown[]): void;
     showCustomLayer(visible: unknown): void;
     clearCustomLayer(): void;
+    /** Takes away the drawing with this id, whatever it is (610, #3127). */
+    removeDrawing(id: unknown): void;
     clearAllLayers(): void;
 }
 

@@ -10,7 +10,9 @@
 //     custom layer while the game has shown it (showCustomLayer(true)) and hasn't drawn a room
 //     since.
 //   - Reusing an id replaces the item, with arrows, squares and shapes sharing one set of ids and
-//     SVG symbols and images having one each, as on legacy.
+//     SVG symbols and images having one each, as on legacy. Lines and grid lines take an id as an
+//     extra last argument (610's Grid_DrawLineWithId and Grid_DrawGridLinesWithId, #3127), sharing
+//     arrows' ids, and removeDrawing(id) takes away whatever has that id.
 //   - The first room drawn centres the map, as does the player when first drawn; after that the
 //     player's dot moves to its new room and the map recentres on it.
 // Where legacy's paper.js renderer had bugs, this doesn't copy them (#2437, #2435): the custom
@@ -170,7 +172,8 @@ class SvgMap implements MapView {
                 this.#drawPlayer(a);
                 break;
             case 'drawLine':
-                this.#target().lines.append(this.#line(a[0], a[1], a[2], a[3], a[4], a[5]));
+                // drawLine(x1, y1, x2, y2, border, borderWidth[, id])
+                this.#place(a[6], this.#line(a[0], a[1], a[2], a[3], a[4], a[5]), this.#target().lines);
                 break;
             case 'drawArrow':
                 this.#drawArrow(a);
@@ -203,6 +206,13 @@ class SvgMap implements MapView {
                 this.#drawingCustom = visible;
                 break;
             }
+            case 'removeDrawing':
+                for (const ids of Object.values(this.#ids)) {
+                    const key = String(a[0] ?? '');
+                    ids.get(key)?.remove();
+                    ids.delete(key);
+                }
+                break;
             case 'clearCustomLayer':
                 this.#custom.clear();
                 this.#forgetRemoved();
@@ -422,7 +432,7 @@ class SvgMap implements MapView {
         this.#replace('objects', a[0], g, this.#target().lines);
     }
 
-    // drawGridLines(minX, minY, maxX, maxY, border): one line per square, as a single path.
+    // drawGridLines(minX, minY, maxX, maxY, border[, id]): one line per square, as a single path.
     #drawGridLines(a: unknown[]): void {
         const [minX, minY, maxX, maxY] = [num(a[0]), num(a[1]), num(a[2]), num(a[3])];
         let d = '';
@@ -434,7 +444,9 @@ class SvgMap implements MapView {
             const [p, q] = [this.#point(minX, y), this.#point(maxX, y)];
             d += `M${p.x},${p.y}L${q.x},${q.y}`;
         }
-        if (d) this.#target().grid.append(svg('path', { d, stroke: colour(a[4]), 'stroke-width': 1, fill: 'none' }));
+        // Drawn with an id, even an empty grid replaces (so removes) the last one with that id.
+        const path = svg('path', { d, stroke: colour(a[4]), 'stroke-width': 1, fill: 'none' });
+        if (d || a[5] != null) this.#place(a[5], path, this.#target().grid);
     }
 
     // drawSquare(id, x, y, width, height, text, fill): inset by a pixel, with optional text in the middle.
@@ -531,6 +543,12 @@ class SvgMap implements MapView {
         this.#ids[kind].get(key)?.remove();
         this.#ids[kind].set(key, element);
         group.append(element);
+    }
+
+    /** Adds an item that may have an id: with one, it replaces what had that id; without, it's only added. */
+    #place(id: unknown, element: Element, group: SVGGElement): void {
+        if (id == null) group.append(element);
+        else this.#replace('objects', id, element, group);
     }
 
     #forgetRemoved(): void {

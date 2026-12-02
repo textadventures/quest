@@ -125,19 +125,19 @@ The custom drawing layer sits on top of the map and moves with it. **Show/hide c
 
 Anything drawn while the custom layer isn't shown goes onto the map itself, on the level the player is on, so it fades with that level when the player goes up or down, like the rooms around it.
 
-**Clear custom drawing layer** (`Grid_ClearCustomLayer`) removes everything on the custom layer and leaves the map alone.
+**Clear custom drawing layer** (`Grid_ClearCustomLayer`) removes everything on the custom layer and leaves the map alone. To remove one drawing, wherever it was drawn, use **Remove drawing** (`Grid_RemoveDrawing (id)`) with its ID - for example `Grid_RemoveDrawing ("route")` takes away the arrow in the example above, and leaves the square.
 
 **Center custom layer** (`Grid_SetCentre`) scrolls the map so that the point you give is in the middle of it - for example, to show the player where the treasure is even though it's far from where they're standing. It moves the whole map, not just the custom layer, and lasts until the map follows the player again when they next move.
 
-With the [classic interface](/customise/classic/), there's no custom layer. Showing it has no effect, so everything is drawn onto the map itself, on the player's level, and clearing it has no effect either.
+With the [classic interface](/customise/classic/), there's no custom layer. Showing it has no effect, so everything is drawn onto the map itself, on the player's level, and clearing it has no effect either. **Remove drawing** has no effect there, and lines and grid lines drawn with an ID don't replace each other.
 
 ### What you can draw
 
 Colours can be any CSS colour, such as `red` or `#ffcc00`. Each command needs an ID where the list below shows one, and drawing again with the same ID replaces the old one.
 
-- **Draw line** (`Grid_DrawLine (x1, y1, x2, y2, colour, width)`) draws a straight line from one point to another. The width is in pixels. Lines have no ID, so you can't replace or move one later.
+- **Draw line** (`Grid_DrawLine (x1, y1, x2, y2, colour, width)`) draws a straight line from one point to another. The width is in pixels. A line drawn this way has no ID, so you can't replace or remove it later; to do that, use **Draw line with ID** (`Grid_DrawLineWithId (id, x1, y1, x2, y2, colour, width)`) instead.
 - **Draw arrow** (`Grid_DrawArrow (id, x1, y1, x2, y2, colour, width)`) draws a line with an arrowhead at its second point.
-- **Draw grid lines** (`Grid_DrawGridLines (x1, y1, x2, y2, colour)`) draws a one-pixel grid over the area between two corners, with a line along every square's edge - handy while you're working out where things go. Grid lines have no ID.
+- **Draw grid lines** (`Grid_DrawGridLines (x1, y1, x2, y2, colour)`) draws a one-pixel grid over the area between two corners, with a line along every square's edge - handy while you're working out where things go. To be able to replace or remove them later, use **Draw grid lines with ID** (`Grid_DrawGridLinesWithId (id, x1, y1, x2, y2, colour)`) instead.
 - **Draw custom layer grid square** (`Grid_DrawSquare (id, x, y, width, height, label, colour)`) draws a filled rectangle, the given number of squares across and down, from its top-left corner, with an optional label in black in the middle. It's drawn a pixel inside the grid squares, so a row of them shows thin gaps between.
 - **Add custom shape point** (`Grid_AddNewShapePoint (x, y)`) and **Draw custom shape** (`Grid_DrawShape (id, border, fill, opacity)`) draw any shape with straight sides. Add a point for each corner, in order round the shape, then draw it with a border colour, fill colour and opacity from 0 (invisible) to 1 (solid). Drawing the shape uses up the points, so the next shape starts afresh. Leave the border or fill colour empty to draw no border or no fill.
 - **Load SVG data** (`Grid_LoadSvg (data, id)`) and **Draw SVG data** (`Grid_DrawSvg (id, svgid, x, y, width, height)`) draw an SVG picture. Load it first, giving it an ID, then draw it with an ID of its own and the ID you loaded it with. You can draw one loaded picture as many times as you like, each with its own ID. It's stretched to fill the width and height you give, in squares.
