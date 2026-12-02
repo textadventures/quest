@@ -320,7 +320,7 @@ a.cmdlink {
   <template name="EditorGameAttributesPleaseenter2">Cadena de formato (opcional)</template>
   <template name="EditorGameLocationBarBg">Imagen de fondo</template>
   <template name="EditorGameStatusattributes">Atributos de estado</template>
-  <template name="EditorGamePinnedstatusattributes">Atributos de estado que siguen a la vista en pantallas pequeñas</template>
+  <template name="EditorGamePinnedstatusattributes">Atributos de estado que siguen a la vista en la barra de ubicación</template>
   <template name="EditorGameStatusattributemaximums">Máximos de los atributos de estado (se muestran como barras)</template>
   <template name="EditorGameStatusattributemaximumsPrompt">Máximo: un número o el nombre de otro atributo</template>
   <template name="EditorIncludedLibraryLibrary">Librería</template>

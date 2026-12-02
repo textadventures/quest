@@ -943,10 +943,41 @@
         background-color: var(--qv-pane-highlight);
     }
 
-    /* The pinned status bar: a second row of the top bar, shown only where the status pane isn't
-       beside the game (Layouts, below). */
+    /* The pinned status bar, in every layout but a gamebook's: on a wide screen it sits in the top
+       bar between the location and the buttons, and on a narrow one it's a second row under them. */
     .qv-status-bar {
         display: none;
+    }
+
+    qv-player:not([data-qv-gamebook]) .qv-status-bar.qv-status-bar-active {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+        font-size: calc(0.9 * var(--qv-font-size-ui));
+    }
+
+    qv-player:not([data-qv-narrow]) .qv-status-bar {
+        order: 1;
+        min-width: 0;
+    }
+
+    qv-player:not([data-qv-narrow]) .qv-toolbar {
+        order: 2;
+    }
+
+    /* With the location hidden, the pinned attributes rather than the buttons take the spare
+       space at the start of the bar. */
+    qv-player:not([data-qv-narrow]) .qv-topbar:has(.qv-status-bar-active) [data-qv-part="location"][hidden] + .qv-toolbar {
+        margin-inline-start: 0;
+    }
+
+    qv-player:not([data-qv-narrow]) [data-qv-part="location"][hidden] ~ .qv-status-bar {
+        margin-inline-start: auto;
+    }
+
+    qv-player[data-qv-narrow] .qv-status-bar {
+        flex-basis: 100%;
+        padding-bottom: 0.25rem;
     }
 
     /* The command pane's links, as buttons in a row. */
@@ -1067,8 +1098,8 @@
          sheet   bottombar: the panes are a sheet from a button in a bar at the bottom, which
                  keeps the exits strip and the command bar in view together
          none    nopanes: no panes, and nothing standing in for them
-       Wherever the panes aren't beside the game, the exits strip under the output and the pinned
-       status bar under the top bar stand in for the compass and the status pane. */
+       Wherever the panes aren't beside the game, the exits strip under the output stands in for
+       the compass. */
 
     /* The exits strip scrolls sideways rather than wrapping, so a room with many exits costs one
        row. */
@@ -1104,15 +1135,6 @@
 
     .qv-exit-command-first {
         margin-left: 8px;
-    }
-
-    qv-player:is([data-qv-layout="drawer"], [data-qv-layout="sheet"]) .qv-status-bar.qv-status-bar-active {
-        display: flex;
-        flex-basis: 100%;
-        flex-wrap: wrap;
-        gap: 0.25rem 1rem;
-        padding-bottom: 0.25rem;
-        font-size: calc(0.9 * var(--qv-font-size-ui));
     }
 
     .qv-status-bar .qv-status-item {

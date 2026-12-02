@@ -60,21 +60,21 @@ The order lasts until the player loads a saved game or reloads the page, when th
 
 ### Panes on a phone
 
-On a narrow screen, the panes move to where **On a phone** puts them: by default, a drawer that the player opens with the ☰ button at the top. They're all still there, including your own, but the player can't see them while reading the text. Two things stand in for them:
+On a narrow screen, the panes move to where **On a phone** puts them: by default, a drawer that the player opens with the ☰ button at the top. They're all still there, including your own, but the player can't see them while reading the text. Two things stay in view:
 
 - a strip of the exits under the text, instead of the compass, which can also hold the [command pane's commands](#command-buttons-on-a-phone)
-- the status attributes you choose to keep in view, in a bar under the location bar (see below)
+- the status attributes you choose to keep in view, in the location bar (see below)
 
 Keep this in mind when deciding what goes in a pane. Anything the player must notice, such as health running low, should also be mentioned in the game text. And a game played mostly by clicking commands in a pane is awkward on a phone, where the player has to open the drawer for every click: the sheet layout suits it better, as it's opened from right beside the command bar, and the command pane's own commands can [sit beside the exits](#command-buttons-on-a-phone).
 
 ## Status attributes as bars
 
-In the new interface, a status attribute that's a number can be drawn as a bar, such as health out of 100, and kept in view on a phone. Both are set on the game's _Attributes_ tab:
+In the new interface, a status attribute that's a number can be drawn as a bar, such as health out of 100, and any status attribute can be kept in view in the location bar. Both are set on the game's _Attributes_ tab:
 
 - **Status attribute maximums (shown as bars)** - add the name of the status attribute, and its maximum: a number, such as `100`, or the name of another attribute on the same object, such as `maxhealth`. The Status pane shows the attribute's text with a bar under it.
-- **Status attributes to keep in view on small screens** - add the name of a status attribute, and it's shown in a bar under the location bar whenever the panes are tucked away in their drawer or sheet, as they are on a phone.
+- **Status attributes to keep in view in the location bar** - add the name of a status attribute, and it moves from the Status pane to the location bar: beside the room name on a wide screen, and on a second line of the bar on a phone, where the panes are tucked away. It's there whatever the layout, even with **No panes**, so it's the way to show the score and turns at the top of the game. The Status pane lists the attributes you haven't put in the location bar, and goes when there are none left.
 
-For example, to show the player's magic points as a bar, give the `player` object two integer attributes on its _Attributes_ tab, `mp` and `maxmp`, both set to 10, and add `mp` to its status attributes with the format `Magic: !`. Then on the game's _Attributes_ tab, add `mp` to the maximums with the value `maxmp`, and to the list to keep in view.
+For example, to show the player's magic points as a bar, give the `player` object two integer attributes on its _Attributes_ tab, `mp` and `maxmp`, both set to 10, and add `mp` to its status attributes with the format `Magic: !`. Then on the game's _Attributes_ tab, add `mp` to the maximums with the value `maxmp`. To keep it in the location bar rather than the Status pane, add it to the list to keep in view too.
 
 The bar updates itself at the end of every turn, like any status attribute. The classic interface shows the text, without the bar.
 

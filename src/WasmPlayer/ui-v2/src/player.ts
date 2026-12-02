@@ -4,7 +4,7 @@
 
 import type { QvCommandBar } from './command-bar';
 import { updateExitStrip } from './compass';
-import { updateStatusBar } from './status';
+import { renderStatus } from './status';
 import { handleClick, handleKeyDown, updateLinks } from './links';
 import { setMapVisible, toggleMapCollapsed, updateMap } from './map';
 import type { QvOutput } from './output';
@@ -82,7 +82,7 @@ export class QvPlayer extends HTMLElement {
             if (name) button.title = name;
         });
         this.#updateLayout();
-        this.#updatePanesButton();
+        this.updatePanesButton();
     }
 
     get topbar(): HTMLElement | null {
@@ -103,7 +103,7 @@ export class QvPlayer extends HTMLElement {
         return this.querySelector('[data-qv-part="exits"]');
     }
 
-    /** The pinned status bar in the top bar, in the drawer and sheet layouts (status.ts). */
+    /** The pinned status bar in the top bar (status.ts). */
     get statusBar(): HTMLElement | null {
         return this.querySelector('[data-qv-part="status-bar"]');
     }
@@ -164,9 +164,8 @@ export class QvPlayer extends HTMLElement {
         // A map kept in the panes goes back to the header in a layout without them.
         updateMap();
         requestAnimationFrame(() => requestAnimationFrame(() => this.removeAttribute('data-qv-layout-changing')));
-        // The exits strip and pinned status bar show only where the panes aren't beside the game.
+        // The exits strip shows only where the panes aren't beside the game.
         updateExitStrip();
-        updateStatusBar();
         this.updateTopbar();
     }
 
@@ -274,23 +273,26 @@ export class QvPlayer extends HTMLElement {
                 this.#setHidden(this.panes, !visible);
                 if (!visible) setDrawerOpen(false, { restoreFocus: false });
                 updateMap();
-                this.#updatePanesButton();
+                this.updatePanesButton();
                 break;
             default:
                 // A pane by name: built-in, or one an author added.
                 if (builtInPanes.includes(part) || pane(part)) {
                     this.#setHidden(pane(part), !visible);
-                    this.#updatePanesButton();
+                    this.updatePanesButton();
                 }
         }
-        // The exits strip follows the compass, and the pinned status bar the status pane: hiding
-        // either pane, or all of them, hides those too.
+        // The exits strip follows the compass: hiding it, or all the panes, hides the strip too.
+        // Hiding the pinned status bar puts its items back in the status pane.
         updateExitStrip();
-        updateStatusBar();
+        renderStatus();
     }
 
-    // A panes button only makes sense while the region and at least one pane in it show.
-    #updatePanesButton(): void {
+    /**
+     * A panes button only makes sense while the region and at least one pane in it show. The status
+     * pane empties when every status attribute is pinned (status.ts), which calls this too.
+     */
+    updatePanesButton(): void {
         const region = this.panes;
         if (!region) return;
         const anyPane = [...region.querySelectorAll<HTMLElement>('qv-pane')]

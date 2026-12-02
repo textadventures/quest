@@ -63,4 +63,32 @@
     </script>
   </command>
 
+  <command name="hidepanes">
+    <pattern>hidepanes</pattern>
+    <script>
+      JS.QuestUI.setVisible ("panes", false)
+      msg ("Panes hidden.")
+    </script>
+  </command>
+
+  <command name="pinall">
+    <pattern>pinall</pattern>
+    <script>
+      list add (game.pinnedstatusattributes, "mana")
+      list add (game.pinnedstatusattributes, "gold")
+      JS.QuestUI.setVisible ("inventory", false)
+      JS.QuestUI.setVisible ("objects", false)
+      JS.QuestUI.setVisible ("compass", false)
+      msg ("All pinned.")
+    </script>
+  </command>
+
+  <command name="hidepinned">
+    <pattern>hidepinned</pattern>
+    <script>
+      JS.QuestUI.setVisible ("status-bar", false)
+      msg ("Pinned hidden.")
+    </script>
+  </command>
+
 </asl>

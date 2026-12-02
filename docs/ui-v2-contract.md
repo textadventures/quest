@@ -154,9 +154,9 @@ Rules that apply to every member:
 - `value` is sent only when the attribute is a number.
 - `max` and `pinned` come from two game-wide settings, keyed by attribute name, on the editor's Attributes tab:
   - `game.statusattributemaximums` (a string dictionary) gives an attribute a maximum: a number, or the name of another attribute of the same element (`maxhealth`). `max` is sent only when that resolves to a number.
-  - `game.pinnedstatusattributes` (a string list) keeps an attribute in view on a small screen: `pinned` is `true` for those, and absent otherwise.
+  - `game.pinnedstatusattributes` (a string list) keeps an attribute in view in the location bar: `pinned` is `true` for those, and absent otherwise.
 
-v2 draws an attribute with a `value` and a positive `max` as a bar, and shows the pinned ones in the `status-bar` part on a narrow layout. Legacy shows `text` only.
+v2 draws an attribute with a `value` and a positive `max` as a bar, and shows the pinned ones in the `status-bar` part of the top bar instead of the status pane, in every layout but `gamebook` (#2903): between the location and the buttons on a wide layout, and on a row under them on a narrow one. The status pane lists the rest, and goes when there are none. The bar doesn't follow the status pane or the panes, so a `nopanes` game still has somewhere to show its score. `setVisible("status-bar", false)` hides it and puts the pinned items back in the status pane. `lists().status` still has every item. Legacy shows `text` only.
 
 ### Layout presets
 
@@ -164,9 +164,9 @@ v2 draws an attribute with a `value` and a positive `max` as a bar, and shows th
 
 | Preset | Wide | Narrow |
 |---|---|---|
-| `sidepanes`, the default | the panes in a column beside the game | the panes in a drawer opened from the top bar, with the exits strip under the output and the pinned status bar under the top bar standing in for the compass and status panes |
-| `nopanes` | no panes, and no exits strip or pinned status bar | the same |
-| `bottombar` | the panes in a sheet opened from a button beside the command bar, with the exits strip and command bar kept in view at the bottom, and the pinned status bar under the top bar | the same |
+| `sidepanes`, the default | the panes in a column beside the game | the panes in a drawer opened from the top bar, with the exits strip under the output standing in for the compass |
+| `nopanes` | no panes, and no exits strip | the same |
+| `bottombar` | the panes in a sheet opened from a button beside the command bar, with the exits strip and command bar kept in view at the bottom | the same |
 
 610 Core's `InitInterface` passes two `game` attributes: `layoutpreset`, and `narrowlayoutpreset` for a narrow player when it differs. A game with neither gets `sidepanes` at both widths. An empty value counts as unset: it's what the editor's Interface tab saves for its defaults ("Beside the game" and "Same as above"), so `narrowlayoutpreset` alone keeps `sidepanes` when wide. `gamebook` (GamebookCore's own) ignores `narrow`.
 
@@ -395,7 +395,7 @@ Elements carry `data-qv-part`. Authors may select on part names (and on `data-qv
 | `picture-frame` | the picture frame | `gamePanel` |
 | `map` | the map, above the game or in the panes region (`setMapPosition`) | `gridPanel` |
 | `menu` | an object verb menu or `ShowMenu` dialog | jjmenu, jQuery UI dialog |
-| `status-bar` | the pinned phone status bar | (new) |
+| `status-bar` | the pinned status attributes in the top bar | (new) |
 
 `Show`/`Hide` requests map `Panes` → `panes`, `Location` → `location`, `Command` → `command-bar`.
 

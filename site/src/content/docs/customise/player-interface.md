@@ -5,7 +5,7 @@ description: The ways players can interact with your game - typing, links, panes
 
 Players can interact with a Quest Viva text adventure in several ways, and you decide which ones your game offers. This page describes each of them, how they behave on a phone, and where to go to change them.
 
-![A game in the player: the location bar at the top, the game's text with links, the command bar underneath, and the Inventory, Status, Places and Objects and Compass panes on the right](/images/player-interface-desktop.png)
+![A game in the player: the location bar at the top, with the room name and the score and health kept in view, the game's text with links, the command bar underneath, and the Inventory, Places and Objects and Compass panes on the right](/images/player-interface-desktop.png)
 
 | Way to play | What the player does | Turn it on or off |
 |---|---|---|
@@ -58,7 +58,7 @@ The player adapts to narrow screens, under 900 pixels wide:
 
 - The text fills the width of the screen, with no margins.
 - The panes move to where **On a phone** puts them, on the Interface tab: by default, a drawer the player opens with the ☰ button at the top, next to Save / Load, and closes with the same button. See [Panes](/customise/panes#panes-on-a-phone).
-- A strip of the exits under the text stands in for the compass, and the status attributes you choose stay in view under the location bar.
+- A strip of the exits under the text stands in for the compass, and the status attributes you keep in view move onto a second line of the location bar.
 - Verb menus, the pane lists and the buttons get larger, so they're easy to tap. Links in the text stay the size of the text around them.
 
 ![The same game on a phone: on the left, the score and health under the location bar and buttons for the exits above the command bar; on the right, the drawer of panes opened with the ☰ button](/images/player-interface-phone.png)
