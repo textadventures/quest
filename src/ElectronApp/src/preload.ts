@@ -187,6 +187,12 @@ contextBridge.exposeInMainWorld("electronApp", {
         get: (): Promise<boolean | null> => ipcRenderer.invoke("defaultCodeView:get"),
         set: (enabled: boolean): Promise<void> => ipcRenderer.invoke("defaultCodeView:set", enabled),
     },
+    mapDock: {
+        // Where the editor's map docks — see ElectronApp's map-dock-store.ts for why this
+        // can't be localStorage.
+        get: (): Promise<"side" | "top" | null> => ipcRenderer.invoke("mapDock:get"),
+        set: (dock: "side" | "top"): Promise<void> => ipcRenderer.invoke("mapDock:set", dock),
+    },
     startTab: {
         // Which home tab (Play or Create) the app opens on — see ElectronApp's
         // start-tab-store.ts. Desktop-only, so there's no localStorage fallback.

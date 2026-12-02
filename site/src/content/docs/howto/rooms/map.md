@@ -22,7 +22,7 @@ Quest Viva works out where each room goes from its exits: a room to the north of
 
 ### Seeing the map in the editor
 
-You can see the whole map while you write, whether or not you've turned it on for players. Click the map button in the editor's toolbar (on a phone, it's in the ⋯ menu), and the map appears beside the room's properties, laid out from the exits just as the player's map would be, with a dot in the room the player starts in. Click a room on the map to select it, or an exit's line to select the exit. Select a room, or anything in one, in the tree, and the map shows that room. If your game has rooms upstairs or downstairs, choose a level at the top of the map.
+You can see the whole map while you write, whether or not you've turned it on for players. Click the map button in the editor's toolbar (on a phone, it's in the ⋯ menu), and the map appears beside the room's properties, laid out from the exits just as the player's map would be, with a dot in the room the player starts in. If your map is long and flat, or you'd like the space beside the properties, it can go above the properties' tabs instead: click the panel button at the top of the map and choose **Above the tabs**, and drag the bar under the map to make it taller. The editor remembers where you put it. Click a room on the map to select it, or an exit's line to select the exit. Select a room, or anything in one, in the tree, and the map shows that room. If your game has rooms upstairs or downstairs, choose a level at the top of the map.
 
 The editor's map also shows you where the layout goes wrong. A line under the map's header counts the problems; click it for the list, and click a problem to select its exit or room.
 

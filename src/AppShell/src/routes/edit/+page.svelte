@@ -15,6 +15,7 @@
     import CodeViewPanel from "#components/CodeViewPanel.svelte";
     import CheckPanel from "#components/CheckPanel.svelte";
     import MapPanel from "#components/MapPanel.svelte";
+    import { mapDock } from "#lib/map-dock-store.js";
     import SafeModeEditor from "#components/SafeModeEditor.svelte";
     import { isNarrow } from "#lib/layout.svelte.js";
     import AddElementModal from "#components/AddElementModal.svelte";
@@ -51,13 +52,21 @@
     // the tree.
     let mobilePane = $state<"tree" | "props" | "map">("tree");
 
-    // The map (MapPanel), for text adventures: beside the properties on a wide window, or a view
-    // of its own on a narrow one, which opening it switches to. Going on from it to the
+    // The map (MapPanel), for text adventures: on a wide window, beside the properties or above
+    // their tabs (#3146, chosen from the map's header and remembered: map-dock-store.ts), and on a
+    // narrow one a view of its own, which opening it switches to. Going on from it to the
     // properties closes it there, so the ⋯ menu's Map, which only opens it, can bring it back.
     const showMap = $derived($mapPanelOpen && !$isGamebook);
+    const mapBeside = $derived(showMap && !isNarrow.current && $mapDock === "side");
+    const mapAbove = $derived(showMap && !isNarrow.current && $mapDock === "top");
     let mapWidth = $state(420);
     const MAP_MIN_WIDTH = 240;
     const MAP_MAX_WIDTH = 1000;
+    // Above the tabs it starts short, as the properties are often long. It can't take more than
+    // 70% of the column (a max-height on it), so the properties always keep some room.
+    let mapHeight = $state(220);
+    const MAP_MIN_HEIGHT = 120;
+    const MAP_MAX_HEIGHT = 1000;
     $effect(() => {
         if ($mapPanelOpen && isNarrow.current) mobilePane = "map";
     });
@@ -87,14 +96,21 @@
         dragSplitter(e, mapWidth, -1, width => { mapWidth = Math.min(MAP_MAX_WIDTH, Math.max(MAP_MIN_WIDTH, width)); });
     }
 
-    function dragSplitter(e: PointerEvent, startWidth: number, direction: 1 | -1, setWidth: (width: number) => void) {
+    // Above the tabs, its splitter is below it, so dragging down makes it taller. It's measured
+    // from the height it's drawn at, which its max-height may have made less than mapHeight.
+    function handleMapHeightSplitterPointerDown(e: PointerEvent) {
+        const drawn = (e.currentTarget as HTMLElement).previousElementSibling?.getBoundingClientRect().height ?? mapHeight;
+        dragSplitter(e, drawn, 1, height => { mapHeight = Math.min(MAP_MAX_HEIGHT, Math.max(MAP_MIN_HEIGHT, height)); }, "y");
+    }
+
+    function dragSplitter(e: PointerEvent, startSize: number, direction: 1 | -1, setSize: (size: number) => void, axis: "x" | "y" = "x") {
         e.preventDefault();
-        const startX = e.clientX;
-        document.body.style.cursor = "col-resize";
+        const start = axis === "x" ? e.clientX : e.clientY;
+        document.body.style.cursor = axis === "x" ? "col-resize" : "row-resize";
         document.body.style.userSelect = "none";
 
         function onMove(moveEvent: PointerEvent) {
-            setWidth(startWidth + direction * (moveEvent.clientX - startX));
+            setSize(startSize + direction * ((axis === "x" ? moveEvent.clientX : moveEvent.clientY) - start));
         }
         function onUp() {
             document.removeEventListener("pointermove", onMove);
@@ -225,20 +241,33 @@
                         onpointerdown={handleSplitterPointerDown}
                     ></div>
                 {/if}
-                <div class={isNarrow.current && mobilePane !== "props" ? "hidden" : "contents"}>
+                <!-- A column on a wide window, so the map can go above the tabs. The same element
+                     either way, so switching where the map goes keeps the properties' state. -->
+                <div class={isNarrow.current ? (mobilePane !== "props" ? "hidden" : "contents") : "flex flex-1 min-w-0 flex-col overflow-hidden"}>
+                    {#if mapAbove}
+                        <div class="map-dock-top flex shrink-0 max-h-[70%] border-b border-surface-200-800" style:height="{mapHeight}px">
+                            <MapPanel onclose={() => mapPanelOpen.set(false)} />
+                        </div>
+                        <div
+                            role="separator"
+                            aria-orientation="horizontal"
+                            class="h-1 shrink-0 cursor-row-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
+                            onpointerdown={handleMapHeightSplitterPointerDown}
+                        ></div>
+                    {/if}
                     <PropertyEditor onback={isNarrow.current ? () => { mobilePane = "tree"; } : undefined} />
                 </div>
-                {#if showMap && !isNarrow.current}
+                {#if mapBeside}
                     <div
                         role="separator"
                         aria-orientation="vertical"
                         class="w-1 shrink-0 cursor-col-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
                         onpointerdown={handleMapSplitterPointerDown}
                     ></div>
-                    <div class="flex shrink-0 border-l border-surface-200-800" style:width="{mapWidth}px">
+                    <div class="map-dock-side flex shrink-0 border-l border-surface-200-800" style:width="{mapWidth}px">
                         <MapPanel onclose={() => mapPanelOpen.set(false)} />
                     </div>
-                {:else if showMap && mobilePane === "map"}
+                {:else if showMap && isNarrow.current && mobilePane === "map"}
                     <MapPanel
                         onclose={() => mapPanelOpen.set(false)}
                         onback={() => { mapPanelOpen.set(false); mobilePane = "tree"; }}

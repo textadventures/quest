@@ -12,6 +12,10 @@
     import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
     import Info from "@lucide/svelte/icons/info";
     import ChevronDown from "@lucide/svelte/icons/chevron-down";
+    import PanelRight from "@lucide/svelte/icons/panel-right";
+    import PanelTop from "@lucide/svelte/icons/panel-top";
+    import DropdownMenu from "./DropdownMenu.svelte";
+    import { mapDock, setMapDock } from "#lib/map-dock-store.js";
 
     // A map of the game's rooms (issue #2917), laid out from their exits as the player's
     // map would lay them out, whether or not the game shows the map to players. Clicking a room
@@ -252,6 +256,19 @@
             <Scan size={14} />
         </button>
         {#if !onback}
+            <!-- Where the map goes on a wide window; on a narrow one it's a view of its own -->
+            <DropdownMenu
+                items={[
+                    { label: t("mapPanel.dockSide"), icon: PanelRight, checked: $mapDock === "side", action: () => setMapDock("side") },
+                    { label: t("mapPanel.dockTop"), icon: PanelTop, checked: $mapDock === "top", action: () => setMapDock("top") },
+                ]}
+            >
+                {#snippet trigger(toggle, open)}
+                    <button type="button" class="map-panel-dock inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-200-800 hover:text-primary-500" title={t("mapPanel.dock")} aria-label={t("mapPanel.dock")} aria-haspopup="menu" aria-expanded={open} onclick={toggle}>
+                        {#if $mapDock === "top"}<PanelTop size={14} />{:else}<PanelRight size={14} />{/if}
+                    </button>
+                {/snippet}
+            </DropdownMenu>
             <button type="button" class="map-panel-close inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-200-800 hover:text-primary-500" title={t("common.close")} aria-label={t("common.close")} onclick={onclose}>
                 <X size={14} />
             </button>

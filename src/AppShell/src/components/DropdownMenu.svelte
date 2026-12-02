@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Snippet, Component } from "svelte";
+    import Check from "@lucide/svelte/icons/check";
 
     export interface DropdownMenuItem {
         label: string;
@@ -8,6 +9,8 @@
         disabled?: boolean;
         divider?: boolean;
         heading?: string;
+        // One of a set of choices: shown with a tick when it's the current one
+        checked?: boolean;
     }
 
     interface Props {
@@ -176,7 +179,8 @@
                 <button
                     bind:this={itemEls[i]}
                     type="button"
-                    role="menuitem"
+                    role={item.checked === undefined ? "menuitem" : "menuitemradio"}
+                    aria-checked={item.checked}
                     tabindex="-1"
                     class="w-full text-left px-3 py-1.5 text-xs flex items-center gap-2 hover:bg-surface-200-800 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
                     disabled={item.disabled}
@@ -185,7 +189,10 @@
                     {#if item.icon}
                         <item.icon size={14} />
                     {/if}
-                    {item.label}
+                    <span class="flex-1">{item.label}</span>
+                    {#if item.checked}
+                        <Check size={14} class="shrink-0" aria-hidden="true" />
+                    {/if}
                 </button>
             {/each}
         </div>
