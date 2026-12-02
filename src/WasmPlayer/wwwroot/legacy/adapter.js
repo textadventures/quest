@@ -55,6 +55,7 @@ window.QuestPlayerUis.legacy = {
     // Saving.
     getOutputHtml: () => $("#divOutput").html(),
     getLocation: () => $("#location").text().trim(),
+    getOutputElement: () => document.getElementById("divOutput"),
     gameSaved() {
         addText(`<span data-qv-save-notice>${window.WebPlayer?.chromeStrings?.GameSaved ?? "Game saved."}<br></span>`);
         clearUnsavedProgress();

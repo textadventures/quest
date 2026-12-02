@@ -622,6 +622,29 @@
   <template name="YouTubeVideoTitle">YouTube-Video</template>
   <template name="VimeoVideoTitle">Vimeo-Video</template>
   <template name="GameSaved">Spiel gespeichert.</template>
+  <template name="ControllerConnected">Controller verbunden. Drücke [button] für das Controller-Menü.</template>
+  <template name="ControllerDisconnected">Controller getrennt.</template>
+  <template name="ControllerNotRecognised">Controller verbunden, aber seine Tasten werden nicht erkannt.</template>
+  <template name="ControllerMenuTitle">Controller-Menü</template>
+  <template name="ControllerHelpTitle">Controller-Tasten</template>
+  <template name="ControllerDpad">Steuerkreuz</template>
+  <template name="ControllerButtonCross">Kreuz</template>
+  <template name="ControllerButtonCircle">Kreis</template>
+  <template name="ControllerButtonSquare">Quadrat</template>
+  <template name="ControllerButtonTriangle">Dreieck</template>
+  <template name="ControllerHelpMove">Nach Norden, Süden, Westen oder Osten gehen</template>
+  <template name="ControllerHelpMoveVertical">Nach oben, unten, hinaus oder hinein gehen</template>
+  <template name="ControllerHelpChoices">Vorheriger oder nächster Link oder Knopf</template>
+  <template name="ControllerHelpUse">Den gewählten Link oder Knopf benutzen</template>
+  <template name="ControllerHelpCancel">Ein Menü schließen oder abbrechen</template>
+  <template name="ControllerHelpLook">Umsehen</template>
+  <template name="ControllerHelpInventory">Inventar</template>
+  <template name="ControllerHelpWait">Warten</template>
+  <template name="ControllerHelpReadAgain">Den letzten Text noch einmal vorlesen</template>
+  <template name="ControllerHelpMenu">Das Controller-Menü öffnen</template>
+  <template name="ControllerDpadCorner">Zwei Pfeile am Steuerkreuz</template>
+  <template name="ControllerHelpMoveDiagonal">Nach Nordosten, Nordwesten, Südosten oder Südwesten gehen</template>
+  <template name="ControllerNoExit">Kein Ausgang: [direction].</template>
   <template name="SaveRefused">Du kannst gerade nicht speichern.</template>
 
   <!-- Explicit copies of English.aslx's own values (both already reached via

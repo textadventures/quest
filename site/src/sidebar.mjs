@@ -475,6 +475,10 @@ export const sidebar = [
                         "slug": "customise/player-interface"
                     },
                     {
+                        "label": "Playing with a game controller",
+                        "slug": "customise/game-controllers"
+                    },
+                    {
                         "label": "Look and feel",
                         "slug": "customise/look-and-feel"
                     },

@@ -1,0 +1,73 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <game name="Gamepad test">
+  </game>
+
+  <command name="pausehere">
+    <pattern>pausehere</pattern>
+    <script>
+      msg ("Before the wait.")
+      wait {
+        msg ("After the wait.")
+      }
+    </script>
+  </command>
+
+  <command name="choose">
+    <pattern>choose</pattern>
+    <script>
+      ShowMenu ("Pick a colour.", Split("red;green;blue", ";"), true) {
+        msg ("You picked " + result + ".")
+      }
+    </script>
+  </command>
+
+  <object name="hall">
+    <inherit name="editor_room"/>
+    <description>You are in the hall.</description>
+    <object name="player">
+      <inherit name="defaultplayer"/>
+    </object>
+    <object name="lamp">
+      <inherit name="editor_object"/>
+      <look>A brass lamp.</look>
+    </object>
+    <exit alias="north" to="kitchen">
+      <inherit name="northdirection"/>
+    </exit>
+    <exit alias="up" to="attic">
+      <inherit name="updirection"/>
+    </exit>
+    <exit alias="northeast" to="garden">
+      <inherit name="northeastdirection"/>
+    </exit>
+  </object>
+
+  <object name="garden">
+    <inherit name="editor_room"/>
+    <description>You are in the garden.</description>
+    <exit alias="southwest" to="hall">
+      <inherit name="southwestdirection"/>
+    </exit>
+  </object>
+
+  <object name="kitchen">
+    <inherit name="editor_room"/>
+    <description>You are in the kitchen.</description>
+    <exit alias="south" to="hall">
+      <inherit name="southdirection"/>
+    </exit>
+  </object>
+
+  <object name="attic">
+    <inherit name="editor_room"/>
+    <description>You are in the attic.</description>
+    <exit alias="down" to="hall">
+      <inherit name="downdirection"/>
+    </exit>
+  </object>
+
+</asl>

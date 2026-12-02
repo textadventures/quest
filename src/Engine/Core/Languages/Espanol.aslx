@@ -781,6 +781,29 @@
   <template name="YouTubeVideoTitle">Vídeo de YouTube</template>
   <template name="VimeoVideoTitle">Vídeo de Vimeo</template>
   <template name="GameSaved">Partida guardada.</template>
+  <template name="ControllerConnected">Mando conectado. Pulsa [button] para abrir el menú del mando.</template>
+  <template name="ControllerDisconnected">Mando desconectado.</template>
+  <template name="ControllerNotRecognised">Mando conectado, pero no se reconocen sus botones.</template>
+  <template name="ControllerMenuTitle">Menú del mando</template>
+  <template name="ControllerHelpTitle">Botones del mando</template>
+  <template name="ControllerDpad">Cruceta</template>
+  <template name="ControllerButtonCross">Cruz</template>
+  <template name="ControllerButtonCircle">Círculo</template>
+  <template name="ControllerButtonSquare">Cuadrado</template>
+  <template name="ControllerButtonTriangle">Triángulo</template>
+  <template name="ControllerHelpMove">Ir al norte, sur, oeste o este</template>
+  <template name="ControllerHelpMoveVertical">Subir, bajar, salir o entrar</template>
+  <template name="ControllerHelpChoices">Enlace o botón anterior o siguiente</template>
+  <template name="ControllerHelpUse">Usar el enlace o botón seleccionado</template>
+  <template name="ControllerHelpCancel">Cerrar un menú o cancelar</template>
+  <template name="ControllerHelpLook">Mirar</template>
+  <template name="ControllerHelpInventory">Inventario</template>
+  <template name="ControllerHelpWait">Esperar</template>
+  <template name="ControllerHelpReadAgain">Volver a leer el último texto</template>
+  <template name="ControllerHelpMenu">Abrir el menú del mando</template>
+  <template name="ControllerDpadCorner">Dos flechas de la cruceta</template>
+  <template name="ControllerHelpMoveDiagonal">Ir al noreste, noroeste, sureste o suroeste</template>
+  <template name="ControllerNoExit">No hay salida: [direction].</template>
   <template name="SaveRefused">Ahora mismo no puedes guardar la partida.</template>
 
 </library>

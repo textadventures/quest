@@ -322,6 +322,11 @@ public partial class WasmPlayerBridge
     [JSExport]
     public static string GetLanguageId() => (_game as WorldModel)?.LanguageId ?? string.Empty;
 
+    // The word to send for one of the game's built-in commands ("look", "inventory", "wait"), in
+    // its own language, for gamepad.js's buttons; empty when there's none to use (a Quest 4 game).
+    [JSExport]
+    public static string GetCommandWord(string commandName) => CommandWords.Get(_game, commandName) ?? string.Empty;
+
     [JSExport]
     // Returns once the game's start has finished or is waiting on the player, whichever is first.
     // A Quest 5+ game's Begin() already does that, but a Quest 4 game's doesn't return until its

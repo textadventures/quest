@@ -63,6 +63,34 @@ public static class ChromeStrings
         ["YouTubeVideoTitle"] = "YouTube video",
         ["VimeoVideoTitle"] = "Vimeo video",
         ["GameSaved"] = "Game saved.",
+        // Said when a game controller connects or disconnects (gamepad.js). [button] is the
+        // button that opens the controller menu.
+        ["ControllerConnected"] = "Controller connected. Press [button] for the controller menu.",
+        ["ControllerDisconnected"] = "Controller disconnected.",
+        ["ControllerNotRecognised"] = "Controller connected, but its buttons aren't recognised.",
+        // The controller menu and its guide to the buttons (gamepad.js).
+        ["ControllerMenuTitle"] = "Controller menu",
+        ["ControllerHelpTitle"] = "Controller buttons",
+        ["ControllerDpad"] = "D-pad",
+        ["ControllerButtonCross"] = "Cross",
+        ["ControllerButtonCircle"] = "Circle",
+        ["ControllerButtonSquare"] = "Square",
+        ["ControllerButtonTriangle"] = "Triangle",
+        ["ControllerHelpMove"] = "Go north, south, west or east",
+        ["ControllerHelpMoveVertical"] = "Go up, down, out or in",
+        ["ControllerHelpChoices"] = "Previous or next link or button",
+        ["ControllerHelpUse"] = "Use the link or button you're on",
+        ["ControllerHelpCancel"] = "Close a menu, or cancel",
+        ["ControllerHelpLook"] = "Look",
+        ["ControllerHelpInventory"] = "Inventory",
+        ["ControllerHelpWait"] = "Wait",
+        ["ControllerHelpReadAgain"] = "Read the last text again",
+        ["ControllerHelpMenu"] = "Open the controller menu",
+        ["ControllerDpadCorner"] = "Two d-pad arrows",
+        ["ControllerHelpMoveDiagonal"] = "Go northeast, northwest, southeast or southwest",
+        // Said and shown briefly, not sent to the game, for a direction with no exit. [direction] is
+        // the game's own word for it.
+        ["ControllerNoExit"] = "You can't go [direction].",
         // Core's own template, which games already have in every language, standing in for
         // QuestUI.setInterfaceString("CompassLabel") until the game sets it.
         ["CompassLabel"] = "Compass",
