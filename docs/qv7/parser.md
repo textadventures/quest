@@ -173,7 +173,7 @@ Once a reading is chosen and every slot has its object:
 
 1. **`beforecommand(command, slots)`** hooks run (#2838): on `game`, then `game.pov`, then the room and each parent above it, then the command's objects, indirect before direct (`object2`, `object1`, `object`). The first to call `StopCommand()` ends the command.
 2. **The command's script runs**, with each slot as a local (`object`, `text`, `exit`). For a slot that holds several objects, which the command allows with `multiple` (6.x's `allow_all`), the parser runs the object hooks and the script once per object, so one object refusing doesn't stop the rest. `multiple` is true in those runs, as 6.x passes it.
-3. **The objects are remembered** for pronouns: IT for the last singular object, THEM for the last plural or list, and HIM and HER by gender.
+3. **The objects are remembered** for pronouns: IT for the last singular object, THEM for the last plural or list, and HIM and HER by the object's pronoun set ([Words authors see](README.md#words-authors-see)).
 
 An **order to an actor** (BOB, GO NORTH or TELL BOB TO GO NORTH, #2848) is a reading with `actor` set. The parser asks the actor's `ordered(reading)` script, which can carry out the command as the actor, refuse, or say why not. Without one, the actor ignores it (`gametext.ActorIgnoresOrder(actor)`).
 

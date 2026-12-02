@@ -44,7 +44,7 @@ Dynamic templates in [tutorial-game.md](tutorial-game.md#cores-editor-definition
 
 Each QuestJS object has a pronoun set: subject, object, possessive and reflexive forms. The language file has sets for the first, second and third person, plural, mass nouns, male, female, nonbinary "they", and several neopronouns. Text and the parser both use them.
 
-[parser.md](parser.md#running-a-command) resolves HIM and HER "by gender", and IT and THEM by number. **For parser.md and the language library:** one `pronouns` attribute driving both what the text says and which of IT, THEM, HIM and HER refers to an object, so a character who uses "they" answers to THEM. Cheap to do now, and hard to change once games are published.
+[parser.md](parser.md#running-a-command) resolves HIM and HER "by gender", and IT and THEM by number. **For parser.md and the language library:** one `pronouns` attribute driving both what the text says and which of IT, THEM, HIM and HER refers to an object, so a character who uses "they" answers to THEM. Cheap to do now, and hard to change once games are published. Proposed in [the plan](README.md#words-authors-see), replacing `article` and `gender`.
 
 ### 5. `respond()`: rules in a list
 

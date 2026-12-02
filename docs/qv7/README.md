@@ -21,6 +21,17 @@ The docs in this folder:
 - **The player UI** is the one UI QV7 has. It starts as a copy of 6.x's newer player UI, the one 610 games get, which 6.x's code and docs call "UI v2" (`src/WasmPlayer/ui-v2/`). That name only means something next to 6.x's legacy UI, which 6.x calls the classic interface (`classicinterface`) and which QV7 doesn't have, so QV7's docs say "the player UI".
 - **Code and branches use `qv7`**: `src/qv7/`, the `qv7` branch, `qv7-*` e2e specs.
 
+### Words authors see
+
+Some of Quest's names have been wrong or ambiguous since Quest 5. In 2012, a year into Quest 5, the blog post [A year of full-time Questing, Part 2](https://archive.textadventures.co.uk/blog/2012/04/04/a-year-of-full-time-questing-part-2-the-appraisal) said they couldn't change until a version that could break things, and #1332 collects them. QV7 is that version, and its format has to be learned afresh anyway, so these get fixed now. Proposed, December 2026. The slice still uses the 6.x names (`article` and `gender` in `src/qv7/core/`), and they change when Core is ported.
+
+- **`article` and `gender` become one pronoun set.** In 6.x, `article` holds the object pronoun ("You can't watch *it*") and `gender` the subject pronoun ("*He* is asleep"). Neither is what it's called: the article itself, "a" or "the", is `prefix` and `usedefaultprefix`. QV7 has one `pronouns` attribute holding a set (subject, object, possessive and reflexive forms) from the language library, which has sets for "it", "they" (plural), "he", "she", nonbinary "they" and so on, and which a game can add to. Text uses its forms (`{object.pronouns.object}`, or text commands for them), and the parser uses the same attribute to decide whether IT, THEM, HIM or HER refers to an object ([questjs.md](questjs.md#4-pronoun-sets)), so a character who uses "they" answers to THEM. The converter turns 6.x's `article` and `gender` into the matching set, or a custom set where an author has set unusual values.
+- **"Type" means one thing: a type an element inherits from** (`object TV is switchable`, the `type` element). 6.x used the word four ways: for those, for data types, for "Object", "Room" or "Object/Room", and for "Inanimate object" or "Male character", and the object editor's Setup tab had two different "type" controls on one screen. In QV7:
+  - "Object/Room" is the `isroom` checkbox ([syntax.md](syntax.md#elements), [tutorial-game.md](tutorial-game.md#what-this-shows)).
+  - The values in [language.md](language.md#values) are **kinds of value**, in docs and in errors. `TypeOf(x)` becomes `KindOf(x)`, or similar, when the standard library is written.
+  - The Setup tab's "Inanimate object, Male character, ..." dropdown is labelled for what it chooses, such as **"Is a"** or "Character", not "Type". It still sets types underneath (`kind: types`), and, with pronoun sets, it sets the object's pronouns too.
+- **`room` stays `room`**, not "location". "Location" would be more accurate (a field or a forest is a room too), and the 2012 post wished for it, but "room" is what Inform, TADS and every IF tutorial say, and authors already read it that way. `location` is also taken: it's "where the player is", in the location bar and its output item ([Semantic output](#semantic-output)). Rooms are now found by `isroom`, not by an editor-only type, which was #1332's other point about them.
+
 ## Why
 
 - **The `.aslx` format is hard to write by hand.** Scripts are escaped text inside XML (CDATA, `&lt;` in conditions, indentation that belongs to neither), type tags like `type="script"` and `type="stringlist"` add noise, and a whole game is one file, which diffs and merges badly. That matters more now that `qv` and AI agents edit games.
@@ -204,6 +215,10 @@ JS calls, custom UI, game stylesheets, sound and images are capabilities a game 
 
 Core needs none of them: what it wants the interface to show goes out as data (see [Semantic output](#semantic-output)), which a runtime with no panes or styles simply ignores. A game's own `.js` files, called with `JS.f(args)`, are the capability, since they're written against one UI.
 
+**What games commonly customise is built in, and a game's JavaScript gets a declared surface, not the page.** Quest 5.0's static picture frame was HTML and JavaScript written against the player's page. When the page changed it broke, and since it was frozen into published games, the player had to detect and replace it (the 2012 post, #1332). 6.x's classic interface has the same problem at larger scale, which is why customising it keeps a game on 6.x. So in QV7:
+- things many games want, such as a fixed picture, panes, the status and the location bar, are `interface` settings and output items, which the player UI draws and can change freely
+- a game's own JavaScript and stylesheets, when they come, use a small, versioned API from the player UI, with named places to put content and documented style tokens. Its version is part of the capability the game declares. Reaching into the player's page outside that API isn't supported, and a change to the page doesn't count as breaking it.
+
 ## 5. Command parser
 
 The new command parser is sketched in #2852, and its data model, pipeline, scoring and hooks are in [parser.md](parser.md). In short:
@@ -273,6 +288,9 @@ November 2026. The slice runs inside 6.x's WasmPlayer for now, borrowing its hos
 - **The QV7 editor edits QV7 games only.** EditorCore and the C# editor bridge stay with 6.x, instead of two editors being maintained for years. An `.aslx` or a 6.x draft is converted first ([Converter](#8-converter-and-core)).
 - **The editor's own definitions are data in the new format.** Today's tabs, controls and the attributes they edit are described in `src/Engine/Core/CoreEditor*.aslx`, and libraries add editor tabs the same way (#2387). QV7 has an `editor` kind of element for this, which the TypeScript editor renders. Defining them in TypeScript would mean a library couldn't add to the editor without shipping code into it.
 - **Visual script editing falls back per statement.** Statements the visual editor understands render as they do now. Anything else (a lambda, an intricate expression) appears as an inline code block in the same list, editable as text. Nobody is pushed out of visual mode because of one line, and the visual vocabulary can grow over time.
+- **Conditions are edited as trees, not text.** In 6.x's script editor, an `if` with `and` or `or` in it has to switch to a raw expression, which loses the dropdowns of objects and attributes (a complaint since 2012, #1332). With one grammar, a condition is a syntax tree, so the visual editor can show `and`, `or` and `not` as groups of simple conditions, each with its own dropdowns, and still fall back to text for anything it can't draw.
+- **Any script can be shown as code and back**, without reloading the game. The syntax tree keeps comments and whitespace, so switching a script to code, editing it and switching back round-trips exactly, and the rest of the file is untouched. It's also how authors learn the language from the visual editor.
+- **Libraries are edited like games.** A library is a folder of `.qv` files with its own `qv.json` ([syntax.md](syntax.md#libraries)), so the editor can open one on its own, with its editor definitions, and show what it adds to the game's editors. **Exporting to a library** is moving the chosen elements into a new library folder, with the editor saying which game elements they still refer to. Both come from #1332, where authors asked for them in 6.x.
 - **One parser for everything.** The editor runs the engine's own parser for diagnostics and completion, and `qv` can host a language server for VS Code. A TextMate grammar is enough for highlighting.
 - **Live Preview changes** (#3005) are a diff between versions of an element's source, applied to the running game with the rule in `docs/live-preview-world-changes.md`.
 
@@ -291,6 +309,8 @@ Because the converter needs the C# loader, it belongs to the 6.x line, not QV7: 
 ### Porting Core
 
 Core is ported to QV7 mostly by the converter, then tidied by hand. `CoreParser.aslx` isn't ported: the new parser (#2852), written in QV7, replaces it, so QV7 Core starts with the new parser and the old one stays only with 6.x. Core features added in 6.x get ported with the rest, which is one reason to keep large new Core features out of 6.x (see Phases).
+
+**What a game can override.** Core is QV7 code, so a game or library can replace any Core function, type or command with `override` ([syntax.md](syntax.md#elements)), and any message by writing its own `strings gametext` entry. The engine's built-ins can't be overridden: statements, methods on values (`items.add`, `name.startsWith`), and the few functions the engine provides, such as `ReadOnly` and `Run`. They're the language, and they work the same in every game. #1332 asked for overridable built-ins. In QV7 the answer is that very little is built in: the parser, scope, room descriptions and the rest are Core, so they can be overridden. Anything an author needs to change that's still in the engine is a reason to move it into Core.
 
 QV7 Core is also where new Core features go that would otherwise be built twice. Doors that both sides of an exit share, with one open and locked state (#2331), are the first: exits stay one-way ([syntax.md](syntax.md#elements)), and a door is what keeps two sides in step.
 
@@ -386,6 +406,7 @@ The plan is announced once the converter's first corpus run is in, so there's so
 - **The full grammar, language spec and standard library.** The sketches settle the hard decisions and the slice implements a subset. The complete grammar and spec, and the standard library's functions and methods, are written during the engine core phase, driven by what converted games need. The slice has already raised small ones there, such as `.count` for lists and `.length` for strings, and how `{br}` is written ([syntax.md](syntax.md#settled-by-the-vertical-slice)).
 - **Speed on real games.** The slice is fast on Cloak of Darkness and on generated games of 100 rooms and 200 objects in scope. Converted corpus games are the real test, and [Where it lives](#where-it-lives-core-written-in-qv7) says what moves into the engine if they're slow.
 - **The rest of the text processor** (#2398). The shape is decided (text commands told apart from interpolation by their form, and output as semantic items), and the slice has the commands Cloak of Darkness and two-keys use. The full set of commands, and the output items for things like pictures and sound, come with Core.
+- **The renamed words** ([Words authors see](#words-authors-see)): the pronoun sets, what `TypeOf` and the Setup tab's dropdown are called. Proposed, and to be settled before Core is ported, since the converter and Core both depend on them.
 - **The QV7 editor.** Editor definitions and round-tripping are designed, and the syntax tree keeps comments and whitespace, so editing one element won't reformat the rest. How the editor works with a folder of `.qv` files isn't designed yet.
 - **Letting people try it.** Announcing needs a way to play a QV7 game without building the branch, such as a preview deploy of WasmPlayer from `qv7`.
 - **`qv` for QV7.** The plan in [Engine in TypeScript](#6-engine-in-typescript) stands. Its timing is open.
@@ -400,4 +421,5 @@ The plan is announced once the converter's first corpus run is in, so there's so
 - #3005: live world changes in the Preview, tier 2
 - #3006: editable docs samples
 - #2918: gamebook mode points to Squiffy; QV7 drops the mode
+- #1332: the breaking-changes wishlist from Quest 5, and the 2012 blog post it links to: blocking input functions ([Saveable state](#saveable-state)), rooms ([Words authors see](#words-authors-see)), names, overriding ([Porting Core](#porting-core)), the script editor and libraries ([Editor](#7-editor)) and UI customisation ([Browser capabilities](#browser-capabilities))
 - #2790, #2338: their 6.x halves
