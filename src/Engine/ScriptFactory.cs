@@ -100,21 +100,25 @@ public partial class ScriptFactory : IScriptFactory
             return new LazyLoadScript(this, line, scriptContext);
         }
 
-        line = Utility.RemoveSurroundingBraces(line);
-        line = Utility.RemoveComments(line, WorldModel.EditMode);
+        var script = Utility.RemoveComments(Utility.RemoveSurroundingBraces(line), WorldModel.EditMode);
+        // Strings are obscured once for the whole script, not again for what's left of it on each
+        // line (see Utility.GetScript). An unmatched quote anywhere still fails on the first line.
+        string? obscuredScript = null;
+        var start = 0;
 
         while (!finished)
         {
-            string? remainingScript;
+            int remainingStart;
             try
             {
-                line = Utility.GetScript(line, out remainingScript);
+                obscuredScript ??= Utility.ObscureStrings(script);
+                line = Utility.GetScript(script, obscuredScript, start, out remainingStart);
             }
             catch (Exception ex)
             {
                 if (addExceptionsToLog)
                 {
-                    AddError(ScriptError(line, ex));
+                    AddError(ScriptError(script[start..], ex));
                     break;
                 }
 
@@ -252,13 +256,13 @@ public partial class ScriptFactory : IScriptFactory
                 }
             }
 
-            if (string.IsNullOrEmpty(remainingScript))
+            if (remainingStart < 0 || remainingStart >= script.Length)
             {
                 finished = true;
             }
             else
             {
-                line = remainingScript;
+                start = remainingStart;
             }
         }
 
