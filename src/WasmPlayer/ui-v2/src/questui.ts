@@ -42,6 +42,7 @@ const map: QuestUIMap = {
     showCustomLayer: forward('showCustomLayer'),
     clearCustomLayer: forward('clearCustomLayer'),
     clearAllLayers: forward('clearAllLayers'),
+    setLevel: forward('setLevel'),
 };
 
 // ASL lists and dictionaries arrive as JSON values, but an author's JS may pass a JSON string.

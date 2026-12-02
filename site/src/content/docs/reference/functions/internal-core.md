@@ -363,12 +363,19 @@ On the map, adds a new point to a shape. To draw a custom shape, call this funct
 Grid_CalculateMapCoordinates (room, playerobject)
 ```
 
+## Grid_ClearAllLayers
+```quest
+Grid_ClearAllLayers ()
+```
+
+Removes the rooms from the map, and everything drawn onto the map itself rather than onto the custom drawing layer, which it leaves alone. Call [Grid_Redraw](#grid_redraw) afterwards to draw the rooms again. The map forgets what it removed, so it isn't drawn again when a saved game is loaded.
+
 ## Grid_ClearCustomLayer
 ```quest
 Grid_ClearCustomLayer ()
 ```
 
-Removes everything drawn on the custom drawing layer (see [Grid_ShowCustomLayer](#grid_showcustomlayer)), leaving the map itself alone. To remove everything, rooms included, use `JS.QuestUI.map.clearAllLayers ()`.
+Removes everything drawn on the custom drawing layer (see [Grid_ShowCustomLayer](#grid_showcustomlayer)), leaving the map itself alone. To remove the rooms and what's drawn on the map itself, use [Grid_ClearAllLayers](#grid_clearalllayers).
 
 In the [classic interface](/customise/classic/) this has no effect, because nothing is ever drawn onto the custom layer there.
 
@@ -475,6 +482,14 @@ The data parameter is the raw file data for the SVG file - you can load a string
 Grid_Redraw
 ```
 
+## Grid_ReplayDrawings
+
+```quest
+Grid_ReplayDrawings
+```
+
+Draws again what the game's scripts have drawn on the map, each on the layer it was drawn on, and shows or hides the custom drawing layer as it was. Called when a saved game is loaded, after [Grid_Redraw](#grid_redraw).
+
 ## Grid_SetCentre
 ```quest
 Grid_SetCentre (int x, int y)
@@ -503,7 +518,7 @@ Grid_SetScale(scale)
 Grid_ShowCustomLayer (boolean visible)
 ```
 
-Shows or hides the custom drawing layer, which sits on top of the map. While it's shown, [Grid_DrawImage](#grid_drawimage), [Grid_DrawSquare](#grid_drawsquare), [Grid_DrawLine](#grid_drawline) and the other drawing functions draw onto it rather than onto the map, until the map next draws a room or the player (usually when the player moves). Hiding it hides what's on it without clearing it.
+Shows or hides the custom drawing layer, which sits on top of the map. While it's shown, [Grid_DrawImage](#grid_drawimage), [Grid_DrawSquare](#grid_drawsquare), [Grid_DrawLine](#grid_drawline) and the other drawing functions draw onto it rather than onto the map. Hiding it hides what's on it without clearing it.
 
 In the [classic interface](/customise/classic/) this has no effect: the custom layer stays hidden, and the drawing functions draw onto the map itself, on the level the player is on.
 

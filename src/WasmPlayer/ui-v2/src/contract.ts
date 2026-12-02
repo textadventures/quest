@@ -69,6 +69,8 @@ export interface QuestUIMap {
     showCustomLayer(visible: unknown): void;
     clearCustomLayer(): void;
     clearAllLayers(): void;
+    /** Makes level z current, so drawing goes there (#3124). Not a Grid_* function. */
+    setLevel(z: unknown): void;
 }
 
 export interface QuestUITranscript {

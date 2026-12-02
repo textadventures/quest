@@ -89,6 +89,9 @@ class SvgMap implements MapView {
     #scale = 30;
     #currentZ = 0;
     #drawingCustom = false;
+    // True from a room's box or label until the next call that isn't a line: the exits Core draws
+    // straight after a room, which go on the room's level even while the custom layer is shown.
+    #drawingRoom = false;
     #firstBox = true;
     #respondToClicks = false;
     #interactive = true;
@@ -143,6 +146,7 @@ class SvgMap implements MapView {
 
     call(name: string, args: unknown[]): void {
         const a = args;
+        if (name !== 'drawLine') this.#drawingRoom = name === 'drawBox' || name === 'drawLabel';
         switch (name) {
             case 'setScale': {
                 const scale = num(a[0]);
@@ -195,6 +199,11 @@ class SvgMap implements MapView {
                 break;
             case 'drawImage':
                 this.#drawImage(a);
+                break;
+            case 'setLevel':
+                // Makes a level current without drawing on it, so drawing goes there (610, #3124:
+                // Core replays a saved game's drawings with it).
+                this.#activate(num(a[0]));
                 break;
             case 'showCustomLayer': {
                 // Legacy's Grid_ShowCustomLayer took the string "true"; 610 CoreGrid passes a boolean.
@@ -299,7 +308,6 @@ class SvgMap implements MapView {
     /** Map drawing (a room, label or the player) makes its level current and fades the rest. */
     #activate(z: number): Layer {
         this.#currentZ = z;
-        this.#drawingCustom = false;
         const current = this.#level(z);
         for (const level of this.#levels.values()) {
             level.g.setAttribute('opacity', level === current ? '1' : String(FADED_LEVEL_OPACITY));
@@ -307,9 +315,14 @@ class SvgMap implements MapView {
         return current;
     }
 
-    /** Where lines, arrows, grid lines and the custom drawing calls go. */
+    /**
+     * Where lines, arrows, grid lines and the custom drawing calls go: the custom layer while it's
+     * shown, except for a room's exits, and otherwise the current level (#3125). Legacy left the
+     * custom layer as soon as a room was drawn, so a game's drawing went to one layer or the other
+     * depending on whether the player had moved since it showed the layer.
+     */
     #target(): Layer {
-        return this.#drawingCustom ? this.#custom : this.#level(this.#currentZ);
+        return this.#drawingCustom && !this.#drawingRoom ? this.#custom : this.#level(this.#currentZ);
     }
 
     #line(x1: unknown, y1: unknown, x2: unknown, y2: unknown, stroke: unknown, width: unknown): SVGLineElement {

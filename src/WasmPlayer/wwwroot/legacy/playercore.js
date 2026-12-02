@@ -2410,6 +2410,11 @@ function Grid_DrawLabel(x, y, z, text, col) {
     gridApi.drawLabel(parseFloat(x), parseFloat(y), parseFloat(z), text, col);
 }
 
+function Grid_SetLevel(z) {
+    if (!_canvasSupported) return;
+    gridApi.setLevel(parseFloat(z));
+}
+
 function Grid_ShowCustomLayer(visible) {
     if (!_canvasSupported) return;
     gridApi.showCustomLayer(visible == "true");
