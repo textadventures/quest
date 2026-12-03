@@ -1,8 +1,8 @@
 # Docs style guide
 
 The rules for writing pages on the docs site (`site/src/content/docs/`).
-The how-to, reference, publishing and customise pages and the `qv` pages
-use "STE-lite". The tutorials and the "Understanding" pages do not.
+The how-to, reference, publishing, customise and "Understanding" pages and the
+`qv` pages use "STE-lite". The tutorials do not.
 
 ## STE-lite
 
@@ -22,8 +22,8 @@ documentation about games.
 | `reference/` | Yes |
 | `publishing/`, and pages about `qv` | Yes |
 | `customise/` | Yes |
+| `understanding/` | Yes |
 | `tutorial/` | No. Tutorials teach, and their voice is part of that. |
-| `understanding/` | No. These pages explain why, which needs longer reasoning. |
 | `whats-new.md`, `intro.md`, `index.mdx` | No |
 
 The agent skill in `plugins/questviva/skills/questviva/` follows STE-lite too,

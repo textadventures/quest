@@ -145,6 +145,10 @@ const STE_PAGES = [
   "reference/js-classic.md",
   "reference/js.md",
   "reference/script-commands.md",
+  "understanding/attributes-and-types.md",
+  "understanding/undo.md",
+  "understanding/values-and-types.md",
+  "understanding/when-scripts-run.md",
 ];
 
 // The agent skill follows the rules too, because AI agents read it.
