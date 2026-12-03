@@ -34,6 +34,10 @@ const STE_PAGES = [
   "howto/characters/moving.md",
   "howto/characters/pages.md",
   "howto/characters/talking.md",
+  "howto/extras/hints.md",
+  "howto/extras/journals.md",
+  "howto/media/pictures.md",
+  "howto/media/sound-and-video.md",
   "howto/objects/clothing.md",
   "howto/objects/containers.md",
   "howto/objects/features.md",
@@ -52,6 +56,12 @@ const STE_PAGES = [
   "howto/rooms/light-and-darkness.md",
   "howto/rooms/map.md",
   "howto/rooms/objects-and-rooms.md",
+  "howto/score/score-health-money.md",
+  "howto/score/shop.md",
+  "howto/text/messages.md",
+  "howto/text/neutral-language.md",
+  "howto/text/text-processor.md",
+  "howto/time/time-turns-and-timers.md",
 ];
 
 const PROCEDURAL_LIMIT = 20;
