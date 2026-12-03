@@ -9,7 +9,13 @@ sidebar:
 
 Quest Viva is a free, open source system for creating and playing **text adventure games** and **gamebooks** - the kind of games sometimes called [interactive fiction](https://en.wikipedia.org/wiki/Interactive_fiction).
 
-Quest Viva gives you a point-and-click editor where everything about your game is described in plain English, a [scripting language](/reference/script-commands) for when you want to go further, and a player that runs your finished game in anybody's web browser. It handles the machinery underneath - working out what the player meant when they typed something, keeping track of where everything in the world is, and what the player can see and reach - so you can get on with writing and designing the game itself.
+Quest Viva gives you:
+
+- a point-and-click editor, which describes everything about your game in plain English
+- a [scripting language](/reference/script-commands), for when you want to go further
+- a player that runs your finished game in anybody's web browser
+
+It also does the hard work underneath. It finds out what the player meant when they typed something. It keeps track of where everything in the world is, and what the player can see and reach. So you can get on with writing and designing the game itself.
 
 You don't need any programming experience to use it. Plenty of people have written and published complete games without ever looking at a line of code.
 
@@ -19,7 +25,7 @@ Quest Viva is the current version of Quest, which people have been using to writ
 
 Quest Viva supports two styles of game, and you choose which you want when you create it.
 
-**Text adventures** are location-based games where the player explores rooms, picks up objects, solves puzzles and talks to characters, either by typing commands like `GO NORTH` or by clicking on links. This is the classic style, like _Zork_ or _The Hitchhiker's Guide to the Galaxy_.
+**Text adventures** are games about places. The player explores rooms, picks up objects, solves puzzles and talks to characters. They type commands like `GO NORTH`, or click on links. This is the classic style, like _Zork_ or _The Hitchhiker's Guide to the Galaxy_.
 
 ![](/images/overview-textadventure.png)
 
@@ -55,7 +61,7 @@ You can make a complete game without ever using any of it.
 
 ## Customising the interface
 
-The default player interface is clean and functional, but you have full control over it. You can add custom panes, change fonts and colours, rearrange the layout, and inject your own HTML, CSS and JavaScript to make the game look exactly how you want.
+The default player interface is clean and functional, but you have full control over it. You can add your own panes, change fonts and colours, and change the layout. You can also add your own HTML, CSS and JavaScript, to make the game look exactly how you want.
 
 ![](/images/overview-customui.png)
 
@@ -66,11 +72,11 @@ You can use Quest Viva in two ways, and you get the same editor either way:
 - **In your web browser**, at [play.questviva.com](https://play.questviva.com) - nothing to install. It works on Windows, Mac, Linux and Chromebooks, and on tablets and phones too.
 - **As a desktop app**, which you can [download](/download) for Windows, Mac or Linux.
 
-Where your game is kept depends on how you open it. Pick a folder on your computer - the desktop app always does, and browsers like Chrome and Edge can too - and your game is an ordinary file you keep wherever you like, so you can move between the browser and the desktop app freely.
+Where your game is kept depends on how you open it. The desktop app always uses a folder on your computer, and browsers like Chrome and Edge can too. Then your game is an ordinary file, which you keep wherever you like. You can move between the browser and the desktop app freely.
 
-Otherwise your game is stored inside the browser itself, so use **Backup** every so often to save a copy to disk - the editor will remind you.
+If you do not pick a folder, your game is stored inside the browser. Then use **Backup…** from time to time to save a copy to disk. The editor reminds you.
 
-Either way, it's worth keeping more than one copy as you go, so an accidental change is never the only version of your game that exists - see [Backing up your game](/howto/testing/backups).
+Either way, keep more than one copy as you go. Then an accidental change is never the only version of your game. See [Backing up your game](/howto/testing/backups).
 
 ## Sharing your game
 
@@ -78,7 +84,7 @@ When your game is ready, you can [publish it](/publishing) to [textadventures.co
 
 If you'd rather host it yourself, you can - on your own website, or as a single HTML file you can upload almost anywhere. See [Hosting your game](/publishing/hosting) for the options.
 
-Either way, your players just follow a link. There's nothing for them to install and no account to create, and once a game has loaded it keeps running even if their network connection drops. Games use a responsive layout, so they work just as well on a phone as on a desktop computer.
+Either way, your players just follow a link. There's nothing for them to install and no account to create. Once a game has loaded, it keeps running even if their network connection drops. Games use a responsive layout, so they work just as well on a phone as on a desktop computer.
 
 ## Getting started
 

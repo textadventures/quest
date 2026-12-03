@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks the "STE-lite" rules (docs/docs-style-guide.md), our subset of
 // ASD-STE100 Simplified Technical English, on the docs pages that follow them:
-//   node site/scripts/check-style.mjs            # every page but EXEMPT_PAGES, and the skill
+//   node site/scripts/check-style.mjs            # every page, and the skill
 //   node site/scripts/check-style.mjs --report   # every page, as a summary
 //   node site/scripts/check-style.mjs <file...>  # these files
 //
@@ -13,8 +13,9 @@
 //   - a paragraph has more than 6 sentences
 //   - a word in AVOID_WORDS is used ("thus", "whilst" and so on)
 //
-// The tutorials (TUTORIAL_DIR) teach in their own voice, so on those pages
-// only the numbered steps and AVOID_WORDS are checked.
+// Some pages keep their own voice (LIGHT_PAGES): the tutorials teach, the home
+// page sells and the release notes report. On those pages only the numbered
+// steps and AVOID_WORDS are checked.
 //
 // Only these rules are checked. The rest of the style guide (one instruction
 // per step, the active voice, one word for one concept) needs a person.
@@ -31,12 +32,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const docsDir = join(__dirname, "..", "src", "content", "docs");
 const skillDir = join(__dirname, "..", "..", "plugins", "questviva", "skills", "questviva");
 
-// Every page is checked except these. The home page, the introduction and
-// the release notes keep their own voice. Paths are relative to docsDir.
-const EXEMPT_PAGES = ["index.mdx", "intro.md", "whats-new.md"];
-
-// Every page in this folder gets the lighter check: steps and words only.
-const TUTORIAL_DIR = "tutorial";
+// Pages that get the lighter check: steps and words only. A name ending in
+// "/" is a folder, and covers every page in it. Paths are relative to docsDir.
+const LIGHT_PAGES = ["tutorial/", "index.mdx", "whats-new.md"];
 
 // The agent skill (every page in skillDir) follows the rules too, because AI
 // agents read it.
@@ -170,13 +168,13 @@ function wordCount(sentence) {
   return sentence.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
 }
 
-function isTutorial(path) {
-  const rel = relative(docsDir, path);
-  return rel === TUTORIAL_DIR || rel.startsWith(TUTORIAL_DIR + "/") || rel.startsWith(TUTORIAL_DIR + "\\");
+function isLight(path) {
+  const rel = relative(docsDir, path).split("\\").join("/");
+  return LIGHT_PAGES.some((p) => (p.endsWith("/") ? rel.startsWith(p) : rel === p));
 }
 
 function checkPage(path) {
-  const light = isTutorial(path);
+  const light = isLight(path);
   const problems = [];
   const stats = { sentences: 0, words: 0, long: 0 };
   for (const block of proseBlocks(readFileSync(path, "utf8"))) {
@@ -248,7 +246,7 @@ if (args[0] === "--report") {
 const pages = args.length > 0
   ? args
   : [
-      ...allPages(docsDir).filter((p) => !EXEMPT_PAGES.includes(relative(docsDir, p).split("\\").join("/"))),
+      ...allPages(docsDir),
       ...allPages(skillDir),
     ];
 let failed = false;
