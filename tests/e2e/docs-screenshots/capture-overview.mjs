@@ -138,13 +138,15 @@ await runCapture(async ({ page, baseUrl }) => {
     await elseMsg.fill('Bob stares at you blankly.');
     await capture(page, out('overview-script.png'), { untilLocator: elseMsg, padding: 40 });
 
-    // --- overview-customui.png: a distinct atmospheric look, from the game's Stylesheet (Appearance
-    // tab, under Advanced) - the player's --qv- custom properties and data-qv-part names, which
-    // site/src/content/docs/customise/css.md documents as the stable hooks. ---
+    // --- overview-customui.png: a distinct atmospheric look, from the game's Stylesheet (its own
+    // node under Advanced in the tree, which the Appearance tab links to) - the player's --qv-
+    // custom properties and data-qv-part names, which site/src/content/docs/customise/css.md
+    // documents as the stable hooks. ---
     await selectTreeNode(page, 'game');
     await openTab(page, 'Appearance');
     const advanced = page.locator('summary', { hasText: 'Advanced' });
     if (!(await advanced.evaluate(el => el.closest('details')?.open))) await advanced.click();
+    await page.getByRole('button', { name: /^The stylesheet has a page of its own/ }).click();
     const stylesheet = page.getByRole('group', { name: 'Stylesheet' }).locator('.cm-content');
     await stylesheet.click();
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
@@ -162,6 +164,7 @@ await runCapture(async ({ page, baseUrl }) => {
     --qv-pane-bg: #1b2430;
     --qv-pane-fg: #dde6f0;
     --qv-pane-heading-fg: #f0c987;
+    --qv-pane-heading-bg: #243042;
     --qv-command-bg: #1b2430;
     --qv-command-fg: #dde6f0;
     --qv-radius: 6px;

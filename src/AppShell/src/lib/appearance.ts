@@ -24,6 +24,9 @@ export interface SchemeLook {
     locationBackground: string;
     locationText: string;
     locationBorder: string | null;
+    // The panes' headings: v2's tint of the accent unless the game sets its own
+    paneHeadingBackground: string;
+    paneHeadingText: string;
     // The border line, and the outline of a gamebook page's choices
     border: string;
     // What a gamebook page's choices sit on
@@ -95,7 +98,7 @@ export function computeAppearance(get: (attribute: string) => string | null): Ap
     if (accent === "" && ownColours) accent = linkForeground || "Blue";
     const darkAccent = dark ? (str("darkaccentcolour") || str("darklinkforeground")) : "";
 
-    // A margin, location bar or border colour in this scheme: with dark colours, the dark scheme
+    // A margin, location bar, pane heading or border colour in this scheme: with dark colours, the dark scheme
     // has its dark version (or for a border, the light one), as AddSurfaceTokens sends them
     const pick = (scheme: "light" | "dark", attribute: string, darkAttribute: string) =>
         (scheme === "dark" && dark ? str(darkAttribute) : "") || str(attribute);
@@ -112,6 +115,8 @@ export function computeAppearance(get: (attribute: string) => string | null): Ap
         locationBackground: pick(scheme, "customlocationcolour", "darkcustomlocationcolour") || bg,
         locationText: pick(scheme, "customlocationtextcolour", "darkcustomlocationtextcolour") || text,
         locationBorder: pick(scheme, "customlocationbordercolour", "darkcustomlocationbordercolour") || null,
+        paneHeadingBackground: pick(scheme, "paneheadingcolour", "darkpaneheadingcolour") || `color-mix(in srgb, ${accentShown} 14%, ${bg})`,
+        paneHeadingText: pick(scheme, "paneheadingtextcolour", "darkpaneheadingtextcolour") || text,
         border: pick(scheme, "bordercolour", "darkbordercolour") || `color-mix(in srgb, ${text} 20%, ${bg})`,
         surface: `color-mix(in srgb, ${text} 5%, ${bg})`,
     });
