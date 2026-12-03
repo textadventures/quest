@@ -5,35 +5,41 @@ sidebar:
   order: 5
 ---
 
-The [Tutorial](/tutorial/using-pages) covers the basics of setting up a Pages dialogue tree. This page covers some more advanced techniques once you've got the hang of it.
+The [tutorial](/tutorial/using-pages) shows the basics of a Pages dialogue tree. This page shows some more advanced methods, for when you know the basics.
 
 ## When to use Pages
 
-Quest Viva has several ways to let the player talk to a character - see [Talking to characters](/howto/characters/talking) for an overview. Pages are the right choice when you want a structured, multi-step exchange where each reply leads to a fixed set of further choices - the Text Adventure equivalent of a gamebook's branching passages. For a one-off list of topics with no follow-up, a [menu](/howto/characters/talking#a-menu-of-topics) is simpler. For a free-form "ask about anything" system, use [Ask/Tell](/howto/characters/ask-tell) instead.
+Quest Viva has several ways to let the player talk to a character. For a summary, see [Talking to characters](/howto/characters/talking).
 
-Each choice is a complete, ordinary turn, so the player can save at any point in a conversation - see [Menus, Pages and saving](/howto/characters/talking#menus-pages-and-saving) for how this compares with menus. (The player cannot type `UNDO` while the dialogue is waiting, because what they type is taken as their choice.)
+Use Pages for a conversation with a structure and more than one step, where each reply leads to a fixed set of more choices. Pages are like a gamebook's branching passages, but in a Text Adventure. For one list of topics with no follow-up questions, a [menu](/howto/characters/talking#a-menu-of-topics) is easier. If the player can ask about anything, use [Ask/Tell](/howto/characters/ask-tell).
+
+Each choice is a complete, ordinary turn, so the player can save at any point in a conversation. To compare this with menus, see [Menus, Pages and saving](/howto/characters/talking#menus-pages-and-saving).
+
+`UNDO` works in a conversation only if the player can leave it. Then `UNDO` goes back one choice. If the player must choose an option, Quest Viva does not accept `UNDO`, and it tells the player to choose.
 
 ## The page object
 
-A page is any object that inherits the `dialoguepage` type - normally created via "Add Page" in the tree, which sets this up for you along with the editor's "Page" tab. Pages are invisible and not world-scoped, so they don't clutter "look", "take all" or disambiguation menus, and it doesn't matter where in the tree you put them - directly under the character they belong to, or gathered together under a folder of their own.
+A page is an object that inherits the `dialoguepage` type. Usually you make it with "Add Page" in the tree. This sets up the type, and the editor's _Page_ tab.
+
+Pages are not visible. So they do not show in "look", in "take all" or in the menus that ask which object the player means. Also, it is not important where you put them in the tree. You can put them directly below their character, or together in a folder.
 
 Each page has:
 
-- a **description** - the text shown when the page is displayed
-- an **options** dictionary - the object name of each linked page, mapped to its link text
-- a **page type** - Text (just shows the description), Script (runs a script instead of showing any text or options), or Script + Text (runs a script, then shows the description and options as normal)
+- A **description**: the text that Quest Viva shows for the page.
+- An **options** dictionary: the object name of each linked page, and the text of its link.
+- A **page type**. "Text" only shows the description. "Script" runs a script, and does not show text or options. "Script + Text" runs a script, and then shows the description and options as usual.
 
 ## Starting and redirecting
 
-The simplest way to start a conversation is a character's start page, set under "Conversation" on their _Setup_ tab: `SPEAK TO` and `TALK TO` then show that page (see [Talking to characters](/howto/characters/talking#dialogue-trees-with-pages)).
+The easiest way to start a conversation is to give a character a start page. Set it below "Conversation" on the character's _Setup_ tab. `SPEAK TO` and `TALK TO` then show that page. See [Talking to characters](/howto/characters/talking#dialogue-trees-with-pages).
 
-[ShowPage](/reference/functions/user-interface#showpage) starts a dialogue at a given page from a script. Call it from wherever else you want the conversation to begin - a verb, a command, an Ask/Tell topic, or a timer:
+[ShowPage](/reference/functions/user-interface#showpage) starts a dialogue at a page from a script. Use it wherever else the conversation must start, such as a verb, a command, an Ask/Tell topic or a timer:
 
 ```quest
 ShowPage (bob_chat, true, false)
 ```
 
-From inside a page's own script (Script or Script + Text page types), you can redirect to a different page with [GoToPage](/reference/functions/user-interface#gotopage) - useful for skipping a page based on game state, the same way you might branch a `SPEAK TO` response:
+A page with the type "Script" or "Script + Text" can go to a different page from its own script. To do this, use [GoToPage](/reference/functions/user-interface#gotopage). For example, skip a page if something in the game is true. This is like a branch in a `SPEAK TO` reply:
 
 ```quest
 if (not chest.locked) {
@@ -44,43 +50,46 @@ else {
 }
 ```
 
-If a Script or Script + Text page's script doesn't redirect anywhere else, the dialogue simply ends once it's finished running (for a plain Script page, without ever showing that page's own description).
+If the script does not go to a different page:
+
+- A "Script + Text" page shows its description and options as usual.
+- A "Script" page ends the dialogue after its script runs. It never shows its own description.
 
 ### Linking to a page from text
 
-To start a conversation from a link in ordinary text - a room description, say, or an object's "look at" description - use the `{page:}` text processor command. The Page button on the text editor's toolbar inserts one, letting you pick the page and the link text:
+You can start a conversation from a link in ordinary text, such as a room description or an object's "look at" description. To do this, use the `{page:}` text processor command. The Page button on the text editor's toolbar adds one. You select the page and type the link text:
 
 ```
 Bob is leaning on the bar. You could {page:bob_chat:talk to him}.
 ```
 
-Clicking "talk to him" starts the conversation at `bob_chat`. Once the link has been shown, typing the page's name (`bob_chat`) does the same; before that, the page's name isn't a command the player can use.
+When the player clicks "talk to him", the conversation starts at `bob_chat`. After Quest Viva shows the link, the player can also type the page's name (`bob_chat`) to start it. Before that, the page's name is not a command.
 
-A conversation started this way doesn't let the player leave by typing another command - they're asked to choose one of the options. So give it a way out, such as a "Goodbye" option leading to a page with no options. If you need different settings, use a [command link](/howto/text/text-processor#links) to a command whose script calls `ShowPage` instead.
+A conversation that starts in this way does not let the player leave with a different command. Quest Viva tells the player to choose one of the options. So give the conversation a way out, such as a "Goodbye" option that goes to a page with no options. For different settings, use a [command link](/howto/text/text-processor#links) to a command whose script calls `ShowPage`.
 
 ## Ending early
 
-A page with an empty options list ends the dialogue automatically once it's shown. To end things early from partway through a page's own script - for example, some game state means this exchange should be cut short - call [EndPageDialogue](/reference/functions/user-interface#endpagedialogue) directly; it hides the current page's options and clears the dialogue state before the option list would otherwise have been printed.
+A page with no options ends the dialogue automatically after Quest Viva shows it. To end a conversation in the middle of a page's own script, call [EndPageDialogue](/reference/functions/user-interface#endpagedialogue). For example, do this if something in the game must stop the conversation. `EndPageDialogue` hides the current page's options and clears the dialogue. The options of the page that the script belongs to then do not show.
 
 ## Building options dynamically
 
-The editor's Options list is the easiest way to set up a page's links, but you can also add and remove them from a script, which is useful for a conversation that changes shape as the game progresses - for example, unlocking a new topic once the player has found some evidence. [AddPageLink](/reference/functions/user-interface#addpagelink) and [RemovePageLink](/reference/functions/user-interface#removepagelink) do this:
+The editor's Options list is the easiest way to set up a page's links. But you can also add and remove links from a script. This is useful when a conversation changes during the game. For example, a new topic becomes available after the player finds some evidence. To do this, use [AddPageLink](/reference/functions/user-interface#addpagelink) and [RemovePageLink](/reference/functions/user-interface#removepagelink):
 
 ```quest
 AddPageLink (bob_chat, bob_lab_report, "Ask about the lab report")
 ```
 
-Calling `AddPageLink` again for the same source and destination replaces the existing link's text rather than adding a duplicate. To remove an option later:
+If the page already has a link to the same page, `AddPageLink` replaces it. It does not add a second link. The new link goes at the end of the list. To remove an option later:
 
 ```quest
 RemovePageLink (bob_chat, bob_lab_report)
 ```
 
-Under the hood, options are stored in the page's `options` attribute, a [stringdictionary](/reference/attributes/types#stringdictionary) keyed by the destination page's object name - `AddPageLink`/`RemovePageLink` are just a convenient wrapper around `dictionary add`/`dictionary remove` on that attribute, so you can fall back to those directly for anything more unusual.
+The options are in the page's `options` attribute. This is a [stringdictionary](/reference/attributes/types#stringdictionary), and its keys are the object names of the linked pages. `AddPageLink` and `RemovePageLink` only make `dictionary add` and `dictionary remove` easier to use on this attribute. So for more unusual changes, you can use `dictionary add` and `dictionary remove` directly.
 
 ### Options that only sometimes appear
 
-To show an option only when something is true - "Ask about the lab report" once the player has found it, say - set the page's type to "Script + Text" and add or remove the link in its script. The script runs every time the page is shown, before its options are listed, and `this` is the page:
+Sometimes an option must show only when something is true. For example, "Ask about the lab report" shows only after the player finds the report. To do this, set the page's type to "Script + Text", and add or remove the link in its script. The script runs each time that the page shows, before Quest Viva lists its options. In the script, `this` is the page:
 
 ```quest
 if (Got(lab_report)) {
@@ -91,11 +100,11 @@ else {
 }
 ```
 
-Added options appear after the ones set up in the editor. In the editor, these are "Add page link" and "Remove page link" in the Pages category.
+Options that a script adds come after the options that you set up in the editor. In the editor, the script commands are "Add page link" and "Remove page link" in the Pages category.
 
 ## Remembering what's been said
 
-[HasSeenPage](/reference/functions/user-interface#hasseenpage) returns whether a given page has already been shown, based on its `visited` attribute, so you can vary a page's script the second time the player reaches it - see the [Tutorial](/tutorial/using-pages#varying-page-text) for a worked example.
+[HasSeenPage](/reference/functions/user-interface#hasseenpage) tells you if Quest Viva showed a page before. It uses the page's `visited` attribute. So a page's script can do something different the second time that the player gets to the page. For an example, see the [tutorial](/tutorial/using-pages#varying-page-text).
 
 ## See also
 

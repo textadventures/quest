@@ -30,6 +30,10 @@ const docsDir = join(__dirname, "..", "src", "content", "docs");
 // Pages written to STE's sentence-length rules. Add a page here when it is
 // rewritten to them.
 const STE_PAGES = [
+  "howto/characters/ask-tell.md",
+  "howto/characters/moving.md",
+  "howto/characters/pages.md",
+  "howto/characters/talking.md",
   "howto/objects/clothing.md",
   "howto/objects/containers.md",
   "howto/objects/features.md",
