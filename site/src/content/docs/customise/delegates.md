@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-A [script](/reference/attributes/types#script) attribute lets you attach a script to an object and run it with `do`. But a script attribute takes no parameters and returns no value, so it can't answer a question or be told how much damage to do. A **delegate** fills that gap: it defines a signature - parameters, a return type, or both - that a script attribute can then use instead of plain `script`.
+With a [script](/reference/attributes/types#script) attribute, you can put a script on an object and run it with `do`. But a script attribute takes no parameters and returns no value. So it cannot answer a question, and you cannot tell it how much damage to do. A **delegate** solves this. It sets a signature, with parameters, a return type or both. Then a script attribute can use the delegate instead of plain `script`.
 
 :::note
 Delegates can currently only be edited in the raw XML code view. There is no dedicated editor support for delegates, so if you want the editor's help, see "Passing values in a dictionary" at the end of this page.
@@ -19,11 +19,11 @@ To use one:
 
 [`HasDelegateImplementation`](/reference/functions/attributes#hasdelegateimplementation) tells you whether a particular object has implemented one.
 
-The `<delegate>` element has to appear in the file **before** anything that uses it - just after the library includes is a good place. Put it later and the game won't load: it stops with "Unrecognised attribute type '...' in '...'".
+The `<delegate>` element has to appear in the file **before** anything that uses it - just after the library includes is a good place. Put it later and the game will not load: it stops with "Unrecognised attribute type '...' in '...'".
 
 ## Delegates in action
 
-In object-oriented programming, a function attached to an object is called a *method*, and that's the word used here. A method's *signature* is its return type and the parameters it expects.
+In object-oriented programming, a function attached to an object is called a *method*, and that is the word used here. A method's *signature* is its return type and the parameters it expects.
 
 Here is a very simple game where you can hit a goblin. English.aslx already defines a `hit` verb, so the goblin's `hit` script attribute runs when the player types HIT GOBLIN.
 
@@ -96,7 +96,7 @@ The goblin gets a new attribute, `getpc`, set up like a script but with the dele
 </asl>
 ```
 
-The goblin's own `getpc` decides how its percentage is worked out, so a different monster can carry a different calculation under the same name - armour that soaks up damage, say - and the code that prints the message doesn't have to know or care.
+The goblin's own `getpc` decides how to calculate its percentage. So a different monster can have a different calculation with the same name, for example armour that takes some damage. The code that prints the message does not need to know about this.
 
 ### Taking parameters
 
@@ -157,7 +157,7 @@ The parameters of the method must have the same names as those in the delegate d
 
 ## Passing values in a dictionary
 
-If all you need is to pass parameters to a script - not to get a value back - you don't need a delegate at all. Put the values in a dictionary and pass that to `do`. The script picks them up as ordinary variables, so `attack` goes back to being a plain `script` attribute, and the editor can edit it like any other script:
+If you only need to give parameters to a script, and do not need a value back, you do not need a delegate. Put the values in a dictionary and give that to `do`. The script gets them as usual variables. So `attack` is a plain `script` attribute again, and the editor can edit it like any other script:
 
 ```xml
 <attack type="script">
@@ -176,7 +176,7 @@ If all you need is to pass parameters to a script - not to get a value back - yo
 </kick>
 ```
 
-Which you prefer is a matter of taste. The dictionary is easier to edit and needs no `<delegate>` element; the delegate makes the signature explicit, and it's the only option when you need a return value.
+Use the one that you prefer. The dictionary is easier to edit and needs no `<delegate>` element. The delegate shows the signature clearly, and it is the only option when you need a return value.
 
 ## See also
 

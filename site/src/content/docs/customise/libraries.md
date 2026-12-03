@@ -7,11 +7,16 @@ sidebar:
 
 A library is a file of Quest Viva elements - [object types](/customise/object-types), [functions](/howto/scripting/functions), verbs, commands, even objects - that your game includes. Libraries are how Quest Viva itself works: Core.aslx is a library, included by default in every game. It handles most of what a text adventure does - working out what the player can see, handling commands, implementing containers, and much more. That means Quest Viva's built-in behaviour is extensible, and replaceable.
 
-You might use a library because you want to reuse your own work across several games, because someone else has already written the feature you need, or because a big game is easier to manage in pieces.
+Use a library to use your own work again in other games, or to get a feature that someone else wrote. A library also helps you manage a big game in parts.
 
 ## Seeing what the built-in libraries add
 
-Click the tree view options button above the tree (next to the "Filter..." box), and select "Show Library Elements". A lot more appears in the tree. Everything in grey has come from a library, and if you click on it, a banner across the top tells you which one. Core.aslx adds most of the functions, and all the types, commands and verbs; English.aslx adds the templates. Some of the more fundamental functions, and all the script commands, are built into the engine rather than defined in a library, so they don't appear here.
+1. Click the tree view options button above the tree, next to the "Filter..." box.
+2. Select "Show Library Elements".
+
+Many more elements show in the tree. Each element in grey comes from a library. Click one, and a banner across the top tells you which library. Core.aslx adds most of the functions, and all the types, commands and verbs. English.aslx adds the templates.
+
+Some basic functions, and all the script commands, are part of the engine, not a library, so they do not show here.
 
 ![](/images/Showlibraryelements.png)
 
@@ -19,28 +24,39 @@ To change something from a built-in library, copy it into your own game - see [O
 
 ## How to add a library to your game
 
-Click **Advanced** at the bottom of the tree, then click **Add Library**. (Once your game has a library, **Included Libraries** also appears under Advanced, and its "⋯" button has **Add Library** too.) To start a library of your own, choose **Create a new library** and give it a filename. To add a library you already have, choose **Upload a library file** and pick the file (`.aslx` or `.xml`). Either way, Quest Viva stores the file with your game, and adds a line of code to your game so the library is part of it. A banner then asks you to reload the editor - click **Reload** so the library's contents are loaded into the editor session.
+1. Click **Advanced** at the bottom of the tree.
+2. Click **Add Library**.
+3. Do one of these:
+   - To start your own library, choose **Create a new library** and give it a filename.
+   - To add a library that you already have, choose **Upload a library file**. Then choose the file (`.aslx` or `.xml`).
+4. When the banner asks you to reload the editor, click **Reload**. This loads the library's contents into the editor.
+
+Quest Viva stores the file with your game. It also adds a line of code to your game, so that the library is part of it. When your game has a library, **Included Libraries** also shows under Advanced. Its "⋯" button also has **Add Library**.
 
 ## Editing a library
 
-Click an included library in the tree to see its contents. If it's one of your own libraries, you can edit it right there. When you click away, your change is checked first: if the XML isn't valid, the edit is refused and the file keeps its last working version, so a mistake can't leave your game unable to load. A library is read when the game loads, so after a successful edit a banner asks you to reload the editor to apply it.
+Click an included library in the tree to see its contents. If it is one of your own libraries, you can edit it there. When you click away, the editor checks your change. If the XML is not valid, the editor does not accept the edit, and the file keeps its last working version. So a mistake cannot stop your game from loading. The game reads a library when it loads, so after an edit, a banner asks you to reload the editor.
 
-You can also edit a library in the [raw XML code view](/howto/scripting/raw-xml): choose the library from the file list at the top instead of your game file, make your changes, then click **Apply**.
+You can also edit a library in the [raw XML code view](/howto/scripting/raw-xml):
 
-The built-in libraries that ship with Quest Viva, such as Core.aslx and English.aslx, are shown read-only, because they aren't part of your game file.
+1. Choose the library from the file list at the top, not your game file.
+2. Make your changes.
+3. Click **Apply**.
+
+The built-in libraries that ship with Quest Viva, such as Core.aslx and English.aslx, are shown read-only, because they are not part of your game file.
 
 ## Where to find libraries
 
-- [The Pixie's Quest wiki](https://github.com/ThePix/quest/wiki#libraries) - a set of substantial libraries, each with its own tutorial: combat and magic for an RPG, dynamic conversations and consultables, better pronoun handling, and more. They were written for Quest 5, so test anything you add.
-- [The Libraries and Code Samples forum](https://archive.textadventures.co.uk/forum/samples) - the old textadventures.co.uk forum, now a read-only archive. You can't post, but years of libraries and worked examples are still there to read and download.
+- [The Pixie's Quest wiki](https://github.com/ThePix/quest/wiki#libraries) - a set of large libraries, each with its own tutorial. They include combat and magic for an RPG, dynamic conversations and consultables, and better pronoun handling. They were written for Quest 5, so test each library that you add.
+- [The Libraries and Code Samples forum](https://archive.textadventures.co.uk/forum/samples) - the old textadventures.co.uk forum, now a read-only archive. You cannot post, but years of libraries and worked examples are still there to read and download.
 
 ## Conflicts and the order of libraries
 
-If several things in your game have the same name, later ones overwrite earlier ones. That's what lets a library change the fundamentals of Quest Viva.
+If several things in your game have the same name, later ones overwrite earlier ones. That is what lets a library change the fundamentals of Quest Viva.
 
 So your own libraries should come after the standard libraries, and if you have several of them, the order can matter.
 
-Templates are the exception (dynamic templates are not), but unless you are adding a new language file, templates are best avoided - see [Translating Quest Viva](/customise/other-languages) if you are.
+Templates are different (dynamic templates are not). But do not change templates unless you are adding a new language file. If you are, see [Translating Quest Viva](/customise/other-languages).
 
 ## Creating a library
 
@@ -60,7 +76,13 @@ and ends with:
 
 Everything in between is XML elements, just as in the main game. A library can define objects, functions, types - anything a game file can define.
 
-The easiest way to write those elements is to create them in the editor and then move them across. For a new function, create the function in the editor, check it works, then open the raw XML code view, cut the relevant code, and paste it into your library. Test again.
+The easiest way to write those elements is to make them in the editor, and then move them. For example, for a new function:
+
+1. Make the function in the editor.
+2. Check that it works.
+3. Open the raw XML code view and cut the function's code.
+4. Paste it into your library.
+5. Test it again.
 
 The only tricky part is getting the whole element. A function starts with
 
@@ -74,11 +96,11 @@ and ends with
 </function>
 ```
 
-and you need whole lines. In the raw XML code view, and in most code editors, there are fold markers down the left-hand side; click one and the element collapses to a single line, which you can then copy with no risk of missing part of it.
+and you need whole lines. The raw XML code view, and most code editors, have fold markers down the left side. Click one, and the element collapses to one line. Then you can copy it, and you do not miss part of it.
 
-A good split is to move turn scripts, functions, verbs, commands and types into libraries, and leave objects - rooms and items - in the main game, where the editor handles them much better. You don't need to plan for libraries from the start; there isn't much point until your game has a fair number of functions.
+A good split is to move turn scripts, functions, verbs, commands and types into libraries. Keep objects, such as rooms and items, in the main game, where they are much easier to edit. You do not need to plan for libraries from the start. They are not useful until your game has many functions.
 
-If you create a library, consider adding editor tabs and script commands to it, so that whoever uses it - even if that's only you - can use its features without writing code. See [Adding editor tabs and script commands](/customise/editor-tabs).
+If you make a library, think about adding editor tabs and script commands to it. Then each person who uses it, even if that is only you, can use its features without writing code. See [Adding editor tabs and script commands](/customise/editor-tabs).
 
 If you make your library publicly available, make sure all its elements have names, so users can override them. Verb and command elements are the ones most often left unnamed.
 
@@ -86,29 +108,39 @@ If you make your library publicly available, make sure all its elements have nam
 
 Library files usually end `.aslx`, like games, but you can use `.xml` instead.
 
-If you keep your libraries in one folder and your games in another, that's fine, as long as the `include` in your game file has the right path:
+You can keep your libraries in one folder and your games in another. Make sure that the `include` in your game file has the right path:
 
 ```xml
 <include ref="../lib/Conversation.xml" />
 ```
 
-When you [publish](/publishing#the-publish-process) your game, everything from every library you use - including Core.aslx - is written into the `.quest` file, whatever folder it came from. You don't have to do anything to make that happen, and it means a later update to Core.aslx can't break a game you've already published.
+When you [publish](/publishing#the-publish-process) your game, everything from every library you use - including Core.aslx - is written into the `.quest` file, whatever folder it came from. You do not need to do anything for this. It also means that a later update to Core.aslx cannot break a game that you already published.
 
 ### Sharing a library
 
-If you've built something in your game that others could use, it's worth turning it into a library, with a short demo game to show what it does. Writing the demo makes you think about the other ways the library might be used, and people who try it will find problems you didn't - so you end up with something more robust. It's also a diagnostic: months later, when your game mysteriously won't load, try loading the demo. If it loads, the library is fine and the problem is elsewhere.
+If you made something in your game that other people can use, make it into a library. Add a short demo game to show what it does. When you write the demo, you think about other ways to use the library. And people who try it find problems that you did not find. So the library becomes more reliable.
+
+The demo also helps you find problems. Months later, if your game does not load, try to load the demo. If it loads, the library is correct and the problem is in a different place.
 
 ## Organising a large game
 
-Breaking a big game across several libraries makes things easier to find. Group them systematically - commands in one, functions in another, or one library per part of the game - and use a code editor that can search a whole folder.
+When you split a big game into libraries, things are easier to find. Use a clear plan, such as commands in one library and functions in another, or one library for each part of the game. Use a code editor that can search a full folder.
 
 Libraries can include other libraries, just as the main game does.
 
-Only put objects in a library if you're sure they won't change: they're far easier to edit in the editor.
+Only put objects in a library if you are sure they will not change: they are far easier to edit in the editor.
 
-Arrange your libraries so that the ones higher in the list don't use verbs, types, dynamic templates or functions from the ones lower down. Quest Viva doesn't care - as long as a function exists somewhere, it's happy - but sooner or later something will go wrong and your game won't load, with no clue where the error is. When that happens, create a new test game in the same folder and add your libraries one at a time, in order. The one that refuses to load contains the error, and that only works if the higher libraries don't depend on the lower ones.
+Put your libraries in an order where the higher ones do not use verbs, types, dynamic templates or functions from the lower ones. Quest Viva does not need this, because a function can be in any library. But one day, your game will possibly not load, and you will not know where the error is. Then make a new test game in the same folder, and add your libraries one at a time, in order. The library that does not load has the error. This works only if the higher libraries do not use the lower ones.
 
-With that in mind, a reasonable default order is: verbs and dynamic templates first (below the built-in libraries), then general functions, then types, then the functions specific to your game, then commands. Every game is different, so treat that as a starting point rather than a rule.
+A good default order is:
+
+1. Verbs and dynamic templates, below the built-in libraries
+2. General functions
+3. Types
+4. The functions for your game only
+5. Commands
+
+Each game is different, so this is only a place to start, not a rule.
 
 :::caution[Comments only survive in libraries]
 Use XML comments to explain what a library does. Write enough that someone else will understand it - which means you will, when you come back to it in three months.

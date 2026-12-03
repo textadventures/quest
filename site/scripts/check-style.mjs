@@ -31,6 +31,23 @@ const skillDir = join(__dirname, "..", "..", "plugins", "questviva", "skills", "
 // Pages written to STE's sentence-length rules. Add a page here when it is
 // rewritten to them.
 const STE_PAGES = [
+  "customise/classic/css.md",
+  "customise/classic/index.md",
+  "customise/css.md",
+  "customise/delegates.md",
+  "customise/editor-tabs.md",
+  "customise/game-controllers.md",
+  "customise/interface-scripts.md",
+  "customise/javascript.md",
+  "customise/libraries.md",
+  "customise/look-and-feel.md",
+  "customise/moving-from-classic.md",
+  "customise/object-types.md",
+  "customise/object-verbs.md",
+  "customise/other-languages.md",
+  "customise/overriding.md",
+  "customise/panes.md",
+  "customise/player-interface.md",
   "howto/characters/ask-tell.md",
   "howto/index.md",
   "howto/characters/moving.md",

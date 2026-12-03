@@ -3,7 +3,7 @@ title: Object verbs
 description: Choose which verbs appear when the player clicks an object, in the text or in the panes, and change them during the game
 ---
 
-When the player clicks an object's name in the text, a menu of verbs appears - "Look at", "Take" and so on. The same verbs appear as buttons when the player selects the object in the Inventory or Places and Objects pane (in the ☰ drawer on a phone). Choosing one runs that verb on the object, just as if the player had typed "take lamp".
+When the player clicks an object's name in the text, a menu of verbs shows, such as "Look at" and "Take". The same verbs show as buttons when the player selects the object in the Inventory or Places and Objects pane. On a phone, the panes are in the ☰ drawer. When the player chooses a verb, it runs on the object, as if the player typed "take lamp".
 
 Each object has two lists:
 
@@ -22,11 +22,11 @@ Select the object and go to its _Object_ tab. The options are:
 - **Display verbs** and **Inventory verbs** - the two lists of verbs.
 - **Disable automatically generated display verb list for this object** and **Only display verbs from this object's Verbs tab** - see [Verbs added automatically](#verbs-added-automatically).
 
-The verb options only appear if the game has hyperlinks or panes turned on (on the game's _Display_ and _Interface_ tabs), because without either the player never sees them.
+The verb options show only if the game has hyperlinks or panes turned on, both on the game's _Interface_ tab. Without them, the player never sees the verbs.
 
 ## Adding and removing verbs
 
-Add and remove verbs in the **Display verbs** and **Inventory verbs** lists as you need. If the player shouldn't be able to pick an object up, for example, remove "Take" from its display verbs.
+Add and remove verbs in the **Display verbs** and **Inventory verbs** lists as you need. If the player should not be able to pick an object up, for example, remove "Take" from its display verbs.
 
 A verb in these lists is simply the start of a command. Clicking "Kick" on a ball sends "kick ball", so the game must understand that command - otherwise the player gets "I don't understand your command." Anything you add here needs a verb on the object's _Verbs_ tab (see [Using verbs](/howto/commands/verbs)) or a command that handles it. Play through your game and try every verb on every object, both in the room and in the inventory.
 
@@ -34,7 +34,7 @@ Changing an object's **Type** on the _Setup_ tab changes its default verbs. A "M
 
 ### Verbs added automatically
 
-When you add a verb to an object's _Verbs_ tab, it's added to the menus automatically, so a ball with a "hit" verb shows "Look at", "Take" and "Hit". You don't need to add it to the lists yourself.
+When you add a verb to an object's _Verbs_ tab, the menus get it automatically. So a ball with a "hit" verb shows "Look at", "Take" and "Hit". You do not need to add it to the lists yourself.
 
 To control every verb by hand instead:
 
@@ -70,10 +70,10 @@ orc.displayverbs = ListExclude(orc.displayverbs, "Attack")
 
 Both make a new list, so they work whether or not the object has its own list yet.
 
-Avoid `list add` and `list remove` here. An object whose lists you haven't changed on the _Object_ tab gets them from its type, and changing a type's list stops the game with this error:
+Do not use `list add` and `list remove` here. If you did not change an object's lists on the _Object_ tab, it gets them from its type. A change to a type's list stops the game with this error:
 
 ```
 Error running script: Cannot modify the contents of this list as it is defined by an inherited type. Clone it before attempting to modify.
 ```
 
-Verbs added automatically from the _Verbs_ tab aren't in `displayverbs` or `inventoryverbs`, so you can't remove them this way. For an object whose verbs change during the game, tick **Disable automatically generated display verb list for this object** and keep all its verbs in the lists.
+Verbs added automatically from the _Verbs_ tab are not in `displayverbs` or `inventoryverbs`, so you cannot remove them in this way. If an object's verbs change during the game, tick **Disable automatically generated display verb list for this object**. Then keep all its verbs in the lists.
