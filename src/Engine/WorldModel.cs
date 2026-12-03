@@ -329,6 +329,10 @@ public partial class WorldModel : IGame, IGameDebug
     public event UpdateListHandler? UpdateList;
     public event FinishedHandler? Finished;
     public event ErrorHandler? LogError;
+
+    // Raised after a script's error is printed as "Error running script: ...", saying where it
+    // happened, for the Editor's play-test to link to.
+    public event Action<RuntimeError>? RuntimeErrorPrinted;
     public event Action? TurnSuspended;
 
     public async Task SetMenuResponse(string? response)
@@ -1778,6 +1782,7 @@ public partial class WorldModel : IGame, IGameDebug
                 $"Script execution depth exceeded {MaxScriptExecutionDepth} - this usually means a script is recursing infinitely (e.g. a \"changed<field>\" script that sets the field it's watching)");
         }
 
+        c.Source ??= script;
         _scriptExecutionDepth++;
         try
         {
@@ -1807,6 +1812,7 @@ public partial class WorldModel : IGame, IGameDebug
                 try
                 {
                     await PrintAsync("Error running script: " + Utility.SafeXML(ex.Message));
+                    RuntimeErrorPrinted?.Invoke(RuntimeError.Locate(this, ex, c));
                 }
                 finally
                 {

@@ -67,6 +67,6 @@ When a script goes wrong, the player prints "[Sorry, an error occurred]" followe
 | Error evaluating expression '…': The input string 'abc' was not in a correct format | `ToInt` or `ToDouble` was given something that isn't a number - typically what the player typed at a `GetInput()`. Check it with `IsInt` first |
 | X function can't take … | A built-in function was given a type of value it doesn't take - say, a double passed to `Left` as its length, or an object where it wanted a string - or the wrong number of values. The message lists what it was given; check the function's reference page for what it accepts, and use `TypeOf` to find out what a variable actually holds |
 
-The message quotes the expression that failed but not the line it was on, so to find it, open the script in the editor's Code view and search for what it quotes. The script stops there, so anything you expected to happen after that point didn't - which is often the more visible symptom.
+In the editor's Preview, the error is followed by where it happened: the element and attribute the script is in, and the statement that failed. Click "Show in editor" to go straight to that script. The script stops there, so anything you expected to happen after that point didn't - which is often the more visible symptom.
 
 Not everything that looks like a problem is an error. "I don't understand your command." means nothing matched what the player typed, and "I can't see that." means a command matched but the object it named isn't in scope - see [Scope](/howto/commands/scope) for that one.

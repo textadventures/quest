@@ -572,6 +572,7 @@
     "checkPanel.game": "Juego",
     "checkPanel.inLibrary": "en {filename}",
     "checkPanel.notFound": "Ya no hay ningún elemento llamado «{element}». Vuelve a comprobar para actualizar la lista.",
+    "checkPanel.notFoundInPlayTest": "Ya no hay ningún elemento llamado «{element}».",
     "checkProblem.duplicateElement": "Hay más de un elemento llamado «{name}». Solo se usa el último: este elemento ({kind}) queda reemplazado por el que se define después ({replacementKind}).",
     "checkProblem.hiddenByEngineFunction": "«{name}» también es el nombre de una función integrada en el motor. Una expresión como x = {name}(...) llama a la integrada, así que el valor que devuelve esta función nunca se usa. Ponle otro nombre.",
     "checkProblem.verbSharesBuiltInAttribute": "Este verbo ejecuta el atributo «{attribute}», igual que el verbo integrado «{other}» de {filename}. Dos verbos no pueden compartir un atributo: el juego muestra un error al empezar y deja algunos verbos fuera de las listas de verbos de los objetos. Quita este verbo y da a los objetos un script o un texto «{attribute}» para que lo use el verbo integrado.",

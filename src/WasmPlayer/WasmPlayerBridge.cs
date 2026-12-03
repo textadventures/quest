@@ -4,7 +4,9 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Runtime.InteropServices.JavaScript;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
@@ -80,6 +82,31 @@ public partial class WasmPlayerBridge
 
     [JSExport]
     public static void SetRandomSeed(int seed) => _randomSeed = seed;
+
+    // Set by wasm-player.js for the Editor's play-test (?source=editor), which follows each script
+    // error with where it happened and a "Show in editor" link (see ScriptErrorLocationHtml).
+    private static bool _editorPlayTest;
+
+    [JSExport]
+    public static void SetEditorPlayTest() => _editorPlayTest = true;
+
+    // "In talker › speak (for cindy), at: msg (x.alias) · Show in editor", the link carrying the
+    // element and attribute for wasm-player.js to send to the Editor. Null when it isn't known.
+    internal static string? ScriptErrorLocationHtml(RuntimeError error)
+    {
+        if (error.Element is not { } element) return null;
+
+        static string Encode(string text) => WebUtility.HtmlEncode(text);
+        var where = error.Attribute is { } attribute ? $"{element} › {attribute}" : element;
+        var html = new StringBuilder($"<span class=\"qv-error-location\">In <b>{Encode(where)}</b>");
+        if (error.Object is { } obj) html.Append($" (for {Encode(obj)})");
+        if (error.Filename is { } filename) html.Append($" in {Encode(filename)}");
+        if (error.Statement is { } statement) html.Append($", at: <code>{Encode(statement)}</code>");
+        html.Append($" · <a href=\"#\" class=\"qv-show-in-editor\" data-element=\"{Encode(element)}\"");
+        if (error.Attribute is { } attr) html.Append($" data-attribute=\"{Encode(attr)}\"");
+        html.Append(">Show in editor</a></span><br/>");
+        return html.ToString();
+    }
 
     [JSExport]
     public static void StartTranscriptCapture() => _transcript = [];
@@ -157,6 +184,14 @@ public partial class WasmPlayerBridge
             _ui.OutputText("[Sorry, an error occurred]");
             JsConsoleError(ex.Message);
         };
+        if (_editorPlayTest && _game is WorldModel worldModel)
+        {
+            worldModel.RuntimeErrorPrinted += error =>
+            {
+                if (ScriptErrorLocationHtml(error) is { } html) _ui.OutputText(html);
+            };
+        }
+
         _game.UpdateList += (listType, items) => _ui.HandleUpdateList(listType, items);
         _game.Finished += () => _ui.HandleFinished();
         _lastTimerRequest = 0;

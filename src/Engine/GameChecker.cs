@@ -217,13 +217,13 @@ public static class GameChecker
         }
     }
 
-    private static bool IsBuiltIn(Element element) =>
+    internal static bool IsBuiltIn(Element element) =>
         element.MetaFields[MetaFieldDefinitions.Library] &&
         element.MetaFields[MetaFieldDefinitions.Filename] is { } filename &&
         WorldModel.IsBuiltInLibrary(Path.GetFileName(filename));
 
     // The library an element comes from, or null for the game file itself.
-    private static string? LibraryFilename(Element element) =>
+    internal static string? LibraryFilename(Element element) =>
         element.MetaFields[MetaFieldDefinitions.Library]
             ? Path.GetFileName(element.MetaFields[MetaFieldDefinitions.Filename])
             : null;
@@ -231,7 +231,7 @@ public static class GameChecker
     private static CheckProblem Where(Element element, string attribute, string? filename) =>
         new("", Kind(element), element.Name, attribute, filename);
 
-    private static string Kind(Element element) => element.ElemType switch
+    internal static string Kind(Element element) => element.ElemType switch
     {
         ElementType.Object => element.Type switch
         {

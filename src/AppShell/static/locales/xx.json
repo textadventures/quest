@@ -450,6 +450,7 @@
     "checkPanel.game": "[Gámé]",
     "checkPanel.inLibrary": "[ín {filename}]",
     "checkPanel.notFound": "[Théré's nó lóngér án élémént cálléd '{element}'. Chéck ágáín tó úpdáté thé líst.]",
+    "checkPanel.notFoundInPlayTest": "[Théré's nó lóngér án élémént cálléd '{element}'.]",
     "checkProblem.duplicateElement": "[Théré's móré thán óné élémént cálléd '{name}'. Ónly thé lást óné ís úséd: thís {kind} ís réplácéd by thé {replacementKind} défínéd áftér ít.]",
     "checkProblem.hiddenByEngineFunction": "['{name}' ís álsó thé námé óf á fúnctíón búílt íntó thé éngíné. Án éxpréssíón súch ás x = {name}(...) cálls thé búílt-ín óné, só thís fúnctíón's rétúrn válúé ís névér úséd. Gívé ít á dífférént námé.]",
     "checkProblem.verbSharesBuiltInAttribute": "[Thís vérb rúns thé áttríbúté '{attribute}', ánd só dóés thé búílt-ín vérb '{other}' ín {filename}. Twó vérbs cán't sháré án áttríbúté: thé gámé shóws án érrór ás ít stárts, ánd léávés sómé vérbs óút óf óbjécts' vérb lísts. Rémóvé thís vérb, ánd gívé óbjécts á '{attribute}' scrípt ór téxt fór thé búílt-ín óné tó úsé.]",

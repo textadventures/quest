@@ -572,6 +572,7 @@
     "checkPanel.game": "Spiel",
     "checkPanel.inLibrary": "in {filename}",
     "checkPanel.notFound": "Es gibt kein Element namens „{element}“ mehr. Prüfe erneut, um die Liste zu aktualisieren.",
+    "checkPanel.notFoundInPlayTest": "Es gibt kein Element namens „{element}“ mehr.",
     "checkProblem.duplicateElement": "Es gibt mehr als ein Element namens „{name}“. Nur das letzte wird verwendet: Dieses Element ({kind}) wird durch das später definierte Element ({replacementKind}) ersetzt.",
     "checkProblem.hiddenByEngineFunction": "„{name}“ ist auch der Name einer Funktion, die in die Engine eingebaut ist. Ein Ausdruck wie x = {name}(...) ruft die eingebaute Funktion auf, daher wird der Rückgabewert dieser Funktion nie verwendet. Gib ihr einen anderen Namen.",
     "checkProblem.verbSharesBuiltInAttribute": "Dieses Verb führt das Attribut „{attribute}“ aus, ebenso wie das eingebaute Verb „{other}“ in {filename}. Zwei Verben können sich kein Attribut teilen: Das Spiel zeigt beim Start einen Fehler an und lässt einige Verben aus den Verblisten der Objekte weg. Entferne dieses Verb und gib Objekten ein Skript oder einen Text „{attribute}“, den das eingebaute Verb verwenden kann.",

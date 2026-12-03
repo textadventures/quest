@@ -119,7 +119,18 @@ public class MultiScript : ScriptBase, IScriptParent, IMultiScript
     {
         foreach (var script in _scripts)
         {
-            await script.ExecuteAsync(c);
+            try
+            {
+                await script.ExecuteAsync(c);
+            }
+            catch (Exception ex)
+            {
+                // The innermost statement is the one that failed: a nested block's MultiScript
+                // gets here first, and the ones around it leave its statement in place.
+                RuntimeError.NoteStatement(ex, script);
+                throw;
+            }
+
             if (c.IsReturned)
             {
                 break;

@@ -9,7 +9,7 @@ Don't confuse this with the "Code view" button under a script, which shows a sin
 
 ## When to use it
 
-- **Finding the line that caused an error.** When a game stops with an error, the message usually quotes the expression that failed. Open the raw XML view, press Ctrl-F (Cmd-F on a Mac), and paste the quoted code into the search box. Bear in mind the same text may appear in several places.
+- **Finding the line that caused an error.** In Preview, an error says which script it's in and links to it. A published game doesn't, so for an error a player reports, use the expression the message quotes: open the raw XML view, press Ctrl-F (Cmd-F on a Mac), and paste the quoted code into the search box. Bear in mind the same text may appear in several places.
 - **Editing a library.** Pick the library from the "File:" dropdown at the top of the panel instead of your game file - see [Editing a library](/customise/libraries#editing-a-library). The built-in libraries that ship with the engine are listed too, marked "(read-only)": you can read them to see how something works, but you can't change them. To change one, copy what you need into your own game.
 - **Bulk changes.** Renaming an attribute across two dozen objects, or moving a group of objects into a new room, is much faster as a find-and-replace than as two dozen trips round the editor.
 - **Moving or copying whole elements,** including between two games.

@@ -745,9 +745,10 @@ export const attributeFocusRequest = writable<{ key: string; attribute: string }
 // Attributes editor to select it in its list.
 export const listAttributeFocus = writable<{ key: string; attribute: string } | null>(null);
 
-// Selects a problem's element and shows the attribute it's in. False when there's no longer an
-// element of that name (it was renamed or deleted since the check).
-export async function goToProblem(problem: CheckProblem): Promise<boolean> {
+// Selects a problem's element and shows the attribute it's in: a Check game problem, or a script
+// error's place in the play-test. False when there's no longer an element of that name (it was
+// renamed or deleted since).
+export async function goToProblem(problem: Pick<CheckProblem, "element" | "attribute">): Promise<boolean> {
     if (!_bridge || !problem.element) return false;
     await selectNode(problem.element);
     if (!get(selectedData)) return false;
@@ -957,6 +958,11 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
             if (blob) {
                 const dataUrl = await blobToDataUrl(withGuessedMimeType(blob, data.name));
                 bc.postMessage({ type: "resource-response", id: data.id, dataUrl });
+            }
+        } else if (data.type === "show-in-editor") {
+            // A script error's "Show in editor" link in the play-test
+            if (!(await goToProblem({ element: data.element ?? null, attribute: data.attribute ?? null }))) {
+                showToast(t("checkPanel.notFoundInPlayTest", { element: data.element ?? "" }), "error");
             }
         } else if (data.type === "walkthrough-recorded") {
             if (!_bridge) return;
