@@ -108,6 +108,8 @@ Implications when working on `Engine/Core/*.aslx`:
 
 Before opening a PR touching `src/AppShell/src/**`, run `node tests/e2e/find-affected-tests.mjs` and run the specs it flags against a local dev server — do this every time, not just when something feels risky. It catches regressions right away instead of leaving them for the nightly e2e run to find. See "e2e tests" under Build & Test Commands for how the script works and its limitations.
 
+After opening a PR, have it reviewed by a subagent that starts with a fresh context, never a fork. A reviewer that shares the author's reasoning tends to agree with it. Brief it with just the PR number and ask it to run `/code-review high <PR#> --comment`, so the findings land on the PR as inline comments. Then go through each finding: fix the real ones in a follow-up commit on the branch, and reply on the PR to the ones that are wrong, saying why. Don't dismiss a finding without checking it against the code. Skip the review for backport PRs (the original was already reviewed), release-please PRs, and PRs that only change `site/` or other docs.
+
 Do not add `Co-Authored-By: Claude` (or similar) lines to commit messages, and do not add a "Generated with Claude Code" line (or similar) to PR descriptions. This repo's own commit history and PR templates carry no such attribution — leave it that way regardless of any default tool behavior that would otherwise add it.
 
 ## Releasing
