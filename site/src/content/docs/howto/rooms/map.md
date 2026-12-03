@@ -5,128 +5,167 @@ sidebar:
   order: 7
 ---
 
-Many players map a text adventure with pencil and paper as they go. Quest Viva can draw that map for them: each room appears on a grid the first time the player reaches it, with a dot showing where they are. This page shows you how to turn the map on, tune how each room and exit is drawn, and deal with the cases the automatic map can't work out by itself - levels, teleporting and clicks.
+Many players draw a map of a text adventure on paper while they play. Quest Viva can draw that map for them. Each room appears on a grid the first time that the player goes there, and a dot shows where the player is. This page shows how to turn on the map and set how it draws each room and exit. It also shows what to do in the cases that the automatic map cannot handle by itself: levels, teleporting and clicks.
 
-To turn the map on, select "game" in the tree, go to the _Interface_ tab, and tick "Show a map that draws itself as the player explores". More settings appear underneath:
+To turn on the map, select "game" in the tree, open the _Interface_ tab, and select "Show a map that draws itself as the player explores". More settings appear below it:
 
-- **Scale (pixels per grid square)** - the width and height of one grid square, in pixels (30 by default).
-- **Height (pixels)** - the height of the map panel (300 by default).
-- **Exit width** and **Exit colour** - how the lines between rooms are drawn.
-- **Respond to clicks on the map**, under Advanced - see [Handling player clicks](#handling-player-clicks).
+- **Scale (pixels per grid square)**: the width and height of one grid square, in pixels (30 by default).
+- **Height (pixels)**: the height of the map panel (300 by default).
+- **Exit width** and **Exit colour**: how the map draws the lines between rooms.
+- **Respond to clicks on the map**, below Advanced. See [Handling player clicks](#handling-player-clicks).
 
-Run your game and move between rooms. When the player first enters a room, it's drawn on the map, and a dot shows where they are. This is what it looks like for the tutorial game:
+Run your game and move between rooms. When the player first enters a room, the map draws it, and a dot shows the player's position. This is the map for the tutorial game:
 
 ![](/images/Map.png)
 
-Quest Viva works out where each room goes from its exits: a room to the north of the lounge is drawn above it, and so on. You don't place rooms by hand.
+Quest Viva calculates where each room goes from its exits. For example, it draws a room to the north of the lounge above the lounge. You do not place rooms yourself.
 
 ### Seeing the map in the editor
 
-You can see the whole map while you write, whether or not you've turned it on for players. Click the map button in the editor's toolbar (on a phone, it's in the ⋯ menu), and the map appears beside the room's properties, laid out from the exits just as the player's map would be, with a dot in the room the player starts in. If your map is long and flat, or you'd like the space beside the properties, it can go above the properties' tabs instead: click the panel button at the top of the map and choose **Above the tabs**, and drag the bar under the map to make it taller. The editor remembers where you put it. Click a room on the map to select it, or an exit's line to select the exit. Select a room, or anything in one, in the tree, and the map shows that room. If your game has rooms upstairs or downstairs, choose a level at the top of the map.
+You can see the full map while you write, even if the map is off for players. Click the map button in the editor's toolbar. On a phone, it is in the ⋯ menu. The map appears next to the room's properties. Like the player's map, it uses the exits to lay out the rooms. A dot shows the room where the player starts.
 
-The map also shows what's in each room. Zoom in, and each room lists its objects under its name: scenery and hidden objects are faded, as the player doesn't see them listed, and characters are in bold. Click an object to select it. Zoomed out, where there isn't space to list them, a number in the room's corner says how many there are, and hovering over it lists them. Only what's directly in a room is shown, not the player or what's inside a container, and a room with a label of its own, or another room inside it, only shows the number.
+If your map is long and flat, or you want the space next to the properties, you can put the map above the properties' tabs. Click the panel button at the top of the map and select **Above the tabs**. Drag the bar below the map to make it taller. The editor remembers where you put it.
 
-The editor's map also shows you where the layout goes wrong. A line under the map's header counts the problems; click it for the list, and click a problem to select its exit or room.
+To select a room, click it on the map. To select an exit, click its line. When you select a room in the tree, or something in a room, the map shows that room. If your game has rooms upstairs or downstairs, select a level at the top of the map.
 
-- An exit and the exit back that don't match - one longer than the other, say - have both their lines marked in red. The list says how they differ, with a button for each way of making them match.
-- An exit that would put a room somewhere else for any other reason, such as a [loop](#loops) whose distances don't add up, is drawn as a dashed square where it would put the room. Hover over it to see which exit it is.
-- Rooms drawn on top of each other are outlined in red.
+The map also shows the objects in each room. When you zoom in, each room lists its objects below its name:
+
+- Scenery and hidden objects are faded, because the player does not see them in lists.
+- Characters are in bold.
+- To select an object, click it.
+
+When you zoom out, there is no space for the list. Then a number in the room's corner shows how many objects there are. To see the list, hover over the number. The map shows only the objects directly in a room. It does not show the player or the objects in a container. A room with its own label, or with a room in it, shows only the number.
+
+The editor's map also shows where the layout is wrong. A line below the map's header shows the number of problems. Click it to see the list, and click a problem to select its exit or room.
+
+- If an exit and its exit back do not agree, for example one is longer than the other, the map marks both lines in red. The list says how they are different, and it has a button for each way to make them agree.
+- Sometimes an exit puts a room in a different place for another reason, such as a [loop](#loops) whose distances do not agree. The map draws a dashed square where that exit puts the room. Hover over the square to see which exit it is.
+- Rooms that are drawn on top of each other have a red outline.
 - Hidden exits are dashed.
-- Rooms no exit leads to, such as a room the player only reaches by a script, are drawn beside the rest, as the map can't know where they go.
+- Some rooms have no exit to them, such as a room that the player reaches only by a script. The map cannot know where they go, so it draws them next to the other rooms.
 
-The map shows the game as you've written it: exits and map settings that a script changes while the game is running aren't on it.
+The map shows the game as you wrote it. It does not show changes that a script makes to exits and map settings while the game runs.
 
-Hover over a room to see where it is, in [grid squares](#grid-squares), for [drawing on the map](#drawing-on-the-map): the tooltip gives the room's top-left corner and its middle. Rooms no exit leads to from the start room don't show this, as the player's map only places them once the player gets there.
+To see a room's position in [grid squares](#grid-squares), hover over the room. You need this position to [draw on the map](#drawing-on-the-map). The tooltip gives the room's top-left corner and its middle. A room that the player cannot reach by exits from the start room does not show a position. The player's map places them only when the player gets there.
 
 ### Adding rooms and exits on the map
 
-You can build your game's rooms on the editor's map, as well as in the tree. Select a room on the map, and a **+** appears on each side and corner that has no exit yet, with a bar for **up**, **down**, **in** and **out** at the bottom left.
+You can make your game's rooms on the editor's map, as well as in the tree. When you select a room on the map, a **+** appears on each side and corner that has no exit yet. A bar for **up**, **down**, **in** and **out** appears at the bottom left.
 
-- **Click a +** to add an exit that way. Type a name to make a new room there, or choose "A room that exists" and pick one. Leave "Also create the return exit" ticked for the exit back. The new room is then selected, so you can carry on building from it. Undo takes away the room and both exits in one go.
-- **A hollow +** means there's a room already where a new room that way would go. Clicking it offers to connect to that room, rather than putting a new one on top of it.
-- **Drag a + onto another room** to connect the two, with an exit that way and the exit back. If the other room isn't on that side, the map shows the exit as disagreeing with the layout, as it would for any exit.
-- **Click an exit's line** to select it, then press Delete, or click the **×** beside it, to delete it. If it has a matching exit back, you're asked whether to delete that too.
+- **Click a +** to add an exit in that direction. Type a name to make a new room there. Or select "A room that exists" and select a room. To also make the exit back, keep "Also create the return exit" selected. The map then selects the new room, so you can continue from it. One Undo removes the room and the two exits.
+- **A hollow +** means that a room is already where a new room in that direction would go. When you click it, the map offers to connect to that room. It does not put a new room on top of it.
+- **Drag a + onto a different room** to connect the two rooms, with an exit in that direction and the exit back. If the other room is not on that side, the map shows that the exit does not agree with the layout.
+- **Click an exit's line** to select it. Then press Delete, or click the **×** next to it, to delete it. If it has an exit back, the editor asks if it must also delete that exit.
 
-A direction that already has an exit has no **+**, so you can't replace an exit by accident: delete the old one first. The **+** buttons can be reached with the Tab key from the map, and Enter opens them. On a phone, tap a room once to select it and show its **+** buttons, and tap it again to go to its properties.
+A direction that already has an exit has no **+**, so you cannot replace an exit by accident. Delete the old exit first. You can reach the **+** buttons with the Tab key from the map, and Enter opens them. On a phone, tap a room one time to select it and show its **+** buttons. Tap it again to go to its properties.
 
-The map only adds rooms and exits. Where a room appears still comes from its exits, so to move a room, change the length of the exits that lead to it (see [Exits](#exits)).
+The map only adds rooms and exits. A room's position still comes from its exits. To move a room, change the length of the exits that go to it. See [Exits](#exits).
 
-By default, each room is drawn as a 1x1 square. To change that, select the room and go to its _Map_ tab (it only appears once the map is turned on). There you can set the room's **Width** and **Length** in grid squares, its **Fill colour**, **Border colour**, **Border width** and **Border type**, and a **Label** with its own **Label colour**. Here's the tutorial game with a 5x3 yellow lounge and a 2x2 sky blue kitchen, with labels added:
+By default, the map draws each room as a 1x1 square. To change this, select the room and open its _Map_ tab. This tab appears only when the map is on. You can set these properties:
+
+- The room's **Width** and **Length**, in grid squares.
+- Its **Fill colour**, **Border colour**, **Border width** and **Border type**.
+- A **Label**, with its own **Label colour**.
+
+This is the tutorial game with a 5x3 yellow lounge and a 2x2 sky blue kitchen, with labels:
 
 ![](/images/Map2.png)
 
 ### Exits
 
-Each exit is drawn as a line one grid square long. To change that, select the exit in the tree and go to its _Map_ tab, where you can set its **Length**. A length of 0 draws the two rooms right next to each other with no line - which also means the player can't see there's an exit there.
+The map draws each exit as a line, one grid square long. To change this, select the exit in the tree, open its _Map_ tab, and set its **Length**. With a length of 0, the map draws the two rooms next to each other with no line. Then the player cannot see that there is an exit there.
 
-An exit and the exit coming back the other way need the same length, or the rooms end up in different places depending on which way the player walked. So when you change an exit's length (or its offset) in the editor, the exit back changes to match, as long as the two matched before. If you've deliberately made them different, the exit back is left alone.
+An exit and its exit back must have the same length. If they do not, the rooms go to different places, in relation to the direction that the player walked. So when you change an exit's length or offset in the editor, the exit back changes to match. This happens only if the two exits agreed before. If you made them different on purpose, the editor does not change the exit back.
 
-A very large room can be split into more than one location. Say the lobby is huge, and the player can be at its east end or its west end. Set the **Border type** of the east end to "Path West" and of the west end to "Path East", so the side where the two halves meet has no border, and give the exits between them a length of 0 in both directions. In the illustration below, the border width of both rooms is 3 to show the effect more clearly:
+You can split a very large room into more than one location. For example, the lobby is very large, and the player can be at its east end or its west end. To show this:
+
+1. Set the **Border type** of the east end to "Path West".
+2. Set the **Border type** of the west end to "Path East". The side where the two halves meet then has no border.
+3. Give the exits between them a length of 0 in the two directions.
+
+In the illustration below, the border width of the two rooms is 3, to show the effect more clearly:
 
 ![](/images/map7.png)
 
 ### Loops
 
-If rooms connect in a loop, the distance has to be the same whichever way round the player goes. If it isn't, the player's dot is drawn a little further out of place each time they go round. This is especially tricky with diagonal exits, so in a loop it's best either to avoid diagonals or to make every room in the loop the same size square.
+If rooms connect in a loop, the distance must be the same in the two directions around the loop. If it is not, the player's dot moves a little more out of position each time the player goes around. This is especially difficult with diagonal exits. In a loop, do not use diagonals, or make every room in the loop the same size of square.
 
 In this example, the three rooms in the loop are all 2x2 squares, so the diagonal works:
 
 ![](/images/map3.png)
 
-Here another loop has been added, but the distances don't match, so the exits don't meet:
+Here, there is a second loop, but the distances do not agree. So the exits do not meet:
 
 ![](/images/map4.png)
 
-To fix it, make the distances match horizontally, then do the same vertically. The dot sits in the middle of each room, so the distance between two rooms is half the width of each plus the length of the exit between them. Along the bottom of the loop, the garden is 6 wide and the gazebo 2 wide, so the distance is 3 + 1 + 1 = 5. Along the top, the kitchen is 2 wide and the garage 1 wide, which gives halves of 1 and 0.5. The map can't use fractions, so make the garage 2 wide too; the halves now add up to 2, so the exit between kitchen and garage needs a length of 3 (in both directions) to make 5.
+To correct this, make the horizontal distances agree, then do the same for the vertical distances. The dot is in the middle of each room. So the distance between two rooms is half the width of each room plus the length of the exit between them.
 
-Once the vertical distances match as well, the loop closes:
+- Along the bottom of the loop, the garden is 6 wide and the gazebo is 2 wide. So the distance is 3 + 1 + 1 = 5.
+- Along the top, the kitchen is 2 wide and the garage is 1 wide. The halves are 1 and 0.5.
+
+The map cannot use fractions, so make the garage 2 wide too. The halves now add up to 2. So the exit between the kitchen and the garage needs a length of 3, in the two directions, to make 5.
+
+When the vertical distances also agree, the loop closes:
 
 ![](/images/map5.png)
 
 ### Up and down, in and out
 
-The map copes with up and down exits, though it doesn't draw a line for them. When the player goes up or down, the rooms on other levels are shown faded behind the current level. This assumes your game is strictly levelled - the only way between levels is by up and down exits. If you have a staircase that goes north, see [Vertical movement](#vertical-movement).
+The map can handle up and down exits, but it does not draw a line for them. When the player goes up or down, the map shows the rooms on other levels as faded, behind the current level. This works only if the only way between levels is up and down exits. If you have a staircase that goes north, see [Vertical movement](#vertical-movement).
 
 ![](/images/map6.png)
 
-You can only go seven levels up from the starting room, and seven levels down.
+The map can show only seven levels up from the starting room, and seven levels down.
 
-In and out exits put the other room on top of the current one, centred on it.
+In and out exits put the other room on top of the current room, in its middle.
 
-Sometimes two exits lead to the same place: a shed to the east might be reached by going _east_ or by going _in_. The map uses whichever exit comes last in the room's list of exits, so put the _in_ exit above the _east_ exit. In the shed, likewise, put the _out_ exit above the _west_ exit.
+Sometimes two exits go to the same place. For example, the player can go _east_ or _in_ to get to a shed. The map uses the exit that is last in the room's list of exits. So put the _in_ exit above the _east_ exit. In the shed, also put the _out_ exit above the _west_ exit.
 
 ## Drawing on the map
 
-As well as the rooms it draws by itself, your scripts can draw on the map: mark where the treasure is buried, draw the route the player has been told to take, or put a picture of a ship in the harbour. The commands for this are in the **Drawing** category of "Add script". It only appears once the map is turned on, and it's listed under Advanced, at the bottom of the list of categories.
+Your scripts can also draw on the map, as well as the rooms that the map draws by itself. For example, you can mark the treasure, draw the route that the player must take, or put a ship in the harbour. The commands for this are in the **Drawing** category of "Add script". This category appears only when the map is on. It is below Advanced, at the bottom of the list of categories.
 
 ### Grid squares
 
-Everything you draw is placed in grid squares, not pixels, the same as the rooms. The first room the player is in has its top-left corner at (0, 0), and each room is drawn from its top-left corner across and down. X increases to the east (right) and Y increases to the south (down), so a room one exit north of a 1x1 starting room is at (0, -2), and its middle is at (0.5, -1.5). The size of a square in pixels is the map's **Scale** on the game's _Interface_ tab.
+You place all drawings in grid squares, not pixels, in the same way as the rooms. The top-left corner of the player's first room is at (0, 0). The map draws each room from its top-left corner, across and down.
 
-Positions can be fractions, such as 0.5 for the middle of a square. With the [classic interface](/customise/classic/), squares, images and SVG drawings are only placed at whole numbers, with any fraction dropped (so a width of 0.5 draws nothing), and grid lines start and end on whole squares. Lines and arrows can use fractions on both.
+X increases to the east (right), and Y increases to the south (down). So a room one exit north of a 1x1 starting room is at (0, -2), and its middle is at (0.5, -1.5). The size of a square in pixels is the map's **Scale** on the game's _Interface_ tab.
+
+Positions can be fractions, such as 0.5 for the middle of a square. With the [classic interface](/customise/classic/), it is different:
+
+- Squares, images and SVG drawings go only at whole numbers. The fraction is removed, so a width of 0.5 draws nothing.
+- Grid lines start and end on whole squares.
+- Lines and arrows can use fractions.
 
 ### Where a room is
 
-You don't need to work out where a room is from room sizes and exit lengths. In the editor, hover over the room on the [editor's map](#seeing-the-map-in-the-editor) to see its top-left corner and its middle.
+You do not have to calculate a room's position from room sizes and exit lengths. In the editor, hover over the room on the [editor's map](#seeing-the-map-in-the-editor) to see its top-left corner and its middle.
 
-A script can ask too, which saves changing the numbers when you move a room or make an exit longer. These functions give a room's position on the map, in grid squares:
+A script can also get a room's position. Then you do not have to change the numbers when you move a room or make an exit longer. These functions give a room's position on the map, in grid squares:
 
 - `Grid_GetRoomX (room)` and `Grid_GetRoomY (room)`: its top-left corner.
 - `Grid_GetRoomCentreX (room)` and `Grid_GetRoomCentreY (room)`: its middle.
 
-To use one in a Drawing command, click **fx** beside a box to use an expression there, and type it in, such as `Grid_GetRoomCentreX (attic)`. To draw an arrow between two rooms, you don't need them at all: **Draw arrow between rooms** (`Grid_DrawArrowBetweenRooms (id, from, to, colour, width)`) draws one from the middle of one room to the middle of the other.
+To use one in a Drawing command, click **fx** next to a box, so you can type an expression there. Then type it, for example `Grid_GetRoomCentreX (attic)`. To draw an arrow between two rooms, you do not need these functions. **Draw arrow between rooms** (`Grid_DrawArrowBetweenRooms (id, from, to, colour, width)`) draws an arrow from the middle of one room to the middle of the other.
 
-They work for rooms the player hasn't reached yet, giving where the map will put them, so you can point the way to somewhere the player hasn't been. That's worked out through the exits from the rooms already on the map, so a room that no exit leads to from those, such as a room the player only reaches by a script, can't be found until the player has been there: asking for one is an error. Where exits disagree about where a room goes (the editor's map warns about these), the room's position depends on which way the player arrives.
+The functions also work for rooms that the player has not reached yet. They give the position where the map will put the room. So you can show the way to a place where the player has not been.
+
+The map calculates this position through the exits from the rooms that are already on the map. So it cannot find a room if no exit from those rooms goes there. An example is a room that the player reaches only by a script. If you ask for such a room before the player goes there, you get an error. If exits do not agree about a room's position, the position depends on the direction that the player arrives from. The editor's map warns you about these exits.
 
 ### An example: marking the treasure
 
-Say your game starts on a beach, with a hilltop to the north, and you want the map to show where the treasure is when the player climbs the hill. Select the hilltop, go to its _Scripts_ tab, and in "After entering the room" click "Add script", choose the **Drawing** category, and add these three commands:
+In this example, your game starts on a beach, with a hilltop to the north. When the player climbs the hill, the map must show where the treasure is. To do this:
 
-1. **Show/hide custom drawing layer**, with the box ticked.
-2. **Draw arrow**, with the ID `route`, from X1 `0.5`, Y1 `-1.5` to X2 `3`, Y2 `-3.5`, colour red and border width `2`.
-3. **Draw custom layer grid square**, with the ID `treasure`, at X `3`, Y `-4`, width `1`, height `1`, label `X` and colour gold.
+1. Select the hilltop and open its _Scripts_ tab.
+2. In "After entering the room", click "Add script" and select the **Drawing** category.
+3. Add **Show/hide custom drawing layer**, with the box selected.
+4. Add **Draw arrow**. Set the ID to `route`, X1 to `0.5`, Y1 to `-1.5`, X2 to `3` and Y2 to `-3.5`.
+5. Set its colour to red and its border width to `2`.
+6. Add **Draw custom layer grid square**. Set the ID to `treasure`, X to `3` and Y to `-4`.
+7. Set its width and height to `1`, its label to `X` and its colour to gold.
 
-Play the game and go north. An arrow now runs from the middle of the hilltop to a gold square marked X, a little to the north-east. In code, the same script is:
+Play the game and go north. An arrow now goes from the middle of the hilltop to a gold square marked X, a little to the north-east. In code, the script is:
 
 ```quest
 Grid_ShowCustomLayer (true)
@@ -134,32 +173,45 @@ Grid_DrawArrow ("route", 0.5, -1.5, 3, -3.5, "red", 2)
 Grid_DrawSquare ("treasure", 3, -4, 1, 1, "X", "gold")
 ```
 
-The script runs each time the player climbs the hill, but nothing is drawn twice: drawing something with an ID that's already on the map replaces it. Use a different ID for each thing you want to see at the same time.
+The script runs each time that the player climbs the hill, but the map never draws a thing two times. A drawing with an ID that is already on the map replaces the old drawing. Use a different ID for each thing that must show at the same time.
 
 ### The custom drawing layer
 
-The custom drawing layer sits on top of the map and moves with it. **Show/hide custom drawing layer** (`Grid_ShowCustomLayer`) shows it, and while it's shown the drawing commands draw onto it rather than onto the map itself. Untick the box (`Grid_ShowCustomLayer (false)`) to hide it again, which hides what's on it without clearing it.
+The custom drawing layer is on top of the map, and it moves with the map. **Show/hide custom drawing layer** (`Grid_ShowCustomLayer`) shows it. While it shows, the drawing commands draw on it, not on the map. To hide it again, clear the box (`Grid_ShowCustomLayer (false)`). This hides the drawings on it, but it does not remove them.
 
-Anything drawn while the custom layer isn't shown goes onto the map itself, on the level the player is on, so it fades with that level when the player goes up or down, like the rooms around it.
+When the custom layer does not show, the drawing commands draw on the map, on the player's level. So these drawings fade with that level when the player goes up or down, like the rooms around them.
 
-**Clear custom drawing layer** (`Grid_ClearCustomLayer`) removes everything on the custom layer and leaves the map alone. `Grid_ClearAllLayers` does the opposite: it removes the rooms and everything drawn on the map itself, and leaves the custom layer alone. To remove one drawing, wherever it was drawn, use **Remove drawing** (`Grid_RemoveDrawing (id)`) with its ID - for example `Grid_RemoveDrawing ("route")` takes away the arrow in the example above, and leaves the square.
+To remove drawings:
 
-**Center custom layer** (`Grid_SetCentre`) scrolls the map so that the point you give is in the middle of it - for example, to show the player where the treasure is even though it's far from where they're standing. It moves the whole map, not just the custom layer, and lasts until the map follows the player again when they next move.
+- **Clear custom drawing layer** (`Grid_ClearCustomLayer`) removes all drawings on the custom layer. It does not change the map.
+- `Grid_ClearAllLayers` does the opposite. It removes the rooms and all drawings on the map. It does not change the custom layer.
+- **Remove drawing** (`Grid_RemoveDrawing (id)`) removes one drawing, on either layer, by its ID. For example, `Grid_RemoveDrawing ("route")` removes the arrow in the example above, but not the square.
 
-With the [classic interface](/customise/classic/), there's no custom layer. Showing it has no effect, so everything is drawn onto the map itself, on the player's level, and clearing it has no effect either. **Remove drawing** has no effect there, and lines and grid lines drawn with an ID don't replace each other.
+**Center custom layer** (`Grid_SetCentre`) scrolls the map, so that the point that you give is in the middle. For example, use it to show the player the treasure when it is far from the player. It moves the full map, not only the custom layer. The map follows the player again the next time that the player moves.
+
+The [classic interface](/customise/classic/) has no custom layer:
+
+- Showing the custom layer has no effect, so all drawings go on the map, on the player's level.
+- Clearing the custom layer has no effect.
+- **Remove drawing** has no effect.
+- Lines and grid lines with an ID do not replace each other.
 
 ### What you can draw
 
-Colours can be any CSS colour, such as `red` or `#ffcc00`. Each command needs an ID where the list below shows one, and drawing again with the same ID replaces the old one.
+Colours can be any CSS colour, such as `red` or `#ffcc00`. Some commands below need an ID. A new drawing with the same ID replaces the old one.
 
-- **Draw line** (`Grid_DrawLine (x1, y1, x2, y2, colour, width)`) draws a straight line from one point to another. The width is in pixels. A line drawn this way has no ID, so you can't replace or remove it later; to do that, use **Draw line with ID** (`Grid_DrawLineWithId (id, x1, y1, x2, y2, colour, width)`) instead.
+- **Draw line** (`Grid_DrawLine (x1, y1, x2, y2, colour, width)`) draws a straight line from one point to another. The width is in pixels. This line has no ID, so you cannot replace or remove it later. If you must do that, use **Draw line with ID** (`Grid_DrawLineWithId (id, x1, y1, x2, y2, colour, width)`).
 - **Draw arrow** (`Grid_DrawArrow (id, x1, y1, x2, y2, colour, width)`) draws a line with an arrowhead at its second point.
-- **Draw arrow between rooms** (`Grid_DrawArrowBetweenRooms (id, from, to, colour, width)`) draws an arrow from the middle of one room to the middle of the other (see [Where a room is](#where-a-room-is)).
-- **Draw grid lines** (`Grid_DrawGridLines (x1, y1, x2, y2, colour)`) draws a one-pixel grid over the area between two corners, with a line along every square's edge - handy while you're working out where things go. To be able to replace or remove them later, use **Draw grid lines with ID** (`Grid_DrawGridLinesWithId (id, x1, y1, x2, y2, colour)`) instead.
-- **Draw custom layer grid square** (`Grid_DrawSquare (id, x, y, width, height, label, colour)`) draws a filled rectangle, the given number of squares across and down, from its top-left corner, with an optional label in black in the middle. It's drawn a pixel inside the grid squares, so a row of them shows thin gaps between.
-- **Add custom shape point** (`Grid_AddNewShapePoint (x, y)`) and **Draw custom shape** (`Grid_DrawShape (id, border, fill, opacity)`) draw any shape with straight sides. Add a point for each corner, in order round the shape, then draw it with a border colour, fill colour and opacity from 0 (invisible) to 1 (solid). Drawing the shape uses up the points, so the next shape starts afresh. Leave the border or fill colour empty to draw no border or no fill.
-- **Load SVG data** (`Grid_LoadSvg (data, id)`) and **Draw SVG data** (`Grid_DrawSvg (id, svgid, x, y, width, height)`) draw an SVG picture. Load it first, giving it an ID, then draw it with an ID of its own and the ID you loaded it with. You can draw one loaded picture as many times as you like, each with its own ID. It's stretched to fill the width and height you give, in squares.
-- **Draw image** (`Grid_DrawImage (id, url, x, y, width, height)`) draws a picture, such as a PNG or JPEG, stretched to fill the width and height you give, in squares. Give it the address of the picture; for a picture in your game, use `GetFileURL`, as in `GetFileURL("ship.png")` (see [Pictures](/howto/media/pictures)).
+- **Draw arrow between rooms** (`Grid_DrawArrowBetweenRooms (id, from, to, colour, width)`) draws an arrow from the middle of one room to the middle of the other. See [Where a room is](#where-a-room-is).
+- **Draw grid lines** (`Grid_DrawGridLines (x1, y1, x2, y2, colour)`) draws a grid, one pixel wide, in the area between two corners. It has a line along the edge of every square. This is useful when you find where to put things. If you must replace or remove the grid later, use **Draw grid lines with ID** (`Grid_DrawGridLinesWithId (id, x1, y1, x2, y2, colour)`).
+- **Draw custom layer grid square** (`Grid_DrawSquare (id, x, y, width, height, label, colour)`) draws a filled rectangle from its top-left corner. The width and height are numbers of squares. It has an optional black label in the middle. The rectangle is one pixel inside the grid squares, so a row of them shows thin gaps.
+- **Add custom shape point** (`Grid_AddNewShapePoint (x, y)`) and **Draw custom shape** (`Grid_DrawShape (id, border, fill, opacity)`) draw a shape with straight sides:
+  - Add a point for each corner, in order around the shape.
+  - Then draw it with a border colour, a fill colour and an opacity from 0 (invisible) to 1 (solid).
+  - To draw no border or no fill, keep that colour empty.
+  - When the shape is drawn, Quest Viva removes the points, so the next shape starts with none.
+- **Load SVG data** (`Grid_LoadSvg (data, id)`) and **Draw SVG data** (`Grid_DrawSvg (id, svgid, x, y, width, height)`) draw an SVG picture. First load it, and give it an ID. Then draw it with a new ID and the ID that you loaded it with. You can draw one loaded picture many times, each with its own ID. The picture fills the width and height that you give, in squares.
+- **Draw image** (`Grid_DrawImage (id, url, x, y, width, height)`) draws a picture, such as a PNG or JPEG. The picture fills the width and height that you give, in squares. Give it the address of the picture. For a picture in your game, use `GetFileURL`, for example `GetFileURL("ship.png")`. See [Pictures](/howto/media/pictures).
 
 This draws a blue lake from five points:
 
@@ -172,38 +224,40 @@ Grid_AddNewShapePoint (1, 3)
 Grid_DrawShape ("lake", "navy", "lightblue", 0.8)
 ```
 
-And this loads `anchor.svg`, a file in your game, and draws it over the square at (2, 0):
+This loads `anchor.svg`, a file in your game, and draws it over the square at (2, 0):
 
 ```quest
 Grid_LoadSvg (GetFileData("anchor.svg"), "anchor")
 Grid_DrawSvg ("harbour anchor", "anchor", 2, 0, 1, 1)
 ```
 
-The SVG data is the text of the SVG file, which `GetFileData` reads for you. Any scripts in it are removed, and it can't run code.
+The SVG data is the text of the SVG file. `GetFileData` reads it for you. Quest Viva removes all scripts from it, so it cannot run code.
 
-Re-using an ID to move a picture keeps its old picture on the classic interface, even if you give a new address or SVG ID; to change the picture there, give it a new ID.
+On the classic interface, if you use an ID again to move a picture, the old picture stays. This is true also if you give a new address or SVG ID. To change the picture there, give it a new ID.
 
 ### After loading a saved game
 
-What your scripts draw is saved with the game. When the player loads a saved game, the map draws it again, each drawing on the layer it was drawn on, after the rooms the player had seen, and shows the custom layer if it was showing.
+Quest Viva saves your scripts' drawings with the game. When the player loads a saved game, the map draws the rooms that the player saw. Then it draws the drawings again, each on its own layer. If the custom layer showed, it shows again.
 
-Pictures from **Draw image** are saved by their address, so an address that only works for a while, such as one your own JavaScript made, won't bring the picture back.
+Quest Viva saves pictures from **Draw image** by their address. If the address works only for a short time, such as an address that your own JavaScript made, the picture does not come back.
 
-A game published with Quest Viva 6.1 or earlier keeps the version of the map it was published with, which doesn't save drawings. Publish it again to pick this up.
+A game that was published with Quest Viva 6.1 or earlier keeps the version of the map that it was published with. That version does not save drawings. To get this feature, publish the game again.
 
 ## Planning your map with Trizbort
 
-[Trizbort](https://trizbort.io/) is a free, browser-based tool for drawing text adventure maps. You can lay out rooms, exits and the objects in each room there, then export the design as a Quest game to carry on with in Quest Viva. It's a one-way trip: once you start changing the game in Quest Viva, you can't take those changes back to Trizbort. Only the rooms, exits and objects carry over, not Trizbort's layout - the Quest Viva map is still worked out from the exits, as described above.
+[Trizbort](https://trizbort.io/) is a free tool in the browser that draws text adventure maps. You can lay out rooms, exits and the objects in each room. Then you can export the design as a Quest game, and continue in Quest Viva.
+
+This works in one direction only. When you start to change the game in Quest Viva, you cannot take those changes back to Trizbort. Only the rooms, exits and objects come across, not Trizbort's layout. The Quest Viva map still calculates positions from the exits, as described above.
 
 ## Advanced options
 
-The rest of this page uses code. You don't need to understand it to use it - you can paste it into the script editor's code view.
+The rest of this page uses code. You do not have to understand the code to use it. You can paste it into the script editor's code view.
 
-The map works by keeping a dictionary attribute, `grid_coordinates`, on the player object. Each time the player moves, it's updated with the positions of the new room and the rooms its exits lead to. If you get an error about a dictionary key in a game with a map, the map is the likely cause.
+The map keeps a dictionary attribute, `grid_coordinates`, on the player object. Each time the player moves, the map adds the positions of the new room and of the rooms that its exits go to. If you get an error about a dictionary key in a game with a map, the map is the probable cause.
 
 ### Changing the colour of the map
 
-This, in the game's **Stylesheet** (under Advanced in the tree), makes the map's background red:
+Put this in the game's **Stylesheet** (below Advanced in the tree) to make the map's background red:
 
 ```css
 [data-qv-part="map"] {
@@ -211,59 +265,64 @@ This, in the game's **Stylesheet** (under Advanced in the tree), makes the map's
 }
 ```
 
-See [Styling the player with CSS](/customise/css). With the [classic interface](/customise/classic/), the map is `#gridPanel` instead.
+See [Styling the player with CSS](/customise/css). With the [classic interface](/customise/classic/), the map is `#gridPanel`.
 
 ### Turning the grid on and off
 
-To show and hide the map during the game, turn it on in the editor as above, so it's set up at the start, and then use the "Show/hide part of the interface" script command, in the Interface category, with the part `map`. In code, this hides the map:
+To show and hide the map during the game:
+
+1. Turn on the map in the editor, as above, so that it is set up at the start.
+2. Use the "Show/hide part of the interface" script command, in the Interface category, with the part `map`.
+
+In code, this hides the map:
 
 ```quest
 SetPaneVisible ("map", false)
 ```
 
-And this shows it again:
+This shows it again:
 
 ```quest
 SetPaneVisible ("map", true)
 ```
 
-The game remembers, so the map stays hidden after the player loads a saved game. See [Changing the interface during play](/customise/interface-scripts).
+The game remembers the setting. So the map stays hidden after the player loads a saved game. See [Changing the interface during play](/customise/interface-scripts).
 
 ### Vertical movement
 
-A staircase might lead north from the hall to the landing, but you want the landing drawn on the level above. The map only changes level for up and down exits, so you have to set the level yourself. Each room's level is its `z` coordinate, which you can read with `Grid_GetGridCoordinateForPlayer` and change with `Grid_SetGridCoordinateForPlayer`.
+A staircase can go north from the hall to the landing, but you want the map to draw the landing on the level above. The map changes level only for up and down exits, so you must set the level yourself. Each room's level is its `z` coordinate. Read it with `Grid_GetGridCoordinateForPlayer`, and change it with `Grid_SetGridCoordinateForPlayer`.
 
-In each of the two rooms, set the *other* room's level relative to this one. Select the room, and on its _Scripts_ tab add this to "After entering the room". For `hall`:
+In each of the two rooms, set the *other* room's level in relation to this room. Select the room, and on its _Scripts_ tab, add this to "After entering the room". For `hall`:
 
 ```quest
 Grid_SetGridCoordinateForPlayer (game.pov, landing, "z", Grid_GetGridCoordinateForPlayer(game.pov, hall, "z") + 1)
 ```
 
-And for `landing`:
+For `landing`:
 
 ```quest
 Grid_SetGridCoordinateForPlayer (game.pov, hall, "z", Grid_GetGridCoordinateForPlayer(game.pov, landing, "z") - 1)
 ```
 
-It has to be this way round. When the player enters a room, the map positions the neighbouring rooms, putting them on the same level, and only then runs the room's scripts - so each room corrects its neighbour's level before the player walks there. A room that tries to set its own level is too late, and drifts up or down a level with each trip.
+It must be this way around. When the player enters a room, the map first puts the next rooms on the same level. Only then does it run the room's scripts. So each room corrects the level of the next room before the player walks there. If a room sets its own level, it is too late. Then the room moves up or down one level each time that the player goes there.
 
 ### Teleporting
 
-Teleporting here means moving the player to a room that isn't connected to where they are - they've flown to another planet, been dragged off to prison, or cast a spell. If you move the player to a room the map hasn't reached yet, it doesn't know where to draw it, and the player sees a string of errors.
+Here, teleporting means moving the player to a room that is not connected to the player's room. For example, the player flies to a different planet, goes to prison, or casts a spell. If you move the player to a room that the map has not reached yet, the map does not know where to draw it. The player then sees many errors.
 
-There are several ways round this, each suited to a different kind of game.
+There are different ways to prevent this, each for a different type of game.
 
 #### Limited teleportation
 
 Restriction: _Can only move the player to a room the map already knows about._
 
-The simplest answer is to only let the player teleport to rooms they've already visited, as many games do with fast travel. The [Fast travel](/howto/rooms/fast-travel#fast-travel-to-visited-rooms) page shows how to offer a menu of visited rooms.
+The easiest solution is to let the player teleport only to rooms that they have visited. Many games do this with fast travel. The [Fast travel](/howto/rooms/fast-travel#fast-travel-to-visited-rooms) page shows how to make a menu of visited rooms.
 
 #### Mapping everywhere
 
 Restriction: _Only maps rooms that can be reached from the start by exits._
 
-Alternatively, work out where every room goes at the start of the game. Create a function called `VisitRoom` with one parameter, `room`, and paste in this code:
+Or you can calculate where every room goes at the start of the game. Make a function called `VisitRoom` with one parameter, `room`, and paste in this code:
 
 ```quest
 if (not GetBoolean(room, "genvisited")) {
@@ -284,13 +343,13 @@ Then call it from the game's start script:
 VisitRoom (game.pov.parent)
 ```
 
-Now you can move the player to any room reachable from the start. The fourth line is commented out; remove the `//` and the whole map is drawn from the start, rather than being revealed as the player explores.
+You can now move the player to any room that the player can reach from the start. The fourth line is a comment. If you remove the `//`, the map shows all rooms from the start. It does not show them only when the player explores.
 
 #### Reset the map
 
 Restriction: _Best for separate regions the player can't come back to._
 
-Another approach is to throw the map away and start again from the new room. This moves the player to `room` with a fresh map:
+You can also remove the map and start again from the new room. This moves the player to `room` with a new map:
 
 ```quest
 game.pov.grid_coordinates = null
@@ -300,19 +359,21 @@ Grid_Redraw
 Grid_DrawPlayerInRoom (game.pov.parent)
 ```
 
-The player loses the old map, and if they can teleport back, they start mapping it again from scratch.
+The player loses the old map. If the player can teleport back, they must map the old region again from the start.
 
 #### Save the map
 
 Restriction: _Only for separate regions._
 
-Instead of throwing the map away, you can save it in an attribute and bring it back later. Say your game has three regions with no way to walk between them: when the player teleports from the first region to the second, save the first region's map and load the second's. The hard part is knowing which region the player is leaving - which is much easier if each region has only one place to teleport from.
+You can also keep the map in an attribute, and bring it back later. For example, your game has three regions, and the player cannot walk between them. When the player teleports from the first region to the second, save the first region's map and load the second region's map.
+
+The difficult part is to know which region the player leaves. This is much easier if each region has only one place to teleport from.
 
 #### Save the map, single departure
 
 Restriction: _Only for separate regions, each with a single room the player can teleport to and from._
 
-With a single departure point in each region, the room itself identifies the region. Suppose a railway with a station in each region, called `station one`, `station two` and so on. Create a function called `TeleportTo` with one parameter, `to`, and paste in this code:
+If each region has one departure point, the room tells you the region. For example, a railway has a station in each region, called `station one`, `station two` and so on. Make a function called `TeleportTo` with one parameter, `to`, and paste in this code:
 
 ```quest
 from = game.pov.parent
@@ -335,13 +396,18 @@ Then, in the command or script that takes the train from station one:
 TeleportTo (station two)
 ```
 
-Going back works the same way, with `TeleportTo (station one)`. Each time the player arrives, they see the map of that region as they left it.
+To go back, use `TeleportTo (station one)` in the same way. Each time the player arrives, they see the map of that region as they left it.
 
 ### Handling player clicks
 
-To make the map respond when the player clicks it, tick "Respond to clicks on the map" under Advanced on the game's _Interface_ tab, then override the `GridSquareClick` function (see [Overriding functions](/customise/overriding)): in the tree options, turn on "Show Library Elements", select `GridSquareClick`, and click "Copy into your game". It's given the `x` and `y` of the grid square that was clicked.
+To make the map respond when the player clicks it:
 
-Paste this into your copy of the function. It finds the room the player clicked on, if any, among the rooms already drawn on the current level:
+1. On the game's _Interface_ tab, below Advanced, select "Respond to clicks on the map".
+2. Override the `GridSquareClick` function. See [Overriding functions](/customise/overriding).
+3. In the tree options, turn on "Show Library Elements".
+4. Select `GridSquareClick`, and click "Copy into your game".
+
+The function gets the `x` and `y` of the grid square that the player clicked. Paste this into your copy of the function. It finds the room that the player clicked, if there is one, from the rooms already drawn on the current level:
 
 ```quest
 z = Grid_GetGridCoordinateForPlayer(game.pov, game.pov.parent, "z")
@@ -358,7 +424,7 @@ foreach (room, AllObjects()) {
 }
 ```
 
-Play the game and click a room on the map, and its name is printed. To make it do something useful, change the `msg` line. For example, to let the player travel to any room on the map just by clicking it:
+Play the game and click a room on the map. Quest Viva shows its name. To make it do something useful, change the `msg` line. For example, to let the player go to a room on the map when they click it:
 
 ```quest
 if (room <> game.pov.parent) {
@@ -366,4 +432,4 @@ if (room <> game.pov.parent) {
 }
 ```
 
-Because the player can only click rooms that are already on the map, this is safe to use with teleporting.
+The player can click only rooms that are already on the map. So you can safely use this with teleporting.

@@ -3,7 +3,7 @@ title: Exits
 description: Create exits between rooms, control what the player sees and can use, run a script when they go that way, and make exits that appear during the game
 ---
 
-An exit is the link between two rooms. It has a direction, a destination, and a handful of settings that decide whether the player can see it, whether they can use it, and what happens when they do.
+An exit is the link between two rooms. It has a direction, a destination, and some settings. The settings control whether the player can see the exit, whether they can use it, and what happens when they use it.
 
 | You want | Use |
 |---|---|
@@ -16,15 +16,27 @@ An exit is the link between two rooms. It has a direction, a destination, and a 
 
 ## Creating an exit
 
-Select the room and go to its _Exits_ tab. The compass grid shows the twelve directions: eight points of the compass, plus up, down, in and out. Click an empty direction and a small panel appears headed "Create exit: north". Choose the destination room, leave "Also create the return exit" ticked if you want a way back as well, and click "Create exit".
+The room's _Exits_ tab has a compass grid with twelve directions: the eight points of the compass, and up, down, in and out. To make an exit:
 
-If the room it leads to doesn't exist yet, choose "A new room" instead and type its name. The new room is made beside this one (in the same place in the tree), with the exit to it and, if it's ticked, the exit back, so you can lay out a game a room at a time without leaving the _Exits_ tab. One Undo takes back all of it.
+1. Select the room and open its _Exits_ tab.
+2. Click an empty direction. A small panel appears, with the title "Create exit: north".
+3. Select the destination room.
+4. To also make an exit back, keep "Also create the return exit" selected.
+5. Click "Create exit".
 
-The destination list holds every room in the game except this one. If the destination already has an exit in the opposite direction, Quest Viva creates this one and warns you rather than overwriting the existing exit.
+If the destination room does not exist yet, select "A new room" and type its name. Quest Viva makes the new room next to this one, in the same place in the tree. It also makes the exit to it, and the exit back if that option is selected. So you can lay out a game one room at a time on the _Exits_ tab. One Undo removes all of it.
 
-Below the grid, "+ Add Exit" creates an exit with no direction at all - see [Non-directional exits](#non-directional-exits) - and the list underneath shows every exit the room has. Use the arrows to change the order they're listed in, the pencil to edit one, and × to delete it. Deleting an exit that has a matching return exit offers to delete both, here or from the tree.
+The destination list shows all rooms in the game except this room. Sometimes the destination already has an exit in the opposite direction. Then Quest Viva makes this exit and warns you. It does not overwrite the exit that is there.
 
-Like everything else in Quest Viva, an exit is an object, and it appears in the tree under the room.
+Below the grid, "+ Add Exit" makes an exit with no direction. See [Non-directional exits](#non-directional-exits). The list below it shows all of the room's exits:
+
+- Use the arrows to change the order of the list.
+- Use the pencil to edit an exit.
+- Use × to delete an exit.
+
+If an exit has a return exit, and you delete it here or in the tree, the editor offers to delete both.
+
+Like everything else in Quest Viva, an exit is an object. It appears in the tree below its room.
 
 The room's _Exits_ tab also has an "Exits list prefix" field, in the _Advanced_ section at the bottom. It replaces "You can go" for this room only:
 
@@ -32,37 +44,37 @@ The room's _Exits_ tab also has an "Exits list prefix" field, in the _Advanced_ 
 
 ## The _Exit_ tab
 
-Selecting an exit in the tree, or clicking the pencil beside it, opens its own _Exit_ tab.
+To open an exit's _Exit_ tab, select the exit in the tree, or click the pencil next to it.
 
 ![](/images/exitscript1.png)
 
 ### To
 
-Where the exit leads. The dropdown lists every room in the game, including the room the exit is in - handy for a maze, or a corridor that loops back on itself.
+The destination of the exit. The dropdown shows all rooms in the game, including the exit's own room. This is useful for a maze, or for a corridor that goes back to where it starts.
 
 ### Type and alias
 
-The **type** is the direction the exit was created in. It sets the exit's alias, and gives the exit its short form: an exit of type "north" can also be used by typing `N`.
+The **type** is the direction of the exit when you made it. It sets the exit's alias, and gives the exit its short form. For example, the player can use an exit of type "north" with `N`.
 
-The **alias** is what the player sees and types, and it is what decides which compass button the exit lights up. It's in the _Advanced_ section at the bottom of the tab, because most of the time it's simply the direction you picked.
+The **alias** is the text that the player sees and types. It also sets the compass button for the exit. It is in the _Advanced_ section at the bottom of the tab, because usually it is the same as the direction.
 
-If you change the alias and leave the type alone, both work. An exit with the alias "east" and the type "north" appears as "east" in the room description, lights the east button on the compass, and answers to `EAST`, `E` and `N`. That is occasionally useful, but as a rule set the type to the direction you want and leave the alias to follow it.
+If you change the alias but not the type, both work. For example, an exit with the alias "east" and the type "north" shows as "east" in the room description. It uses the east button on the compass, and it accepts `EAST`, `E` and `N`. This is sometimes useful. But usually, set the type to the direction that you want, and let the alias follow it.
 
 ### Prefix and suffix
 
-Text added around the direction in the room's list of exits. A south exit with the prefix "through an arched doorway to the" gives:
+Text before and after the direction in the room's list of exits. For example, a south exit with the prefix "through an arched doorway to the" gives:
 
 > You can go **through an arched doorway to the** south.
 
-The suffix goes after it, in the same way. When hyperlinks are on, only the direction itself is a link - the prefix and suffix are plain text.
+The suffix comes after the direction in the same way. When hyperlinks are on, only the direction is a link. The prefix and suffix are plain text.
 
 ### Name
 
-Exits don't need a name. Quest Viva gives unnamed ones an internal one when the game starts. But a script can only refer to an exit that has a name, so if you want to unlock it, reveal it or change its destination during the game, type a name such as "garden exit" here. The editor reminds you with a note above the box when you tick "Locked" or untick "Visible" on an exit that hasn't got one.
+Exits do not need a name. Quest Viva gives an internal name to exits without one when the game starts. But a script can refer to an exit only by its name. To unlock or show an exit, or change its destination during the game, type a name here, such as "garden exit". If you select "Locked" or clear "Visible" on an exit with no name, a note above the box reminds you.
 
 ### Visible, Scenery and Locked
 
-These three control what the player can see and do, and they are easy to confuse:
+These three settings control what the player can see and do. It is easy to confuse them:
 
 | Setting | In the room description | On the compass | Can the player use it? |
 |---|---|---|---|
@@ -71,17 +83,17 @@ These three control what the player can see and do, and they are easy to confuse
 | **Scenery** ticked | No | No | Yes |
 | **Locked** ticked | Listed | Lit | No - shows the locked message |
 
-An exit that is not visible doesn't exist as far as the player is concerned. That makes it the easiest way to open up a route later in the game - see [An exit that appears later](#an-exit-that-appears-later).
+The player cannot know about an exit that is not visible. So this is the easiest way to open a route later in the game. See [An exit that appears later](#an-exit-that-appears-later).
 
-Scenery is for an exit you don't want listed but do want to work. If a flight of stairs leads up and to the east, create both exits so that `UP` and `EAST` both work, and mark one as scenery so the player isn't told about two separate ways out.
+Use scenery for an exit that must work but that the room description must not list. For example, a staircase goes up and to the east. Make two exits, so that `UP` and `EAST` both work. Then mark one as scenery, so the player does not see two separate exits.
 
 ### Print message when locked
 
-What the player sees instead of moving when the exit is locked. Leave it empty and they get "That way is locked." Locked exits, keys and doors are covered in [Doors, locks and keys](/howto/rooms/doors).
+When the exit is locked, the player sees this message and does not move. If it is empty, the player sees "That way is locked." For locked exits, keys and doors, see [Doors, locks and keys](/howto/rooms/doors).
 
 ### Print message when used
 
-By default going through an exit prints nothing, and the player just sees the new room. Put text here and it's printed first:
+By default, an exit shows no message, and the player sees only the new room. If you type text here, Quest Viva shows it first:
 
 ```
 > down
@@ -90,46 +102,46 @@ You scramble down the ladder.
 You are in a cellar.
 ```
 
-This field is hidden when "Run a script" is ticked, because a script does the moving itself.
+When "Run a script" is selected, this field is hidden, because the script moves the player.
 
 ### Run a script
 
-Tick "Run a script (instead of moving the player automatically)" and a script box appears. **Nothing else happens when the exit is used** - if you want the player to move, your script has to do it.
+When you select "Run a script (instead of moving the player automatically)", a script box appears. **When the player uses the exit, only the script runs.** If the player must move, your script must move them.
 
 ### Look directions
 
-In the _Advanced_ section at the bottom of the tab. Tick "Exit is a look direction only (players can't move this way)" and the exit stops being a way out altogether: it isn't listed, isn't on the compass, and `NORTHEAST` gets "You can't go there." All that's left is the "Look" box, which is what `LOOK NORTHEAST` prints:
+This option is in the _Advanced_ section at the bottom of the tab. When you select "Exit is a look direction only (players can't move this way)", the exit is no longer a way out. The room description does not list it, the compass does not show it, and `NORTHEAST` gives "You can't go there." Only the "Look" box stays. `LOOK NORTHEAST` shows its text:
 
 > Rolling hills stretch away to the northeast.
 
-Use it for the view from a clifftop, or a corridor the player can see down but not reach. "Create a look exit instead" on the _Exits_ tab makes one directly.
+Use it for the view from a clifftop, or for a corridor that the player can see but not reach. On the _Exits_ tab, "Create a look exit instead" makes a look exit directly.
 
-You can also fill in "Look" on an ordinary exit, and `LOOK EAST` will print it instead of the default "You are looking east." If the exit is locked, the locked message is added after it.
+You can also fill in "Look" on an ordinary exit. `LOOK EAST` then shows that text, not the default "You are looking east." If the exit is locked, Quest Viva adds the locked message after it.
 
 ### The _Map_ and _Options_ tabs
 
-The _Map_ tab only appears when the grid map is turned on, and sets how this exit is drawn: "Length" is how many squares long the corridor is, and "Offset X" and "Offset Y" nudge the destination room on the grid. See [Showing a map](/howto/rooms/map).
+The _Map_ tab appears only when the grid map is on. It sets how the map shows this exit. "Length" is the number of squares in the corridor. "Offset X" and "Offset Y" move the destination room a little on the grid. See [Showing a map](/howto/rooms/map).
 
-The _Options_ tab only appears when the light/dark feature is on, and lets an exit be a light source - which is how you write "it's pitch dark, but there's light coming from the doorway". See [Handling light and dark](/howto/rooms/light-and-darkness).
+The _Options_ tab appears only when the light/dark feature is on. It lets an exit be a light source. For example, a room is dark, but light comes from the doorway. See [Handling light and dark](/howto/rooms/light-and-darkness).
 
 ## An exit that appears later
 
-Rather than creating an exit during the game, create it in the editor and untick "Visible". Give it a name, then make it visible when the moment comes:
+Do not make the exit during the game. Instead, make it in the editor, clear "Visible" and give it a name. Then, at the correct time, make it visible:
 
 ```quest
 hall to attic.visible = true
 msg ("A trapdoor opens in the ceiling.")
 ```
 
-From then on it's listed, it's on the compass, and the player can use it.
+After this, the room description lists the exit, the compass shows it, and the player can use it.
 
 ## A one-way exit
 
-Untick "Also create the return exit" when you create it, or delete the one that was made for you. Nothing stops the player coming back except the absence of an exit.
+When you make the exit, clear "Also create the return exit". Or delete the return exit after the editor makes it. The player cannot come back, because there is no exit back.
 
 ## A script that decides whether the player can pass
 
-Tick "Run a script" and test whatever the condition is. Print the message first, then move the player, because moving them prints the room description:
+Select "Run a script" and test the condition. Show the message first, then move the player, because the move shows the room description:
 
 ```quest
 if (Got(talisman)) {
@@ -141,9 +153,9 @@ else {
 }
 ```
 
-`this` is the exit the script is attached to, and `this.to` is its destination, so the same script works on any exit, and keeps working if you change where the exit leads.
+`this` is the exit that has the script, and `this.to` is its destination. So the same script works on all exits, and it still works if you change the exit's destination.
 
-To make something happen the first time the player goes that way, wrap it in `firsttime` and move them at the end:
+To make something happen only the first time that the player goes that way, put it in `firsttime`. Move the player at the end:
 
 ```quest
 firsttime {
@@ -152,21 +164,27 @@ firsttime {
 MoveObject (game.pov, this.to)
 ```
 
-A script is the right tool for an ongoing condition - carrying something, having talked to someone. For a one-off state change, like a door that gets unlocked and stays unlocked, use the `locked` attribute instead.
+Use a script for a condition that can change, such as carrying something or having talked to someone. For a change that happens one time, such as a door that becomes unlocked and stays unlocked, use the `locked` attribute.
 
 ![](/images/exitscript2.png)
 
 ## Non-directional exits
 
-An exit doesn't have to be a compass direction. Use "+ Add Exit" on the room's _Exits_ tab. The new exit has no direction and nowhere to go, so open it, set "To", and set the alias in the _Advanced_ section to whatever you want - "kitchen", "the old mill", "down the rabbit hole". (An exit created in a compass direction can be turned into one of these by setting "Type" to "Non-directional exit" and changing the alias.)
+An exit does not have to be a compass direction. To make one:
 
-The player can't type `KITCHEN` on its own, because Quest Viva only recognises the twelve compass words as bare commands. They type `GO KITCHEN` or `GO TO KITCHEN`, or click it: a non-directional exit appears in the _Places and Objects_ pane rather than on the compass. A prefix of "to the" makes the room description read naturally:
+1. On the room's _Exits_ tab, click "+ Add Exit". The new exit has no direction and no destination.
+2. Open the exit and set "To".
+3. In the _Advanced_ section, set the alias to the name that you want, such as "kitchen", "the old mill" or "down the rabbit hole".
+
+You can also change an exit with a compass direction into one of these. Set "Type" to "Non-directional exit" and change the alias.
+
+The player cannot type `KITCHEN` alone, because Quest Viva only accepts the twelve compass words as commands without a verb. The player types `GO KITCHEN` or `GO TO KITCHEN`, or clicks the exit. A non-directional exit appears in the _Places and Objects_ pane, not on the compass. A prefix of "to the" makes the room description read naturally:
 
 > You can go **to the** kitchen.
 
 ## Changing exits from a script
 
-Everything on the tab is an attribute, and a named exit's attributes can be changed at any time:
+Every field on the tab is an attribute. A script can change a named exit's attributes at any time:
 
 ```quest
 // lock and unlock
@@ -180,23 +198,23 @@ hall to attic.visible = true
 hall to kitchen.to = garden
 ```
 
-`LockExit` and `UnlockExit` do the same as setting `locked`, and are what the editor adds from the Objects category.
+`LockExit` and `UnlockExit` set `locked` in the same way. The editor adds them from the Objects category.
 
 ## Creating and finding exits from a script
 
-When an exit can't be prepared in advance - a randomly generated maze, say - use the [create exit](/reference/script-commands#create-exit) script command. Its first argument is the direction the player types, and its fourth is the direction type:
+Sometimes you cannot make an exit before the game starts, for example in a random maze. For this, use the [create exit](/reference/script-commands#create-exit) script command. Its first argument is the direction that the player types, and its fourth argument is the direction type:
 
 ```quest
 create exit ("up", hall, attic, "updirection")
 ```
 
-[CreateBiExits](/reference/functions/objects#createbiexits) makes a pair at once, working out the return direction for you:
+[CreateBiExits](/reference/functions/objects#createbiexits) makes a pair of exits, and finds the return direction for you:
 
 ```quest
 CreateBiExits ("down", hall, cellar)
 ```
 
-To find an existing exit, [GetExitByName](/reference/functions/objects#getexitbyname) takes a room and a direction, and [GetExitByLink](/reference/functions/objects#getexitbylink) takes two rooms. Both return the exit's name, or `null`:
+To find an exit, use [GetExitByName](/reference/functions/objects#getexitbyname) with a room and a direction, or [GetExitByLink](/reference/functions/objects#getexitbylink) with two rooms. They return the exit's name, or `null`:
 
 ```quest
 exitname = GetExitByName(hall, "east")
@@ -206,7 +224,12 @@ if (not exitname = null) {
 }
 ```
 
-To work with all of a room's exits, [ScopeExits](/reference/functions/scope#scopeexits) gives the visible exits of the room the player is in, [ScopeExitsForRoom](/reference/functions/scope#scopeexitsforroom) does the same for any room, and [ScopeUnlockedExitsForRoom](/reference/functions/scope#scopeunlockedexitsforroom) leaves out the locked ones. [PickOneExit](/reference/functions/random#pickoneexit) and [PickOneUnlockedExit](/reference/functions/random#pickoneunlockedexit) pick one at random, which is all you need for an NPC that wanders.
+These functions give a room's exits:
+
+- [ScopeExits](/reference/functions/scope#scopeexits) gives the visible exits of the player's room.
+- [ScopeExitsForRoom](/reference/functions/scope#scopeexitsforroom) does the same for any room.
+- [ScopeUnlockedExitsForRoom](/reference/functions/scope#scopeunlockedexitsforroom) does not include locked exits.
+- [PickOneExit](/reference/functions/random#pickoneexit) and [PickOneUnlockedExit](/reference/functions/random#pickoneunlockedexit) select a random exit. This is all you need for an NPC that moves around.
 
 ## See also
 
