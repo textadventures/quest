@@ -251,6 +251,11 @@
   <template name="EditorGamePaneCommands">Command pane</template>
   <template name="EditorGamePaneCustomStatus">Custom status pane</template>
   <template name="EditorGamePanesTheme">Colour scheme for panes</template>
+  <template name="EditorGamePaneHeadingsCaption">Pane headings</template>
+  <template name="EditorGamePaneHeadingColour">Background colour</template>
+  <template name="EditorGamePaneHeadingTextColour">Text colour</template>
+  <template name="EditorGameDarkPaneHeadingColour">Dark mode pane heading colour</template>
+  <template name="EditorGameDarkPaneHeadingTextColour">Dark mode pane heading text colour</template>
   <template name="EditorGameClassiclocation">Classic location style</template>
   <template name="EditorGameLocationColour">Background colour</template>
   <template name="EditorGameLocationTextColour">Text colour</template>

@@ -113,6 +113,8 @@ public class DarkColourTokenTests
     [TestMethod]
     [DataRow("<marginscolour>Tan</marginscolour>")]
     [DataRow("<customlocationcolour>Tan</customlocationcolour>")]
+    [DataRow("<paneheadingcolour>Tan</paneheadingcolour>")]
+    [DataRow("<paneheadingtextcolour>Maroon</paneheadingtextcolour>")]
     [DataRow("<colourblend /><colourblendtop>Tan</colourblendtop><colourblendbottom>White</colourblendbottom>")]
     [DataRow("<classicinterface />")]
     public async Task AColourWithNoDarkVersion_KeepsTheGameLight(string extra)
@@ -130,6 +132,8 @@ public class DarkColourTokenTests
     [DataRow("<marginscolour>Tan</marginscolour><darkmarginscolour>#3a2e22</darkmarginscolour>", "--qv-page-bg", "Tan", "#3a2e22")]
     [DataRow("<customlocationcolour>Tan</customlocationcolour><darkcustomlocationcolour>#3a2e22</darkcustomlocationcolour>", "--qv-status-bg", "Tan", "#3a2e22")]
     [DataRow("<customlocationtextcolour>Maroon</customlocationtextcolour><darkcustomlocationtextcolour>Pink</darkcustomlocationtextcolour>", "--qv-status-fg", "Maroon", "Pink")]
+    [DataRow("<paneheadingcolour>Tan</paneheadingcolour><darkpaneheadingcolour>#3a2e22</darkpaneheadingcolour>", "--qv-pane-heading-bg", "Tan", "#3a2e22")]
+    [DataRow("<paneheadingtextcolour>Maroon</paneheadingtextcolour><darkpaneheadingtextcolour>Pink</darkpaneheadingtextcolour>", "--qv-pane-heading-fg", "Maroon", "Pink")]
     public async Task AColourWithADarkVersion_GoesUnderEachSchemesNames(string extra, string token, string light, string dark)
     {
         var driver = await LoadAsync(Parchment + extra);
@@ -155,6 +159,27 @@ public class DarkColourTokenTests
         tokens["--qv-status-bg"].ShouldBe("Tan");
         tokens.ShouldNotContainKey("--qv-bg-dark");
         tokens.ShouldNotContainKey("--qv-page-bg-dark");
+    }
+
+    [TestMethod]
+    public async Task PaneHeadingColours_GiveTheGameItsOwnColours()
+    {
+        // Like the location bar's: the UI's own text colours could be unreadable on them
+        var driver = await LoadAsync("<paneheadingcolour>Navy</paneheadingcolour><paneheadingtextcolour>White</paneheadingtextcolour>");
+
+        var tokens = Tokens(driver);
+        tokens["--qv-pane-heading-bg"].ShouldBe("Navy");
+        tokens["--qv-pane-heading-fg"].ShouldBe("White");
+        tokens["--qv-bg"].ShouldBe("White");
+    }
+
+    [TestMethod]
+    public async Task PaneHeadingColours_AreForV2Only()
+    {
+        // The classic interface's pane headings come from its pane theme
+        var driver = await LoadAsync("<classicinterface /><paneheadingcolour>Navy</paneheadingcolour>");
+
+        Tokens(driver).GetValueOrDefault("--qv-pane-heading-bg").ShouldNotBe("Navy");
     }
 
     [TestMethod]

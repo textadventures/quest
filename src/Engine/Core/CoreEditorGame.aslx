@@ -189,7 +189,7 @@
         <previews/>
         <!-- Choosing a theme, or its Reset button, clears the game's own value for anything a theme sets and for the rest of the look below, so the theme isn't hidden by options chosen under another. Images, the stylesheet and link underlining are the author's own and are kept. -->
         <resetoverrides/>
-        <resetattributes type="simplestringlist">defaultfont;defaultwebfont;defaultfontsize;defaultforeground;interfacefont;interfacefontsize;accentcolour;defaultlinkforeground;defaultbackground;darkbackground;darkforeground;darklinkforeground;darkaccentcolour;marginscolour;darkmarginscolour;darkbordercolour;darkcustomlocationcolour;darkcustomlocationtextcolour;darkcustomlocationbordercolour;colourblend;colourblendtop;colourblendbottom;bordercolour;panestheme;customlocationcolour;customlocationtextcolour;customlocationbordercolour;borderlesscursor;commandcursor;shadowbox;menufont;menufontsize;menubackground;menuforeground;menuhoverbackground;menuhoverforeground</resetattributes>
+        <resetattributes type="simplestringlist">defaultfont;defaultwebfont;defaultfontsize;defaultforeground;interfacefont;interfacefontsize;accentcolour;defaultlinkforeground;defaultbackground;darkbackground;darkforeground;darklinkforeground;darkaccentcolour;marginscolour;darkmarginscolour;darkbordercolour;darkcustomlocationcolour;darkcustomlocationtextcolour;darkcustomlocationbordercolour;colourblend;colourblendtop;colourblendbottom;bordercolour;panestheme;customlocationcolour;customlocationtextcolour;customlocationbordercolour;paneheadingcolour;darkpaneheadingcolour;paneheadingtextcolour;darkpaneheadingtextcolour;borderlesscursor;commandcursor;shadowbox;menufont;menufontsize;menubackground;menuforeground;menuhoverbackground;menuhoverforeground</resetattributes>
       </control>
 
       <control>
@@ -581,6 +581,48 @@
         <attribute>locationbarimage</attribute>
         <source>[EditorImageFormats]</source>
         <onlydisplayif>game.showlocation and (not GetBoolean(game, "classicinterface") or not game.classiclocation)</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>title</controltype>
+        <caption>[EditorGamePaneHeadingsCaption]</caption>
+        <onlydisplayif>game.showpanes and not GetBoolean(game, "classicinterface")</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>colour</controltype>
+        <darkattribute>darkpaneheadingcolour</darkattribute>
+        <caption>[EditorGamePaneHeadingColour]</caption>
+        <attribute>paneheadingcolour</attribute>
+        <validvalues type="simplestringlist">[HTMLColorNames]</validvalues>
+        <onlydisplayif>game.showpanes and not GetBoolean(game, "classicinterface")</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>colour</controltype>
+        <caption>[EditorGameDarkPaneHeadingColour]</caption>
+        <attribute>darkpaneheadingcolour</attribute>
+        <validvalues type="simplestringlist">[HTMLColorNames]</validvalues>
+        <nullable/>
+        <onlydisplayif>game.showpanes and not GetBoolean(game, "classicinterface") and HasString(game, "darkbackground")</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>colour</controltype>
+        <darkattribute>darkpaneheadingtextcolour</darkattribute>
+        <caption>[EditorGamePaneHeadingTextColour]</caption>
+        <attribute>paneheadingtextcolour</attribute>
+        <validvalues type="simplestringlist">[HTMLColorNames]</validvalues>
+        <onlydisplayif>game.showpanes and not GetBoolean(game, "classicinterface")</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>colour</controltype>
+        <caption>[EditorGameDarkPaneHeadingTextColour]</caption>
+        <attribute>darkpaneheadingtextcolour</attribute>
+        <validvalues type="simplestringlist">[HTMLColorNames]</validvalues>
+        <nullable/>
+        <onlydisplayif>game.showpanes and not GetBoolean(game, "classicinterface") and HasString(game, "darkbackground")</onlydisplayif>
       </control>
 
       <control>

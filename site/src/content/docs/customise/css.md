@@ -57,7 +57,8 @@ Most of them are also set by an option on the Appearance or Interface tab, so yo
 | `--qv-output-width` | The width of the column of text | **Set a custom display width** |
 | `--qv-padding-top`, `-bottom`, `-left`, `-right` | The space around the text | **Set custom padding** |
 | `--qv-status-fg`, `--qv-status-bg`, `--qv-status-border` | The location bar's text, background and border | The location bar's colours |
-| `--qv-pane-fg`, `--qv-pane-bg`, `--qv-pane-heading-fg`, `--qv-pane-heading-bg` | The panes' text and background, and their headings' | |
+| `--qv-pane-fg`, `--qv-pane-bg` | The panes' text and background | |
+| `--qv-pane-heading-fg`, `--qv-pane-heading-bg` | The text and background of the panes' headings | The pane headings' colours |
 | `--qv-pane-highlight` | The fill of a status attribute's bar | |
 | `--qv-menu-fg`, `--qv-menu-bg`, `--qv-menu-hover-fg`, `--qv-menu-hover-bg` | A verb menu's colours, and the colours of the verb under the pointer | |
 | `--qv-menu-font`, `--qv-menu-font-size` | A verb menu's font and size | The verb menu's **Font** and **Font size** |

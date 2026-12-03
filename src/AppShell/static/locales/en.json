@@ -266,6 +266,8 @@
     "appearancePreview.colour.marginscolour": "margin colour",
     "appearancePreview.colour.customlocationcolour": "location bar colour",
     "appearancePreview.colour.customlocationtextcolour": "location bar text colour",
+    "appearancePreview.colour.paneheadingcolour": "pane heading colour",
+    "appearancePreview.colour.paneheadingtextcolour": "pane heading text colour",
     "appearancePreview.fixedOwnColours": "The game looks the same in light and dark mode. Choose a page colour in the Dark column to give it dark mode colours.",
     "appearancePreview.fixedOwnDarkColours": "The game looks the same in light and dark mode.",
     "roomDescriptionPreview.label": "Preview of a room description",

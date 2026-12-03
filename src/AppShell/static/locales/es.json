@@ -266,6 +266,8 @@
     "appearancePreview.colour.marginscolour": "un color de los márgenes",
     "appearancePreview.colour.customlocationcolour": "un color de la barra de ubicación",
     "appearancePreview.colour.customlocationtextcolour": "un color del texto de la barra de ubicación",
+    "appearancePreview.colour.paneheadingcolour": "un color de los títulos de los paneles",
+    "appearancePreview.colour.paneheadingtextcolour": "un color del texto de los títulos de los paneles",
     "appearancePreview.fixedOwnColours": "El juego se ve igual en el modo claro y en el oscuro. Elige un color de fondo en la columna Oscuro para darle colores de modo oscuro.",
     "appearancePreview.fixedOwnDarkColours": "El juego se ve igual en el modo claro y en el oscuro.",
     "roomDescriptionPreview.label": "Vista previa de la descripción de un lugar",

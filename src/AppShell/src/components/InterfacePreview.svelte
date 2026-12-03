@@ -144,7 +144,7 @@
                 {#if widePanes}
                     <div class="ip-panes" style:color={look.text} style:font-family={uiFont} data-ip-part="panes">
                         {#each layout.panes as pane (pane)}
-                            <div class="ip-pane" title={paneName(pane)} data-ip-pane={pane}>{paneName(pane)}</div>
+                            <div class="ip-pane" style:background={look.paneHeadingBackground} style:color={look.paneHeadingText} title={paneName(pane)} data-ip-pane={pane}>{paneName(pane)}</div>
                         {/each}
                     </div>
                 {/if}
@@ -345,14 +345,15 @@
         padding-top: 0.3rem;
     }
 
+    /* Each pane is its heading, on the heading colour as v2 draws it */
     .ip-pane {
-        padding: 0.25rem 0.2rem;
-        border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+        margin: 0 0.2rem 0.3rem;
+        padding: 0.2rem 0.25rem;
+        border-radius: 2px;
         font-size: 8px;
         font-weight: 600;
         letter-spacing: 0.04em;
         text-transform: uppercase;
-        opacity: 0.75;
         overflow: hidden;
         white-space: nowrap;
         text-overflow: ellipsis;

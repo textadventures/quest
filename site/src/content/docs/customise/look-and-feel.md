@@ -115,7 +115,7 @@ To give players in dark mode colours of your own too, set a page colour in the *
 
 While a game follows light and dark mode, either with the player's colours or with dark mode colours of your own, players get a light or dark button at the top of the game. It lets them choose **Light** or **Dark** whatever their device is set to, or go back to **Match my device**. Their choice is kept for every game they play in that browser.
 
-A **Margin colour**, or the location bar's **Background colour** or **Text colour**, keeps the game in its light colours, without the button, until you give it a dark version in the **Dark** column too, since your light colour might not suit the player's dark text. A border colour without a dark version is the same in both modes. A colour blend, which has no dark version, keeps the game light, and so does changing the page colour from a script, with `SetBackgroundColour`. The preview at the top of **Colours** says which colour is keeping the game light.
+A **Margin colour**, or the location bar's or pane headings' **Background colour** or **Text colour**, keeps the game in its light colours, without the button, until you give it a dark version in the **Dark** column too, since your light colour might not suit the player's dark text. A border colour without a dark version is the same in both modes. A colour blend, which has no dark version, keeps the game light, and so does changing the page colour from a script, with `SetBackgroundColour`. The preview at the top of **Colours** says which colour is keeping the game light.
 
 With the [classic interface](/customise/classic/), **Colour scheme for panes** picks the panes' colours: Classic (light blue, the default), Midnight, Nature, Vanilla, Black, Blood, Tranquil or Parchment. Otherwise the panes follow the game's own colours.
 
@@ -124,6 +124,12 @@ With the [classic interface](/customise/classic/), **Colour scheme for panes** p
 When the location bar is shown (on the Interface tab), give it your own **Background colour**, **Text colour**, **Border colour** and **Background image**. Without them, it follows the game's colours. Like the game's colours, its colours are in a table with a **Light** and a **Dark** column, for players in dark mode (see [Light and dark](#light-and-dark)).
 
 With the classic interface, these appear once you untick **Classic location style**, which is the classic interface's blue bar.
+
+### Pane headings
+
+When the panes are shown (on the Interface tab), each pane's heading, such as "Inventory", sits on a light tint of the accent colour. Give the headings your own **Background colour** and **Text colour** instead, with a **Light** and a **Dark** column like the location bar's.
+
+With the classic interface, **Colour scheme for panes** colours the headings instead.
 
 ### Command bar
 
