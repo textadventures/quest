@@ -42,7 +42,6 @@ Most messages have two parts. The text in single quotes after "Error evaluating 
 
 To find that code in your game, click "Raw XML code view" on the editor toolbar, press Ctrl+F (Cmd+F on a Mac), and search for the quoted text. The same code may appear in several places, so check each one. If you've only just changed a script, it's often quicker to look there first.
 
-If a game keeps failing, it stops after 20 script errors in one session, so restart it after fixing the problem.
 
 ### Use the Debugger
 

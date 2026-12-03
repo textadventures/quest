@@ -186,20 +186,6 @@ public partial class WorldModel : IGame, IGameDebug
     private const int MaxScriptExecutionDepth = 200;
     private int _scriptExecutionDepth;
 
-    // If something has left the game in a state where a script fails the same way every time it
-    // runs (e.g. the depth guard above is permanently tripped by corrupted game state), the catch
-    // block that reports each failure runs again on every subsequent turn forever, with nothing to
-    // stop it. That's cheap per call, but with no upper bound on how many turns get attempted,
-    // output/log buffers that are only cleared after a *successful* turn (see WebPlayer's
-    // Player.ClearJavaScriptBuffer) grow without limit. This is a session-lifetime total, not a
-    // consecutive/streak count that resets on the next unrelated successful script call (which
-    // happens constantly during ordinary turns) - a genuinely wedged session fails this many times
-    // in short order regardless, while a normal session with the odd one-off script bug never gets
-    // close.
-    private const int MaxScriptErrors = 20;
-    private int _scriptErrorCount;
-    private bool _scriptErrorsFatal;
-
     private Walkthroughs? _walkthroughs;
 
     static WorldModel()
@@ -1687,11 +1673,6 @@ public partial class WorldModel : IGame, IGameDebug
 
     private async Task<object?> RunScriptAsync(IScript script, Context c, bool expectResult)
     {
-        if (_scriptErrorsFatal)
-        {
-            return null;
-        }
-
         if (_scriptExecutionDepth >= MaxScriptExecutionDepth)
         {
             throw new Exception(
@@ -1713,15 +1694,7 @@ public partial class WorldModel : IGame, IGameDebug
         {
             LogException(ex);
 
-            if (++_scriptErrorCount >= MaxScriptErrors)
-            {
-                // The session is unrecoverably wedged (every script execution is failing the
-                // same way). Stop here rather than let it keep failing forever: end the game so
-                // WebPlayer/WasmPlayer stop sending it any further work.
-                _scriptErrorsFatal = true;
-                FinishGame();
-            }
-            else if (!_reportingScriptError)
+            if (!_reportingScriptError)
             {
                 _reportingScriptError = true;
                 try
