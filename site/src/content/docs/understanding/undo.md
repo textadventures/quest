@@ -5,13 +5,13 @@ sidebar:
   order: 7
 ---
 
-Every change to an attribute is internally logged, which makes it easy to go backwards and undo changes on a turn-by-turn basis. Players get this for free: every game Quest Viva builds understands the UNDO command, and you don't have to do anything to enable it.
+Quest Viva records each change to an attribute. So it can easily go back and undo changes, one turn at a time. Players get this automatically. Each game that Quest Viva makes knows the UNDO command, and you do not need to turn it on.
 
 ## Transactions
 
-Every turn happens in the context of a **transaction**. When a turn begins, the previous transaction (if any) is finished and a new one is started. The parser names it after the command the player typed. "Undo" works by reversing the changes made in each transaction, so it goes back one turn at a time.
+Each turn happens in a **transaction**. When a turn starts, the previous transaction (if there is one) ends, and a new one starts. The parser gives it the name of the command that the player typed. "Undo" reverses the changes made in a transaction, so it goes back one turn at a time.
 
-Changes are reversed; output isn't. The text the turn printed stays on the screen, and a new line appears saying what was undone:
+Undo reverses changes, but not output. The text that the turn printed stays on the screen, and a new line tells the player what was undone:
 
 ```
 > take thing
@@ -21,58 +21,58 @@ You pick it up.
 Undo: take thing
 ```
 
-That line comes from the `UndoTurn` dynamic template, and "Nothing to undo!" comes from the `NothingToUndo` template, so you can reword both like any other [message](/howto/text/messages).
+That line comes from the `UndoTurn` dynamic template. "Nothing to undo!" comes from the `NothingToUndo` template. You can change the words of both, as for any other [message](/howto/text/messages).
 
 ## What the player sees
 
-UNDO is a typed command - there's no button for it, and the built-in HELP text doesn't mention it. If undo matters to your game, say so somewhere the player will look.
+UNDO is a typed command. There is no button for it, and the built-in HELP text does not mention it. If undo is important in your game, tell the player in a place where they will see it.
 
-Two moments print "Nothing to undo!" and surprise people:
+At two times, the game prints "Nothing to undo!", and players do not expect this:
 
-- **At the start of a game.** There's no turn yet to go back to.
-- **Immediately after loading a saved game.** A saved game records the state of the world, not the history that led to it, so loading starts a fresh undo history. The restored state is intact; it's only the ability to step back past the load that's gone.
+- **At the start of a game.** There is no turn yet to go back to.
+- **Immediately after the player loads a saved game.** A saved game records the state of the world, not the history before it. So loading starts a new undo history. The game's state is correct, but the player cannot go back to before the load.
 
 ## Timers
 
-If your game uses timers, "undo" will also affect changes made during a timer script. When a timer script runs, any changes are appended to the latest turn's transaction. This means that if the player types "undo", all of the changes are reverted, so the effect is to "travel back in time" to the point at which the player originally entered the command.
+If your game uses timers, "undo" also affects changes made by a timer script. When a timer script runs, its changes are added to the latest turn's transaction. So if the player types "undo", all of the changes are reversed. The game goes back to the time when the player typed the command.
 
-For example, if at time "t1", the player types "take thing", then the "thing" object is moved to the inventory. 10 seconds later, a timer fires, and "thing" explodes. Now if the player types "undo", they're back at time "t1" again - the "thing" object is unexploded, and it's not in the inventory any more.
+For example, at time "t1", the player types "take thing", so the "thing" object moves to the inventory. 10 seconds later, a timer runs, and "thing" explodes. If the player now types "undo", they go back to time "t1". The "thing" object is not exploded, and it is not in the inventory.
 
 ## Questions that pause the script
 
-While a script is waiting at `GetInput()`, `Ask()`, `ShowMenu()` or `WaitForKeyPress`, it is stopped part-way through - see [Asking the player](/howto/scripting/asking-the-player). There is no turn boundary to go back to in the middle of a script, so the player can't undo at that point, and what they type goes to the question instead:
+While a script waits at `GetInput()`, `Ask()`, `ShowMenu()` or `WaitForKeyPress`, it is stopped part way through. See [Asking the player](/howto/scripting/asking-the-player). The middle of a script is not the end of a turn, so the player cannot undo there. What they type goes to the question:
 
-- At `GetInput()`, typing UNDO just answers the question with the word "undo".
-- At `Ask()`, or a `ShowMenu()` the player can't cancel, UNDO is ignored and the question stays on screen.
-- At a `ShowMenu()` the player *can* cancel, UNDO cancels the menu, the same as any other unrecognised input.
+- At `GetInput()`, UNDO answers the question with the word "undo".
+- At `Ask()`, or at a `ShowMenu()` that the player cannot cancel, the game ignores UNDO, and the question stays on the screen.
+- At a `ShowMenu()` that the player *can* cancel, UNDO cancels the menu, as all other text that the menu does not know does.
 
-This is the same restriction that stops the player saving mid-question. Once the turn has finished, everything that happened in it - including whatever the answer changed - is a single undo point, and one UNDO reverses the lot.
+For the same reason, the player cannot save during a question. When the turn finishes, all that happened in it is one undo point. This includes all that the answer changed. One UNDO reverses all of it.
 
 ## Pages
 
-A [Pages dialogue](/howto/characters/pages) doesn't have this problem, because each choice runs as a complete turn of its own and starts its own transaction. The game stays saveable throughout, and each choice is a separate undo point.
+A [Pages dialogue](/howto/characters/pages) does not have this problem. Each choice runs as a complete turn, and starts its own transaction. So the player can save the game at all times, and each choice is a separate undo point.
 
-The player can't type UNDO *during* the dialogue, though: while a dialogue is on screen their input goes to the dialogue, which either treats it as an invalid choice or, if the dialogue can be cancelled, ends it. Once the dialogue has finished, UNDO reverses the last choice - which puts the player back in the dialogue at the previous page, although its option links are not drawn again. Give the player a "Back" option of their own rather than relying on UNDO to return them to an earlier page.
+But the player cannot type UNDO *during* the dialogue. While a dialogue is on the screen, what they type goes to the dialogue. The dialogue treats it as a choice that is not correct or, if the player can cancel the dialogue, ends it. After the dialogue ends, UNDO reverses the last choice. This puts the player back in the dialogue at the previous page, but the game does not show its option links again. So give the player their own "Back" option, and do not use UNDO to go back to an earlier page.
 
 ## Adding your own undo points
 
-The `start transaction` script command ends the current transaction and starts a new one, named by the text you give it. It isn't offered when you add a script command in the editor, so add it in [code view](/howto/scripting/raw-xml). This is exactly what Pages uses to make each choice undoable:
+The `start transaction` script command ends the current transaction and starts a new one, with the name that you give it. The editor does not offer it when you add a script command, so add it in [code view](/howto/scripting/raw-xml). Pages uses it to make each choice an undo point:
 
 ```quest
 start transaction ("page: " + chosenkey)
 ```
 
-Use it when one command does several things that the player should be able to step back through one at a time.
+Use it when one command does many things, and the player must be able to undo them one at a time.
 
 ## Limiting or disabling undo
 
-The Core library defines the "undo" command, which simply calls the script command "undo" - listed as "Undo" under "Game State" when you add a script command, in the Advanced section. That gives the player unlimited undo. To change it, copy the command into your game and edit it:
+The Core library has the "undo" command, which calls the "undo" script command. When you add a script command, this is "Undo", in the Advanced section of "Game State". It gives the player unlimited undo. To change it, copy the command into your game and edit it:
 
 1. Click the "Tree view options" button next to the "Filter..." box, and tick "Show Library Elements".
-2. Type `undo` in the "Filter..." box and select the `undo` command, which comes from `CoreCommands.aslx`.
-3. Click "Copy into your game" in the banner, then edit the script. See [Overriding](/customise/overriding) for more on this.
+2. Type `undo` in the "Filter..." box, and select the `undo` command from `CoreCommands.aslx`.
+3. Click "Copy into your game" in the banner, and then edit the script. See [Overriding](/customise/overriding) for more about this.
 
-You could refuse to undo in certain rooms by checking `game.pov.parent`, or limit how many undos the player gets. This version needs an integer attribute `undosleft` on the `game` object, set to however many you want to allow:
+For example, you can refuse to undo in some rooms with `game.pov.parent`, or limit the number of undos. This version needs an integer attribute `undosleft` on the `game` object, set to the number that you allow:
 
 ```quest
 if (game.undosleft > 0) {
@@ -85,10 +85,10 @@ else {
 }
 ```
 
-Two things are easy to get wrong here:
+It is easy to make two mistakes here:
 
-- **Decrement the counter *after* calling `undo`, not before.** An undo command doesn't start a transaction of its own, so anything it changes beforehand is added to the transaction it is about to reverse - and gets reversed along with it. Set before, `game.undosleft` comes back to the value it had at the start of the turn, and the player gets infinite undos.
-- **Leave the command's "isundo" attribute alone.** It's what tells the parser not to open a transaction for this turn. Without it, UNDO becomes an undoable turn in its own right and the player can't get anywhere.
+- **Decrease the counter *after* you call `undo`, not before.** An undo command does not start its own transaction. So a change that it makes before `undo` is added to the transaction that it is about to reverse, and so it is reversed too. If you decrease it first, `game.undosleft` goes back to its value at the start of the turn, and the player gets unlimited undos.
+- **Do not change the command's "isundo" attribute.** It tells the parser not to start a transaction for this turn. Without it, UNDO is a turn that the player can undo, and the player cannot go back.
 
 ## See also
 
