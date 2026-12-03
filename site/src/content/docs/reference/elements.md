@@ -43,14 +43,14 @@ Loads the specified library. A game normally includes its language library and t
 <attr name="attribute name" type="type">value</attr>
 ```
 
-Sets an attribute on the element it's inside. This is another way of writing an attribute, for names that can't be written as an XML element name. These two lines are the same:
+Sets an attribute on the element it is inside. This is another way of writing an attribute, for names that cannot be written as an XML element name. These two lines are the same:
 
 ```xml
 <look>Just a sofa.</look>
 <attr name="look">Just a sofa.</attr>
 ```
 
-The editor writes this form for any attribute whose name has something other than letters and numbers in it (such as `feature_container` or `_initialise_`), or whose name is one of the element names on this page (or `output`). The `type` works the same way as it does in the shorter form. See [The attr form](/reference/aslx#the-attr-form).
+The editor writes this form for an attribute whose name has characters other than letters and numbers, such as `feature_container` or `_initialise_`. It also uses it when the name is one of the element names on this page, or `output`. The `type` works the same way as it does in the shorter form. See [The attr form](/reference/aslx#the-attr-form).
 
 ## template
 
@@ -66,9 +66,9 @@ Within a language library, a template may define a **templatetype** of "command"
 <template templatetype="command" name="undo">^undo$</template>
 ```
 
-This simply is a flag to the Editor to prevent it from showing the template in the list of templates (as the way to edit it would be to edit the associated command pattern).
+This is a flag that stops the editor from showing the template in the list of templates. To edit the template, you edit the command pattern that uses it.
 
-A template defined in your own game file always overrides one of the same name from a library, wherever you put it - before the language include, between the includes, or after them. The loader flags templates that come from the game file itself, and a library definition is never allowed to replace one of those. Older versions of Quest did depend on the order, and advised moving overrides in by hand to sit between the language include and the Core include; that is no longer necessary.
+A template in your own game file always overrides a library template with the same name. It does not matter where you put it: before the language include, between the includes, or after them. The loader marks the templates from the game file, and a library cannot replace them. In older versions of Quest, the order was important. You had to put overrides between the language include and the Core include. This is not necessary now.
 
 ## dynamictemplate
 
@@ -90,7 +90,7 @@ Creates or adds to a verb template of the specified name. Specifying multiple ve
 
 You can refer to verbtemplates within a [verb element](#verb), or using the "template" attribute of a [command element](#command).
 
-The text can optionally include `#object#` as a stand-in for the object name; if it is omitted, the object name is assumed to be at the end. For example:
+The text can include `#object#` where the object name goes. If it does not, the object name goes at the end. For example:
 
 ```xml
 <verbtemplate name="wear">wear</verbtemplate>
@@ -127,13 +127,13 @@ For example:
 
 **parameters:** These are the values (if any) passed into the function. You give them names, and when the function is called, those parameters must be set by giving values in the function call (e.g. MyFunction(a, b) ). The values are mapped to the parameters in the order they are given. If your function does not take input parameters, then you can omit this or leave it as an empty string.
 
-**type:** This is the return type of the function (the value passed out), if the function returns a value. Some functions do, and some don't. If you use a "[return](/reference/script-commands#return)" statement in your function to send a value back to the caller, then you need to specify the return type, so that Quest Viva knows what type the function is expected to return. If your function does not return a value, then you can omit this or leave it an empty string.
+**type:** This is the return type of the function, if the function returns a value. Some functions do, and some do not. If your function uses "[return](/reference/script-commands#return)" to send a value back, give the return type. Then Quest Viva knows what type the function returns. If your function does not return a value, leave this out, or make it an empty string.
 
 Quest Viva will object if there is a return statement, but no type specified; or if there is a type specified, but no return statement.
 
 ### A Working Example
 
-Here is a trivial example. It's a function to concatenate two strings and return the result. Clearly, you don't need this function (since you can just use the "+" yourself), but hopefully it illustrates how functions are set up.
+Here is a trivial example. It is a function to concatenate two strings and return the result. Clearly, you do not need this function (since you can just use the "+" yourself), but hopefully it illustrates how functions are set up.
 
 ```xml
 <function name="ConcatStrings" parameters="s1, s2" type="string">
@@ -141,7 +141,7 @@ Here is a trivial example. It's a function to concatenate two strings and return
 </function>
 ```
 
-This basically says, "We have a function called 'ConcatStrings', it takes two input parameters, which we will call 's1' and 's2' inside the function, and the function returns a string value."
+This says: there is a function called 'ConcatStrings'. It takes two parameters, called 's1' and 's2' in the function, and it returns a string.
 
 The function would be invoked as:
 
@@ -171,11 +171,11 @@ All commands automatically inherit a "defaultcommand" type if it exists.
 
 ### Name
 
-If a name is not specified, a unique name will be created. Using the first syntax allows Quest Viva to try and create a user-friendly name by taking the first word(s) of the specified pattern; otherwise the name will be something like "k1". It is best to always specify a name, as it will make debugging easier - the Debugger will show you a sensible name for your command. It will also let you easily change the behaviour of the command by setting its attributes when the game is in progress.
+If you do not give a name, Quest Viva makes a unique name. With the first syntax, it tries to make a useful name from the first words of the pattern. If not, the name is something like "k1". It is best to always give a name. Then the Debugger shows a useful name for your command. You can also change the command's behaviour more easily by setting its attributes during the game.
 
 ### Pattern
 
-The "pattern" attribute of a command is a string - the regular expression that triggers the command. You can use friendlier syntax with type="simplepattern", which in Core.aslx is set as the implied type for a command "pattern" attribute, so you don't need to specify it. This will convert friendly syntax such as "look at \#object\#" into a regular expression. If you want to specify a regex yourself, you need to explicitly set type="string".
+The "pattern" attribute of a command is a string. It is the regular expression that the player's input must match. You can use a simpler syntax with type="simplepattern". Core.aslx makes this the implied type for a command's "pattern" attribute, so you do not need to give it. It converts a simple pattern such as "look at \#object\#" into a regular expression. To give a regular expression yourself, set type="string".
 
 ### Unresolved
 
@@ -187,7 +187,7 @@ The "template" attribute specifies the command pattern to use, if the command pa
 
 ### Allow all
 
-To handle "take all" and "drop all", the "take" and "drop" commands, for example, have "allow_all" set to true. When this is set to `true`, the script attribute will be sent an object list as "object" instead of a single object. In addition, it will be sent "multiple" which will be true to indicate the player used "all", and so the items need a prefix saying what they are.
+For example, the "take" and "drop" commands have "allow_all" set to true, for "take all" and "drop all". When it is `true`, the script gets an object list as "object", not a single object. It also gets "multiple". This is true when the player used "all", so the messages need a prefix that says which item each is about.
 
 ### Scope
 
@@ -207,7 +207,7 @@ or
 
 All XML attributes are optional.
 
-Creates a verb, which is a specialised type of [command element](#command) - so everything that applies to a command also applies to a verb. Underneath, verbs are just commands - if you look at them in the Debugger, they are the same thing. But they are designed to be easier to use than commands for the vast majority of commands which are of the form "command object", such as "look at thing", "eat food", "sit on bench" etc.
+Creates a verb, which is a special type of [command element](#command). So everything that applies to a command also applies to a verb. Verbs are commands. In the Debugger, they are the same thing. But verbs are easier to use for most commands, which have the form "command object", such as "look at thing", "eat food" or "sit on bench".
 
 In addition to any "defaultcommand" type, verbs also inherit "defaultverb". In Core.aslx this provides the standard verb implementation. We take the object the player entered, and look for the attribute as specified by "property". Then:
 
@@ -270,7 +270,7 @@ A free-form version string for display (for example `"1.0"` or `"1.2-beta"`). Sh
 A non-negative integer version number (`type="int"`). Use `version` for the human-readable label and `versioncode` for a number that tools and catalogues can compare. Bump `versioncode` whenever you publish a new release.
 
 **gameid**  
-A unique identifier for the game, also known as an "IFID" under the [Treaty of Babel](https://babel.ifarchive.org/). Stored as a UUID string (for example `18ad63b5-78e2-4846-872b-9177d78cc5e6`). The editor creates one when you start a new game. Keep the same `gameid` across updates of the same game; only generate a new one if you have copied a game to create a different game. The `version` command displays this as the IFID.
+A unique identifier for the game, also known as an "IFID" under the [Treaty of Babel](https://babel.ifarchive.org/). Stored as a UUID string (for example `18ad63b5-78e2-4846-872b-9177d78cc5e6`). The editor creates one when you start a new game. Keep the same `gameid` for all versions of the same game. Make a new one only if you copied a game to make a different game. The `version` command displays this as the IFID.
 
 **category**  
 A genre or category string used when listing the game (for example `Fantasy`, `Mystery`, `Puzzle`). The editor offers a dropdown of common values, but any string is allowed.
@@ -350,7 +350,7 @@ Creates an object.
 
 Objects can contain nested object definitions. In that case, all sub-objects are children of the parent object. This is how rooms work - rooms are just objects which contain other objects.
 
-The editor gives every room `<inherit name="editor_room" />` and every other object `<inherit name="editor_object" />`, and the player object `<inherit name="editor_player" />` as well. These tell the editor which tabs to show; a game plays the same without them. See [What's required, and what's there for the editor](/reference/aslx#whats-required-and-whats-there-for-the-editor).
+The editor gives every room `<inherit name="editor_room" />` and every other object `<inherit name="editor_object" />`, and the player object `<inherit name="editor_player" />` as well. These tell the editor which tabs to show; a game plays the same without them. See [What is required, and what is there for the editor](/reference/aslx#what-is-required-and-what-is-there-for-the-editor).
 
 ```xml
 <object name="lounge">
@@ -538,7 +538,7 @@ look
 [string](/reference/attributes/types#string) description to print when the player looks in this direction, or [script](/reference/attributes/types#script) to run
 
 lookonly  
-[boolean](/reference/attributes/types#boolean) - if true, the player can't move in this direction, only look
+[boolean](/reference/attributes/types#boolean) - if true, the player cannot move in this direction, only look
 
 prefix  
 [string](/reference/attributes/types#string) to print before exit name in room descriptions
@@ -603,7 +603,7 @@ Note that as of 5.7.2, turnscripts run in alphabetic order (in earlier versions 
 <implied element="element" property="attribute name" type="type"/>
 ```
 
-Specifies an implied type. For example, the "alt" attribute on an object is usually a list, so to save having to specify the type each time we can use this:
+Specifies an implied type. For example, the "alt" attribute on an object is usually a list. So that you do not have to give the type each time, you can use this:
 
 ```xml
 <implied element="object" property="alt" type="simplestringlist"/>
@@ -623,9 +623,9 @@ This means we can specify an alt attribute without specifying the type:
 
 Only `name` is required; `type` and `parameters` are both optional.
 
-Creates a delegate type. Delegates are script properties that can be called like functions. The delegate tag defines the function signature (the parameters passed to the function and its return type, if any), and then an object can provide its own implementation of the delegate function.
+Creates a delegate type. Delegates are script attributes that you can call like functions. The delegate tag defines the function signature: the parameters and the return type, if there is one. Then an object can give its own version of the delegate function.
 
-You can run delegate functions on objects using the [rundelegate](/reference/script-commands#rundelegate) command (if the delegate does not return a value) or using the [RunDelegateFunction](/reference/functions/general#rundelegatefunction) function (for delegates that do return a value).
+To run a delegate function on an object, use the [rundelegate](/reference/script-commands#rundelegate) command if the delegate does not return a value. If it returns a value, use the [RunDelegateFunction](/reference/functions/general#rundelegatefunction) function.
 
 See [Using delegates](/customise/delegates)
 
@@ -645,7 +645,7 @@ Adds the specified Javascript file to the player interface.
 
 This defines the Editor tabs and controls for a particular element type or script command.
 
-It should have nested [tab](#tab) elements and [control](#control) elements. "Name" is optional, but if specified it means the nested tab controls can set their [parent](/reference/attributes/all#parent) attribute without having to be nested in the parent editor XML definition.
+It has nested [tab](#tab) elements and [control](#control) elements. "Name" is optional. If you give it, tabs can set their [parent](/reference/attributes/all#parent) attribute to it, and do not have to be nested in the editor's XML definition.
 
 Attributes:
 
@@ -696,7 +696,7 @@ See [Script commands for your functions](/customise/editor-tabs#script-commands-
 
 Specifies that a particular file should be included when building a .quest package.
 
-**This is usually not required** - the Packager will pick up all supported files in the same directory as the game. The only time this is required is when an additional file in the library directory is required - so this element is only intended to be used by the Core library.
+**Usually, you do not need this.** The Packager includes all supported files in the same folder as the game. You need it only for an extra file in the library folder. So only the Core library uses this element.
 
 ## inherit
 

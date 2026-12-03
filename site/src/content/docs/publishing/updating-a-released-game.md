@@ -3,39 +3,39 @@ title: Updating a released game
 description: What happens to players' saved games when you publish a new version, and how to release an update without breaking them
 ---
 
-When you publish a fix or new content for a game people are already playing, anyone part-way through carries on with the version they started. This page explains why, what you can and can't change safely, and what to do about it.
+People can be partly through your game when you publish a fix or new content. They continue with the version that they started. This page tells you why, what you can safely change and what you cannot, and what to do about it.
 
 ## What a saved game contains
 
-A saved game is not a list of changes since the start - it is a complete copy of your game as it stood at that moment. Everything in Quest Viva is an object with attributes, and any of them might have changed during play, so saving writes the lot: every room, object, command, function and library function, with its current values, plus the text already on screen. Even a one-room test game produces a save of around 350 KB, because the whole of the Core library goes into it too.
+A saved game is not a list of the changes since the start. It is a full copy of your game at that moment. In Quest Viva, everything is an object with attributes, and any of them can change during play. So a save writes all of them. This includes each room, object, command, function and library function, with its current values, plus the text that is already on the screen. A test game with only one room makes a save of approximately 350 KB, because the save also has all of the Core library.
 
-That means a save needs nothing from your published game to run. Loading one replaces the running game entirely.
+So a save needs nothing from your published game to run. When a player loads a save, it replaces the running game fully.
 
-The one exception is media. Pictures, sounds and other uploaded files aren't copied into the save - they're read from the `.quest` file that's open now. A `.quest` package is a zip containing `game.aslx` (your game with the Core library inlined), a `metadata.iFiction` file, and every media file you uploaded.
+Media is the only exception. A save does not have a copy of the pictures, sounds and other uploaded files. These come from the `.quest` file that is open now. A `.quest` package is a zip file. It has `game.aslx` (your game, with the Core library in it), a `metadata.iFiction` file, and each media file that you uploaded.
 
 ## What this means for an update
 
-Publish version 2, and a player who resumes a version 1 save is still playing version 1. Your corrected typo, your new room, your fixed script: none of it is there, and there is no warning. They see the old version until they start a new game.
+When you publish version 2, a player who continues from a version 1 save still plays version 1. Your corrected typing mistake, your new room and your fixed script are not there. Nothing warns the player. They see the old version until they start a new game.
 
-This catches authors out more often than players. If you upload a change, play your own game and can't see it, check whether you resumed a save rather than starting afresh.
+This surprises authors more often than players. You upload a change, play your own game, and you cannot see the change. If this happens, check if you continued from a save, and did not start a new game.
 
-What does reach an existing save is media, because that comes from the current package. Replacing `hall.jpg` with a better picture updates it for everyone, including saved games. The reverse is also true: deleting or renaming a media file breaks old saves that still ask for it, so leave retired files in place.
+Media changes get to an existing save, because media comes from the current package. If you replace `hall.jpg` with a better picture, everyone sees the new picture, also in saved games. But this also means that if you delete or rename a media file, old saves that use it break. So do not remove media files that you no longer use.
 
 ## Keep the game ID the same
 
-Every game has an IFID - the "Game ID", under "Advanced" on the game's _Setup_ tab. Saved games are matched to it. If a player downloads a `.quest-save` and loads it into a build with a different IFID, the player refuses it: "This save is for a different game - open that game first, then try again."
+Each game has an IFID. This is the "Game ID", in the "Advanced" part of the game's _Setup_ tab. A saved game file must match it. A player can download a `.quest-save`, and load it into a build with a different IFID. Then the Quest player does not load it, and shows "This save is for a different game - open that game first, then try again."
 
-So when you release an update, edit and re-publish the existing game file. Don't start a new game in the editor and paste your work into it - that generates a fresh IFID, and every save your players have made stops working.
+So when you release an update, edit the game file that you have, and publish it again. Do not start a new game in the editor and paste your work into it. The new game gets a new IFID, and then the saves that your players made do not work.
 
-Saves kept inside the player - the ones behind "Continue your game?" when a player reopens the game - are a separate matter: they're filed under where the game is served from, not its IFID. Publishing an update at the same address keeps them; renaming the file or moving the game to a new URL hides them, even though the game is the same.
+Saves that the Quest player keeps itself are different. These are the saves that show in "Continue your game?" when a player opens the game again. The Quest player files them by the place that the game comes from, not by the IFID. When you publish an update at the same address, the player keeps them. If you rename the file or move the game to a new URL, the player does not show them, although it is the same game.
 
 ## Releasing an update
 
-- **Bump the version.** On the _Setup_ tab, update "Version" (the label players see) and "Version Code" (a number that only goes up). Both appear when the player types `VERSION`, and at the head of a [transcript](/howto/testing/transcripts), so a bug report can be tied to a build. See [Game details](/publishing/game-details).
-- **Test before you release, not after.** A bug that ships is frozen into every save made against that build. Play through with the [debugger](/howto/testing/debugging), and run a [walkthrough](/howto/testing/walkthroughs) to check the main path still works.
-- **Fix early.** The sooner after release a fix goes out, the fewer saves exist that will never see it.
-- **Say so in your release notes.** Tell players a new game is needed to see what changed. Some will happily restart a short game; for a long one, they may prefer to finish first.
-- **Don't try to patch a save from inside the game.** A save only ever runs the code it was saved with, so any patching mechanism would have to be complete and correct in the version the player already has - which is exactly the thing you can't rely on.
+- **Change the version.** On the _Setup_ tab, update "Version" (the label that players see) and "Version Code" (a number that only goes up). The two show when the player types `VERSION`, and at the top of a [transcript](/howto/testing/transcripts). So you can find the build for a bug report. See [Game details](/publishing/game-details).
+- **Test before you release, not after.** When a bug is released, each save from that build keeps the bug. Play through the game with the [debugger](/howto/testing/debugging). Run a [walkthrough](/howto/testing/walkthroughs) to check that the main route still works.
+- **Fix early.** The sooner that you release a fix, the fewer saves there are that never get it.
+- **Tell players in your release notes.** Tell them that they must start a new game to see the changes. Some players are happy to start a short game again. For a long game, they possibly want to finish first.
+- **Do not try to fix a save from inside the game.** A save only runs the code that it was saved with. So the fix must already be complete and correct in the version that the player has. You cannot be sure of this.
 
 ## See also
 

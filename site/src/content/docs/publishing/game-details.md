@@ -4,42 +4,46 @@ sidebar:
   order: 1
 ---
 
-The _Setup_ tab of the game object holds everything that describes your game rather than being part of it: its title, who wrote it, what it looks like in a list of games.
+The game object's _Setup_ tab has the information that describes your game, but is not part of the game. This is its title, who wrote it, and how it looks in a list of games.
 
-Most of it can be left until you are ready to publish, but the game name and author are worth setting early — they are what the player sees before anything else, and what your saved game files are identified by.
+You can usually wait until you are ready to publish before you fill in most of it. But set the game name and author early. The player sees them before anything else.
 
 ## Title and author
 
-**Game name** is the title. **Subtitle** is optional, and shown smaller underneath it.
+**Game name** is the title. **Subtitle** is optional. It shows in smaller text below the title.
 
-**Author** is you, however you want to be credited.
+**Author** is you, with the name that you want to show.
 
-**Display title and author when the game begins** prints all three, centred, before the first room description. Untick it if your game opens with something you would rather the player saw first — a quotation, a prologue, an image. Nothing is lost by turning it off; the title still appears everywhere else the game is listed.
+**Display title and author when the game begins** prints the title, subtitle and author, in the centre, before the first room description. Clear this box if your game starts with something that the player must see first. For example, this can be a quotation, a prologue or an image. You lose nothing when you clear it. The title still shows in all the other places where the game is listed.
 
 ## Version and Game ID
 
-**Version** is a free-text label — "1.0", "2026-03-14", "Director's cut". It is for people, so use whatever scheme you like.
+**Version** is a text label, such as "1.0", "2026-03-14" or "Director's cut". It is for people, so use any system that you like.
 
-**Version code** is a number, for machines. Increase it every time you release an update, so that two builds can always be told apart in the right order even when their version labels cannot be compared. Both are shown together when the player types `VERSION`, and at the head of a [transcript](/howto/testing/transcripts).
+**Version Code** is a number, for tools. Make it larger each time that you release an update. Then you can always put two builds in the correct order, also when you cannot compare their version labels. When the player types `VERSION`, the game shows the version and the version code. They also show at the top of a [transcript](/howto/testing/transcripts).
 
-**Game ID** uniquely identifies your game, and is generated for you when the game is created. It is also your game's IFID - the ID that interactive fiction catalogues and tools use to tell games apart, as defined by the [Treaty of Babel](https://babel.ifarchive.org/babel.html) - and it is shown by the `VERSION` command. You should never normally change it. The one time you should is if you made this game by copying an existing one: both would otherwise claim the same identity, and a player's saved games could end up attached to the wrong game. Generate a new ID in that case, and only that case.
+**Game ID** identifies your game. The editor makes it for you when you make the game. It is also your game's IFID. Interactive fiction catalogues and tools use the IFID to identify games, as the [Treaty of Babel](https://babel.ifarchive.org/babel.html) says. The `VERSION` command also shows it.
+
+Usually, do not change the Game ID. Change it only if you made this game from a copy of a different game.
+
+If a copied game keeps the Game ID, the two games have the same identity. Then textadventures.co.uk and catalogues think that they are the same game. Also, a saved game file from one game can load into the other game. So for a copied game, make a new ID. Do not change it in any other case.
 
 ## Category, year and cover art
 
-**Category** describes the kind of game — Fantasy, Horror, Puzzle and so on. Pick from the list, or type your own. It is used to file your game when it is published.
+**Category** tells what type of game it is, such as Fantasy, Horror or Puzzle. Select one from the list, or type your own. When you publish the game, the category puts it in the correct group.
 
-**Year of release** is the year the game first came out. Leave it as it is when you publish an update; it records the original release, not the latest one.
+**Year of release** is the year when the game first came out. Do not change it when you publish an update. It records the first release, not the latest release.
 
-Gamebooks also have a **Language** dropdown here, recording the language your game is written in. It is catalogue information — it does not change the language Quest Viva itself uses, which comes from the language library the game includes.
+Gamebooks also have a **Language** list here. It records the language that your game is written in. It is information for catalogues. It does not change the language that Quest Viva itself uses. That comes from the language library that the game includes.
 
-**Cover art** is the image shown alongside your game in a catalogue. The recommended format is a 512×512 PNG. Since it will often be shown small, a cover with one clear image and a legible title works far better than a detailed illustration.
+**Cover art** is the image that shows next to your game in a catalogue. The recommended format is a 512×512 PNG. Often, the cover shows at a small size. So a cover with one clear image and a title that is easy to read is much better than a detailed picture.
 
-**Description** is the blurb: a paragraph or two telling a potential player what your game is and why they might want to play it. It is shown on the game's listing page, not in the game itself, so write it for someone deciding whether to start rather than for someone already playing.
+**Description** is a short text, of one or two paragraphs. It tells a possible player what your game is, and why they possibly want to play it. It shows on the game's listing page, not in the game itself. So write it for a person who decides whether to start the game, not for a person who already plays it.
 
 ## Where these are used
 
-Everything on this tab travels with the published game file, and a catalogue that lists your game reads its title, author, category, cover art and description from there.
+All the information on this tab goes with the published game file. A catalogue that lists your game reads its title, author, category, cover art and description from the file.
 
-When you [publish as HTML](/publishing/hosting#publish-as-html), the page gets your game's title and description too, so a link to it shared on Discord, a forum or social media shows a preview card with your game's name and blurb rather than Quest Viva's. The **Zip with player included** export also puts your cover art beside the page, for the preview to show.
+When you [publish as HTML](/publishing/hosting#publish-as-html), the page also gets your game's title and description. So a person can share a link to it on Discord, a forum or social media. Then the preview card shows your game's name and description, not Quest Viva's. The **Zip with player included** export also puts your cover art next to the page, for the preview to show.
 
-The _Setup_ tab is only the description of the game, though — getting it in front of players is a separate step. See [Publishing your game](/publishing).
+The _Setup_ tab only describes the game. To show the game to players is a separate step. See [Publishing your game](/publishing).

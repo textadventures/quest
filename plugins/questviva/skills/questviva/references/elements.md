@@ -4,7 +4,7 @@ Worked examples of the parts of an `.aslx` text adventure that come up most, as 
 
 ## Rooms and exits
 
-A room is an `<object>` that inherits `editor_room`, and an exit is an `<exit>` inside the room it leads out of. An exit only goes one way, so a way between two rooms is two exits, one in each room. `alias` is the direction the player types, and the direction type (`northdirection`, `southdirection`, `eastdirection`, `westdirection`, `northeastdirection` and so on, `updirection`, `downdirection`, `indirection`, `outdirection`) puts it on the compass.
+A room is an `<object>` that inherits `editor_room`, and an exit is an `<exit>` inside the room it leads out of. An exit only goes one way, so a way between two rooms is two exits, one in each room. `alias` is the direction that the player types. The direction type puts it on the compass. The types are `northdirection`, `southdirection`, `eastdirection`, `westdirection`, `northeastdirection` and so on, `updirection`, `downdirection`, `indirection` and `outdirection`.
 
 ```xml
 <object name="kitchen">
@@ -60,11 +60,11 @@ A room is an `<object>` that inherits `editor_room`, and an exit is an `<exit>` 
 </object>
 ```
 
-The door goes inside `kitchen`, and the key inside the cupboard below. `take` lets the player pick an object up, `scenery` leaves it out of the room's list of objects (the description already mentions it), and with it anything on or in it, so don't make a container or surface scenery unless the player is meant to find its contents by looking at it, and `alt` gives it other names the player can use.
+The door goes inside `kitchen`, and the key inside the cupboard below. `take` lets the player pick an object up. `alt` gives it other names that the player can use. `scenery` leaves it out of the room's list of objects, because the description already mentions it. Anything on or in it is also left out. So do not make a container or surface scenery, unless the player must look at it to find its contents.
 
 ## Containers, switchable objects and features
 
-Some of Core's behaviour comes from inheriting one of its types: `container_open`, `container_closed`, `container_limited` and `surface` for containers, `openable` for something that only opens and closes, `switchable`, `edible`, `wearable` ([attributes and types](/understanding/attributes-and-types/)).
+Some of Core's behaviour comes from its types ([attributes and types](/understanding/attributes-and-types/)). Use `container_open`, `container_closed`, `container_limited` and `surface` for containers, and `openable` for something that only opens and closes. The others include `switchable`, `edible` and `wearable`.
 
 ```xml
 <object name="cupboard">
@@ -101,11 +101,19 @@ Some of Core's behaviour comes from inheriting one of its types: `container_open
 </object>
 ```
 
-`listchildren` lists what's inside when the player looks at the container. A surface is listed in the room as "a shelf (on which there is a jar)", but looking at it says "It contains" unless `listchildrenprefix` says otherwise.
+`listchildren` lists what is inside when the player looks at the container. A surface is listed in the room as "a shelf (on which there is a jar)", but looking at it says "It contains" unless `listchildrenprefix` says otherwise.
 
 ## Feature attributes
 
-The `feature_...` attributes only tell the editor which tabs to show: they make no difference to how the game plays. But without them, the author opens an object in the editor and can't see the settings you gave it. So whenever you use one of these, also set its feature attribute on the object, as above: `feature_container` (containers and `openable`), `feature_switchable`, `feature_edible`, `feature_wearable`, `feature_usegive` (`use` and `give` scripts), `feature_lightdark` (a light source or a dark room), `feature_player` and `feature_startscript`. The game has its own: `feature_lightdark` (needed for the objects' one to show), `feature_limitinventory`, `feature_asktell`, `feature_annotations`, `feature_advancedwearables`, `feature_advancedscripts`. Their names have an underscore, so the editor writes them as `<attr name="feature_container" type="boolean">true</attr>`; `<feature_container />` means the same.
+The `feature_...` attributes only tell the editor which tabs to show. They make no difference to how the game plays. But without them, the editor shows the settings that you gave an object with a warning that the feature is turned off. So when you use one of these, also set its feature attribute on the object, as above:
+
+- `feature_container`: containers and `openable`
+- `feature_switchable`, `feature_edible` and `feature_wearable`
+- `feature_usegive`: `use` and `give` scripts
+- `feature_lightdark`: a light source or a dark room
+- `feature_player` and `feature_startscript`
+
+The game has its own: `feature_lightdark` (needed for the objects' one to show), `feature_limitinventory`, `feature_asktell`, `feature_annotations`, `feature_advancedwearables`, `feature_advancedscripts`. Their names have an underscore, so the editor writes them as `<attr name="feature_container" type="boolean">true</attr>`; `<feature_container />` means the same.
 
 ## A dark room
 
@@ -124,11 +132,11 @@ The `feature_...` attributes only tell the editor which tabs to show: they make 
 </object>
 ```
 
-The game needs `<feature_lightdark />` too. An object that's a `lightsource` with `lightstrength` `strong` lights the room it's in; `weak` only makes itself visible, which is why the way out has it ([light and darkness](/howto/rooms/light-and-darkness/)).
+The game needs `<feature_lightdark />` too. An object that is a `lightsource` with `lightstrength` `strong` lights its room. `weak` makes only the object itself visible, which is why the way out has it ([light and darkness](/howto/rooms/light-and-darkness/)).
 
 ## Types
 
-A `<type>` is a set of attributes that objects take on with `<inherit>`. An object's own attributes override its types', and a type can inherit other types. That's also how Core's types work, so set the attributes they read rather than replacing their scripts: `edible` gives the object an `eat` script that prints `eatmsg`, and an `<eat>` of the object's own would replace it, so eating would no longer destroy the object.
+A `<type>` is a set of attributes that objects take on with `<inherit>`. An object's own attributes override its types', and a type can inherit other types. Core's types work in the same way, so set the attributes that they read, and do not replace their scripts. For example, `edible` gives the object an `eat` script that prints `eatmsg`. An `<eat>` on the object itself replaces that script, so eating does not destroy the object.
 
 ```xml
 <type name="fruit">
@@ -187,9 +195,9 @@ A `<type>` is a set of attributes that objects take on with `<inherit>`. An obje
 </timer>
 ```
 
-- `start` runs once, before the first room's description. It's the place to give attributes a starting value that scripts read later, though setting them in the XML is usually clearer.
-- A `<turnscript>` at the top level runs after every turn while it's enabled. Put one inside a room for one that only runs while the player is there. `EnableTurnScript` and `DisableTurnScript` switch one on and off.
-- A `<timer>` runs every `interval` seconds of real time while it's enabled, with `EnableTimer` and `DisableTimer`. In `qv walkthrough`, a `delay:` step moves the clock on instead of waiting. The `tick` tool does the same while playing with the MCP tools.
+- `start` runs once, before the first room's description. It is the place to give attributes a starting value that scripts read later, though setting them in the XML is usually clearer.
+- A `<turnscript>` at the top level runs after every turn while it is enabled. Put one inside a room for one that only runs while the player is there. `EnableTurnScript` and `DisableTurnScript` switch one on and off.
+- A `<timer>` runs every `interval` seconds of real time while it is enabled, with `EnableTimer` and `DisableTimer`. In `qv walkthrough`, a `delay:` step moves the clock on instead of waiting. The `tick` tool does the same while playing with the MCP tools.
 
 ## A walkthrough for all of it
 
@@ -206,6 +214,11 @@ A `<type>` is a set of attributes that objects take on with `<inherit>`. An obje
 </walkthrough>
 ```
 
-An object that's been eaten, or removed with `destroy`, no longer exists, so naming it in an `assert:` is an error: test for it with `GetObject ("apple") = null`.
+An object that was eaten, or removed with `destroy`, does not exist now. So its name in an `assert:` is an error. Test for it with `GetObject ("apple") = null`.
 
-Steps are what a player types, plus `assert:` with an ASL expression that must be true ([walkthroughs](/howto/testing/walkthroughs/)). Other steps are `menu:<key>` and `answer:yes`/`answer:no` for a menu or question the game is waiting on (`menu:` for every form of `ShowMenu`, and for `Ask (...) { }`, whose keys are `Yes` and `No`), `delay:<milliseconds>` and `label:` for a note.
+Steps are what a player types, plus `assert:` with an ASL expression that must be true ([walkthroughs](/howto/testing/walkthroughs/)). The other steps are:
+
+- `menu:<key>` for a menu that the game waits on. Use it for every form of `ShowMenu`, and for `Ask (...) { }`, whose keys are `Yes` and `No`.
+- `answer:yes` and `answer:no` for a question that the game waits on.
+- `delay:<milliseconds>`.
+- `label:` for a note.

@@ -1,9 +1,9 @@
 ---
 title: Build your game
-description: Guides to the things you'll want to do in your game, grouped by what you're trying to achieve
+description: Guides to the things that you want to do in your game, grouped by what you are trying to do
 ---
 
-Once you've worked through the [tutorial](/tutorial/tutorial-introduction), these guides cover the things you'll want to do as your game grows. They're grouped by what you're trying to do, so start with whichever part of your game you're working on.
+Once you have worked through the [tutorial](/tutorial/tutorial-introduction), these guides cover the things that you want to do as your game grows. They are grouped by what you are trying to do, so start with whichever part of your game you are working on.
 
 ## Rooms and exits
 
@@ -47,7 +47,7 @@ The [text processor](/howto/text/text-processor) lets you vary descriptions and 
 
 ## Scripting
 
-When the editor's options aren't enough: an [introduction to coding](/howto/scripting/writing-code), [asking the player a question](/howto/scripting/asking-the-player), [functions](/howto/scripting/functions), [lists](/howto/scripting/lists), [dictionaries](/howto/scripting/dictionaries), [randomness](/howto/scripting/randomness) and [clones](/howto/scripting/clones).
+When the editor's options are not enough: an [introduction to coding](/howto/scripting/writing-code), [asking the player a question](/howto/scripting/asking-the-player), [functions](/howto/scripting/functions), [lists](/howto/scripting/lists), [dictionaries](/howto/scripting/dictionaries), [randomness](/howto/scripting/randomness) and [clones](/howto/scripting/clones).
 
 ## Testing and debugging
 

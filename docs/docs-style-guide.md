@@ -25,8 +25,8 @@ documentation about games.
 | `understanding/` | No. These pages explain why, which needs longer reasoning. |
 | `whats-new.md`, `intro.md`, `index.mdx` | No |
 
-The agent skill in `plugins/questviva/skills/questviva/` should follow STE-lite
-too, because AI agents read it. It has not been rewritten yet.
+The agent skill in `plugins/questviva/skills/questviva/` follows STE-lite too,
+because AI agents read it.
 
 ### Sentences and paragraphs
 
@@ -128,11 +128,12 @@ The check cannot find these problems.
 
 ## The check
 
-`npm run check-style` in `site/` checks the pages in `STE_PAGES` in
+`npm run check-style` in `site/` checks the pages in `STE_PAGES` and the
+skill files in `SKILL_PAGES`, in
 [`site/scripts/check-style.mjs`](../site/scripts/check-style.mjs).
 It checks the sentence and paragraph lengths and the words in the table
 above. CI runs it before the site build. A person must check the other rules.
 
-When you rewrite a page to STE-lite, add it to `STE_PAGES`. To see the
+When you add a page to a folder that uses STE-lite, add it to `STE_PAGES`. To see the
 pages with the most long sentences, run
 `node scripts/check-style.mjs --report`.

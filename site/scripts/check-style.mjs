@@ -26,11 +26,13 @@ import { dirname, join, relative } from "node:path";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const docsDir = join(__dirname, "..", "src", "content", "docs");
+const skillDir = join(__dirname, "..", "..", "plugins", "questviva", "skills", "questviva");
 
 // Pages written to STE's sentence-length rules. Add a page here when it is
 // rewritten to them.
 const STE_PAGES = [
   "howto/characters/ask-tell.md",
+  "howto/index.md",
   "howto/characters/moving.md",
   "howto/characters/pages.md",
   "howto/characters/talking.md",
@@ -89,6 +91,51 @@ const STE_PAGES = [
   "howto/text/neutral-language.md",
   "howto/text/text-processor.md",
   "howto/time/time-turns-and-timers.md",
+  "publishing/competition-entry.md",
+  "publishing/game-details.md",
+  "publishing/hosting.md",
+  "publishing/index.md",
+  "publishing/updating-a-released-game.md",
+  "publishing/webplayer.mdx",
+  "reference/asl-requirements.md",
+  "reference/asl-versions.md",
+  "reference/aslx.md",
+  "reference/attributes/all.md",
+  "reference/attributes/change-scripts.md",
+  "reference/attributes/important.md",
+  "reference/attributes/index.md",
+  "reference/attributes/status.md",
+  "reference/attributes/types.md",
+  "reference/elements.md",
+  "reference/functions/attributes.md",
+  "reference/functions/clothing.md",
+  "reference/functions/core.md",
+  "reference/functions/dictionary.md",
+  "reference/functions/gamebook.md",
+  "reference/functions/general.md",
+  "reference/functions/hardcoded.md",
+  "reference/functions/index.md",
+  "reference/functions/internal-core.md",
+  "reference/functions/list.md",
+  "reference/functions/maths.md",
+  "reference/functions/objects.md",
+  "reference/functions/random.md",
+  "reference/functions/scope.md",
+  "reference/functions/string.md",
+  "reference/functions/timers-turnscripts.md",
+  "reference/functions/user-interface.md",
+  "reference/functions/variables.md",
+  "reference/js-classic.md",
+  "reference/js.md",
+  "reference/script-commands.md",
+];
+
+// The agent skill follows the rules too, because AI agents read it.
+const SKILL_PAGES = [
+  "SKILL.md",
+  "references/asl-primer.md",
+  "references/elements.md",
+  "references/gamebooks.md",
 ];
 
 const PROCEDURAL_LIMIT = 20;
@@ -288,7 +335,9 @@ if (args[0] === "--report") {
   process.exit(0);
 }
 
-const pages = args.length > 0 ? args : STE_PAGES.map((p) => join(docsDir, p));
+const pages = args.length > 0
+  ? args
+  : [...STE_PAGES.map((p) => join(docsDir, p)), ...SKILL_PAGES.map((p) => join(skillDir, p))];
 let failed = false;
 for (const path of pages) {
   const { problems } = checkPage(path);

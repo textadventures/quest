@@ -7,44 +7,46 @@ sidebar:
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 :::caution[WebPlayer is no longer part of Quest Viva]
-WebPlayer was removed in Quest Viva 6.1. Its last version is 6.0, which is still supported: 6.0.x releases still fix bugs in it, and it can play games made with Quest 5 and Quest Viva 6.0. It won't get new features, though, and it can't play a game saved by Quest Viva 6.1 or later. There are no 6.1 images, so the `latest` tag always gets the newest 6.0.x release.
+WebPlayer was removed in Quest Viva 6.1. Its last version is 6.0, which is still supported, and 6.0.x releases still fix bugs in it. It can play games made with Quest 5 and Quest Viva 6.0. But it does not get new features, and it cannot play a game saved by Quest Viva 6.1 or later. There are no 6.1 images, so the `latest` tag always gets the newest 6.0.x release.
 
 For anything new, use [WasmPlayer](/publishing/hosting/) instead.
 :::
 
-Quest Viva's **WebPlayer** lets you serve any Quest Viva game to a web browser. The game code itself runs on the server, with the web browser sending the player's input and receiving the game's output.
+Quest Viva's **WebPlayer** serves any Quest Viva game to a web browser. The game code runs on the server. The web browser sends the player's input to the server, and gets the game's output back.
 
-For most games it's recommended to use **WasmPlayer** instead, where the game code runs in the user's browser. See the [Hosting](/publishing/hosting/) guide for more details about that.
+For most games, use **WasmPlayer**. With WasmPlayer, the game code runs in the player's browser. For more about it, see the [Hosting](/publishing/hosting/) guide.
 
-There are two ways of running WebPlayer:
-- run using Docker
-- build from the Quest Viva source code
+There are two ways to run WebPlayer:
+
+- with Docker
+- from the Quest Viva source code
 
 ## Run WebPlayer using Docker
 
-First, install and run [Docker](https://www.docker.com/). For configuration, you can create a `compose.yaml` file:
+1. Install and run [Docker](https://www.docker.com/).
+2. Make a `compose.yaml` file for the configuration:
 
-```yaml
-services:
-  webplayer:
-    image: ghcr.io/textadventures/quest-viva-webplayer:latest
-    ports:
-      - "8080:8080"
-    environment:
-      dev__Enabled: true
-```
+   ```yaml
+   services:
+     webplayer:
+       image: ghcr.io/textadventures/quest-viva-webplayer:latest
+       ports:
+         - "8080:8080"
+       environment:
+         Dev__Enabled: true
+   ```
 
-You can then run this using:
+3. Run it:
 
-```bash
-docker compose up
-```
+   ```bash
+   docker compose up
+   ```
 
-WebPlayer will now be running at <text>http://localhost:8080</text>
+WebPlayer now runs at <text>http://localhost:8080</text>.
 
-The configuration above sets the `dev__Enabled` environment variable to `true`, which enables the developer mode. This enables uploading a game directly into the container, which is handy for testing - though you probably don't want to enable this on a production server.
+The configuration above sets the `Dev__Enabled` environment variable to `true`. This turns on developer mode, which lets you upload a game directly into the container. This is useful for testing. But usually, do not turn it on for a production server.
 
-The `latest` tag picks up 6.0.x fixes. To fetch them instead of using a cached image, pass the `--pull always` flag:
+The `latest` tag gets the 6.0.x fixes. To get them, and not use an image that Docker already has, add `--pull always`:
 
 ```bash
 docker compose up --pull always
@@ -52,35 +54,34 @@ docker compose up --pull always
 
 ## Build from source
 
-As an alternative to Docker, you can build and run directly on your machine.
+You can also build and run WebPlayer directly on your computer, without Docker.
 
-First, you will need to download and install the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download).
+1. Download and install the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download).
+2. Use `git` to clone the `release/6.0` branch of the Quest Viva source code. WebPlayer is not on the `main` branch, so you cannot build it from there:
 
-Next, use `git` to clone the `release/6.0` branch of the Quest Viva source code. WebPlayer has been removed from the `main` branch, so it won't build from there:
+   ```bash
+   git clone --branch release/6.0 https://github.com/textadventures/quest
+   ```
 
-```bash
-git clone --branch release/6.0 https://github.com/textadventures/quest
-```
+3. Run it:
 
-Then you can run using:
+   ```bash
+   dotnet run --project src/WebPlayer/WebPlayer.csproj
+   ```
 
-```bash
-dotnet run --project src/WebPlayer/WebPlayer.csproj
-```
-
-You should then have WebPlayer running, by default at <text>http://localhost:5052</text>
+WebPlayer now runs. By default, it is at <text>http://localhost:5052</text>.
 
 ## Configuration
 
 ### Home page
 
-You can choose a game to serve on the home page.
+You can select a game to serve on the home page.
 
 <Tabs syncKey='config'>
   <TabItem label="Docker">
-    You need to specify a `Home__File` environment variable to point to the game, _and_ that game needs to be available in the Docker environment. To do that, you need to set up a Docker volume.
+    Set a `Home__File` environment variable to the game. The game must also be in the Docker environment. To do this, set up a Docker volume.
 
-    Here's an example that serves `/path/to/your-game.quest` on your machine via a Docker volume, which exposes it as `data/your-game.quest` in the container:
+    In this example, a Docker volume serves `/path/to/your-game.quest` from your computer. In the container, it is `/data/your-game.quest`:
 
     ```yaml
     services:
@@ -110,18 +111,15 @@ You can choose a game to serve on the home page.
         "File": "/path/to/your-game.quest"
       }
     }
-
     ```
   </TabItem>
 </Tabs>
 
 ### Debugger
 
-If you're developing your game, then you may want to enable the debugger.
+When you develop your game, you possibly want to turn on the debugger. To do this, set `Home__Debug` to `true`.
 
 <Tabs syncKey='config'>
-  Set the `Home__Debug` environment variable to `true` to enable the debugger.
-
   <TabItem label="Docker">
     ```yaml
     services:
@@ -149,25 +147,24 @@ If you're developing your game, then you may want to enable the debugger.
       },
       "AllowedHosts": "*",
       "Home": {
-        "File": "/path/to/your-game.quest"
+        "File": "/path/to/your-game.quest",
         "Debug": true
       }
     }
-
     ```
   </TabItem>
-
-  When running the game, you'll see a "Debug" button in the top right corner. Click this to open the debugger.
 </Tabs>
+
+When the game runs, there is a "Debug" button in the top-right corner. Click it to open the debugger.
 
 ### Developer mode
 
-Enable developer mode to allow uploading a game directly into the container. This is useful for testing, as you don't need to restart your container to recreate your volume. You probably don't want to enable this on a production server though. In this mode, if there is no home page game specified, it will link to the file upload page. Otherwise you can access the page at `/dev/open`.
+Developer mode lets you upload a game directly into the container. This is useful for testing, because you do not have to restart your container to make the volume again. But usually, do not turn it on for a production server. In this mode, if there is no game for the home page, the home page has a link to the upload page. If not, go to `/dev/open`.
 
 <Tabs syncKey='config'>
   <TabItem label="Docker">
-    You need to set the `Dev__Enabled` environment variable to `true`:
-    
+    Set the `Dev__Enabled` environment variable to `true`:
+
     ```yaml
     services:
       webplayer:
@@ -194,9 +191,8 @@ Enable developer mode to allow uploading a game directly into the container. Thi
         "Enabled": true
       }
     }
-
     ```
   </TabItem>
-
-  The debugger is always enabled in developer mode. When running the game, you'll see a "Debug" button in the top right corner. Click this to open the debugger.
 </Tabs>
+
+In developer mode, the debugger is always on. When the game runs, there is a "Debug" button in the top-right corner. Click it to open the debugger.

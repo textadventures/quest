@@ -66,7 +66,7 @@ Decimalise (int input, int places)
 
 Returns a [string](/reference/attributes/types#string) with the given number divided by 10^places and then displayed as a decimal. For example, if `places` is 2, the number is divided by 100, and then shown with two digits after the decimal point. If `places` is zero, the number is returns as a string (no decimal point).
 
-This is especially useful for displaying money, when you are tracking the number of pennies the player has, and want to show the number of pounds.
+This is useful for money. For example, you can count the player's pennies, and show the number of pounds.
 
 ```quest
 Decimalise(1234, 2)
@@ -96,7 +96,7 @@ DisplayMoney(-1234)
   -> "-1234 credits"
 ```
 
-With two !, the bit between the exclamation marks will be used to format the number, using [DisplayNumber](#displaynumber). The format is a number, a separator and a second number, where the first number is the minimum number digits left of the decimal (padded with zeroes), and the second number is the number of decimal places. A + at the start will cause a + to appear at the start of the number if positive.
+With two !, the bit between the exclamation marks will be used to format the number, using [DisplayNumber](#displaynumber). The format is a number, a separator and a second number. The first number is the minimum number of digits before the decimal point, with zeroes added if necessary. The second number is the number of decimal places. If the format starts with +, a positive number starts with +.
 
 ```quest
 game.moneyformat = "!3.2! credits"
@@ -111,7 +111,7 @@ DisplayMoney(-1234)
   -> "-012,34 credits"
 ```
   
-With three !, the bit between the first two exclamation marks will be used to format positive numbers (and zero), and the next bit for negative; again using [DisplayNumber](#displaynumber).
+With three !, the part between the first two exclamation marks is the format for positive numbers and zero. The next part is the format for negative numbers. Both use [DisplayNumber](#displaynumber).
 
 ```quest
 game.moneyformat = "!+3.2!-3.2! credits"
@@ -128,7 +128,7 @@ DisplayMoney(-1234)
   
 It will throw an error if game.moneyformat is not set or not understood.
 
-The easiest way to set game.moneyformat, is to tick "Money" on the _Features_ tab of the game object, and to set the format on the _Player_ tab. If you do not want the built-in money status attribute displayed, untick "Money" on the _Features_ tab of the game object - the format will still be set, but money will not be shown as a status attribute.
+The easiest way to set game.moneyformat is to tick "Money" on the _Features_ tab of the game object. Then set the format on the _Player_ tab. If you do not want money as a status attribute, untick "Money" again. The format stays set, but money does not show as a status attribute.
 
 ## DisplayNumber
 ```quest
@@ -205,7 +205,7 @@ Returns a [boolean](/reference/attributes/types#boolean) - **true** if the input
 FormatList (stringlist or object list, string joiner, string lastjoiner, string nothing)
 ```
 
-Returns a [string](/reference/attributes/types#string), listing the entries in the given list. For an object list, the GetDisplayName function is used to get an appropriate string. The last two entries in the list are separated by `lastjoiner`, whilst other entries are separated by `joiner`. If the list is empty the string string in `nothing` is returned.
+Returns a [string](/reference/attributes/types#string), listing the entries in the given list. For an object list, the GetDisplayName function is used to get an appropriate string. The last two entries in the list are separated by `lastjoiner`, and other entries are separated by `joiner`. If the list is empty, it returns the string in `nothing`.
 
 ```quest
 list = Split("one;two;three", ";") 
@@ -234,7 +234,7 @@ GetMatchStrength (string regex, string input, string cache ID)
 
 Returns an [int](/reference/attributes/types#int) indicating how strongly the given input matches the regular expression.
 
-The strength is defined as the length of the "required" parts of the string, i.e. the total length of the string *minus* the total length of all named groups.
+The strength is the length of the "required" parts of the string. This is the total length of the string *minus* the total length of all named groups.
 
 Use a cache ID for improved performance if you repeatedly test strings against the same regular expression. The compiled regular expression will be cached and used again for subsequent calls to GetMatchStrength (or [IsRegexMatch](#isregexmatch) or [Populate](/reference/functions/internal-core#populate) ) using the same cache ID.
 
@@ -250,7 +250,7 @@ This is calculated as follows:
 
 -   The string "look at dog" has a length of 11
 -   The named group "object" matches the substring "dog", which has a length of 3
--   The strength therefore is 11 - 3 = 8
+-   So the strength is 11 - 3 = 8
 
 The strength is used by `HandleSingleCommand` in CoreParser.aslx to decide which command is the best match for a given input, when more than one matches.
 
@@ -412,14 +412,14 @@ It will attempt to do it if the pad string is more than 1 character, but will be
 Possessive (string possessive, object)
 ```
 
-Returns a [string](/reference/attributes/types#string) combining **possessive** with the object's display name, e.g. `Possessive("your", box)` returns "your box". Note that in the current implementation, this doesn't inflect **possessive** itself for gender/number - it's a plain concatenation.
+Returns a [string](/reference/attributes/types#string) combining **possessive** with the object's display name, e.g. `Possessive("your", box)` returns "your box". Note that in the current implementation, this does not inflect **possessive** itself for gender/number - it is a plain concatenation.
 
 ## ProcessText
 ```quest
 ProcessText (string)
 ```
 
-Returns an [string](/reference/attributes/types#string) - the result of passing the given string through the text processor. For details on what the text processor does, see [here](/howto/text/text-processor).
+Returns an [string](/reference/attributes/types#string) - the result of passing the given string through the text processor. For what the text processor does, see [Text processor](/howto/text/text-processor).
 
 ## Replace
 ```quest
@@ -435,7 +435,7 @@ Returns a [string](/reference/attributes/types#string) where any text matching "
 ReverseDirection (string input)
 ```
 
-Returns a [string](/reference/attributes/types#string), the reverse direction of the given string, so "northwest" becomes "southeast", and "in" becomes "out" (or the equivalent for the language you areusing). Only works for the full name (not "nw" for example). Unrecognised strings are returned unaltered.
+Returns a [string](/reference/attributes/types#string), the reverse direction of the given string, so "northwest" becomes "southeast", and "in" becomes "out". In other languages, it uses the names in that language. It works only for the full name, not for "nw". It returns other strings unchanged.
 
 ## Right
 ```quest
@@ -522,7 +522,7 @@ See [Changing templates](/howto/text/messages)
 ToRoman (int)
 ```
 
-Returns a [string](/reference/attributes/types#string) - the given number in Roman numerals (i.e., I, II, III...). Good for numbers from 1 to 3999 (the Romans had no zero or negative numbers, this will produce an empty string; for high numbers, it will just add more and more Ms).
+Returns a [string](/reference/attributes/types#string) - the given number in Roman numerals (i.e., I, II, III...). It is good for numbers from 1 to 3999. The Romans had no zero or negative numbers, so these give an empty string. For a number above 3999, it adds more Ms.
 
 ## ToWords
 ```quest

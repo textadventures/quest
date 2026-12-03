@@ -4,55 +4,77 @@ sidebar:
   order: 7
 ---
 
-Attributes help to describe an object to the game world and users of Quest Viva, attributes can be added to an [object](/reference/attributes/types#object) and can be of any type supported by Quest Viva.
+Attributes describe an object. You can add attributes to an [object](/reference/attributes/types#object), and they can be of any type that Quest Viva supports.
 
-The game code in Quest Viva, that you write, can interrogate these attributes on an object and use this information to make things happen. Things like informing the user with some information or causing other objects to change state like a door unlocking.
+Your game code can read the attributes of an object, and use them to make things happen. For example, it can tell the player something, or unlock a door.
 
 See the [Custom attributes](/tutorial/custom-attributes) tutorial for more information.
 
 ## What attributes do
 
-Most things in Quest Viva are objects. In fact there are five types of objects. Rooms, objects and player objects are objects of the object type. Commands and verbs are objects of the command type. Exits are objects of the exit type. Turnscripts are objects of the turnscript type (timers are not objects by the way). The game object is an object of the game type.
+Most things in Quest Viva are objects. There are five types of objects:
 
-You can use the `GetObject` function to get any of these, and all will register as an object with the `TypeOf` command.
+- Rooms, objects and player objects are objects of the object type.
+- Commands and verbs are objects of the command type.
+- Exits are objects of the exit type.
+- Turn scripts are objects of the turnscript type. Timers are not objects.
+- The game object is an object of the game type.
+
+You can use the `GetObject` function to get any of these, and `TypeOf` says that all of them are objects.
 
 So what makes a turnscript different to a room or the player? The answer is: attributes.
 
-Attributes are values that are attached to an object. All objects have a "name" attribute that is unique to them. All objects have an "elementtype" attribute that is equal to "object". All objects have a "type" attribute equal to the type of the object ("object", "command", "exit", "turnscript" or "game"). Quest Viva uses these to track what things are, and they cannot be changed during play, and indeed only the "name" attribute can be changed in the editor.
+Attributes are values on an object. Each object has:
 
-By the way, it is also worth mentioning that you cannot give anything an attribute with any of these five names: "object", "command", "turnscript", "game", "exit", "type", "elementtype", "finish".
+- a "name" attribute, which is different for each object
+- an "elementtype" attribute, which is "object"
+- a "type" attribute, which is the type of the object: "object", "command", "exit", "turnscript" or "game"
 
-All other attributes you can add, modify or remove as you like, both with the editor and during play, and this is what makes your game world.
+Quest Viva uses these to know what each thing is. You cannot change them during play. In the editor, you can change only the "name" attribute.
+
+You cannot give anything an attribute with these names: "object", "command", "turnscript", "game", "exit", "type" or "finish".
+
+You can add, change or remove all other attributes, in the editor and during play. This is what makes your game world.
 
 
 ## Built-in attributes
 
-Lots of things in Quest Viva have built-in attributes; these are the attributes you can set on the various tabs for an object (or whatever). You can access more of them using the _Features_ tab. However, this page is more about custom attributes...
+Many things in Quest Viva have built-in attributes. You set these on the tabs of an object. The _Features_ tab shows more of them. See [Important attributes](/reference/attributes/important). This page is mostly about custom attributes.
 
 
 ## Setting up custom attributes
 
-You can set up attributes on the _Attributes_ tab. The lower half lists all the attributes for this object, those in grey are what it has inherited from its types (which are listed in the upper half). To add a new attribute, click "Add", give it a name, select a type (it defaults to string), and then give it a starting value.
+You set up attributes on the _Attributes_ tab. The **Attributes** list has all the attributes of the object. An inherited attribute shows the type that it comes from. **Inherited types** lists those types.
+
+To add an attribute:
+
+1. Type its name in the **Add attribute...** box below the list.
+2. Click **Add**. The new attribute is a string.
+3. If necessary, select a different type.
+4. Give it a starting value.
 
 
 ## Status attributes
 
-[Status attributes](/reference/attributes/status) are just attributes that you tell Quest Viva to display - there is nothing special about the attribute itself. 
+[Status attributes](/reference/attributes/status) are usual attributes that you tell Quest Viva to show. The attribute itself is not special.
 
 
 ## Change scripts
 
-A [change script](/reference/attributes/change-scripts) is a special attribute, a script that will fire whenever another attribute changes. From the example above, we want to update `player.ammonote`, whenever `player.ammo` changes (and `player.ammomax` too).
+A [change script](/reference/attributes/change-scripts) is a special attribute. It is a script that runs each time another attribute changes. For example, the [status attributes](/reference/attributes/status#advanced-options) page updates `player.ammonote` each time `player.ammo` or `player.ammomax` changes.
 
 
 
 
 ## Attribute names to avoid
 
-Quest Viva uses "name", "type" and "elementtype" to track what things are, and will not allow you to change them during a game; only "name" can be changed in the editor.
+Quest Viva uses "name", "type" and "elementtype" to know what each thing is. You cannot change them during a game. In the editor, you can change only "name".
 
-There are several [important attributes](/reference/attributes/important) that already have a meaning in Quest Viva, and you are probably best avoiding them to avoid confusion.
+Some [important attributes](/reference/attributes/important) already have a meaning in Quest Viva. Do not use their names for other things, because this can be confusing.
 
-Do not use the following as names for attributes: **command, delegate, dynamictemplate, exit, function, game, include, object, template, timer, turnscript, type, verb**. It may appear at first that these are okay, but when you save the game (whether during play or when editing), the attribute will be converted to an XML element with the same name. When the game is re-loaded, Quest Viva will assume these refer to something else entire, an actual command, or whatever.
+Quest 5 could not save some attributes correctly:
 
-For lists and dictionaries, attribute names cannot include spaces. Again, Quest Viva will not complain when you do it, but it will when it tries to save your game (and you might have added a shed of load of data by then). This might only become apparent when the player tries to save the game.
+- attributes with the name of an XML element, such as **function**, **template**, **timer** or **verb**
+- list and dictionary attributes with spaces in their names
+
+Quest Viva saves these correctly.

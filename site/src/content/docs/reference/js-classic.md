@@ -1,15 +1,15 @@
 ---
 title: JS functions (classic interface)
-description: The classic interface's own JavaScript functions, such as setCss, addText and uiHide, which games call with JS. and which don't exist in the new interface
+description: The classic interface's own JavaScript functions, such as setCss, addText and uiHide, which games call with JS. and which do not exist in the new interface
 sidebar:
   order: 28
 ---
 
-These are the [classic interface](/customise/classic/)'s own JavaScript functions, as in Quest 5. They don't exist in the new interface, where a call to one does nothing but show an error in the browser's console. For a game that uses the new interface, see [QuestUI](/reference/js/), and [Moving to the new interface](/customise/moving-from-classic) for what to use instead of each.
+These are the [classic interface](/customise/classic/)'s own JavaScript functions, as in Quest 5. They do not exist in the new interface, where a call to one does nothing but show an error in the browser's console. For a game that uses the new interface, see [QuestUI](/reference/js/), and [Moving to the new interface](/customise/moving-from-classic) for what to use instead of each.
 
 ## Calling JS functions
 
-The `JS` object is how Quest Viva exposes the user interface. What this means is that we can use the JS object to call JavaScript functions that will modify what the player sees. The basic format is to append the JavaScript function name with a dot, so to call `addText` (the JavaScript function Quest Viva uses to show text on the screen), use something like this:
+The `JS` object gives you the user interface. You use it to call JavaScript functions that change what the player sees. Put a dot and the JavaScript function name after `JS`. For example, `addText` is the JavaScript function that Quest Viva uses to show text. To call it, use something like this:
 
 ```quest
 JS.addText("You are in a deep hole.")
@@ -29,7 +29,7 @@ Adds a `<link rel="stylesheet">` for the given URL to the page, loading an exter
 JS.addScript (string text)
 ```
 
-Inserts the text into the HTML document. This can be used for adding JavaScript or CSS, or for adding HTML that will be out of the normal sequence, such as a custom pane or dialogue panel. Use [addText](#addtext) for game text.
+Puts the text into the HTML document. Use it to add JavaScript or CSS. You can also use it to add HTML outside the usual game text, such as a custom pane or dialogue panel. Use [addText](#addtext) for game text.
 
 ```xml
 JS.addScript("<script>function setNumber(n) { number = n; }</script>")
@@ -69,7 +69,7 @@ JS.colourBlend("red", "#ff0080")
 JS.eval (string JavaScript code)
 ```
 
-Causes the given string to be evaluated by the JavaScript engine. This is a way to run any JavaScript code in your game, which can be used to move around the components of the UI or add new ones, among other things.
+The JavaScript engine runs the given string. So you can run any JavaScript code in your game. For example, you can move parts of the interface, or add new parts.
 
 ## Grid_ClearAllLayers
 
@@ -134,7 +134,7 @@ JS.setCommands("Wait;Look;Get apple", "red")
 JS.setCompassDirections (string directions)
 ```
 
-Takes a semicolon-separated list of names for the twelve compass directions - northwest, north, northeast, west, east, southwest, south, southeast, up, down, in, out, in that order - and uses them as the tooltip text for the compass buttons. These names also then stop appearing as exits in the "Places and Objects" list.
+Takes a list of names for the twelve compass directions, with semicolons between them. The order is northwest, north, northeast, west, east, southwest, south, southeast, up, down, in, out. It uses them as the tooltip text for the compass buttons. Exits with these names then do not show in the "Places and Objects" list.
 
 ```quest
 JS.setCompassDirections("northwest;north;northeast;west;east;southwest;south;southeast;up;down;in;out")
@@ -148,7 +148,7 @@ The compass directions must be specified in the same order and with the same num
 JS.setCss (string element name, string css styling)
 ```
 
-Sets the CSS styling for the given element. If the element name is for an ID, this should be prefixed with a #. CSS styling should be given as a serious of name-value pairs, each pair separated by a semi-colon, with a colon between the name and the value.
+Sets the CSS styling for the given element. If the element name is an ID, put a # in front of it. Give the CSS styling as name-value pairs. Put a semicolon between pairs, and a colon between the name and the value.
 
 This example sets the `<body>` element to have the "serif" font.
 
@@ -274,7 +274,7 @@ JS.setPanes (string text, string background, string text2, string background2, s
 
 Sets the colours for the panes on the right. You can use either two, four or five parameters.
 
-The text will be in `fore`, whilst the background will be in `back`. When an object is selected, it will be in `secFore` on a `secBack` background, if given, otherwise it will be `back` on a `fore` background (i.e., reversed colours). When a player is clicking on an object, the background will be the `highlight` colour, or orange if not given.
+The text is in `fore`, and the background is in `back`. A selected object is in `secFore` on a `secBack` background, if you give them. If not, it is `back` on a `fore` background, so the colours are reversed. While the player clicks an object, the background is the `highlight` colour, or orange if you do not give one.
 
 ```quest
 JS.setPanes("black", "white")
@@ -296,7 +296,7 @@ Sets the height for the grid map. Setting this to zero turns the map off, settin
 JS.showPopup(title, text)
 ```
 
-Shows a pop up, with an okay button, which the player can click to close. This version has a fixed width (of 300 px at the time of writing), and the height will expand up to the full Quest Viva windows size to accommodate the text.
+Shows a pop-up with an OK button. The player clicks the button to close it. This version has a fixed width, now 300 px. The height grows to fit the text, up to the full size of the window.
 
 ```quest
 JS.showPopup("Hi!", "This is where it all begins")

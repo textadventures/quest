@@ -4,18 +4,23 @@ sidebar:
   order: 28
 ---
 
-Quest Viva functions fall into two types, hard-coded and library. Generally when you are creating a text adventure, you will see no difference, but just occasionally it might be significant.
+There are two types of Quest Viva functions: hard-coded functions and library functions. Usually, when you make a text adventure, you see no difference. But sometimes the difference is important.
 
 ### Library Functions
 
-Most of the Quest Viva functions are written in Quest Viva's own coding language. These library functions are just like functions you create yourself, the only difference is that the work has been done for you. 
+Most Quest Viva functions are written in Quest Viva's own script language. These library functions are the same as functions that you make yourself. The only difference is that someone already wrote them for you.
 
-You can find that code by clicking the "Filter" button at the bottom left of the editor and selecting "Show library elements" — this shows a long list of all those functions. You can override these functions, replacing the library version with your own version.
+To see their code:
+
+1. Click the tree view options button above the tree.
+2. Select **Show Library Elements**.
+
+The library's functions show in grey in the tree. You can override these functions, and replace the library version with your own version. See [Overriding a built-in function](/howto/scripting/functions#overriding-a-built-in-function).
 
 ### Hard-coded Functions
 
-There are also several dozen functions that are hard-coded. These are written in a programming language called C#, and then compiled to be part of the software running Quest Viva. The same is true of script commands, and in fact from a technical point of view, these functions are more like script commands, which are also coded in C#, than the library functions.
+There are also some dozens of hard-coded functions. These are written in a programming language called C#, and are part of the engine itself. Script commands are also written in C#. So technically, hard-coded functions are more like script commands than like library functions.
 
-Hard-coded functions will not be found in .aslx files and will not appear in the list if you show library elements. Quest Viva functions are usually strict about the number of parameters, but C# allows optional parameters, so some hard-coded functions have optional parameters. Others are just as strict - but will produce different error messages if they do not like the number of parameters you sent them.
+Hard-coded functions are not in `.aslx` files. They do not show in the tree when you show library elements. Quest Viva functions are usually strict about the number of parameters. But some hard-coded functions have optional parameters. Others are also strict, but give different error messages when the number of parameters is wrong.
 
-Perhaps the most important point to be aware of is that the Quest Viva editor will let you add a function with the same name as a hard-coded function (more easily than when overriding a library function in fact), but when you play the game, it will just get ignored.
+You cannot override a hard-coded function. The editor lets you add a function with the same name. But an expression that uses the name, such as `x = GetBoolean(...)`, still calls the hard-coded function, not yours. **Check game** warns you about this.
