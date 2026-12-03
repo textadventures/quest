@@ -1,11 +1,13 @@
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 
 namespace QuestViva.Cli;
 
-// `qv preview`'s web server: WasmPlayer and a game's folder, on loopback only.
+// `qv preview`'s web server: WasmPlayer and a game's folder, on loopback, or with network on every
+// address this computer has, so a phone on the same network can play it.
 //
 //   /             the player (PlayerBundle), opened as /?source=qv
 //   /qv/game      which file to play, and the libraries beside it the game could include
@@ -50,6 +52,15 @@ internal sealed class PreviewServer : IAsyncDisposable
         [".otf"] = "font/otf"
     };
 
+    // With --host, a page opened by a network address over plain HTTP isn't a secure context, so the
+    // browser hides crypto.subtle, and the .NET runtime refuses to start without it. The runtime only
+    // uses it for a SHA-256 cache key, which booting the player never asks for, so a stand-in that
+    // says it can't is enough. Loopback is a secure context, so it does nothing there.
+    private const string InsecureContextShim =
+        "<script>if (!window.isSecureContext && window.crypto && !crypto.subtle) " +
+        "Object.defineProperty(crypto, 'subtle', { value: { digest: () => Promise.reject(" +
+        "new Error('crypto.subtle is only available over HTTPS or on localhost')) } });</script>";
+
     private readonly PlayerBundle _player;
     private readonly HttpListener _listener;
     private readonly int? _seed;
@@ -61,19 +72,24 @@ internal sealed class PreviewServer : IAsyncDisposable
     private FileSystemWatcher? _watcher;
     private Timer? _reloadTimer;
 
-    private PreviewServer(PlayerBundle player, FileInfo game, HttpListener listener, int port, int? seed)
+    private PreviewServer(PlayerBundle player, FileInfo game, HttpListener listener, int port, int? seed,
+        bool network)
     {
         _player = player;
         _game = game;
         _listener = listener;
         _seed = seed;
         Port = port;
+        Network = network;
         Watch();
         _acceptLoop = AcceptAsync();
         _ = KeepAliveAsync();
     }
 
     public int Port { get; }
+
+    // Whether other computers on the network can reach it, not just this one.
+    public bool Network { get; }
 
     public FileInfo Game
     {
@@ -86,10 +102,21 @@ internal sealed class PreviewServer : IAsyncDisposable
         }
     }
 
-    public string Url => $"http://127.0.0.1:{Port}/?source=qv" + (_seed is { } seed ? $"&seed={seed}" : "");
+    public string Url => UrlFor("127.0.0.1");
 
-    // Starts serving game on port, or with port 0 on a free one.
-    public static PreviewServer Start(PlayerBundle player, FileInfo game, int port = 0, int? seed = null)
+    // The URLs other devices can use, one for each of this computer's network addresses. Empty
+    // unless it was started with network.
+    public IReadOnlyList<string> NetworkUrls => Network
+        ? [.. NetworkAddresses().Select(a => UrlFor(a.ToString()))]
+        : [];
+
+    private string UrlFor(string host) =>
+        $"http://{host}:{Port}/?source=qv" + (_seed is { } seed ? $"&seed={seed}" : "");
+
+    // Starts serving game on port, or with port 0 on a free one. With network, it listens on every
+    // address, not just loopback.
+    public static PreviewServer Start(PlayerBundle player, FileInfo game, int port = 0, int? seed = null,
+        bool network = false)
     {
         if (!game.Exists)
         {
@@ -99,24 +126,54 @@ internal sealed class PreviewServer : IAsyncDisposable
         if (port == 0)
         {
             // HttpListener can't pick a port itself, so ask the OS for a free one.
-            using var probe = new TcpListener(IPAddress.Loopback, 0);
+            using var probe = new TcpListener(network ? IPAddress.Any : IPAddress.Loopback, 0);
             probe.Start();
             port = ((IPEndPoint)probe.LocalEndpoint).Port;
             probe.Stop();
         }
 
         var listener = new HttpListener();
-        listener.Prefixes.Add($"http://127.0.0.1:{port}/");
+        // "+" matches any host name, so the listener takes requests to every address. On Windows,
+        // http.sys only allows that for an administrator or a URL reserved with netsh.
+        listener.Prefixes.Add(network ? $"http://+:{port}/" : $"http://127.0.0.1:{port}/");
         try
         {
             listener.Start();
         }
         catch (HttpListenerException ex)
         {
-            throw new IOException($"Couldn't serve on port {port}: {ex.Message}", ex);
+            var hint = network && OperatingSystem.IsWindows()
+                ? $" On Windows, serving to the network needs an administrator's terminal, or a URL reserved " +
+                  $"once with: netsh http add urlacl url=http://+:{port}/ user=%USERNAME%"
+                : "";
+            throw new IOException($"Couldn't serve on port {port}: {ex.Message.TrimEnd('.')}.{hint}", ex);
         }
 
-        return new PreviewServer(player, game, listener, port, seed);
+        return new PreviewServer(player, game, listener, port, seed, network);
+    }
+
+    // This computer's IPv4 addresses on networks that are up, other than loopback and link-local
+    // ones, which another device couldn't use.
+    private static IEnumerable<IPAddress> NetworkAddresses()
+    {
+        NetworkInterface[] interfaces;
+        try
+        {
+            interfaces = NetworkInterface.GetAllNetworkInterfaces();
+        }
+        catch (NetworkInformationException)
+        {
+            return [];
+        }
+
+        return interfaces
+            .Where(i => i.OperationalStatus == OperationalStatus.Up &&
+                        i.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+            .SelectMany(i => i.GetIPProperties().UnicastAddresses)
+            .Select(a => a.Address)
+            .Where(a => a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a) &&
+                        !a.ToString().StartsWith("169.254.", StringComparison.Ordinal))
+            .Distinct();
     }
 
     // Switches to another game. Open pages reload to play it.
@@ -325,6 +382,11 @@ internal sealed class PreviewServer : IAsyncDisposable
             {
                 var relative = path == "/" ? "index.html" : Uri.UnescapeDataString(path.TrimStart('/'));
                 var bytes = _player.Read(relative);
+                if (bytes != null && Network && relative == "index.html")
+                {
+                    bytes = WithShim(bytes);
+                }
+
                 if (bytes == null)
                 {
                     Send(response, 404, "text/plain", "Not found."u8.ToArray());
@@ -349,6 +411,15 @@ internal sealed class PreviewServer : IAsyncDisposable
                                        or InvalidOperationException)
         {
         }
+    }
+
+    private static byte[] WithShim(byte[] page)
+    {
+        // First thing in <head>, so it runs before the player's scripts start the runtime.
+        var html = Encoding.UTF8.GetString(page);
+        var head = html.IndexOf("<head>", StringComparison.OrdinalIgnoreCase);
+        html = head < 0 ? InsecureContextShim + html : html.Insert(head + "<head>".Length, InsecureContextShim);
+        return Encoding.UTF8.GetBytes(html);
     }
 
     private object GameInfo()

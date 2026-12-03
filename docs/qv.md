@@ -77,7 +77,7 @@ It exits 0 when it publishes, 1 when it doesn't because of problems, and 2 when 
 ## `qv preview`
 
 ```
-qv preview <game> [--port N] [--seed N] [--player <folder>]
+qv preview <game> [--port N] [--seed N] [--player <folder>] [--host]
 ```
 
 Serves the game in Quest's browser player on this computer, and prints the URL to open: `http://127.0.0.1:<port>/?source=qv`. It's for what playing in the terminal can't show: the game's JavaScript and stylesheets, its layout, pictures, sounds and panes. It runs until Ctrl+C.
@@ -85,7 +85,8 @@ Serves the game in Quest's browser player on this computer, and prints the URL t
 - The game's folder is served beside the player, so its pictures, sounds and `<javascript>` files load as they would once published, and a library of the author's own beside it (`<include ref="mylib.aslx"/>`) loads too. Hidden files and anything outside the folder aren't served.
 - Changing a file in the folder reloads the page, which starts the game again. So the author can keep the page open while they, or an agent, edit the game.
 - For an `.aslx`, Debug is available, as in the Editor's preview.
-- It only listens on 127.0.0.1, so other computers can't reach it. `--port` picks the port, and otherwise it uses a free one. `--seed` seeds the game's random numbers, as for `qv play`, so a browser run can be compared with a headless one.
+- By default it only listens on 127.0.0.1, so other computers can't reach it. `--port` picks the port, and otherwise it uses a free one. `--seed` seeds the game's random numbers, as for `qv play`, so a browser run can be compared with a headless one.
+- `--host` listens on every address instead, and also prints a URL for each of this computer's network addresses, so the game can be tried on a phone or tablet on the same network. Anyone on that network can then play it and read the files in its folder. A page opened by a network address over plain HTTP isn't a [secure context](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts), so the browser hides `crypto.subtle`, and the .NET runtime won't start without it; it only uses it for a cache key that booting the player never asks for, so with `--host` the server adds a stand-in to the player's page. On Windows, listening on every address needs an administrator's terminal or a URL reserved once with `netsh http add urlacl`; the error says how.
 
 The player is built into `qv` (the published WasmPlayer, about 5.6 MB), so it's the same version as the engine `qv play` uses. A `qv` built from a checkout without it uses that checkout's own WasmPlayer build instead, and `--player` serves a WasmPlayer `AppBundle` folder you give it.
 

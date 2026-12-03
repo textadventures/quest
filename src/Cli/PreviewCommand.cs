@@ -1,17 +1,18 @@
 namespace QuestViva.Cli;
 
-// `qv preview`: serves a game in WasmPlayer on loopback until Ctrl+C, reloading open pages when a
-// file in the game's folder changes.
+// `qv preview`: serves a game in WasmPlayer until Ctrl+C, on loopback or with --host to the network,
+// reloading open pages when a file in the game's folder changes.
 internal static class PreviewCommand
 {
-    public static async Task<int> RunAsync(FileInfo game, int port, int? seed, DirectoryInfo? playerFolder)
+    public static async Task<int> RunAsync(FileInfo game, int port, int? seed, DirectoryInfo? playerFolder,
+        bool network)
     {
         PlayerBundle player;
         PreviewServer server;
         try
         {
             player = FindPlayer(playerFolder);
-            server = PreviewServer.Start(player, game, port, seed);
+            server = PreviewServer.Start(player, game, port, seed, network);
         }
         catch (Exception ex) when (ex is FileNotFoundException or InvalidOperationException or IOException)
         {
@@ -23,6 +24,25 @@ internal static class PreviewCommand
         {
             Console.WriteLine($"Previewing {game.FullName}");
             Console.WriteLine($"Open {server.Url}");
+            if (network)
+            {
+                var urls = server.NetworkUrls;
+                if (urls.Count == 0)
+                {
+                    Console.WriteLine("This computer isn't on a network that other devices could reach it through.");
+                }
+                else
+                {
+                    Console.WriteLine("On another device on the same network, open:");
+                    foreach (var url in urls)
+                    {
+                        Console.WriteLine($"  {url}");
+                    }
+                }
+
+                Console.WriteLine("Anyone on the network can play the game and read the files in its folder.");
+            }
+
             Console.WriteLine("The page reloads when a file in the game's folder changes. Press Ctrl+C to stop.");
 
             var stopped = new TaskCompletionSource();
