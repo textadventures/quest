@@ -114,9 +114,13 @@
     // to redraw once they're found.
     const imageUrls: Record<string, string> = {};
 
+    // The edits the map was last drawn after, so opening it draws it once, not again a moment later
+    let drawnVersion = -1;
+
     function draw(): void {
         const data = getMapData();
         if (!map || !data) return;
+        drawnVersion = get(modelVersion);
         scene = map.show(data);
         level = map.level;
         compassWords = null;
@@ -190,8 +194,7 @@
     });
 
     $effect(() => {
-        void $modelVersion;
-        scheduleDraw();
+        if ($modelVersion !== drawnVersion) scheduleDraw();
     });
 
     // The room the selection is, or is in: an object or exit shows the room it's in
