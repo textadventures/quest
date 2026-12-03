@@ -22,7 +22,13 @@ There's one more setting worth having. Open the _Advanced_ section at the bottom
 
 ## Putting things in it
 
-The flour, eggs and sugar already exist, so we just need to move them. In the tree, click the "⋯" button next to "flour" and choose "Move to…", then pick "cupboard". Do the same for the eggs and the sugar.
+The flour, eggs and sugar already exist, so we just need to move them:
+
+1. In the tree, click the "⋯" button next to "flour".
+2. Choose "Move to…".
+3. Pick "cupboard".
+
+Do the same for the eggs and the sugar.
 
 Play the game and go to the kitchen. The three objects have gone - `LOOK AT FLOUR` gets "I can't see that". Open the cupboard, and there they are:
 
@@ -38,11 +44,23 @@ A **Closed container** is only one of the choices on that tab. A **Surface** is 
 
 ## A locked exit
 
-Now for a way out of the house, into a garden. This time we'll make the room and the exit to it in one go. Go to the kitchen's _Exits_ tab and click "South". Choose "A new room", type `garden`, leave "Also create the return exit" ticked, and click "Create exit". The garden appears in the tree, with an exit north back to the kitchen.
+Now for a way out of the house, into a garden. This time we'll make the room and the exit to it in one go:
+
+1. Go to the kitchen's _Exits_ tab.
+2. Click "South".
+3. Choose "A new room", and type `garden`.
+4. Leave "Also create the return exit" ticked.
+5. Click "Create exit".
+
+The garden appears in the tree, with an exit north back to the kitchen.
 
 Select the garden and give it a description, like "Fresh air at last. The grass needs cutting, but it is a beautiful afternoon."
 
-Now select that new south exit in the tree. On its _Exit_ tab, tick **Locked**, and in "Print message when locked" type "The back door is locked."
+Now lock it:
+
+1. Select that new south exit in the tree.
+2. On its _Exit_ tab, tick **Locked**.
+3. In "Print message when locked", type "The back door is locked."
 
 A locked exit still shows up in the room description and on the compass - the player can see there's a way south - but they can't use it:
 
@@ -61,7 +79,10 @@ Add an object called "brass key" inside the cupboard, and tick "Object can be ta
 
 The key needs something to unlock. Quest Viva's built-in key handling works on objects rather than exits, so add an object called "back door" to the kitchen, and tick "Scenery" on its _Setup_ tab so that it isn't listed separately in the room description - we've already mentioned the back door in the kitchen's description.
 
-Go to the back door's _Verbs_ tab, click "Add" and type "unlock". Set its Behaviour to "Run a script". Switch the script to Code View and type:
+1. Go to the back door's _Verbs_ tab.
+2. Click "Add" and type "unlock".
+3. Set its **Behaviour** to "Run a script".
+4. Switch the script to Code view, and type:
 
 ```quest
 if (Got(brass key)) {
@@ -109,6 +130,13 @@ If you want a door the player can open, close, lock and unlock from either side,
 
 ## Exercise
 
-The cupboard door is a little too easy to spot. Give the cupboard a lock as well: on its _Container_ tab, under "Locking", set "Lock type" to "Lockable", set the number of keys to 1, choose an object for the key, and tick "Locked". Then hide that key somewhere - under the sofa cushions, perhaps, using what we learned about scenery objects and descriptions.
+The cupboard door is a little too easy to spot. Give the cupboard a lock as well. On its _Container_ tab, under "Locking":
+
+1. Set "Lock type" to "Lockable".
+2. Set "Number of keys to unlock container" to 1.
+3. Choose an object for the key.
+4. Tick "Locked".
+
+Then hide that key somewhere - under the sofa cushions, perhaps, using what we learned about scenery objects and descriptions.
 
 This time you don't need a script at all. `UNLOCK CUPBOARD` and `OPEN CUPBOARD` are handled for you, including telling the player when they haven't got the key.

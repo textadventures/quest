@@ -19,7 +19,10 @@ Let's count the turns the player has taken, and show the count in the status pan
 
 ### The attribute
 
-Select the "player" object and go to its _Attributes_ tab. In the **Attributes** table at the bottom, click "Add", enter the name `turns`, choose "Integer" from the list, and leave the value at 0.
+1. Select the "player" object, and go to its _Attributes_ tab.
+2. In the **Attributes** table at the bottom, click "Add".
+3. Enter the name `turns`.
+4. Choose "Integer" from the list, and leave the value at 0.
 
 Now we need to tell Quest Viva to display it. The **Status Attributes** table at the top of the same tab is the list of attributes shown in the status pane on the right. Click "Add" there, and give it two things:
 
@@ -40,7 +43,10 @@ Any attribute of the player or of the `game` object can go in this list - a mood
 
 ### The script
 
-Select "game" in the tree and go to its _Scripts_ tab. Below "Turn scripts - run after every turn the player takes in this game", click "+ Add Turn Script". A turn script added here runs everywhere. (You can also add one to a room, with "+ Add" on the toolbar - that one only runs while the player is in that room, which is genuinely useful, but ours should run everywhere.)
+1. Select "game" in the tree, and go to its _Scripts_ tab.
+2. Below "Turn scripts - run after every turn the player takes in this game", click "+ Add Turn Script".
+
+A turn script added here runs everywhere. (You can also add one to a room, with "+ Add" on the toolbar - that one only runs while the player is in that room, which is genuinely useful, but ours should run everywhere.)
 
 Make sure "Enabled when the game begins" is ticked. The Name box is optional; you only need one if you want to switch the turn script on and off from a script. Leave it blank.
 
@@ -83,7 +89,13 @@ Smell the bin, then type two more commands, and the second message arrives at th
 
 Now the bee. Every 20 seconds of real time, it should buzz past the player.
 
-Select "Advanced" in the tree and click "+ Add Timer". Call it "bee timer". Set the Interval to 20 - that's in seconds - and leave "Start timer when the game begins" unticked, because there's no bee until the player opens the window.
+1. Select "Advanced" in the tree.
+2. Click "+ Add Timer".
+3. Call it "bee timer".
+4. Set the "Interval (sec)" to 20.
+5. Leave "Start timer when the game begins" unticked.
+
+The timer shouldn't start yet, because there's no bee until the player opens the window.
 
 For the timer's script, add "Print a message" with something like "The bee buzzes past you. Pesky bee."
 

@@ -12,7 +12,12 @@ Note that we will *not* be using a **verb** here, as we have done before. Why no
 
 Let's add a simple command - "say". This will let the player type conversation prefixed with the command "say," for example `SAY HELLO`. Quest Viva will respond with "You say 'hello.' We will also add the contextual text of "but nobody replies" as no-one is present in the game at this point.
 
-To add a command, select "Commands" in the tree (underneath "game"), then click "+ Add Command" (or use the "..." menu on "Commands" and choose "Add Command").
+To add a command:
+
+1. Select "Commands" in the tree, underneath "game".
+2. Click "+ Add Command".
+
+You can also use the "..." menu on "Commands" and choose "Add Command".
 
 Enter the following text into the command pattern box:
 
@@ -87,7 +92,12 @@ Quest Viva responds with "It weighs grams." Why? Because he doesn't have a "weig
 
 Go back to the script for the "weigh" command, select the existing "Print a message" command and click the "Cut" button on the Script Editor to move this to the clipboard.
 
-Now, add a new "if" command. From the dropdown, select "object has attribute". For the object, enter the expression "object", and for the attribute, type "weight".
+Now:
+
+1. Add a new "if" command.
+2. From the dropdown, select "object has attribute".
+3. For the object, enter the expression "object".
+4. For the attribute, type "weight".
 
 Expand the "Then" script, and click Paste to restore the previous "print a message" script. For the "Else" script, print a message like "You can't weigh that".
 

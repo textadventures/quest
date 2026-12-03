@@ -18,7 +18,13 @@ First, let us create a few objects we can weigh. Create three objects – flour,
 
 Click an object and select the Attributes tab - you'll see all the underlying data for the object. We can also use the Attributes tab to add our own custom data to any object. 
 
-So let's give the new objects weights. First we'll set the flour's "weight" attribute to 500. To do this, select the flour object and go to the Attributes tab. We'll look at "Inherited Types" later - for now, go to the Attributes table and click the Add button. Enter the name "weight". We want to to use whole numbers for weight values, so select "Integer" from the list and enter the value "500".
+So let's give the new objects weights. First we'll set the flour's "weight" attribute to 500. (We'll look at "Inherited types" later.)
+
+1. Select the flour object, and go to the Attributes tab.
+2. In the Attributes table, click the Add button.
+3. Enter the name "weight".
+4. Select "Integer" from the list, because we want whole numbers for weights.
+5. Enter the value "500".
 
 ![](/images/Weightflour.png)
 
@@ -36,7 +42,12 @@ For example, to read the weight of the eggs, you would type:
 eggs.weight
 ```
 
-Let's update the "look at" description of the eggs, as an example. Select the eggs object, and then under the "Setup" tab, change the "Look at" description to "Run script". Add the "print a message" command. Now, instead of printing a normal message (which would never change, and can't read attributes), we want to print the result of an expression. So, click the "message" drop-down and select "expression" instead.
+Let's update the "look at" description of the eggs, as an example. Instead of printing a normal message (which would never change, and can't read attributes), we want to print the result of an expression:
+
+1. Select the eggs object, and go to its "Setup" tab.
+2. Change the "Look at" object description to "Run script".
+3. Add the "Print a message" command.
+4. Click the "message" drop-down, and select "expression".
 
 ![](/images/Printexpression.png)
 

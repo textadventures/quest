@@ -12,9 +12,18 @@ You could build this with a menu (see [Talking to characters](/howto/characters/
 
 A page is a special kind of object: instead of a room description, it has some text to show the player and a list of options leading to other pages.
 
-Click "+ Add" on the toolbar and choose "Add Page" (or use the "..." menu on an element in the tree). Call it `bob_chat`. On its "Page" tab, leave "Page type" set to "Text", and enter a description like `Bob rubs his chest gingerly. "What do you want to know?" he asks.`
+1. Click "+ Add" on the toolbar, and choose "Add Page". (Or use the "..." menu on an element in the tree.)
+2. Call it `bob_chat`.
+3. On its "Page" tab, leave "Page type" set to "Text".
+4. Enter a description like `Bob rubs his chest gingerly. "What do you want to know?" he asks.`
 
-Now add some options. At the bottom of the "Options" list, click **+ New Page** and enter the name `bob_defib` - this creates the page and links to it in one go - then type "Ask about the defibrillator" into the link text box on its row. Do the same for a page called `bob_heart`, with the link text "Ask about his heart attack".
+Now add some options:
+
+1. At the bottom of the "Options" list, click **+ New Page**.
+2. Enter the name `bob_defib`. This creates the page and links to it in one go.
+3. Type "Ask about the defibrillator" into the link text box on its row.
+
+Do the same for a page called `bob_heart`, with the link text "Ask about his heart attack".
 
 Now fill in the two pages you just created:
 
@@ -25,7 +34,12 @@ A page with no options automatically ends the conversation once it's shown - tha
 
 ## Starting the conversation
 
-Pages need something to kick them off. Select Bob, and on his _Setup_ tab, under "Conversation", set "Start page" to `bob_chat`. Now `TALK TO BOB` and `SPEAK TO BOB` start the conversation at that page. (The "Conversation" section is there because Bob's type is "Male character" - it appears for any character.)
+Pages need something to kick them off:
+
+1. Select Bob, and go to his _Setup_ tab.
+2. Under "Conversation", set "Start page" to `bob_chat`.
+
+Now `TALK TO BOB` and `SPEAK TO BOB` start the conversation at that page. (The "Conversation" section is there because Bob's type is "Male character" - it appears for any character.)
 
 Two checkboxes appear once a start page is set:
 

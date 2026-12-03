@@ -23,7 +23,7 @@ The last two are what [Keeping track](/tutorial/gamebook/keeping-track) is built
 
 ## A picture
 
-Set a page's type to **Picture** and a "Picture" box appears above the description, with an **Upload…** button beside it. Click it, choose a file, and the picture is added to your game and to that page.
+Set a page's type to **Picture** and a "Picture" box appears above the description, with an **Upload…** button beside it. Click **Upload…** and choose a file. The picture is added to your game and to that page.
 
 The box also drops down a list of every picture already in the game, so you only ever upload each one once - handy when the same establishing shot opens several branches.
 
@@ -39,9 +39,9 @@ The video appears above the text, and the reader can play it and then carry on d
 
 ## Sound
 
-Sound is on the **_Action_** tab, which applies to any page type. There is one box, "Play sound when the player enters this page", with its own **Upload…** button.
+Sound is on the **_Action_** tab, which applies to any page type. There is one box, "Play sound when entering page", with its own **Upload…** button.
 
-By default a sound stops when the reader turns the page. Tick "Continue to play sound on next page" if it should carry on - which is how you get a storm, or a piece of music, running across a run of pages rather than restarting at each one.
+By default a sound stops when the reader turns the page. Tick "Continue to play sound after the player moves to another page" if it should carry on - which is how you get a storm, or a piece of music, running across a run of pages rather than restarting at each one.
 
 For The Lighthouse, a loop of rain and sea on the `Start` page with "continue" ticked, and something quieter once the reader is inside, does most of the work of setting a scene.
 

@@ -10,7 +10,11 @@ Our game now has everything a game needs except the two things that make it a ga
 
 You could keep a score yourself, in an attribute called "score" on the player, and add to it with "Set a variable or attribute". You don't have to - Quest Viva has a score built in.
 
-Select the `game` object at the top of the tree, go to its _Features_ tab, and tick "Score". That's the whole setup. Play the game, and there's a "Score: 0" in the status pane on the right.
+1. Select the `game` object at the top of the tree.
+2. Go to its _Features_ tab.
+3. Tick "Score".
+
+That's the whole setup. Play the game, and there's a "Score: 0" in the status pane on the right.
 
 ![](/images/ScoreFeature.png)
 
@@ -51,7 +55,11 @@ Here the `firsttime` isn't strictly necessary - once the exit is unlocked there'
 
 ## Ending the game
 
-The last three points are for getting out. Select the garden, go to its _Scripts_ tab, and find "After entering the room". Add:
+The last three points are for getting out:
+
+1. Select the garden.
+2. Go to its _Scripts_ tab.
+3. Find "After entering the room", and add:
 
 ```quest
 IncreaseScore (3)
@@ -63,7 +71,7 @@ finish
 
 ![](/images/ScoreFinish.png)
 
-`finish` ends the game - it's "Finish the game", in the "Game State" category. The command box disappears, the panes are replaced with "Game Over", and there's nothing more the player can do but restart. It prints nothing by itself, so say whatever the player should read *before* it, as we have here. Anything after `finish` still runs, so it belongs at the end of the script.
+`finish` ends the game - it's "Finish the game", in the "Game State" category. The command bar goes, and there's nothing more the player can do but restart. (In the classic interface, the panes are also replaced with "Game Over".) It prints nothing by itself, so say whatever the player should read *before* it, as we have here. Anything after `finish` still runs, so it belongs at the end of the script.
 
 `game.score` is where the score feature keeps its value, and we can read it in an expression like any other attribute. (Note that it belongs to `game`, not to the player - so it survives if your game ever [switches the player to a different character](/howto/player/player-object).)
 

@@ -13,6 +13,9 @@
 //   - a paragraph has more than 6 sentences
 //   - a word in AVOID_WORDS is used ("thus", "whilst" and so on)
 //
+// The tutorials (TUTORIAL_DIR) teach in their own voice, so on those pages
+// only the numbered steps and AVOID_WORDS are checked.
+//
 // Only these rules are checked. The rest of the style guide (one instruction
 // per step, the active voice, one word for one concept) needs a person.
 //
@@ -151,6 +154,9 @@ const STE_PAGES = [
   "understanding/when-scripts-run.md",
 ];
 
+// Every page in this folder gets the lighter check: steps and words only.
+const TUTORIAL_DIR = "tutorial";
+
 // The agent skill follows the rules too, because AI agents read it.
 const SKILL_PAGES = [
   "SKILL.md",
@@ -287,7 +293,13 @@ function wordCount(sentence) {
   return sentence.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
 }
 
+function isTutorial(path) {
+  const rel = relative(docsDir, path);
+  return rel === TUTORIAL_DIR || rel.startsWith(TUTORIAL_DIR + "/") || rel.startsWith(TUTORIAL_DIR + "\\");
+}
+
 function checkPage(path) {
+  const light = isTutorial(path);
   const problems = [];
   const stats = { sentences: 0, words: 0, long: 0 };
   for (const block of proseBlocks(readFileSync(path, "utf8"))) {
@@ -303,12 +315,12 @@ function checkPage(path) {
       const words = wordCount(sentence);
       stats.sentences++;
       stats.words += words;
-      if (words > limit) {
+      if (words > limit && (block.procedural || !light)) {
         stats.long++;
         problems.push(`line ${block.line}: ${words} words (limit ${limit}): ${sentence}`);
       }
     }
-    if (found.length > PARAGRAPH_LIMIT) {
+    if (found.length > PARAGRAPH_LIMIT && !light) {
       problems.push(`line ${block.line}: paragraph has ${found.length} sentences (limit ${PARAGRAPH_LIMIT})`);
     }
   }
@@ -358,7 +370,11 @@ if (args[0] === "--report") {
 
 const pages = args.length > 0
   ? args
-  : [...STE_PAGES.map((p) => join(docsDir, p)), ...SKILL_PAGES.map((p) => join(skillDir, p))];
+  : [
+      ...STE_PAGES.map((p) => join(docsDir, p)),
+      ...allPages(join(docsDir, TUTORIAL_DIR)),
+      ...SKILL_PAGES.map((p) => join(skillDir, p)),
+    ];
 let failed = false;
 for (const path of pages) {
   const { problems } = checkPage(path);

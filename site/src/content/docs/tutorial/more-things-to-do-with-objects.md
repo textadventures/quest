@@ -36,15 +36,15 @@ Now, add a "defibrillator" object to the lounge. Enter a description like "A hea
 
 Go to the _Inventory_ tab and tick "Object can be taken".
 
-Now go back to Bob. We need to turn on "Use/Give", so on his "Features" tab, tick the "Use/Give:..." check box. His _Use/Give_ tab should now appear.
+Now go back to Bob. We need to turn on "Use/Give", so on his _Features_ tab, tick the "Use/Give:..." check box. His _Use/Give_ tab should now appear.
 
 Go to the "Use (other object) on this" section of the new "Use/Give" tab, and choose "Handle objects individually".
 
 ![](/images/Use2.png)
 
-A list will appear in the "Use" section. Here you can add the objects that can be used on Bob, with a script for each. Click "Add" and type "defibrillator".
+A list will appear in the "Use" section. Here you can add the objects that can be used on Bob, with a script for each. Type "defibrillator" in the "Add entry key…" box, and click "Add".
 
-A Script Editor window will now pop up. In this script, we want to print a message to tell the player what's happening, and also set the "alive" flag on Bob.
+The new entry opens, with a script editor under it. In this script, we want to print a message to tell the player what's happening, and also set the "alive" flag on Bob.
 
 So, add a "print a message" script and type something like "Miraculously, the defibrillator lived up to its promise, and Bob is now alive again. He says his head feels kind of fuzzy."
 
@@ -52,7 +52,7 @@ Now add a "Set object flag" command. Choose Bob from the objects list, and enter
 
 ![](/images/Use3.png)
 
-Close the Script Editor window. Now run the game. Look at Bob, then type `USE DEFIBRILLATOR ON BOB`, then look at Bob again. Verify that you see the correct text in each case.
+Now run the game. Look at Bob, then type `USE DEFIBRILLATOR ON BOB`, then look at Bob again. Verify that you see the correct text in each case.
 
 Notice what happens when you type `USE DEFIBRILLATOR ON BOB` a second time - you get the same response again, as though Bob had been dead all over again. You should know how to fix this now: add an "if" command that checks Bob's "alive" flag, and only revives him if it isn't set. Try it yourself before reading on - the finished version is at the end of the next section.
 
@@ -73,19 +73,34 @@ Functions provide a way for you to set up scripts that can be called from anywhe
 
 Let's create one now to store the script commands we use to resuscitate Bob. We can then set both `USE DEFIBRILLATOR ON BOB` and `USE DEFIBRILLATOR` to call this function.
 
-First, go to Bob's _Use/Give_ tab, and double click "defibrillator" in the "Use" table to bring up the Script Editor. Hold down the shift key and select all script lines, then click the Cut button to move this script to the clipboard. Now close the window.
+First, cut the script out of Bob's _Use/Give_ tab:
 
-Now add a new function - select "Advanced" in the tree and click "+ Add Function" - and call it "revive bob". For the script, click the Paste button.
+1. Go to Bob's _Use/Give_ tab.
+2. Click "defibrillator" in the "Use" list to open its script.
+3. Tick the box beside the first command.
+4. Shift-click the box beside the last command, to select them all.
+5. Click **Cut** to move the script to the clipboard.
+
+Now add a new function:
+
+1. Select "Advanced" in the tree.
+2. Click "+ Add Function".
+3. Call it "revive bob".
+4. In its script, click the **Paste** button.
 
 ![](/images/Functionrevive.png)
 
-Now we just need to update `USE DEFIBRILLATOR ON BOB` and create `USE DEFIBRILLATOR`, to make them call this function. Go back to Bob's use/give tab, and double-click to edit the defibrillator script again.
+Now we just need to update `USE DEFIBRILLATOR ON BOB` and create `USE DEFIBRILLATOR`, to make them call this function. Go back to Bob's _Use/Give_ tab, and open the defibrillator script again.
 
-Add a "call function" script, and enter the name "revive bob". Now close the window.
+Add a "Call function" script, and enter the name "revive bob".
 
 Now we're kind of back where we started - if you run the game and type `USE DEFIBRILLATOR ON BOB`, it calls the "revive bob" function and so we get exactly the same behaviour as before.
 
-We just need to make `USE DEFIBRILLATOR` call the same function now, so go to the defibrillator's use/give tab, and in the "use (on its own)" section choose "Run a script". Add a "call function" script, so that it also calls the "revive bob" function.
+We just need to make `USE DEFIBRILLATOR` call the same function now:
+
+1. Go to the defibrillator's _Use/Give_ tab.
+2. In the "Use (on its own)" section, set the Action to "Run script".
+3. Add a "Call function" script that calls the "revive bob" function.
 
 ![](/images/Functionrevive2.png)
 
@@ -97,7 +112,7 @@ Two things are still wrong, and now that both ways of using the defibrillator go
 
 The first is the one left hanging at the end of the last section: using the defibrillator on Bob twice revives him twice. The second is that if you pick up the defibrillator and walk to the kitchen, `USE DEFIBRILLATOR` still works - which would be remarkable at that range.
 
-Both are "if" commands wrapped around the script we already have. Add an "if" with the condition "object has flag", for Bob and the flag "alive", and print something like "Bob is already about as alive as he gets." Then click "Add Else If", choose "player is in room" and pick the lounge, and move the existing two commands inside it. Finally "Add Else", for the sarcastic message. Switch to Code View and it looks like this:
+Both are "if" commands wrapped around the script we already have. Add an "if" with the condition "object has flag", for Bob and the flag "alive", and print something like "Bob is already about as alive as he gets." Then click "+ else if", choose "player is in room" and pick the lounge, and move the existing two commands inside it. Finally click "+ else", for the sarcastic message. Switch to Code View and it looks like this:
 
 ```quest
 if (GetBoolean(Bob, "alive")) {
@@ -124,12 +139,16 @@ Giving an object to a character works in exactly the same way as using objects o
 
 Ask and Tell work in the same way, so we'll only cover "ask" here.
 
-Click on Bob and go to the "Ask/tell" tab. As with "Use/Give" this will have to be turned on, but it is done globally, which means you only need to do it once for your whole game, and that it is done from the _Features_ tab of the "game" at the top of the list on the left.
+As with "Use/Give", Ask/Tell has to be turned on first. But it is turned on for the whole game, so you only need to do it once:
+
+1. Select "game" at the top of the tree.
+2. On its _Features_ tab, tick "Ask/Tell: players can ask or tell characters about selected topics".
+3. Select Bob, and go to his _Ask/Tell_ tab.
 
 On Bob's "Ask/Tell" tab you can add subjects to the list, and give a script for each subject. You can also give a script to run when the player asks Bob about something he doesn't know about.
 
-Let's make Bob respond to a question about the massive heart attack he's just amazingly recovered from. Click the "Add" ![](/images/Add.png) button and enter some topic keywords, for example "heart attack cardiac arrest". When the player asks Bob about anything, this list of keywords is checked for matches in the player's command. So the player could type `ASK BOB ABOUT HEART` or `ASK BOB ABOUT CARDIAC ARREST`, and that will match this topic.
+Let's make Bob respond to a question about the massive heart attack he's just amazingly recovered from. Under "Ask about", type some topic keywords in the "Add entry key…" box, for example "heart attack cardiac arrest". Then click "Add". When the player asks Bob about anything, this list of keywords is checked for matches in the player's command. So the player could type `ASK BOB ABOUT HEART` or `ASK BOB ABOUT CARDIAC ARREST`, and that will match this topic.
 
-A Script Editor will appear. It would make sense that the player can only ask questions of Bob when he's been brought back to life, so the first thing to do is add an "if" command and check that Bob's "alive" flag is set. If it is, he can say something like "Well, one moment I was sitting there, feeling pretty happy with myself after eating my afternoon snack - a cheeseburger, pizza and ice cream pie, smothered in bacon, which I'd washed down with a bucket of coffee and six cans of Red Bull - when all of a sudden, I was in terrible pain, and then everything was peaceful. Then you came along."
+The new entry opens, with a script editor under it. It would make sense that the player can only ask questions of Bob when he's been brought back to life, so the first thing to do is add an "if" command and check that Bob's "alive" flag is set. If it is, he can say something like "Well, one moment I was sitting there, feeling pretty happy with myself after eating my afternoon snack - a cheeseburger, pizza and ice cream pie, smothered in bacon, which I'd washed down with a bucket of coffee and six cans of Red Bull - when all of a sudden, I was in terrible pain, and then everything was peaceful. Then you came along."
 
 ![](/images/Asktell.png)

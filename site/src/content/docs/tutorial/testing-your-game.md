@@ -49,7 +49,11 @@ Two things that look like errors aren't. "I don't understand your command." mean
 
 A walkthrough is a list of commands that Quest Viva can play back for you. Record the winning route once, and from then on you can replay it whenever you change something, and watch the whole game run past in a couple of seconds.
 
-Select **Advanced** in the tree and click "+ Add Walkthrough". Name it "win game". (From then on there's a *Walkthrough* node under Advanced, and its own "⋯" menu offers "Add Walkthrough" for the next one.)
+1. Select **Advanced** in the tree.
+2. Click "+ Add Walkthrough".
+3. Name it "win game".
+
+(From then on there's a *Walkthrough* node under Advanced, and its own "⋯" menu offers "Add Walkthrough" for the next one.)
 
 The walkthrough editor is a list of steps, with **Play** and **Record** buttons above it. Click **Record** and play the game normally: take the defibrillator, use it on Bob, go south, open the cupboard, take the key, unlock the door, go south. A banner at the top shows how many steps you've recorded. Click its stop button and the steps appear in the editor, where you can edit or reorder them by hand.
 

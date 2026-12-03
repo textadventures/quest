@@ -8,9 +8,17 @@ This tutorial guides you through creating your first text adventure game. If you
 
 ## Creating a blank game
 
-Open the editor - either in your browser, or the desktop app - and click **New game**. Enter a name like "Tutorial Game", ensure that "Text Adventure" is selected as the game type, and choose a language from the list - this tutorial will focus on creating a game in English, but the editor itself will look mostly the same whichever language you pick here.
+Open the editor - either in your browser, or the desktop app. Then:
 
-In a browser that can save to your computer, you can also choose where to keep the game: in the browser (the default), or in a folder if you'd rather store the game file yourself. Click **Create**, and you'll see the main Editor screen.
+1. Click **New game**.
+2. Enter a name like "Tutorial Game".
+3. Make sure that "Text Adventure" is selected as the **Game type**.
+4. Choose a **Language** from the list.
+5. Click **Create**.
+
+This tutorial makes a game in English, but the editor looks mostly the same whichever language you pick.
+
+In a browser that can save to your computer, you can also choose where to **Keep it**: "In this browser" (the default), or "In a folder on this device" if you'd rather store the game file yourself. For a folder, the button is **Create…**, and you choose the folder next. Either way, you then see the main Editor screen.
 
 Whichever you choose, it's worth [backing up your game](/howto/testing/backups) every so often once you're working on something more than a tutorial exercise - it only takes one accidental change to lose something you'd rather have kept.
 
@@ -35,7 +43,12 @@ To create a room description, click the _Room_ tab. Enter a Description in the t
 
 ![](/images/Editroomdescription.png)
 
-Let's add a second room to the game. Click "+ Add" on the toolbar, then "Add Room" (or use the "..." menu on an existing element in the tree, which also offers "Add Room").
+Let's add a second room to the game:
+
+1. Click "+ Add" on the toolbar.
+2. Click "Add Room".
+
+The "..." menu on an existing element in the tree also offers "Add Room".
 
 Add a room called "kitchen", and give it a description - use your imagination!
 
@@ -43,11 +56,20 @@ If you play the game at this point, you'll see the player is still trapped in th
 
 ### Adding an exit
 
-To do this, click back to the "lounge" room and go to the _Exits_ tab. Then click the "South" exit:
+To do this:
+
+1. Select the "lounge" room in the tree.
+2. Go to the _Exits_ tab.
+3. Click the "South" exit:
 
 ![](/images/Addexit1.png)
 
-A panel opens underneath, headed "Create exit: south". Leave "A room that exists" chosen, pick "kitchen" from the list, make sure "Also create the return exit" is ticked, then click "Create exit".
+A panel opens underneath, headed "Create exit: south". In it:
+
+1. Leave "A room that exists" chosen.
+2. Pick "kitchen" from the list.
+3. Make sure that "Also create the return exit" is ticked.
+4. Click "Create exit".
 
 ![](/images/Addexit2.png)
 
@@ -67,10 +89,14 @@ Now let's add some objects to the lounge, to give the player something to do.
 
 A lounge is barely a lounge without a TV in it, so let's add one now. With the lounge selected, you have a couple of ways of adding an object to the room. You can:
 
--   Click "+ Add" on the toolbar, then "Add Object in 'lounge'"
+-   Click "+ Add" on the toolbar, then **Add Object in "lounge"**
 -   Use the "..." menu on "lounge" in the tree, and choose "Add Object here"
 
-Use one of these methods to add an object to the lounge. A prompt will appear asking you to enter a name for the object. Enter "TV". Leave the parent as "lounge" and click OK.
+Use one of these methods to add an object to the lounge. A prompt will appear asking you to enter a name for the object:
+
+1. Enter "TV" as the **Name**.
+2. Leave the **Parent** as "lounge".
+3. Click **OK**.
 
 ### Object names and aliases
 
@@ -79,7 +105,7 @@ It is important to note the distinction between:
 -   the names that *players* can see and use to refer to objects
 -   the names that your Quest Viva scripts use
 
-**Name:** In order to avoid confusion, each object must have a unique name. So, if you have multiple televisions in your game, they must be given different names – like "TV1", "TV2" and so on.
+**Name:** To avoid confusion, each object must have a unique name. So, if you have multiple televisions in your game, they must be given different names – like "TV1", "TV2" and so on.
 
 **Alias:** Of course, this wouldn’t sound natural if these were the names that players saw, which is why Quest Viva lets you set an alias. This is the name of the object that the player sees. In the example of multiple televisions, each of your TV objects could have an alias of "TV".
 
@@ -115,7 +141,10 @@ It is a good idea to think about what kinds of things players might try to do to
 
 To do this, let's add the verb "watch" to our TV object. As you should remember from school, verbs are "doing words", and that's what they are in Quest Viva – verbs let you say what things can be "done" to your object.
 
-Go to the _Verbs_ tab, click the "Add" button and type "watch". You can choose either to print a message or run a script when the player watches the TV. Enter a message. For example, "You watch for a few minutes. As your will to live slowly ebbs away, you remember that you’ve always hated watching westerns."
+1. Go to the _Verbs_ tab.
+2. Click the "Add" button, and type "watch".
+3. Choose "Print a message". (You could also choose "Run a script".)
+4. Enter a message. For example, "You watch for a few minutes. As your will to live slowly ebbs away, you remember that you’ve always hated watching westerns."
 
 ![](/images/Addverb.png)
 
