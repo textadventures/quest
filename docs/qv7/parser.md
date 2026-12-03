@@ -2,6 +2,8 @@
 
 Status: first draft, with its subset built in the vertical slice (`src/qv7/core/parser.qv`), which answered its open questions (see [Settled by the vertical slice](#settled-by-the-vertical-slice)). Part of the [Quest Viva 7 plan](README.md) (tracking issue #2997). It turns #2852's sketch of a new parser into a design: the data the parser works with, the order it works in, how it scores, the hooks authors use, and how a question is held as state. The parser is part of Core, written in QV7 ([Where it lives](README.md#where-it-lives-core-written-in-qv7)). The vertical slice (`src/qv7/`) is what tests it, starting with the subset at the end of this doc.
 
+EXCEPT (#3002), orders to actors (#2848) and state words (#2851) are designed here so the data model has room for them, but they're built after 7.0, in 7.x ([After 7.0](README.md#after-70)). Adding them then changes no game's format.
+
 ## How games use the 6.x parser
 
 Measured over the corpus's 11,423 text adventures (November 2026), in the authors' own code, as in [What the corpus shows](syntax.md#what-the-corpus-shows):

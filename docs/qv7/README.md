@@ -312,7 +312,7 @@ Core is ported to QV7 mostly by the converter, then tidied by hand. `CoreParser.
 
 **What a game can override.** Core is QV7 code, so a game or library can replace any Core function, type or command with `override` ([syntax.md](syntax.md#elements)), and any message by writing its own `strings gametext` entry. The engine's built-ins can't be overridden: statements, methods on values (`items.add`, `name.startsWith`), and the few functions the engine provides, such as `ReadOnly` and `Run`. They're the language, and they work the same in every game. #1332 asked for overridable built-ins. In QV7 the answer is that very little is built in: the parser, scope, room descriptions and the rest are Core, so they can be overridden. Anything an author needs to change that's still in the engine is a reason to move it into Core.
 
-QV7 Core is also where new Core features go that would otherwise be built twice. Doors that both sides of an exit share, with one open and locked state (#2331), are the first: exits stay one-way ([syntax.md](syntax.md#elements)), and a door is what keeps two sides in step.
+QV7 Core is also where new Core features go that would otherwise be built twice. Doors that both sides of an exit share, with one open and locked state (#2331, in 7.x), are one: exits stay one-way ([syntax.md](syntax.md#elements)), and a door is what keeps two sides in step.
 
 ### Checking
 
@@ -354,10 +354,23 @@ The whole plan, in order. Each phase is a task of its own for a session, or seve
 
    Then it's run over the corpus: every converted game should load into the same world model as the original, and the run counts the games that stay on 6.x and why. What converted games need and the engine doesn't have yet is the rest of the engine core's work, so the two go on together from here. The scripts that measured the corpus for these docs are in `tools/corpus/`, including the baseline that tells inlined Core from an author's code.
 5. **Tell authors**, once the converter's first corpus run has counted how many games convert and how many stay on 6.x (see [Telling authors](#telling-authors)). That needs a short post on #2997 and the forum, and a way to play the converted games without building the branch: a preview deploy of WasmPlayer from `qv7`, since play-beta builds from `main`.
-6. **Core and the full parser.** The rest of Core in QV7, and the parser's later features (quantities, lists, EXCEPT, interchangeable groups, orders to NPCs, AGAIN, OOPS, several commands on a line), with the corpus transcripts as the regression and review list: a converted game on the QV7 engine should produce the same transcript as the original on 6.x, except where the new parser chooses differently. Doors (#2331) belong here.
+6. **Core and the full parser.** The rest of Core in QV7, and the parser's later features (quantities, lists, interchangeable groups, AGAIN, OOPS, several commands on a line), with the corpus transcripts as the regression and review list: a converted game on the QV7 engine should produce the same transcript as the original on 6.x, except where the new parser chooses differently.
 7. **`qv`.** A Node `qv` for QV7 games, so `qv play`, `walkthrough` and `check` work on them, with the transcript comparison against 6.x built in. Set aside for now, and it can come any time after the engine core.
-8. **Player and editor.** QV7's own player, out of WasmPlayer, and the QV7 editor, per-statement fallback, live Preview changes (#3005).
-9. **Docs and release.** Docs rewritten for QV7, editable live samples (#3006), Quest Viva 6 moved to its own site, and the 7.0 release.
+8. **Player and editor.** QV7's own player, out of WasmPlayer, and the QV7 editor with per-statement fallback.
+9. **Docs and release.** Docs rewritten for QV7, Quest Viva 6 moved to its own site, and the 7.0 release.
+
+### After 7.0
+
+7.0 needs what would be hard to change once QV7 games exist: the format, the language and its semantics, the parser's data model and hooks, and the shape of Core's actions. Anything that only adds to Core, the editor or the player can follow in 7.x, since a published `.qvg` carries its own Core. These are designed or sketched here but built after 7.0 (the 7.x milestone has the full list):
+
+- the parser's EXCEPT (#3002), orders to NPCs (#2848) and state words (#2851), which the [parser's data model](parser.md) already has room for
+- doors (#2331)
+- the Debugger's parser trace (#3003)
+- live Preview changes (#3005); replay (#2790) covers the Preview until then
+- editable live samples in the docs (#3006)
+- new Core features such as scenes, hints, furniture and NPC behaviour, and presentation features such as text effects (#2912), music and transitions
+
+A Core element added in 7.x can clash with a game's own element of the same name, since names share one namespace and replacing one needs `override` ([language.md](language.md)). Private functions (#3102) keep Core's helpers out of the way, but before Core grows in 7.x it needs a rule for its new public names, such as a game's own definition winning over a Core name newer than the game's format revision.
 
 ### Where it stands (end of November 2026)
 
@@ -384,7 +397,7 @@ Smaller items left over from the slice, to pick up as they're needed: interface 
 - work that carries over to QV7: host JavaScript (Preview replay #2790, docs embeds #2338, game controllers #3044), the player UI and the docs site
 - small bug fixes for authors, and small hooks authors need now: `beforecommand` (#2838) is in 6.2 because it's small and has the same shape as QV7's
 
-Large new Core and Editor features, and changes to the parser's internals, wait for QV7, so they're built once. When a feature splits, 6.x gets the half that uses the data shapes it already has or that carries over, and the rest waits: a read-only rooms map in the editor (#2917) but not editing on it, a conversation start page (#2336) but not conditional page options (#3058). The milestones are the record of what's where: the 6.2 and 6.x milestones hold 6.x work, and the 7.0 milestone holds what waits for QV7.
+Large new Core and Editor features, and changes to the parser's internals, wait for QV7, so they're built once. When a feature splits, 6.x gets the half that uses the data shapes it already has or that carries over, and the rest waits: a read-only rooms map in the editor (#2917) but not editing on it, a conversation start page (#2336) but not conditional page options (#3058). The milestones are the record of what's where: the 6.2 milestone holds 6.x work, the 7.0 milestone what 7.0 needs, and the 7.x milestone what waits for QV7 but can follow 7.0 ([After 7.0](#after-70)).
 
 When QV7 work starts landing on `main`, 6.x moves to a release branch the way 6.1 did (`docs/release-channels.md`), and `main` becomes the 7.0 prerelease line. That release branch is what Quest Viva 6's own site, and the desktop app's Quest 1–6 runtime, are built from. Until then, QV7 work happens on the `qv7` branch.
 
@@ -416,10 +429,9 @@ The plan is announced once the converter's first corpus run is in, so there's so
 
 - #2997: tracking issue for QV7
 - #2187: port to TypeScript
-- #2852: the new command parser, with #3002 (EXCEPT), #3003 (parser trace), #3004 (command grammar), #2848 (orders to NPCs), #2954 (abbreviations)
-- #2398: text processor redesign, with #2668, #2351, #2912
-- #3005: live world changes in the Preview, tier 2
-- #3006: editable docs samples
+- #2852: the new command parser, with #3004 (command grammar), #2840 (disambiguate hooks), #2841 (partial matches), #2954 (abbreviations), and in 7.x #3002 (EXCEPT), #3003 (parser trace), #2848 (orders to NPCs), #2851 (state words)
+- #2398: text processor redesign, with #2668, #2351, and #2912 (text effects, 7.x)
+- 7.x: #3005 (live world changes in the Preview, tier 2), #3006 (editable docs samples), #2331 (doors)
 - #2918: gamebook mode points to Squiffy; QV7 drops the mode
 - #1332: the breaking-changes wishlist from Quest 5, and the 2012 blog post it links to: blocking input functions ([Saveable state](#saveable-state)), rooms ([Words authors see](#words-authors-see)), names, overriding ([Porting Core](#porting-core)), the script editor and libraries ([Editor](#7-editor)) and UI customisation ([Browser capabilities](#browser-capabilities))
 - #2790, #2338: their 6.x halves
