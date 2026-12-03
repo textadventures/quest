@@ -766,7 +766,11 @@
 
           ShowMenu(DynamicTemplate("DisambiguateMenu", value), candidates, true) {
             if (result <> null) {
-              list add (game.pov.currentcommandpendingobjectlist, GetObject(result))
+              // The object may be in the list already, from ALL or an earlier name
+              object = GetObject(result)
+              if (not ListContains(game.pov.currentcommandpendingobjectlist, object)) {
+                list add (game.pov.currentcommandpendingobjectlist, object)
+              }
               ResolveNextNameListItem
             }
           }
@@ -854,19 +858,24 @@
   </function>
 
   <!--
-  Tries to resolve the next name in the list. If there are more, calls ResolveNextNameListItem to do the next,
+  Resolves one name in the list, then calls ResolveNextNameListItem to do the next,
   which in turn calls this.
-  If they are all done, calls ResolveNameListItemFinished
   -->
   <function name="ResolveNameListItem" parameters="value">
     <![CDATA[
       if (ListContains(game.allobjects, value)) {
-        // value is "all"
+        // value is "all". It can be one name in a list, as in TAKE THE HAT AND ALL, so add the
+        // whole scope to what the list has so far and carry on with the rest of the names.
 
         if (not DictionaryContains(game.pov.currentcommandresolvedelements, "multiple")) {
           dictionary add (game.pov.currentcommandresolvedelements, "multiple", true)
         }
-        ResolveNameListItemFinished (game.pov.currentcommandpendingobjectscope)
+        foreach (object, game.pov.currentcommandpendingobjectscope) {
+          if (not ListContains(game.pov.currentcommandpendingobjectlist, object)) {
+            list add (game.pov.currentcommandpendingobjectlist, object)
+          }
+        }
+        ResolveNextNameListItem
       }
       else {
         object = ResolveName("", value, game.pov.currentcommandpendingobjecttype)
