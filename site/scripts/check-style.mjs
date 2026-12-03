@@ -1,0 +1,210 @@
+#!/usr/bin/env node
+// Checks the "STE-lite" rules (docs/docs-style-guide.md), our subset of
+// ASD-STE100 Simplified Technical English, on the docs pages that follow them:
+//   node site/scripts/check-style.mjs            # the pages in STE_PAGES
+//   node site/scripts/check-style.mjs --report   # every page, as a summary
+//   node site/scripts/check-style.mjs <file...>  # these files
+//
+// Fails if, on a checked page:
+//   - a sentence in a numbered step is longer than 20 words (STE's limit for
+//     procedural writing)
+//   - any other sentence is longer than 25 words (STE's limit for descriptive
+//     writing)
+//   - a paragraph has more than 6 sentences
+//   - a word in AVOID_WORDS is used ("thus", "whilst" and so on)
+//
+// Only these rules are checked. The rest of the style guide (one instruction
+// per step, the active voice, one word for one concept) needs a person.
+//
+// Code blocks, headings, images and frontmatter are skipped. An inline `code`
+// span, a link and a "quoted" piece of text (an editor label or a game
+// message) each count as one word.
+
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join, relative } from "node:path";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const docsDir = join(__dirname, "..", "src", "content", "docs");
+
+// Pages written to STE's sentence-length rules. Add a page here when it is
+// rewritten to them.
+const STE_PAGES = [
+  "howto/objects/clothing.md",
+  "howto/objects/containers.md",
+  "howto/objects/features.md",
+  "howto/objects/food.md",
+  "howto/objects/liquids.md",
+  "howto/objects/pushing.md",
+  "howto/objects/switchable.md",
+  "howto/objects/taking-and-dropping.md",
+  "howto/objects/transforming.md",
+];
+
+const PROCEDURAL_LIMIT = 20;
+const DESCRIPTIVE_LIMIT = 25;
+const PARAGRAPH_LIMIT = 6;
+
+// Words that are not house style, with what to use instead. Keep in step with
+// the table in docs/docs-style-guide.md.
+const AVOID_WORDS = [
+  [/\b(thus|hence|therefore)\b/i, "so"],
+  [/\bin order to\b/i, "to"],
+  [/\bwhilst\b/i, "while"],
+  [/\butili[sz](e|es|ed|ing)\b/i, "use"],
+  [/\boperat(e|es|ed|ing)\b/i, "work"],
+  [/\bsufficient\b/i, "enough"],
+  [/\boccur(s|red|ring)?\b/i, "happen"],
+];
+
+/** Splits a page into blocks of prose: { text, line, procedural }. */
+function proseBlocks(source) {
+  const lines = source.split("\n");
+  const blocks = [];
+  let i = 0;
+  if (lines[0] === "---") {
+    i = lines.indexOf("---", 1) + 1;
+  }
+  let fence = null;
+  let current = null;
+  const flush = () => {
+    if (current) {
+      blocks.push(current);
+    }
+    current = null;
+  };
+  for (; i < lines.length; i++) {
+    const raw = lines[i];
+    const line = raw.trim();
+    const fenceMatch = line.match(/^(```+|~~~+)/);
+    if (fence) {
+      if (fenceMatch && line.startsWith(fence)) {
+        fence = null;
+      }
+      continue;
+    }
+    if (fenceMatch) {
+      flush();
+      fence = fenceMatch[1];
+      continue;
+    }
+    if (line === "" || line.startsWith("#") || line.startsWith("![") || line.startsWith("<") || line.startsWith(":::") || line.startsWith("import ")) {
+      flush();
+      continue;
+    }
+    if (line.startsWith("|")) {
+      flush();
+      if (/^\|[\s|:-]+\|$/.test(line)) {
+        continue;
+      }
+      for (const cell of line.split("|").slice(1, -1)) {
+        blocks.push({ text: cell.trim(), line: i + 1, procedural: false });
+      }
+      continue;
+    }
+    const numbered = line.match(/^\d+\.\s+(.*)$/);
+    const bullet = line.match(/^[-*+]\s+(.*)$/);
+    if (numbered || bullet) {
+      flush();
+      current = { text: (numbered ?? bullet)[1], line: i + 1, procedural: Boolean(numbered) };
+      continue;
+    }
+    if (current) {
+      current.text += " " + line;
+    } else {
+      current = { text: line, line: i + 1, procedural: false };
+    }
+  }
+  flush();
+  return blocks;
+}
+
+/** Replaces Markdown that would confuse a word count with single words. */
+function plainText(text) {
+  return text
+    .replace(/`[^`]*`/g, "CODE")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "LINK")
+    // A quote that ends a sentence ("You open it.") keeps its full stop, so
+    // the sentence still ends there.
+    .replace(/["“]([^"”\n]*?)([.!?]?)["”]/g, (_, _text, stop) => "QUOTE" + stop)
+    .replace(/\{[^}]*\}/g, "")
+    .replace(/[*_]/g, "");
+}
+
+/** Splits text into sentences. A full stop inside quotes ("It is on.") ends a sentence only if one follows. */
+function sentences(text) {
+  return plainText(text)
+    .split(/(?<=[.!?]["”)]?)\s+(?=["“(]?[A-Z0-9`])/)
+    .map((s) => s.trim())
+    .filter((s) => /[A-Za-z]/.test(s));
+}
+
+function wordCount(sentence) {
+  return sentence.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
+}
+
+function checkPage(path) {
+  const problems = [];
+  const stats = { sentences: 0, words: 0, long: 0 };
+  for (const block of proseBlocks(readFileSync(path, "utf8"))) {
+    const found = sentences(block.text);
+    for (const [pattern, instead] of AVOID_WORDS) {
+      const match = plainText(block.text).match(pattern);
+      if (match) {
+        problems.push(`line ${block.line}: "${match[0]}" is not house style - use "${instead}"`);
+      }
+    }
+    const limit = block.procedural ? PROCEDURAL_LIMIT : DESCRIPTIVE_LIMIT;
+    for (const sentence of found) {
+      const words = wordCount(sentence);
+      stats.sentences++;
+      stats.words += words;
+      if (words > limit) {
+        stats.long++;
+        problems.push(`line ${block.line}: ${words} words (limit ${limit}): ${sentence}`);
+      }
+    }
+    if (found.length > PARAGRAPH_LIMIT) {
+      problems.push(`line ${block.line}: paragraph has ${found.length} sentences (limit ${PARAGRAPH_LIMIT})`);
+    }
+  }
+  return { problems, stats };
+}
+
+function allPages(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) {
+      return allPages(path);
+    }
+    return /\.mdx?$/.test(name) ? [path] : [];
+  });
+}
+
+const args = process.argv.slice(2);
+
+if (args[0] === "--report") {
+  const rows = allPages(docsDir).map((path) => ({ page: relative(docsDir, path), ...checkPage(path).stats }));
+  const total = rows.reduce((t, r) => ({ sentences: t.sentences + r.sentences, words: t.words + r.words, long: t.long + r.long }), { sentences: 0, words: 0, long: 0 });
+  rows.sort((a, b) => b.long - a.long);
+  for (const r of rows.slice(0, 20)) {
+    console.log(`${String(r.long).padStart(4)} long of ${String(r.sentences).padStart(4)}  avg ${(r.words / (r.sentences || 1)).toFixed(1).padStart(4)}  ${r.page}`);
+  }
+  console.log(`\n${rows.length} pages: ${total.long} of ${total.sentences} sentences over the limit (${((100 * total.long) / total.sentences).toFixed(1)}%), average ${(total.words / total.sentences).toFixed(1)} words`);
+  process.exit(0);
+}
+
+const pages = args.length > 0 ? args : STE_PAGES.map((p) => join(docsDir, p));
+let failed = false;
+for (const path of pages) {
+  const { problems } = checkPage(path);
+  for (const problem of problems) {
+    console.error(`${relative(process.cwd(), path)}: ${problem}`);
+    failed = true;
+  }
+}
+if (failed) {
+  process.exit(1);
+}
+console.log(`${pages.length} page(s) meet the STE-lite rules (docs/docs-style-guide.md).`);

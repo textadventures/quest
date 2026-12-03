@@ -51,6 +51,8 @@ For AppShell (Svelte/TS) changes specifically, also run `npm run lint` (eslint) 
 
 Separate Astro/Starlight project for the documentation website. It has two channels, like the player: questviva.com is built from the stable release branch (`release/6.1`) and beta.questviva.com from `main`, with a banner and `noindex` when built with `PUBLIC_BETA_SITE=true`. So docs on `main` describe the next release, written as if it already shipped, and a docs fix that also applies to the stable release is backported like a code fix (the `backport release/6.1` label does it for you). See "Docs site" in `docs/release-channels.md`.
 
+How-to and reference pages are written in "STE-lite", a subset of Simplified Technical English (short sentences, numbered steps with one action each, no "thus"); tutorials and "Understanding" pages are not. The rules are in `docs/docs-style-guide.md`, and `npm run check-style` checks the pages listed in `site/scripts/check-style.mjs` (add a page there when you rewrite it).
+
 ```bash
 cd site
 npm install
