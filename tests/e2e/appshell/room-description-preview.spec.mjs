@@ -30,6 +30,12 @@ test('room-description-preview', async ({ baseURL }) => {
         await preview.waitFor({ timeout: 5000 }).catch(() => { throw new Error('the Room Descriptions tab has no preview'); });
         const list = page.locator('[data-ordered-list="roomdescription"]');
         const settle = () => page.waitForTimeout(300);
+
+        // The tab is taller than the window, and scrolls inside the editor pane: nothing in it may
+        // make the page itself scrollable, leaving a blank space below the app
+        const overflow = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+        if (overflow > 0) throw new Error(`the page scrolls by ${overflow}px on the Room Descriptions tab`);
+        console.log('PASS: the page itself doesn\'t scroll');
         // The preview's rows: "_" for a blank line, ">" for the command, "~" for the earlier turn,
         // and each line of the description by its ID
         const rows = () => preview.locator('.rd-page > div').evaluateAll(divs => divs.map(d =>
