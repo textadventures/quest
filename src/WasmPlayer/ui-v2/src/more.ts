@@ -122,7 +122,15 @@ export class QvMore extends HTMLElement {
         const lineHeight = output ? parseFloat(getComputedStyle(output).lineHeight) || 24 : 24;
         const page = Math.max(lineHeight, below.limit - top - 2 * lineHeight);
         const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const before = window.scrollY;
         window.scrollBy({ top: page, behavior: smooth ? 'smooth' : 'instant' });
+        // If the page didn't move, there was nowhere further to go, whatever measure() made of the
+        // bars' positions: hide rather than leave a button that does nothing.
+        window.setTimeout(() => {
+            if (window.scrollY !== before || !this.#button || this.#button.hidden) return;
+            this.#seenEnd = true;
+            this.#schedule();
+        }, SHOW_DELAY);
     };
 }
 
@@ -136,6 +144,12 @@ function measure(): { limit: number; centre: number } | null {
     const output = p?.output;
     if (!p || !output || output.hidden || !output.isConnected) return null;
     const viewport = window.innerHeight;
+    // Scrolled as far as the page goes, nothing more can come into view. This doesn't use
+    // innerHeight: the checks below compare positions against it, and it can disagree with where a
+    // sticky bar is drawn while a mobile browser's toolbar slides in or out (Firefox on Android),
+    // leaving the bar a few pixels "below" the window at the very end of the page.
+    const root = document.scrollingElement ?? document.documentElement;
+    if (root.scrollHeight - root.clientHeight - window.scrollY <= TOLERANCE) return null;
     // What stays at the bottom of the window: the bottom bar in the drawer and sheet layouts, the
     // command bar elsewhere (unless the game has hidden it).
     const footer = p.querySelector<HTMLElement>('.qv-footer');
