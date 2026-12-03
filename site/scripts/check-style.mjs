@@ -89,6 +89,12 @@ const STE_PAGES = [
   "howto/text/neutral-language.md",
   "howto/text/text-processor.md",
   "howto/time/time-turns-and-timers.md",
+  "publishing/competition-entry.md",
+  "publishing/game-details.md",
+  "publishing/hosting.md",
+  "publishing/index.md",
+  "publishing/updating-a-released-game.md",
+  "publishing/webplayer.mdx",
 ];
 
 const PROCEDURAL_LIMIT = 20;

@@ -3,87 +3,87 @@ title: Competition entry
 description: Entering IFComp and other interactive fiction competitions with a self-contained Quest Viva game
 ---
 
-Competitions are a good way to reach a wider audience for your Quest Viva adventure, but be prepared to be judged harshly.
+A competition is a good way to show your Quest Viva game to more people. But be ready for strict judges.
 
-The most significant interactive fiction competition is [IFComp](https://ifcomp.org/), run during October each year, and this page is mostly geared towards that. Following it will not guarantee your game is a winner, but it should improve its ranking.
+The most important interactive fiction competition is [IFComp](https://ifcomp.org/). It happens in October each year, and this page is mostly about it. This advice does not make sure that your game wins, but it can help your game get a better position.
 
 ## Your entry is a web page
 
-Most IFComp entries are now HTML: a judge opens the game in a browser and plays. Quest Viva can produce exactly that. Publish a **Zip with player included** (see [Publishing your game](/publishing)) and you have a self-contained entry with `index.html` at the top - your game, the Quest player, and nothing fetched from anywhere else. Judges need no account, no download and no knowledge of Quest.
+Most IFComp entries are now HTML. A judge opens the game in a browser, and plays it. Quest Viva can make exactly this. Publish a **Zip with player included** (see [Publishing your game](/publishing)). Then you have a self-contained entry, with `index.html` at the top, that gets nothing from other places. Judges need no account and no download, and they do not have to know Quest.
 
-That removes what used to be the awkward part of entering a Quest game, which was that judges had to go to textadventures.co.uk or install something to play it. IFComp does still list `.quest` among its formats, but describes it in terms of the old Windows Quest interpreter. Submit the HTML zip instead.
+Before, this was the difficult part of a Quest entry. Judges had to go to textadventures.co.uk, or install something, to play the game. IFComp still lists `.quest` as a format, but it describes the old Windows Quest program. So submit the HTML zip.
 
-Two things worth setting on the game's [_Setup_ tab](/publishing/game-details) before you export:
+Before you export, set these two things on the game's [_Setup_ tab](/publishing/game-details):
 
-- **Cover art.** A 512×512 PNG. Competitions and catalogues display it next to your entry, and a game without one looks unfinished in a list of eighty.
-- **Game ID.** This is your game's IFID, generated for you, and it is what IFDB and other catalogues use to identify the game. Leave it alone - don't generate a new one between the comp build and the post-comp release, or the two stop being the same game.
+- **Cover art.** Use a 512×512 PNG. Competitions and catalogues show it next to your entry. In a list of 80 games, a game without a cover looks unfinished.
+- **Game ID.** This is your game's IFID. The editor makes it for you. IFDB and other catalogues use it to identify the game. Do not change it. If you make a new one between the competition build and the release after the competition, the two are not the same game.
 
 ## Starting out
 
-Before you start creating, think about your game.
+Before you start to make your game, think about it.
 
 ### Time
 
-IFComp's rules say judges "must base their judgment of each game on at most the first two hours of play". You can write a game that takes longer - plenty of entries do - but anything beyond the two-hour mark is not what you are being scored on. In practice that means the first two hours have to stand on their own: reach something satisfying, and don't leave the best part until afterwards. Aim for a 1.5 to 2 hour playing time unless you have a reason not to.
+IFComp's rules say that judges "must base their judgment of each game on at most the first two hours of play". You can write a longer game, and many entries are longer. But the judges do not score anything after two hours. So the first two hours must be good on their own. Get to something satisfying in that time, and do not keep the best part until later. Usually, make a game that takes 1.5 to 2 hours to play.
 
-The rule exists because there are a lot of entries - recent competitions have had 70 to 85 - and judges have limited time.
+The rule is there because there are many entries, and judges do not have much time. Recent competitions had 70 to 85 entries.
 
 ### Originality
 
-Try to create a game that stands out from the crowd, something with a novel hook to it. Perhaps easier said than done, but take a look at previous winners for inspiration. Talking of which...
+Try to make a game that is different from the others, with a new idea. This is not easy. Look at the games that won before, for ideas. These games also show the next point.
 
 ### Easy puzzles
 
-Do not make the puzzles too tricky. With only two hours of judged play, a player stuck on one puzzle might not see half your game. Of course you need *some* challenges; the trick is getting the balance right.
+Do not make the puzzles too difficult. The judges play for only two hours. A player who cannot solve one puzzle can possibly miss half your game. You do need *some* challenges. Try to get the balance correct.
 
 ### Compare to other entries
 
-Take a look at some other entries from previous years, and see what works and what does not. See what the standard is. Just as important, read the reviews and see what the judges think worked and what did not. Think about whether common criticisms might also apply to your own work, and modify it accordingly.
+Look at some entries from past years. See what works and what does not, and see how good the entries are. It is equally important to read the reviews, and see what the judges liked and did not like. Think about whether the usual criticisms are also true for your game, and change it if they are.
 
 ## Implementation
 
 ### Help, hints and walkthrough
 
-Include some in-game system to help players get to the end. They only have two hours, and if they are stuck on a puzzle with no way to cheat they will not see the end of your game. Make sure the clues are both good (easy to follow) and comprehensive (covering every possible problem).
+Put a system in the game that helps players get to the end. They have only two hours. If they cannot solve a puzzle, and there is no way to get help, they will not see the end of your game. Make sure that the hints are good (easy to follow) and complete (they help with each possible problem).
 
-IFComp requires a walkthrough to prove the game is winnable, but a long list of commands is pretty useless to a player. A walkthrough that tells the player what to do, rather than what to type, will get them to the end and hopefully let them still enjoy the trip.
+IFComp needs a walkthrough to show that the player can win the game. But a long list of commands is not very useful to a player. A better walkthrough tells the player what to do, not what to type. It gets them to the end, and they can possibly still enjoy the game.
 
 ### About
 
-Include an "about" command, so you can tell people who wrote the game and give thanks to anyone who helped you. Include a version number.
+Add an "about" command. In it, tell people who wrote the game, and thank the people who helped you. Include a version number.
 
-Credit beta-testers here; you may be marked down otherwise.
+Thank your beta-testers here. If you do not, judges can possibly give you a lower score.
 
 ### Implement everything
 
-Every object mentioned in the text should be implemented as an object that can be looked at in the game. Also aim to implement all the common commands such as "jump" and "xyzzy", even if they are not relevant. Default and error responses are *bad*.
+Each object in the text must be an object in the game that the player can look at. Also try to make all the usual commands work, such as "jump" and "xyzzy", also when they are not related to the game. Default replies and error replies are *bad*.
 
 Or submit a game without a command line, such as a gamebook.
 
 ### Feelies
 
-Some games include feelies. Back in the day, commercial adventure games included posters, comic books, scratch-and-sniff cards and so on, to limit piracy as much as anything. Nowadays feelies are virtual, so you cannot actually feel them. Nevertheless they are popular, and can give a game a professional touch.
+Some games have feelies. In the past, commercial adventure games came with posters, comic books, cards that you could scratch and smell, and other things. Often, this was to stop piracy. Now, feelies are virtual, so you cannot really touch them. But they are popular, and they can make a game look professional.
 
-Unfortunately it is easy for players to miss feelies; if they play online, they may not know they exist. Quest Viva handles this well, as you can insert images, videos and audio right into your game, and it has support for cover art built in.
+But players can easily miss feelies. If they play online, they possibly do not know that the feelies exist. Quest Viva helps with this. You can put images, videos and audio directly into your game, and it has a cover art setting.
 
 ### The user interface
 
-Bear in mind that the vast majority of players will be playing online.
+Remember that almost all players play online.
 
-Think carefully about what elements of the user interface you want to include. By default, Quest Viva gives you a command line, hyperlinks in the text and the panes on the right. Are they all appropriate to your game?
+Think carefully about which parts of the user interface you want. By default, Quest Viva gives you a command line, links in the text, and the panes on the right. Think about whether all of them are correct for your game.
 
-Turning off the command bar makes the game much easier to build, because you very much limit what the player can do, but at the cost of destroying the illusion of freedom. For a traditional game you might prefer to have only the command line.
+If you turn off the command line, the game is much easier to make, because the player can do far fewer things. But the player no longer feels free to try anything. For a traditional game, you possibly want only the command line.
 
-Also think about the colours and the font. Pick a font that reflects the style of your game and is easy to read.
+Also think about the colours and the font. Select a font that matches the style of your game, and that is easy to read.
 
-The important message is to think about the interface and make a choice that is right for your game, rather than just using the Quest Viva defaults.
+The important thing is to think about the interface, and make the correct choice for your game. Do not only use the Quest Viva defaults.
 
 ## Testing
 
-Beta-testing is especially important for a competition entry, since you only get one shot at a good first impression from the judges. See [Beta-testing](/publishing#beta-testing) for the general process - the before-testing checklist, how to publish an unlisted test version, and crediting testers. A few things are specific to a competition entry:
+Beta-testing is very important for a competition entry, because you have only one chance to make a good first impression on the judges. For the general process, see [Beta-testing](/publishing#beta-testing). It tells you what to check before testing, how to publish an unlisted test version, and how to thank testers. Some things are specific to a competition entry:
 
-**Keep it unlisted.** IFComp's rules mean your game will be disqualified if it is released publicly before the competition, so if you upload test builds to textadventures.co.uk, double-check that "Who can access this game?" stays on "Only people I give the link to" throughout. There is no "private" setting to look for - unlisted is what keeps the game reachable by your testers and nobody else. If you send testers an HTML build hosted somewhere of your own, keep the address unadvertised and out of search engines.
+**Keep it unlisted.** If you release your game publicly before the competition, IFComp's rules remove it from the competition. So if you upload test builds to textadventures.co.uk, make sure that "Who can access this game?" always stays on "Only people I give the link to". There is no "private" setting. An unlisted game is not public, but your testers can still get to it. If you send testers an HTML build on your own host, do not tell other people the address, and keep it out of search engines.
 
-**Explain that it's a beta.** Put a statement at the start of the game saying that this is a beta version, which version it is, and how testers can send you comments. Update the text with each new version, so testers can tell you which one they were looking at. Remember to remove it before the real release.
+**Tell testers that it is a beta.** At the start of the game, say that this is a beta version. Say which version it is, and how testers can send you comments. Update the text for each new version. Then testers can tell you which version they played. Remember to remove the text before the real release.
 
-**Look beyond the Quest community for testers.** Ask on the [textadventures Discord](https://textadventures.co.uk/community/discord), but for a competition entry it is worth asking outside the Quest community too - the [intfiction.org forums](https://intfiction.org/c/authoring/8) are where most IF authors find testers.
+**Find testers outside the Quest community.** Ask on the [textadventures Discord](https://textadventures.co.uk/community/discord). But for a competition entry, also ask outside the Quest community. Most IF authors find testers on the [intfiction.org forums](https://intfiction.org/c/authoring/8).

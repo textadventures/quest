@@ -3,59 +3,66 @@ title: Hosting your game
 description: Put your game on your own website, on itch.io, or anywhere else that serves files - and what each option needs from your host
 ---
 
-Once you have created a Quest Viva game, you'll want to let other people play it. You have various options for hosting it.
+When you have made a Quest Viva game, you want other people to play it. There are different ways to host it.
 
-If you are not sure which to pick, [Publishing your game](/publishing) has a decision table covering all of them.
+If you are not sure which to select, [Publishing your game](/publishing) has a table that compares all of them.
 
 ## Upload to textadventures.co.uk
 
-The simplest option is to upload your published `.quest` file to [textadventures.co.uk](https://textadventures.co.uk). You'll get a shareable link which you can send to anyone, which will let them play the game in their web browser.
+The easiest way is to put your game on [textadventures.co.uk](https://textadventures.co.uk). The **textadventures.co.uk** option in the Publish dialog does this for you. You can also upload a published `.quest` file yourself. You get a link that you can send to anyone, and they can play the game in their web browser.
 
 ## Publish as HTML
 
-The simplest way to host a game yourself is to let the editor bundle it with the Quest player. From the editor's **File** menu, choose **Publish…**. Besides the `.quest` file, the dialog offers two HTML options:
+The easiest way to host a game yourself is to let the editor put it together with the Quest player. In the editor's **File** menu, select **Publish…**. The dialog has two HTML options:
 
-- **Zip with player included** (~16 MB download, ~40 MB unzipped) - the full player plus your game (in `index.html`). Extract and upload the folder to any static web host. Nothing is fetched from anywhere else.
-- **Small HTML file** - one small `.html` with your game embedded. Visitors load the player from a CDN when they play.
-  - The CDN ([jsDelivr](https://www.jsdelivr.com/)) has to be reachable for your audience. If jsDelivr is blocked for them, the same package is also on [unpkg](https://unpkg.com/): open the exported `.html`, find the `<base href="https://cdn.jsdelivr.net/npm/@textadventures/quest-viva-wasmplayer@...">` line, and change it to the same path under `https://unpkg.com/@textadventures/quest-viva-wasmplayer@...`.
-  - The small HTML file pins the exact Quest Viva version you exported with, rather than always using the latest. Re-export from the editor if you want to pick up a newer player release.
+- **Zip with player included** (about 16 MB to download, about 40 MB unzipped). This has the full player plus your game, in `index.html`. Unzip it, and upload the folder to any static web host. It gets nothing from other places.
+- **Small HTML file**. This is one small `.html` file with your game in it. When people play it, it loads the player from a CDN.
+  - Your players must be able to get to the CDN ([jsDelivr](https://www.jsdelivr.com/)). The same package is also on [unpkg](https://unpkg.com/). If jsDelivr is blocked for your players, open the exported `.html` file. Find the `<base href="https://cdn.jsdelivr.net/npm/@textadventures/quest-viva-wasmplayer@...">` line. Change it to the same path on `https://unpkg.com/@textadventures/quest-viva-wasmplayer@...`.
+  - The small HTML file always uses the Quest Viva version that you exported with, not the latest version. To use a newer player, export again from the editor.
 
-Either option will work on any web host, such as Netlify - you can try [Netlify Drop](https://app.netlify.com/drop) even without logging in (though you will need to log in if you want your site to stick around). Neither works if you open the file by double-clicking it on disk - it has to be on a website (or any simple local web host). You'll get a clear on-screen message if you try. For true offline play, see the [desktop app](/download/).
+The two options work on any web host, such as Netlify. You can try [Netlify Drop](https://app.netlify.com/drop) without a login. But if you want your site to stay, you must log in.
+
+The two options do not work if you double-click the file on your disk. The file must be on a website, or on a simple local web server. If you try, the page shows a clear message. To play when you are not online, see the [desktop app](/download/).
 
 ### Upload to itch.io
 
-[itch.io](https://itch.io/) hosts browser-playable games, and the zip export is exactly what it expects.
+[itch.io](https://itch.io/) hosts games that you play in the browser. The zip export is exactly what it expects.
 
-- Publish a **Zip with player included** - itch.io needs `index.html` at the top level of the zip, which is where the export puts it
-- Create a project, set **Kind of project** to HTML, and upload the zip, marking it as playable in the browser
-- itch.io limits an uploaded zip to 500 MB of extracted content, 200 MB for any one file, and 1,000 files - the player accounts for about 40 MB and a hundred or so files, comfortably inside all three, so only your own images, audio and video are likely to get near them
+1. Publish a **Zip with player included**. The export puts `index.html` at the top of the zip, where itch.io needs it.
+2. On itch.io, make a project.
+3. Set **Kind of project** to HTML.
+4. Upload the zip, and mark it as playable in the browser.
 
-The small HTML file works on itch.io too, but the zip is the better choice: a game that carries its own player does not stop working if the CDN becomes unreachable.
+itch.io has these limits for an uploaded zip: 500 MB of unzipped content, 200 MB for one file, and 1,000 files. The player uses about 40 MB and approximately 100 files. This is much less than the limits. So only your own images, audio and video can possibly get near them.
+
+The small HTML file also works on itch.io. But the zip is the better choice. A game that has its own player continues to work if players cannot get to the CDN.
 
 ## Upload a .quest file to your own website
 
-If you'd rather not host the player, you can upload just your `.quest` file to your own website and let the Quest Viva player site run it.
+You can also upload only your `.quest` file to your own website, and let the Quest Viva player site run it. Then you do not have to host the player.
 
-Once you've got a public URL to your `.quest` file, go to the [Quest Viva Player site](https://play.questviva.com/player/) and put it in the "Load from URL" box.
+1. Upload your `.quest` file to a public URL.
+2. Go to the [Quest Viva Player site](https://play.questviva.com/player/).
+3. Put the URL in the "Load from URL" box.
 
-If that works, the game will load, and the browser address bar will change to a shareable link - `https://play.questviva.com/player/?url=<your game url>`.
+If this works, the game loads. The address in the browser changes to a link that you can share: `https://play.questviva.com/player/?url=<your game url>`.
 
-Note that you will need to configure your website's CORS headers to allow `https://play.questviva.com` to access your URL. If you can't change them, publish as HTML instead - that needs no special headers.
+You must set your website's CORS headers to let `https://play.questviva.com` get your URL. If you cannot change them, publish as HTML. HTML needs no special headers.
 
 ## Host WasmPlayer yourself
 
-The zip export above is the packaged version of this. Do it by hand if you want to serve several games from one copy of the player, or to customise the player's configuration.
+The zip export above is the packaged version of this. Do it yourself if you want to serve several games from one copy of the player, or to change the player's configuration.
 
-- Download the latest `WasmPlayer.zip` file from the [Quest Viva Releases page](https://github.com/textadventures/quest/releases)
-- Extract to a folder
-- Add your `.quest` file to that folder
-- Edit `quest-config.js` to point `defaultGameUrl` to your `.quest` file
-- Upload the entire folder to your web host
+1. Download the latest `WasmPlayer.zip` file from the [Quest Viva Releases page](https://github.com/textadventures/quest/releases).
+2. Unzip it into a folder.
+3. Add your `.quest` file to that folder.
+4. Edit `quest-config.js`, and set `defaultGameUrl` to your `.quest` file.
+5. Upload the full folder to your web host.
 
 ## Host WebPlayer yourself
 
 :::caution[Removed in 6.1]
-WebPlayer was removed in Quest Viva 6.1. The 6.0 version is still available and still gets bug fixes, but it won't get new features, and it can't play games saved by Quest Viva 6.1 or later.
+WebPlayer was removed in Quest Viva 6.1. The 6.0 version is still available, and still gets bug fixes. But it does not get new features, and it cannot play games saved by Quest Viva 6.1 or later.
 :::
 
-This option requires a bit more setup, and is only recommended if you require that end users don't download your `.quest` file. For example, some people have used this option for running online treasure hunts - the `.quest` file stays on the server, so it can't be examined. See the separate [WebPlayer](/publishing/webplayer/) guide.
+This option needs more setup. Use it only if players must not download your `.quest` file. For example, some people used this option for online treasure hunts. The `.quest` file stays on the server, so players cannot look at it. See the separate [WebPlayer](/publishing/webplayer/) guide.
