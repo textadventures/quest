@@ -1750,11 +1750,49 @@ public sealed class EditorController : IDisposable
                 CreateNewExitInternal(newRoom, fromRoom, inverseAlias, false, inverseType, false);
             }
 
+            SizeRoomThroughInOrOut(fromRoom, newRoom, type);
             return exit;
         }
         finally
         {
             WorldModel.UndoLogger.EndTransaction();
+        }
+    }
+
+    // The map puts a room an in or out exit leads to centred on the same square as the room it's
+    // from (Grid_CalculateMapCoordinates), so a new one the same size would hide it. So the room
+    // "in" goes to is made smaller, a square in from each side, and the room grows to fit it if it
+    // has to (it's only a whole number of squares, at least 1); the room "out" goes to is made
+    // bigger, a square out from each side.
+    private void SizeRoomThroughInOrOut(string fromRoom, string newRoom, string type)
+    {
+        var from = GetEditorData(fromRoom)!;
+        var to = GetEditorData(newRoom)!;
+        foreach (var attribute in new[] { "grid_width", "grid_length" })
+        {
+            var size = (int)Math.Round(ExitPairs.Number(from.GetAttribute(attribute)) ?? 1);
+            if (type == "indirection")
+            {
+                if (size < 3)
+                {
+                    from.SetAttribute(attribute, 3);
+                    size = 3;
+                }
+
+                SetSize(to, attribute, size - 2);
+            }
+            else if (type == "outdirection")
+            {
+                SetSize(to, attribute, size + 2);
+            }
+        }
+
+        static void SetSize(IEditorData room, string attribute, int size)
+        {
+            if (ExitPairs.Number(room.GetAttribute(attribute)) != size)
+            {
+                room.SetAttribute(attribute, size);
+            }
         }
     }
 
