@@ -20,6 +20,7 @@
 // under one transform, and positions and sizes aren't truncated to whole squares.
 
 import type { MapHost, MapRenderer, MapView } from './types';
+import { WheelGestures } from './wheel';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const FADED_LEVEL_OPACITY = 0.2;
@@ -107,6 +108,7 @@ class SvgMap implements MapView {
     #centre: Point = { x: 0, y: 0 };
     #zoom = 1;
     #gestureScale = 1;
+    readonly #wheelGestures = new WheelGestures();
 
     #player: SVGCircleElement | null = null;
     #playerAt: Point = { x: 0, y: 0 };
@@ -777,12 +779,22 @@ class SvgMap implements MapView {
     #wheel(e: WheelEvent): void {
         if (!this.#interactive) return;
         e.preventDefault();
-        const pixels = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 33 : e.deltaY;
+        // deltaMode first: Firefox reports a mouse wheel in pixels unless it's read before the deltas.
+        const deltaMode = e.deltaMode;
+        const action = this.#wheelGestures.action({
+            ctrlKey: e.ctrlKey, deltaMode, deltaX: e.deltaX, deltaY: e.deltaY,
+            wheelDeltaY: (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY, timeStamp: e.timeStamp,
+        });
+        if (action === 'pan') {
+            this.#panBy(-e.deltaX, -e.deltaY);
+            return;
+        }
+        const pixels = deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 33 : e.deltaY;
         const at = this.#local(e);
         // A touchpad pinch comes as a stream of wheel events with ctrlKey set and small deltas, a
         // few pixels each, so it zooms by much more per pixel than a wheel notch (about 100
         // pixels, one step of legacy's 1.1) does, or a pinch barely moves the map.
-        this.#zoomBy(e.ctrlKey ? 2 ** (-pixels / 50) : 1.1 ** (-pixels / 100), at.x, at.y);
+        this.#zoomBy(action === 'pinch' ? 2 ** (-pixels / 50) : 1.1 ** (-pixels / 100), at.x, at.y);
     }
 
     // Safari sends a touchpad pinch as gesture events instead, with the scale since it started.
