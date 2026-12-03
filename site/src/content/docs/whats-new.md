@@ -190,7 +190,10 @@ So when you open a game made with an older version of Quest, the editor now show
 The online editor at textadventures.co.uk, which opens games stored on your textadventures.co.uk account, stays on Quest Viva 6.0 and doesn't get the features added in 6.1. Your games there are still there, and you can carry on editing them in that editor. To move a game over to 6.1:
 
 1. Go to [Your games](https://textadventures.co.uk/your-games) on textadventures.co.uk and click **Download** next to the game, under "Quest online editor games". That gives you a `.zip` of the game and its assets.
-2. In Quest Viva, go to the **Create** tab and either click **Import game file** and choose the `.zip`, which makes it a local draft in your browser, or unzip it first and open the folder with **Open game folder** (**Open game…** in the desktop app).
+2. In Quest Viva, go to the **Create** tab.
+3. Open the game in one of these ways:
+   - Click **Import game file** and choose the `.zip`. This makes it a local draft in your browser.
+   - Unzip it first. Then click **Open game folder** (**Open game…** in the desktop app) and choose the folder.
 
 Once you have, you can publish it to textadventures.co.uk from the Publish dialog - see [Publishing on textadventures.co.uk](/publishing#publishing-on-textadventurescouk).
 
