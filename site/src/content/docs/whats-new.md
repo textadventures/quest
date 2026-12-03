@@ -78,9 +78,13 @@ Setting up a timeout with the same name again, while it's still waiting, now rep
 
 The game's **Keep a menu in the text after a choice is made** and **Print the chosen menu option** options, on the _Interface_ tab, now apply to the `ShowMenu()` and `Ask()` functions too, not just to the "Show a menu" and "Ask a question" script blocks. Previously the functions always removed the menu and `ShowMenu()` always printed the choice, as `- ` and the option, whatever the options were set to. Now a menu looks the same whichever way your script shows it. And when a menu's options come from a string dictionary or a list of objects, the printed choice is now the option the player saw, not the dictionary key or the object's name. See [Links and menus](/customise/look-and-feel#links-and-menus).
 
+### Changing a command's pattern during play
+
+Setting a command's `pattern` attribute in a script now changes what the command matches, from the next command the player types. Previously it changed the attribute but the parser went on matching the original pattern, with no error. The new value is a regular expression. See [How commands work](/howto/commands/how-commands-work).
+
 ### Games saved in 6.2 are version 620
 
-When you save a game in the 6.2 editor, it's marked as ASL version 620. That's how the player knows the menu options above apply to the game's functions, so games you've already published play exactly as they did. It also means Quest Viva 6.1 and earlier can't open or play the game any more. See [Game file versions](/reference/asl-versions).
+When you save a game in the 6.2 editor, it's marked as ASL version 620. That's how the player knows the menu options and command patterns above apply to the game, so games you've already published play exactly as they did. It also means Quest Viva 6.1 and earlier can't open or play the game any more. See [Game file versions](/reference/asl-versions).
 
 ## Quest Viva 6.1
 

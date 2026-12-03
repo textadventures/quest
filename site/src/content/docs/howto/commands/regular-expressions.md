@@ -135,11 +135,11 @@ All three ignore what objects are actually present - they only match text. Match
 
 ### The cache ID
 
-Each of the three takes an optional third argument, a cache ID. The first call with a given ID compiles and stores the regular expression under that name; every later call with the same ID reuses the stored one and **ignores the regular expression you passed**.
+Each of the three takes an optional third argument, a cache ID. The first call with a given ID compiles the regular expression and stores it under that name, and later calls with the same ID and the same regular expression reuse it. A call with a different regular expression compiles that one and replaces the stored entry. In a game saved before Quest Viva 6.2 ([ASL 620](/reference/asl-versions)), the first regular expression stored under an ID is used for good, and a different one passed later is ignored.
 
-This is how the parser stays fast: it tests the player's input against every command's pattern on every turn, using each command's name as the cache ID. It also means a command's pattern is fixed once the game is running - assigning to `cmd.pattern` during play changes the attribute but not the pattern the parser uses.
+This is how the parser stays fast: it tests the player's input against every command's pattern on every turn, using each command's name as the cache ID. Because a changed regular expression replaces the entry, assigning to `cmd.pattern` during play takes effect from the next command (in ASL 620 and later).
 
-Outside that, a cache ID is rarely worth it and easy to get wrong, since a stale entry silently makes a different regular expression match. Leave the argument out.
+Outside that, a cache ID is rarely worth it. Leave the argument out.
 
 ## Using a regular expression elsewhere
 

@@ -1,0 +1,33 @@
+<asl version="620">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+
+  <!--
+  A command whose pattern the game changes during play (#2373). "rename zap" points the zap
+  command at "^frob$" instead of its original pattern.
+  -->
+  <game name="commandpatternchangetest">
+  </game>
+
+  <object name="hall">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="editor_player" />
+    </object>
+  </object>
+
+  <command name="zap">
+    <pattern>zap</pattern>
+    <script>
+      msg ("Zapped.")
+    </script>
+  </command>
+
+  <command name="renamezap">
+    <pattern>rename zap</pattern>
+    <script>
+      zap.pattern = "^frob$"
+      msg ("Renamed.")
+    </script>
+  </command>
+</asl>

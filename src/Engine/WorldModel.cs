@@ -219,6 +219,7 @@ public partial class WorldModel : IGame, IGameDebug
     public WorldModel(GameData? gameData, Stream? saveData)
     {
         ExpressionOwner = new ExpressionOwner(this);
+        RegexCache = new RegexCache(() => RegexCacheFollowsPatternChanges);
         Template = new Template(this);
         InitialiseElementFactories();
         ObjectFactory = (ObjectFactory) _elementFactories[ElementType.Object];
@@ -296,7 +297,14 @@ public partial class WorldModel : IGame, IGameDebug
 
     public IEnumerable<string> GetAllAttributeNames => _attributeNames.AsReadOnly();
 
-    internal RegexCache RegexCache { get; } = new();
+    internal RegexCache RegexCache { get; }
+
+    // From 620, a cache entry is rebuilt when it's asked for with a different regular
+    // expression, so a game that assigns a new cmd.pattern during play gets the new pattern
+    // (#2373). Before 620 the first regular expression cached under an ID was kept for good, and
+    // assigning cmd.pattern silently did nothing. That's C# rather than Core, so a published game
+    // doesn't carry it, and gating it keeps those games playing as they did.
+    private bool RegexCacheFollowsPatternChanges => Version >= WorldModelVersion.v620;
 
     // The version the editor saves every game as. Older Quest versions can't open a game once
     // it's saved, so the editor warns before it upgrades one.

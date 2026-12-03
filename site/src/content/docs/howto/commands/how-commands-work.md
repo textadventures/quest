@@ -201,7 +201,7 @@ There are three ways to change one:
 [Overriding functions](/customise/overriding) covers copying library elements into your game in more detail.
 
 :::note
-A command's pattern is read once and then cached under the command's name, so assigning to `cmd.pattern` during play has no effect. To turn a command off while the game is running, put the test in its script instead.
+Assigning to `cmd.pattern` during play changes the pattern from the next command on, in a game saved in Quest Viva 6.2 or later ([ASL 620](/reference/asl-versions)). In an older game, it has no effect once the command has been matched. The value you assign is used as a [regular expression](/howto/commands/regular-expressions), not converted the way a simple pattern is when the game loads, so write `cmd.pattern = "^frob$"` rather than `"frob"`, and `(?<object>.*)` rather than `#object#`. To turn a command off while the game is running, it is usually simpler to put the test in its script.
 :::
 
 ## See also
