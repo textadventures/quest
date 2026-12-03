@@ -108,6 +108,19 @@ public partial class WasmPlayerBridge
         return html.ToString();
     }
 
+    // The errors this play session has reported, for the Debugger's Errors view. A restart starts
+    // a new session, so InitialiseCore clears them.
+    private static readonly RecentErrors SessionErrors = new();
+
+    // For the Errors tab's label, which is redrawn after every turn while the Debugger is open.
+    [JSExport]
+    public static int GetRecentErrorCount() => SessionErrors.Total;
+
+    [JSExport]
+    public static string GetRecentErrorsJson() =>
+        JsonSerializer.Serialize(new RecentErrorsData(SessionErrors.Total, SessionErrors.ToArray()),
+            WasmJsonContext.Default.RecentErrorsData);
+
     [JSExport]
     public static void StartTranscriptCapture() => _transcript = [];
 
@@ -178,17 +191,20 @@ public partial class WasmPlayerBridge
         _ui.SetHelper(_helper);
 
         _game.PrintText += text => CaptureTranscript("text", text);
+        SessionErrors.Clear();
         _game.LogError += ex =>
         {
+            SessionErrors.Add(new RuntimeError(ex.Message));
             CaptureTranscript("error", ex.Message);
             _ui.OutputText("[Sorry, an error occurred]");
             JsConsoleError(ex.Message);
         };
-        if (_editorPlayTest && _game is WorldModel worldModel)
+        if (_game is WorldModel worldModel)
         {
             worldModel.RuntimeErrorPrinted += error =>
             {
-                if (ScriptErrorLocationHtml(error) is { } html) _ui.OutputText(html);
+                SessionErrors.Locate(error);
+                if (_editorPlayTest && ScriptErrorLocationHtml(error) is { } html) _ui.OutputText(html);
             };
         }
 
@@ -1242,7 +1258,11 @@ public partial class WasmPlayerBridge
 [JsonSerializable(typeof(string))]
 [JsonSerializable(typeof(DebugData))]
 [JsonSerializable(typeof(TranscriptChunk[]))]
+[JsonSerializable(typeof(RecentErrorsData))]
 internal partial class WasmJsonContext : JsonSerializerContext { }
+
+// Errors is oldest first; Total counts the ones that have dropped off the front too.
+internal record RecentErrorsData(int Total, RuntimeError[] Errors);
 
 internal record TranscriptChunk(
     [property: JsonPropertyName("type")] string Type,
