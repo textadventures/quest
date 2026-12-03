@@ -10,7 +10,9 @@ name: Lint PR title
 # pull_request, not pull_request_target: this only reads the PR, so the
 # read-only token a fork's PR gets is enough. GitHub blocks pull_request_target
 # in public repositories unless an Actions policy allows it, and only
-# backport.yml needs it.
+# backport.yml needs it. The catch: a PR runs its own copy of this file, so it
+# could change the check, and a first-time contributor's run waits for a
+# maintainer's approval. So this check is advisory: don't make it required.
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
