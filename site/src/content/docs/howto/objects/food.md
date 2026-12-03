@@ -4,33 +4,38 @@ sidebar:
   order: 11
 ---
 
-Food and drink turn up in a lot of games — rations that keep you going, a potion that heals you, a mushroom that probably shouldn't have been eaten. Quest Viva has a built-in feature for all of these.
+Many games have food and drink. Examples are rations that keep the player alive, a potion that heals, or a mushroom that is better not eaten. Quest Viva has a built-in feature for all of these.
 
-Tick "Edible" on the object's [_Features_ tab](/howto/objects/features#object-features), then go to the _Edible_ tab that appears and change the dropdown from "Cannot be eaten" to "Can be eaten".
+To make an object edible:
 
-That one change does three things:
+1. Open the object's [_Features_ tab](/howto/objects/features#object-features).
+2. Select "Edible".
+3. Open the _Edible_ tab.
+4. In the dropdown, select "Can be eaten".
 
-- the `EAT` verb now works on the object
-- an "Eat" verb appears in the object's display verbs and inventory verbs, so the player can click it
-- when the object is eaten, it is destroyed
+The object then has these properties:
+
+- The `EAT` command works on the object.
+- "Eat" is in the object's display verbs and inventory verbs, so the player can click it.
+- When the player eats the object, Quest Viva destroys it.
 
 ## The default behaviour
 
-With "Can be eaten" selected, eating the object prints a message and removes it from the game. Leave "Message to print when eating" blank for the standard wording, or fill it in with your own:
+When "Can be eaten" is selected, eating the object shows a message and removes the object from the game. For the standard message, keep "Message to print when eating" empty. Or type your own message:
 
 ```
 The apple is crisp and sharp, and gone in four bites.
 ```
 
-If the "Health" feature is enabled on the game's _Features_ tab, a "Change health by" box also appears. Whatever number you put there is added to the player's health when the object is eaten — so `20` for a decent meal, `-30` for the mushroom.
+If the "Health" feature is on in the game's _Features_ tab, a "Change health by" box also appears. When the player eats the object, Quest Viva adds this number to the player's health. For example, use `20` for a good meal, or `-30` for the mushroom.
 
-The player's health starts at 100 and is held between 0 and 100, so a meal cannot take them above full, and a poisoning cannot take them below nothing. When health does reach zero, the game's "script to run when health reaches zero" fires — see [Score, health and money](/howto/score/score-health-money).
+The player's health starts at 100. It stays between 0 and 100, so a meal cannot increase it above 100, and poison cannot decrease it below 0. When health becomes 0, the game's "script to run when health reaches zero" runs. See [Score, health and money](/howto/score/score-health-money).
 
 ## Running a script instead
 
-For anything more involved, tick "Run a script" and write the script yourself.
+For more complex behaviour, select "Run a script" and write the script.
 
-The important thing to know is that a script replaces the default behaviour completely. Nothing is printed, health does not change, and — the one that catches people out — **the object is not destroyed**. Everything is up to your script:
+A script replaces all of the default behaviour. Quest Viva shows no message and does not change the health. Also, **Quest Viva does not destroy the object**. Many authors do not expect this. Your script must do all of these things:
 
 ```quest
 msg ("You drink the potion. The pain in your leg fades.")
@@ -39,9 +44,9 @@ player.poisoned = false
 destroy ("potion")
 ```
 
-That is usually what you want as soon as eating something has consequences. Some examples:
+Use a script when eating something has other effects. Some examples:
 
-**Something left over.** The player eats the sandwich but keeps the foil:
+**Something stays after the meal.** The player eats the sandwich but keeps the foil:
 
 ```quest
 msg ("You eat the sandwich, and screw the foil into a ball.")
@@ -49,7 +54,7 @@ MoveObject (foil, player)
 destroy ("sandwich")
 ```
 
-**Several helpings.** A bag of biscuits that can be eaten more than once:
+**Several helpings.** The player can eat from a bag of biscuits more than one time:
 
 ```quest
 this.helpings = this.helpings - 1
@@ -62,9 +67,9 @@ else {
 }
 ```
 
-Give the object a `helpings` integer attribute on its _Attributes_ tab to go with that.
+For this script, give the object a `helpings` integer attribute on its _Attributes_ tab.
 
-**Refusing to eat.** Nothing obliges the script to let the player eat at all:
+**No eating.** The script does not have to let the player eat:
 
 ```quest
 if (player.parent = kitchen) {
@@ -76,10 +81,10 @@ else {
 }
 ```
 
-Note that "Run a script" is an advanced option, so you will only see it with advanced options showing.
+"Run a script" is an advanced option. You see it only when advanced options are on.
 
 ## Drink, and other verbs
 
-There is no separate "drinkable" feature — a potion or a bottle of water is just an edible object whose messages talk about drinking. If you want the player to be able to type `DRINK POTION` as well as `EAT POTION`, add a "drink" [verb](/howto/commands/verbs) to the object on its _Verbs_ tab.
+There is no "drinkable" feature. A potion or a bottle of water is an edible object with messages about drinking. For a response to `DRINK POTION` as well as `EAT POTION`, add a "drink" [verb](/howto/commands/verbs) on the object's _Verbs_ tab.
 
-The same trick covers anything else the player might consume: `SMOKE`, `SWALLOW`, `SNIFF`. Use the edible feature for the one that destroys the object, and verbs for the rest.
+Use the same method for other ways to consume an object, such as `SMOKE`, `SWALLOW` or `SNIFF`. Use the edible feature for the command that destroys the object. Use verbs for the other commands.

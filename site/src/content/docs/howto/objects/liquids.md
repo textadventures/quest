@@ -3,7 +3,7 @@ title: Liquids
 description: Let the player fill a container with water, drink from it, empty it and pour it over things
 ---
 
-Water, wine and potions don't work well as ordinary objects - the player can't pick up a litre of water and put it in their pocket. Instead, treat the liquid as an amount stored on its container. This page builds a waterskin that the player can fill from a pool or a tap, drink from, empty, and pour over a campfire to put it out.
+Water, wine and potions do not work well as ordinary objects. The player cannot take a litre of water and put it in a pocket. Instead, keep the liquid as a quantity on its container. This page makes a waterskin. The player can fill it from a pool or a tap, drink from it, and empty it. The player can also pour it on a campfire to extinguish the fire.
 
 | You want | Use |
 |---|---|
@@ -14,33 +14,40 @@ Water, wine and potions don't work well as ordinary objects - the player can't p
 
 ## Drinking
 
-"drink" is one of Quest Viva's built-in verbs. Every object already understands DRINK, and says "You can't drink it." until you give it a response. To make something drinkable, select it, go to the _Verbs_ tab, add the verb "drink", and either print a message or run a script. For a potion that's used up, the script might be:
+"drink" is a built-in verb. All objects accept DRINK, and show "You can't drink it." until you give a response. To make an object drinkable:
+
+1. Select the object.
+2. Open the _Verbs_ tab.
+3. Add the verb "drink".
+4. Select a message to show or a script to run.
+
+For a potion that the player drinks only one time, the script can be:
 
 ```quest
 msg ("You drink the potion. You feel much stronger.")
 RemoveObject (this)
 ```
 
-The _Edible_ feature doesn't help here - it only adds EAT.
+Do not use the _Edible_ feature for this. It only adds EAT.
 
-For a pool, the drink verb only needs a message: "You kneel and drink from the pool. The water is cold and fresh." Add "water" to the pool's _Other names_ (on the _Object_ tab), so DRINK WATER works too.
+For a pool, the drink verb needs only a message, such as "You kneel and drink from the pool. The water is cold and fresh." Also add "water" to the pool's _Other names_, on the _Object_ tab. Then DRINK WATER also works.
 
 ## A container of water
 
-Create a `waterskin` object the player can take. On its _Attributes_ tab, add two Integer attributes:
+Make a `waterskin` object that the player can take. On its _Attributes_ tab, add two Integer attributes:
 
-- `water`, set to 0 - how much water is in it now
-- `capacity`, set to 3 - how much it holds, measured in drinks
+- `water`, set to 0. This is the quantity of water in the waterskin now.
+- `capacity`, set to 3. This is the maximum quantity, as a number of drinks.
 
 ### Describing it
 
-The simplest description uses the text processor. Set the waterskin's _"Look at" object description_ (on the _Setup_ tab) to:
+The easiest description uses the text processor. On the waterskin's _Setup_ tab, set _"Look at" object description_ to:
 
 ```
 A leather waterskin. {if waterskin.water=0:It's empty.}{if waterskin.water>0:There's some water in it.}
 ```
 
-To say how full it is, change the description to "Run script" and use a script instead:
+To tell the player how full the waterskin is, change the description to "Run script". Then use this script:
 
 ```quest
 if (this.water = 0) {
@@ -54,11 +61,11 @@ else {
 }
 ```
 
-Both `water` and `capacity` are whole numbers, so the percentage is rounded down - one drink from a full three-drink waterskin leaves it "about 66% full".
+`water` and `capacity` are whole numbers, so Quest Viva rounds the percentage down. After one drink from a full waterskin that holds three drinks, it is "about 66% full".
 
 ### Drinking from it
 
-On the waterskin's _Verbs_ tab, add "drink" and choose "Run a script":
+On the waterskin's _Verbs_ tab, add "drink" and select "Run a script":
 
 ```quest
 if (this.water = 0) {
@@ -70,11 +77,11 @@ else {
 }
 ```
 
-If your game tracks thirst, this is the place to reduce it.
+If your game records thirst, decrease it in this script.
 
 ### Emptying it
 
-Add an "empty" verb. It isn't built in, so the editor creates a new verb for it:
+Add an "empty" verb. It is not a built-in verb, so the editor makes a new verb for it:
 
 ```quest
 if (this.water = 0) {
@@ -88,9 +95,15 @@ else {
 
 ## Somewhere to fill it
 
-A water source is any object with a Boolean attribute called `watersource` set to true. Give the pool one on its _Attributes_ tab.
+A water source is an object with a Boolean attribute `watersource` set to true. On the pool's _Attributes_ tab, add this attribute.
 
-For a tap, tick _Switchable_ on its _Features_ tab, set it to "Can be switched on/off" on the _Switchable_ tab, and give it a `watersource` attribute too. The fill verb below only counts a switchable source while it's switched on, so there's nothing to change in the tap's switch scripts - the tap's `switchedon` attribute is the only thing that needs to know whether water is running.
+To make a tap:
+
+1. On the tap's _Features_ tab, select _Switchable_.
+2. On the _Switchable_ tab, select "Can be switched on/off".
+3. Add a `watersource` attribute.
+
+The fill verb below uses a switchable source only when it is on. So you do not have to change the tap's switch scripts. The tap's `switchedon` attribute is the only record of whether the water runs.
 
 Now add a "fill" verb to the waterskin:
 
@@ -115,7 +128,7 @@ else {
 }
 ```
 
-`ScopeReachable()` is every object the player can reach, so the waterskin fills from any source in the room, or one the player is carrying.
+`ScopeReachable()` gives all objects that the player can reach. So the player can fill the waterskin from a source in the room, or from a source that the player carries.
 
 ```
 > fill waterskin
@@ -128,17 +141,17 @@ You switch it on.
 You fill the waterskin from the tap.
 ```
 
-If you have several containers, give each one `water` and `capacity` attributes and the same verbs. Once you're doing that for more than a couple of objects, it's worth [creating a type](/customise/object-types) that holds the attributes and verb scripts, and having each container inherit it.
+For more containers, give each container `water` and `capacity` attributes and the same verbs. If you have more than two such objects, [make a type](/customise/object-types) that holds the attributes and verb scripts. Then make each container inherit the type.
 
 ## Pouring it over something
 
-To let the player put out a campfire, you need a command that mentions two objects. Add a new command to the game with this pattern:
+To let the player extinguish a campfire, you need a command with two objects. Add a new command to the game with this pattern:
 
 ```
 pour #object1# on #object2#;pour #object1# over #object2#;empty #object1# on #object2#;empty #object1# over #object2#
 ```
 
-and this script:
+Give the command this script:
 
 ```quest
 if (not HasInt(object1, "water")) {
@@ -158,9 +171,13 @@ else {
 }
 ```
 
-Any container with a `water` attribute can be poured. If the thing it's poured on has a `douse` script, that script decides what happens. Otherwise the water just runs off. EMPTY WATERSKIN on its own still runs the "empty" verb - Quest Viva picks the command because it matches more of what the player typed.
+The player can pour from all containers that have a `water` attribute. If the second object has a `douse` script, that script decides what happens. If not, the water flows away. EMPTY WATERSKIN alone still runs the "empty" verb, because it does not match this pattern.
 
-For the campfire, give it a Boolean `lit` attribute set to true, "fire" as another name, and a Script attribute called `douse`:
+Give the campfire these properties:
+
+- A Boolean `lit` attribute, set to true.
+- "fire" as one of its other names.
+- A Script attribute `douse`:
 
 ```quest
 if (this.lit) {
@@ -176,7 +193,9 @@ Its description can use the text processor: `{if campfire.lit:The fire crackles 
 
 ## Other ways the player might say it
 
-A verb only matches the verb followed by an object, so DRINK FROM WATERSKIN and FILL WATERSKIN FROM POOL aren't understood yet. Two more commands fix that for every object in the game. The first has the pattern `drink from #object#;drink out of #object#`:
+A verb only matches the verb and then an object. So Quest Viva does not yet understand DRINK FROM WATERSKIN or FILL WATERSKIN FROM POOL. Two more commands correct this for all objects in the game.
+
+The first command has the pattern `drink from #object#;drink out of #object#`:
 
 ```quest
 if (HasScript(object, "drink")) {
@@ -187,7 +206,7 @@ else {
 }
 ```
 
-The second has the pattern `fill #object1# from #object2#;fill #object1# at #object2#;fill #object1# with #object2#`, and hands over to the fill verb, which finds the source by itself:
+The second command has the pattern `fill #object1# from #object2#;fill #object1# at #object2#;fill #object1# with #object2#`. It runs the fill verb, and the fill verb finds the source:
 
 ```quest
 if (HasScript(object1, "fill")) {
@@ -198,7 +217,7 @@ else {
 }
 ```
 
-Now FILL WATERSKIN WITH WATER works beside the pool, because "water" is one of the pool's other names. The `HasScript` checks matter: they only run a verb that was set up to "Run a script", not one that prints a message.
+Now FILL WATERSKIN WITH WATER works near the pool, because "water" is one of the pool's other names. The `HasScript` checks are necessary. They run a verb only if it is set to "Run a script", not if it shows a message.
 
 ## See also
 

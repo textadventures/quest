@@ -3,19 +3,23 @@ title: Pushing objects between rooms
 description: Let the player push a heavy object through an exit, such as PUSH CRATE NORTH, and use it in the next room
 ---
 
-Some objects are too heavy to carry but can still be moved - a crate the player pushes into the next room, then stands on to reach a trapdoor. This page shows you how to add a PUSH command that takes an object and a direction, and moves both the object and the player through that exit.
+Some objects are too heavy to carry, but the player can move them. For example, the player pushes a crate into the next room, then stands on it to reach a trapdoor. This page shows how to add a PUSH command. The command takes an object and a direction, and moves the object and the player through that exit.
 
 ## The PUSH command
 
-Select "Commands" in the tree (underneath "game"), click "+ Add" and choose "Add Command". Enter this pattern:
+To add the command:
+
+1. In the tree, select "Commands" (below "game").
+2. Click "+ Add" and select "Add Command".
+3. Type this pattern:
 
 ```
 push #object# #exit#;shove #object# #exit#
 ```
 
-`#object#` matches any object the player can see, and `#exit#` matches any exit from the current room, so PUSH CRATE NORTH and SHOVE CRATE N both work. If the player names an object that isn't there, or a direction with no exit, the script doesn't run and Quest Viva replies "I can't see that."
+`#object#` matches all objects that the player can see. `#exit#` matches all exits from the current room. So PUSH CRATE NORTH and SHOVE CRATE N both work. If the object is not there, or the direction has no exit, the script does not run. Quest Viva then shows "I can't see that."
 
-Then add this script. In the editor, the moves are "Move object" from the Objects category - choose "player" as the object to move the player - but it's quicker to paste it into code view:
+Then add this script. In the editor, the moves are "Move object" from the Objects category. To move the player, select "player" as the object. But it is quicker to paste the script into code view:
 
 ```quest
 if (not GetBoolean(object, "pushable")) {
@@ -42,16 +46,19 @@ else {
 }
 ```
 
-Most objects shouldn't move this way, so the command only works on objects you've marked as pushable. On the crate's _Attributes_ tab, add an attribute called `pushable`, make it a Boolean, and tick it.
+Most objects must not move in this way. So the command works only on objects that you mark as pushable. On the crate's _Attributes_ tab, add a Boolean attribute `pushable`, and select it.
 
-The script then checks each reason the push might fail, in turn:
+The script then checks each reason that the push can fail, in turn:
 
-- **The object isn't pushable.** `GetBoolean` returns false when the attribute is false or missing altogether, so you only need to add it to the objects that can be pushed. Something the player could just carry gets a hint to pick it up. Anything else gets the standard reply to PUSH, "You can't push it."
-- **The exit is locked.** The player sees the exit's own "Print message when locked" text, or "That way is locked." if you left it empty. Without this check, the player could push the crate through a door they can't open themselves.
-- **The player isn't allowed to leave.** `TestExitGlobal` is the check the built-in GO command makes. If you've set the player's `notallowedtoexit` attribute - see [Stopping the player leaving](/howto/rooms/doors#stopping-the-player-leaving) - it prints that message and returns false.
-- **The exit is one you can't push through.** Up and down exits both inherit the `updowndirection` type, which is simpler and more reliable than checking the alias for "up" and "down" - it works whatever the exit's alias says. Exits that "Run a script (instead of moving the player automatically)", such as the doors on [Doors, locks and keys](/howto/rooms/doors#a-door-between-two-rooms), are refused too, because the script decides where the player goes, not the exit's "To" room. So are look-only exits, which don't lead anywhere.
+- **The object is not pushable.** `GetBoolean` returns false when the attribute is false or is not there. So add the attribute only to objects that the player can push. If the player can carry the object, the script tells the player to take it. For all other objects, the script shows the standard response to PUSH, "You can't push it."
+- **The exit is locked.** The player sees the exit's "Print message when locked" text. If that text is empty, the player sees "That way is locked." Without this check, the player can push the crate through a door that the player cannot open.
+- **The player cannot leave.** `TestExitGlobal` is the check that the built-in GO command does. If you set the player's `notallowedtoexit` attribute, `TestExitGlobal` shows that message and returns false. See [Stopping the player leaving](/howto/rooms/doors#stopping-the-player-leaving).
+- **The player cannot push through the exit.** The script refuses three kinds of exit:
+  - Up and down exits. They inherit the `updowndirection` type. This check is more reliable than a check of the alias for "up" and "down", because it works for all aliases.
+  - Exits that "Run a script (instead of moving the player automatically)", such as the doors on [Doors, locks and keys](/howto/rooms/doors#a-door-between-two-rooms). For these exits, the script sets the player's destination, not the exit's "To" room.
+  - Look-only exits, because they have no destination.
 
-If all is well, the script prints the message, moves the object to the exit's destination (its `to` attribute) and moves the player after it. Moving the player shows them the new room, just as if they had walked there:
+If there is no failure, the script shows the message. It then moves the object to the exit's destination (its `to` attribute), and moves the player after it. The player then sees the new room, as if the player walked there:
 
 ```
 > push crate north
@@ -62,13 +69,17 @@ You can see a crate.
 You can go south or up.
 ```
 
-We use `game.pov` rather than `player`, so the command still works if the player changes to a different character during the game.
+The script uses `game.pov`, not `player`. So the command still works if the player changes to a different character during the game.
 
-If the object should move but the player should stay where they are - a barrel rolled down a corridor, say - delete the last `MoveObject` line.
+Sometimes the object must move, but the player must stay. An example is a barrel that rolls down a corridor. For this, delete the last `MoveObject` line.
 
 ### Blocking a single exit
 
-To stop the crate going through one particular exit, such as a doorway with a step, add a string attribute called `nopushing` on that exit's _Attributes_ tab containing the message to show, like "The step is too high to push the crate over." Then add this check straight after the `exit.locked` one:
+You can stop the crate at one exit, such as a doorway with a step. To do this:
+
+1. On that exit's _Attributes_ tab, add a string attribute `nopushing`.
+2. Set it to the message to show, such as "The step is too high to push the crate over."
+3. Add this check immediately after the `exit.locked` check:
 
 ```quest
 else if (HasString(exit, "nopushing")) {
@@ -78,19 +89,22 @@ else if (HasString(exit, "nopushing")) {
 
 ### Pull and drag
 
-To let the player PULL or DRAG the object as well, add those to the pattern, separated with semicolons:
+To let the player also PULL or DRAG the object, add these words to the pattern. Put a semicolon between each part:
 
 ```
 push #object# #exit#;shove #object# #exit#;pull #object# #exit#;drag #object# #exit#
 ```
 
-The messages say "push" whichever word the player used. If that matters, make a separate command for PULL with its own messages - the script is otherwise the same.
+The messages say "push" for all of these words. If this is a problem, make a separate command for PULL with its own messages. The script is the same in all other ways.
 
 ## Using the object in the next room
 
-Once the crate is in the barn, you usually want it to do something there. Checking whether the crate is in the same room as the player is enough for most puzzles - you don't need the player to be standing on it.
+When the crate is in the barn, it usually must do something there. For most puzzles, it is enough to check if the crate is in the same room as the player. The player does not have to stand on it.
 
-Here, the barn has an "up" exit to the loft through a trapdoor that's too high to reach without the crate. On the exit's _Exit_ tab, tick "Run a script (instead of moving the player automatically)", and add this "Script to run":
+In this example, the barn has an "up" exit to the loft through a trapdoor. The trapdoor is too high to reach without the crate. To set up the exit:
+
+1. On the exit's _Exit_ tab, select "Run a script (instead of moving the player automatically)".
+2. Add this "Script to run":
 
 ```quest
 if (crate.parent = this.parent) {
@@ -102,7 +116,7 @@ else {
 }
 ```
 
-In an exit's script, `this` is the exit, so `this.parent` is the room the exit is in and `this.to` is the room it leads to. In the editor, add an "If", leave its condition set to "expression", and type `crate.parent = this.parent`.
+In an exit's script, `this` is the exit. So `this.parent` is the room that contains the exit, and `this.to` is its destination. In the editor, add an "If". Keep its condition set to "expression", and type `crate.parent = this.parent`.
 
 ```
 > up
@@ -119,7 +133,7 @@ You climb on to the crate and pull yourself up through the trapdoor.
 You are in a loft.
 ```
 
-Because the up exit is still an ordinary exit, the player sees "up" in the list of exits and on the compass, which hints that there's a way up to be found.
+The up exit is still an ordinary exit. So the player sees "up" in the list of exits and on the compass. This tells the player that there is a way up.
 
 ## See also
 

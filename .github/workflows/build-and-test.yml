@@ -41,6 +41,10 @@ jobs:
         run: npm run check-docs-index
         working-directory: site
 
+      - name: Check STE-lite pages keep to the docs style guide
+        run: npm run check-style
+        working-directory: site
+
       - name: Build
         run: npm run build
         working-directory: site

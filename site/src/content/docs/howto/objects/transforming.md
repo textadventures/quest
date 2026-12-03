@@ -3,23 +3,23 @@ title: Turning one thing into another
 description: Combine objects into something new, or have a machine transform one object into another
 ---
 
-Sometimes the player needs to make something - tie a string to a branch to make a bow, or put a tray in a machine and get something else out. This page shows how to do both.
+Sometimes the player must make something. For example, the player ties a string to a branch to make a bow. Or the player puts a tray in a machine, and something different comes out. This page shows how to do both.
 
-Quest Viva can't turn an object into a different object. Instead, you create every object you need at the start and keep the ones that don't exist yet out of the game. When the change happens, you remove the old objects and bring in the new one. To the player, it looks like one thing has turned into another.
+Quest Viva cannot change an object into a different object. Instead, make all of the objects that you need at the start. Keep the objects that do not exist yet out of the game. When the change happens, remove the old objects and bring in the new one. The player sees one thing change into another.
 
-Changes of amount are different. Filling a cup with water or drinking some of it changes a number on the cup, not which objects exist - see [Liquids](/howto/objects/liquids).
+Changes of quantity are different. When the player fills a cup with water or drinks some of it, a number on the cup changes. The objects stay the same. See [Liquids](/howto/objects/liquids).
 
 ## Keeping objects out of the game
 
-Create a room called `nowhere`, with no exits to or from it, and put the objects that don't exist yet inside it. The player can never get there, so they can't see or use those objects until you move them.
+Make a room `nowhere`, with no exits to it or from it. Put the objects that do not exist yet in this room. The player can never go there. So the player cannot see or use those objects until you move them.
 
-When you get rid of the parts, use the "Remove object" script command (`RemoveObject`). It takes the object out of the game altogether.
+To remove the parts, use the "Remove object" script command (`RemoveObject`). It removes the object from the game.
 
 ## Making a bow
 
-Create a `string` and a `branch` that the player can take, and a `bow` in the `nowhere` room. Make the bow takeable too.
+Make a `string` and a `branch` that the player can take. Then make a `bow` in the `nowhere` room. Let the player take the bow too.
 
-The bow can be made in several ways - MAKE BOW, TIE STRING TO BRANCH, USE STRING ON BRANCH - so put the work in a [function](/howto/scripting/functions) and call it from each one. Add a function called `MakeBow`, with no parameters:
+The player can make the bow in different ways: MAKE BOW, TIE STRING TO BRANCH, or USE STRING ON BRANCH. So put the work in a [function](/howto/scripting/functions), and call it from each command. Add a function `MakeBow`, with no parameters:
 
 ```quest
 if (not Got(branch)) {
@@ -36,17 +36,17 @@ else {
 }
 ```
 
-In the editor, the checks are "If" with the condition "player is not carrying object", and the rest is "Remove object", "Move object" and "Print a message".
+In the editor, the checks are "If" with the condition "player is not carrying object". The other commands are "Remove object", "Move object" and "Print a message".
 
 ### MAKE BOW
 
-Add a command with the pattern:
+Add a command with this pattern:
 
 ```
 make bow;make a bow
 ```
 
-We can't use `#object#` in the pattern here, because the bow isn't in scope yet - it's in `nowhere`. For the script, use "Call function" to call `MakeBow`:
+You cannot use `#object#` in this pattern, because the bow is not in scope yet. It is in `nowhere`. For the script, use "Call function" to call `MakeBow`:
 
 ```quest
 MakeBow
@@ -54,21 +54,25 @@ MakeBow
 
 ### USE STRING ON BRANCH
 
-Players may also try USE STRING ON BRANCH, or USE BRANCH ON STRING. The Use/Give feature handles both.
+The player can also try USE STRING ON BRANCH, or USE BRANCH ON STRING. The Use/Give feature handles the two commands. To set it up on the string:
 
-On the string, tick _Use/Give_ on the _Features_ tab. On the _Use/Give_ tab, under "Use (other object) on this", set the action to "Handle objects individually", add the branch, and give it a script that calls `MakeBow`. Then do the same under "Use this on (other object)".
+1. On the _Features_ tab, select _Use/Give_.
+2. On the _Use/Give_ tab, find "Use (other object) on this".
+3. Set the action to "Handle objects individually".
+4. Add the branch, and give it a script that calls `MakeBow`.
+5. Do steps 3 and 4 again for "Use this on (other object)".
 
-The first handles USE BRANCH ON STRING, and the second handles USE STRING ON BRANCH. You only need to set this up on one of the two objects.
+The first setting handles USE BRANCH ON STRING. The second setting handles USE STRING ON BRANCH. Set this up on only one of the two objects.
 
 ### TIE STRING TO BRANCH
 
-This command refers to two objects that are both in scope, so it can use `#object1#` and `#object2#` in its pattern:
+The two objects in this command are in scope. So the pattern can use `#object1#` and `#object2#`:
 
 ```
 tie #object1# to #object2#;fasten #object1# to #object2#
 ```
 
-"tie" is one of Quest Viva's built-in verbs, but a command with more fixed words, like "tie ... to ...", takes priority when it matches. The script checks the player named the right two objects, in either order:
+"tie" is a built-in verb. But when a command with more fixed words matches, such as "tie ... to ...", that command has priority. The script makes sure that the player gave the correct two objects, in either order:
 
 ```quest
 if (object1 = string and object2 = branch) {
@@ -92,25 +96,37 @@ You tie the string to each end of the branch. Now you have a bow - of sorts.
 
 ## A machine that transforms things
 
-This example is a T-remover: the player puts an object in its compartment, closes it and presses the button, and the object comes out without its letter T - a tray becomes Ray, a tape becomes an ape.
+This example is a T-remover. The player puts an object in its compartment, closes it and pushes the button. The object comes out without its letter T. A tray becomes Ray, and a tape becomes an ape.
 
 ### Setting up the objects
 
-Create a `tray` and a `tape` the player can take. In the `nowhere` room, create `ray` (set its type on the _Setup_ tab to "Male character (named)", so the game says "Ray" rather than "a Ray") and a takeable `ape`.
+Make a `tray` and a `tape` that the player can take. In the `nowhere` room, make `ray` and an `ape` that the player can take. On the _Setup_ tab of `ray`, set its type to "Male character (named)". Then the game says "Ray", not "a Ray".
 
-Each object that the machine can change needs to know what it changes into. On the tray's _Attributes_ tab, add an attribute called `convertsto`, choose "Object" as its type, and pick `ray`. Give the tape a `convertsto` of `ape`. Objects without a `convertsto` attribute come out unchanged.
+Each object that the machine can change must know what it changes into. To set this up:
+
+1. On the tray's _Attributes_ tab, add an attribute `convertsto`.
+2. Select "Object" as its type, and select `ray`.
+3. Give the tape a `convertsto` of `ape`.
+
+Objects without a `convertsto` attribute come out with no change.
 
 ### The machine
 
-Create an object called `t_remover`, with the alias "T-remover" - object names can't contain a hyphen. On its _Object_ tab, add the other names "machine", "compartment", "button" and "red button", so the player can refer to any of them.
+Make an object `t_remover`, with the alias "T-remover". Object names cannot contain a hyphen. On its _Object_ tab, add the other names "machine", "compartment", "button" and "red button". Then the player can use all of these names.
 
-On the game's _Features_ tab, tick _Inventory limits_ - the editor only allows limited containers when it's on. Then, on the machine's _Features_ tab, tick _Container_, and on the _Container_ tab:
+To make the machine a container:
 
-- set the container type to "Limited container" - it holds one object by default, which is what we want
-- untick "Is open", so the compartment starts closed
-- under "Advanced", tick "List children when object is looked at or opened", so the player can see what's inside
+1. On the game's _Features_ tab, select _Inventory limits_. The editor allows limited containers only when this feature is on.
+2. On the machine's _Features_ tab, select _Container_.
+3. On the _Container_ tab, set the container type to "Limited container". By default, it holds one object, which is correct here.
+4. Clear "Is open", so that the compartment is closed at the start.
+5. Below "Advanced", select "List children when object is looked at or opened". Then the player can see the contents.
 
-Tick _Use/Give_ on the machine's _Features_ tab, and on the _Use/Give_ tab set "Use (on its own)" to "Run script":
+Then set up the button:
+
+1. On the machine's _Features_ tab, select _Use/Give_.
+2. On the _Use/Give_ tab, set "Use (on its own)" to "Run script".
+3. Add this script:
 
 ```quest
 contents = GetDirectChildren(this)
@@ -133,21 +149,21 @@ else {
 }
 ```
 
-`GetDirectChildren(this)` is a list of the objects directly inside the machine. The machine only holds one object, so we take the first. Its `convertsto` attribute tells us what to put in its place.
+`GetDirectChildren(this)` gives a list of the objects directly in the machine. The machine holds only one object, so the script uses the first. That object's `convertsto` attribute gives the object to put in its place.
 
-The machine doesn't need any attributes of its own to track what state it's in. `isopen` and what's inside it are already known to Quest Viva, so the script just asks.
+The machine does not need its own attributes to record its state. Quest Viva already knows `isopen` and the contents, so the script only reads them.
 
-To let the player PRESS BUTTON, add a "press" verb on the _Verbs_ tab, set to "Run a script":
+To let the player use PRESS BUTTON, add a "press" verb on the _Verbs_ tab. Set it to "Run a script":
 
 ```quest
 do (this, "use")
 ```
 
-This runs the "Use (on its own)" script, so the machine behaves the same whichever way the player starts it.
+This runs the "Use (on its own)" script. So the machine does the same thing for each command that starts it.
 
 ### Describing it
 
-Because the compartment has to be opened and closed, the description should say which it is. Set the _"Look at" object description_ on the _Setup_ tab to "Run script":
+The player must open and close the compartment, so the description must give its state. On the _Setup_ tab, set _"Look at" object description_ to "Run script":
 
 ```quest
 s = "This strange machine has a compartment, which is "
@@ -161,11 +177,11 @@ s = s + " There is a big red button on the top."
 msg (s)
 ```
 
-The "List children" option adds "It contains a tray." after the description when the compartment is open.
+When the compartment is open, the "List children" option adds "It contains a tray." after the description.
 
 ### Letting Ray out
 
-Ray shouldn't stay in the compartment. On the _Container_ tab, add an "After opening the object" script:
+Ray must not stay in the compartment. On the _Container_ tab, add an "After opening the object" script:
 
 ```quest
 if (ray.parent = this) {
@@ -174,7 +190,7 @@ if (ray.parent = this) {
 }
 ```
 
-Here's the whole thing working:
+Here is the full example:
 
 ```
 > open machine
@@ -194,7 +210,7 @@ You open it.
 A boy leaps out of the machine! Hey, it's Ray, that kid from school.
 ```
 
-If the player can find many objects with a T in their names, make sure the game can still be finished whatever they put in the machine.
+Your game can have many objects with a T in their names. Make sure that the game can still be completed, whatever the player puts in the machine.
 
 ## See also
 

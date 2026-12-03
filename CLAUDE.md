@@ -59,6 +59,8 @@ npm run build     # Production build
 npm run lint      # ESLint
 ```
 
+Pages in `howto/`, `reference/` and `publishing/`, the `qv` pages and the agent skill follow "STE-lite", a subset of Simplified Technical English (short sentences, numbered steps with one action each, everyday words, no "thus"); the tutorials and the "Understanding" pages do not. Only some pages have been rewritten so far. The rules are in `docs/docs-style-guide.md`, and `npm run check-style` checks the pages listed in `site/scripts/check-style.mjs` (add a page there when you rewrite it).
+
 ## Architecture
 
 The solution (`QuestViva.sln`) has a layered architecture:
