@@ -12,7 +12,7 @@ Note that we will *not* be using a **verb** here, as we have done before. Why no
 
 Let's add a simple command - "say". This will let the player type conversation prefixed with the command "say," for example `SAY HELLO`. Quest Viva will respond with "You say 'hello.' We will also add the contextual text of "but nobody replies" as no-one is present in the game at this point.
 
-To add a command, select "Commands" in the tree (underneath "game"), then click "+ Add" and choose "Add Command" (or use the "..." menu on "Commands").
+To add a command, select "Commands" in the tree (underneath "game"), then click "+ Add Command" (or use the "..." menu on "Commands" and choose "Add Command").
 
 Enter the following text into the command pattern box:
 

@@ -3,7 +3,7 @@ title: Changing the game's messages
 description: Find and change Quest Viva's built-in responses, vary them at random, and rename the compass directions
 ---
 
-When the player types something Quest Viva doesn't recognise, it says "I don't understand your command." If they mistype an object's name, they get "I can't see that." Messages like these can break the flow of your game if they don't match the rest of your writing. You can change every one of them.
+When the player types something that Quest Viva does not recognise, it says "I don't understand your command." If the player types an object's name incorrectly, they see "I can't see that." If messages like these do not match the rest of your writing, they can interrupt the flow of your game. You can change all of them.
 
 | You want to | Do this |
 |---|---|
@@ -14,58 +14,61 @@ When the player types something Quest Viva doesn't recognise, it says "I don't u
 
 ## Where the messages come from
 
-None of Quest Viva's game text is built into the engine. Every standard response is a **template** in the language library you chose when you created the game - `English.aslx` for an English game, which holds about 250 of them. That's what lets you [write games in other languages](/customise/other-languages).
+None of Quest Viva's game text is in the engine. Each standard response is a **template** in the language library that you selected when you made the game. For an English game, this is `English.aslx`, which has more than 300 templates. Templates are what let you [write games in other languages](/customise/other-languages).
 
-When you copy a template into your game and change it, your copy replaces the library's version for your game only. The library itself isn't changed.
+When you copy a template into your game and change it, your copy replaces the library's version, but only for your game. The library does not change.
 
 There are two kinds of template:
 
-- A **template** is plain text, such as `UnrecognisedCommand`: "I don't understand your command."
-- A **dynamic template** is an [expression](/howto/scripting/writing-code#expressions-and-operators), for messages that depend on an object. The object is in a variable called `object`. For example, `TakeSuccessful` is used when the player picks something up:
+- A **template** is text, such as `UnrecognisedCommand`: "I don't understand your command."
+- A **dynamic template** is an [expression](/howto/scripting/writing-code#expressions-and-operators), for messages that depend on an object. The object is in a variable called `object`. For example, Quest Viva uses `TakeSuccessful` when the player picks something up:
 
   ```quest
   WriteVerb(game.pov, "pick") + " " + object.article + " up."
   ```
 
-  That prints "You pick it up." for one object and "You pick them up." for a plural object. The `WriteVerb` and `article` parts are explained in [Using neutral language](/howto/text/neutral-language). A few dynamic templates that involve two objects, like `DefaultGive`, use `object1` and `object2` instead.
+  This shows "You pick it up." for one object, and "You pick them up." for a plural object. [Using neutral language](/howto/text/neutral-language) explains `WriteVerb` and `article`. Some dynamic templates are about two objects, such as `DefaultGive`. These use `object1` and `object2`.
 
-Both kinds go through the [text processor](/howto/text/text-processor) when they're printed, and several of the built-in ones use it already.
+Quest Viva sends both kinds through the [text processor](/howto/text/text-processor) when it shows them. Some of the built-in templates already use it.
 
 ## Finding the template for a message
 
-Templates are named after what they're for, not what they say, so you'll usually need to search for the message text:
+A template's name tells you what it is for, not what it says. So usually you must search for the text of the message:
 
-1. Click "Raw XML code view" on the toolbar (on a narrow screen it's in the "More" menu).
-2. In the "File:" list, choose `English.aslx` under "Included libraries". It opens read-only.
-3. Click in the text and press Ctrl+F (Cmd+F on a Mac), then search for part of the message, such as `understand your`.
+1. Click "Raw XML code view" on the toolbar. On a narrow screen, it is in the "More" menu.
+2. In the "File:" list, select `English.aslx` below "Included libraries". It opens read-only.
+3. Click in the text, and press Ctrl+F (Cmd+F on a Mac).
+4. Search for part of the message, such as `understand your`.
 
-The match is inside a line like this, which tells you the template's name:
+The match is in a line like this, which gives the template's name:
 
 ```xml
 <template name="UnrecognisedCommand">I don't understand your command.</template>
 ```
 
-Close the code view when you're done.
+When you finish, close the code view.
 
 ## Changing a template
 
-1. Click the "Tree view options" button next to the "Filter..." box at the top of the tree, and select "Show Library Elements".
-2. In the tree, expand "Advanced", then "Templates" or "Dynamic Templates". Type part of the name in the "Filter..." box to find it quickly.
-3. Select the template. A banner says it comes from a library and can't be edited directly. Click "Copy into your game".
-4. Change the "Text" field.
+1. At the top of the tree, next to the "Filter..." box, click the "Tree view options" button.
+2. Select "Show Library Elements".
+3. In the tree, expand "Advanced", then expand "Templates" or "Dynamic Templates". To find a template quickly, type part of its name in the "Filter..." box.
+4. Select the template. A message tells you that it comes from a library, so you cannot edit it directly.
+5. Click "Copy into your game".
+6. Change the "Text" field.
 
-You can turn "Show Library Elements" off again afterwards - your copy stays in the tree under "Templates" or "Dynamic Templates".
+After this, you can turn off "Show Library Elements" again. Your copy stays in the tree, below "Templates" or "Dynamic Templates".
 
-In code view, a changed template is just a `template` or `dynamictemplate` element in your game file, with the same name as the one it replaces:
+In code view, a changed template is a `template` or `dynamictemplate` element in your game file. It has the same name as the template that it replaces:
 
 ```xml
 <template name="UnrecognisedCommand">Sorry, I don't know how to do that.</template>
 <dynamictemplate name="DefaultKiss">"You'd rather not kiss " + object.article + "."</dynamictemplate>
 ```
 
-Adding those lines by hand does the same job as copying the template in the tree, which is handy when you want to change several at once. It's also the only way in a gamebook: the gamebook editor's tree has no Templates section.
+If you add these lines yourself, the result is the same as when you copy the template in the tree. This is useful when you want to change many templates at the same time. It is also the only way in a gamebook, because the gamebook editor's tree has no Templates section.
 
-You can use a template in your own scripts too. `Template("UnresolvedObject")` returns a template's text, and `DynamicTemplate("TakeSuccessful", lamp)` returns a dynamic template's text for the `lamp` object.
+You can also use a template in your own scripts. `Template("UnresolvedObject")` gives a template's text. `DynamicTemplate("TakeSuccessful", lamp)` gives a dynamic template's text for the `lamp` object.
 
 ## The ones most games change
 
@@ -84,25 +87,25 @@ You can use a template in your own scripts too. `Template("UnresolvedObject")` r
 | `LookAtDarkness` | dynamic | "It is too dark to make anything out." |
 | `PronounResolved` | dynamic | "(the lamp)": shown when the player types IT, HIM, HER or THEM, to say which object that meant. Set it to `""` to show nothing |
 
-`DefaultObjectDescription` is worth changing early: it's what every object you haven't described yet falls back on, and a more characterful line makes an unfinished game feel less unfinished.
+It is a good idea to change `DefaultObjectDescription` early. Every object that you did not describe yet uses it. So a line with more character makes an unfinished game seem less unfinished.
 
 ## Varying default responses
 
-Hearing "I don't understand your command." every time gets dull. The simplest way to vary one is the text processor's `{random:...}` directive. Set the `UnrecognisedCommand` template's text to:
+It is boring to see "I don't understand your command." every time. The easiest way to vary a message is the text processor's `{random:...}` command. Set the text of the `UnrecognisedCommand` template to:
 
 ```
 {random:Eh?:Come again?:Try something else.}
 ```
 
-Each time, one of the three is picked at random.
+Each time, Quest Viva selects one of the three at random.
 
-For a dynamic template, put the same directive in the expression's text. This `DefaultHit` still names the object in one of its responses:
+For a dynamic template, put the same command in the text of the expression. This `DefaultHit` still names the object in one of its responses:
 
 ```quest
 "{random:You'd rather not.:" + WriteVerb(game.pov, "can't") + " hit " + object.article + ".}"
 ```
 
-That prints either "You'd rather not." or "You can't hit it." Because the options are separated by colons, none of them can contain a colon. If you need one, pick from a list with `PickOneString` instead:
+This shows "You'd rather not." or "You can't hit it." Colons separate the options, so no option can contain a colon. If you need a colon, use `PickOneString` to select from a list:
 
 ```quest
 PickOneString(Split("That would not be nice.;No: you won't do that.", ";"))
@@ -110,7 +113,7 @@ PickOneString(Split("That would not be nice.;No: you won't do that.", ";"))
 
 ## Custom directions
 
-On a ship, north and south don't make much sense. This example replaces them with forward, aft, port and starboard. You'll need to change the templates for the direction names, their short forms, and the commands that recognise them. That's easier to paste into code view than to copy one at a time.
+On a ship, north and south do not make much sense. This example replaces them with forward, aft, port and starboard. You must change the templates for the direction names, their short forms, and the commands that recognise them. It is easier to paste these into code view than to copy them one at a time.
 
 1. Click "Raw XML code view" on the toolbar.
 2. Paste these lines on a new line after `<include ref="Core.aslx" />`:
@@ -125,52 +128,52 @@ On a ship, north and south don't make much sense. This example replaces them wit
    <template name="CompassWShort">p</template>
    <template name="CompassEShort">s</template>
    <template templatetype="command" name="go"><![CDATA[^go to (?<exit>.*)$|^go (?<exit>.*)$|^(?<exit>forward|aft|port|starboard|in|out|up|down|f|a|p|s|o|u|d)$]]></template>
-   <template templatetype="command" name="lookdir"><![CDATA[^look (?<exit>forward|aft|port|starboard|out|up|down|f|a|p|s|o|u|d)$]]></template>
+   <template templatetype="command" name="lookdir"><![CDATA[^look (?<exit>forward|aft|port|starboard|in|out|up|down|f|a|p|s|o|u|d)$]]></template>
    ```
 
-3. Click "Apply", and confirm. This reloads the game from the text you edited, so the editor picks up the new names straight away - and discards your undo history.
+3. Click "Apply", and confirm. This loads the game again from the text that you changed, so the editor uses the new names immediately. But it also clears your undo history.
 
-The `go` template is the pattern for moving: it lets the player type a direction on its own, like `forward` or `f`, as well as `go forward`. `lookdir` does the same for `look forward`. Both are [regular expressions](/howto/commands/regular-expressions), so if you add or rename directions, add them to both lists.
+The `go` template is the pattern for moving. With it, the player can type a direction alone, such as `forward` or `f`, or `go forward`. `lookdir` does the same for `look forward`. Both are [regular expressions](/howto/commands/regular-expressions). So if you add or rename directions, add them to both lists.
 
-Now the compass on each room's Exits tab shows the new names, and exits you create with it use them. In the game, "You can go forward or aft." appears in room descriptions, and the compass buttons on the player's screen show the new names too.
+Now the compass on each room's _Exits_ tab shows the new names, and exits that you make with it use them. In the game, room descriptions say "You can go forward or aft." The compass buttons on the player's screen also show the new names.
 
-**Exits you created before changing the templates keep their old names.** Each exit stores its own direction name as its alias. Either change the "Alias" of each one (under "Advanced" on the Exit tab), or in code view replace `alias="north"` with `alias="forward"` and so on.
+**Exits that you made before you changed the templates keep their old names.** Each exit keeps its own direction name as its alias. Change the "Alias" of each one, below "Advanced" on the _Exit_ tab. Or, in code view, replace `alias="north"` with `alias="forward"`, and do the same for the other directions.
 
-With only four directions, the diagonal ones have nothing sensible to be called. Leave them out of your map.
+With only four directions, there are no good names for the diagonal directions. Do not use them on your map.
 
-Players will still try `north`, so it helps to explain. Add a command to your game with this pattern:
+Players still try `north`, so it helps to explain. Add a command to your game with this pattern:
 
 ```
 n;e;w;ne;nw;se;sw;north;south;east;west;northeast;northwest;southeast;southwest
 ```
 
-and a "Print a message" script, such as:
+Give it a "Print a message" script, for example:
 
 ```quest
 msg ("On board ship, directions are forward, aft, port and starboard. Port is on the left when you face forward.")
 ```
 
-`s` isn't in the list, because it's now short for starboard.
+`s` is not in the list, because it is now short for starboard.
 
-You may also want to change the `DefaultHelp` template, the text of the HELP command, which tells players to type GO NORTH.
+You possibly also want to change the `DefaultHelp` template. This is the text of the HELP command, which tells players to type GO NORTH.
 
 ## Printing square brackets
 
-When Quest Viva loads a game, any template name in square brackets, like `[CompassN]`, is replaced with the template's text. That happens everywhere - in descriptions, in messages, even in scripts. Square brackets around anything else, like "[here]", are left alone.
+When Quest Viva loads a game, it replaces each template name in square brackets, such as `[CompassN]`, with the template's text. This happens everywhere: in descriptions, in messages, and also in scripts. Square brackets around other text, such as "[here]", do not change.
 
-If you really want to print a template's name in square brackets, type the HTML code `&#91;` instead of the opening bracket:
+To show a template's name in square brackets, type the HTML code `&#91;` in place of the opening bracket:
 
 ```
 &#91;CompassN]
 ```
 
-That prints "[CompassN]". In code view, the `&` itself has to be written as `&amp;`, so it looks like `&amp;#91;CompassN]`.
+This shows "[CompassN]". In code view, you must write the `&` as `&amp;`, so it is `&amp;#91;CompassN]`.
 
 ## What happens when you publish
 
-Publishing copies the whole language library, including every template you didn't change, into the published game file. A published game is a snapshot: it carries its own copy of the messages as they were when you published, and keeps working the same way on later versions of Quest Viva even if the standard wording changes.
+When you publish, Quest Viva copies the full language library into the published game file. This includes every template that you did not change. A published game keeps its own copy of the messages as they were when you published it. So it continues to work in the same way in later versions of Quest Viva, even if the standard text changes.
 
-That also means a template change only reaches players when you publish again. It has no effect on a game file they already have.
+This also means that a template change gets to players only when you publish again. It does not change a game file that they already have.
 
 ## See also
 

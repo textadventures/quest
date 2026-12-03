@@ -3,9 +3,15 @@ title: How commands work
 description: Write command patterns, understand how the parser chooses between them and resolves objects, and change the commands Quest Viva already provides
 ---
 
-A **command** is one script that runs when the player types something matching a pattern you choose. `SAY HELLO`, `ATTACK THE ZOMBIE`, `CLIMB` and `CHEAT SET score 100` are all commands.
+A **command** is a script that runs when the player types text that matches a pattern. You choose the pattern. `SAY HELLO`, `ATTACK THE ZOMBIE`, `CLIMB` and `CHEAT SET score 100` are all commands.
 
-The [tutorial](/tutorial/custom-commands) shows how to add one. This page explains the rest: what a pattern can contain, how Quest Viva decides which command the player meant, what happens when it can't find the object, how to restrict a command to one room, and how to change or switch off the commands that come as standard.
+The [tutorial](/tutorial/custom-commands) shows how to add a command. This page tells you about the rest:
+
+- what a pattern can contain
+- how Quest Viva decides which command the player meant
+- what happens when it cannot find the object
+- how to make a command work in only one room
+- how to change or turn off the standard commands
 
 | You want | Use |
 |---|---|
@@ -15,33 +21,36 @@ The [tutorial](/tutorial/custom-commands) shows how to add one. This page explai
 
 ## The Command tab
 
-Select _Commands_ in the tree, under _game_, and click "+ Add Command". (To add one that only works in a single room, see [Commands for one room](#commands-for-one-room) below.)
+1. In the tree, select _Commands_ (below _game_).
+2. Click "+ Add Command".
+
+To add a command that works in only one room, see [Commands for one room](#commands-for-one-room).
 
 ![](/images/CommandHelp.png)
 
 The tab has five fields:
 
-- **Pattern** - what the player types. The dropdown beside it chooses between a "Command pattern" (the simple form described below) and a "Regular expression" (see [Regular expressions in commands](/howto/commands/regular-expressions)).
-- **Name** - the command's internal name. Leave it blank unless you need to refer to the command from a script, or you are deliberately replacing a built-in command of the same name.
-- **Unresolved object text** - what to say when the player names an object the command can't find. Leave it on "Default" for the standard "I can't see that.", or choose "Text" or "Run script".
-- **Scope** - where the command looks for objects. Blank means everything the player can see. See [Scope for commands](/howto/commands/scope).
+- **Pattern** - what the player types. The dropdown next to it has two options. "Command pattern" is the simple form that this page describes. For "Regular expression", see [Regular expressions in commands](/howto/commands/regular-expressions).
+- **Name** - the command's internal name. Leave it empty, unless a script must refer to the command, or you want to replace a built-in command with the same name.
+- **Unresolved object text** - what to say when the player names an object that the command cannot find. "Default" gives the standard "I can't see that." You can also select "Text" or "Run script".
+- **Scope** - where the command looks for objects. If it is empty, the command looks at everything that the player can see. See [Scope for commands](/howto/commands/scope).
 - **Script** - what the command does.
 
 ## Patterns
 
-A pattern is normally just the words you expect. Matching ignores capitals, so a pattern of `help` matches `help`, `HELP` and `Help`.
+Usually, a pattern is only the words that you expect. Capital letters are not important, so the pattern `help` matches `help`, `HELP` and `Help`.
 
-Separate alternatives with semicolons. There is a convention in interactive fiction that a question mark works as a synonym for HELP, so:
+Put semicolons between alternatives. In interactive fiction, a question mark often means the same as HELP. So:
 
 ```quest
 help;?
 ```
 
-Put as many synonyms in as you can think of - every one you leave out is a player typing something reasonable and being told the game doesn't understand.
+Add as many synonyms as you can. For each one that you do not add, a player can type something sensible and see "I don't understand your command."
 
 ### Placeholders
 
-To let the player name something, put a placeholder in the pattern. There are three kinds, and the name you give each one becomes a variable in your script:
+To let the player name something, put a placeholder in the pattern. There are three types. The name of each placeholder becomes a variable in your script:
 
 | Placeholder | Matches | Your script gets |
 |---|---|---|
@@ -49,71 +58,88 @@ To let the player name something, put a placeholder in the pattern. There are th
 | `#exit#` | an exit leading out of the room | the exit |
 | `#text#` | anything at all | a string |
 
-So instead of listing every zombie in the game:
+So you do not have to put each zombie in the pattern:
 
 ```quest
 attack #object#;strike #object#;hit #object#
 ```
 
-Now `HIT UNDEAD` matches the pattern, Quest Viva works out which object "undead" refers to here, and your script gets it in a variable called `object`.
+Now `HIT UNDEAD` matches the pattern. Quest Viva finds the object that "undead" refers to here, and your script gets it in a variable called `object`.
 
-You can have more than one placeholder in a pattern, as long as each has a different name. The name only has to *start* with `object`, `exit` or `text` - that is how Quest Viva knows what to match it against:
+A pattern can have more than one placeholder, but each must have a different name. The name must only *start* with `object`, `exit` or `text`. This tells Quest Viva what to look for:
 
 ```quest
 say #text_greeting# to #object_listener#
 ```
 
-If you use any other name, such as `#whatever#`, the command fails at runtime with "command variable names must begin with 'object', 'exit' or 'text'".
+If you use a different name, such as `#whatever#`, the command fails when it runs. The error says "command variable names must begin with 'object', 'exit' or 'text'".
 
-Placeholders are greedy: the first one takes as much of the input as it can. With `greet #text1# for #text2#`, typing `GREET ANNA FOR BOB FOR CAROL` gives `text1` = "anna for bob" and `text2` = "carol".
+The first placeholder takes as much of the text as possible. For example, the pattern is `greet #text1# for #text2#`, and the player types `GREET ANNA FOR BOB FOR CAROL`. Then `text1` is "anna for bob", and `text2` is "carol".
 
 ### Punctuation in a pattern
 
-Full stops, question marks and brackets are literal characters, so `what?` matches "what" followed by a question mark. Other punctuation that means something in a [regular expression](/howto/commands/regular-expressions) - `*`, `+`, `[`, `]`, `|`, `^`, `$`, `\` - is *not* escaped, and behaves as a regular expression would. If you need one of those literally, switch the dropdown to "Regular expression" and write the pattern out properly.
+Full stops, question marks and brackets match only themselves. So `what?` matches "what" followed by a question mark. Some other characters have a special meaning in a [regular expression](/howto/commands/regular-expressions): `*`, `+`, `[`, `]`, `|`, `^`, `$` and `\`. In a pattern, these keep their special meaning. To match one of these characters itself, set the dropdown to "Regular expression", and write the full regular expression.
 
 ## How Quest Viva picks a command
 
-Every time the player types something, Quest Viva compares it against every command in scope. That includes [verbs](/howto/commands/verbs) - a verb is a command underneath, with a pattern generated from the verb's name.
+Each time the player types something, Quest Viva compares it with each command in scope. This includes [verbs](/howto/commands/verbs). A verb is a type of command, with a pattern that Quest Viva makes from the verb's name.
 
-"In scope" means: every command that sits under _game_ rather than inside something, plus the commands inside the player's current room, plus the commands inside whatever contains that room. Commands belonging to anywhere else are ignored.
+These commands are in scope:
 
-If more than one command matches, Quest Viva picks between them on three criteria, in order:
+- each command directly below _game_
+- the commands in the player's current room
+- the commands in each room that contains that room
 
-1. **The strongest match wins.** Match strength is the number of characters matched *outside* the placeholders. For `ATTACK ZOMBIE`, a command with the pattern `attack zombie` scores 13, and one with `attack #object#` scores 7, so the specific one wins.
-2. **If two commands match equally strongly, a command in the room beats a general one.** A general command that scores higher still wins.
-3. **Otherwise, the command defined last wins.** Your game's commands are loaded after the built-in ones, so a command of yours will beat a built-in command with the same pattern.
+Quest Viva ignores commands in all other places.
 
-That last rule is how you replace a built-in behaviour without touching it. A command with the pattern `help;?` beats the built-in HELP, and a command with the pattern `hit #object#` beats the built-in HIT verb, because both are ties on strength and yours is defined later.
+If more than one command matches, Quest Viva uses these rules, in this order:
+
+1. **The strongest match wins.** The match strength is the number of characters that match *outside* the placeholders. For `ATTACK ZOMBIE`, the pattern `attack zombie` gets 13, and `attack #object#` gets 7. So the more specific pattern wins.
+2. **If two commands have the same strength, a command in the room wins over a general command.** But a general command with a higher strength still wins.
+3. **If not, the command that is defined last wins.** Quest Viva loads your game's commands after the built-in commands. So your command wins over a built-in command with the same pattern.
+
+With the last rule, you can replace a built-in behaviour without changing it. A command with the pattern `help;?` wins over the built-in HELP. A command with the pattern `hit #object#` wins over the built-in HIT verb. In both cases, the strength is the same, and your command is defined later.
 
 ### When nothing matches
 
-If no command matches at all, Quest Viva prints the `UnrecognisedCommand` message - "I don't understand your command." by default. You can [change that message](/howto/text/messages) like any other.
+If no command matches, Quest Viva shows the `UnrecognisedCommand` message. By default, this is "I don't understand your command." You can [change this message](/howto/text/messages) like the other messages.
 
-Nothing else happens: the turn doesn't count, so turn scripts don't run and timers don't advance.
+Nothing else happens. The turn does not count, so turn scripts do not run.
 
-For more control, use the game's `unresolvedcommandhandler` script (tick "Show advanced scripts for the game object" on the game's _Features_ tab, then use its _Advanced Scripts_ tab). It receives what the player typed in a string variable called `command`:
+For more control, use the game's `unresolvedcommandhandler` script:
+
+1. On the game's _Features_ tab, select "Show advanced scripts for the game object".
+2. Open the game's _Advanced Scripts_ tab.
+3. Set "Unresolved command script".
+
+The script gets the player's text in a string variable called `command`:
 
 ```quest
 msg ("I have no idea what '" + command + "' means.")
 ```
 
-That lets you answer in your game's own voice, keep a list of what players tried, or make a last-chance attempt to parse the input yourself. You don't need to suppress turn scripts in it - they weren't going to run.
+With this script, you can reply in your game's own style, or keep a list of what players tried. You can also try to understand the text yourself. You do not have to suppress turn scripts in it, because they do not run.
 
 ## Matching the object
 
-Choosing the command and finding the object are two separate steps, and Quest Viva never goes back. Once it has settled on the best-matching command, that is the command that will run - if the object can't be found, it says so rather than trying the next-best command.
+Quest Viva first chooses the command, and then it finds the object. It never goes back. When it has the best command, that command runs. If it cannot find the object, it says so. It does not try the next best command.
 
-To match a word to an object, Quest Viva looks at each object in scope and compares the word against the object's display name and each of its alternate names on the _Object_ tab. A word matching the whole name is preferred; failing that, a word matching the start of the name, or the start of any word in it, will do. So a "rusty sword" answers to `sword` and `rus`. Leading "the", "a" and "an" are ignored.
+To match a word to an object, Quest Viva looks at each object in scope. It compares the word with the object's display name, and with each of its other names on the _Object_ tab:
 
-**If nothing matches**, the command's "Unresolved object text" is printed, or "I can't see that." if you left it on Default. As with an unrecognised command, the turn doesn't count. When the pattern has more than one placeholder, the word that failed is added in brackets, so the player can tell which one you mean: "I can't see that. (fred)". The player can then correct themselves with `OOPS FRED`, and the command is retried with the new word.
+- It prefers a word that matches all of the name.
+- If there is no such match, a word that matches the start of the name, or the start of a word in it, is enough.
 
-Choosing "Run script" for the unresolved text gives your script two variables: `object`, the text the player typed, and `key`, the name of the placeholder that failed.
+So a "rusty sword" matches `sword` and `rus`. Quest Viva ignores "the", "a" and "an" at the start.
+
+**If nothing matches**, Quest Viva shows the command's "Unresolved object text". If you left it on "Default", it shows "I can't see that." As with an unrecognised command, the turn does not count. When the pattern has more than one placeholder, the word that failed is added in brackets, for example "I can't see that. (fred)". This tells the player which word was wrong. The player can then type `OOPS FRED`, and Quest Viva tries the command again with the new word.
+
+If you set the unresolved text to "Run script", your script gets two variables. `object` is the text that the player typed. `key` is the name of the placeholder that failed.
 
 ```quest
 msg ("You cannot find any '" + object + "' to dig up.")
 ```
 
-**If several objects match**, Quest Viva asks which one the player meant and carries on with their answer:
+**If more than one object matches**, Quest Viva asks the player which one they mean. Then it continues with their answer:
 
 ```
 > attack rusty
@@ -122,11 +148,11 @@ Please choose which 'rusty' you mean:
 2: rusty shield
 ```
 
-**If exactly one matches**, your script runs.
+**If exactly one object matches**, your script runs.
 
 ## Writing the script
 
-The clearest way to build a command's script is as a list of things that would stop it working, each with its own response, and the success at the end. Work out your checklist - for an attack command, that the target is an enemy, that it's still alive, and that the player is armed - then turn each one into an `else if`:
+A good way to write a command's script is as a list of the things that stop it. Give each one its own response, and put the success at the end. First, make your list. For an attack command, the target must be an enemy, it must be alive, and the player must have a weapon. Then make each item an `else if`:
 
 ```quest
 if (not GetBoolean(object, "enemy")) {
@@ -144,38 +170,38 @@ else {
 }
 ```
 
-It is all one `if`, so the first failing check is the only message the player sees. Put the checks in the order that gives the most helpful answer - the player would rather hear "you have no weapon" than "it's already dead".
+It is all one `if`, so the player sees only the message of the first check that fails. Put the checks in the order that gives the most useful answer. For example, "you have no weapon" is more useful than "it's already dead".
 
-You don't need a check for "is the object here?": Quest Viva only resolved the object because it *is* in scope. (That changes if you set the command's Scope to somewhere the player isn't - see [Scope for commands](/howto/commands/scope).)
+You do not have to check that the object is here. Quest Viva found the object only because it *is* in scope. This is not true if you set the command's Scope to a place where the player is not. See [Scope for commands](/howto/commands/scope).
 
-Use `GetDisplayAlias` or `GetDisplayName` rather than `object.name` in anything the player sees. An object's name is the internal one, which is often not what you want shown, and [neutral language](/howto/text/neutral-language) explains how to keep your responses grammatical for any object.
+In text that the player sees, use `GetDisplayAlias` or `GetDisplayName`, not `object.name`. An object's name is its internal name, which is often not what you want to show. To make your responses correct for any object, see [Using neutral language](/howto/text/neutral-language).
 
 ## Commands for one room
 
-Some commands only mean anything in one place - `CLIMB` in the room with the drainpipe, `SWIM` at the riverbank. Rather than testing the player's location in the script, write two commands with the same pattern: a general one, and one that lives inside the room.
+Some commands are useful in only one place. Examples are `CLIMB` in the room with the drainpipe, and `SWIM` at the river. Do not test the player's location in the script. Make two commands with the same pattern: a general command, and a command in the room.
 
-Add the room one from the room's own _Scripts_ tab: the _Commands_ list at the bottom has its own "+ Add Command" button. The new command appears in the tree underneath the room. (If you created a command in the wrong place, its "..." menu in the tree has a "Move to…" option.)
+To add the room command, open the room's _Scripts_ tab. The _Commands_ list at the bottom has its own "+ Add Command" button. The new command shows in the tree below the room. If you made a command in the wrong place, use "Move to…" in its "..." menu in the tree.
 
-Give both commands the pattern `climb`. The room one does the work:
+Give both commands the pattern `climb`. The room command does the work:
 
 ```quest
 msg ("You climb the drainpipe and go in through the window.")
 MoveObject (game.pov, bedroom)
 ```
 
-and the general one, added under _Commands_ as usual, handles everywhere else:
+Add the general command below _Commands_, as usual. It handles all the other places:
 
 ```quest
 msg ("There is nothing to climb here.")
 ```
 
-The room command wins while the player is in that room. For a second climbable room, add a second room command - no `if` needed anywhere.
+While the player is in the room, the room command wins. For a second room where the player can climb, add a second room command. You do not need an `if` anywhere.
 
-A command in a room that *contains* other rooms works throughout that region, which is a tidy way to give a whole area its own vocabulary.
+A command in a room that *contains* other rooms works in all of those rooms. This is an easy way to give a full area its own words.
 
 ## Commands that shouldn't use up a turn
 
-By default, running a command's script ends the turn: turn scripts run and timers count down. For a command that isn't an action in the game world - a HINTS command, a command that lists the player's achievements, anything meta - call `SuppressTurnscripts` in the script:
+By default, a command's script ends the turn, so turn scripts run. Some commands are not actions in the game world, for example a HINTS command or a command that lists the player's achievements. In these commands, call `SuppressTurnscripts`:
 
 ```quest
 SuppressTurnscripts
@@ -186,22 +212,39 @@ The built-in HELP, SAVE, UNDO and transcript commands all do this.
 
 ## Changing the commands Quest Viva provides
 
-Quest Viva already understands a large vocabulary before you add anything: movement (`GO NORTH`, `N`, `IN`, `UP`), `LOOK`, `LOOK AT`, `TAKE`, `DROP`, `INVENTORY`, `OPEN`, `CLOSE`, `PUT X IN Y`, `TAKE X FROM Y`, `GIVE X TO Y`, `USE X ON Y`, `ASK X ABOUT Y`, `TELL X ABOUT Y`, `WAIT`, `XYZZY` and the housekeeping commands `HELP`, `SAVE`, `UNDO`, `QUIT`, `OOPS`, `AGAIN`, `RESTART`, `VERSION` and `TRANSCRIPT`, plus around thirty [verbs](/howto/commands/verbs) such as EAT, DRINK, CLIMB, PUSH, PULL, READ and SEARCH.
+Quest Viva already understands many commands before you add any:
 
-To see them all, click the tree view options button (next to the "Filter..." box) and select "Show Library Elements", then look under _Commands_ and _Verbs_. Library elements appear in grey and are read-only.
+- movement: `GO NORTH`, `N`, `IN` and `UP`
+- `LOOK`, `LOOK AT`, `TAKE`, `DROP`, `INVENTORY`, `OPEN`, `CLOSE` and `WAIT`
+- `PUT X IN Y`, `TAKE X FROM Y`, `GIVE X TO Y`, `USE X ON Y`, `ASK X ABOUT Y` and `TELL X ABOUT Y`
+- `XYZZY`
+- the commands that control the game: `HELP`, `SAVE`, `UNDO`, `QUIT`, `OOPS`, `AGAIN`, `RESTART`, `VERSION` and `TRANSCRIPT`
+- approximately thirty [verbs](/howto/commands/verbs), such as EAT, DRINK, CLIMB, PUSH, PULL, READ and SEARCH
+
+To see all of them:
+
+1. At the top of the tree, click the tree view options button, next to the "Filter..." box.
+2. Select "Show Library Elements".
+3. Look below _Commands_ and _Verbs_.
+
+Library elements are grey, and you cannot edit them.
 
 There are three ways to change one:
 
-- **Only the wording.** If all you want is different text, you probably want the [template](/howto/text/messages) it prints, not the command itself.
-- **Add your own version.** A command of yours with the same pattern beats the built-in one, because it is defined later. Nothing else needs doing.
-- **Replace it outright.** Select the built-in command in the tree and click "Copy into your game" in the banner at the top. You now own a copy with the same name, which replaces the library's version completely, and you can edit its pattern and script freely. This is also how you switch a command off: copy it in, set the Pattern dropdown to "Regular expression", and enter `(?!)`, which is a regular expression that can never match anything.
+- **Change only the text.** If you want only different text, change the [template](/howto/text/messages) that the command shows, not the command.
+- **Add your own version.** Your command with the same pattern wins over the built-in command, because it is defined later. You do not have to do anything more.
+- **Replace it completely.** Select the built-in command in the tree, and click "Copy into your game" at the top. Now you have your own copy with the same name. It replaces the library's version completely, and you can change its pattern and script.
 
-  The same trick switches off a built-in verb. You rarely need it - your own command with the same pattern normally wins - but a regular expression that puts the verb word inside a capture group does not, because [that lowers its match strength](/howto/commands/regular-expressions#alternatives).
+  You can also use this to turn off a command. Copy it into your game, and set the Pattern dropdown to "Regular expression". Then type `(?!)`. This regular expression never matches anything.
 
-[Overriding functions](/customise/overriding) covers copying library elements into your game in more detail.
+  You can turn off a built-in verb in the same way. Usually you do not have to, because your own command with the same pattern wins. But a regular expression that puts the verb word in a capture group does not win, because [this makes its match strength lower](/howto/commands/regular-expressions#alternatives).
+
+For more about copying library elements into your game, see [Overriding functions](/customise/overriding).
 
 :::note
-Assigning to `cmd.pattern` during play changes the pattern from the next command on, in a game saved in Quest Viva 6.2 or later ([ASL 620](/reference/asl-versions)). In an older game, it has no effect once the command has been matched. The value you assign is used as a [regular expression](/howto/commands/regular-expressions), not converted the way a simple pattern is when the game loads, so write `cmd.pattern = "^frob$"` rather than `"frob"`, and `(?<object>.*)` rather than `#object#`. To turn a command off while the game is running, it is usually simpler to put the test in its script.
+A script can set `cmd.pattern` during the game. In a game saved in Quest Viva 6.2 or later ([ASL 620](/reference/asl-versions)), the new pattern applies from the next command. In an older game, it has no effect when the command has matched.
+
+Quest Viva uses the new value as a [regular expression](/howto/commands/regular-expressions). It does not change it as it does a simple pattern when the game loads. So write `cmd.pattern = "^frob$"`, not `"frob"`, and `(?<object>.*)`, not `#object#`. To turn off a command during the game, it is usually easier to put a test in its script.
 :::
 
 ## See also

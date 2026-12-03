@@ -40,7 +40,7 @@ Any attribute of the player or of the `game` object can go in this list - a mood
 
 ### The script
 
-Click "+ Add" on the toolbar and choose "Add Turn Script". A turn script created inside a room only runs while the player is in that room, which is genuinely useful, but ours should run everywhere - so use "Move to…" on it in the tree and pick the "Objects" label at the very top.
+Select "game" in the tree and go to its _Scripts_ tab. Below "Turn scripts - run after every turn the player takes in this game", click "+ Add Turn Script". A turn script added here runs everywhere. (You can also add one to a room, with "+ Add" on the toolbar - that one only runs while the player is in that room, which is genuinely useful, but ours should run everywhere.)
 
 Make sure "Enabled when the game begins" is ticked. The Name box is optional; you only need one if you want to switch the turn script on and off from a script. Leave it blank.
 
@@ -83,7 +83,7 @@ Smell the bin, then type two more commands, and the second message arrives at th
 
 Now the bee. Every 20 seconds of real time, it should buzz past the player.
 
-Click "+ Add" and choose "Add Timer". Call it "bee timer". Set the Interval to 20 - that's in seconds - and leave "Start timer when the game begins" unticked, because there's no bee until the player opens the window.
+Select "Advanced" in the tree and click "+ Add Timer". Call it "bee timer". Set the Interval to 20 - that's in seconds - and leave "Start timer when the game begins" unticked, because there's no bee until the player opens the window.
 
 For the timer's script, add "Print a message" with something like "The bee buzzes past you. Pesky bee."
 

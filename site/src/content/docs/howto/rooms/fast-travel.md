@@ -23,7 +23,7 @@ Each room that is a bus stop has a flag. To add the flag:
 Then add the command:
 
 1. In the tree, select "Commands" (below "game").
-2. Click "+ Add" and select "Add Command".
+2. Click "+ Add Command".
 3. Type the pattern `catch bus;take bus`.
 4. Paste this script into code view:
 

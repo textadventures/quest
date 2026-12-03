@@ -3,13 +3,13 @@ title: Functions
 description: Write your own functions with parameters and return values, call them from scripts and expressions, and override the built-in ones
 ---
 
-A function is a script with a name. Once you have written one, you can run it from anywhere in your game - a command, a verb, a room's entry script, another function - instead of building the same script again in each place. This page covers writing your own functions, giving them parameters and a return value, and replacing the ones that come with Quest Viva.
+A function is a script with a name. You can run it from anywhere in your game. For example, you can run it from a command, a verb, a room's entry script or a different function. So you do not have to make the same script again in each place. This page shows how to write your own functions, give them parameters and a return value, and replace the functions that come with Quest Viva.
 
-Quest Viva already has a large number of functions built in, listed in the [function reference](/reference/functions/). It also has [script commands](/reference/script-commands/), which look similar but are written in lower case (`msg`, `list add`, `firsttime`) and can't be used in an expression. When you pick "Print" in the script editor, you are adding the `msg` script command.
+Quest Viva already has many functions. The [function reference](/reference/functions/) lists them. It also has [script commands](/reference/script-commands/), which look similar. But script commands are in lower case (`msg`, `list add`, `firsttime`), and you cannot use them in an expression. When you select "Print a message" in the script editor, you add the `msg` script command.
 
 ## When to write one
 
-Write a function when the same work has to happen in more than one place, or when a chunk of script is long enough that the script around it has become hard to read.
+Write a function when the same work must happen in more than one place. Also write one when a part of a script becomes so long that the script around it is difficult to read.
 
 | You want | Use |
 |---|---|
@@ -18,33 +18,38 @@ Write a function when the same work has to happen in more than one place, or whe
 | Different behaviour on each of several objects | A [verb](/howto/commands/verbs) or script attribute on each object |
 | The same behaviour on every object of a kind | A [type](/customise/object-types) with the script on it |
 
-A common case is one action the player can reach several ways. If there is a chair the player can sit on, they might type SIT, or SIT ON CHAIR, or click the chair's "Sit on" verb. Those are three different places in the editor, but they should all do the same thing, so the script goes in one function and each of the three calls it.
+Often, the player can get to one action in several ways. For example, there is a chair. The player can type SIT, or SIT ON CHAIR, or click the chair's "Sit on" verb. These are three different places in the editor, but they must all do the same thing. So put the script in one function, and call it from all three places.
 
 ## Creating a function
 
-Click **Advanced** at the bottom of the tree and choose **Add Function**. (Once your game has a function, *Functions* appears under Advanced too, and its "⋯" button has **Add Function here**.) The function's tab has four things on it:
+1. In the tree, select **Advanced**.
+2. Click **+ Add Function**.
 
-- **Name** - by convention each word is capitalised and the spaces are left out, so `SitOnChair`, not `sit on chair`. The name has to be unique across your game and the libraries it uses.
-- **Return type** - leave it as *None* unless the function works something out and hands it back. See [Returning a value](#returning-a-value).
-- **Parameters** - the values the function is given when it is called. See [Parameters](#parameters).
-- **Script** - the script itself, built the same way as any other.
+When your game has a function, *Functions* also shows below Advanced. Its "⋯" button has **Add Function**.
+
+The function's tab has four things:
+
+- **Name** - usually, each word starts with a capital letter, and there are no spaces. So use `SitOnChair`, not `sit on chair`. No other function in your game or its libraries can have the same name.
+- **Return type** - leave it as *None*, unless the function calculates something and gives it back. See [Returning a value](#returning-a-value).
+- **Parameters** - the values that the function gets when it is called. See [Parameters](#parameters).
+- **Script** - the script itself. You make it in the same way as any other script.
 
 ## Calling a function
 
-In the script editor, use **Call function** from the *Scripts* category, pick the function from the list, and fill in the parameters. In code, that is just the function's name followed by its parameters in brackets:
+In the script editor, use **Call function** from the *Scripts* category. Select the function from the list, and set the parameters. In code, type the function's name, and then its parameters in brackets:
 
 ```quest
 SitOnChair (chair)
 ```
 
-A function that takes no parameters can be called with empty brackets or with nothing at all, as long as it is on a line of its own:
+You can call a function that has no parameters with empty brackets, or with no brackets. But it must be on its own line:
 
 ```quest
 ResetPuzzle ()
 ResetPuzzle
 ```
 
-A function that returns a value can be used anywhere an expression can, including inside another function call, inside a condition, or in the [text processor](/howto/text/text-processor):
+You can use a function that gives a value anywhere that an expression can go. For example, you can use it in a different function call, in a condition, or in the [text processor](/howto/text/text-processor):
 
 ```quest
 msg ("You have " + ScoreForRank(player.rank) + " points.")
@@ -57,11 +62,11 @@ if (ScoreForRank(player.rank) > 100) {
 Your rank is worth {=ScoreForRank(player.rank)} points.
 ```
 
-A function whose return type is *None* can't be used like that. Doing so stops the script with "Function did not return a value".
+You cannot use a function with the return type *None* in this way. If you do, the script stops with "Function did not return a value".
 
 ## Parameters
 
-Parameters let one function handle several situations. Add each one to the **Parameters** list on the function's tab, then refer to it in the script by the name you gave it, as though it were a local variable.
+With parameters, one function can handle several situations. Add each parameter to the **Parameters** list on the function's tab. Then, in the script, use the name that you gave it, as you use a local variable.
 
 ```quest
 // SitOnChair, with one parameter named "seat"
@@ -69,9 +74,9 @@ msg ("You sit on the " + GetDisplayAlias(seat) + ".")
 player.sat = true
 ```
 
-The names in the function have nothing to do with the names at the call site - only the order matters. Whatever is passed first goes into the first parameter, whatever is passed second into the second, and so on. Passing the wrong number stops the script with an error that says so: "Too few parameters passed to … function - only 1 passed, but 2 expected".
+The names in the function are not related to the names where you call it. Only the order is important. The first value goes into the first parameter, the second value into the second parameter, and so on. If you give the wrong number of values, the script stops with an error. For example: "Too few parameters passed to … function - only 1 passed, but 2 expected".
 
-So the SIT ON #object# command passes its `object` variable, and a `siton` verb on the chair passes `this`, the object the script is attached to:
+So the SIT ON #object# command gives its `object` variable. A `siton` verb on the chair gives `this`, the object that has the script:
 
 ```quest
 // In the command
@@ -83,7 +88,7 @@ SitOnChair (object)
 SitOnChair (this)
 ```
 
-That leaves a decision: who checks that the thing really can be sat on? The verb doesn't need to, because it only exists on things that can. The command does, because the player can type SIT ON ANYTHING. Checking in the caller keeps the function simple:
+You must decide which script checks that the player can sit on the thing. The verb does not have to check, because it is only on things that the player can sit on. The command must check, because the player can type SIT ON ANYTHING. When the caller checks, the function stays simple:
 
 ```quest
 if (not GetBoolean(object, "cansiton")) {
@@ -94,11 +99,12 @@ else {
 }
 ```
 
-Whichever you choose, be clear about what the function assumes - that it is given an object, that the object is present, that it has the attributes the script reads. A comment at the top of the function saying so is worth the two seconds it takes. Calling the parameter `seat` is not a guarantee that it is one.
+Whichever you choose, be clear about what the function expects. For example, it expects an object, the object is there, and the object has the attributes that the script reads. Put a comment at the top of the function that says this. If you call the parameter `seat`, this does not make sure that it is a seat.
 
 ## Returning a value
 
-Set the function's **Return type** to the kind of value it hands back - string, boolean, integer, double, object, one of the list or dictionary types - and end the script with the `return` script command ("Set this function's return value" in the *Scripts* category).
+1. Set the function's **Return type** to the type of value that it gives. This can be string, boolean, integer, double, object, or one of the list or dictionary types.
+2. End the script with the `return` script command. In the *Scripts* category, this is "Set this function's return value".
 
 ```quest
 // Sittables, return type "object list"
@@ -111,9 +117,9 @@ foreach (o, ScopeVisible()) {
 return (seats)
 ```
 
-A function can have as many parameters as you like, but only one return value.
+A function can have as many parameters as you want, but only one return value.
 
-`return` also stops the function there and then - nothing after it runs. That is often the point. To find the first object that matches rather than all of them, return as soon as you have it:
+`return` also stops the function immediately. Nothing after it runs. This is often what you want. For example, to find only the first object that matches, give it back as soon as you find it:
 
 ```quest
 // FirstSittable, return type "object"
@@ -125,13 +131,13 @@ foreach (o, ScopeVisible()) {
 return (null)
 ```
 
-The last line matters. If every path through the script does not end at a `return`, the call fails with "Function did not return a value". Pick a sensible default - `null` for an object, an empty list for a list, `0` or `-1` for a number - and make sure everywhere that calls the function copes with getting it.
+The last line is important. Each path through the script must end at a `return`. If one does not, the call fails with "Function did not return a value". Select a sensible default, such as `null` for an object, an empty list for a list, or `0` or `-1` for a number. Then make sure that each script that calls the function can handle this value.
 
-(Games last saved in Quest 5.4 or earlier behave differently: there, `return` sets the value but the script carries on.)
+Games last saved in Quest 5.4 or earlier work differently. In them, `return` sets the value, but the script continues.
 
 ## Variables inside a function
 
-A function's script runs in its own space. Local variables you set before the call are not visible inside it, and local variables the function sets are gone when it finishes:
+A function's script runs separately. It cannot see the local variables that you set before the call. And the local variables that the function sets go when it ends:
 
 ```quest
 seat = chair
@@ -139,9 +145,9 @@ SitOnChair (seat)
 // Inside SitOnChair, "seat" is only there because it is a parameter
 ```
 
-`this` is not available either, even when the function was called from an object's script. If the function needs to know which object it is working on, pass it in as a parameter - that is what `SitOnChair (this)` above is doing.
+`this` is also not available, even when an object's script called the function. If the function must know which object to work on, give the object as a parameter. `SitOnChair (this)` above does this.
 
-Anything a function needs to share with the rest of the game has to live somewhere that outlives the call: an attribute on an object, or on `game`.
+If a function must share something with the rest of the game, keep it in a place that stays after the call. This is an attribute on an object, or on `game`.
 
 ```quest
 // Called several times during a turn
@@ -150,7 +156,7 @@ game.damagethisturn = game.damagethisturn + n
 
 ## Recursion
 
-A function can call itself. Each call gets its own copies of the parameters, so this works as you would expect:
+A function can call itself. Each call gets its own copies of the parameters, so this works as you expect:
 
 ```quest
 // Factorial, one parameter "n", return type "integer"
@@ -160,29 +166,42 @@ if (n <= 1) {
 return (n * Factorial(n - 1))
 ```
 
-`Factorial(5)` gives 120. The important part is the first two lines: something has to stop the recursion, or the function calls itself forever and the game gives up with an error. Recursion is the natural fit for walking a tree of objects - a container inside a container inside a room - where you don't know in advance how deep it goes.
+`Factorial(5)` gives 120. The first two lines are the important part. Something must stop the recursion. If nothing does, the function calls itself again and again, and the game stops with an error. Recursion is useful when you look through a tree of objects, and you do not know how deep it is. An example is a container in a container in a room.
 
 ## Organising functions into folders
 
-Once your game has more than a handful of functions, you can group them. Click the "⋯" button next to a function in the tree and choose **Move to folder…**. Pick an existing folder, or type a name to create a new one. To take a function back out, choose *(top level)*.
+When your game has many functions, you can put them in groups:
 
-A folder's own "⋯" menu moves the whole folder up or down, and **Add Function here** creates a new function already inside it.
+1. In the tree, click the "⋯" button next to a function.
+2. Select **Move to folder…**.
+3. Select a folder, or type a name to make a new one.
 
-Folders only affect how the tree looks. A function is still called by its name, wherever it is filed.
+To take a function out of a folder, select *(top level)*.
+
+A folder's own "⋯" menu moves the full folder up or down. Its **Add Function here** makes a new function in the folder.
+
+Folders change only how the tree looks. You still call a function by its name, in whichever folder it is.
 
 ## Overriding a built-in function
 
-Almost everything Quest Viva does is itself a function in the Core library, and you can replace any of them with your own version. Say you want room descriptions formatted differently: click the tree view options button above the tree and tick **Show Library Elements**, and the library's functions, commands and types appear in grey. Find the one you want - `ShowRoomDescription`, here - using the filter box above the tree. It opens with a banner saying it comes from a library and can't be edited directly; click **Copy into your game** on that banner, and you now have your own copy to edit.
+Almost everything that Quest Viva does is a function in the Core library. You can replace these functions with your own versions. For example, to change how room descriptions look:
 
-Keep the name, return type and parameters exactly as they were. Everything else in Core still calls the function expecting the original signature, so changing it breaks things a long way from where you changed it. Script commands and a few of the most fundamental functions can't be overridden at all.
+1. Click the tree view options button above the tree, and select **Show Library Elements**. The library's functions, commands and types show in grey.
+2. In the filter box above the tree, type the function's name, such as `ShowRoomDescription`.
+3. Select the function. A message tells you that it comes from a library, so you cannot edit it directly.
+4. Click **Copy into your game**. Now you have your own copy, which you can edit.
 
-Overriding is powerful and easy to get wrong, so change as little as you can get away with, and test it.
+Keep the name, the return type and the parameters exactly the same. All other parts of Core still call the function, and they expect the original parameters and return type. If you change them, things stop working in places far from your change.
+
+You cannot override script commands. You also cannot override the functions that are part of the engine itself, such as `GetBoolean`. If your function has the same name as one of these, the editor warns you.
+
+Overriding is powerful, but it is easy to make mistakes. So change as little as possible, and test it.
 
 ## Testing a function
 
-The quickest way to exercise a new function is to call it a few times from the game's start script with different values, print what comes back, and run the game - then take those lines out again. Test the awkward cases as well as the obvious ones: an empty list, a missing attribute, the object that isn't there.
+The quickest way to test a new function is from the game's start script. Call it some times with different values, print the results, and run the game. Then remove those lines. Test the difficult cases, and also the usual cases. For example, test an empty list, an attribute that is not set, and an object that is not there.
 
-For something you will want to check more than once, a [walkthrough](/howto/testing/walkthroughs) with `assert:` lines does the same job automatically every time you run it, and the [Debugger](/howto/testing/debugging) lets you watch attributes change as you play.
+If you want to check something more than one time, use a [walkthrough](/howto/testing/walkthroughs) with `assert:` lines. It does the same checks each time that you run it. And the [Debugger](/howto/testing/debugging) shows the attributes change while you play.
 
 ## See also
 

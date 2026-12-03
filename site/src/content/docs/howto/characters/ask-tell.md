@@ -102,8 +102,8 @@ ShowPage (mary_heart, true, false)
 
 It is not fun to guess topics. The commands in this section help the player. To add one:
 
-1. In the tree, select "Commands".
-2. Click "+ Add" and select "Add Command".
+1. In the tree, select "Commands" (below "game").
+2. Click "+ Add Command".
 3. Type the pattern.
 4. Paste in the script.
 

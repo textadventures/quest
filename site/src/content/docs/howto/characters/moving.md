@@ -55,8 +55,8 @@ When a character moves, the player must see what happens in the player's room, a
 
 It is easiest to put this in a function that all characters can use:
 
-1. In the tree, select "Functions".
-2. Click "+ Add" and select "Add Function".
+1. In the tree, select "Advanced".
+2. Click "+ Add Function".
 3. Name it `MoveCharacter`.
 4. Add two parameters, `npc` and `room`.
 5. Type this script:
