@@ -144,6 +144,9 @@ function plainText(text) {
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "LINK")
     .replace(/<https?:[^>]*>/g, "LINK")
     .replace(/<[^>]+>/g, "")
+    // Remove bold and italic marks first, so that a quote in them
+    // (**"Can be switched on/off"**) starts and ends at a word boundary.
+    .replace(/[*_]/g, "")
     // A quote that ends a sentence ("You open it.") keeps its full stop, so
     // the sentence still ends there. A quote mark only opens a quote at the
     // start of a word and only closes one at the end of a word, so a stray
@@ -151,8 +154,7 @@ function plainText(text) {
     // MAX_QUOTE_WORDS is still most likely a mistake, so its words count.
     .replace(/(^|[\s([—-])["“]([^"”\n]*?)([.!?]?)["”](?=$|[\s.,;:!?)\]])/g, (match, before, quoted, stop) =>
       wordCount(quoted) > MAX_QUOTE_WORDS ? match : before + "QUOTE" + stop)
-    .replace(/\{[^}]*\}/g, "")
-    .replace(/[*_]/g, "");
+    .replace(/\{[^}]*\}/g, "");
 }
 
 /** Splits text into sentences. A full stop inside quotes ("It is on.") ends a sentence only if one follows. */

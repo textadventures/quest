@@ -1,8 +1,8 @@
 # Docs style guide
 
 The rules for writing pages on the docs site (`site/src/content/docs/`).
-The how-to pages, reference pages and the `qv` pages use "STE-lite". The
-tutorials and the "Understanding" pages do not.
+The how-to, reference and publishing pages and the `qv` pages use
+"STE-lite". The tutorials and the "Understanding" pages do not.
 
 ## STE-lite
 
