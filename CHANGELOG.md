@@ -1,5 +1,26 @@
 # Changelog
 
+## [6.2.0-beta.2](https://github.com/textadventures/quest/compare/v6.2.0-beta.1...v6.2.0-beta.2) (2026-12-03)
+
+
+### Features
+
+* add qv preview --host, to play a game on a phone on the same network ([#3187](https://github.com/textadventures/quest/issues/3187)) ([11d5938](https://github.com/textadventures/quest/commit/11d59386c9b971a2128ec8ab33e12cf367c8ff18))
+* **Editor:** say where a script error happened in Preview, with a link to it ([#3190](https://github.com/textadventures/quest/issues/3190)) ([caebe42](https://github.com/textadventures/quest/commit/caebe4260a3ddb2a55cc4a77d86228fedd62b763))
+* pan the map with two fingers on a touchpad ([#3184](https://github.com/textadventures/quest/issues/3184)) ([a274088](https://github.com/textadventures/quest/commit/a274088ff27f3ed66ff3e8d365fa71746cf0744f))
+* **Player:** list recent script errors in the Debugger ([#3191](https://github.com/textadventures/quest/issues/3191)) ([525fc6a](https://github.com/textadventures/quest/commit/525fc6ace59754c11dce3ffd33cb7af7067ec3b4))
+* **Player:** tint pane headings and let games choose their colours ([#3186](https://github.com/textadventures/quest/issues/3186)) ([5f3d0c7](https://github.com/textadventures/quest/commit/5f3d0c790608bbb36f8245ac75ed40774ab87e63))
+
+
+### Bug Fixes
+
+* **Editor:** draw the map once when it opens, not again a moment later ([#3181](https://github.com/textadventures/quest/issues/3181)) ([d8523dc](https://github.com/textadventures/quest/commit/d8523dc523d9aaff75fda48f0ee1838d98ad1518))
+* **Editor:** put in/out rooms inside or around the room on the map, and speed up pinch zoom ([#3177](https://github.com/textadventures/quest/issues/3177)) ([1bac1a1](https://github.com/textadventures/quest/commit/1bac1a1697cb3bec8a94af24ade9263ffcf2421c))
+* **Editor:** stop the Room Descriptions tab making the whole page scroll ([#3176](https://github.com/textadventures/quest/issues/3176)) ([4a4b273](https://github.com/textadventures/quest/commit/4a4b2738630885590111c8c50df98d367931684a))
+* **Player:** hide "More below" once the page can't scroll any further ([#3206](https://github.com/textadventures/quest/issues/3206)) ([f62a58a](https://github.com/textadventures/quest/commit/f62a58a0f10edb2fc2e1ddbcd6d02f0348b6b06e))
+* **Player:** keep the other names when ALL is part-way through a list ([#3193](https://github.com/textadventures/quest/issues/3193)) ([be3fcbf](https://github.com/textadventures/quest/commit/be3fcbfcdc2eac24f9d937d675dd2282ecb687e2))
+* **Player:** let a game change a command's pattern during play, from ASL 620 ([#3188](https://github.com/textadventures/quest/issues/3188)) ([8fd9347](https://github.com/textadventures/quest/commit/8fd9347b87df156c9554e0ac19f38004aa16c889))
+
 ## [6.2.0-beta.1](https://github.com/textadventures/quest/compare/v6.1.0...v6.2.0-beta.1) (2026-12-02)
 
 
