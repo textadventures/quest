@@ -766,7 +766,11 @@
 
           ShowMenu(DynamicTemplate("DisambiguateMenu", value), candidates, true) {
             if (result <> null) {
-              list add (game.pov.currentcommandpendingobjectlist, GetObject(result))
+              // The object may be in the list already, from ALL or an earlier name
+              object = GetObject(result)
+              if (not ListContains(game.pov.currentcommandpendingobjectlist, object)) {
+                list add (game.pov.currentcommandpendingobjectlist, object)
+              }
               ResolveNextNameListItem
             }
           }

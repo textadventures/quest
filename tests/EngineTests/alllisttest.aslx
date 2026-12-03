@@ -15,5 +15,13 @@
     <object name="rope">
       <take />
     </object>
+    <object name="red_book">
+      <alias>red book</alias>
+      <take />
+    </object>
+    <object name="blue_book">
+      <alias>blue book</alias>
+      <take />
+    </object>
   </object>
 </asl>

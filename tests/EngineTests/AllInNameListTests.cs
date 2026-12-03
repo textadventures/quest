@@ -48,4 +48,28 @@ public class AllInNameListTests
         output.Count(line => line.StartsWith("rope: ")).ShouldBe(1);
         output.ShouldNotContain(line => line.StartsWith("hat: "));
     }
+
+    [TestMethod]
+    public async Task AnObjectChosenFromTheMenuAfterAll_IsDoneOnce()
+    {
+        var driver = await LoadAsync();
+
+        await driver.SendCommandAsync("take all and book");
+        // The menu is a numbered list, answered by typing the number; 1 is the red book
+        var output = await driver.SendCommandAsync("1");
+
+        output.Count(line => line.StartsWith("red book: ")).ShouldBe(1);
+        Parent(driver, "red_book").ShouldBe(driver.Model.Elements.Get("player"));
+    }
+
+    [TestMethod]
+    public async Task AnUnknownNameWithAll_StopsTheWholeCommand()
+    {
+        var driver = await LoadAsync();
+
+        var output = await driver.SendCommandAsync("take all and xyzzy");
+
+        output.ShouldContain("I can't see that.");
+        Parent(driver, "lamp").ShouldBe(driver.Model.Elements.Get("hall"));
+    }
 }
