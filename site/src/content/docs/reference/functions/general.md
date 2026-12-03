@@ -11,30 +11,30 @@ CurrentDateUTC()
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-Returns the [int](/reference/attributes/types#int) value of the current Unix epoch time in UTC. 
+Returns the current Unix time in UTC, as an [int](/reference/attributes/types#int).
 
-Information on the Unix timestamp can be found at [Wikipedia](https://en.wikipedia.org/wiki/Unix_time)
+For more about Unix time, see [Wikipedia](https://en.wikipedia.org/wiki/Unix_time).
 
 ## DbgLog
 ```quest
 DbgLog (string text)
 ```
 
-If the `debugging` attribute on `game` is true, writes **text** to the browser's JavaScript/developer console via [Log](#log), prefixed with "DEBUGGING: ". Does nothing otherwise. See also [DbgMsg](#dbgmsg).
+If the `debugging` attribute on `game` is true, writes **text** to the browser's developer console with [Log](#log). The text starts with "DEBUGGING: ". If the attribute is not true, does nothing. See also [DbgMsg](#dbgmsg).
 
 ## DbgMsg
 ```quest
 DbgMsg (string text)
 ```
 
-If the `debugging` attribute on `game` is true, prints **text** to the player as a styled paragraph, prefixed with "DEBUGGING: ". Does nothing otherwise. Unlike [DbgLog](#dbglog), the output is visible to the player, not just in the developer console - useful for debug output you want to see in-game while testing.
+If the `debugging` attribute on `game` is true, prints **text** in the game as a styled paragraph. The text starts with "DEBUGGING: ". If the attribute is not true, does nothing. [DbgLog](#dbglog) writes only to the developer console. DbgMsg shows the text in the game, so you can see it while you test.
 
 ## DisableHtmlLog
 ```quest
 DisableHtmlLog ()
 ```
 
-Sets the `nohtmllog` attribute on `game` to true. This is checked by other parts of Core.aslx (e.g. transcript handling) to decide whether to write to the game's own HTML activity log.
+Sets the `nohtmllog` attribute on `game` to true. Nothing in Quest Viva reads this attribute now, so this function has no effect. It is here for older games that call it.
 
 ## DisableTranscript
 ```quest
@@ -48,7 +48,7 @@ Turns off transcript recording. See also [EnableTranscript](#enabletranscript) a
 EnableTranscript ()
 ```
 
-Turns on transcript recording (a saveable log of the game's text output), unless the player has opted out via the `notranscript` attribute on `game` - in which case it calls [KillTranscript](#killtranscript) instead. Normally called via [InitiateTranscript](#initiatetranscript) rather than directly. See also [DisableTranscript](#disabletranscript).
+Turns on transcript recording, and prints the transcript header. A transcript is a record of the game's text that the player can save. If the `notranscript` attribute on `game` is true, this function calls [KillTranscript](#killtranscript) instead. Usually, [InitiateTranscript](#initiatetranscript) calls this function. See also [DisableTranscript](#disabletranscript).
 
 ## Eval
 ```quest
@@ -65,7 +65,7 @@ Eval (string expression)
 
 Returns the result of the specified expression.
 
-The parameters dictionary can be used to add variables into the eval context. The parameters will be usable by the evaluated expression.
+Use the parameters dictionary to give variables to the expression. Each key becomes a variable that the expression can use.
 
 Example:
 
@@ -76,7 +76,7 @@ dictionary add(params, "y", 100)
 msg(Eval ("x + y", params))
 ```
 
-This will result in "150" being printed.
+This prints "150".
 
 ## GetFileData
 ```quest
@@ -94,28 +94,28 @@ GetFileURL(string filename)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-Returns a [string](/reference/attributes/types#string) containing the full path to the specified file. The file must exist in the same directory as the game. This can be used to access a game's resources such as sounds and pictures, and pass their URLs to the player UI.
+Returns a [string](/reference/attributes/types#string) with the full URL of the specified file. The file must be in the same folder as the game. Use it to get the URL of a game's resource, such as a sound or picture, and give it to the player UI.
 
 ## InitiateTranscript
 ```quest
 InitiateTranscript (string filename)
 ```
 
-Starts a transcript recording under the given filename (used as the suggested name when the player saves it), printing a confirmation message and then calling [EnableTranscript](#enabletranscript). Pass an empty string to use the game's own name as the filename.
+Starts to record a transcript with the given name. The player sees this name as the suggested name when they save the transcript. The function prints the name, and then calls [EnableTranscript](#enabletranscript). To use the game's name, give an empty string.
 
 ## KillTranscript
 ```quest
 KillTranscript ()
 ```
 
-Permanently disables transcript recording for the rest of the session by setting the `notranscript` attribute on `game`, then calls [DisableTranscript](#disabletranscript). Unlike DisableTranscript, this cannot be undone by calling [EnableTranscript](#enabletranscript) again.
+Turns off transcript recording for the rest of the session. It sets the `notranscript` attribute on `game`, and then calls [DisableTranscript](#disabletranscript). After DisableTranscript, [EnableTranscript](#enabletranscript) can turn recording on again. After KillTranscript, it cannot.
 
 ## Log
 ```quest
 Log (string text)
 ```
 
-Writes the [string](/reference/attributes/types#string) **text** to the browser's JavaScript/developer console. This is intended for debugging during game development, not as a player-facing feature.
+Writes the [string](/reference/attributes/types#string) **text** to the browser's developer console. Use it to debug your game while you make it. Players do not see it.
 
 ## RunDelegateFunction
 ```quest
@@ -124,9 +124,7 @@ RunDelegateFunction (object, string attribute name, any type parameters ...)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-Return type is specified by the delegate definition.
-
-Runs the specified delegate function on an object.
+Runs the specified delegate function on an object. The delegate definition gives the return type.
 
 See [Using delegates](/customise/delegates)
 

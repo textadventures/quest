@@ -87,14 +87,14 @@ ListVisibleFor (object character)
 
 Returns an [object list](/reference/attributes/types#objectlist) containing all the items worn by the character that are visible, i.e., not covered by another garment. For the current player, pass `game.pov`.
 
-For more on handling wearable objects, see [here](/howto/objects/clothing).
+For more about wearable objects, see [Wearable items](/howto/objects/clothing).
 
 ## RemoveDarkObjects
 ```quest
 RemoveDarkObjects (objectlist)
 ```
 
-Returns an [objectlist](/reference/attributes/types#objectlist): the given list filtered down to objects that should still be visible in the dark - lightsources, plus anything the player is directly holding. Used when building a room's visible-objects list in the dark.
+Returns an [objectlist](/reference/attributes/types#objectlist) with only the objects from the given list that the player can see in the dark. These are light sources, and the objects that the player holds directly. Core uses it to make a dark room's list of visible objects.
 
 ## RemoveLookOnlyExits
 ```quest
@@ -142,7 +142,12 @@ Returns an [objectlist](/reference/attributes/types#objectlist) containing all t
 
 All objects in this scope can be interacted with directly by the player.
 
-This is the union of two lists - [ScopeReachableNotHeld](#scopereachablenotheld) (all objects the player can reach in the current room, but are not in the inventory) and [ScopeReachableInventory](#scopereachableinventory) (all the objects the player can reach in their inventory) - plus the player object itself, so that commands can be applied to the player.
+It has all the objects from two lists:
+
+- [ScopeReachableNotHeld](#scopereachablenotheld): the objects that the player can reach in the current room, but not in the inventory
+- [ScopeReachableInventory](#scopereachableinventory): the objects that the player can reach in the inventory
+
+It also has the player object, so that commands can apply to the player.
 
 ## ScopeReachableForRoom
 ```quest
@@ -153,7 +158,12 @@ Returns an [objectlist](/reference/attributes/types#objectlist) containing all t
 
 All objects in this scope can be interacted with directly by the player.
 
-If the player is in the specified room, this function returns the union of two lists - [ScopeReachableNotHeldForRoom](#scopereachablenotheldforroom) (all objects the player can reach in the current room, but are not in the inventory) and [ScopeReachableInventory](#scopereachableinventory) (all the objects the player can reach in their inventory) - plus the player object itself. Otherwise it returns [ScopeReachableNotHeldForRoom](#scopereachablenotheldforroom), with no player object in it.
+If the player is in the specified room, it has all the objects from two lists:
+
+- [ScopeReachableNotHeldForRoom](#scopereachablenotheldforroom): the objects that the player can reach in the room, but not in the inventory
+- [ScopeReachableInventory](#scopereachableinventory): the objects that the player can reach in the inventory
+
+It also has the player object. If the player is not in the room, it returns [ScopeReachableNotHeldForRoom](#scopereachablenotheldforroom), without the player object.
 
 ## ScopeReachableInventory
 ```quest
@@ -167,18 +177,18 @@ Returns an [objectlist](/reference/attributes/types#objectlist) containing all t
 ScopeReachableNotHeld ()
 ```
 
-Returns an [objectlist](/reference/attributes/types#objectlist) containing all the objects which the player can reach in the current room (not including those the player currently has in their inventory).
+Returns an [objectlist](/reference/attributes/types#objectlist) with all the objects that the player can reach in the current room. It does not include the objects in the player's inventory.
 
-These objects are in the current room and can be interacted with, but they're not in the player's inventory.
+These objects are in the current room and can be interacted with, but they are not in the player's inventory.
 
 ## ScopeReachableNotHeldForRoom
 ```quest
 ScopeReachableNotHeldForRoom (room)
 ```
 
-Returns an [objectlist](/reference/attributes/types#objectlist) containing all the objects which the player can reach in the specified room (not including those the player currently has in their inventory).
+Returns an [objectlist](/reference/attributes/types#objectlist) with all the objects that the player can reach in the specified room. It does not include the objects in the player's inventory.
 
-These objects are in the specified room and can be interacted with, but they're not in the player's inventory.
+These objects are in the specified room and can be interacted with, but they are not in the player's inventory.
 
 ## ScopeUnlockedExitsForRoom
 ```quest
@@ -196,7 +206,10 @@ Returns an [objectlist](/reference/attributes/types#objectlist) containing all t
 
 These objects can be looked at.
 
-It is the union of two lists - [ScopeVisibleNotHeld](#scopevisiblenotheld) (all the objects the player can see which are not in the inventory) and [ScopeInventory](#scopeinventory) (all the visible objects in the inventory).
+It has all the objects from two lists:
+
+- [ScopeVisibleNotHeld](#scopevisiblenotheld): the objects that the player can see, but not in the inventory
+- [ScopeInventory](#scopeinventory): the visible objects in the inventory
 
 ## ScopeVisibleForRoom
 ```quest
@@ -207,14 +220,19 @@ Returns an [objectlist](/reference/attributes/types#objectlist) containing all t
 
 These objects can be looked at.
 
-If the player is in the specified room, it is the union of two lists - [ScopeVisibleNotHeldForRoom](#scopevisiblenotheldforroom) (all the objects the player can see which are not in the inventory) and [ScopeInventory](#scopeinventory) (all the visible objects in the inventory). Otherwise it returns the list [ScopeVisibleNotHeldForRoom](#scopevisiblenotheldforroom).
+If the player is in the specified room, it has all the objects from two lists:
+
+- [ScopeVisibleNotHeldForRoom](#scopevisiblenotheldforroom): the objects that the player can see, but not in the inventory
+- [ScopeInventory](#scopeinventory): the visible objects in the inventory
+
+If the player is not in the room, it returns [ScopeVisibleNotHeldForRoom](#scopevisiblenotheldforroom).
 
 ## ScopeVisibleLightsource
 ```quest
 ScopeVisibleLightsource (string light strength)
 ```
 
-Returns an [objectlist](/reference/attributes/types#objectlist) containing the visible objects and exits (from [ScopeVisible](#scopevisible) and [ScopeExits](#scopeexits)) that are lightsources with the given light strength ("weak" or "strong" - see [SetObjectLightstrength](/reference/functions/core#setobjectlightstrength)). Used by [CheckDarkness](/reference/functions/core#checkdarkness) to decide whether a dark room is lit.
+Returns an [objectlist](/reference/attributes/types#objectlist) with the visible objects and exits that are light sources with the given strength. The objects and exits come from [ScopeVisible](#scopevisible) and [ScopeExits](#scopeexits). The strength is "weak" or "strong" - see [SetObjectLightstrength](/reference/functions/core#setobjectlightstrength). Used by [CheckDarkness](/reference/functions/core#checkdarkness) to decide whether a dark room is lit.
 
 ## ScopeVisibleNotHeld
 ```quest
@@ -235,7 +253,7 @@ Returns an [objectlist](/reference/attributes/types#objectlist) containing all t
 ScopeVisibleNotHeldNotScenery ()
 ```
 
-Returns an [objectlist](/reference/attributes/types#objectlist) containing all the visible objects which are not in the player's inventory, and which are not scenery (having a "scenery" attribute set to "true").
+Returns an [objectlist](/reference/attributes/types#objectlist) with all the visible objects that are not in the player's inventory. It does not include scenery, which is an object with its "scenery" attribute set to "true".
 
 Used to populate the "Objects" part of the "Places and Objects" list.
 
@@ -244,7 +262,7 @@ Used to populate the "Objects" part of the "Places and Objects" list.
 ScopeVisibleNotHeldNotSceneryForRoom (room)
 ```
 
-Returns an [objectlist](/reference/attributes/types#objectlist) containing all the visible objects in the specified room which are not in the player's inventory, and which are not scenery (having a "scenery" attribute set to "true").
+Returns an [objectlist](/reference/attributes/types#objectlist) with all the visible objects in the specified room that are not in the player's inventory. It does not include scenery, which is an object with its "scenery" attribute set to "true".
 
 ## ScopeVisibleNotReachable
 ```quest
@@ -253,7 +271,7 @@ ScopeVisibleNotReachable ()
 
 Returns an [objectlist](/reference/attributes/types#objectlist) containing all the objects which the player can see but cannot reach.
 
-All objects in this scope can be seen, but can't be interacted with as they are either "far away" or inside a transparent container.
+All objects in this scope can be seen, but cannot be interacted with as they are either "far away" or inside a transparent container.
 
 ## ScopeVisibleNotReachableForRoom
 ```quest
@@ -262,4 +280,4 @@ ScopeVisibleNotReachableForRoom (room)
 
 Returns an [objectlist](/reference/attributes/types#objectlist) containing all the objects in the specified room which the player can see but cannot reach.
 
-All objects in this scope can be seen, but can't be interacted with as they are either "far away" or inside a transparent container.
+All objects in this scope can be seen, but cannot be interacted with as they are either "far away" or inside a transparent container.

@@ -5,7 +5,7 @@ sidebar:
 ---
 
 :::note
-For a new choice-based story, we recommend [Squiffy](https://squiffystory.com/), which can [convert a Quest Viva gamebook](https://squiffystory.com/converting-from-quest/). Gamebook mode still works, but it won't get new features.
+For a new choice-based story, we recommend [Squiffy](https://squiffystory.com/), which can [convert a Quest Viva gamebook](https://squiffystory.com/converting-from-quest/). Gamebook mode still works, but it will not get new features.
 :::
 
 Functions for the Gamebook game type (see [Creating a gamebook](/tutorial/gamebook/)), defined in GamebookCore.aslx. Most of them are only available in gamebooks. `AddPageLink`, `RemovePageLink` and `HasSeenPage` also work with [Pages in a text adventure](/tutorial/using-pages), along with `ShowPage`, which is listed under [user interface functions](/reference/functions/user-interface).
@@ -15,7 +15,7 @@ Functions for the Gamebook game type (see [Creating a gamebook](/tutorial/gamebo
 AddPageLink (object source, object destination, string text)
 ```
 
-Adds an option to **source** linking to **destination**, displayed as **text**. If a link to that destination already exists, it's replaced. See also [RemovePageLink](#removepagelink) and [DoPage](#dopage). There's also an [AddPageLink](/reference/functions/user-interface#addpagelink) for Text Adventure dialogue pages, which works the same way.
+Adds an option to **source** linking to **destination**, displayed as **text**. If a link to that destination already exists, it is replaced. See also [RemovePageLink](#removepagelink) and [DoPage](#dopage). There is also an [AddPageLink](/reference/functions/user-interface#addpagelink) for Text Adventure dialogue pages, which works the same way.
 
 ## ChangeCounter
 ```quest
@@ -43,7 +43,7 @@ Displays a gamebook page: prints its picture and description, moves the player t
 HasSeenPage (object page)
 ```
 
-Returns a [boolean](/reference/attributes/types#boolean) - **true** if the given page has been visited before (its `visited` attribute), for conditional page text or options based on what the player has already seen. There's also a [HasSeenPage](/reference/functions/user-interface#hasseenpage) for Text Adventure dialogue pages, which works the same way.
+Returns a [boolean](/reference/attributes/types#boolean). It is **true** if the player has already been to the given page, from the page's `visited` attribute. Use it for page text or options that depend on what the player has seen. There is also a [HasSeenPage](/reference/functions/user-interface#hasseenpage) for Text Adventure dialogue pages, which works the same way.
 
 ## IncreaseCounter
 ```quest
@@ -64,7 +64,7 @@ Moves the player to **destination**. Equivalent to `player.parent = destination`
 RemovePageLink (object source, object destination)
 ```
 
-Removes the option (if any) on **source** that links to **destination**. See also [AddPageLink](#addpagelink). There's also a [RemovePageLink](/reference/functions/user-interface#removepagelink) for Text Adventure dialogue pages, which works the same way.
+Removes the option (if any) on **source** that links to **destination**. See also [AddPageLink](#addpagelink). There is also a [RemovePageLink](/reference/functions/user-interface#removepagelink) for Text Adventure dialogue pages, which works the same way.
 
 ## SetCounter
 ```quest

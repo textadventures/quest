@@ -4,7 +4,7 @@ sidebar:
   order: 14
 ---
 
-Most games shouldn't need to call these directly.
+Most games should not need to call these directly.
 
 ## _DoRemove
 ```quest
@@ -276,7 +276,7 @@ GetCurrentTextFormat(colour)
 GetDefaultPrefix(object)
 ```
 
-Should be defined by the language library (but is only used within the language library, so it is safe to not define this if it is not used). When [usedefaultprefix](/reference/attributes/all#usedefaultprefix) is in use for an object, this should generate the relevant default.
+The language library defines this function. When an object uses [usedefaultprefix](/reference/attributes/all#usedefaultprefix), Core calls it to get the default prefix, such as "a" or "an" in English.
 
 ## GetDescriptor
 ```quest
@@ -368,14 +368,14 @@ Grid_CalculateMapCoordinates (room, playerobject)
 Grid_ClearAllLayers ()
 ```
 
-Removes the rooms from the map, and everything drawn onto the map itself rather than onto the custom drawing layer, which it leaves alone. Call [Grid_Redraw](#grid_redraw) afterwards to draw the rooms again. The map forgets what it removed, so it isn't drawn again when a saved game is loaded.
+Removes the rooms from the map, and everything drawn onto the map itself rather than onto the custom drawing layer, which it leaves alone. Call [Grid_Redraw](#grid_redraw) afterwards to draw the rooms again. The map forgets what it removed, so it is not drawn again when a saved game is loaded.
 
 ## Grid_ClearCustomLayer
 ```quest
 Grid_ClearCustomLayer ()
 ```
 
-Removes everything drawn on the custom drawing layer (see [Grid_ShowCustomLayer](#grid_showcustomlayer)), leaving the map itself alone. To remove the rooms and what's drawn on the map itself, use [Grid_ClearAllLayers](#grid_clearalllayers).
+Removes everything drawn on the custom drawing layer (see [Grid_ShowCustomLayer](#grid_showcustomlayer)), leaving the map itself alone. To remove the rooms and what is drawn on the map itself, use [Grid_ClearAllLayers](#grid_clearalllayers).
 
 In the [classic interface](/customise/classic/) this has no effect, because nothing is ever drawn onto the custom layer there.
 
@@ -391,14 +391,14 @@ On the map, draws an arrow of the specified border colour and thickness from (x1
 Grid_DrawArrowBetweenRooms (string id, object from, object to, string border, int borderwidth)
 ```
 
-Draws an arrow like [Grid_DrawArrow](#grid_drawarrow), from the middle of one room to the middle of the other, wherever the map puts them. As with [Grid_GetRoomX](#grid_getroomx), the rooms needn't have been reached yet, but it's an error if no exit leads to one of them from the rooms on the map. See [Where a room is](/howto/rooms/map#where-a-room-is).
+Draws an arrow like [Grid_DrawArrow](#grid_drawarrow), from the middle of one room to the middle of the other, wherever the map puts them. As with [Grid_GetRoomX](#grid_getroomx), the player does not have to reach the rooms first. But it is an error if no exit goes to one of them from the rooms on the map. See [Where a room is](/howto/rooms/map#where-a-room-is).
 
 ## Grid_DrawGridLines
 ```quest
 Grid_DrawGridLines (int x1, int y1, int x2, int y2, string border)
 ```
 
-On the map, draws a grid with line of the specified border from (x1,y1) to (x2,y2). The grid has no id, so it can't be removed on its own later; use [Grid_DrawGridLinesWithId](#grid_drawgridlineswithid) for that.
+On the map, draws a grid with line of the specified border from (x1,y1) to (x2,y2). The grid has no id, so it cannot be removed on its own later; use [Grid_DrawGridLinesWithId](#grid_drawgridlineswithid) for that.
 
 ## Grid_DrawGridLinesWithId
 ```quest
@@ -414,7 +414,7 @@ Grid_DrawImage (string id, string url, int x, int y, int width, int height)
 
 On the map, draws the image from the specified URL, with its top-left corner at (x,y), stretched to the given width and height. The id is arbitrary - if you re-use the same id, the existing image is moved, resized and given the new picture. In the [classic interface](/customise/classic/) it keeps its original picture.
 
-Positions and sizes are in grid squares, not pixels. A grid square is the map's scale in pixels across (30 by default, set on the game's _Interface_ tab), and a room is one square unless you change its size. The first room is drawn at (0,0), so this draws an image the size of a room just to the right of it:
+Positions and sizes are in grid squares, not pixels. The width of a grid square in pixels is the map's scale. It is 30 by default, and you set it on the game's _Interface_ tab. A room is one square unless you change its size. The first room is drawn at (0,0), so this draws an image the size of a room just to the right of it:
 
 ```quest
 Grid_DrawImage ("picture", GetFileURL("picture.png"), 1, 0, 1, 1)
@@ -435,7 +435,7 @@ Used by the drawing functions to record a drawing's arguments, so it can be draw
 Grid_DrawLine (int x1, int y1, int x2, int y2, string border, int borderwidth)
 ```
 
-On the map, draws a line of the specified border colour and thickness from (x1,y1) to (x2,y2). The line has no id, so it can't be removed on its own later; use [Grid_DrawLineWithId](#grid_drawlinewithid) for that.
+On the map, draws a line of the specified border colour and thickness from (x1,y1) to (x2,y2). The line has no id, so it cannot be removed on its own later; use [Grid_DrawLineWithId](#grid_drawlinewithid) for that.
 
 ## Grid_DrawLineWithId
 ```quest
@@ -482,7 +482,7 @@ On the map, draws the specified SVG file (the symbol id must have been previousl
 Grid_FindRoomCoordinates (object room)
 ```
 
-Returns a dictionary of the room's x, y and z on the map for `game.pov`, or null if no exit leads to it from a room on the map. Used by [Grid_GetRoomX](#grid_getroomx) and the functions like it.
+Returns a dictionary of the room's x, y and z on the map for `game.pov`. It returns null if no exit goes to the room from a room on the map. Used by [Grid_GetRoomX](#grid_getroomx) and the functions like it.
 
 ## Grid_ForgetDrawings
 
@@ -490,7 +490,7 @@ Returns a dictionary of the room's x, y and z on the map for `game.pov`, or null
 Grid_ForgetDrawings (boolean custom)
 ```
 
-Forgets the recorded drawings on the custom drawing layer, or on the map itself, so they aren't drawn again when a saved game is loaded. Used by [Grid_ClearCustomLayer](#grid_clearcustomlayer) and [Grid_ClearAllLayers](#grid_clearalllayers).
+Forgets the recorded drawings on the custom drawing layer, or on the map itself. Then they are not drawn again when a saved game loads. Used by [Grid_ClearCustomLayer](#grid_clearcustomlayer) and [Grid_ClearAllLayers](#grid_clearalllayers).
 
 ## Grid_GetGridCoordinateForPlayer
 ```quest
@@ -533,7 +533,7 @@ double Grid_GetRoomX (object room)
 
 Returns the x coordinate of the room's top-left corner on the map, in grid squares, for drawing on the map. [Grid_GetRoomY](#grid_getroomy) gives the y coordinate, and [Grid_GetRoomCentreX](#grid_getroomcentrex) and [Grid_GetRoomCentreY](#grid_getroomcentrey) the room's middle.
 
-A room the player hasn't reached yet gives where the map will put it, worked out through the exits from the rooms already on the map, without changing the map. It's an error if no exit leads to the room from those, as the map only places such a room once the player gets there. See [Where a room is](/howto/rooms/map#where-a-room-is).
+For a room that the player has not reached yet, it gives the position where the map will put it. It uses the exits from the rooms that are already on the map, and does not change the map. It is an error if no exit goes to the room from those rooms. The map puts such a room only when the player gets there. See [Where a room is](/howto/rooms/map#where-a-room-is).
 
 ## Grid_GetRoomY
 ```quest
@@ -570,7 +570,7 @@ Grid_Redraw
 Grid_RemoveDrawing (string id)
 ```
 
-Removes the drawing with this id from the map, whether it's on the custom layer or on a map level: an arrow, square, shape, SVG drawing or image, or a line or grid lines drawn with [Grid_DrawLineWithId](#grid_drawlinewithid) or [Grid_DrawGridLinesWithId](#grid_drawgridlineswithid). If an SVG drawing or image shares the id with one of the others, all of them are removed. Does nothing if nothing has the id, and in the [classic interface](/customise/classic/).
+Removes the drawing with this id from the map, on the custom layer or on a map level. The drawing can be an arrow, square, shape, SVG drawing or image. It can also be a line or grid lines from [Grid_DrawLineWithId](#grid_drawlinewithid) or [Grid_DrawGridLinesWithId](#grid_drawgridlineswithid). If an SVG drawing or image shares the id with one of the others, all of them are removed. Does nothing if nothing has the id, and in the [classic interface](/customise/classic/).
 
 ## Grid_ReplayDrawing
 
@@ -586,7 +586,7 @@ Draws one recorded drawing again. Used by [Grid_ReplayDrawings](#grid_replaydraw
 Grid_ReplayDrawings
 ```
 
-Draws again what the game's scripts have drawn on the map, each on the layer it was drawn on, and shows or hides the custom drawing layer as it was. Called when a saved game is loaded, after [Grid_Redraw](#grid_redraw).
+Draws again what the game's scripts drew on the map, each on its own layer. It also shows or hides the custom drawing layer, as it was before. Called when a saved game is loaded, after [Grid_Redraw](#grid_redraw).
 
 ## Grid_RoomNotOnMapMessage
 
@@ -594,7 +594,7 @@ Draws again what the game's scripts have drawn on the map, each on the layer it 
 string Grid_RoomNotOnMapMessage (object room)
 ```
 
-The error message for a room that [Grid_GetRoomX](#grid_getroomx) and the functions like it can't find on the map.
+The error message for a room that [Grid_GetRoomX](#grid_getroomx) and the functions like it cannot find on the map.
 
 ## Grid_SetCentre
 ```quest
@@ -624,9 +624,9 @@ Grid_SetScale(scale)
 Grid_ShowCustomLayer (boolean visible)
 ```
 
-Shows or hides the custom drawing layer, which sits on top of the map. While it's shown, [Grid_DrawImage](#grid_drawimage), [Grid_DrawSquare](#grid_drawsquare), [Grid_DrawLine](#grid_drawline) and the other drawing functions draw onto it rather than onto the map. Hiding it hides what's on it without clearing it.
+Shows or hides the custom drawing layer, which sits on top of the map. While it is shown, [Grid_DrawImage](#grid_drawimage), [Grid_DrawSquare](#grid_drawsquare), [Grid_DrawLine](#grid_drawline) and the other drawing functions draw onto it rather than onto the map. Hiding it hides what is on it without clearing it.
 
-In the [classic interface](/customise/classic/) this has no effect: the custom layer stays hidden, and the drawing functions draw onto the map itself, on the level the player is on.
+In the [classic interface](/customise/classic/) this has no effect. The custom layer stays hidden. The drawing functions draw on the map itself, on the player's level.
 
 ## HandleCommand
 ```quest
@@ -733,7 +733,7 @@ InitInterface
 
 Does not return a value.
 
-Quest Viva will look for a function called InitInterface in any ASLX file, and if one exists then it will be called when the game begins, and also when loading a saved game.
+If the game or a library has a function called InitInterface, Quest Viva calls it when the game starts. It also calls it when a saved game loads.
 
 Core.aslx defines an implementation of a InitInterface function. It does the following:
 
@@ -877,7 +877,7 @@ Populate (string regex, string input, string cache ID)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-The input must be a match for the regular expression, or an error occurs.
+The input must match the regular expression. If it does not, it is an error.
 
 Returns a [stringdictionary](/reference/attributes/types#stringdictionary), keyed by the group names in the regular expression, with values set to the resolved regex groups.
 
@@ -1077,7 +1077,7 @@ StartGame
 
 Does not return a value.
 
-Quest Viva will look for a function called StartGame, and if one exists then it will be called when the game begins, except if the game is being loaded from a .quest-save file.
+If there is a function called StartGame, Quest Viva calls it when the game starts. It does not call it when a game loads from a `.quest-save` file.
 
 Core.aslx defines an implementation of a StartGame function. It does the following:
 

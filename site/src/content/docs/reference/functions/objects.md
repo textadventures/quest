@@ -9,14 +9,14 @@ sidebar:
 AllKeysAvailable (object)
 ```
 
-Returns a [boolean](/reference/attributes/types#boolean) - **true** if the player is carrying every key object listed in the locked object's `key`/`key1`, `key2`, ... attributes. Used by the built-in unlock handling when the object's `requireallkeys` attribute is true; see [KeysAvailable](#keysavailable).
+Returns a [boolean](/reference/attributes/types#boolean). It is **true** if the player carries each key object listed in the locked object's `key`/`key1`, `key2`, ... attributes. The built-in unlock code uses it when the object's `requireallkeys` attribute is true. See [KeysAvailable](#keysavailable).
 
 ## AnyKeyAvailable
 ```quest
 AnyKeyAvailable (object)
 ```
 
-Returns a [boolean](/reference/attributes/types#boolean) - **true** if the player is carrying at least one of the key objects listed in the locked object's `key`/`key1`, `key2`, ... attributes (or if no keys are set at all). Used by the built-in unlock handling when the object's `requireallkeys` attribute is false; see [KeysAvailable](#keysavailable).
+Returns a [boolean](/reference/attributes/types#boolean). It is **true** if the player carries one or more of the key objects in the locked object's `key`/`key1`, `key2`, ... attributes. It is also **true** if the object has no keys. The built-in unlock code uses it when the object's `requireallkeys` attribute is false. See [KeysAvailable](#keysavailable).
 
 ## Clone
 ```quest
@@ -25,7 +25,7 @@ Clone (object object to clone)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-Clones the object and returns the created clone. It is generally better to use [CloneObject](#cloneobject), which will automatically give the clone an alias so it will appear identical to the player (as names must be unique). 
+Clones the object and returns the clone. Usually, it is better to use [CloneObject](#cloneobject). Each object must have a different name, so the clone gets a new name. CloneObject also gives the clone an alias, so it looks the same as the original to the player.
 
 See also [CloneObjectAndMove](#cloneobjectandmove).
 
@@ -34,9 +34,9 @@ See also [CloneObjectAndMove](#cloneobjectandmove).
 CloneObject (object)
 ```
 
-Returns an [object](/reference/attributes/types#object). Helper function for cloning objects. Clones the object using the [clone](#clone) function. If the existing object did not have an alias, the new object gets an alias of the old object's name - this means that this function returns an object that looks the same to the player as the original object.
+Returns an [object](/reference/attributes/types#object), the clone of the given object. If the original object has no alias, the clone gets the original object's name as its alias. So the clone looks the same as the original to the player.
 
-Objects inside the target object are also cloned, so if you clone a basket with a sandwich inside it, the clone of the basket will have a clone of the sandwich inside it (and if there is ham in the sandwich, that will be cloned, and so on).
+The objects in the original object are also cloned. For example, clone a basket with a sandwich in it. Then the clone of the basket has a clone of the sandwich in it. If there is ham in the sandwich, the ham is also cloned, and so on.
 
 As of 5.7.2, also sets the "prototype" attribute of the clone to point to the original (unless the attribute is already set). This allows you to quickly find all copies of a specific original, or to determine whether an object is the original or a copy. Note that if you make a clone of a clone, the "prototype" attribute will point to the original still.
 
@@ -102,7 +102,7 @@ GetExitByName (object from room, string direction name)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-Returns a [string](/reference/attributes/types#string) containing the name of the exit going from the specified room whose alias matches the given name - for a compass exit that is its direction, but a named exit is matched on its alias too. If there is no such exit, [null](/reference/attributes/types#null) is returned instead.
+Returns a [string](/reference/attributes/types#string) with the name of the exit from the specified room whose alias matches the given name. For a compass exit, the alias is its direction. A named exit also matches on its alias. If there is no such exit, [null](/reference/attributes/types#null) is returned instead.
 
 ## GetObject
 ```quest
@@ -111,7 +111,7 @@ GetObject (string object name)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-Returns the [object](/reference/attributes/types#object) of the specified name (or exit, or command, or turn script; but not timer). Returns null if the object doesn't exist.
+Returns the [object](/reference/attributes/types#object) of the specified name (or exit, or command, or turn script; but not timer). Returns null if the object does not exist.
 
 See also [HasObject](/reference/functions/attributes#hasobject)
 
@@ -189,7 +189,7 @@ player.parent = lounge
 RemoveObject(object object1)
 ```
 
-Removes an object from its parent, by setting its `parent` attribute to null - the object still exists, it just isn't contained anywhere, so it won't appear in room contents, inventory, etc. This is different from [destroy](/reference/script-commands/#destroy), which deletes the object completely.
+Removes an object from its parent, by setting its `parent` attribute to null. The object still exists, but it is not in anything. So it does not show in a room, in the inventory, or in other places. This is different from [destroy](/reference/script-commands/#destroy), which deletes the object completely.
 
 ## UnlockExit
 ```quest

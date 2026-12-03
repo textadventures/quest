@@ -25,7 +25,7 @@ Decreases the player's money attribute by the specified amount. Raises an error 
 DecreaseObjectCounter (object, string counter name)
 ```
 
-Decreases the named integer attribute on the object by 1. If the object doesn't already have that attribute, it is treated as starting at 0 (so the result is -1).
+Decreases the named integer attribute on the object by 1. If the object does not already have that attribute, it is treated as starting at 0 (so the result is -1).
 
 See also [IncreaseObjectCounter](#increaseobjectcounter).
 
@@ -61,7 +61,7 @@ GetBoolean (object, string attribute name)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-Returns a [boolean](/reference/attributes/types#boolean) - **true** if the object has that boolean attribute set to true, or **false** if the attribute is set to false, null or some other non-boolean value.
+Returns a [boolean](/reference/attributes/types#boolean). It is **true** if the object has that attribute set to true. It is **false** if the attribute is false, null or not a boolean.
 
 See also [HasBoolean](#hasboolean)
 
@@ -203,7 +203,7 @@ Increases the player's money attribute by the specified amount. Raises an error 
 IncreaseObjectCounter (object, string counter name)
 ```
 
-Increases the named integer attribute on the object by 1. If the object doesn't already have that attribute, it is treated as starting at 0 (so the result is 1).
+Increases the named integer attribute on the object by 1. If the object does not already have that attribute, it is treated as starting at 0 (so the result is 1).
 
 See also [DecreaseObjectCounter](#decreaseobjectcounter).
 

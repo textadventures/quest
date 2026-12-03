@@ -4,7 +4,7 @@ sidebar:
   order: 6
 ---
 
-Functions for manipulating lists. For a discussion on how to use lists, see [here](/howto/scripting/lists).
+Functions that work with lists. For how to use lists, see [Using lists](/howto/scripting/lists).
 
 ## Contains
 ```quest
@@ -13,7 +13,7 @@ Contains (object parent, object child)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-Returns a [boolean](/reference/attributes/types#boolean) - **true** if the child object is contained by the parent. This doesn't necessarily mean that there is a direct parent-child relationship - for example if object A has parent B, and B has parent C, then
+Returns a [boolean](/reference/attributes/types#boolean) - **true** if the child object is contained by the parent. The parent does not have to be the direct parent. For example, if object A has parent B, and B has parent C, then
 
 ```quest
 Contains(C, A)
@@ -26,7 +26,7 @@ will return **true**.
 FilterByAttribute (objectlist list, string attribute name, any value)
 ```
 
-Returns a new object list containing only the objects in the given list for which the named attribute has the given value (which can be of any type).
+Returns a new object list. It has only the objects in the given list where the named attribute has the given value. The value can be of any type.
 
 Note that if the value is `null` this effectively filters for objects without the named attribute.
 
@@ -39,7 +39,7 @@ Omit the value to get the objects that **have** the attribute set to anything: w
 FilterByNotAttribute (objectlist list, string attribute name, any value)
 ```
 
-Returns a new object list containing only the objects in the given list for which the named attribute does _not_ have the given value (which can be of any type).
+Returns a new object list. It has only the objects in the given list where the named attribute does _not_ have the given value. The value can be of any type.
 
 Note that if the value is `null` this effectively filters for objects with the named attribute, whatever the value.
 
@@ -116,7 +116,7 @@ ListExclude (list, any type item or list)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-Returns a copy of the [stringlist](/reference/attributes/types#stringlist) or [objectlist](/reference/attributes/types#objectlist), with the specified item removed, or with all the items removed if the second parameter is a list.
+Returns a copy of the [stringlist](/reference/attributes/types#stringlist) or [objectlist](/reference/attributes/types#objectlist), without the specified item. If the second parameter is a list, the copy is without all of its items.
 
 Note that this is different to the [list remove](/reference/script-commands#list-remove) script command, as that removes the item from the original list. ListExclude by contrast returns a copy of the list - the original list is unaffected.
 
@@ -129,7 +129,7 @@ ListItem (list, int index)
 
 Returns a [string](/reference/attributes/types#string) or an [object](/reference/attributes/types#object), depending on whether the list is a [stringlist](/reference/attributes/types#stringlist) or an [objectlist](/reference/attributes/types#objectlist). Gets an item from the list by index. The index is zero-based. (The first item is at index 0, the second is at index 1, etc.)
 
-Usually you will know the type of list that you're passing in, so you should use the [StringListItem](#stringlistitem) or [ObjectListItem](#objectlistitem) functions instead.
+Usually you will know the type of list that you are passing in, so you should use the [StringListItem](#stringlistitem) or [ObjectListItem](#objectlistitem) functions instead.
 
 ## NewList
 ```quest
@@ -180,10 +180,10 @@ ObjectListItem (objectlist, int index)
 
 Returns the [object](/reference/attributes/types#object) from the list by the specified index. The index is zero-based. (The first item is at index 0, the second is at index 1, etc.)
 
-You can use the [ListItem](#listitem) function if you don't know the type of the list.
+You can use the [ListItem](#listitem) function if you do not know the type of the list.
 
 ### Example
-For example, to show a specific object's name from a list, first create an [objectlist](/reference/attributes/types#objectlist) called myList, in this example it is a list of objects that can be seen currently [ScopeVisibleNotHeld](/reference/functions/scope#scopevisiblenotheld).
+For example, to show the name of an object from a list, first make an [objectlist](/reference/attributes/types#objectlist) called myList. In this example, it is the list of objects that the player can see now, from [ScopeVisibleNotHeld](/reference/functions/scope#scopevisiblenotheld).
 
 ```quest
 myList = ScopeVisibleNotHeld()
@@ -195,7 +195,7 @@ Now show the name of the second item in the list. Note that the second object is
 msg ("myList item 2 is " + ObjectListItem(myList, 1).name)
 ```
 
-This could be used with [GetRandomInt](/reference/functions/random#getrandomint) to remove an item from the player's inventory ([ScopeInventory](/reference/functions/scope#scopeinventory)) and place it into the current room (for example, if you're creating a poltergeist or thief).
+You can use this with [GetRandomInt](/reference/functions/random#getrandomint) to choose an item from the player's inventory ([ScopeInventory](/reference/functions/scope#scopeinventory)). Then you can move it into the current room, for example for a poltergeist or a thief.
 
 ## ObjectListSort
 ```quest
@@ -204,7 +204,7 @@ ObjectListSort (objectlist list, string attributes ...)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-Returns an [objectlist](/reference/attributes/types#objectlist) - a copy of the input objectlist, sorted in order of the values of the first specified attribute (and then optionally by any subsequently specified attributes).
+Returns an [objectlist](/reference/attributes/types#objectlist) - a copy of the input objectlist, sorted by the values of the first attribute. Objects with the same value are then sorted by the next attribute, if you give one.
 
 For example, to return a list of objects sorted by name:
 
@@ -218,13 +218,13 @@ To return a list sorted by weight, with equivalent weight objects sorted by name
 sortedlist = ObjectListSort(list, "weight", "name")
 ```
 
-It is important to have all the objects in the list have the same type of attribute. If you are sorting by weight, and some objects have an integer attribute for weight and some have a double attribute, you will get an error:
+All the objects in the list must have the same type of attribute. For example, if some objects have an integer weight and some have a double weight, you get an error:
 
 > Error evaluating expression 'ObjectListSort(l, "weight")': Object must be of type Double.
 
-On the other hand, if an object is missing the attribute, it will appear first in the list, which might not be what you are expecting!
+But if an object does not have the attribute, it goes first in the list. You possibly do not expect this.
 
-If you are sorting using a string attribute, the list will be sorted alphabetically. Nothing comes first, then spaces, then underscores and punctuation, then numbers, then letters. Letters are sorted by what the letter is first, so "a" will be first, whatever the case or accents on it, but for a specific letter, lower case, then upper, then accented. The order within punctuation itself is the one .NET's culture-aware comparison produces, and isn't worth relying on.
+If you sort by a string attribute, the list is in alphabetical order. Nothing comes first, then spaces, then underscores and punctuation, then numbers, then letters. Letters are sorted by the letter first. So "a" is first, whatever its case or accents. For one letter, lower case comes first, then upper case, then accented. Do not rely on the order of punctuation. .NET's culture-aware comparison sets it.
 
 So if we have a set of objects with string attributes, they would be sorted in this order:
 
@@ -252,7 +252,7 @@ Returns the reversed version of [ObjectListSort](#objectlistsort) - see that pag
 ObjectListToStringList (objectlist list, string attribute name)
 ```
 
-Returns a new string list containing the value of the named attribute for each object in the given list. The value must be a string or it will not be added. If an object does not have that attribute or it is not a string, then it will be missing from the list, so the string list that is returned could well be shorter than the object list.
+Returns a new string list containing the value of the named attribute for each object in the given list. If an object does not have that attribute, or it is not a string, the object has no item in the list. So the string list can be shorter than the object list.
 
 ## RemoveInventoryHiddenObjects
 ```quest
@@ -295,7 +295,7 @@ StringListItem (stringlist, int index)
 
 Returns the [string](/reference/attributes/types#string) from the list by the specified index. The index is zero-based. (The first item is at index 0, the second is at index 1, etc.)
 
-You can use the [ListItem](#listitem) function if you don't know the type of the list.
+You can use the [ListItem](#listitem) function if you do not know the type of the list.
 
 ## StringListSort
 ```quest

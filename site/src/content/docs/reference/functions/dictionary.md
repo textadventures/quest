@@ -4,7 +4,7 @@ sidebar:
   order: 8
 ---
 
-Functions for manipulating dictionaries. For a discussion on how to use dictionaries, see [here](/howto/scripting/dictionaries).
+Functions that work with dictionaries. For how to use dictionaries, see [Using dictionaries](/howto/scripting/dictionaries).
 
 ## DictionaryAdd
 ```quest
@@ -46,7 +46,7 @@ DictionaryItem (dictionary, string key)
 
 Retrieves the specified item from the dictionary. Returns a [string](/reference/attributes/types#string) or an [object](/reference/attributes/types#object), depending on whether the dictionary is a [stringdictionary](/reference/attributes/types#stringdictionary) or an [objectdictionary](/reference/attributes/types#objectdictionary).
 
-Usually you will know the type of list that you're passing in, so you should use the [StringDictionaryItem](#stringdictionaryitem), [ObjectDictionaryItem](#objectdictionaryitem) or [ScriptDictionaryItem](#scriptdictionaryitem) functions instead.
+Usually you will know the type of list that you are passing in, so you should use the [StringDictionaryItem](#stringdictionaryitem), [ObjectDictionaryItem](#objectdictionaryitem) or [ScriptDictionaryItem](#scriptdictionaryitem) functions instead.
 
 See [Using Dictionaries](/howto/scripting/dictionaries)
 
@@ -106,7 +106,7 @@ ObjectDictionaryItem (dictionary, string key)
 
 Returns the [object](/reference/attributes/types#object) specified by the dictionary key.
 
-You can use the [DictionaryItem](#dictionaryitem) function if you don't know the type of the dictionary.
+You can use the [DictionaryItem](#dictionaryitem) function if you do not know the type of the dictionary.
 
 See [Using Dictionaries](/howto/scripting/dictionaries)
 
@@ -117,7 +117,7 @@ QuickParams (string key1, any type value1, string key2, any type value2)
 QuickParams (string key1, any type value1, string key2, any type value2, string key3, any type value3)
 ```
 
-QuickParams offers a quick way to create a dictionary, and is especially useful for passing to a script (where local variables will be available with the key used as the name, and the value as the value). The key must therefore be a string, but the value can be of any type.
+QuickParams is a quick way to make a dictionary. It is useful when you give values to a script. In the script, each key becomes a local variable, with the entry's value. So each key must be a string, but a value can be of any type.
 
 The function can take 2, 4 or 6 parameters to give a dictionary with 1, 2 or 3 entries.
 
@@ -144,7 +144,7 @@ ScriptDictionaryItem (scriptdictionary, string key)
 
 Returns the [script](/reference/attributes/types#script) specified by the dictionary key.
 
-You can use the [DictionaryItem](#dictionaryitem) function if you don't know the type of the dictionary.
+You can use the [DictionaryItem](#dictionaryitem) function if you do not know the type of the dictionary.
 
 See [Using Dictionaries](/howto/scripting/dictionaries)
 
@@ -157,7 +157,7 @@ StringDictionaryItem (stringdictionary, string key)
 
 Returns the [string](/reference/attributes/types#string) specified by the dictionary key.
 
-You can use the [DictionaryItem](#dictionaryitem) function if you don't know the type of the dictionary.
+You can use the [DictionaryItem](#dictionaryitem) function if you do not know the type of the dictionary.
 
 See [Using Dictionaries](/howto/scripting/dictionaries)
 
