@@ -505,6 +505,42 @@
     overflow-x: auto;
 }
 
+/* The Errors tab (renderDebuggerErrorsDetail) has no object list: the
+   detail pane takes the whole width, in the stacked layout below too. */
+#qv-debugger-panes.qv-debugger-errors-view #qv-debugger-list,
+#qv-debugger-panes.qv-debugger-errors-view #qv-debugger-splitter {
+    display: none;
+}
+
+#qv-debugger-panes.qv-debugger-errors-view #qv-debugger-detail {
+    padding-left: 0;
+    padding-top: 0;
+}
+
+.qv-debugger-error {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--color-surface-300-700);
+}
+
+.qv-debugger-error:first-child {
+    padding-top: 0;
+}
+
+.qv-debugger-error-message {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.qv-debugger-error-where,
+.qv-debugger-error-statement {
+    margin-top: 0.25rem;
+    overflow-wrap: anywhere;
+}
+
+.qv-debugger-error .qv-show-in-editor {
+    text-decoration: underline;
+}
+
 .qv-debugger-footer {
     flex-shrink: 0;
     border-top: 1px solid var(--color-surface-300-700);

@@ -20,7 +20,7 @@ Next to "Debug" there's a "Restart" button, which starts the game again from the
 
 ## Viewing attributes
 
-The tabs along the top choose what to look at - objects, exits, commands, the game itself, turn scripts and timers. Select an item from the list on the left to see its current attributes.
+The tabs along the top choose what to look at - objects, exits, commands, the game itself, turn scripts and timers - along with your [walkthroughs](#running-walkthroughs) and the [errors](#listing-errors) so far. Select an item from the list on the left to see its current attributes.
 
 Any attributes inherited from a type are shown in grey - there will usually be quite a few of these, as every object implicitly inherits the "defaultobject" type, which includes many default attributes. The Source column shows where each attribute comes from: the object itself, or the name of the type it was inherited from.
 
@@ -70,3 +70,9 @@ When a script goes wrong, the player prints "[Sorry, an error occurred]" followe
 In the editor's Preview, the error is followed by where it happened: the element and attribute the script is in, and the statement that failed. Click "Show in editor" to go straight to that script. The script stops there, so anything you expected to happen after that point didn't - which is often the more visible symptom.
 
 Not everything that looks like a problem is an error. "I don't understand your command." means nothing matched what the player typed, and "I can't see that." means a command matched but the object it named isn't in scope - see [Scope](/howto/commands/scope) for that one.
+
+## Listing errors
+
+The Errors tab lists the script errors since the game started, newest first, with the number of them on the tab. Each one gives the error message, the element and attribute the script is in, and the statement that failed. For a script an object inherits from a type, it gives the type, with the object it ran for in brackets, and for a script in a library, the library's file. In the editor's Preview, each one has a "Show in editor" link too.
+
+It keeps the last 50 errors, and it starts again empty when you restart the game. It's a handy way to catch an error that scrolled past while you were playing, or to see how often the same one comes up.

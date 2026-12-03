@@ -1,0 +1,32 @@
+<asl version="620">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="DebuggerErrorsTest" />
+  <type name="talker">
+    <speak type="script"><![CDATA[
+      msg ("Hello")
+      msg (nosuchthing.alias)
+    ]]></speak>
+  </type>
+  <object name="room">
+    <isroom />
+    <object name="player">
+      <inherit name="editor_player" />
+    </object>
+    <object name="cindy">
+      <inherit name="talker" />
+    </object>
+  </object>
+  <command name="speak">
+    <pattern>speak</pattern>
+    <script>do (cindy, "speak")</script>
+  </command>
+  <command name="callbroken">
+    <pattern>callbroken</pattern>
+    <script>Broken</script>
+  </command>
+  <function name="Broken"><![CDATA[
+    x = 1
+    msg (nosuchfunctionthing.alias)
+  ]]></function>
+</asl>

@@ -108,6 +108,15 @@ public partial class WasmPlayerBridge
         return html.ToString();
     }
 
+    // The script errors this play session has printed, for the Debugger's Errors view. A restart
+    // starts a new session, so InitialiseCore clears them.
+    private static readonly RecentErrors SessionErrors = new();
+
+    [JSExport]
+    public static string GetRecentErrorsJson() =>
+        JsonSerializer.Serialize(new RecentErrorsData(SessionErrors.Total, SessionErrors.ToArray()),
+            WasmJsonContext.Default.RecentErrorsData);
+
     [JSExport]
     public static void StartTranscriptCapture() => _transcript = [];
 
@@ -184,11 +193,13 @@ public partial class WasmPlayerBridge
             _ui.OutputText("[Sorry, an error occurred]");
             JsConsoleError(ex.Message);
         };
-        if (_editorPlayTest && _game is WorldModel worldModel)
+        SessionErrors.Clear();
+        if (_game is WorldModel worldModel)
         {
             worldModel.RuntimeErrorPrinted += error =>
             {
-                if (ScriptErrorLocationHtml(error) is { } html) _ui.OutputText(html);
+                SessionErrors.Add(error);
+                if (_editorPlayTest && ScriptErrorLocationHtml(error) is { } html) _ui.OutputText(html);
             };
         }
 
@@ -1242,7 +1253,11 @@ public partial class WasmPlayerBridge
 [JsonSerializable(typeof(string))]
 [JsonSerializable(typeof(DebugData))]
 [JsonSerializable(typeof(TranscriptChunk[]))]
+[JsonSerializable(typeof(RecentErrorsData))]
 internal partial class WasmJsonContext : JsonSerializerContext { }
+
+// Errors is oldest first; Total counts the ones that have dropped off the front too.
+internal record RecentErrorsData(int Total, RuntimeError[] Errors);
 
 internal record TranscriptChunk(
     [property: JsonPropertyName("type")] string Type,

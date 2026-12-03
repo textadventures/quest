@@ -2601,12 +2601,56 @@ function wireDebuggerColumnResize(startEvent) {
 // renderDebuggerOverridePanel).
 const DEBUGGER_OVERRIDE_HINT = 'Edit and Apply to change this value for the rest of the session';
 
+// The Errors tab lists the script errors printed this session (#2335), from
+// WasmPlayerBridge.GetRecentErrorsJson: { Total, Errors } with Errors oldest
+// first, each a RuntimeError (Message, Element, Attribute, Object, Filename,
+// Statement). It has no object list, so it takes the whole width.
+const DEBUGGER_ERRORS_TAB = 'Errors';
+
 function renderDebuggerTabs(types) {
     const tabs = document.getElementById('qv-debugger-tabs');
-    const allTabs = ['Walkthrough', ...types];
-    tabs.innerHTML = allTabs.map(tab =>
-        `<button type="button" class="btn btn-sm ${tab === debuggerActiveTab ? 'preset-filled-primary-700-300' : 'preset-tonal-surface'}" data-tab="${_esc(tab)}">${_esc(tab)}</button>`
-    ).join('');
+    const allTabs = ['Walkthrough', DEBUGGER_ERRORS_TAB, ...types];
+    const errorCount = JSON.parse(Bridge.GetRecentErrorsJson()).Total;
+    tabs.innerHTML = allTabs.map(tab => {
+        const label = tab === DEBUGGER_ERRORS_TAB && errorCount ? `${tab} (${errorCount})` : tab;
+        return `<button type="button" class="btn btn-sm ${tab === debuggerActiveTab ? 'preset-filled-primary-700-300' : 'preset-tonal-surface'}" data-tab="${_esc(tab)}">${_esc(label)}</button>`;
+    }).join('');
+}
+
+// Newest first. In the Editor's play-test (editorChannel is set), each error
+// with a known element gets the same "Show in editor" link the play-test
+// prints after the error itself; the document click handler near the top of
+// this file sends it to the Editor.
+function renderDebuggerErrorsDetail() {
+    const detail = document.getElementById('qv-debugger-detail');
+    const { Total: total, Errors: errors } = JSON.parse(Bridge.GetRecentErrorsJson());
+    if (!errors.length) {
+        detail.innerHTML = '<p class="text-surface-700-300">No script errors so far.</p>';
+        return;
+    }
+
+    const rows = errors.slice().reverse().map(error => {
+        let where = '';
+        if (error.Element) {
+            where = `In <b>${_esc(error.Attribute ? `${error.Element} › ${error.Attribute}` : error.Element)}</b>`;
+            if (error.Object) where += ` (for ${_esc(error.Object)})`;
+            if (error.Filename) where += ` in ${_esc(error.Filename)}`;
+            if (editorChannel) {
+                where += ` · <a href="#" class="qv-show-in-editor" data-element="${_esc(error.Element)}"`
+                    + (error.Attribute ? ` data-attribute="${_esc(error.Attribute)}"` : '')
+                    + '>Show in editor</a>';
+            }
+        }
+        return '<li class="qv-debugger-error">'
+            + `<div class="qv-debugger-error-message">${_esc(error.Message)}</div>`
+            + (where ? `<div class="qv-debugger-error-where">${where}</div>` : '')
+            + (error.Statement ? `<div class="qv-debugger-error-statement">at: <code>${_esc(error.Statement)}</code></div>` : '')
+            + '</li>';
+    }).join('');
+    const note = total > errors.length
+        ? `<p class="text-xs text-surface-700-300 mb-2">Showing the last ${errors.length} of ${total} errors.</p>`
+        : '';
+    detail.innerHTML = `<div class="qv-debugger-scroll">${note}<ol class="qv-debugger-errors">${rows}</ol></div>`;
 }
 
 // Returns the rendered items — refreshDebuggerAfterTurn uses this to notice
@@ -2616,6 +2660,13 @@ function renderDebuggerList() {
     const list = document.getElementById('qv-debugger-list-items');
     const sortLabel = document.querySelector('#qv-debugger-list-sort .qv-debugger-sort-label');
     if (sortLabel) sortLabel.textContent = 'Name' + (debuggerListSortAscending ? ' ▲' : ' ▼');
+
+    const errorsView = debuggerActiveTab === DEBUGGER_ERRORS_TAB;
+    document.getElementById('qv-debugger-panes').classList.toggle('qv-debugger-errors-view', errorsView);
+    if (errorsView) {
+        list.innerHTML = '';
+        return [];
+    }
 
     const items = debuggerActiveTab === 'Walkthrough'
         ? JSON.parse(Bridge.GetWalkthroughNamesJson())
@@ -2813,6 +2864,11 @@ function renderDebuggerOverridePanel(attr, item) {
 
 function renderDebuggerDetail() {
     const detail = document.getElementById('qv-debugger-detail');
+    if (debuggerActiveTab === DEBUGGER_ERRORS_TAB) {
+        renderDebuggerErrorsDetail();
+        return;
+    }
+
     if (!debuggerSelectedItem) {
         detail.innerHTML = '<p class="text-surface-700-300">Select an item to view details.</p>';
         return;
