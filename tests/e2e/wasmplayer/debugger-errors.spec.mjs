@@ -2,8 +2,8 @@
 // newest first, each saying where it happened (element › attribute, the object for an inherited
 // script, the failing statement). In the Editor's play-test (?source=editor) each also has a
 // "Show in editor" link, which posts {type:'show-in-editor'} over the preview channel; elsewhere
-// there's no link. The list refreshes after each turn while the dialog is open, and a restart
-// starts a new session with an empty list.
+// there's no link. The list refreshes while the dialog is open after a command, the end of a
+// wait and a timer that failed, and a restart (with the dialog open) empties it.
 //
 // Requires the WasmPlayer dev server running locally:
 //   node ../../src/WasmPlayer/dev-server.mjs
@@ -82,6 +82,22 @@ test('debugger errors: listed after each turn, without a link outside the Editor
             const tabLabel = await page.textContent('#qv-debugger-tabs [data-tab="Errors"]');
             expect(tabLabel === 'Errors (2)', `[${ui}] Expected the tab to read "Errors (2)", got "${tabLabel}"`);
 
+            // A timer's script, with no command after it.
+            await send(page, 'later');
+            await waitForErrorCount(page, 3);
+            const [timerRow] = await errorRows(page);
+            expect(timerRow.message.includes('nosuchtimerthing.alias'), `[${ui}] Expected the timer's error first, got "${timerRow.message}"`);
+
+            // The end of a wait. The dialog may cover the Continue control, so click it directly.
+            await send(page, 'waitbroken');
+            // Legacy's link is always in the page, so wait for it to show: clicking it before the
+            // wait starts does nothing.
+            await page.waitForSelector('qv-command-bar .qv-continue:not([hidden]), #endWaitLink', { state: 'visible', timeout: 10000 });
+            await page.$eval('qv-command-bar .qv-continue:not([hidden]), #endWaitLink', el => el.click());
+            await waitForErrorCount(page, 4);
+            const [waitRow] = await errorRows(page);
+            expect(waitRow.message.includes('nosuchwaitthing.alias'), `[${ui}] Expected the wait's error first, got "${waitRow.message}"`);
+
             // The other tabs still show their object list.
             await page.click('#qv-debugger-tabs [data-tab="Objects"]');
             const objectsListDisplay = await page.$eval('#qv-debugger-list', el => getComputedStyle(el).display);
@@ -137,16 +153,16 @@ test('debugger errors: Show in editor in the play-test, cleared by a restart', a
         expect(messages.length === 1 && messages[0].element === 'talker' && messages[0].attribute === 'speak',
             `Expected one show-in-editor message for talker/speak, got ${JSON.stringify(messages)}`);
 
-        // A restart is a new play session.
-        await previewPage.click('#qv-debugger-close');
-        await previewPage.click('#cmdRestart');
+        // A restart is a new play session: the open dialog empties without waiting for a turn.
+        // The dialog may cover the Restart button, so click it directly.
+        await previewPage.$eval('#cmdRestart', el => el.click());
         await previewPage.waitForFunction(() => {
-            const input = document.querySelector('qv-command-bar input, #txtCommand');
-            return input && input.offsetParent !== null && !document.querySelector('.qv-error-location');
+            const detail = document.querySelector('#qv-debugger-detail');
+            const tab = document.querySelector('#qv-debugger-tabs [data-tab="Errors"]');
+            return detail?.textContent.includes('No script errors so far.') && tab?.textContent === 'Errors';
         }, null, { timeout: 30000 });
-        await openErrorsTab(previewPage);
-        const afterRestart = await previewPage.textContent('#qv-debugger-detail');
-        expect(afterRestart.includes('No script errors so far.'), `Expected no errors after a restart, got "${afterRestart}"`);
+        const stillOpen = await previewPage.$eval('#questVivaDebugger', el => el.open);
+        expect(stillOpen, 'Expected the Debugger to stay open through the restart');
     } finally {
         await browser.close();
     }

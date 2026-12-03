@@ -829,7 +829,6 @@ window.WebPlayer = {
         await playerTurn(() => Bridge.SendCommand(command, tickCount, metadataJson));
         canSendCommand = true;
         recordStep(command);
-        refreshDebuggerAfterTurn();
     },
 
     async uiChoice(choice) { await playerTurn(() => Bridge.SetMenuResponse(choice)); recordStep(`menu:${choice}`); },
@@ -838,12 +837,16 @@ window.WebPlayer = {
         // A timer firing mid-change would run its script against a half-built UI.
         await interfaceChangesApplied;
         turnsInFlight++;
+        const errorsBefore = Bridge.GetRecentErrorCount();
         try {
             await Bridge.Tick(tickCount);
         } finally {
             turnsInFlight--;
             scheduleInterfaceChanges();
             notifyIfTurnOver();
+            // Only when a timer's script failed: this runs every second, and redrawing an open
+            // Debugger that often would lose what's being typed in its search or override box.
+            if (Bridge.GetRecentErrorCount() !== errorsBefore) refreshDebuggerAfterTurn();
         }
     },
     async uiEndWait() { await playerTurn(() => Bridge.FinishWait()); },
@@ -854,7 +857,6 @@ window.WebPlayer = {
         await playerTurn(() => Bridge.SendEvent(eventName, param));
         canSendCommand = true;
         recordStep(`event:${eventName};${param ?? ''}`);
-        refreshDebuggerAfterTurn();
     },
 
     async uiSaveGame(html) {
@@ -884,6 +886,9 @@ async function playerTurn(run) {
         window.notifyQuestUITurn?.(false);
         scheduleInterfaceChanges();
         notifyIfTurnOver();
+        // Every kind of turn (a command, a menu choice, the end of a wait or pause, an answer)
+        // can change what the Debugger shows, and above all add to its Errors tab.
+        refreshDebuggerAfterTurn();
     }
 }
 
@@ -1650,6 +1655,8 @@ async function restartGameCore(saveBytes) {
         WebPlayer.setCanSave(!currentIsPreview);
         WebPlayer.setCanDebug((currentIsPreview || currentAllowDebug) && Bridge.IsDebugEnabled());
         await Bridge.Begin();
+        // An open Debugger would otherwise show the old session until the next turn.
+        refreshDebuggerAfterTurn();
     } finally {
         restartingEl?.classList.add('hidden');
     }
@@ -2604,13 +2611,14 @@ const DEBUGGER_OVERRIDE_HINT = 'Edit and Apply to change this value for the rest
 // The Errors tab lists the script errors printed this session (#2335), from
 // WasmPlayerBridge.GetRecentErrorsJson: { Total, Errors } with Errors oldest
 // first, each a RuntimeError (Message, Element, Attribute, Object, Filename,
-// Statement). It has no object list, so it takes the whole width.
+// Statement; only Message for an error outside a script, such as one from
+// handling a command). It has no object list, so it takes the whole width.
 const DEBUGGER_ERRORS_TAB = 'Errors';
 
 function renderDebuggerTabs(types) {
     const tabs = document.getElementById('qv-debugger-tabs');
     const allTabs = ['Walkthrough', DEBUGGER_ERRORS_TAB, ...types];
-    const errorCount = JSON.parse(Bridge.GetRecentErrorsJson()).Total;
+    const errorCount = Bridge.GetRecentErrorCount();
     tabs.innerHTML = allTabs.map(tab => {
         const label = tab === DEBUGGER_ERRORS_TAB && errorCount ? `${tab} (${errorCount})` : tab;
         return `<button type="button" class="btn btn-sm ${tab === debuggerActiveTab ? 'preset-filled-primary-700-300' : 'preset-tonal-surface'}" data-tab="${_esc(tab)}">${_esc(label)}</button>`;
@@ -2881,7 +2889,8 @@ function renderDebuggerDetail() {
     }
 }
 
-// Called after every turn (WebPlayer.sendCommand/uiSendEvent below) now that
+// Called after every turn (playerTurn, and a timer tick that reported an
+// error), and after a restart, now that
 // the dialog is non-modal and can be left open while playing (see
 // wireDebuggerButton's doc comment) — without this, it only ever reflected
 // whatever the game's state was at the moment an object/tab was last

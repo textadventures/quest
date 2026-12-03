@@ -108,9 +108,13 @@ public partial class WasmPlayerBridge
         return html.ToString();
     }
 
-    // The script errors this play session has printed, for the Debugger's Errors view. A restart
-    // starts a new session, so InitialiseCore clears them.
+    // The errors this play session has reported, for the Debugger's Errors view. A restart starts
+    // a new session, so InitialiseCore clears them.
     private static readonly RecentErrors SessionErrors = new();
+
+    // For the Errors tab's label, which is redrawn after every turn while the Debugger is open.
+    [JSExport]
+    public static int GetRecentErrorCount() => SessionErrors.Total;
 
     [JSExport]
     public static string GetRecentErrorsJson() =>
@@ -187,18 +191,19 @@ public partial class WasmPlayerBridge
         _ui.SetHelper(_helper);
 
         _game.PrintText += text => CaptureTranscript("text", text);
+        SessionErrors.Clear();
         _game.LogError += ex =>
         {
+            SessionErrors.Add(new RuntimeError(ex.Message));
             CaptureTranscript("error", ex.Message);
             _ui.OutputText("[Sorry, an error occurred]");
             JsConsoleError(ex.Message);
         };
-        SessionErrors.Clear();
         if (_game is WorldModel worldModel)
         {
             worldModel.RuntimeErrorPrinted += error =>
             {
-                SessionErrors.Add(error);
+                SessionErrors.Locate(error);
                 if (_editorPlayTest && ScriptErrorLocationHtml(error) is { } html) _ui.OutputText(html);
             };
         }

@@ -25,6 +25,22 @@
     <pattern>callbroken</pattern>
     <script>Broken</script>
   </command>
+  <command name="later">
+    <pattern>later</pattern>
+    <script><![CDATA[
+      SetTimeout (1) {
+        msg (nosuchtimerthing.alias)
+      }
+    ]]></script>
+  </command>
+  <command name="waitbroken">
+    <pattern>waitbroken</pattern>
+    <script><![CDATA[
+      wait {
+        msg (nosuchwaitthing.alias)
+      }
+    ]]></script>
+  </command>
   <function name="Broken"><![CDATA[
     x = 1
     msg (nosuchfunctionthing.alias)

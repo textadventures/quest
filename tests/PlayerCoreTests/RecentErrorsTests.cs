@@ -6,18 +6,16 @@ namespace QuestViva.PlayerCoreTests;
 [TestClass]
 public class RecentErrorsTests
 {
+    private static string[] Messages(RecentErrors errors) => errors.ToArray().Select(e => e.Message).ToArray();
+
     [TestMethod]
     public void KeepsErrorsInOrder()
     {
         var errors = new RecentErrors();
         errors.Add(new RuntimeError("first"));
-        errors.Add(new RuntimeError("second", Element: "room", Attribute: "enter"));
+        errors.Add(new RuntimeError("second"));
 
-        var all = errors.ToArray();
-        Assert.HasCount(2, all);
-        Assert.AreEqual("first", all[0].Message);
-        Assert.AreEqual("second", all[1].Message);
-        Assert.AreEqual("room", all[1].Element);
+        CollectionAssert.AreEqual(new[] { "first", "second" }, Messages(errors));
         Assert.AreEqual(2, errors.Total);
     }
 
@@ -30,9 +28,48 @@ public class RecentErrorsTests
             errors.Add(new RuntimeError($"error {i}"));
         }
 
-        CollectionAssert.AreEqual(new[] { "error 3", "error 4", "error 5" },
-            errors.ToArray().Select(e => e.Message).ToArray());
+        CollectionAssert.AreEqual(new[] { "error 3", "error 4", "error 5" }, Messages(errors));
         Assert.AreEqual(5, errors.Total);
+    }
+
+    [TestMethod]
+    public void LocatingALoggedError_ReplacesIt()
+    {
+        var errors = new RecentErrors();
+        errors.Add(new RuntimeError("bad"));
+        errors.Locate(new RuntimeError("bad", Element: "room", Attribute: "enter"));
+
+        var all = errors.ToArray();
+        Assert.HasCount(1, all);
+        Assert.AreEqual("room", all[0].Element);
+        Assert.AreEqual(1, errors.Total);
+    }
+
+    [TestMethod]
+    public void LocatingAnErrorThatWasntLogged_AddsIt()
+    {
+        var errors = new RecentErrors();
+        errors.Add(new RuntimeError("other"));
+        errors.Locate(new RuntimeError("bad", Element: "room"));
+
+        CollectionAssert.AreEqual(new[] { "other", "bad" }, Messages(errors));
+        Assert.AreEqual(2, errors.Total);
+    }
+
+    [TestMethod]
+    public void LocatingReplacesTheLatestMatch_AndLeavesEarlierErrorsAlone()
+    {
+        var errors = new RecentErrors();
+        // Logged while handling a command: never located.
+        errors.Add(new RuntimeError("bad"));
+        errors.Add(new RuntimeError("bad"));
+        errors.Locate(new RuntimeError("bad", Element: "room"));
+        // The first "bad" isn't waiting any more, so this is a new error.
+        errors.Locate(new RuntimeError("bad", Element: "hall"));
+
+        CollectionAssert.AreEqual(new string?[] { null, "room", "hall" },
+            errors.ToArray().Select(e => e.Element).ToArray());
+        Assert.AreEqual(3, errors.Total);
     }
 
     [TestMethod]

@@ -73,6 +73,6 @@ Not everything that looks like a problem is an error. "I don't understand your c
 
 ## Listing errors
 
-The Errors tab lists the script errors since the game started, newest first, with the number of them on the tab. Each one gives the error message, the element and attribute the script is in, and the statement that failed. For a script an object inherits from a type, it gives the type, with the object it ran for in brackets, and for a script in a library, the library's file. In the editor's Preview, each one has a "Show in editor" link too.
+The Errors tab lists the errors since the game started, newest first, with the number of them on the tab. It updates as they happen, including errors in timer scripts. For an error in a script, it gives the error message, the element and attribute the script is in, and the statement that failed. For a script an object inherits from a type, it gives the type, with the object it ran for in brackets, and for a script in a library, the library's file. In the editor's Preview, each one has a "Show in editor" link too. A few errors happen outside any script, such as while the game is handling a command, and for those it can only give the message.
 
 It keeps the last 50 errors, and it starts again empty when you restart the game. It's a handy way to catch an error that scrolled past while you were playing, or to see how often the same one comes up.
