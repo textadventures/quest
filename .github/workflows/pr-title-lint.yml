@@ -6,8 +6,13 @@ name: Lint PR title
 # Conventional Commits prefix (fix:, feat:, chore:, etc.) never triggers a
 # release. This enforces the prefix only. Scopes are deliberately not enforced:
 # see the release notes convention in CLAUDE.md.
+#
+# pull_request, not pull_request_target: this only reads the PR, so the
+# read-only token a fork's PR gets is enough. GitHub blocks pull_request_target
+# in public repositories unless an Actions policy allows it, and only
+# backport.yml needs it.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions:
