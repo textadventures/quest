@@ -55,6 +55,19 @@ test('preview-restart', async ({ baseURL }) => {
         if (!(await preview.evaluate(() => window.__previewRestartMarker === true))) throw new Error('The Preview tab reloaded instead of restarting in place');
         if (previewErrors.length) throw new Error(`Preview errors or warnings: ${JSON.stringify(previewErrors)}`);
         console.log('PASS: Restart in the Preview plays the edited game, without reloading the tab');
+
+        // The editor tab goes away (here, it navigates): it tells the Preview, whose Restart then
+        // plays the game it has straight away, without waiting for an answer.
+        await page.goto(`${baseURL}/open`);
+        const started = Date.now();
+        await preview.locator('#cmdRestart').click();
+        await preview.waitForFunction(() => !document.getElementById('qv-restarting')?.classList.contains('hidden'), null, { timeout: 5000 }).catch(() => {});
+        await preview.waitForFunction(() => document.getElementById('qv-restarting')?.classList.contains('hidden')
+            && document.querySelector('[data-qv-part="output"]')?.textContent.includes('The second description.'), null, { timeout: 15000 });
+        const took = Date.now() - started;
+        if (took > 4000) throw new Error(`Restart took ${took}ms after the editor tab went away, as if it waited for an answer`);
+        if (previewErrors.length) throw new Error(`Preview errors or warnings: ${JSON.stringify(previewErrors)}`);
+        console.log('PASS: after the editor tab goes away, Restart plays the game the Preview has, straight away');
     } finally {
         await browser.close();
     }

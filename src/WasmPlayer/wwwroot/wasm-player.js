@@ -114,22 +114,29 @@ let editorChannel = null;
 // ── Fresh game bytes from the editor ─────────────────────────────────────────
 // A Preview's Restart plays the game as it is in the editor now, not as it was when the Preview
 // opened: the player posts 'game-request' and the editor answers with a 'game' message, as it
-// answers 'ready' (editor-store.ts's previewInWasmPlayer). The id keeps two Previews on the same
-// BroadcastChannel from taking each other's answer. With no answer (the editor tab was closed),
-// the restart goes ahead with the bytes the player already has.
+// answers 'ready' (editor-store.ts's previewInWasmPlayer). Every Preview and every editor tab
+// shares the BroadcastChannel, so the request names the editor link that started this Preview
+// (editorLinkId, from its first 'game' message), and only that one answers; the request's own id
+// keeps two Previews from taking each other's answer. When the editor has let go of this Preview
+// (it posts 'closed': the tab was closed, or a new Preview or game was opened), or doesn't answer
+// in time, the restart goes ahead with the bytes the player already has, and later ones don't
+// ask again.
 const GAME_REQUEST_TIMEOUT_MS = 5000;
 const previewInstanceId = Math.random().toString(36).slice(2);
 let gameRequestCount = 0;
 let pendingGameRequest = null; // { id, resolve }
+let editorLinkId = null;
+let editorLinkClosed = false;
 
 function requestGameFromEditor() {
-    if (!editorChannel || !currentIsPreview) return Promise.resolve(null);
+    if (!editorChannel || !currentIsPreview || editorLinkClosed) return Promise.resolve(null);
     pendingGameRequest?.resolve(null);
     const id = `${previewInstanceId}-${++gameRequestCount}`;
     return new Promise(resolve => {
         const timer = setTimeout(() => {
             if (pendingGameRequest?.id !== id) return;
             pendingGameRequest = null;
+            editorLinkClosed = true;
             console.warn('[Quest] The editor did not send the game, so the Preview restarts the game it has');
             resolve(null);
         }, GAME_REQUEST_TIMEOUT_MS);
@@ -140,7 +147,7 @@ function requestGameFromEditor() {
                 resolve(data);
             },
         };
-        editorChannel.postMessage({ type: 'game-request', id });
+        editorChannel.postMessage({ type: 'game-request', id, editor: editorLinkId });
     });
 }
 
@@ -149,6 +156,19 @@ function answerGameRequest(data) {
     const request = pendingGameRequest;
     pendingGameRequest = null;
     request.resolve(data);
+}
+
+function editorLinkClosedMessage(data) {
+    if (data.editor !== editorLinkId) return;
+    editorLinkClosed = true;
+    pendingGameRequest?.resolve(null);
+    pendingGameRequest = null;
+}
+
+// A turn that's still running (a command or timer the player started while the editor was being
+// asked for the game) finishes before the game is thrown away under it.
+async function whenNoTurnInFlight() {
+    while (turnsInFlight > 0) await new Promise(resolve => setTimeout(resolve, 10));
 }
 
 // The editor's Walkthrough Play and Record give a seed, so the walkthrough's random numbers are
@@ -1446,9 +1466,11 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
                 queueInterfaceChanges(data.attributes);
             } else if (data.type === 'game' && isPreview) {
                 answerGameRequest(data);
-            } else if (data.type === 'restart' && isPreview) {
-                // The editor asks for a restart (its own Restart control, or Preview clicked while
-                // this Preview is open). It's the same as the player's Restart button.
+            } else if (data.type === 'closed' && isPreview) {
+                editorLinkClosedMessage(data);
+            } else if (data.type === 'restart' && isPreview && data.editor === editorLinkId) {
+                // The editor asks for a restart. Nothing sends this yet: the Preview pane's header
+                // will (docs/preview-pane-and-replay.md). It's the same as the Restart button.
                 restartGame(null);
             }
         };
@@ -1528,12 +1550,6 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
     // reason) lets the JS/WASM event loop settle after Begin()'s own async
     // engine work before issuing another engine call back-to-back — chaining
     // straight through without it was observed to hang indefinitely.
-    await startWalkthrough(recordWalkthrough, runWalkthrough);
-
-    return true;
-}
-
-async function startWalkthrough(recordWalkthrough, runWalkthrough) {
     if (recordWalkthrough || runWalkthrough) {
         await new Promise(resolve => setTimeout(resolve, 0));
     }
@@ -1542,6 +1558,8 @@ async function startWalkthrough(recordWalkthrough, runWalkthrough) {
     } else if (runWalkthrough) {
         await runWalkthroughStandalone(runWalkthrough);
     }
+
+    return true;
 }
 
 // ── Live interface changes from the editor ─────────────────────────────────
@@ -1635,15 +1653,11 @@ async function restartGame(saveBytes) {
     restartInProgress = true;
     // A save asked for before the restart is of the game being thrown away.
     turnOverWaiters = [];
-    let fromEditor = null;
     try {
-        fromEditor = await restartGameCore(saveBytes);
+        await restartGameCore(saveBytes);
     } finally {
         restartInProgress = false;
     }
-    // A walkthrough the editor asked for with the game it sent (a walkthrough Play or Record while
-    // this Preview is open).
-    if (fromEditor) await startWalkthrough(fromEditor.recordWalkthrough ?? null, fromEditor.runWalkthrough ?? null);
 }
 
 // Quest 5's Core `restart` command, still inlined into every game saved with
@@ -1675,16 +1689,16 @@ async function restartGameCore(saveBytes) {
     restartingEl?.classList.remove('hidden');
     await nextPaint();
 
-    let fromEditor = null;
     try {
         // A Preview starts again from the game as it is in the editor now (see requestGameFromEditor).
-        fromEditor = saveBytes ? null : await requestGameFromEditor();
+        const fromEditor = saveBytes ? null : await requestGameFromEditor();
         if (fromEditor) {
             originalGameBytes = fromEditor.bytes;
             originalGameFilename = fromEditor.filename ?? originalGameFilename;
             originalAdjacentFiles = fromEditor.adjacentFiles ?? null;
             applyGameSeed(fromEditor.seed);
         }
+        await whenNoTurnInFlight();
 
         stageAdjacentFiles(originalAdjacentFiles);
         // Initialise swaps in a fresh copy of the UI (preparePlayerUi), as at boot.
@@ -1706,7 +1720,7 @@ async function restartGameCore(saveBytes) {
             showSavesError(errors.length
                 ? `Failed to load. ${errors.join(' ')}`
                 : 'Failed to load that save.');
-            return null;
+            return;
         }
 
         resetBugReportSteps(!!saveBytes);
@@ -1732,7 +1746,6 @@ async function restartGameCore(saveBytes) {
     } finally {
         restartingEl?.classList.add('hidden');
     }
-    return fromEditor;
 }
 
 // Wraps initWasmPlayer with the boot-time "Continue / New Game" prompt: if
@@ -3592,8 +3605,11 @@ async function fetchGameBytes(url) {
         const bc = new BroadcastChannel('quest-preview');
         bc.postMessage({ type: 'ready' });
         bc.onmessage = async ({ data }) => {
-            if (data.type === 'game') {
+            // An answer to another Preview's restart has a requestId: this Preview waits for the
+            // answer to its 'ready'.
+            if (data.type === 'game' && data.requestId == null) {
                 bc.onmessage = null;
+                editorLinkId = data.editor ?? null;
                 await startGame(data.bytes, data.filename, bc, null, true, data.recordWalkthrough ?? null, data.runWalkthrough ?? null, data.adjacentFiles ?? null, false, data.seed ?? null);
             }
         };

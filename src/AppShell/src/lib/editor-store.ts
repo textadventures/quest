@@ -349,8 +349,13 @@ export async function openGame(bytes: Uint8Array, filename: string, adapter: Fil
     checkPanelOpen.set(false);
     checkProblems.set(null);
     // A Preview that's still open is playing the game being closed, so it gets no more of
-    // this one's interface changes (syncPreviewInterface).
+    // this one's interface changes (syncPreviewInterface). When it's another game, not this one
+    // reloaded, the Preview's Restart plays the game it has, not the one opened now.
     _previewInterface = null;
+    if (adapter !== _adapter) {
+        _previewLink?.close();
+        _previewLink = null;
+    }
     isSaving.set(false);
     saveError.set(null);
     lastOpenGameError.set(null);
@@ -883,12 +888,32 @@ interface PreviewLink {
     close(): void;
 }
 
+// Every Preview and every editor tab shares the channel, so each link has an id: the Preview
+// gets it in the 'game' message and names it in a 'game-request', and only this link answers.
+// Closing the link (a new Preview, another game opened, or the tab closed) tells the Preview, so
+// its Restart stops asking and plays the game it has.
 function broadcastPreviewLink(): PreviewLink {
     const bc = new BroadcastChannel("quest-preview");
+    const id = Math.random().toString(36).slice(2);
+    let closed = false;
+    const close = () => {
+        if (closed) return;
+        bc.postMessage({ type: "closed", editor: id });
+        closed = true;
+        bc.close();
+        window.removeEventListener("pagehide", close);
+    };
+    window.addEventListener("pagehide", close);
     return {
-        post: (message) => bc.postMessage(message),
-        onMessage: (handler) => { bc.onmessage = ({ data }) => handler(data as PreviewMessage); },
-        close: () => bc.close(),
+        // An answer that finishes after the link closed has nobody to go to.
+        post: (message) => { if (!closed) bc.postMessage({ ...message, editor: id }); },
+        onMessage: (handler) => {
+            bc.onmessage = ({ data }) => {
+                if (data?.type === "game-request" && data.editor !== id) return;
+                handler(data as PreviewMessage);
+            };
+        },
+        close,
     };
 }
 
