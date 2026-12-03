@@ -69,6 +69,36 @@ The game, the player and the room are asked before every command, so their scrip
 
 Out-of-game commands skip Before command scripts altogether: HELP, SAVE, UNDO, QUIT, OOPS, VERSION, RESTART and the transcript commands. To make one of your own commands skip them too, such as a HINTS command, go to the command's _Attributes_ tab, add an attribute called `nobeforecommand`, set its type to Boolean, and tick it.
 
+## A rule for a whole group of objects
+
+Say the garden has several guards, all of the same [type](/customise/object-types), and none of them will let the player touch them. The captain is different: she has her own response to being hit, and doesn't mind the rest.
+
+You could give the guard type a Before command script, but then the captain inherits it, and to change it for her you'd have to copy the whole script onto her and edit it there. There's no way for her script to run the type's script and then add to it.
+
+Put the group's rule on the game's Before command script instead, and leave out the objects that have their own:
+
+```quest
+if (IsDefined("object")) {
+  if (TypeOf(object) = "object") {
+    if (DoesInherit(object, "guard") and object <> captain) {
+      if (cmd <> lookat and cmd <> speak) {
+        msg ("The guard levels a spear at you. You step back.")
+        StopCommand
+      }
+    }
+  }
+}
+```
+
+The game's script runs before every command, so it checks first that the command has an `object` at all, and that it's one object rather than a list from `TAKE ALL`. The captain's own script then runs as usual, since the game's script lets commands on her through:
+
+```quest
+if (cmd = hit) {
+  msg ("The captain catches your arm without looking round.")
+  StopCommand
+}
+```
+
 ## A stopped command is still a turn
 
 A command that a Before command script stops still counts as a turn. Turn scripts run afterwards, and UNDO takes it back. This is how most text adventures work: refusing to do something still uses up the player's turn. If it shouldn't take a turn, add "Suppress turn scripts" as well as "Stop the command".

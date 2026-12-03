@@ -11,7 +11,26 @@
     <version>1.0</version>
     <firstpublished>2026</firstpublished>
     <feature_beforecommand />
+    <!-- A rule for every guard but the captain, who has her own Before command script -->
+    <beforecommand type="script"><![CDATA[
+      if (IsDefined("object")) {
+        if (TypeOf(object) = "object") {
+          if (DoesInherit(object, "guard") and object <> captain) {
+            if (cmd <> lookat and cmd <> speak) {
+              msg ("The guard levels a spear at you. You step back.")
+              StopCommand
+            }
+          }
+        }
+      }
+    ]]></beforecommand>
   </game>
+
+  <type name="guard">
+    <inherit name="editor_object" />
+    <look>A guard in a red coat, holding a spear.</look>
+    <speak>"Move along."</speak>
+  </type>
 
   <object name="lounge">
     <inherit name="editor_room" />
@@ -95,7 +114,30 @@
 
   <object name="garden">
     <inherit name="editor_room" />
-    <description>A small garden.</description>
+    <description>A small garden, with two guards and their captain at the gate.</description>
+
+    <object name="guard1">
+      <inherit name="guard" />
+      <alias>tall guard</alias>
+    </object>
+
+    <object name="guard2">
+      <inherit name="guard" />
+      <alias>short guard</alias>
+    </object>
+
+    <object name="captain">
+      <inherit name="guard" />
+      <inherit name="female" />
+      <look>The captain of the guard.</look>
+      <beforecommand type="script"><![CDATA[
+        if (cmd = hit) {
+          msg ("The captain catches your arm without looking round.")
+          StopCommand
+        }
+      ]]></beforecommand>
+    </object>
+
     <exit alias="south" to="lounge">
       <inherit name="southdirection" />
     </exit>
@@ -142,6 +184,12 @@
       jump
       north
       assert:player.parent = garden
+      x tall guard
+      speak to short guard
+      hit tall guard
+      push short guard
+      hit captain
+      push captain
       ]]>
     </steps>
   </walkthrough>
