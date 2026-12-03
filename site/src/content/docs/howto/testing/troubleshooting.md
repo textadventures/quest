@@ -71,8 +71,6 @@ A published game does not show this line. So players see only the error itself. 
 
 The same code can be in more than one place, so check each one.
 
-If a game fails many times, it stops after 20 script errors in one session. So when you have fixed the problem, start the game again.
-
 ### Use the Debugger
 
 Sometimes there is no error, but something still goes wrong. For example, a door does not open, or a score does not go up. Usually, the Debugger shows why. Preview the game, click "Debug", and look at the attributes of the objects while you play. You can also change an attribute there to try a fix. See [Debugging your game](/howto/testing/debugging).

@@ -40,5 +40,9 @@ public class RecursionGuardTests
         }
 
         driver.State.ShouldNotBe(GameState.Finished);
+
+        // Scripts still run after all those errors, rather than silently doing nothing.
+        var output = await driver.SendCommandAsync("triggerrealchange");
+        output.ShouldContain(line => line.Contains("after real change"));
     }
 }
