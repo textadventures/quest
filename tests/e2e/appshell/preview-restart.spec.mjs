@@ -1,0 +1,61 @@
+// The Preview's Restart button plays the game as it is in the editor now, not as it was when the
+// Preview opened (docs/preview-pane-and-replay.md, step 2): the player asks the editor for the game
+// ('game-request') and the editor sends it again. The Preview tab doesn't reload.
+//
+// Requires both dev servers running (./dev.sh): AppShell on 5174, proxying /player to WasmPlayer,
+// so BroadcastChannel (same-origin only) reaches the Preview tab.
+import { test } from '@playwright/test';
+import { chromium } from '../lib/tracked-chromium.mjs';
+
+test('preview-restart', async ({ baseURL }) => {
+    const browser = await chromium.launch();
+
+    try {
+        const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+        const page = await ctx.newPage();
+        page.on('pageerror', err => console.log('[editor pageerror]', err.message));
+
+        await page.goto(`${baseURL}/open`);
+        await page.click('button:has-text("New game")', { timeout: 30000 });
+        await page.fill('input[placeholder="Game name"]', `Preview Restart Test ${Date.now()}`);
+        await page.waitForSelector('text=Text adventure', { timeout: 10000 });
+        await page.click('[role="dialog"] button:has-text("Create")');
+        await page.waitForSelector('button[title="Preview game"]', { timeout: 30000 });
+
+        const setDescription = async (text) => {
+            await page.click('text=room');
+            await page.getByRole('button', { name: /^Room$/ }).click();
+            await page.locator('#richtext-description').fill(text);
+            await page.keyboard.press('Tab'); // blur, which commits the edit
+        };
+        await setDescription('The first description.');
+
+        const [preview] = await Promise.all([
+            ctx.waitForEvent('page'),
+            page.click('button[title="Preview game"]'),
+        ]);
+        const previewErrors = [];
+        preview.on('pageerror', err => previewErrors.push(err.message));
+        preview.on('console', msg => { if (msg.type() === 'error' || msg.type() === 'warning') previewErrors.push(msg.text()); });
+        const output = () => preview.evaluate(() => document.querySelector('[data-qv-part="output"]')?.textContent ?? '');
+        await preview.waitForFunction(() => document.querySelector('[data-qv-part="output"]')?.textContent.includes('The first description.'),
+            null, { timeout: 60000 });
+        await preview.evaluate(() => { window.__previewRestartMarker = true; });
+        console.log('PASS: the Preview shows the first description');
+
+        await setDescription('The second description.');
+        await preview.locator('#cmdRestart').click();
+        try {
+            await preview.waitForFunction(() => document.querySelector('[data-qv-part="output"]')?.textContent.includes('The second description.'),
+                null, { timeout: 15000 });
+        } catch {
+            throw new Error(`Restart didn't pick up the edit. Output: ${JSON.stringify(await output())}`);
+        }
+        if ((await output()).includes('The first description.')) throw new Error(`The old description is still shown after Restart: ${JSON.stringify(await output())}`);
+        if (!(await preview.evaluate(() => window.__previewRestartMarker === true))) throw new Error('The Preview tab reloaded instead of restarting in place');
+        if (previewErrors.length) throw new Error(`Preview errors or warnings: ${JSON.stringify(previewErrors)}`);
+        console.log('PASS: Restart in the Preview plays the edited game, without reloading the tab');
+    } finally {
+        await browser.close();
+    }
+});

@@ -15,6 +15,9 @@
 //
 // So this awaits the listener's setup before navigating, and puts a time limit
 // on the wait for the handoff itself.
+//
+// It keeps answering the player's 'game-request' (sent when the Preview
+// restarts) with the same game, as the editor does with the game as it is then.
 
 /**
  * Hand the game at `fixtureUrl` to the player loaded at `previewUrl`.
@@ -31,6 +34,9 @@ export async function handOffPreviewGame(senderPage, previewPage, { previewUrl, 
         window.__questPreviewHandoff = (async () => {
             const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
             await ready;
+            bc.onmessage = ({ data }) => {
+                if (data.type === 'game-request') bc.postMessage({ type: 'game', requestId: data.id, bytes, filename });
+            };
             bc.postMessage({ type: 'game', bytes, filename });
         })();
     }, { url: fixtureUrl, filename });

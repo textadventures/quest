@@ -111,6 +111,52 @@ function playBlockedMedia() {
 const pendingResources = new Map();
 let editorChannel = null;
 
+// ── Fresh game bytes from the editor ─────────────────────────────────────────
+// A Preview's Restart plays the game as it is in the editor now, not as it was when the Preview
+// opened: the player posts 'game-request' and the editor answers with a 'game' message, as it
+// answers 'ready' (editor-store.ts's previewInWasmPlayer). The id keeps two Previews on the same
+// BroadcastChannel from taking each other's answer. With no answer (the editor tab was closed),
+// the restart goes ahead with the bytes the player already has.
+const GAME_REQUEST_TIMEOUT_MS = 5000;
+const previewInstanceId = Math.random().toString(36).slice(2);
+let gameRequestCount = 0;
+let pendingGameRequest = null; // { id, resolve }
+
+function requestGameFromEditor() {
+    if (!editorChannel || !currentIsPreview) return Promise.resolve(null);
+    pendingGameRequest?.resolve(null);
+    const id = `${previewInstanceId}-${++gameRequestCount}`;
+    return new Promise(resolve => {
+        const timer = setTimeout(() => {
+            if (pendingGameRequest?.id !== id) return;
+            pendingGameRequest = null;
+            console.warn('[Quest] The editor did not send the game, so the Preview restarts the game it has');
+            resolve(null);
+        }, GAME_REQUEST_TIMEOUT_MS);
+        pendingGameRequest = {
+            id,
+            resolve: (data) => {
+                clearTimeout(timer);
+                resolve(data);
+            },
+        };
+        editorChannel.postMessage({ type: 'game-request', id });
+    });
+}
+
+function answerGameRequest(data) {
+    if (!pendingGameRequest || data.requestId !== pendingGameRequest.id) return;
+    const request = pendingGameRequest;
+    pendingGameRequest = null;
+    request.resolve(data);
+}
+
+// The editor's Walkthrough Play and Record give a seed, so the walkthrough's random numbers are
+// the same each time. The bridge keeps it for every later Initialise, so a Restart keeps it too.
+function applyGameSeed(seed) {
+    if (Number.isInteger(seed)) Bridge.SetRandomSeed(seed);
+}
+
 // The "Show in editor" link the Editor's play-test puts after a script error
 // (WasmPlayerBridge.ScriptErrorLocationHtml): the Editor selects the element
 // and shows the attribute, as it does for a Check game problem.
@@ -1286,7 +1332,7 @@ function preloadRuntime() {
     loadRuntimeBuilder().then(builder => builder.download()).then(() => markLoad('runtimeDownloaded')).catch(() => {});
 }
 
-async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, isPreview = false, recordWalkthrough = null, runWalkthrough = null, adjacentFiles = null, allowDebug = false) {
+async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, isPreview = false, recordWalkthrough = null, runWalkthrough = null, adjacentFiles = null, allowDebug = false, seed = null) {
     currentIsPreview = isPreview;
     currentAllowDebug = allowDebug;
     window.QuestGamepad?.reset();
@@ -1372,11 +1418,12 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
     Bridge = exports.QuestViva.WasmPlayer.WasmPlayerBridge;
     markLoad('runtimeReady');
 
-    // Hooks for replaying a walkthrough reproducibly (the editor's walkthrough Play and Record
-    // pass ?seed=, and tests use them all): see WasmPlayerBridge.SetRandomSeed.
+    // Hooks for replaying a walkthrough reproducibly (tests use them all; the editor's walkthrough
+    // Play and Record send their seed in the 'game' message instead): see
+    // WasmPlayerBridge.SetRandomSeed.
     const testParams = new URLSearchParams(window.location.search);
-    const seed = Number.parseInt(testParams.get('seed') ?? '', 10);
-    if (Number.isInteger(seed)) Bridge.SetRandomSeed(seed);
+    applyGameSeed(Number.parseInt(testParams.get('seed') ?? '', 10));
+    applyGameSeed(seed);
     if (testParams.has('transcript')) Bridge.StartTranscriptCapture();
     if (isPreview) Bridge.SetEditorPlayTest();
     manualClock = testParams.get('clock') === 'manual';
@@ -1386,6 +1433,7 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
         assert: (expression) => Bridge.AssertExpression(expression),
         tick: (seconds) => Bridge.TickClock(seconds),
         fireNextTimeout: () => Bridge.FireNextTimeout(),
+        seed: () => Bridge.GetRandomSeed(),
     };
 
     if (bc) {
@@ -1396,6 +1444,12 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
                 pendingResources.delete(data.id);
             } else if (data.type === 'interface' && isPreview) {
                 queueInterfaceChanges(data.attributes);
+            } else if (data.type === 'game' && isPreview) {
+                answerGameRequest(data);
+            } else if (data.type === 'restart' && isPreview) {
+                // The editor asks for a restart (its own Restart control, or Preview clicked while
+                // this Preview is open). It's the same as the player's Restart button.
+                restartGame(null);
             }
         };
     }
@@ -1474,6 +1528,12 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
     // reason) lets the JS/WASM event loop settle after Begin()'s own async
     // engine work before issuing another engine call back-to-back — chaining
     // straight through without it was observed to hang indefinitely.
+    await startWalkthrough(recordWalkthrough, runWalkthrough);
+
+    return true;
+}
+
+async function startWalkthrough(recordWalkthrough, runWalkthrough) {
     if (recordWalkthrough || runWalkthrough) {
         await new Promise(resolve => setTimeout(resolve, 0));
     }
@@ -1482,8 +1542,6 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
     } else if (runWalkthrough) {
         await runWalkthroughStandalone(runWalkthrough);
     }
-
-    return true;
 }
 
 // ── Live interface changes from the editor ─────────────────────────────────
@@ -1577,11 +1635,15 @@ async function restartGame(saveBytes) {
     restartInProgress = true;
     // A save asked for before the restart is of the game being thrown away.
     turnOverWaiters = [];
+    let fromEditor = null;
     try {
-        await restartGameCore(saveBytes);
+        fromEditor = await restartGameCore(saveBytes);
     } finally {
         restartInProgress = false;
     }
+    // A walkthrough the editor asked for with the game it sent (a walkthrough Play or Record while
+    // this Preview is open).
+    if (fromEditor) await startWalkthrough(fromEditor.recordWalkthrough ?? null, fromEditor.runWalkthrough ?? null);
 }
 
 // Quest 5's Core `restart` command, still inlined into every game saved with
@@ -1613,7 +1675,17 @@ async function restartGameCore(saveBytes) {
     restartingEl?.classList.remove('hidden');
     await nextPaint();
 
+    let fromEditor = null;
     try {
+        // A Preview starts again from the game as it is in the editor now (see requestGameFromEditor).
+        fromEditor = saveBytes ? null : await requestGameFromEditor();
+        if (fromEditor) {
+            originalGameBytes = fromEditor.bytes;
+            originalGameFilename = fromEditor.filename ?? originalGameFilename;
+            originalAdjacentFiles = fromEditor.adjacentFiles ?? null;
+            applyGameSeed(fromEditor.seed);
+        }
+
         stageAdjacentFiles(originalAdjacentFiles);
         // Initialise swaps in a fresh copy of the UI (preparePlayerUi), as at boot.
         restartingPlayerUi = true;
@@ -1634,7 +1706,7 @@ async function restartGameCore(saveBytes) {
             showSavesError(errors.length
                 ? `Failed to load. ${errors.join(' ')}`
                 : 'Failed to load that save.');
-            return;
+            return null;
         }
 
         resetBugReportSteps(!!saveBytes);
@@ -1660,12 +1732,13 @@ async function restartGameCore(saveBytes) {
     } finally {
         restartingEl?.classList.add('hidden');
     }
+    return fromEditor;
 }
 
 // Wraps initWasmPlayer with the boot-time "Continue / New Game" prompt: if
 // saves already exist for this game, ask before committing to either the
 // fresh game or a chosen save. Used by all boot entry points below.
-async function startGame(bytes, filename, bc = null, gameIdOverride = null, isPreview = false, recordWalkthrough = null, runWalkthrough = null, adjacentFiles = null, allowDebug = false) {
+async function startGame(bytes, filename, bc = null, gameIdOverride = null, isPreview = false, recordWalkthrough = null, runWalkthrough = null, adjacentFiles = null, allowDebug = false, seed = null) {
     originalGameBytes = bytes;
     originalGameFilename = filename;
     originalAdjacentFiles = adjacentFiles;
@@ -1707,7 +1780,7 @@ async function startGame(bytes, filename, bc = null, gameIdOverride = null, isPr
     // by initWasmPlayer in that case) — callers with post-success work (e.g.
     // persisting the active URL) should key off this. Genuine setup failures
     // (fetch, WASM boot) still throw as before.
-    return initWasmPlayer(bytes, filename, bc, saveBytes, isPreview, recordWalkthrough, runWalkthrough, adjacentFiles, allowDebug);
+    return initWasmPlayer(bytes, filename, bc, saveBytes, isPreview, recordWalkthrough, runWalkthrough, adjacentFiles, allowDebug, seed);
 }
 
 // ── Start screen helpers ──────────────────────────────────────────────────────
@@ -3521,7 +3594,7 @@ async function fetchGameBytes(url) {
         bc.onmessage = async ({ data }) => {
             if (data.type === 'game') {
                 bc.onmessage = null;
-                await startGame(data.bytes, data.filename, bc, null, true, data.recordWalkthrough ?? null, data.runWalkthrough ?? null, data.adjacentFiles ?? null);
+                await startGame(data.bytes, data.filename, bc, null, true, data.recordWalkthrough ?? null, data.runWalkthrough ?? null, data.adjacentFiles ?? null, false, data.seed ?? null);
             }
         };
         return;

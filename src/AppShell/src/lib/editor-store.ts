@@ -874,7 +874,26 @@ function blobToDataUrl(blob: Blob): Promise<string> {
     });
 }
 
-let _previewChannel: BroadcastChannel | null = null;
+// The editor's end of the link to a running Preview. A Preview in a new tab is reached over a
+// BroadcastChannel; the Preview pane (docs/preview-pane-and-replay.md) will add a MessagePort.
+type PreviewMessage = { type: string; [key: string]: any };
+interface PreviewLink {
+    post(message: PreviewMessage): void;
+    onMessage(handler: (message: PreviewMessage) => void): void;
+    close(): void;
+}
+
+function broadcastPreviewLink(): PreviewLink {
+    const bc = new BroadcastChannel("quest-preview");
+    return {
+        post: (message) => bc.postMessage(message),
+        onMessage: (handler) => { bc.onmessage = ({ data }) => handler(data as PreviewMessage); },
+        close: () => bc.close(),
+    };
+}
+
+let _previewLink: PreviewLink | null = null;
+
 // The Display and Interface tab attributes the open Preview last got, so an edit sends only what
 // changed (see syncPreviewInterface).
 let _previewInterface: Record<string, unknown> | null = null;
@@ -886,7 +905,7 @@ function readLiveInterfaceAttributes(): Record<string, unknown> | null {
 }
 
 function schedulePreviewInterfaceSync(): void {
-    if (!_previewChannel || !_previewInterface) return;
+    if (!_previewLink || !_previewInterface) return;
     if (_previewInterfaceTimer) clearTimeout(_previewInterfaceTimer);
     _previewInterfaceTimer = setTimeout(syncPreviewInterface, PREVIEW_INTERFACE_DEBOUNCE_MS);
 }
@@ -896,7 +915,7 @@ function schedulePreviewInterfaceSync(): void {
 // applyInterfaceChanges). Runs after every edit, undo and redo.
 function syncPreviewInterface(): void {
     _previewInterfaceTimer = null;
-    if (!_previewChannel || !_previewInterface) return;
+    if (!_previewLink || !_previewInterface) return;
     const current = readLiveInterfaceAttributes();
     if (!current) return;
     const changed: Record<string, unknown> = {};
@@ -907,7 +926,7 @@ function syncPreviewInterface(): void {
     }
     if (Object.keys(changed).length === 0) return;
     _previewInterface = current;
-    _previewChannel.postMessage({ type: "interface", attributes: changed });
+    _previewLink.post({ type: "interface", attributes: changed });
 }
 
 const WALKTHROUGH_SEED = 1234;
@@ -916,7 +935,7 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
     if (!_bridge || !_adapter) return;
 
     // Close stale channel so old bytes aren't sent to a new preview window.
-    _previewChannel?.close();
+    _previewLink?.close();
 
     const filename = _adapter.filename;
     const adapter = _adapter;
@@ -928,36 +947,42 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
     const walkthrough = opts?.recordWalkthrough ?? opts?.runWalkthrough ?? null;
     const ownSeed = walkthrough != null ? _bridge.GetWalkthroughSeed(walkthrough) : -1;
     const seed = walkthrough == null ? null : ownSeed >= 0 ? ownSeed : WALKTHROUGH_SEED;
-    window.open(wasmPlayerUrl + "?source=editor" + (seed != null ? `&seed=${seed}` : ""), "_blank");
-    const bc = new BroadcastChannel("quest-preview");
-    _previewChannel = bc;
+    window.open(wasmPlayerUrl + "?source=editor", "_blank");
+    const link = broadcastPreviewLink();
+    _previewLink = link;
 
-    bc.onmessage = async ({ data }) => {
+    // The game as it is now. Sent when the Preview starts ('ready', also after the Preview tab is
+    // reloaded) with this Preview's walkthrough and seed, and when it restarts ('game-request',
+    // answered with the request's id) without them: a restart keeps the seed it has, and doesn't
+    // run the walkthrough again.
+    async function sendGame(start: { requestId: string } | { recordWalkthrough: string | null; runWalkthrough: string | null; seed: number | null }): Promise<void> {
+        if (!_bridge) return;
+        const bytes = new TextEncoder().encode(_bridge.Save());
+        _previewInterface = readLiveInterfaceAttributes();
+        // The Editor's own save (SaveMode.Editor) excludes unmodified library-origin
+        // elements, leaving only <include ref="..."/> behind (see preloadAdjacentLibraryAssets)
+        // — WasmPlayer runs in its own separate WASM module with no adapter of its own, so
+        // any custom (non-built-in) library's content has to be handed over here too, or its
+        // <include> fails to resolve with "Library file not found" as soon as the player
+        // tries to load these bytes.
+        const adjacentFiles = await resolveLibraryCandidateFiles(adapter);
+        link.post({ type: "game", bytes, filename, adjacentFiles, ...start });
+    }
+
+    link.onMessage(async (data) => {
         if (data.type === "ready") {
-            // Serialize fresh on every 'ready' so WasmPlayer refreshes also pick up latest edits.
-            if (!_bridge) return;
-            const bytes = new TextEncoder().encode(_bridge.Save());
-            _previewInterface = readLiveInterfaceAttributes();
-            // The Editor's own save (SaveMode.Editor) excludes unmodified library-origin
-            // elements, leaving only <include ref="..."/> behind (see preloadAdjacentLibraryAssets)
-            // — WasmPlayer runs in its own separate WASM module with no adapter of its own, so
-            // any custom (non-built-in) library's content has to be handed over here too, or its
-            // <include> fails to resolve with "Library file not found" as soon as the player
-            // tries to load these bytes.
-            const adjacentFiles = await resolveLibraryCandidateFiles(adapter);
-            bc.postMessage({
-                type: "game",
-                bytes,
-                filename,
-                adjacentFiles,
+            await sendGame({
                 recordWalkthrough: opts?.recordWalkthrough ?? null,
                 runWalkthrough: opts?.runWalkthrough ?? null,
+                seed,
             });
+        } else if (data.type === "game-request") {
+            await sendGame({ requestId: data.id });
         } else if (data.type === "resource-request") {
             const blob = await adapter.getAsset(data.name);
             if (blob) {
                 const dataUrl = await blobToDataUrl(withGuessedMimeType(blob, data.name));
-                bc.postMessage({ type: "resource-response", id: data.id, dataUrl });
+                link.post({ type: "resource-response", id: data.id, dataUrl });
             }
         } else if (data.type === "show-in-editor") {
             // A script error's "Show in editor" link in the play-test
@@ -970,7 +995,7 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
             refreshSelectedData();
             refreshUndoRedo();
         }
-    };
+    });
 }
 
 // Same default WasmPlayer URL Toolbar.svelte's Preview button uses, applied
