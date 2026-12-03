@@ -9,9 +9,9 @@ Quest Viva measures time in two ways. Turns pass when the player does something.
 
 | You want | Use | In the editor |
 |---|---|---|
-| Something to happen every turn | A turn script | "Add Turn Script", or the turn scripts list on a _Scripts_ tab |
+| Something to happen every turn | A turn script | "+ Add Turn Script" in the turn scripts list on a _Scripts_ tab |
 | Something to happen once, a number of turns from now | `SetTurnTimeout` or `SetTurnTimeoutID` | "Run script after a number of turns", in the Turn Scripts category |
-| Something to happen every few seconds of real time | A timer | "Add Timer" |
+| Something to happen every few seconds of real time | A timer | "+ Add Timer", when you select "Advanced" in the tree |
 | Something to happen once, a number of seconds from now | `SetTimeout` or `SetTimeoutID` | "Run script after a number of seconds", in the Timers category |
 
 Turns are usually the better choice. A player who stops to think, reads slowly or uses a screen reader loses nothing. Also, the game works in the same way every time that someone plays it.
@@ -168,7 +168,7 @@ To make a command take no time, use `SuppressTurnscripts`, as described above.
 
 ## Real-time timers
 
-A timer runs a script after a number of real seconds, whatever the player does. To add one, use "Add Timer". The timer editor has:
+A timer runs a script after a number of real seconds, whatever the player does. To add one, select "Advanced" in the tree, and click "+ Add Timer". The timer editor has:
 
 - **Start timer when the game begins**: keep this clear to start the timer from a script.
 - **Interval (sec)**: the number of seconds between each run.

@@ -10,7 +10,7 @@ Some objects are too heavy to carry, but the player can move them. For example, 
 To add the command:
 
 1. In the tree, select "Commands" (below "game").
-2. Click "+ Add" and select "Add Command".
+2. Click "+ Add Command".
 3. Type this pattern:
 
 ```

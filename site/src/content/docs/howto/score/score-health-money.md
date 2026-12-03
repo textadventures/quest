@@ -81,8 +81,8 @@ firsttime {
 
 Sometimes the player can get the same achievement in more than one way. For example, they can leap the chasm or vault over it. Then `firsttime` is not enough, because each script has its own "first time". So give each achievement a name, and record the achievements that the player gets. First, make a function:
 
-1. In the tree, select "Functions".
-2. Click "+ Add" and select "Add Function".
+1. In the tree, select "Advanced".
+2. Click "+ Add Function".
 3. Name it `AwardPoints`.
 4. Add two parameters, `achievement` and `points`.
 5. Keep "Return type" as it is.

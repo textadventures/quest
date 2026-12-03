@@ -43,7 +43,7 @@ bakery.stock = bakery stock
 
 ## Buying
 
-Click the "Add Command" button to add a command, and set:
+To add a command, select "Commands" (below "game") in the tree, and click "+ Add Command". Then set:
 
 - **Pattern**: "Command pattern", `buy #object#; purchase #object#`
 - **Scope**: `stock`
