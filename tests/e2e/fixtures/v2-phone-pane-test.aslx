@@ -19,6 +19,8 @@
     border-radius: 32px;
     background: #1c1c1e;
     color: #e8f0ff;
+    --qv-pane-heading-bg: transparent;
+    --qv-pane-heading-fg: #e8f0ff;
 }
 
 .phone-screen {

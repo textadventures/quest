@@ -202,7 +202,7 @@ QuestUI.on("exitsChanged", drawPhone);
 
 `drawPhone` builds the phone's screen and puts it in the pane. Each object is a link with the classes `cmdlink elementmenu`, which opens the object's verb menu as an object link in the game text does, and each exit is a link with the classes `cmdlink commandlink`, which goes that way. `QuestUI.on` calls `drawPhone` whenever the inventory or the exits change, including at the start of the game and when the player loads a saved game.
 
-Then make it look like a phone, in **Stylesheet**, under Advanced on the game's _Appearance_ tab. `[data-qv-pane="phone"]` is the pane itself, and `phone-screen` and `phone-exits` are the classes you gave your own HTML:
+Then make it look like a phone, in **Stylesheet**, under Advanced on the game's _Appearance_ tab. `[data-qv-pane="phone"]` is the pane itself, and `phone-screen` and `phone-exits` are the classes you gave your own HTML. Setting `--qv-pane-heading-bg` and `--qv-pane-heading-fg` on the pane makes its heading part of the phone, instead of sitting on the panes' heading colour:
 
 ```css
 [data-qv-pane="phone"] {
@@ -210,6 +210,8 @@ Then make it look like a phone, in **Stylesheet**, under Advanced on the game's 
     border-radius: 32px;
     background: #1c1c1e;
     color: #e8f0ff;
+    --qv-pane-heading-bg: transparent;
+    --qv-pane-heading-fg: #e8f0ff;
 }
 
 .phone-screen {
