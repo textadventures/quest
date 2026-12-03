@@ -765,15 +765,26 @@
         align-items: center;
         justify-content: space-between;
         gap: 0.5ch;
+        position: relative;
+        isolation: isolate;
         padding: 0 0.5rem;
-        border-radius: calc(var(--qv-radius) - 2px);
-        background-color: var(--qv-pane-heading-bg);
         color: var(--qv-pane-heading-fg);
         font-size: calc(0.75 * var(--qv-font-size-ui));
         font-weight: 600;
         letter-spacing: 0.08em;
         text-transform: uppercase;
         cursor: pointer;
+    }
+
+    /* The heading's colour is a band narrower than the heading itself, which is 44px tall to be
+       easy to tap: filling all of it crowds the pane's contents. */
+    .qv-pane-heading::before {
+        content: "";
+        position: absolute;
+        inset: 7px 0;
+        z-index: -1;
+        border-radius: calc(var(--qv-radius) - 2px);
+        background-color: var(--qv-pane-heading-bg);
     }
 
     .qv-pane-heading::-webkit-details-marker {
