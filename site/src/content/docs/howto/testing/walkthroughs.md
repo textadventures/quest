@@ -5,61 +5,80 @@ sidebar:
   order: 20
 ---
 
-A walkthrough is a list of commands the game can play back for you. Record one and you can replay it whenever you like: after changing a puzzle, run the walkthrough to check the game is still winnable, and that the alternative endings still work too.
+A walkthrough is a list of commands that the game can play for you. Record one, and then you can play it again when you want. For example, after you change a puzzle, run the walkthrough. Then you know that the player can still win the game, and that the other endings still work.
 
-Walkthroughs are also the quickest way to hand a problem to someone else. If you report a bug, a walkthrough takes whoever looks at it straight to the point where it happens.
+A walkthrough is also the quickest way to give a problem to a different person. If you report a bug, a walkthrough takes the person who looks at it directly to the point where the bug happens.
 
-You can record and play back walkthroughs in the editor, or play one from inside a running game by opening the [Debugger](/howto/testing/debugging) and choosing the Walkthrough tab. Walkthroughs are stripped out when you publish, so a `.quest` file never carries them.
+You can record and play walkthroughs in the editor. You can also play one in a running game: open the [Debugger](/howto/testing/debugging), and select the Walkthrough tab. When you publish, Quest Viva removes the walkthroughs. So a `.quest` file never has them.
 
 ## Creating and recording a walkthrough
 
-Select **Advanced** in the tree and click **+ Add Walkthrough**. Give it a name that says what it does - "win game", "bad ending", "the cellar puzzle". Once a game has one, a *Walkthrough* node appears under Advanced, and its own "⋯" menu offers **Add Walkthrough** as well.
+1. In the tree, select **Advanced**.
+2. Click **+ Add Walkthrough**.
+3. Give it a name that tells what it does, such as "win game", "bad ending" or "the cellar puzzle".
 
-Walkthroughs aren't in the toolbar's "+ Add" menu - like functions, timers and types, they live under Advanced.
+When a game has a walkthrough, *Walkthrough* also shows below Advanced. Its "⋯" menu has **Add Walkthrough**.
 
-The walkthrough editor is a list of steps you can add, edit and reorder by hand, with **Play** and **Record** buttons above it.
+Walkthroughs are not in the toolbar's "+ Add" menu. They are below Advanced, as functions, timers and types are.
 
-**Record** opens the game, replays any steps the walkthrough already has, and then records everything you do from there as new steps. A banner at the top of the player shows "Recording — 3 steps" as you go; click its stop button when you are done, and the steps appear in the editor. Because recording replays what is already there first, you can come back to a walkthrough later and carry on from where it ended.
+The walkthrough editor is a list of steps. You can add, edit and change the order of the steps yourself. Above the list, there are **Play** and **Record** buttons.
 
-Recording captures menu choices and yes/no answers as well as commands, so a walkthrough that goes through a conversation replays it correctly. See [Answering menus and questions](#answering-menus-and-questions) for how they're written.
+**Record** opens the game, and plays the steps that the walkthrough already has. Then it records each thing that you do as a new step. While you play, a banner at the top of the player shows "Recording — 3 steps". When you are done, click its stop button, and the steps show in the editor. Recording first plays the steps that are already there. So you can come back to a walkthrough later, and continue from where it ended.
 
-**Play** runs the steps without recording.
+Recording also records menu choices and yes/no answers, not only commands. So a walkthrough that goes through a conversation plays it again correctly. To see how these steps look, see [Answering menus and questions](#answering-menus-and-questions).
+
+**Play** runs the steps, and does not record.
 
 ## Random numbers
 
-Play and Record always start the game with the same random numbers, so a walkthrough that goes through something random - a dice roll, a wandering character, a `{random:...}` description - plays out the same way every time you run it. The [`qv walkthrough`](/howto/testing/command-line#running-walkthroughs) command uses the same random numbers too.
+Play and Record always start the game with the same random numbers. Some walkthroughs go through something random, such as a dice roll, a character that walks about, or a `{random:...}` description. These walkthroughs play the same way each time that you run them. The [`qv walkthrough`](/howto/testing/command-line#running-walkthroughs) command also uses the same random numbers.
 
-Which random numbers a game gets is decided by a number called its *seed*: the same seed always gives the same numbers. To play a walkthrough with different ones, give it a **Random seed** - any whole number - in the walkthrough editor. A sub-walkthrough uses its parent's seed unless it has one of its own. Leave the field empty to go back to the usual random numbers.
+A number called the *seed* sets which random numbers a game gets. The same seed always gives the same numbers. To play a walkthrough with different random numbers, give it a **Random seed** in the walkthrough editor. This can be any whole number. A sub-walkthrough uses its parent's seed, if it does not have its own seed. To go back to the usual random numbers, make the field empty.
 
-Changing the seed is a quick way to check that a walkthrough doesn't only pass because of lucky dice rolls. It's also how you play through a game with exactly the random numbers a player had, if you know their game's seed.
+To change the seed is a quick way to check that a walkthrough does not pass only because of lucky dice rolls. If you know a player's seed, you can also use it to play the game with exactly the player's random numbers.
 
-`qv walkthrough --seed` overrides the walkthrough's own seed.
+`qv walkthrough --seed` replaces the walkthrough's own seed.
 
-A walkthrough run from the Debugger's Walkthrough tab is different: it carries on from wherever the game has got to, with whatever random numbers that game has, so anything random may turn out differently from when you recorded it.
+A walkthrough that you run from the Debugger's Walkthrough tab is different. It continues from the current point in the game, with that game's random numbers. So something random can possibly have a different result from when you recorded it.
 
 ## Reproducing a player's bug
 
-When a player finds a problem, ask them to open **Save / Load** in the game and click **Copy for a bug report**, then paste what it copies into their message to you. It gives the game's random seed and everything they typed or chose since the game started, one step per line.
+When a player finds a problem, ask them to do these steps:
 
-To play through their game:
+1. In the game, open **Save / Load**.
+2. Click **Copy for a bug report**.
+3. Paste the text into their message to you.
 
-1. Add a walkthrough and set its **Random seed** to the one in the report.
-2. Copy the lines under "Steps" and paste them into the walkthrough's add-step box. Each line becomes a step of its own.
-3. Click **Play**. The game goes the way it went for the player, random numbers and all, up to the point where they found the problem.
+The text gives the game's random seed. It also gives each thing that the player typed or selected after the game started, with one step on each line.
 
-If the report says the player started from a saved game, the steps only begin from that save, so you need the save as well: ask them to use **Save to file** and send you the file. Load it in the game with **Load from file** - the random numbers carry on from where they were when the player saved - and type the steps from there.
+To play through the player's game:
 
-A game whose timers use random numbers may not replay exactly: timers run in real time, so they may not fire between the same steps as they did for the player.
+1. Add a walkthrough, and set its **Random seed** to the seed in the report.
+2. Copy the lines below "Steps", and paste them into the walkthrough's add-step box. Each line becomes a separate step.
+3. Click **Play**. The game goes as it did for the player, to the point where they found the problem.
+
+Sometimes the report says that the player started from a saved game. Then the steps start only from that save, so you also need the saved game. Ask the player to use **Save to file**, and to send you the file. Load it in the game with **Load from file**, and type the steps from there. The random numbers continue from where they were when the player saved.
+
+A game whose timers use random numbers can possibly play differently. Timers use real time, so they possibly do not run between the same steps as they did for the player.
 
 ## Creating sub-walkthroughs
 
-Walkthroughs often share their first half - a game with three endings has one route as far as the last room, then three different finishes. Rather than repeating those steps, make one walkthrough a child of another in the tree: when the child runs, it runs all of its parent's steps first.
+Often, walkthroughs have the same first half. For example, a game with three endings has one route to the last room, and then three different endings. Do not repeat these steps. In the tree, make one walkthrough a child of a different walkthrough. When the child runs, it first runs all of its parent's steps.
 
-To do that, click the "⋯" button next to the parent walkthrough and choose **Add Walkthrough here**, or, for one that already exists, click its own "⋯" and choose **Move to…** and pick the parent.
+To make a new child walkthrough:
+
+1. Click the "⋯" button next to the parent walkthrough.
+2. Select **Add Walkthrough here**.
+
+To move a walkthrough that already exists:
+
+1. Click the "⋯" button next to it.
+2. Select **Move to…**.
+3. Select the parent.
 
 ## Answering menus and questions
 
-When the game stops to ask something, an ordinary step won't do - the walkthrough has to say what kind of answer it is.
+When the game stops to ask something, a usual step does not work. The walkthrough must say what type of answer it is.
 
 | The game is waiting at | Answer it with |
 |---|---|
@@ -68,24 +87,31 @@ When the game stops to ask something, an ordinary step won't do - the walkthroug
 | `Ask (...) { }` | `menu:` followed by the key of Yes or No |
 | `GetInput()` | An ordinary step containing whatever the player would type |
 
-`answer:` only understands `yes` and `no`; anything else stops the walkthrough with "Question response was invalid".
+`answer:` knows only `yes` and `no`. Any other answer stops the walkthrough with "Question response was invalid".
 
-`menu:` takes the option's *key*, not the text on screen. When the menu was built from a list, those are the same thing. When it was built from a string dictionary, the key is the dictionary key, and for a menu of objects it is the object's name:
+`menu:` takes the option's *key*, not the text on the screen. When the game made the menu from a list, the key and the text are the same. When it made the menu from a string dictionary, the key is the dictionary key. For a menu of objects, the key is the object's name:
 
 ```
 take pot
 menu:potato
 ```
 
-If the key isn't one of the options, the walkthrough stops with "Menu response was not an option".
+If the key is not one of the options, the walkthrough stops with "Menu response was not an option".
 
-A menu or question that shows its options as numbered links in the game's text can also be answered with an ordinary step: the option's number, or its text, just as a player could type them. That's what Record writes when you click one of those links, so a recorded walkthrough may answer a menu with a plain `2`. Any other command dismisses a menu that can be cancelled and then runs, as it would for a player.
+Some menus and questions show their options as numbered links in the game's text. You can also answer these with a usual step. Use the option's number or its text, as a player can type them. Record writes this when you click one of these links. So a recorded walkthrough can answer a menu with only `2`. If the player can cancel the menu, any other command closes the menu, and then runs, as it does for a player.
 
-If a step doesn't answer what the game is waiting for, the walkthrough stops and says so - "No menu response defined in walkthrough", "Question response not defined in walkthrough", or, for a `menu:` or `answer:` step when nothing is waiting, "No menu is waiting for an answer" or "No question is waiting for an answer". `Ask (...) { }` is a menu underneath, so answer it with `menu:` rather than `answer:`; its keys are the words on its Yes and No links. `event:ShowMenuResponse;` followed by the key, which is what Record produces for these menus, works too.
+If a step does not answer what the game is waiting for, the walkthrough stops and tells you. The message is one of these:
+
+- "No menu response defined in walkthrough"
+- "Question response not defined in walkthrough"
+- "No menu is waiting for an answer", for a `menu:` step when nothing is waiting
+- "No question is waiting for an answer", for an `answer:` step when nothing is waiting
+
+`Ask (...) { }` is a menu, so answer it with `menu:`, not `answer:`. Its keys are the words on its Yes and No links. You can also use `event:ShowMenuResponse;` followed by the key. Record writes this for these menus.
 
 ## Assertions
 
-A line starting with `assert:` checks an expression that should be true at that point. The walkthrough prints the expression and then "Pass" or "Failed", and stops as soon as one fails.
+A line that starts with `assert:` checks an expression that must be true at that point. The walkthrough prints the expression, and then "Pass" or "Failed". When an assertion fails, the walkthrough stops immediately.
 
 ```xml
 <walkthrough name="main">
@@ -99,11 +125,11 @@ A line starting with `assert:` checks an expression that should be true at that 
 </walkthrough>
 ```
 
-This is what turns a walkthrough from "does it still get to the end?" into a real test. Assert on the things the player can't see: a flag you set, a score, where an object ended up, how many turns something took.
+Without assertions, a walkthrough only checks that the game still gets to the end. With them, it is a real test. Check the things that the player cannot see. For example, check a flag that you set, a score, where an object is, or how many turns something took.
 
 ## Comments
 
-A line starting with `label:` is ignored. Use it to mark the sections of a long walkthrough:
+The walkthrough ignores a line that starts with `label:`. Use it to mark the parts of a long walkthrough:
 
 ```
 label: the cellar
@@ -113,9 +139,9 @@ down
 
 ## Timing and display
 
-`runtime:` prints how long the walkthrough has taken so far. You can use it as often as you like.
+`runtime:` prints how long the walkthrough has taken until that point. You can use it as many times as you want.
 
-`delay:` sets a pause in milliseconds between the steps that follow it, so you can watch what is happening rather than seeing the whole run appear at once. It applies from that line on, and you can change it again later in the same walkthrough.
+`delay:` sets a pause, in milliseconds, between the steps after it. Then you can see what happens, and the full run does not show all at one time. It applies from that line. You can change it again later in the same walkthrough.
 
 ```xml
 <walkthrough name="main">
