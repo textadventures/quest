@@ -3,9 +3,17 @@ title: A simple combat system
 description: Spawn monsters from a prototype, fight them with melee weapons and firearms, let them fight back, and loot the bodies
 ---
 
-This page builds a small combat system for a zombie game: zombies that appear in a room, weapons the player can equip, a pistol that runs out of ammo and needs reloading, zombies that attack every turn, and bodies to search. You can use the same pieces for any monsters.
+This page makes a small combat system for a zombie game. It has:
 
-It's built from a few parts, each of which is described below:
+- zombies that appear in a room
+- weapons that the player can equip
+- a pistol that runs out of ammunition, and that the player must reload
+- zombies that attack each turn
+- bodies to search
+
+You can use the same parts for any monsters.
+
+The system has these parts. The sections below describe each one:
 
 | Part | What it is |
 |---|---|
@@ -16,15 +24,18 @@ It's built from a few parts, each of which is described below:
 | ATTACK, SHOOT, EQUIP, UNEQUIP, RELOAD | Commands |
 | Zombie attacks | A turn script |
 
-The scripts are easiest to paste into the script editor's code view. For more about any of these, see [Commands](/tutorial/custom-commands), [Functions](/howto/scripting/functions) and [Turn scripts](/howto/time/time-turns-and-timers).
+It is easiest to paste the scripts into the script editor's code view. For more about these parts, see [Commands](/tutorial/custom-commands), [Functions](/howto/scripting/functions) and [Turn scripts](/howto/time/time-turns-and-timers).
 
-To see it all working first, download the finished game, [simple-combat.aslx](/examples/simple-combat.aslx), and open it in the editor. It has a yard with a spade and a pistol, and a street where two zombies are waiting.
+To see all of it work first, download the finished game, [simple-combat.aslx](/examples/simple-combat.aslx), and open it in the editor. It has a yard with a spade and a pistol, and a street with two zombies.
 
 ## The player's health
 
-Select the `game` object, go to the _Features_ tab and tick "Health". The player now has a `health` attribute that starts at 100 and appears in the status pane as a percentage - see [Score, health and money](/howto/score/score-health-money#health).
+1. Select the `game` object, and open its _Features_ tab.
+2. Select "Health".
 
-Then, on the `game` object's _Player_ tab, fill in "Script to run when health reaches zero":
+Now the player has a `health` attribute. It starts at 100, and the status pane shows it as a percentage. See [Score, health and money](/howto/score/score-health-money#health).
+
+Then, on the `game` object's _Player_ tab, set "Script to run when health reaches zero":
 
 ```quest
 msg ("The zombies drag you to the ground. You have died.")
@@ -33,7 +44,7 @@ finish
 
 ## Weapons
 
-Every weapon has four attributes, which you add on its _Attributes_ tab:
+Each weapon has four attributes. Add them on its _Attributes_ tab:
 
 | Attribute | Type | Meaning |
 |---|---|---|
@@ -42,7 +53,7 @@ Every weapon has four attributes, which you add on its _Attributes_ tab:
 | `hitmsg` | String | Printed on a hit. `#target#` is replaced by the target's name |
 | `missmsg` | String | Printed on a miss |
 
-Add a spade, tick "Take" on its _Inventory_ tab, and give it these attributes:
+Add a spade. On its _Inventory_ tab, select "Object can be taken". Then give it these attributes:
 
 | Attribute | Value |
 |---|---|
@@ -51,11 +62,22 @@ Add a spade, tick "Take" on its _Inventory_ tab, and give it these attributes:
 | `hitmsg` | `You whack #target# with your spade.` |
 | `missmsg` | `You swing your spade at #target# and miss.` |
 
-When the player isn't holding a weapon, they fight with their fists, and the player object itself is used as the weapon. So give the player object the same four attributes: `attack` 0, `damage` `1d3`, `hitmsg` `You punch #target#.` and `missmsg` `You swing a fist at #target# and miss.`
+When the player does not hold a weapon, they fight with their hands. Then the game uses the player object as the weapon. So give the player object the same four attributes:
+
+- `attack`: 0
+- `damage`: `1d3`
+- `hitmsg`: `You punch #target#.`
+- `missmsg`: `You swing a fist at #target# and miss.`
 
 ## The attack function
 
-Every attack in the game - the player's and the zombies' - goes through one function, so the rules for hitting live in one place. Select "Advanced" in the tree and click "Add Function". Call it `DoAttack`, with four parameters: `attacker`, `weapon`, `target` and `firearm`. Leave "Return type" as it is, and give it this script:
+All attacks in the game go through one function, the player's attacks and the zombies' attacks. So the rules for a hit are in one place.
+
+1. In the tree, select "Advanced", and click "+ Add Function".
+2. Call it `DoAttack`.
+3. Add four parameters: `attacker`, `weapon`, `target` and `firearm`.
+4. Do not change "Return type".
+5. Give it this script:
 
 ```quest
 if (firearm) {
@@ -82,17 +104,19 @@ if (damage > 0) {
 }
 ```
 
-The attack hits if a twenty-sided dice roll, plus the weapon's `attack`, minus the target's `defence`, comes to more than 10. `DiceRoll` takes either dice notation like `"2d4"` or a plain number, so a weapon's `damage` can be either. `GetInt` gives 0 for an attribute the object doesn't have, so the player doesn't need a `defence` unless you want one.
+The script rolls a twenty-sided dice. It adds the weapon's `attack`, and subtracts the target's `defence`. If the result is more than 10, the attack hits.
 
-A firearm has a second set of attributes with `firearm` in front - `firearmattack`, `firearmdamage` and so on - so the same pistol can be fired or used as a club. When `firearm` is `true`, the function reads those attributes instead, and uses up a round of ammo.
+`DiceRoll` accepts dice notation, such as `"2d4"`, or a number. So a weapon's `damage` can be either. `GetInt` gives 0 if the object does not have the attribute. So the player needs a `defence` only if you want one.
 
-Both the player and the monsters use `health`. For the player, the Health feature takes care of what happens when it reaches zero. For monsters, you'll add a script to their `health` below.
+A firearm has a second set of attributes, which start with `firearm`, such as `firearmattack` and `firearmdamage`. So the player can fire the pistol, or hit with it. When `firearm` is `true`, the function uses these attributes, and uses one round of ammunition.
+
+The player and the monsters both use `health`. For the player, the Health feature handles what happens at zero. For monsters, you add a script to their `health` later on this page.
 
 ## Monsters
 
-Build one zombie in the editor, keep it in a room the player can never reach, and put copies of it - clones - into rooms as the game needs them. Each clone gets everything the original has: attributes, verbs and scripts. See [Clones](/howto/scripting/clones) for more.
+Make one zombie in the editor, and keep it in a room that the player can never get to. Then put copies of it, called clones, in rooms when the game needs them. Each clone gets all of the original's attributes, verbs and scripts. For more, see [Clones](/howto/scripting/clones).
 
-Add a room called `offstage`, with no exits leading to it, and add an object called `zombie` inside it. On its _Attributes_ tab, add:
+Add a room called `offstage`, with no exits to it. Add an object called `zombie` in it. On the zombie's _Attributes_ tab, add:
 
 | Attribute | Type | Value |
 |---|---|---|
@@ -101,11 +125,11 @@ Add a room called `offstage`, with no exits leading to it, and add an object cal
 | `attacks` | String List | `zombie_bite`, `zombie_claw`, `zombie_vomit` |
 | `adjectives` | String List | `shambling`, `rotting`, `limping`, `groaning` |
 
-`attacks` lists the zombie's attacks, which you'll make in [Monsters fighting back](#monsters-fighting-back). `adjectives` gives each zombie a different name, so the player can tell them apart.
+`attacks` is the list of the zombie's attacks. You make them in [Monsters fighting back](#monsters-fighting-back). `adjectives` gives each zombie a different name, so that the player can tell them apart.
 
 ### When a monster dies
 
-Still on the _Attributes_ tab, select `health` and click "Add Change Script". A change script runs every time the attribute changes, so this one runs whenever the zombie is hurt:
+On the same _Attributes_ tab, select `health`, and click "Add Change Script". A change script runs each time the attribute changes. So this script runs each time the zombie is hurt:
 
 ```quest
 if (this.health <= 0 and not GetBoolean(this, "dead")) {
@@ -115,7 +139,7 @@ if (this.health <= 0 and not GetBoolean(this, "dead")) {
 }
 ```
 
-Use `this` rather than `zombie` in scripts on the zombie, so that each clone changes itself and not the original.
+In the zombie's scripts, use `this`, not `zombie`. Then each clone changes itself, and not the original.
 
 ### Putting zombies in a room
 
@@ -128,16 +152,16 @@ list remove (zombie.adjectives, adjective)
 z.alias = adjective + " zombie"
 ```
 
-`CloneObjectAndMove` clones the zombie and puts the clone in the room. The function then names it with an adjective picked at random from the list, removing that adjective so no two zombies share a name. Give the list more adjectives than the number of zombies in your game.
+`CloneObjectAndMove` makes a clone of the zombie, and puts the clone in the room. Then the function picks an adjective at random from the list, and uses it in the clone's name. It removes that adjective from the list, so no two zombies have the same name. Put more adjectives in the list than the number of zombies in your game.
 
-To put two zombies in a room, go to the room's _Scripts_ tab and add this to "Before entering the room for the first time":
+To put two zombies in a room, open the room's _Scripts_ tab. Add this to "Before entering the room for the first time":
 
 ```quest
 SpawnZombie (this)
 SpawnZombie (this)
 ```
 
-You can call `SpawnZombie` from any script, such as when the player sets off a car alarm.
+You can call `SpawnZombie` from any script, for example when the player starts a car alarm.
 
 ## Attacking
 
@@ -159,9 +183,9 @@ else {
 }
 ```
 
-The player's `equipped` attribute holds the weapon they're holding ready. `GetAttribute` gives `null` if it hasn't been set yet, and then the player fights bare-handed. Anything with `health` can be attacked, except the player.
+The player's `equipped` attribute holds the weapon that the player has ready. `GetAttribute` gives `null` if it is not set yet. Then the player fights with their hands. The player can attack anything that has `health`, but not themselves.
 
-Commands don't add themselves to an object's hyperlink menu, so on the zombie's _Object_ tab, add "Attack" and "Shoot" to its "Display verbs".
+Commands do not add themselves to an object's link menu. So on the zombie's _Object_ tab, add "Attack" and "Shoot" to its "Display verbs".
 
 ## Equipping weapons
 
@@ -183,7 +207,7 @@ else {
 }
 ```
 
-Anything with a `damage` attribute counts as a weapon. And a command with the pattern `unequip #object#`:
+Each object with a `damage` attribute is a weapon. Then add a command with the pattern `unequip #object#`:
 
 ```quest
 if (not object = GetAttribute(game.pov, "equipped")) {
@@ -195,11 +219,11 @@ else {
 }
 ```
 
-Both use `GetDisplayAlias`, so the messages name whichever weapon the player chose.
+Both commands use `GetDisplayAlias`, so the messages give the name of the weapon that the player chose.
 
 ## Firearms
 
-Add a pistol, tick "Take", and give it the four weapon attributes for when it's used as a club, then the firearm ones and its ammo:
+Add a pistol, and select "Object can be taken". Give it the four weapon attributes for when the player hits with it. Then add the firearm attributes and its ammunition:
 
 | Attribute | Type | Value |
 |---|---|---|
@@ -214,13 +238,17 @@ Add a pistol, tick "Take", and give it the four weapon attributes for when it's 
 | `ammo` | Integer | 2 |
 | `maxammo` | Integer | 6 |
 
-`ammo` is how many rounds are loaded. Set its description to show them:
+`ammo` is the number of rounds in the pistol. Set its description to show them:
 
 ```
 A battered pistol, with {pistol.ammo} of {pistol.maxammo} rounds loaded.
 ```
 
-Spare bullets belong to the player. Give the player object a `bullets` attribute (Integer, say 4), and to show it in the status pane, add `bullets` to "Status attributes" at the top of the _Attributes_ tab, with the format `Bullets: !` - see [Status attributes](/reference/attributes/status).
+The spare bullets are the player's:
+
+1. Give the player object a `bullets` attribute. Make it an Integer, for example 4.
+2. To show it in the status pane, add `bullets` to "Status attributes" at the top of the _Attributes_ tab.
+3. Set its format to `Bullets: !`. See [Status attributes](/reference/attributes/status).
 
 Add a command with the pattern `shoot #object#`:
 
@@ -246,7 +274,7 @@ else {
 }
 ```
 
-A weapon with an `ammo` attribute is a firearm. When the pistol is empty, the player can still ATTACK with it, using its ordinary `attack` and `damage`.
+A weapon with an `ammo` attribute is a firearm. When the pistol is empty, the player can still ATTACK with it. Then it uses its usual `attack` and `damage`.
 
 Then add a command with the pattern `reload #object#`:
 
@@ -273,7 +301,7 @@ else {
 
 ## Monsters fighting back
 
-Each zombie attack is an object with the same four attributes as a weapon. Put them in the `offstage` room with the zombie, named to match its `attacks` list. The zombie's name replaces `#Attacker#`:
+Each zombie attack is an object with the same four attributes as a weapon. Put them in the `offstage` room with the zombie. Give them the names in the zombie's `attacks` list. The zombie's name replaces `#Attacker#`:
 
 | Object | `attack` | `damage` | `hitmsg` | `missmsg` |
 |---|---|---|---|---|
@@ -281,7 +309,12 @@ Each zombie attack is an object with the same four attributes as a weapon. Put t
 | `zombie_claw` | 2 | `1d4` | `#Attacker# rakes its nails across your face.` | `#Attacker# claws at you and misses.` |
 | `zombie_vomit` | -2 | `2d6` | `#Attacker# vomits all over you.` | `#Attacker# retches, but nothing comes up.` |
 
-Now select the `game` object, go to its _Scripts_ tab, click "+ Add Turn Script" below the turn scripts list, tick "Enabled when the game begins", and give it this script:
+Now add a turn script:
+
+1. Select the `game` object, and open its _Scripts_ tab.
+2. Below the turn scripts list, click "+ Add Turn Script".
+3. Select "Enabled when the game begins".
+4. Give it this script:
 
 ```quest
 foreach (obj, GetDirectChildren(game.pov.parent)) {
@@ -291,17 +324,17 @@ foreach (obj, GetDirectChildren(game.pov.parent)) {
 }
 ```
 
-After every turn, each living zombie in the room picks one of its attacks at random and uses it on the player. Checking `game.pov.health` stops the other zombies attacking once the player is dead.
+After each turn, each living zombie in the room picks one of its attacks at random, and uses it on the player. The script checks `game.pov.health`, so the other zombies stop when the player is dead.
 
-Turn scripts only run when Quest Viva understood the command, so a typing mistake doesn't give the zombies a free attack.
+Turn scripts run only when Quest Viva understands the command. So a typing mistake does not give the zombies a free attack.
 
-A different monster can share these attacks, or have its own in its `attacks` list. To make one attack more likely than another, list it twice.
+A different monster can use the same attacks, or have its own attacks in its `attacks` list. To make one attack more likely than the others, put it in the list two times.
 
 ## Looting
 
-Add a second off-stage room called `loot`, and put in it the things the player might find on a body - say a tin of beans and a chocolate bar. Make them [edible](/howto/objects/food), with "Change health by" set, so they restore health.
+Add a second off-stage room called `loot`. In it, put the things that the player can find on a body, for example a tin of beans and a chocolate bar. Make them [edible](/howto/objects/food), and set "Change health by", so that they give the player health.
 
-On the zombie's _Verbs_ tab, add "search" and choose "Run a script":
+On the zombie's _Verbs_ tab, add "search", and select "Run a script":
 
 ```quest
 if (not GetBoolean(this, "dead")) {
@@ -324,7 +357,7 @@ else {
 }
 ```
 
-Half the time, the body has between two and six bullets. Otherwise, `PickOneChild` picks one of the things in the `loot` room and `CloneObjectAndMoveHere` puts a copy on the ground, so the same item can turn up more than once.
+Half of the time, the body has two to six bullets. If not, `PickOneChild` picks one of the things in the `loot` room. Then `CloneObjectAndMoveHere` puts a copy of it on the ground. So the player can find the same item more than one time.
 
 ## Playing it
 
@@ -351,7 +384,7 @@ The groaning zombie sinks its teeth into your arm. (2 damage)
 
 ## Taking it further
 
-- **Critical hits**: in `DoAttack`, treat a roll over 18 as a critical and double the damage.
-- **Armour**: give the player a `defence` attribute, and increase it when they wear something - see [Wearables](/howto/objects/clothing).
-- **Zombies that follow**: move living zombies into the player's room when the player leaves - see [NPCs that move](/howto/characters/moving).
-- **Other monsters**: make another prototype, with its own `health`, `defence` and `attacks`. The commands, `DoAttack` and the turn script work for anything with `health` and an `attacks` list.
+- **Critical hits**: in `DoAttack`, make a roll of more than 18 a critical hit, and double the damage.
+- **Armour**: give the player a `defence` attribute. Make it larger when the player wears something. See [Wearables](/howto/objects/clothing).
+- **Zombies that follow**: when the player leaves a room, move the living zombies into the player's new room. See [NPCs that move](/howto/characters/moving).
+- **Other monsters**: make a different prototype, with its own `health`, `defence` and `attacks`. The commands, `DoAttack` and the turn script work for all objects with `health` and an `attacks` list.
