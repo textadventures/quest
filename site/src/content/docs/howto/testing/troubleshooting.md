@@ -40,7 +40,15 @@ Error running script: Error evaluating expression 'game.count + 1': 'game.count'
 
 Most messages have two parts. The text in single quotes after "Error evaluating expression" is the piece of code Quest Viva couldn't work out - here, `game.count + 1`. The part after the colon says what went wrong. [Script error messages](#script-error-messages) below lists the common ones.
 
-To find that code in your game, click "Raw XML code view" on the editor toolbar, press Ctrl+F (Cmd+F on a Mac), and search for the quoted text. The same code may appear in several places, so check each one. If you've only just changed a script, it's often quicker to look there first.
+When you're testing with **Preview** in the editor, the next line says where the error happened: the element and the attribute the script is in, and the statement that failed, like this:
+
+```
+In AddPoint › script, at: game.count = game.count + 1 · Show in editor
+```
+
+Click "Show in editor" to go to that element in the editor, with the script highlighted. A script an object gets from a type says both, for example "In talker › speak (for Cindy)": the type is where to fix it.
+
+A published game doesn't show this line, so players only see the error itself. To find the code from a player's bug report, click "Raw XML code view" on the editor toolbar, press Ctrl+F (Cmd+F on a Mac), and search for the quoted text. The same code may appear in several places, so check each one.
 
 If a game keeps failing, it stops after 20 script errors in one session, so restart it after fixing the problem.
 

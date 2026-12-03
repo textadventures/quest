@@ -110,6 +110,24 @@ function playBlockedMedia() {
 
 const pendingResources = new Map();
 let editorChannel = null;
+
+// The "Show in editor" link the Editor's play-test puts after a script error
+// (WasmPlayerBridge.ScriptErrorLocationHtml): the Editor selects the element
+// and shows the attribute, as it does for a Check game problem.
+document.addEventListener('click', (event) => {
+    const link = event.target instanceof Element ? event.target.closest('a.qv-show-in-editor') : null;
+    if (!link) return;
+    event.preventDefault();
+    if (!editorChannel) return;
+    editorChannel.postMessage({
+        type: 'show-in-editor',
+        element: link.dataset.element,
+        attribute: link.dataset.attribute ?? null,
+    });
+    // The play-test opened in its own tab: bring the Editor's back to the front, where the
+    // browser lets it.
+    try { window.opener?.focus(); } catch { /* no opener, or not allowed */ }
+});
 let resourceRoot = null;
 
 // ── Walkthrough recording/playback status banner ────────────────────────────
@@ -1355,6 +1373,7 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
     const seed = Number.parseInt(testParams.get('seed') ?? '', 10);
     if (Number.isInteger(seed)) Bridge.SetRandomSeed(seed);
     if (testParams.has('transcript')) Bridge.StartTranscriptCapture();
+    if (isPreview) Bridge.SetEditorPlayTest();
     manualClock = testParams.get('clock') === 'manual';
     window.QuestVivaTest = {
         takeTranscript: () => JSON.parse(Bridge.TakeTranscriptJson()),
