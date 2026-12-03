@@ -3,7 +3,7 @@ title: Attributes and types
 description: What an attribute is, what a value can be, and how an object type shares attributes between objects
 ---
 
-Each thing in a Quest Viva game is an element: a room, an object, an exit, a command, and the game itself. An element is only a set of named values, called **attributes**. The editor's tabs are an easy way to set those attributes. For example, when you tick "Object can be taken" on the _Inventory_ tab, you set a boolean attribute called `take`.
+Each thing in a Quest Viva game is an element: a room, an object, an exit, a command, and the game itself. An element is a set of named values, called **attributes**. The editor's tabs are an easy way to set those attributes. For example, when you tick "Object can be taken" on the _Inventory_ tab, you set a boolean attribute called `take`.
 
 An **object type** is a named set of attributes that many objects can share. This page tells you how the two work together. It shows where an attribute's value comes from, and what happens when an object and its type both have the same attribute. It also tells you why lists on a type are different from other values.
 
