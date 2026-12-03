@@ -194,6 +194,41 @@ test('v2-more-below', async ({ baseURL }) => {
             await settle(page);
             check(!(await shown(page)), `${label} and at the end`);
 
+            // ── innerHeight short of where the bar is drawn ─────────────────────
+            // Firefox on Android does this while its toolbar slides in or out: at the end of the
+            // page the sticky bar's rect ends past innerHeight with nothing left to scroll, which
+            // once left the button showing and doing nothing. A shortened innerHeight stands in.
+            const shorten = (px) => page.evaluate((by) => {
+                window.__realInnerHeight ??= Object.getOwnPropertyDescriptor(window, 'innerHeight')
+                    ?? Object.getOwnPropertyDescriptor(Window.prototype, 'innerHeight');
+                const real = window.__realInnerHeight;
+                Object.defineProperty(window, 'innerHeight', by
+                    ? { configurable: true, get: () => real.get.call(window) - by }
+                    : real);
+            }, px);
+            await shorten(12);
+            await send(page, 'long', 'The long turn ends here.');
+            await settle(page);
+            check(await shown(page), `${label} with innerHeight short of the bar, a long turn shows it`);
+            await page.evaluate(() => window.scrollTo({ top: document.scrollingElement.scrollHeight, behavior: 'instant' }));
+            await settle(page);
+            check(!(await shown(page)), `${label} with innerHeight short of the bar, scrolled to the end hides it`);
+            await shorten(0);
+
+            // ── A click that doesn't move the page ──────────────────────────────
+            // Whatever made the button think there was more, a click that goes nowhere hides it.
+            await send(page, 'long', 'The long turn ends here.');
+            await settle(page);
+            check(await shown(page), `${label} another long turn shows it`);
+            await page.evaluate(() => {
+                window.__scrollBy = window.scrollBy;
+                window.scrollBy = () => {};
+            });
+            await page.click(more);
+            await settle(page);
+            check(!(await shown(page)), `${label} a click that doesn't scroll the page hides it`);
+            await page.evaluate(() => { window.scrollBy = window.__scrollBy; });
+
             await send(page, 'cls', 'Cleared.');
             await settle(page);
             check(!(await shown(page)), `${label} clearing the screen leaves it hidden`);
