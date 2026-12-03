@@ -52,14 +52,17 @@ Set its "Scope" box to:
 object1=known_spells|object2=all;known_spells
 ```
 
-The scope tells Quest Viva where to look for each object. The spell (`object1`) must be a spell that the player knows, so it must be in `known_spells`. The target (`object2`) can be anything that the player can see, or a known spell. The last spell on this page needs a spell as a target. For more about scopes, see [Scope](/howto/commands/scope#setting-the-scope-on-a-command).
+The scope tells Quest Viva where to look first for each object. For the spell (`object1`), it looks in `known_spells`. For the target (`object2`), it looks at everything that the player can see, and at the known spells. The last spell on this page needs a spell as a target. For more about scopes, see [Scope](/howto/commands/scope#setting-the-scope-on-a-command).
 
-`all` does not include the player object. So CAST FROTZ ON ME does not work.
+A scope is not a limit. If nothing in the scope matches, Quest Viva also looks at everything that the player can see. So if the player types CAST LAMP ON STICK, `object1` can be a lamp in the room. The script must check this.
 
 Set the command's script to:
 
 ```quest
-if (game.pov.mana < object1.cost) {
+if (not object1.parent = known_spells) {
+  msg ("You don't know a spell called " + GetDisplayAlias(object1) + ".")
+}
+else if (game.pov.mana < object1.cost) {
   msg ("You don't have enough mana to cast " + GetDisplayAlias(object1) + ".")
 }
 else {
@@ -67,11 +70,11 @@ else {
 }
 ```
 
-This makes sure that the player has enough mana. Then it runs the spell's own `cast` script, and gives it the target in a variable called `target`.
+This makes sure that `object1` is a spell that the player knows, and that the player has enough mana. Then it runs the spell's own `cast` script, and gives it the target in a variable called `target`.
 
 ### When the spell isn't known
 
-Sometimes the player types the name of a spell that they do not know, or something that is not a spell. Then Quest Viva cannot find `object1`, and it says "I can't see that." To show a better message, set "Unresolved object text" to "Run script", and use:
+Sometimes the player types the name of a spell that they do not know, or of something that is not here. Then Quest Viva cannot find `object1`, and it says "I can't see that." To show a better message, set "Unresolved object text" to "Run script", and use:
 
 ```quest
 if (key = "object1") {
@@ -87,7 +90,12 @@ else {
 Players will also type only CAST FROTZ. Add a second command with the pattern `cast #object#`, the scope `known_spells` and this script:
 
 ```quest
-msg ("What do you want to cast " + GetDisplayAlias(object) + " on?")
+if (not object.parent = known_spells) {
+  msg ("You don't know a spell called " + GetDisplayAlias(object) + ".")
+}
+else {
+  msg ("What do you want to cast " + GetDisplayAlias(object) + " on?")
+}
 ```
 
 When more than one command matches, Quest Viva uses the command whose pattern matches more of the text. So CAST FROTZ ON STICK still goes to the first command.
@@ -115,7 +123,7 @@ else {
 
 `this` is the spell, and `target` is the object that the player cast it on. The command's scope lets the player cast Frotz on a different spell. The first check stops this. The spell uses the mana only when it works, so a cast that fails is free.
 
-`WriteVerb` starts the sentence with the correct pronoun and verb for the target. For example, it gives "It starts to glow" for a stick, and "They start to glow" for a pair of boots.
+`WriteVerb` starts the sentence with the correct pronoun and verb for the target. For example, it gives "It starts to glow" for a stick, and "They start to glow" for a pair of boots. If the player casts it on themselves, it gives "You start to glow".
 
 The player can cast Frotz on an object that they carry, even in a dark room. This is because the player can always find the objects that they carry.
 
