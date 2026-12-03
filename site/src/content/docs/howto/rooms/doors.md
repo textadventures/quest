@@ -3,7 +3,7 @@ title: Doors, locks and keys
 description: Lock an exit and unlock it later, use a key, make a door that opens and closes from both sides, add a combination lock, and stop the player leaving
 ---
 
-Most text adventures leave doors implied - when the player heads into the kitchen, they're assumed to open the door on the way. But sometimes a way through needs to stay shut until the player has done something: found a key, typed a code, or persuaded a guard to move. This page shows you how to build each of those.
+Most text adventures do not show doors. When the player goes into the kitchen, the game assumes that they open the door. But sometimes a way must stay closed until the player does something. For example, they find a key, type a code, or persuade a guard to move. This page shows how to make each of these.
 
 | You want | Use |
 |---|---|
@@ -15,19 +15,25 @@ Most text adventures leave doors implied - when the player heads into the kitche
 
 ## Locking an exit
 
-Select the exit in the tree, and on its _Exit_ tab tick "Locked". Type what the player should see when they try to go that way in "Print message when locked" - something like "The back door is locked." If you leave it empty, the player sees "That way is locked."
+To lock an exit:
 
-A locked exit is still listed in the room description and on the compass, but the player can't use it.
+1. Select the exit in the tree.
+2. On its _Exit_ tab, select "Locked".
+3. In "Print message when locked", type the message for the player, such as "The back door is locked."
 
-To unlock it during the game, the exit needs a name, so that a script can refer to it. Exits don't have one unless you give them one - the editor reminds you when you tick "Locked". Enter a name such as "garden exit" in the "Name" box.
+If the message is empty, the player sees "That way is locked."
 
-Then, in any script, add "Unlock exit" from the Objects category and choose "garden exit". In code, that's:
+The room description and the compass still show a locked exit, but the player cannot use it.
+
+To unlock the exit during the game, a script must refer to it, so the exit needs a name. Exits have no name until you give them one. The editor reminds you when you select "Locked". Type a name such as "garden exit" in the "Name" box.
+
+Then, in a script, add "Unlock exit" from the Objects category and select "garden exit". In code, this is:
 
 ```quest
 UnlockExit (garden exit)
 ```
 
-"Lock exit" (`LockExit`) does the opposite. Both are the same as setting the exit's `locked` attribute directly, which is handy when you want to test it in an "If":
+"Lock exit" (`LockExit`) does the opposite. These commands set the exit's `locked` attribute. To check if an exit is locked, test this attribute in an "If". You can also set it directly:
 
 ```quest
 garden exit.locked = false
@@ -35,9 +41,13 @@ garden exit.locked = false
 
 ## A locked exit and a key
 
-Quest Viva's built-in keys are for objects, not exits - there's no "key" setting on the _Exit_ tab. The simplest way to lock an exit with a key is to give the player something to unlock.
+Quest Viva's built-in keys are for objects, not exits. The _Exit_ tab has no "key" setting. The easiest way to lock an exit with a key is to give the player an object to unlock.
 
-Lock the exit and name it "garden exit" as above. Then add an object for the door in the same room - call it "back door", and tick "Scenery" on its _Setup_ tab so it isn't listed separately in the room description. On its _Verbs_ tab, add an "unlock" verb, set it to "Run a script", and add an "If" with the condition "player is carrying object" and the key:
+1. Lock the exit and name it "garden exit", as above.
+2. In the same room, add an object for the door, and call it "back door".
+3. On its _Setup_ tab, select "Scenery", so that the room description does not list it separately.
+4. On its _Verbs_ tab, add an "unlock" verb and set it to "Run a script".
+5. Add an "If" with the condition "player is carrying object", and select the key:
 
 ```quest
 if (Got(brass key)) {
@@ -68,18 +78,21 @@ You unlock the door with the brass key.
 You are in a garden.
 ```
 
-The same pattern works for anything that should open the way - a lever, a password, or a guard who steps aside after you've given him a sandwich. Whatever it is, the script just unlocks the exit.
+Use the same method for other ways to open the way. Examples are a lever, a password, or a guard who moves after you give him a sandwich. In each case, the script unlocks the exit.
 
 ## A door between two rooms
 
-If the player needs to open and close a door, or lock it again, make the door an object that can be opened, closed and locked, and have the exits on both sides check it. The door's lock uses the built-in key handling, so you don't need to write any scripts for `OPEN`, `CLOSE`, `LOCK` or `UNLOCK`.
+Sometimes the player must open and close a door, or lock it again. For this, make the door an object that the player can open, close and lock, and make the exits on the two sides check it. The door's lock uses the built-in key system. So you do not have to write scripts for `OPEN`, `CLOSE`, `LOCK` or `UNLOCK`.
 
-Say the lounge has a door to the kitchen to the west.
+In this example, the lounge has a door to the kitchen, to the west.
 
-1. Create an object called "door" in the lounge, and tick "Scenery" on its _Setup_ tab.
-2. On its _Features_ tab, tick "Container". On the _Container_ tab, set "Container type" to "Openable/Closable". Leave "Script to run when opening object" and "Script to run when closing object" empty, so Quest Viva opens and closes the door for you.
-3. If it has a lock, set "Lock type" to "Lockable", set "Number of keys to unlock container" to 1 and choose the key. Tick "Locked" if it starts locked, and change "Unlock message" and "Lock message" if you like.
-4. Leave the two exits (west from the lounge, east from the kitchen) unlocked. On each exit's _Exit_ tab, tick "Run a script (instead of moving the player automatically)", and add this script to both:
+1. In the lounge, make an object called "door". On its _Setup_ tab, select "Scenery".
+2. On its _Features_ tab, select "Container".
+3. On the _Container_ tab, set "Container type" to "Openable/Closable". Keep "Script to run when opening object" and "Script to run when closing object" empty, so that Quest Viva opens and closes the door for you.
+4. If the door has a lock, set "Lock type" to "Lockable". Set "Number of keys to unlock container" to 1, and select the key.
+5. If the door is locked at the start, select "Locked". You can also change "Unlock message" and "Lock message".
+6. Keep the two exits unlocked: west from the lounge, and east from the kitchen.
+7. On each exit's _Exit_ tab, select "Run a script (instead of moving the player automatically)". Add this script to the two exits:
 
 ```quest
 if (door.isopen) {
@@ -90,17 +103,21 @@ else {
 }
 ```
 
-`this.to` is the room the exit leads to, so the two exits can share exactly the same script. The exits don't need names, because they check the door instead of being locked themselves.
+`this.to` is the room that the exit goes to, so the two exits can use the same script. The exits do not need names, because they check the door. They are not locked themselves.
 
 ### Making the door visible from both sides
 
-An object can only be in one room at a time. To make the door appear in whichever room the player is in, move it there as they arrive. On the _Scripts_ tab of the lounge, add this to "Before entering the room":
+An object can be in only one room at a time. To show the door in the player's room, move it there when the player arrives:
 
-```quest
-MoveObject (door, lounge)
-```
+1. On the lounge's _Scripts_ tab, add this script to "Before entering the room":
 
-and on the kitchen's _Scripts_ tab, the same with `kitchen`. The door is now there from both sides, including in the room the player starts in:
+   ```quest
+   MoveObject (door, lounge)
+   ```
+
+2. On the kitchen's _Scripts_ tab, add the same script, but with `kitchen`.
+
+The player now sees the door from both sides. This includes the room where the player starts:
 
 ```
 > w
@@ -133,23 +150,27 @@ You unlock the door.
 You open it.
 ```
 
-"Automatically unlock if player has the key(s)" and "Automatically open when unlocked" are ticked by default, which is why `UNLOCK DOOR` also opens it and `OPEN DOOR` also unlocks it. Untick them if you want the player to do each step separately. The player can't lock the door while it's open unless you tick "Can be locked open".
+"Automatically unlock if player has the key(s)" and "Automatically open when unlocked" are selected by default. This is why `UNLOCK DOOR` also opens the door, and `OPEN DOOR` also unlocks it. To make the player do each step separately, clear them. The player cannot lock the door while it is open, unless you select "Can be locked open".
 
 ### Telling the player
 
-Let the player know whether the door is open by using the text processor in each room's description:
+To tell the player if the door is open, use the text processor in each room's description:
 
 ```
 The lounge is very retro. The door to the west is {either door.isopen:open|closed}.
 ```
 
-Scripts can check `door.isopen` and `door.locked` in the same way, or change them - setting `door.isopen = true` opens the door from both sides at once. To have the door start open, tick "Is open" on its _Container_ tab.
+Scripts can check `door.isopen` and `door.locked` in the same way, or change them. For example, `door.isopen = true` opens the door on the two sides at the same time. To make the door open at the start, select "Is open" on its _Container_ tab.
 
 ## A combination lock
 
-Here the player has to type the right code into a keypad to unlock the vault. Lock the exit to the vault and name it "vault exit", as in [Locking an exit](#locking-an-exit), with a message like "The vault door is locked. There is a keypad next to it."
+In this example, the player must type the correct code on a keypad to unlock the vault.
 
-Add a "keypad" object. On its _Features_ tab, tick "Use/Give", then on the _Use/Give_ tab, under "Use (on its own)", set "Action" to "Run script". Ask for the code with "Set a variable or attribute", choosing "player's typed input":
+1. Lock the exit to the vault and name it "vault exit", as in [Locking an exit](#locking-an-exit).
+2. Give it a message such as "The vault door is locked. There is a keypad next to it."
+3. Add a "keypad" object. On its _Features_ tab, select "Use/Give".
+4. On the _Use/Give_ tab, below "Use (on its own)", set "Action" to "Run script".
+5. To ask for the code, use "Set a variable or attribute", and select "player's typed input":
 
 ```quest
 msg ("Enter the code:")
@@ -163,23 +184,23 @@ else {
 }
 ```
 
-`USE KEYPAD` now asks for the code and waits for the player to type it. See [Asking the player](/howto/scripting/asking-the-player) for more about `GetInput()`, including checking answers that might be typed in different ways.
+`USE KEYPAD` now asks for the code and waits for the player to type it. For more about `GetInput()`, see [Asking the player](/howto/scripting/asking-the-player). That page also shows how to check answers that the player can type in different ways.
 
 ### A different code every game
 
-To stop players looking the code up, pick a random one when the game starts. On the game's _Scripts_ tab, add this to the "Start script":
+To stop players from finding the code online, choose a random code when the game starts. On the game's _Scripts_ tab, add this to the "Start script":
 
 ```quest
 game.code = ToString(GetRandomInt(1000, 9999))
 ```
 
-That gives a four-digit code. `ToString` turns it into a string, because `GetInput()` always gives you a string, and the two have to match. In the keypad's script, compare against the random code instead:
+This gives a code with four digits. `GetInput()` always gives a string, and the two values must match. So `ToString` changes the number to a string. In the keypad's script, compare the input with the random code:
 
 ```quest
 if (code = game.code) {
 ```
 
-Then put the code somewhere the player can find it - a note's description, say, using the text processor:
+Then put the code somewhere that the player can find it. For example, put it in a note's description, with the text processor:
 
 ```
 Someone has scribbled {game.code} on it.
@@ -187,19 +208,21 @@ Someone has scribbled {game.code} on it.
 
 ## Stopping the player leaving
 
-Sometimes the player shouldn't be able to go anywhere at all for a while - they're tied to a chair, or sitting in a rollercoaster car. Rather than locking every exit, add **Prevent player leaving** (in the _Player_ category) to whatever script ties them up, and type the message you want them to see. Leave the message empty to use the default, "You can't go anywhere right now."
+Sometimes the player must not go anywhere for a time. For example, they are tied to a chair, or they sit in a rollercoaster car. Do not lock all of the exits. Instead, add **Prevent player leaving** (in the _Player_ category) to the script that ties them up. Type the message for the player. If the message is empty, the player sees the default, "You can't go anywhere right now."
 
 ```quest
 PreventPlayerLeaving ("You can't go anywhere while you're tied to the chair.")
 ```
 
-Now every exit shows that message instead of moving the player. To let them move again, add **Allow player to leave**:
+Now every exit shows that message, and the player does not move. To let the player move again, add **Allow player to leave**:
 
 ```quest
 AllowPlayerLeaving ()
 ```
 
-This affects only the player going through exits. Scripts can still move the player with `MoveObject`, and a locked exit still shows its own locked message first. The block sets the current player object's `notallowedtoexit` attribute, so if you [switch the player](/howto/player/player-object) to another character, the first one stays stuck until you allow them to leave.
+This only stops the player from going through exits. Scripts can still move the player with `MoveObject`. A locked exit still shows its own locked message first.
+
+The block sets the `notallowedtoexit` attribute of the current player object. So if you [change the player](/howto/player/player-object) to a different character, the first character cannot leave until you allow it.
 
 ## See also
 

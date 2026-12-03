@@ -4,21 +4,21 @@ sidebar:
   order: 1
 ---
 
-Everything in a Quest Viva game is an object, and rooms are objects too. The difference is only how you use them: a room contains things and the player can be inside it, while an ordinary object sits in a room, in a container, or in the player's inventory.
+Everything in a Quest Viva game is an object, and rooms are objects too. The only difference is how you use them. A room contains things, and the player can be in it. An ordinary object is in a room, in a container, or in the player's inventory.
 
-The [tutorial](/tutorial/creating-a-simple-game) walks through creating both. This page is the reference for what each field on the basic tabs actually does.
+The [tutorial](/tutorial/creating-a-simple-game) shows how to make both. This page describes what each field on the basic tabs does.
 
 ## The _Setup_ tab
 
-Every object has a _Setup_ tab. It holds the object's identity — what it is called, whether the player can see it, and what they are told when they look at it.
+Every object has a _Setup_ tab. It holds the object's identity: its name, whether the player can see it, and what the player sees when they look at it.
 
-Rooms have one too, but a shorter one: a room is never visible, scenery, male or female, and its description lives on its own _Room_ tab, so only the name, alias and prefix fields appear.
+Rooms also have a _Setup_ tab, but it is shorter. A room is never hidden, scenery or a character, and its description is on its _Room_ tab. So a room's _Setup_ tab shows only the type, name, alias, prefix and suffix fields.
 
 ### Name and alias
 
-The **name** is the object's identifier: it must be unique across the whole game, and it is what you use in scripts (`MoveObject (brass_key, player)`). It cannot be changed by the game while it is running.
+The **name** identifies the object. It must be unique in the game, and you use it in scripts (`MoveObject (brass_key, player)`). The game cannot change it while it runs.
 
-The **alias** is what the player sees, and it can be anything — spaces, punctuation, capitals — because nothing in your code depends on it. Set an alias whenever the natural name for something isn't a good identifier:
+The **alias** is the name that the player sees. It can contain anything, such as spaces, punctuation and capitals, because no code depends on it. Set an alias when the natural name for something is not a good identifier:
 
 | Name | Alias |
 | --- | --- |
@@ -26,71 +26,71 @@ The **alias** is what the player sees, and it can be anything — spaces, punctu
 | `oldman` | grizzled old man |
 | `note1` | crumpled note |
 
-The player can refer to the object by its alias, or by any of the other names you add on the _Object_ tab. An alias can be changed during the game — a "stranger" who becomes "Mirren" once introduced is just an alias change.
+The player can refer to the object by its alias, or by one of the other names on the _Object_ tab. A script can change an alias during the game. For example, a "stranger" can become "Mirren" after the player meets them.
 
 ### Visible and scenery
 
-**Visible** controls whether the object exists for the player at all. Untick it and the object is not listed, not mentioned and not reachable — it is still in the room, but as far as the player is concerned it isn't there. Make it visible from a script when it should appear.
+**Visible** sets whether the object exists for the player. If you clear it, Quest Viva does not list or mention the object, and the player cannot reach it. The object is still in the room, but the player cannot know that. To make the object appear, make it visible from a script.
 
-**Scenery** is subtler, and more useful than it looks. A scenery object is part of the room rather than an item in it: it is not listed in the room description and does not appear in the objects pane, but the player can still examine it and interact with it. This is how you write a room whose description mentions a fireplace, a portrait and three windows without the player then being shown a list of four things they can pick up.
+**Scenery** is less obvious, and very useful. A scenery object is part of the room, not an item in it. The room description does not list it, and it does not appear in the objects pane. But the player can still examine it and interact with it. So a room description can mention a fireplace, a portrait and three windows. The player does not then see a list of four things to take.
 
-As a rule: describe it in the room description, mark it as scenery, and let the curious player find it. If the player does manage to take a scenery object, Quest Viva clears the scenery flag automatically.
+As a rule, describe the object in the room description, mark it as scenery, and let a curious player find it. If the player takes a scenery object, Quest Viva clears the scenery flag automatically.
 
-Scenery only hides an object in a room. Anything the player is carrying is listed in their inventory, scenery or not. To keep a carried object out of the inventory, see [hiding carried objects](/howto/objects/taking-and-dropping#hiding-carried-objects).
+Scenery only hides an object in a room. The player's inventory lists all objects that the player carries, including scenery. To keep a carried object out of the inventory, see [hiding carried objects](/howto/objects/taking-and-dropping#hiding-carried-objects).
 
 ### Prefix and suffix
 
-Quest Viva writes an object into a room description as something like "a brass key". The **prefix** is what comes before ("a", "an", "some") and the **suffix** is what comes after.
+In a room description, Quest Viva writes an object as something like "a brass key". The **prefix** comes before the name ("a", "an", "some") and the **suffix** comes after it.
 
-Leave "Use default prefix and suffix" ticked and Quest Viva works the prefix out from the alias. Untick it for anything irregular — a proper name that takes no article at all, an object that is always "the", a plural. The suffix is where you can add a trailing phrase that belongs to the object wherever it is listed:
+If "Use default prefix and suffix" is selected, Quest Viva chooses the prefix from the alias and the object type. Clear it for an irregular object, such as a proper name with no article, an object that is always "the", or a plural. Use the suffix for a phrase that belongs to the object wherever Quest Viva lists it:
 
 > There is a brass key **hanging on a hook** here.
 
 ### Object type
 
-The dropdown near the bottom of the tab sets whether the object is an inanimate thing, a male or female character, a named character, or a plural. This decides which pronouns Quest Viva uses when it writes about the object — "it", "him", "her", "them" — and how the default prefix comes out. Getting it right saves you writing round the problem in every message.
+The dropdown near the bottom of the tab sets the kind of object. It can be an inanimate thing, a male or female character, a named character, or a plural. This sets the pronouns that Quest Viva uses for the object, such as "it", "him", "her" or "them". It also sets the default prefix. If you set it correctly, you do not have to work around the wrong pronoun in every message.
 
-The same pronoun is what the player can type for the object they last mentioned: after X LAMP, TAKE IT takes the lamp, with "(the lamp)" printed first so they know which object Quest Viva picked.
+The player can also type the pronoun for the last object that they referred to. After X LAMP, TAKE IT takes the lamp. Quest Viva shows "(the lamp)" first, so the player knows which object it chose.
 
 ### Descriptions
 
-The **"Look at" object description** is what the player is shown when they examine the object. It can be plain text, or a script if the description depends on the state of the game. Text descriptions can use the [text processor](/howto/text/text-processor), which is usually simpler than a script:
+The **"Look at" object description** is what the player sees when they examine the object. It can be text, or a script if the description depends on the state of the game. Text descriptions can use the [text processor](/howto/text/text-processor), which is usually easier than a script:
 
 ```quest
 A heavy brass key{if door.locked:. It must fit something around here}.
 ```
 
-The **in-room description** is a separate, optional line that appears only if the "In-room descriptions" [game feature](/howto/objects/features#game-features) is enabled. Where the "look at" description is shown when the player examines the object, the in-room description is appended to the description of whatever room the object is currently in:
+The **in-room description** is a separate, optional sentence. It appears only if the "In-room descriptions" [game feature](/howto/objects/features#game-features) is on. The player sees the "look at" description when they examine the object. But Quest Viva adds the in-room description to the description of the room that the object is in:
 
 > You are in a dusty study. **A brass key glints on the desk.**
 
-That makes it worth using for objects whose presence should be written into the prose of the room rather than listed underneath it, and an object with one is left out of the "You can see" list. Anything visible on or in it is listed in its place. It follows the object, so the same sentence appears wherever it is moved to — which means it should be phrased so that it works anywhere, or changed when you move the object.
+Use it for an object that the room's text must mention, not list below the text. Quest Viva does not show an object with an in-room description in the "You can see" list. It lists the visible objects on it or in it instead. The sentence goes with the object, so it appears in every room that the object moves to. So write it to make sense in every room, or change it when you move the object.
 
-In-room descriptions are only added when the room's description is text. If it is a script, the room writes its own description, so nothing is added and the object is listed as usual. The script can call [GetInRoomDescriptions](/reference/functions/core#getinroomdescriptions) to include the sentences itself.
+Quest Viva adds in-room descriptions only when the room's description is text. If it is a script, the script writes the room's description. Then Quest Viva adds nothing, and it lists the object as usual. The script can call [GetInRoomDescriptions](/reference/functions/core#getinroomdescriptions) to include the sentences itself.
 
 ## The _Room_ tab
 
-Rooms have a _Room_ tab in place of an object's _Object_ tab.
+Rooms have a _Room_ tab in place of the _Object_ tab of an object.
 
-The **description** is the main thing: the text the player sees on arrival, and whenever they type `LOOK`. Like an object description it can be text or a script, and text can use the text processor.
+The **description** is the most important field. The player sees it when they arrive, and when they type `LOOK`. Like an object description, it can be text or a script, and text can use the text processor.
 
-How much you have to write here depends on the "Automatically generate room descriptions" setting on the game's [_Room Descriptions_ tab](/customise/look-and-feel#the-room-descriptions-tab). With it on — which is the default — Quest Viva adds the list of objects and the list of exits for you, and your description only has to cover the place itself. With it off, everything the player is told is what you wrote.
+The game's [_Room Descriptions_ tab](/customise/look-and-feel#the-room-descriptions-tab) has the setting "Automatically generate room descriptions". It is on by default. When it is on, Quest Viva adds the list of objects and the list of exits, so your description only has to describe the place. When it is off, the player sees only the text that you write.
 
-The other fields are all refinements of that:
+The other fields change parts of this:
 
-- **Room picture** — an image shown in the picture frame while the player is here. Only visible if the picture frame feature is on.
-- **Description prefix** — overrides the "You are in" wording for this one room, for places where that reads badly ("You are standing on a narrow ledge").
-- **Objects list prefix** — overrides the wording that introduces the object list here, in the same way.
-- **Objects dropped here go to** — redirects anything the player drops. Point a clifftop at the beach below, or a room at a "lost property" room the player can't reach, and dropped objects land there instead of at the player's feet. A drop script is passed this destination — see [Taking and dropping objects](/howto/objects/taking-and-dropping#drop).
+- **Room picture**: an image in the picture frame while the player is in this room. You see this field only if the picture frame feature is on.
+- **Description prefix**: replaces "You are in" for this room. Use it when "You are in" is not correct, for example "You are standing on a narrow ledge".
+- **Objects list prefix**: replaces the text before the object list in this room, in the same way.
+- **Objects dropped here go to**: sends objects that the player drops in this room to a different room. For example, objects dropped on a clifftop can fall to the beach below. Or they can go to a "lost property" room that the player cannot reach. Quest Viva gives this destination to a drop script. See [Taking and dropping objects](/howto/objects/taking-and-dropping#drop).
 
 ## The _Objects_ tab
 
-The _Objects_ tab lists what is inside this object, and lets you add, edit and delete those children directly.
+The _Objects_ tab lists the objects in this object. You can add, edit and delete these children on the tab.
 
-It is the same containment relationship for every kind of object, which is what makes it worth knowing: the objects in a room, the objects in a box, the objects the player is carrying and the objects sewn into a coat are all the same thing, an object's children. A room's _Objects_ tab shows what is in the room; the player's shows their starting inventory; a container's shows its contents.
+All objects contain other objects in the same way, and this is important to know. The objects in a room, in a box, in the inventory or in a coat's lining are all the same thing: an object's children. A room's _Objects_ tab shows the objects in the room. The player's _Objects_ tab shows the inventory at the start. A container's _Objects_ tab shows its contents.
 
-The tree in the sidebar shows the same relationship. To move an existing object to a different parent, right-click it in the tree and choose "Move to..."; this tab is where you add new ones.
+The tree in the sidebar shows the same relationship. To move an object to a different parent, right-click it in the tree and select "Move to...". Use this tab to add new objects.
 
-So to give the player something to start the game with, put it inside the player object: add it on the player's _Objects_ tab, or move an existing object to "player" with "Move to...". It is in their inventory from the first turn.
+To give the player something at the start of the game, put it in the player object. Add it on the player's _Objects_ tab, or use "Move to..." to move an object to "player". It is in the player's inventory from the first turn.
 
-Whether the player can *see* the children of a non-room object is a separate question, answered by the [_Container_ tab](/howto/objects/containers) — an object with children that is not a container or a surface simply keeps them hidden.
+The player cannot always see the children of an object that is not a room. The [_Container_ tab](/howto/objects/containers) sets this. If an object has children but it is not a container or a surface, its children stay hidden.

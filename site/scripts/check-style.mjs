@@ -39,6 +39,12 @@ const STE_PAGES = [
   "howto/objects/switchable.md",
   "howto/objects/taking-and-dropping.md",
   "howto/objects/transforming.md",
+  "howto/rooms/doors.md",
+  "howto/rooms/exits.md",
+  "howto/rooms/fast-travel.md",
+  "howto/rooms/light-and-darkness.md",
+  "howto/rooms/map.md",
+  "howto/rooms/objects-and-rooms.md",
 ];
 
 const PROCEDURAL_LIMIT = 20;
