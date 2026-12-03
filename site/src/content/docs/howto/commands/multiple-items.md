@@ -15,8 +15,9 @@ Whichever form the player uses, the whole thing is one turn: turn scripts fire o
 
 - `ALL` or `EVERYTHING` - everything in the command's scope, minus the exclusions below.
 - A list separated by commas, "and", or both: `TAKE BOOK, LAMP AND ROPE`.
+- `ALL` as one item in a list: `TAKE ALL AND THE KEY`. The command acts on everything `ALL` gives, plus the objects the player named. An object that is in both is done once.
 
-There is no EXCEPT. `TAKE ALL EXCEPT THE HAT` is read as the name of one object, and gets "I can't see that.". Mixing `ALL` into a list doesn't work either: as soon as Quest Viva reaches the word `ALL` it uses the whole scope and ignores the rest of the list, including anything named before it.
+There is no EXCEPT. `TAKE ALL EXCEPT THE HAT` is read as the name of one object, and gets "I can't see that.".
 
 ## What ALL includes
 

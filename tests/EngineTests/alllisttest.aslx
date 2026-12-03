@@ -1,0 +1,19 @@
+<asl version="600">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="alllisttest"/>
+  <object name="hall">
+    <object name="player">
+      <inherit name="defaultplayer" />
+      <object name="hat">
+        <take />
+      </object>
+    </object>
+    <object name="lamp">
+      <take />
+    </object>
+    <object name="rope">
+      <take />
+    </object>
+  </object>
+</asl>
