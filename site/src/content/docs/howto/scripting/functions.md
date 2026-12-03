@@ -22,7 +22,7 @@ A common case is one action the player can reach several ways. If there is a cha
 
 ## Creating a function
 
-Click **Advanced** at the bottom of the tree and choose **Add Function**. (Once your game has a function, *Functions* appears under Advanced too, and its "⋯" button has **Add Function here**.) The function's tab has four things on it:
+Click **Advanced** at the bottom of the tree and choose **Add Function**. (Once your game has a function, *Functions* appears under Advanced too, and its "⋯" button has **Add Function**.) The function's tab has four things on it:
 
 - **Name** - by convention each word is capitalised and the spaces are left out, so `SitOnChair`, not `sit on chair`. The name has to be unique across your game and the libraries it uses.
 - **Return type** - leave it as *None* unless the function works something out and hands it back. See [Returning a value](#returning-a-value).

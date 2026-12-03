@@ -75,7 +75,7 @@ Let's create one now to store the script commands we use to resuscitate Bob. We 
 
 First, go to Bob's _Use/Give_ tab, and double click "defibrillator" in the "Use" table to bring up the Script Editor. Hold down the shift key and select all script lines, then click the Cut button to move this script to the clipboard. Now close the window.
 
-Now add a new function - click "+ Add" on the toolbar and choose "Add Function", or use the "..." menu on an element in the tree - and call it "revive bob". For the script, click the Paste button.
+Now add a new function - select "Advanced" in the tree and click "+ Add Function" - and call it "revive bob". For the script, click the Paste button.
 
 ![](/images/Functionrevive.png)
 

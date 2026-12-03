@@ -202,7 +202,7 @@ A line starting with `//` is ignored:
 
 Code from a forum post or from these pages is just text, so it pastes straight into a code view. The only question is which one.
 
-- **A function.** Add a function from the "+ Add" menu and give it exactly the name in the post - capitals matter. On the _Function_ tab, set _Return type_ if the post says the function returns something, add each _Parameter_ with the exact name and in the same order, then click "Code view" under _Script_ and paste.
+- **A function.** Select "Advanced" in the tree, click "+ Add Function", and give it exactly the name in the post - capitals matter. On the _Function_ tab, set _Return type_ if the post says the function returns something, add each _Parameter_ with the exact name and in the same order, then click "Code view" under _Script_ and paste.
 - **The start script.** Select the "game" element, go to the _Scripts_ tab, and paste into the code view of the "Start" script. If there's already something there, paste underneath it.
 - **A verb.** Select the object, go to the _Verbs_ tab, add the verb, change "Print a message" to "Run a script", then use the code view.
 - **A script attribute.** On the object's _Attributes_ tab, add an attribute, set its type to Script, and use the code view.

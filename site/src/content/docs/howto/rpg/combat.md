@@ -281,7 +281,7 @@ Each zombie attack is an object with the same four attributes as a weapon. Put t
 | `zombie_claw` | 2 | `1d4` | `#Attacker# rakes its nails across your face.` | `#Attacker# claws at you and misses.` |
 | `zombie_vomit` | -2 | `2d6` | `#Attacker# vomits all over you.` | `#Attacker# retches, but nothing comes up.` |
 
-Now select the `game` object, click "Add Turn Script", tick "Enabled when the game begins", and give it this script:
+Now select the `game` object, go to its _Scripts_ tab, click "+ Add Turn Script" below the turn scripts list, tick "Enabled when the game begins", and give it this script:
 
 ```quest
 foreach (obj, GetDirectChildren(game.pov.parent)) {
