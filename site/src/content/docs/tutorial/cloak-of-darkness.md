@@ -36,7 +36,12 @@ Rename the starting room to "foyer", and add two more: "cloakroom" and "bar". Th
 
 Create the exits between them as you did in the first chapter - foyer south to bar, foyer west to cloakroom, both with the matching exit in the other direction.
 
-The north exit from the foyer is the odd one. It is meant to be a door the player can see and cannot use, so it needs to exist without going anywhere useful. Create it like any other exit, pick any room as its destination, and untick "Also create the return exit". Then select the exit and tick "Locked" on its _Exit_ tab, with a message of your own - the player will never get through it, so where it claims to lead doesn't matter.
+The north exit from the foyer is the odd one. It is meant to be a door the player can see and cannot use, so it needs to exist without going anywhere useful. The player will never get through it, so where it claims to lead doesn't matter:
+
+1. Create it like any other exit, and pick any room as its destination.
+2. Untick "Also create the return exit".
+3. Select the new exit in the tree.
+4. On its _Exit_ tab, tick "Locked", and give it a message of your own.
 
 Give the objects their synonyms on the _Object_ tab: "peg" for the hook; "cape", "mantle" and "robe" for the cloak; "note" and "writing" for the message. Tick "Object can be taken" on the cloak's _Inventory_ tab.
 
@@ -44,7 +49,10 @@ Descriptions can wait - most of them depend on the systems we haven't built yet.
 
 ## The hook
 
-Go to the hook's _Features_ tab and tick "Container", then set its _Container_ tab to **Surface**. Things sit on a surface in plain view, which is exactly what a hook is. Play the game, walk west and type `PUT CLOAK ON HOOK`, and it works already.
+1. Go to the hook's _Features_ tab and tick "Container".
+2. On its _Container_ tab, set the **Container type** to **Surface**.
+
+Things sit on a surface in plain view, which is exactly what a hook is. Play the game, walk west and type `PUT CLOAK ON HOOK`, and it works already.
 
 The player is at least as likely to type `HANG UP CLOAK` or `HANG CLOAK ON HOOK`, though. Those need two commands, because one takes a single object and the other takes two.
 
@@ -420,7 +428,7 @@ else {
 }
 ```
 
-Now make the cloak wearable. You could add a `worn` attribute on its _Attributes_ tab, but there is a better way. Tick "Run an initialisation script when the game begins" on the cloak's _Features_ tab, and on the _Initialisation script_ tab:
+Now make the cloak wearable. You could add a `worn` attribute on its _Attributes_ tab, but there is a better way. Tick "Run an initialisation script for this object" on the cloak's _Features_ tab, and on the _Initialisation script_ tab:
 
 ```quest
 this.worn = true

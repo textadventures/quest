@@ -21,7 +21,10 @@ Neither needs any programming. Both are set by picking a command from a list, an
 
 Select the `TakeLantern` page and change its **Page type** from "Text" to **Script + Text**. A "Script" box appears above the description. The page still shows its text and links exactly as before - it just runs the script first.
 
-Click "+ Add script", choose the **Variables** category, and pick **Set flag on**. Type `lantern` in the box.
+1. Click "+ Add script".
+2. Choose the **Variables** category.
+3. Pick **Set flag on**.
+4. Type `lantern` in the box.
 
 ![](/images/gb04.png)
 
@@ -55,7 +58,14 @@ The text is right now, but the reader can still climb the stairs in the dark. Op
 
 Set `Hall`'s page type to **Script + Text** as well, and remove its "Climb the stairs" option from the Options list - we are going to add it back only when it makes sense.
 
-For the script, add an **If…** from the Scripts category. In the condition drop-down choose "flag is set", and type `lantern`. Inside the "then", add **Add page link** from the **Pages** category, with `Hall` as the page, `Stairs` as the destination and "Climb the stairs" as the text. Then click "Add Else" and put **Remove page link** inside it, for `Hall` and `Stairs`.
+For the script:
+
+1. Add an **If…** from the Scripts category.
+2. In the condition drop-down, choose "flag is set", and type `lantern`.
+3. Inside the "then", add **Add page link** from the **Pages** category.
+4. Give it `Hall` as the page, `Stairs` as the destination and "Climb the stairs" as the text.
+5. Click "+ else".
+6. Inside the else, add **Remove page link**, for `Hall` and `Stairs`.
 
 In Code View that reads:
 

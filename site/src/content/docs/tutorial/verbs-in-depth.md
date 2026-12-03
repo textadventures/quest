@@ -21,7 +21,9 @@ If your verb is more than one word, Quest Viva usually squashes it into one word
 
 Right now, if the player types `SIT ON SOFA`, they get our custom response - but if they just type `SIT`, they get Quest Viva's own generic reply, even with the sofa right there in the room. Let's use what we learned about commands to fix that.
 
-Select "Commands" in the tree (underneath "game"), and click "+ Add Command". For the command pattern, enter:
+1. Select "Commands" in the tree, underneath "game".
+2. Click "+ Add Command".
+3. For the command pattern, enter:
 
     sit
 
