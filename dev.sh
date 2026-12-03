@@ -84,10 +84,16 @@ else
     dotnet build src/WasmPlayer/WasmPlayer.csproj
 fi
 
-if [[ ! -d src/AppShell/node_modules ]]; then
+# Install AppShell's packages when node_modules is missing (a fresh checkout or
+# worktree) or older than the lockfile (a pull or branch switch that changed the
+# dependencies). npm rewrites node_modules/.package-lock.json on every install.
+# `npm ci` installs exactly what the lockfile says and never rewrites it, unlike
+# `npm install`, which on macOS drops the lockfile's Linux-only optional entries.
+INSTALLED_LOCK=src/AppShell/node_modules/.package-lock.json
+if [[ ! -f "$INSTALLED_LOCK" || src/AppShell/package-lock.json -nt "$INSTALLED_LOCK" ]]; then
     echo ""
-    echo "src/AppShell/node_modules missing, installing (fresh checkout/worktree)..."
-    npm --prefix src/AppShell install
+    echo "src/AppShell/node_modules is missing or older than package-lock.json, running npm ci..."
+    npm --prefix src/AppShell ci
 fi
 
 echo ""
