@@ -85,6 +85,18 @@ serves the game in Quest Viva's browser player on your own computer, and prints 
 
 Leave the page open while you edit: whenever a file in the game's folder changes, the page reloads and starts the game again. The Debugger is available, as in the editor's preview. The player is built into `qv`, and only your own computer can reach it.
 
+### Trying your game on a phone
+
+To see how your game looks and plays on a phone or tablet, add `--host`:
+
+```bash
+qv preview mygame.aslx --host
+```
+
+As well as the address for your own computer, `qv` prints one for each network your computer is on, such as `http://192.168.1.26:51234/?source=qv`. Open that on a phone connected to the same Wi-Fi network. It reloads when you change your game, just as on your computer.
+
+While it's running, anyone on that network can play your game and read the files in its folder, so only use `--host` on a network you trust, such as your home Wi-Fi. If the phone can't connect, your computer's firewall may be blocking it: allow `qv` through when it asks. On Windows, `--host` needs a terminal run as administrator, unless you reserve the address once with the `netsh` command its error message gives.
+
 ## Publishing
 
 ```bash

@@ -60,6 +60,41 @@ public class PreviewServerTests
     }
 
     [TestMethod]
+    public void OnlyThisComputerCanReachItByDefault()
+    {
+        Assert.IsFalse(_server.Network);
+        Assert.AreEqual(0, _server.NetworkUrls.Count);
+    }
+
+    [TestMethod]
+    public async Task WithNetworkItServesOtherDevicesAndShimsCryptoSubtle()
+    {
+        await using var server = PreviewServer.Start(PlayerBundle.FromFolder(_player),
+            new FileInfo(Path.Combine(_gameFolder.FullName, "game.aslx")), seed: 7, network: true);
+        Assert.IsTrue(server.Network);
+        foreach (var url in server.NetworkUrls)
+        {
+            Assert.IsTrue(url.StartsWith("http://", StringComparison.Ordinal), url);
+            Assert.IsFalse(url.StartsWith("http://127.", StringComparison.Ordinal), url);
+            StringAssert.EndsWith(url, $":{server.Port}/?source=qv&seed=7");
+        }
+
+        // Still reachable on loopback, and the player page carries the crypto.subtle stand-in that a
+        // page opened by a network address over plain HTTP needs, ahead of everything else.
+        var page = await Http.GetStringAsync($"http://127.0.0.1:{server.Port}/");
+        StringAssert.StartsWith(page, "<script>if (!window.isSecureContext");
+        StringAssert.EndsWith(page, "<html>player</html>");
+        Assert.AreEqual("// runtime", await Http.GetStringAsync($"http://127.0.0.1:{server.Port}/_framework/dotnet.js"));
+
+        // And on this computer's own network addresses, where it has any.
+        if (server.NetworkUrls.Count > 0)
+        {
+            var root = server.NetworkUrls[0][..server.NetworkUrls[0].IndexOf("?", StringComparison.Ordinal)];
+            StringAssert.Contains(await Http.GetStringAsync(root + "qv/game"), "\"file\":\"game.aslx\"");
+        }
+    }
+
+    [TestMethod]
     public async Task ServesThePlayer()
     {
         Assert.AreEqual((200, "text/html", "<html>player</html>"), await GetAsync(""));
@@ -130,6 +165,13 @@ public class PreviewServerTests
     [TestMethod]
     public async Task HiddenFilesAndPublishedPackagesDontReload()
     {
+        // On macOS, the watcher can report Start's own fixture files a moment after it starts, and
+        // under load from the tests running beside this one, that's late enough to reload here. Wait
+        // until those have passed.
+        for (var i = 0; i < 10 && await WaitForReloadAsync(() => Task.CompletedTask, TimeSpan.FromSeconds(1)); i++)
+        {
+        }
+
         Assert.IsFalse(await WaitForReloadAsync(() =>
         {
             Write(".notes", "x");
