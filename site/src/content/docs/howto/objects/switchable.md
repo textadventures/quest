@@ -26,12 +26,12 @@ The object then has these properties:
 
 | Option | What it does |
 | --- | --- |
-| Switched on at start | Sets `switchedon` to true before the game starts. |
+| Switched on at the start of the game | Sets `switchedon` to true before the game starts. |
 | Message to print when switching on | Replaces the default message "You switch it on." |
 | Message to print when switching off | Replaces the default message "You switch it off." |
 | Leave blank to allow the object to be turned on; give a message if it cannot be turned on | Sets the `cannotswitchon` attribute. When this attribute contains a string, `TURN ON` shows that string. The object stays off. |
-| Extra object description when switched on | Adds this text to end description when the object is on. |
-| Extra object description when switched off | Adds this text to end description when the object is off. |
+| Extra object description when switched on | Adds this text to the end of the object description when the object is on. |
+| Extra object description when switched off | Adds this text to the end of the object description when the object is off. |
 | After switching on the object | A script that runs after the object switches on. |
 | After switching off the object | A script that runs after the object switches off. |
 
@@ -46,7 +46,7 @@ The two "Extra object description" boxes are the easiest way to show the state. 
 A funny looking machine. It is chugging away to itself.
 ```
 
-These boxes always add a sentence to end. For better text, keep the two boxes empty. Then use the [text processor](/howto/text/text-processor) in the description on the _Setup_ tab. Use the object's name, not `this`. `this` is reliable only in scripts.
+These boxes always add a sentence to the end of the description. For better text, keep the two boxes empty. Then use the [text processor](/howto/text/text-processor) in the description on the _Setup_ tab. Use the object's name, not `this`. `this` is reliable only in scripts.
 
 ```quest
 A funny looking machine{if machine.switchedon: chugging away}.

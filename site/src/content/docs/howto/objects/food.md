@@ -16,7 +16,7 @@ To make an object edible:
 The object then has these properties:
 
 - The `EAT` command works on the object.
-- "Eat" is in the display verbs and inventory verbs of the object, so the player can click it.
+- "Eat" is in the object's display verbs and inventory verbs, so the player can click it.
 - When the player eats the object, Quest Viva destroys it.
 
 ## The default behaviour

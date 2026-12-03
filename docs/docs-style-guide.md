@@ -25,8 +25,8 @@ documentation about games.
 | `understanding/` | No. These pages explain why, which needs longer reasoning. |
 | `whats-new.md`, `intro.md`, `index.mdx` | No |
 
-The agent skill in `plugins/questviva/skills/questviva/` follows STE-lite too,
-because AI agents read it.
+The agent skill in `plugins/questviva/skills/questviva/` should follow STE-lite
+too, because AI agents read it. It has not been rewritten yet.
 
 ### Sentences and paragraphs
 

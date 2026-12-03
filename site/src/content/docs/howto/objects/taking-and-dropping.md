@@ -52,7 +52,7 @@ EnableTurnScript (templecollapse)
 
 `TAKE ALL` takes all objects that the player can reach. You can exclude an object from `TAKE ALL`. For example, the object is very large, it belongs to a character, or the player must take it on purpose. To exclude an object:
 
-1. Open the _Advanced_ section at bottom.
+1. Open the _Advanced_ section at the bottom of the tab.
 2. Select "Object is excluded when entering TAKE ALL".
 
 The player can still take the object by its name. It is only excluded from `ALL`. Scenery is always excluded, so you do not have to set this for scenery.
@@ -85,7 +85,7 @@ Sometimes the player takes an object that is [scenery](/howto/rooms/objects-and-
 
 The `INVENTORY` command and the inventory pane show all objects that the player carries, including scenery. Some carried objects are not possessions, such as a full bladder or a sense of smell. To hide such an object:
 
-1. Open the _Advanced_ section at bottom.
+1. Open the _Advanced_ section at the bottom of the tab.
 2. Select **Hide from inventory**.
 
 The object and its contents are not in the two lists. But the player still holds the object. Commands can refer to it, `Got` returns true for it, and `DROP` runs its drop script. If you clear **Visible**, the object is fully removed from the game. **Hide from inventory** does not do this.

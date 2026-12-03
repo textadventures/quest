@@ -20,7 +20,7 @@
 // span, a link and a "quoted" piece of text (an editor label or a game
 // message) each count as one word.
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, relative } from "node:path";
 
@@ -44,6 +44,10 @@ const STE_PAGES = [
 const PROCEDURAL_LIMIT = 20;
 const DESCRIPTIVE_LIMIT = 25;
 const PARAGRAPH_LIMIT = 6;
+// The longest quoted text that counts as one word. Some editor labels are long:
+// "Leave blank to allow the object to be turned on; give a message if it
+// cannot be turned on" is 18 words.
+const MAX_QUOTE_WORDS = 20;
 
 // Words that are not house style, with what to use instead. Keep in step with
 // the table in docs/docs-style-guide.md.
@@ -67,6 +71,9 @@ function proseBlocks(source) {
   }
   let fence = null;
   let current = null;
+  // True while inside a numbered step: its indented paragraphs and nested
+  // bullets are part of the step, so they get the procedural limit too.
+  let inStep = false;
   const flush = () => {
     if (current) {
       blocks.push(current);
@@ -88,7 +95,14 @@ function proseBlocks(source) {
       fence = fenceMatch[1];
       continue;
     }
-    if (line === "" || line.startsWith("#") || line.startsWith("![") || line.startsWith("<") || line.startsWith(":::") || line.startsWith("import ")) {
+    const indented = /^\s/.test(raw);
+    if (line !== "" && !indented && !/^\d+\.\s/.test(line)) {
+      inStep = false;
+    }
+    // A line that is only HTML tags (a block element or a component) is not
+    // prose. A line that starts with inline HTML or an autolink is.
+    const onlyTags = /^(<[^>]+>\s*)+$/.test(line) && !/^<https?:/.test(line);
+    if (line === "" || line.startsWith("#") || line.startsWith("![") || onlyTags || line.startsWith(":::") || line.startsWith("import ")) {
       flush();
       continue;
     }
@@ -104,15 +118,18 @@ function proseBlocks(source) {
     }
     const numbered = line.match(/^\d+\.\s+(.*)$/);
     const bullet = line.match(/^[-*+]\s+(.*)$/);
+    if (numbered && !indented) {
+      inStep = true;
+    }
     if (numbered || bullet) {
       flush();
-      current = { text: (numbered ?? bullet)[1], line: i + 1, procedural: Boolean(numbered) };
+      current = { text: (numbered ?? bullet)[1], line: i + 1, procedural: Boolean(numbered) || (inStep && indented) };
       continue;
     }
     if (current) {
       current.text += " " + line;
     } else {
-      current = { text: line, line: i + 1, procedural: false };
+      current = { text: line, line: i + 1, procedural: inStep && indented };
     }
   }
   flush();
@@ -125,9 +142,15 @@ function plainText(text) {
     .replace(/`[^`]*`/g, "CODE")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "LINK")
+    .replace(/<https?:[^>]*>/g, "LINK")
+    .replace(/<[^>]+>/g, "")
     // A quote that ends a sentence ("You open it.") keeps its full stop, so
-    // the sentence still ends there.
-    .replace(/["“]([^"”\n]*?)([.!?]?)["”]/g, (_, _text, stop) => "QUOTE" + stop)
+    // the sentence still ends there. A quote mark only opens a quote at the
+    // start of a word and only closes one at the end of a word, so a stray
+    // mark (a 5" screen) does not pair with a later one. A "quote" longer than
+    // MAX_QUOTE_WORDS is still most likely a mistake, so its words count.
+    .replace(/(^|[\s([—-])["“]([^"”\n]*?)([.!?]?)["”](?=$|[\s.,;:!?)\]])/g, (match, before, quoted, stop) =>
+      wordCount(quoted) > MAX_QUOTE_WORDS ? match : before + "QUOTE" + stop)
     .replace(/\{[^}]*\}/g, "")
     .replace(/[*_]/g, "");
 }
@@ -183,6 +206,24 @@ function allPages(dir) {
 }
 
 const args = process.argv.slice(2);
+const usage = "Usage: node scripts/check-style.mjs [--report | <file...>]";
+
+if (args.includes("--help") || args.includes("-h")) {
+  console.log(usage);
+  process.exit(0);
+}
+const unknown = args.filter((a) => a.startsWith("-") && a !== "--report");
+const missing = args.filter((a) => !a.startsWith("-") && !existsSync(a));
+if (unknown.length > 0 || missing.length > 0 || (args.includes("--report") && args.length > 1)) {
+  for (const a of unknown) {
+    console.error(`Unknown option: ${a}`);
+  }
+  for (const a of missing) {
+    console.error(`No such file: ${a}`);
+  }
+  console.error(usage);
+  process.exit(2);
+}
 
 if (args[0] === "--report") {
   const rows = allPages(docsDir).map((path) => ({ page: relative(docsDir, path), ...checkPage(path).stats }));

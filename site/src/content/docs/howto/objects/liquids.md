@@ -30,7 +30,7 @@ RemoveObject (this)
 
 Do not use the _Edible_ feature for this. It only adds EAT.
 
-For a pool, the drink verb needs only a message, such as "You kneel and drink from the pool. The water is cold and fresh." Also add "water" to _Other names_ of the pool, on the _Object_ tab. Then DRINK WATER also works.
+For a pool, the drink verb needs only a message, such as "You kneel and drink from the pool. The water is cold and fresh." Also add "water" to the pool's _Other names_, on the _Object_ tab. Then DRINK WATER also works.
 
 ## A container of water
 
@@ -217,7 +217,7 @@ else {
 }
 ```
 
-Now FILL WATERSKIN WITH WATER works near the pool, because "water" is an other name of the pool. The `HasScript` checks are necessary. They run a verb only if it is set to "Run a script", not if it shows a message.
+Now FILL WATERSKIN WITH WATER works near the pool, because "water" is one of the pool's other names. The `HasScript` checks are necessary. They run a verb only if it is set to "Run a script", not if it shows a message.
 
 ## See also
 

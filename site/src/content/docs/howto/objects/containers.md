@@ -45,9 +45,9 @@ Containers are a [feature](/howto/objects/features), so they are hidden until yo
 You are carrying a machine (with a button).
 ```
 
-**Can be opened** and **Can be closed** set whether `OPEN` and `CLOSE` work. Clear the two options for an object that is always open, such as inside. **Is open** is the object's state at the start. It is the `isopen` attribute, and "Closed container" clears it for you.
+**Can be opened** and **Can be closed** set whether `OPEN` and `CLOSE` work. Clear the two options for an object that is always open, such as the inside of a machine. **Is open** is the object's state at the start. It is the `isopen` attribute, and "Closed container" clears it for you.
 
-**Transparent** lets the player see contents container. Quest Viva lists them as usual. But the player cannot take them or put things in until the container is open.
+**Transparent** lets the player see the contents of a closed container. Quest Viva lists them as usual. But the player cannot take them or put things in until the container is open.
 
 **Hide children until object is looked at** fully hides the contents until the player examines the object or looks in it. Hidden contents are not listed, and the player cannot reach them. After the player examines the object or looks in it, the contents stay visible. Use this option for a drawer of small items that the room description must not list.
 
@@ -59,7 +59,7 @@ You open it.
 It contains some milk and some cheese.
 ```
 
-These two options are in the _Advanced_ section at bottom.
+These two options are in the _Advanced_ section at the bottom of the tab.
 
 **Message to print when opening** and **Message to print when closing** replace the default "You open it." and "You close it." for this object.
 
@@ -125,7 +125,7 @@ The fridge is {either fridge.isopen:open, casting its light out into the gloomy 
 
 ## Looking inside
 
-`LOOK IN` and `LOOK INSIDE` list contents. They do this also if "List children when object is looked at or opened" is not selected, because the player asked:
+`LOOK IN` and `LOOK INSIDE` list the contents of a container. They do this also if "List children when object is looked at or opened" is not selected, because the player asked:
 
 ```
 > look in chest
@@ -170,7 +170,7 @@ When "Inventory limits" is on, every object's _Inventory_ tab has a "Volume" box
 
 ![](/images/limitbyvolume.png)
 
-You choose the units. Use the same units for all objects. volume in a different container is its own volume plus the volume of its contents. So Quest Viva treats containers as bags that become larger, not boxes with a fixed size.
+You choose the units. Use the same units for all objects. The volume of a container in a different container is its own volume plus the volume of its contents. So Quest Viva treats containers as bags that become larger, not boxes with a fixed size.
 
 The player object has a separate carrying limit on its _Inventory_ tab. See [Taking and dropping objects](/howto/objects/taking-and-dropping#inventory-limits).
 

@@ -40,7 +40,7 @@ Sometimes a garment shows as "a trousers" and "You put **it** on". This is not a
 
 ## Layers and slots
 
-Slots are where the player wears a garment, and you choose them. For example, you can use feet, lower, upper and head. Put "lower" in the Wear Slot list of the trousers. Also put "lower" on a pair of underpants, but give the underpants a Wear Layer of 1, not 2:
+Slots are where the player wears a garment, and you choose them. For example, you can use feet, lower, upper and head. Put "lower" in the trousers' Wear Slot list. Also put "lower" on a pair of underpants, but give the underpants a Wear Layer of 1, not 2:
 
 ```
 > wear trousers
