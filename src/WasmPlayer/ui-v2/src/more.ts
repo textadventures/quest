@@ -26,6 +26,9 @@ export class QvMore extends HTMLElement {
     #button: HTMLButtonElement | null = null;
     #frame = 0;
     #showTimer = 0;
+    #clickTimer = 0;
+    // Bumped whenever something is added to the output, so a check started before then can tell.
+    #added = 0;
     #resizeObserver: ResizeObserver | null = null;
     #mutationObserver: MutationObserver | null = null;
     // Whether the end of the output has been in view since anything was last added to it.
@@ -48,6 +51,7 @@ export class QvMore extends HTMLElement {
         this.#mutationObserver = new MutationObserver((records) => {
             if (records.some((r) => r.type === 'characterData' || r.addedNodes.length > 0)) {
                 this.#seenEnd = false;
+                this.#added++;
                 this.#schedule();
             }
         });
@@ -65,7 +69,8 @@ export class QvMore extends HTMLElement {
         this.#mutationObserver = null;
         cancelAnimationFrame(this.#frame);
         clearTimeout(this.#showTimer);
-        this.#frame = this.#showTimer = 0;
+        clearTimeout(this.#clickTimer);
+        this.#frame = this.#showTimer = this.#clickTimer = 0;
     }
 
     // Measured in an animation frame, once layout has caught up, and at most once a frame.
@@ -123,11 +128,15 @@ export class QvMore extends HTMLElement {
         const page = Math.max(lineHeight, below.limit - top - 2 * lineHeight);
         const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
         const before = window.scrollY;
+        const added = this.#added;
         window.scrollBy({ top: page, behavior: smooth ? 'smooth' : 'instant' });
         // If the page didn't move, there was nowhere further to go, whatever measure() made of the
-        // bars' positions: hide rather than leave a button that does nothing.
-        window.setTimeout(() => {
-            if (window.scrollY !== before || !this.#button || this.#button.hidden) return;
+        // bars' positions: hide rather than leave a button that does nothing. Not if more output
+        // has arrived since, which hasn't been seen.
+        clearTimeout(this.#clickTimer);
+        this.#clickTimer = window.setTimeout(() => {
+            this.#clickTimer = 0;
+            if (window.scrollY !== before || this.#added !== added || !this.#button || this.#button.hidden) return;
             this.#seenEnd = true;
             this.#schedule();
         }, SHOW_DELAY);
@@ -144,12 +153,14 @@ function measure(): { limit: number; centre: number } | null {
     const output = p?.output;
     if (!p || !output || output.hidden || !output.isConnected) return null;
     const viewport = window.innerHeight;
-    // Scrolled as far as the page goes, nothing more can come into view. This doesn't use
-    // innerHeight: the checks below compare positions against it, and it can disagree with where a
-    // sticky bar is drawn while a mobile browser's toolbar slides in or out (Firefox on Android),
-    // leaving the bar a few pixels "below" the window at the very end of the page.
+    // Scrolled as far as the page goes, nothing more can come into view. The checks below compare
+    // positions against innerHeight, which can disagree with where a sticky bar is drawn while a
+    // mobile browser's toolbar slides in or out (Firefox on Android), leaving the bar a few pixels
+    // "below" the window at the very end of the page. Firefox says how far the page scrolls
+    // (scrollTopMax), which is the one to trust; elsewhere, work it out without innerHeight.
     const root = document.scrollingElement ?? document.documentElement;
-    if (root.scrollHeight - root.clientHeight - window.scrollY <= TOLERANCE) return null;
+    const maxScroll = (root as Element & { scrollTopMax?: number }).scrollTopMax ?? root.scrollHeight - root.clientHeight;
+    if (maxScroll - window.scrollY <= TOLERANCE) return null;
     // What stays at the bottom of the window: the bottom bar in the drawer and sheet layouts, the
     // command bar elsewhere (unless the game has hidden it).
     const footer = p.querySelector<HTMLElement>('.qv-footer');
