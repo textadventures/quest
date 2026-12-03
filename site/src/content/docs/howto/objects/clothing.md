@@ -60,7 +60,7 @@ Layer zero is special. It counts as all layers. The player cannot wear shorts at
 
 Slot names are case-sensitive, and Quest Viva never checks them. So the player can wear jeans in "Lower" and trousers in "lower" at the same time. To find this error:
 
-1. While you build the game, put `msg (Slots())` in start.
+1. While you build the game, put `msg (Slots())` in the game's start script.
 2. In the list that it shows, look for names that are almost the same.
 3. Remove the line before you publish.
 
@@ -150,7 +150,7 @@ SetVerbs
 
 ## Dressing the player from a script
 
-`WearGarment (object)` puts on a garment. If the object is not in the player's inventory, it moves the object there. It sets up the garment and shows no message. Use it in start for the clothes that the player wears at the start. Put the outer garment last:
+`WearGarment (object)` puts on a garment. If the object is not in the player's inventory, it moves the object there. It sets up the garment and shows no message. Use it in the game's start script for the clothes that the player wears at the start. Put the outer garment last:
 
 ```quest
 WearGarment (underpants)

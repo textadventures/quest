@@ -50,7 +50,7 @@ EnableTurnScript (templecollapse)
 
 ### Objects excluded from TAKE ALL
 
-`TAKE ALL` takes all objects that the player can reach. You can exclude an object from `TAKE ALL`. For example, the object is very large, it belongs to a character, or the player must take it on purpose. To exclude an object:
+`TAKE ALL` takes all objects that the player can reach. You can exclude an object from `TAKE ALL`. For example, exclude an object that is very large, that belongs to a character, or that the player must take on purpose. To exclude an object:
 
 1. Open the _Advanced_ section at the bottom of the tab.
 2. Select "Object is excluded when entering TAKE ALL".
@@ -105,6 +105,6 @@ There are two independent limits. You do not have to set either limit:
 
 The two limits count all objects that the player carries. This includes the contents of containers that the player carries. So a full rucksack does not let the player avoid a volume limit.
 
-When a take is more than a limit, Quest Viva tells the player that the inventory is full. To change this message, use the "Too many objects message" and "Too much volume message" boxes below each limit.
+When a take would go over a limit, Quest Viva tells the player that the inventory is full. To change this message, use the "Too many objects message" and "Too much volume message" boxes below each limit.
 
 Quest Viva checks the limits before the take. So the player never takes an object that does not fit, and the "after taking" script does not run.

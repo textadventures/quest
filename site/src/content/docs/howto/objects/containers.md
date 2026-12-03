@@ -65,7 +65,7 @@ These two options are in the _Advanced_ section at the bottom of the tab.
 
 **After opening the object** and **After closing the object** are scripts. They run after the object opens or closes. Use them for a trap, a smell or a noise. See [Scripts on a container](#scripts-on-a-container).
 
-**Script to run when trying to add an object** runs when the player puts something in the container. It replaces the standard "Done.". If you write this script, it must move the object and tell the player. See [A fussy container](#a-fussy-container).
+**Script to run when trying to add an object** runs when the player puts something in the container. It replaces the standard "Done." If you write this script, it must move the object and tell the player. See [A fussy container](#a-fussy-container).
 
 Below **Locking**, set "Lock type" to "Lockable". The key settings then appear:
 
@@ -141,7 +141,7 @@ It contains a sword and a shield.
 It is empty.
 ```
 
-A closed transparent container also lists its contents. For an object that is not a container, the player sees "You can't see inside it.". In the dark, the player sees "It is too dark to make anything out." "List prefix" also changes the "It contains" text here.
+A closed transparent container also lists its contents. For an object that is not a container, the player sees "You can't see inside it." In the dark, the player sees "It is too dark to make anything out." "List prefix" also changes the "It contains" text here.
 
 You can give an object its own response. Examples are a mirror that the player can look into, or a container that must say something different. For this, add a "look in" verb on its _Verbs_ tab. That verb replaces the standard list for that object. A "look in" command that you write also has priority over the standard command.
 
@@ -193,8 +193,8 @@ msg ("You can't put anything in the machine.")
 
 Quest Viva does not list the button, so put it in the machine's description. The player can now PUSH BUTTON when the machine is on the floor or in the player's hands. The machine gives these responses:
 
-- TAKE BUTTON gives "You can't take it.".
-- OPEN MACHINE and CLOSE MACHINE give "You can't open it." and "You can't close it.".
+- TAKE BUTTON gives "You can't take it."
+- OPEN MACHINE and CLOSE MACHINE give "You can't open it." and "You can't close it."
 - PUT something IN or ON the machine gives your message.
 
 The button is not in room descriptions or in TAKE ALL. But while the player carries the machine, the button shows below it in the _Inventory_ pane. INVENTORY also says "a machine (with a button)". This is why you change the contents prefix.
@@ -207,7 +207,7 @@ The machine's `isopen` attribute lets the player reach the button. The player ca
 
 ### A trapped chest
 
-"After opening the object" runs after the chest opens. In this example, the trap works only the first time. It also works only if the player has not disarmed it:
+"After opening the object" runs after the chest opens. In this example, the trap fires only the first time, and only if the player has not disarmed it:
 
 ```quest
 firsttime {
@@ -222,7 +222,7 @@ firsttime {
 
 ### A fussy container
 
-Quest Viva gives the object that the player adds to "Script to run when trying to add an object" in a variable `object`. The script then has full control. It must move the object and show a message, or refuse. This chest accepts only clothing:
+In "Script to run when trying to add an object", the variable `object` is the object that the player adds. The script then has full control. It must move the object and show a message, or refuse. This chest accepts only clothing:
 
 ```quest
 if (DoesInherit(object, "wearable")) {

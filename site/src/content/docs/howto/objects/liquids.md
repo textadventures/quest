@@ -61,7 +61,7 @@ else {
 }
 ```
 
-`water` and `capacity` are whole numbers, so Quest Viva rounds the percentage down. After one drink, a full waterskin for three drinks is "about 66% full".
+`water` and `capacity` are whole numbers, so Quest Viva rounds the percentage down. After one drink from a full waterskin that holds three drinks, it is "about 66% full".
 
 ### Drinking from it
 
@@ -103,7 +103,7 @@ To make a tap:
 2. On the _Switchable_ tab, select "Can be switched on/off".
 3. Add a `watersource` attribute.
 
-The fill verb below uses a switchable source only when it is on. So you do not have to change the tap's switch scripts. Only the tap's `switchedon` attribute tells if the water runs.
+The fill verb below uses a switchable source only when it is on. So you do not have to change the tap's switch scripts. The tap's `switchedon` attribute is the only record of whether the water runs.
 
 Now add a "fill" verb to the waterskin:
 
@@ -171,12 +171,12 @@ else {
 }
 ```
 
-The player can pour from all containers that have a `water` attribute. If the second object has a `douse` script, that script sets the result. If not, the water flows away. EMPTY WATERSKIN alone still runs the "empty" verb. Quest Viva selects that command because it agrees with more of the text that the player typed.
+The player can pour from all containers that have a `water` attribute. If the second object has a `douse` script, that script decides what happens. If not, the water flows away. EMPTY WATERSKIN alone still runs the "empty" verb, because it does not match this pattern.
 
 Give the campfire these properties:
 
 - A Boolean `lit` attribute, set to true.
-- "fire" as an other name.
+- "fire" as one of its other names.
 - A Script attribute `douse`:
 
 ```quest

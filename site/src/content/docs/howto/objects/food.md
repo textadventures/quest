@@ -85,6 +85,6 @@ else {
 
 ## Drink, and other verbs
 
-There is no "drinkable" feature. A potion or a bottle of water is an edible object with messages about drinking. To let the player type `DRINK POTION` and `EAT POTION`, add a "drink" [verb](/howto/commands/verbs) on the object's _Verbs_ tab.
+There is no "drinkable" feature. A potion or a bottle of water is an edible object with messages about drinking. For a response to `DRINK POTION` as well as `EAT POTION`, add a "drink" [verb](/howto/commands/verbs) on the object's _Verbs_ tab.
 
 Use the same method for other ways to consume an object, such as `SMOKE`, `SWALLOW` or `SNIFF`. Use the edible feature for the command that destroys the object. Use verbs for the other commands.

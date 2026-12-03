@@ -52,7 +52,7 @@ The script then checks each reason that the push can fail, in turn:
 
 - **The object is not pushable.** `GetBoolean` returns false when the attribute is false or is not there. So add the attribute only to objects that the player can push. If the player can carry the object, the script tells the player to take it. For all other objects, the script shows the standard response to PUSH, "You can't push it."
 - **The exit is locked.** The player sees the exit's "Print message when locked" text. If that text is empty, the player sees "That way is locked." Without this check, the player can push the crate through a door that the player cannot open.
-- **The player cannot leave.** `TestExitGlobal` is the check that the built-in GO command does. If you set the player's `notallowedtoexit` attribute, it shows that message and returns false. See [Stopping the player leaving](/howto/rooms/doors#stopping-the-player-leaving).
+- **The player cannot leave.** `TestExitGlobal` is the check that the built-in GO command does. If you set the player's `notallowedtoexit` attribute, `TestExitGlobal` shows that message and returns false. See [Stopping the player leaving](/howto/rooms/doors#stopping-the-player-leaving).
 - **The player cannot push through the exit.** The script refuses three kinds of exit:
   - Up and down exits. They inherit the `updowndirection` type. This check is more reliable than a check of the alias for "up" and "down", because it works for all aliases.
   - Exits that "Run a script (instead of moving the player automatically)", such as the doors on [Doors, locks and keys](/howto/rooms/doors#a-door-between-two-rooms). For these exits, the script sets the player's destination, not the exit's "To" room.
@@ -99,7 +99,7 @@ The messages say "push" for all of these words. If this is a problem, make a sep
 
 ## Using the object in the next room
 
-When the crate is in the barn, it usually has a function there. For most puzzles, it is enough to check if the crate is in the same room as the player. The player does not have to stand on it.
+When the crate is in the barn, it usually must do something there. For most puzzles, it is enough to check if the crate is in the same room as the player. The player does not have to stand on it.
 
 In this example, the barn has an "up" exit to the loft through a trapdoor. The trapdoor is too high to reach without the crate. To set up the exit:
 

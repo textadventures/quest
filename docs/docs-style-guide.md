@@ -109,6 +109,23 @@ means the same:
 - Contractions are not permitted in STE. Avoid them in STE-lite pages too, but
   do not change a quoted game message.
 
+### Rewriting a page
+
+Short, plain sentences make a vague claim easy to see. If a sentence sounds
+odd after you simplify it, the original was possibly vague or incorrect too.
+Find out what the original meant, then write that. Do not only change the
+words.
+
+For example, the old Annotations text said that notes are for "the things
+that do not fit anywhere else". The plain version, "things that have no other
+location", showed that this is not true: the notes could go in a separate
+document. Their real purpose is notes about one room, so the page now says
+"Use it for notes about that room".
+
+After a rewrite, read the page again as a whole. Make sure that each sentence
+still says something true and useful, and that no step or condition was lost.
+The check cannot find these problems.
+
 ## The check
 
 `npm run check-style` in `site/` checks the pages in `STE_PAGES` in

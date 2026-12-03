@@ -3,7 +3,7 @@ title: Turning one thing into another
 description: Combine objects into something new, or have a machine transform one object into another
 ---
 
-Sometimes the player must make something. For example, the player ties a string to a branch to make a bow. Or the player puts a tray in a machine, and something different comes out. This page shows how to do the two.
+Sometimes the player must make something. For example, the player ties a string to a branch to make a bow. Or the player puts a tray in a machine, and something different comes out. This page shows how to do both.
 
 Quest Viva cannot change an object into a different object. Instead, make all of the objects that you need at the start. Keep the objects that do not exist yet out of the game. When the change happens, remove the old objects and bring in the new one. The player sees one thing change into another.
 
@@ -210,7 +210,7 @@ You open it.
 A boy leaps out of the machine! Hey, it's Ray, that kid from school.
 ```
 
-The player can possibly find many objects with a T in their names. If so, make sure that the player can still complete the game, whatever they put in the machine.
+Your game can have many objects with a T in their names. Make sure that the game can still be completed, whatever the player puts in the machine.
 
 ## See also
 
