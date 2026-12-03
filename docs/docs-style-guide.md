@@ -1,8 +1,8 @@
 # Docs style guide
 
 The rules for writing pages on the docs site (`site/src/content/docs/`).
-The how-to, reference, publishing, customise and "Understanding" pages and the
-`qv` pages use "STE-lite". The tutorials use only part of it.
+Most pages use "STE-lite". The tutorials use only part of it, and the home
+page, the introduction and the release notes do not use it.
 
 ## STE-lite
 
@@ -23,6 +23,7 @@ documentation about games.
 | `publishing/`, and pages about `qv` | Yes |
 | `customise/` | Yes |
 | `understanding/` | Yes |
+| `contribute/`, `download.mdx`, `privacy.md` | Yes |
 | `tutorial/` | Only for steps and words. Tutorials teach, and their voice is part of that. Write each set of clicks as numbered steps, use the words table, and keep the editor labels correct. The prose can keep its longer sentences. |
 | `whats-new.md`, `intro.md`, `index.mdx` | No |
 
@@ -85,7 +86,7 @@ These words are not house style. The check rejects them:
 | in order to | to |
 | whilst | while |
 | utilise, utilize | use |
-| operate (for something that works) | work |
+| operate (for something that works; "operating system" is fine) | work |
 | sufficient | enough |
 | occur | happen |
 
@@ -129,13 +130,14 @@ The check cannot find these problems.
 
 ## The check
 
-`npm run check-style` in `site/` checks the pages in `STE_PAGES`, each page in
-`tutorial/`, and the skill files in `SKILL_PAGES`, in
+`npm run check-style` in `site/` checks each page in the docs and each file of
+the agent skill, except the pages in `EXEMPT_PAGES` in
 [`site/scripts/check-style.mjs`](../site/scripts/check-style.mjs).
 It checks the sentence and paragraph lengths and the words in the table
 above. On a tutorial page, it checks only the numbered steps and the words.
 CI runs it before the site build. A person must check the other rules.
 
-When you add a page to a folder that uses STE-lite, add it to `STE_PAGES`. To see the
-pages with the most long sentences, run
+A new page is checked when you add it, so you do not need to list it. If a new
+page must not use STE-lite, add it to `EXEMPT_PAGES` and to the table above. To
+see the pages with the most long sentences, run
 `node scripts/check-style.mjs --report`.

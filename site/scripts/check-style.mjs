@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks the "STE-lite" rules (docs/docs-style-guide.md), our subset of
 // ASD-STE100 Simplified Technical English, on the docs pages that follow them:
-//   node site/scripts/check-style.mjs            # the pages in STE_PAGES
+//   node site/scripts/check-style.mjs            # every page but EXEMPT_PAGES, and the skill
 //   node site/scripts/check-style.mjs --report   # every page, as a summary
 //   node site/scripts/check-style.mjs <file...>  # these files
 //
@@ -31,139 +31,15 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const docsDir = join(__dirname, "..", "src", "content", "docs");
 const skillDir = join(__dirname, "..", "..", "plugins", "questviva", "skills", "questviva");
 
-// Pages written to STE's sentence-length rules. Add a page here when it is
-// rewritten to them.
-const STE_PAGES = [
-  "customise/classic/css.md",
-  "customise/classic/index.md",
-  "customise/css.md",
-  "customise/delegates.md",
-  "customise/editor-tabs.md",
-  "customise/game-controllers.md",
-  "customise/interface-scripts.md",
-  "customise/javascript.md",
-  "customise/libraries.md",
-  "customise/look-and-feel.md",
-  "customise/moving-from-classic.md",
-  "customise/object-types.md",
-  "customise/object-verbs.md",
-  "customise/other-languages.md",
-  "customise/overriding.md",
-  "customise/panes.md",
-  "customise/player-interface.md",
-  "howto/characters/ask-tell.md",
-  "howto/index.md",
-  "howto/characters/moving.md",
-  "howto/characters/pages.md",
-  "howto/characters/talking.md",
-  "howto/commands/before-command.md",
-  "howto/commands/how-commands-work.md",
-  "howto/commands/multiple-items.md",
-  "howto/commands/regular-expressions.md",
-  "howto/commands/scope.md",
-  "howto/commands/two-objects.md",
-  "howto/commands/verbs.md",
-  "howto/extras/hints.md",
-  "howto/extras/journals.md",
-  "howto/media/pictures.md",
-  "howto/media/sound-and-video.md",
-  "howto/objects/clothing.md",
-  "howto/objects/containers.md",
-  "howto/objects/features.md",
-  "howto/objects/food.md",
-  "howto/objects/liquids.md",
-  "howto/objects/pushing.md",
-  "howto/objects/switchable.md",
-  "howto/objects/taking-and-dropping.md",
-  "howto/objects/transforming.md",
-  "howto/player/character-creation.md",
-  "howto/player/player-object.md",
-  "howto/player/saving.md",
-  "howto/rooms/doors.md",
-  "howto/rooms/exits.md",
-  "howto/rooms/fast-travel.md",
-  "howto/rooms/light-and-darkness.md",
-  "howto/rooms/map.md",
-  "howto/rooms/objects-and-rooms.md",
-  "howto/rpg/combat.md",
-  "howto/rpg/designing-an-rpg.md",
-  "howto/rpg/spells.md",
-  "howto/score/score-health-money.md",
-  "howto/score/shop.md",
-  "howto/scripting/advanced-game-scripts.md",
-  "howto/scripting/asking-the-player.md",
-  "howto/scripting/clones.md",
-  "howto/scripting/dictionaries.md",
-  "howto/scripting/functions.md",
-  "howto/scripting/lists.md",
-  "howto/scripting/maths.md",
-  "howto/scripting/randomness.md",
-  "howto/scripting/raw-xml.md",
-  "howto/scripting/writing-code.md",
-  "howto/testing/ai-agents.md",
-  "howto/testing/backups.md",
-  "howto/testing/command-line.md",
-  "howto/testing/debugging.md",
-  "howto/testing/transcripts.md",
-  "howto/testing/troubleshooting.md",
-  "howto/testing/walkthroughs.md",
-  "howto/text/messages.md",
-  "howto/text/neutral-language.md",
-  "howto/text/text-processor.md",
-  "howto/time/time-turns-and-timers.md",
-  "publishing/competition-entry.md",
-  "publishing/game-details.md",
-  "publishing/hosting.md",
-  "publishing/index.md",
-  "publishing/updating-a-released-game.md",
-  "publishing/webplayer.mdx",
-  "reference/asl-requirements.md",
-  "reference/asl-versions.md",
-  "reference/aslx.md",
-  "reference/attributes/all.md",
-  "reference/attributes/change-scripts.md",
-  "reference/attributes/important.md",
-  "reference/attributes/index.md",
-  "reference/attributes/status.md",
-  "reference/attributes/types.md",
-  "reference/elements.md",
-  "reference/functions/attributes.md",
-  "reference/functions/clothing.md",
-  "reference/functions/core.md",
-  "reference/functions/dictionary.md",
-  "reference/functions/gamebook.md",
-  "reference/functions/general.md",
-  "reference/functions/hardcoded.md",
-  "reference/functions/index.md",
-  "reference/functions/internal-core.md",
-  "reference/functions/list.md",
-  "reference/functions/maths.md",
-  "reference/functions/objects.md",
-  "reference/functions/random.md",
-  "reference/functions/scope.md",
-  "reference/functions/string.md",
-  "reference/functions/timers-turnscripts.md",
-  "reference/functions/user-interface.md",
-  "reference/functions/variables.md",
-  "reference/js-classic.md",
-  "reference/js.md",
-  "reference/script-commands.md",
-  "understanding/attributes-and-types.md",
-  "understanding/undo.md",
-  "understanding/values-and-types.md",
-  "understanding/when-scripts-run.md",
-];
+// Every page is checked except these. The home page, the introduction and
+// the release notes keep their own voice. Paths are relative to docsDir.
+const EXEMPT_PAGES = ["index.mdx", "intro.md", "whats-new.md"];
 
 // Every page in this folder gets the lighter check: steps and words only.
 const TUTORIAL_DIR = "tutorial";
 
-// The agent skill follows the rules too, because AI agents read it.
-const SKILL_PAGES = [
-  "SKILL.md",
-  "references/asl-primer.md",
-  "references/elements.md",
-  "references/gamebooks.md",
-];
+// The agent skill (every page in skillDir) follows the rules too, because AI
+// agents read it.
 
 const PROCEDURAL_LIMIT = 20;
 const DESCRIPTIVE_LIMIT = 25;
@@ -180,7 +56,8 @@ const AVOID_WORDS = [
   [/\bin order to\b/i, "to"],
   [/\bwhilst\b/i, "while"],
   [/\butili[sz](e|es|ed|ing)\b/i, "use"],
-  [/\boperat(e|es|ed|ing)\b/i, "work"],
+  // "Operating system" is the everyday name for one.
+  [/\boperat(e|es|ed|ing)\b(?! system)/i, "work"],
   [/\bsufficient\b/i, "enough"],
   [/\boccur(s|red|ring)?\b/i, "happen"],
 ];
@@ -371,9 +248,8 @@ if (args[0] === "--report") {
 const pages = args.length > 0
   ? args
   : [
-      ...STE_PAGES.map((p) => join(docsDir, p)),
-      ...allPages(join(docsDir, TUTORIAL_DIR)),
-      ...SKILL_PAGES.map((p) => join(skillDir, p)),
+      ...allPages(docsDir).filter((p) => !EXEMPT_PAGES.includes(relative(docsDir, p).split("\\").join("/"))),
+      ...allPages(skillDir),
     ];
 let failed = false;
 for (const path of pages) {
