@@ -10,7 +10,7 @@ Players can interact with a Quest Viva text adventure in several ways, and you d
 | Way to play | What the player does | Turn it on or off |
 |---|---|---|
 | Command bar | Types commands such as `take lamp` | _Interface_ tab: **Show command bar** |
-| Links in the text | Clicks an object for a menu of verbs, an exit to go that way, or a link you've written | _Interface_ tab: **Links and menus** |
+| Links in the text | Clicks an object for a menu of verbs, an exit to go that way, or a link you have written | _Interface_ tab: **Links and menus** |
 | Panes | Clicks objects in the Inventory and Places and Objects lists, or a direction on the compass | _Interface_ tab: **Show panes** |
 | Menus and pages | Chooses from numbered options in the text | Your scripts and pages |
 
@@ -18,7 +18,7 @@ All of these are on the "game" element; see [Look and feel](/customise/look-and-
 
 ## The command bar
 
-Typing gives the player the most freedom, and asks the most of you: if a room description mentions a painting, players will expect to `look at painting`, and they'll try synonyms you haven't thought of. It's also the only way to reach commands such as `put ball in sack` unless you provide a link for them.
+Typing gives the player the most freedom, but it is the most work for you. If a room description mentions a painting, players expect to `look at painting`. They also try other words that you did not think of. Typing is also the only way to use commands such as `put ball in sack`, unless you give a link for them.
 
 ## Links in the text
 
@@ -36,7 +36,7 @@ A `{command:...}` link runs the command as if the player had typed it. See [Link
 
 ## Panes
 
-The panes list what the player is carrying and what's in the room, with buttons for each object's verbs, and a compass for moving around. A game can also show a Status pane, a command pane of one-click commands and a custom status pane - see [Panes](/customise/panes).
+The panes list what the player is carrying and what is in the room, with buttons for each object's verbs. They also have a compass for moving around. A game can also show a Status pane, a command pane of one-click commands and a custom status pane - see [Panes](/customise/panes).
 
 ## Menus and pages
 
@@ -48,33 +48,33 @@ For conversations, [Pages](/tutorial/using-pages) show some text and a list of o
 
 The default - command bar, links and panes all on - suits most games. Before changing it, consider:
 
-- **Links and panes can only do so much.** Without the command bar, the player can only move, use each object's verbs and click links you've written. Anything else - `wait`, `look`, two-object commands - needs a `{command:...}` link, a command pane or a page. Play the whole game by clicking alone before you turn the command bar off.
+- **Links and panes can only do so much.** Without the command bar, the player can only move, use each object's verbs and click links you have written. Anything else - `wait`, `look`, two-object commands - needs a `{command:...}` link, a command pane or a page. Play the whole game by clicking alone before you turn the command bar off.
 - **Players may assume one method is enough.** Some players will expect to finish the game using only links. If a puzzle needs a typed command, make sure your hints point to it.
-- **Links give things away.** A list of verbs tells the player what's possible. Typing avoids that, at the risk of "guess the verb" frustration. You can hide or add verbs on each object's [Object tab](/customise/object-verbs).
+- **Links give things away.** A list of verbs tells the player what is possible. Typing avoids that, at the risk of "guess the verb" frustration. You can hide or add verbs on each object's [Object tab](/customise/object-verbs).
 
 ## On a phone
 
 The player adapts to narrow screens, under 900 pixels wide:
 
 - The text fills the width of the screen, with no margins.
-- The panes move to where **On a phone** puts them, on the Interface tab: by default, a drawer the player opens with the ☰ button at the top, next to Save / Load, and closes with the same button. See [Panes](/customise/panes#panes-on-a-phone).
-- A strip of the exits under the text stands in for the compass, and the status attributes you keep in view move onto a second line of the location bar.
-- Verb menus, the pane lists and the buttons get larger, so they're easy to tap. Links in the text stay the size of the text around them.
+- The panes move to where **On a phone** puts them, on the Interface tab. By default, this is a drawer. The player opens and closes it with the ☰ button at the top, next to Save / Load. See [Panes](/customise/panes#panes-on-a-phone).
+- A strip of the exits below the text replaces the compass. The status attributes that you keep in view move onto a second line of the location bar.
+- Verb menus, the pane lists and the buttons get larger, so they are easy to tap. Links in the text stay the size of the text around them.
 
 ![The same game on a phone: on the left, the score and health under the location bar and buttons for the exits above the command bar; on the right, the drawer of panes opened with the ☰ button](/images/player-interface-phone.png)
 
 The [classic interface](/customise/classic/) always uses a drawer, and moves the panes into it whenever the window is narrower than the game's display width.
 
-A phone player won't see the panes unless they open the drawer, so keep anything important in the text too. Typing on a phone is slow, so links in the text are especially welcome - and link text such as "the rusty key" is easier to tap than "key".
+A player on a phone does not see the panes unless they open the drawer. So also put important information in the text. Typing on a phone is slow, so links in the text are very useful. Link text such as "the rusty key" is easier to tap than "key".
 
 ## Accessibility
 
 - **The command bar suits screen reader users.** New text is announced as it appears, and typing commands is often quicker than moving between links. Avoid turning it off.
-- **Links work from the keyboard.** Links in the text, the compass buttons and the objects in the Inventory and Places and Objects panes can be reached with Tab and activated with Enter, and verb menus can be used with the arrow keys. Menu options can also be chosen by typing their number.
+- **Links work from the keyboard.** The player can go to links in the text, the compass buttons and the objects in the panes with Tab. Then they press Enter to use them. They can use verb menus with the arrow keys. They can also choose a menu option by typing its number.
 - **Players can use a game controller.** The d-pad moves, other buttons look, check the inventory and move between links and menu choices, with no typing. See [Playing with a game controller](/customise/game-controllers).
-- **Check your colours.** Choose text, link and background colours with strong contrast, and don't rely on colour alone to convey meaning - some players can't tell red from green.
+- **Check your colours.** Choose text, link and background colours with strong contrast. Do not use only colour to show meaning, because some players cannot tell red from green.
 - **Choose readable fonts.** Keep decorative web fonts for headings or the odd message.
-- **Describe your pictures.** A player who can't see an image misses anything that is only in the image, so put the important details in the text too.
+- **Describe your pictures.** A player who cannot see an image misses anything that is only in the image, so put the important details in the text too.
 
 ## Customising the interface
 
@@ -83,7 +83,7 @@ A phone player won't see the panes unless they open the drawer, so keep anything
 | The theme, fonts, colours, panes, command bar and room descriptions | [Look and feel](/customise/look-and-feel) |
 | Which verbs appear for an object, in menus and panes | [Object verbs](/customise/object-verbs) |
 | Where the panes go, the command pane, and panes of your own | [Panes](/customise/panes) |
-| What's on screen, partway through the game | [Changing the interface during play](/customise/interface-scripts) |
-| Anything the options don't cover, with your own CSS | [Styling the player](/customise/css) |
+| What is on screen, partway through the game | [Changing the interface during play](/customise/interface-scripts) |
+| Anything the options do not cover, with your own CSS | [Styling the player](/customise/css) |
 | The interface's behaviour, with JavaScript | [Calling the game from JavaScript](/customise/javascript) |
 | A game that uses the interface from older versions of Quest | [The classic interface](/customise/classic/) |

@@ -3,7 +3,7 @@ title: Calling the game from JavaScript
 description: Add your own JavaScript to a game, call it from your scripts, and send results back to the game with ASLEvent
 ---
 
-Quest Viva games run in a web page, so you can add your own JavaScript to build things the standard interface doesn't have - a form, a control panel, a timer that counts in tenths of a second. This page shows how to add JavaScript to a game, how to call it from your scripts, and how your JavaScript can call back into the game.
+Quest Viva games run in a web page. So you can add your own JavaScript to make things that the standard interface does not have. Examples are a form, a control panel, or a timer that counts in tenths of a second. This page shows how to add JavaScript to a game and call it from your scripts. It also shows how your JavaScript can call the game.
 
 | You want to | Use |
 |---|---|
@@ -14,15 +14,18 @@ Quest Viva games run in a web page, so you can add your own JavaScript to build 
 | Do something whenever the player takes a turn, or new text appears | [`QuestUI.on`](#reacting-to-the-players-turns) |
 | Ask the player a question and wait for the answer | `GetInput()`, `Ask()` or `ShowMenu()` - see [Asking the player](/howto/scripting/asking-the-player) |
 
-Before writing any JavaScript, check whether the last row covers what you need. A question asked with `GetInput()` or `ShowMenu()` needs no JavaScript at all, works the same everywhere, and is easier to read: the script simply carries on with the answer. JavaScript is for things those can't do.
+Before you write JavaScript, find out if the last row does what you need. A question asked with `GetInput()` or `ShowMenu()` needs no JavaScript. It works the same in all places, and it is easier to read, because the script continues with the answer. Use JavaScript for things that these cannot do.
 
 ## Adding your own JavaScript
 
 Keep your JavaScript in its own file, and add it to the game with a Javascript element:
 
 1. In the tree, select **Advanced**, then click **Add JavaScript**.
-2. Type a filename, such as `game.js`, to create a new file - or pick or upload an existing `.js` file - and click **Add JavaScript**.
-3. The new element has a **Javascript** tab with a text editor for the file. Write your functions there.
+2. Do one of these:
+   - To make a new file, type a filename, such as `game.js`.
+   - Choose or upload a `.js` file that you already have.
+3. Click **Add JavaScript**.
+4. The new element has a **Javascript** tab with a text editor for the file. Write your functions there.
 
 The file is loaded into the page before the game starts, so its functions are ready to call from the game's start script. In code view, the element is a single line:
 
@@ -30,7 +33,7 @@ The file is loaded into the page before the game starts, so its functions are re
 <javascript src="game.js"/>
 ```
 
-You may see older games and guides build JavaScript up as a string, wrapped in `<script>` tags, and add it with `JS.addScript`. That only works in the [classic interface](/customise/classic/), and a `.js` file is far easier to read and edit anyway, as you don't need to escape every quote.
+Some older games and guides make JavaScript as a string in `<script>` tags, and add it with `JS.addScript`. This works only in the [classic interface](/customise/classic/). Also, a `.js` file is much easier to read and edit, because you do not need to escape each quote.
 
 ## Calling JavaScript from the game
 
@@ -44,15 +47,15 @@ In the editor, add "Run Javascript" from the Output category and type the call a
 
 This works for your own functions, and for the player's own `QuestUI` object, below - `JS.QuestUI.setInterfaceString ("InventoryLabel", "Carrying")`, for example. Strings, numbers and booleans arrive in JavaScript as the same types, and a string list arrives as an array. Any line breaks in a string are removed on the way.
 
-The call only goes one way: whatever the JavaScript function returns is ignored, so it can't hand a value back to your script. To get information back, use `ASLEvent`, below.
+The call only goes one way: whatever the JavaScript function returns is ignored, so it cannot hand a value back to your script. To get information back, use `ASLEvent`, below.
 
-For a single line of JavaScript that isn't worth a function, `JS.eval` runs a string as code:
+For a single line of JavaScript that is not worth a function, `JS.eval` runs a string as code:
 
 ```quest
 JS.eval ("document.title = 'The Cave'")
 ```
 
-A `<script>` element in text you print doesn't run, so `msg ("<script>doThing()</script>")` does nothing. Call the function with `JS.doThing ()` instead. (In the [classic interface](/customise/classic/) it does run, as it did in Quest 5.)
+A `<script>` element in text you print does not run, so `msg ("<script>doThing()</script>")` does nothing. Call the function with `JS.doThing ()` instead. (In the [classic interface](/customise/classic/) it does run, as it did in Quest 5.)
 
 ## Calling the game from JavaScript
 
@@ -68,9 +71,9 @@ The game function it calls needs exactly one parameter. Add a function (select *
 msg ("You ring the bell, " + how + ".")
 ```
 
-`QuestUI.sendEvent` does the same as `ASLEvent`. The function name must match exactly, including capitals. If there's no function with that name, the game prints "Error - no handler for event" instead. A function with no parameters doesn't run at all.
+`QuestUI.sendEvent` does the same as `ASLEvent`. The function name must match exactly, including capitals. If there is no function with that name, the game prints "Error - no handler for event" instead. A function with no parameters does not run at all.
 
-`ASLEvent` doesn't need a `.js` file. Any HTML you print can call it - this prints a button that rings the bell:
+`ASLEvent` does not need a `.js` file. Any HTML you print can call it - this prints a button that rings the bell:
 
 ```quest
 msg ("<button type=\"button\" onclick=\"ASLEvent('RingBell', 'loudly')\">Ring the bell</button>")
@@ -78,12 +81,12 @@ msg ("<button type=\"button\" onclick=\"ASLEvent('RingBell', 'loudly')\">Ring th
 
 ### What happens when ASLEvent runs
 
-An `ASLEvent` call runs your function and nothing else. It isn't a turn:
+An `ASLEvent` call runs your function and nothing else. It is not a turn:
 
-- Turn scripts don't run.
-- It doesn't get its own undo step. Its changes are added to the player's previous command, so typing UNDO takes back that command and the event together. Changes made by an event before the player's first command can't be undone.
-- The changes are part of the game state like any other, so they're saved when the player saves. The player counts as having unsaved progress afterwards.
-- If the game is waiting for the player - for example at `GetInput()` or a menu - the function still runs straight away, and the waiting script stays paused until the player answers.
+- Turn scripts do not run.
+- It does not get its own undo step. Its changes are added to the player's previous command, so typing UNDO takes back that command and the event together. Changes made by an event before the player's first command cannot be undone.
+- The changes are part of the game state like any other, so they are saved when the player saves. The player counts as having unsaved progress afterwards.
+- If the game waits for the player, for example at `GetInput()` or a menu, the function still runs immediately. The waiting script stays paused until the player answers.
 
 If you need turn scripts to run, call `RunTurnScripts` at the end of your function.
 
@@ -108,9 +111,9 @@ Everything arrives as a string - even if the JavaScript passes a number - so use
 
 ## The QuestUI object
 
-`QuestUI` is the player's own JavaScript interface: everything your JavaScript can ask the player to do. It's the same in the new interface and the classic one, and it will stay the same in future versions of Quest Viva, so a game that uses it keeps working. Apart from `QuestUI`, the new interface has only two other functions of its own that a game can call, `ASLEvent` and `sendCommand`.
+`QuestUI` is the player's own JavaScript interface. It has all the things that your JavaScript can ask the player to do. It is the same in the new interface and the classic interface. It will stay the same in future versions of Quest Viva, so a game that uses it continues to work. Other than `QuestUI`, a game can call only two functions of the new interface: `ASLEvent` and `sendCommand`.
 
-These are the members you're most likely to need. All of them are listed in [QuestUI](/reference/js/).
+These are the members you are most likely to need. All of them are listed in [QuestUI](/reference/js/).
 
 | Member | What it does |
 |---|---|
@@ -122,9 +125,9 @@ These are the members you're most likely to need. All of them are listed in [Que
 | `QuestUI.setVisible(part, visible)` | Shows or hides part of the interface |
 | `QuestUI.on(event, fn)`, `QuestUI.off(event, fn)` | Calls your function when something happens - see below |
 
-Most of these have a script command that does the same, such as "Set the content of a pane" for `setPaneContent`, and the script command is usually better: what it changes is kept when the player loads a saved game, and a change made from JavaScript isn't. See [Changing the interface during play](/customise/interface-scripts).
+Most of these have a script command that does the same thing, such as "Set the content of a pane" for `setPaneContent`. The script command is usually better. When the player loads a saved game, the game keeps a change made by a script command, but not a change made by JavaScript. See [Changing the interface during play](/customise/interface-scripts).
 
-Leave the rest of the player's page alone. The new interface's element IDs, classes and functions aren't part of `QuestUI`, and may change in any version, so code that reaches for them can stop working. To change how the player looks, use a [stylesheet](/customise/css) instead.
+Do not change the other parts of the player's page. The new interface's element IDs, classes and functions are not part of `QuestUI`. They can change in any version, so code that uses them can stop working. To change how the player looks, use a [stylesheet](/customise/css).
 
 ### Reacting to the player's turns
 
@@ -138,7 +141,7 @@ Leave the rest of the player's page alone. The new interface's element IDs, clas
 | `locationChanged` | The location bar changes | `{ location }`, the new location |
 | `inventoryChanged`, `objectsChanged`, `exitsChanged`, `statusChanged` | What the Inventory, Places and Objects, compass or Status pane shows changes, after a turn or a timer | the new list: see [Lists](/reference/js#lists) |
 
-Timers don't start turns. For example, this puts the player's location in the browser tab's title. Add it to your `.js` file:
+Timers do not start turns. For example, this puts the player's location in the browser tab's title. Add it to your `.js` file:
 
 ```js
 QuestUI.on("locationChanged", function (detail) {
@@ -146,11 +149,11 @@ QuestUI.on("locationChanged", function (detail) {
 });
 ```
 
-The file runs again whenever the player loads a saved game, and the player forgets your functions each time, so this is the right place for `QuestUI.on`: your function is never added twice. Call `QuestUI.off` with the same function to stop it.
+The file runs again each time that the player loads a saved game, and the player forgets your functions each time. So this is the right place for `QuestUI.on`, because it never adds your function two times. To stop it, call `QuestUI.off` with the same function.
 
 ## Example: a points form for character creation
 
-This form lets the player share 10 points between three stats with - and + buttons, then sends the result to the game when they click Done. It's plain HTML, fits a phone screen, and works with the keyboard.
+This form lets the player share 10 points between three stats with - and + buttons, then sends the result to the game when they click Done. It is plain HTML, fits a phone screen, and works with the keyboard.
 
 Put this in your `.js` file:
 
@@ -202,7 +205,7 @@ function statsDone(button) {
 }
 ```
 
-`showStatsForm` adds the form to the game text with `QuestUI.addText`. The buttons keep their values in the page itself, and call their functions with `onclick` attributes, so a form that's still on screen when the player saves carries on working after they load that save. When the player clicks Done, `statsDone` removes the form and sends something like `Strength=4;Agility=5;Wits=1` to the game.
+`showStatsForm` adds the form to the game text with `QuestUI.addText`. The buttons keep their values in the page, and call their functions with `onclick` attributes. So if the form is on screen when the player saves, it still works after they load that save. When the player clicks Done, `statsDone` removes the form. It sends text such as `Strength=4;Agility=5;Wits=1` to the game.
 
 Show the form from the game's start script (on the game's **Scripts** tab):
 
@@ -223,13 +226,13 @@ msg ("Strength " + game.pov.strength + ", agility " + game.pov.agility + ", wits
 
 The stats are now attributes on the player - `strength`, `agility` and `wits` - ready for the rest of the game to use.
 
-The player can still type commands while the form is on screen. If the game shouldn't go any further until they've chosen, asking with `ShowMenu()` or `GetInput()` may suit you better, as the script waits for the answer - [Character creation](/howto/player/character-creation) shows that approach.
+The player can still type commands while the form is on screen. Possibly the game must not continue until the player chooses. Then use `ShowMenu()` or `GetInput()`, because the script waits for the answer. [Character creation](/howto/player/character-creation) shows how.
 
 ## Timers
 
 Quest Viva's own [timers](/howto/time/time-turns-and-timers#real-time-timers) work in whole seconds. For anything finer, run the timer in JavaScript, and use `ASLEvent` to tell the game only about the moments it cares about.
 
-Every `ASLEvent` call runs a script in the game, so calling it on every tick of a fast timer is wasteful - and each call marks the game as having unsaved progress. Keep the fast, cosmetic part - counting, animating, redrawing - in JavaScript.
+Each `ASLEvent` call runs a script in the game. So do not call it on each tick of a fast timer. Also, each call marks the game as having unsaved progress. Keep the fast parts that only change the look, such as counting, animation and drawing, in JavaScript.
 
 This countdown shows the time remaining in tenths of a second, and calls the game once, when it reaches zero. Add it to your `.js` file:
 

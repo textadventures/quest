@@ -3,7 +3,7 @@ title: Changing the interface during play
 description: The Interface script commands - show and hide parts of the player, add panes, set the command pane, and turn autoscroll, click to continue and fading on and off - and why they still work after a saved game is loaded
 ---
 
-The game's Interface tab sets up the interface at the start of the game. To change it partway through - to hide the compass while the player is blindfolded, say, or to add a pane once they find a notebook - use the script commands in the **Interface** category of the script editor. Each one is also a function you can call in code.
+The game's Interface tab sets up the interface at the start of the game. To change it during the game, use the script commands in the **Interface** category of the script editor. For example, hide the compass while the player cannot see, or add a pane when they find a notebook. Each command is also a function that you can call in code.
 
 | Script command | Function | Does the same as this Interface tab option |
 |---|---|---|
@@ -21,7 +21,7 @@ They work the same in the new interface and the [classic interface](/customise/c
 
 ## They last after loading a saved game
 
-When the player loads a saved game, the player's page is built again from scratch, so a change made with JavaScript is lost unless the user interface initialisation script makes it again. These commands don't have that problem. Each one keeps what it set on the `game` object - mostly in the same attribute as the Interface tab option - and the game applies it again whenever it starts or a saved game is loaded. So you can use them from any script: a command, a room's "After entering the room", or a turn script.
+When the player loads a saved game, the player's page is made again from the start. So a change made with JavaScript is lost, unless the user interface initialisation script makes it again. These commands do not have that problem. Each one keeps what it set on the `game` object, usually in the same attribute as the Interface tab option. The game applies it again each time that it starts or the player loads a saved game. So you can use them from any script: a command, a room's "After entering the room", or a turn script.
 
 ## Showing and hiding parts
 
@@ -43,7 +43,7 @@ SetPaneVisible ("compass", false)
 | `map` | The map |
 | `exits` | The strip of exits under the text on a phone |
 
-A pane you've added with "Add a pane" is its ID. For a part with an Interface tab option, such as the panes or the location bar, this changes the option too, so it's the same as if you'd set it on the tab.
+For a pane that you added with "Add a pane", use its ID. Some parts have an Interface tab option, such as the panes or the location bar. For these, the command also changes the option, as if you set it on the tab.
 
 To hide the command bar for a scene the player plays by clicking links, and bring it back afterwards:
 
@@ -64,10 +64,10 @@ Before hiding the command bar, check that the player can do everything they need
 ## Scrolling, waiting and fading
 
 - **Scroll to new output** - on by default. Turn it off, and new text appears without the page scrolling to it, so the player reads at their own pace. Turn it back on afterwards.
-- **Continue on a click anywhere** - while the game is waiting for the player (after "Wait for a key press", say), a click anywhere on the text continues, not just the Continue button.
+- **Continue on a click anywhere** - while the game waits for the player, for example after "Wait for a key press", a click on the text continues the game. The player does not need to click the Continue button.
 - **Fade earlier output** - text from before the player's latest command is faded, so the newest stands out.
 
-Turn it off for a scene, and on again in a later turn - for example, off in the script of a "read letter" command that prints a long letter, and on again when the player leaves the room:
+Turn it off for a scene, and on again in a later turn. For example, turn it off in a "read letter" command that prints a long letter. Then turn it on again when the player leaves the room:
 
 ```quest
 SetAutoScroll (false)
@@ -94,7 +94,7 @@ Set it to `""` for no hint at all. To go back to the game's usual hint, set that
 
 ## From JavaScript
 
-Each of these functions calls a member of `QuestUI`, the player's JavaScript interface, which your own JavaScript can call too - see [Calling the game from JavaScript](/customise/javascript#the-questui-object). A change made from JavaScript isn't kept, though, so it's lost when the player loads a saved game. Use the functions on this page from your scripts whenever you can.
+Each of these functions calls a member of `QuestUI`, the player's JavaScript interface, which your own JavaScript can call too - see [Calling the game from JavaScript](/customise/javascript#the-questui-object). A change made from JavaScript is not kept, though, so it is lost when the player loads a saved game. Use the functions on this page from your scripts whenever you can.
 
 ## See also
 

@@ -3,7 +3,7 @@ title: Panes
 description: Choose which panes appear and where they go, show status attributes as bars, give the player a pane of one-click commands, and add panes of your own
 ---
 
-The panes show what the player is carrying and what's in the room, the Status pane and a compass. This page shows how to choose which panes appear and where they go, how to show your own information in them, and how to add panes of your own.
+The panes show what the player is carrying and what is in the room, the Status pane and a compass. This page shows how to choose which panes show and where they go. It also shows how to show your own information in them, and how to add your own panes.
 
 | You want to | Use |
 |---|---|
@@ -21,11 +21,18 @@ Everything on this page works in both the new interface and the [classic interfa
 
 Select the `game` object and go to the _Interface_ tab. **Show panes (inventory, places and objects, compass)** turns the panes on or off. With them on, you can:
 
-- choose **Where the panes go**: **Beside the game (in a drawer on a phone)**, the default; **In a sheet opened from beside the command bar**, which keeps the text full width; or **No panes**
-- choose differently for a narrow screen with **On a phone**: **Same as above**, the default, **In a drawer opened from the top bar**, the sheet, or none
-- put the panes in the order you want in the **Panes** list, by dragging one by its handle or using its arrow buttons (or Alt+↑ and Alt+↓ on its checkbox)
-- move the [map](/howto/rooms/map) among the panes, when its **Map position** is **In the panes**. It's in the list then, without a checkbox
-- untick a pane to hide it. The command pane and custom status pane start unticked, as they're off until you want them (see below).
+- choose **Where the panes go**. The options are:
+  - **Beside the game (in a drawer on a phone)**, the default
+  - **In a sheet opened from beside the command bar**, which keeps the text full width
+  - **No panes**
+- choose differently for a narrow screen with **On a phone**. The options are:
+  - **Same as above**, the default
+  - **In a drawer opened from the top bar**
+  - **In a sheet opened from beside the command bar**
+  - **No panes**
+- put the panes in the order that you want in the **Panes** list. Drag a pane by its handle, or use its arrow buttons, or Alt+↑ and Alt+↓ on its checkbox
+- move the [map](/howto/rooms/map) among the panes, when its **Map position** is **In the panes**. It is in the list then, without a checkbox
+- untick a pane to hide it. The command pane and custom status pane start unticked, as they are off until you want them (see below).
 
 [Look and feel](/customise/look-and-feel#the-interface-tab) describes each option. The classic interface always has its panes beside the game, in a drawer on a phone.
 
@@ -35,7 +42,7 @@ To keep Status and Compass from moving up and down as the inventory grows, move 
 
 ### Pane headings
 
-To change the pane headings, add this to the user interface initialisation script, which runs at the start and again whenever a saved game is loaded (tick "Show advanced scripts for the game object" on the _Features_ tab, and the script is on the _Advanced Scripts_ tab):
+To change the pane headings, add this to the user interface initialisation script. This script runs at the start, and again each time the player loads a saved game. To see it, tick "Show advanced scripts for the game object" on the _Features_ tab. The script is then on the _Advanced Scripts_ tab:
 
 ```quest
 JS.QuestUI.setInterfaceString ("InventoryLabel", "You are holding")
@@ -54,27 +61,37 @@ AddPane ("notes", "Notes")
 JS.QuestUI.setPaneOrder (Split("inventory;notes", ";"))
 ```
 
-The standard panes are called `inventory`, `objects` (places and objects), `status`, `compass`, `commands` (the command pane) and `customstatus` (the custom status pane), and your own by their IDs. Add your panes in the same script, before this line, so they're there to move the first time the script runs. Adding a pane that's already there does nothing, so this is safe.
+The standard panes are `inventory`, `objects` (places and objects), `status`, `compass`, `commands` (the command pane) and `customstatus` (the custom status pane). Your own panes use their IDs. Add your panes in the same script, before this line, so that they are there to move the first time that the script runs. Adding a pane that is already there does nothing, so this is safe.
 
-The order lasts until the player loads a saved game or reloads the page, when the interface starts again. That's why this goes in the user interface initialisation script, which runs again then, and not in the start script.
+The order lasts until the player loads a saved game or reloads the page, when the interface starts again. That is why this goes in the user interface initialisation script, which runs again then, and not in the start script.
 
 ### Panes on a phone
 
-On a narrow screen, the panes move to where **On a phone** puts them: by default, a drawer that the player opens with the ☰ button at the top. They're all still there, including your own, but the player can't see them while reading the text. Two things stay in view:
+On a narrow screen, the panes move to where **On a phone** puts them. By default, this is a drawer that the player opens with the ☰ button at the top. All the panes are still there, including your own, but the player cannot see them while reading the text. Two things stay in view:
 
 - a strip of the exits under the text, instead of the compass, which can also hold the [command pane's commands](#command-buttons-on-a-phone)
 - the status attributes you choose to keep in view, in the location bar (see below)
 
-Keep this in mind when deciding what goes in a pane. Anything the player must notice, such as health running low, should also be mentioned in the game text. And a game played mostly by clicking commands in a pane is awkward on a phone, where the player has to open the drawer for every click: the sheet layout suits it better, as it's opened from right beside the command bar, and the command pane's own commands can [sit beside the exits](#command-buttons-on-a-phone).
+Remember this when you decide what goes in a pane. If the player must see something, such as low health, also tell them in the game text.
+
+Some games are played mostly by clicking commands in a pane. On a phone, this is difficult, because the player must open the drawer for each click. The sheet layout is better for these games, because the player opens it from beside the command bar. Also, the command pane's commands can [show beside the exits](#command-buttons-on-a-phone).
 
 ## Status attributes as bars
 
-In the new interface, a status attribute that's a number can be drawn as a bar, such as health out of 100, and any status attribute can be kept in view in the location bar. Both are set on the game's _Attributes_ tab:
+In the new interface, a status attribute that is a number can show as a bar, such as health out of 100. And any status attribute can stay in view in the location bar. You set both on the game's _Attributes_ tab:
 
-- **Status attribute maximums (shown as bars)** - add the name of the status attribute, and its maximum: a number, such as `100`, or the name of another attribute on the same object, such as `maxhealth`. The Status pane shows the attribute's text with a bar under it.
-- **Status attributes to keep in view in the location bar** - add the name of a status attribute, and it moves from the Status pane to the location bar: beside the room name on a wide screen, and on a second line of the bar on a phone, where the panes are tucked away. It's there whatever the layout, even with **No panes**, so it's the way to show the score and turns at the top of the game. The Status pane lists the attributes you haven't put in the location bar, and goes when there are none left.
+- **Status attribute maximums (shown as bars)** - add the name of the status attribute, and its maximum. The maximum is a number, such as `100`, or the name of another attribute on the same object, such as `maxhealth`. The Status pane shows the attribute's text with a bar below it.
+- **Status attributes to keep in view in the location bar** - add the name of a status attribute. It moves from the Status pane to the location bar. On a wide screen, it is beside the room name. On a phone, where the panes are hidden, it is on a second line of the bar.
 
-For example, to show the player's magic points as a bar, give the `player` object two integer attributes on its _Attributes_ tab, `mp` and `maxmp`, both set to 10, and add `mp` to its status attributes with the format `Magic: !`. Then on the game's _Attributes_ tab, add `mp` to the maximums with the value `maxmp`. To keep it in the location bar rather than the Status pane, add it to the list to keep in view too.
+  It shows in all layouts, even with **No panes**. So use it to show the score and turns at the top of the game. The Status pane lists the other status attributes, and does not show when there are none.
+
+For example, to show the player's magic points as a bar:
+
+1. On the `player` object's _Attributes_ tab, add two integer attributes, `mp` and `maxmp`, both set to 10.
+2. Add `mp` to the player's status attributes with the format `Magic: !`.
+3. On the game's _Attributes_ tab, add `mp` to the maximums with the value `maxmp`.
+
+To show it in the location bar and not in the Status pane, also add it to the list to keep in view.
 
 The bar updates itself at the end of every turn, like any status attribute. The classic interface shows the text, without the bar.
 
@@ -108,11 +125,11 @@ and in "After leaving the room":
 SetCommandPane ("Look;Wait")
 ```
 
-`SetCommandPane` shows the pane too, if it isn't already shown. For a command that only works in one room, see [Commands for one room](/howto/commands/how-commands-work#commands-for-one-room).
+`SetCommandPane` shows the pane too, if it is not already shown. For a command that only works in one room, see [Commands for one room](/howto/commands/how-commands-work#commands-for-one-room).
 
 ### Command buttons on a phone
 
-On a phone, the command pane is in the drawer with the other panes, so each command takes an extra tap. To keep them in view, tick **Also show its commands beside the exits under the text on a phone**, under the **Panes** list on the _Interface_ tab. The commands then appear as buttons after the exits, in the strip under the text, whenever the panes are in a drawer or sheet. It's a good place for the commands a player uses all the time:
+On a phone, the command pane is in the drawer with the other panes, so each command needs one more tap. To keep the commands in view, tick **Also show its commands beside the exits under the text on a phone**. This is below the **Panes** list on the _Interface_ tab. When the panes are in a drawer or sheet, the commands then show as buttons after the exits, in the strip below the text. This is a good place for the commands that a player uses frequently:
 
 ```quest
 SetCommandPane ("Look;Wait;Inv:inventory")
@@ -130,7 +147,7 @@ SetPaneContent ("customstatus", "<b>Condition</b><br/>Poisoned")
 
 This replaces everything in the pane. It has no heading of its own, so include one if you want one.
 
-The game keeps the pane's content, so it's still there after the player loads a saved game. Nothing updates it for you, though, so the usual pattern is a function that draws the whole pane, called whenever the information changes. This example shows the player's mood. Give the `player` object a string attribute `mood`, set to `calm`, and add a function called `UpdateMoodPane`, with this script:
+The game keeps the pane's content, so it is still there after the player loads a saved game. Nothing updates it for you, though, so the usual pattern is a function that draws the whole pane, called whenever the information changes. This example shows the player's mood. Give the `player` object a string attribute `mood`, set to `calm`, and add a function called `UpdateMoodPane`, with this script:
 
 ```quest
 SetPaneContent ("customstatus", "<b>Mood</b><br/>" + CapFirst(player.mood))
@@ -156,11 +173,13 @@ Then fill it with "Set the content of a pane", as for the custom status pane:
 SetPaneContent ("notes", "The butler was in the kitchen at nine.")
 ```
 
-The ID is how you refer to the pane from then on: with `SetPaneContent`, with "Show/hide part of the interface" to hide it, and in your stylesheet as `[data-qv-pane="notes"]` (see [Styling the player with CSS](/customise/css#part-names)). Use letters, numbers and hyphens. The game keeps your panes and their content, so they're still there after the player loads a saved game. Adding a pane that's already there does nothing, so it's safe to do from a script that runs more than once.
+After this, you use the ID to refer to the pane. Use it with `SetPaneContent`, and with "Show/hide part of the interface" to hide the pane. In your stylesheet, use `[data-qv-pane="notes"]` (see [Styling the player with CSS](/customise/css#part-names)). Use letters, numbers and hyphens in the ID.
+
+The game keeps your panes and their content, so they are still there after the player loads a saved game. Adding a pane that is already there does nothing. So you can safely add it from a script that runs more than one time.
 
 ### Example: a phone that shows the inventory and exits
 
-Your own pane can hold any HTML, and its links work like the ones in the game text. So you can make a pane look like part of the game world, such as a phone the player carries, which lists what they're holding and where they can go, and hide the standard panes it replaces.
+Your own pane can hold any HTML, and its links work like the links in the game text. So you can make a pane look like part of the game world. For example, it can be a phone that the player carries, which lists what they are holding and where they can go. Then you can hide the standard panes that it replaces.
 
 In the game's start script, on the _Scripts_ tab, add the pane, and hide the Inventory pane and the compass:
 
@@ -170,7 +189,7 @@ SetPaneVisible ("inventory", false)
 SetPaneVisible ("compass", false)
 ```
 
-The player already knows what's in the inventory and which exits there are, as it shows them in those panes, and [QuestUI](/reference/js#lists) passes them on to your JavaScript whenever they change: after each turn, and after a timer. So the phone's screen is drawn in JavaScript. Add a `.js` file to the game (see [Calling the game from JavaScript](/customise/javascript)) with this in it:
+The player already knows what is in the inventory and which exits there are, because it shows them in those panes. [QuestUI](/reference/js#lists) gives them to your JavaScript each time that they change: after each turn, and after a timer. So JavaScript draws the phone's screen. Add a `.js` file to the game (see [Calling the game from JavaScript](/customise/javascript)) with this in it:
 
 ```js
 function phoneAttribute(text) {
@@ -200,7 +219,7 @@ QuestUI.on("inventoryChanged", drawPhone);
 QuestUI.on("exitsChanged", drawPhone);
 ```
 
-`drawPhone` builds the phone's screen and puts it in the pane. Each object is a link with the classes `cmdlink elementmenu`, which opens the object's verb menu as an object link in the game text does, and each exit is a link with the classes `cmdlink commandlink`, which goes that way. `QuestUI.on` calls `drawPhone` whenever the inventory or the exits change, including at the start of the game and when the player loads a saved game.
+`drawPhone` makes the phone's screen and puts it in the pane. Each object is a link with the classes `cmdlink elementmenu`. It opens the object's verb menu, as an object link in the game text does. Each exit is a link with the classes `cmdlink commandlink`, which goes that way. `QuestUI.on` calls `drawPhone` each time that the inventory or the exits change. This includes the start of the game and when the player loads a saved game.
 
 Then make it look like a phone, in **Stylesheet**, under Advanced on the game's _Appearance_ tab. `[data-qv-pane="phone"]` is the pane itself, and `phone-screen` and `phone-exits` are the classes you gave your own HTML. Setting `--qv-pane-heading-bg` and `--qv-pane-heading-fg` on the pane makes its heading part of the phone, instead of sitting on the panes' heading colour:
 
@@ -256,7 +275,7 @@ Then make it look like a phone, in **Stylesheet**, under Advanced on the game's 
 
 ![The game text on the left, and beside it a pane drawn as a dark phone, its screen listing the torch the player is carrying and a north exit button](/images/phone_pane.png)
 
-Clicking an object on the phone opens its verb menu, and clicking an exit goes that way, just as in the game text. The phone is still a pane, so it goes wherever the panes go: beside the game on a wide screen, and in the drawer or sheet on a phone. (The classic interface draws the pane's heading above the phone, rather than inside it.) To show more on it, such as the score, draw `lists().status` too, and call `drawPhone` on `statusChanged` as well.
+Click an object on the phone to open its verb menu, or click an exit to go that way, as in the game text. The phone is still a pane, so it goes where the panes go. On a wide screen, it is beside the game, and on a phone it is in the drawer or sheet. (The classic interface draws the pane's heading above the phone, not inside it.) To show more on it, such as the score, also draw `lists().status`, and call `drawPhone` on `statusChanged`.
 
 ## Showing and hiding panes during the game
 

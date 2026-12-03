@@ -59,7 +59,7 @@ npm run build     # Production build
 npm run lint      # ESLint
 ```
 
-Pages in `howto/`, `reference/` and `publishing/`, the `qv` pages and the agent skill follow "STE-lite", a subset of Simplified Technical English (short sentences, numbered steps with one action each, everyday words, no "thus"); the tutorials and the "Understanding" pages do not. The rules are in `docs/docs-style-guide.md`, and `npm run check-style` checks the pages and skill files listed in `site/scripts/check-style.mjs` (add a new page there when you write it).
+Pages in `howto/`, `reference/`, `publishing/` and `customise/`, the `qv` pages and the agent skill follow "STE-lite", a subset of Simplified Technical English (short sentences, numbered steps with one action each, everyday words, no "thus"); the tutorials and the "Understanding" pages do not. The rules are in `docs/docs-style-guide.md`, and `npm run check-style` checks the pages and skill files listed in `site/scripts/check-style.mjs` (add a new page there when you write it).
 
 ## Architecture
 
