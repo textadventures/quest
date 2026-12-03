@@ -188,6 +188,8 @@ export const DARK_SURFACES: Record<string, string> = {
     marginscolour: "darkmarginscolour",
     customlocationcolour: "darkcustomlocationcolour",
     customlocationtextcolour: "darkcustomlocationtextcolour",
+    paneheadingcolour: "darkpaneheadingcolour",
+    paneheadingtextcolour: "darkpaneheadingtextcolour",
 };
 
 // What an empty text, link or page colour is once the game has colours of its own

@@ -40,15 +40,16 @@ test('colour-grid', async ({ baseURL }) => {
             await page.click('button[title="Raw XML code view"]');
             return text;
         };
-        // The game's colours, and the location bar's (in its own table further down)
+        // The game's colours, and the location bar's and pane headings' (in their own tables further down)
         const grid = page.locator('[data-colour-grid="defaultbackground"]');
         const locationGrid = page.locator('[data-colour-grid="customlocationcolour"]');
+        const paneHeadingGrid = page.locator('[data-colour-grid="paneheadingcolour"]');
         const cellsOf = (table) => table.locator('[data-colour-cell]').evaluateAll(els => els.map(el => el.dataset.colourCell));
         const cells = () => cellsOf(grid);
         const field = (name) => grid.getByRole('combobox', { name, exact: true });
 
         await grid.waitFor({ timeout: 5000 }).catch(() => { throw new Error('the Appearance tab has no colour table'); });
-        if (await page.locator('[data-colour-grid]').count() !== 2) throw new Error(`there are ${await page.locator('[data-colour-grid]').count()} colour tables, not the game's and the location bar's`);
+        if (await page.locator('[data-colour-grid]').count() !== 3) throw new Error(`there are ${await page.locator('[data-colour-grid]').count()} colour tables, not the game's, the location bar's and the pane headings'`);
         const headers = [
             (await grid.locator(':scope > span[aria-hidden="true"]').allInnerTexts()).map(h => h.trim()).filter(Boolean),
             (await grid.locator('[data-colour-grid-dark] > span[aria-hidden="true"]').innerText()).trim(),
@@ -73,10 +74,14 @@ test('colour-grid', async ({ baseURL }) => {
         if (JSON.stringify(locationBefore) !== JSON.stringify(['customlocationcolour', 'customlocationtextcolour', 'customlocationbordercolour'])) {
             throw new Error(`with no dark page colour, the location bar's table has ${JSON.stringify(locationBefore)}`);
         }
+        const paneHeadingBefore = await cellsOf(paneHeadingGrid);
+        if (JSON.stringify(paneHeadingBefore) !== JSON.stringify(['paneheadingcolour', 'paneheadingtextcolour'])) {
+            throw new Error(`with no dark page colour, the pane headings' table has ${JSON.stringify(paneHeadingBefore)}`);
+        }
         // The docs link is site-relative in the editor definition, so it goes to this build's docs site
         const docsLink = await page.getByRole('link', { name: 'How light and dark mode work', exact: true }).getAttribute('href');
         if (docsLink !== 'https://questviva.com/customise/look-and-feel/#light-and-dark') throw new Error(`the light and dark docs link goes to ${docsLink}`);
-        console.log('PASS: page, text, link, accent, margin and border colours share one Light/Dark table, and the location bar\'s have their own, with only the dark page colour until it is set');
+        console.log('PASS: page, text, link, accent, margin and border colours share one Light/Dark table, and the location bar\'s and pane headings\' have their own, with only the dark page colour until it is set');
 
         if (screenshotDir) await grid.screenshot({ path: join(screenshotDir, 'colour-grid-unset.png') });
 
@@ -93,8 +98,13 @@ test('colour-grid', async ({ baseURL }) => {
         if (JSON.stringify(locationAfter) !== JSON.stringify(locationExpected)) {
             throw new Error(`with a dark page colour, the location bar's table has ${JSON.stringify(locationAfter)}`);
         }
+        const paneHeadingAfter = await cellsOf(paneHeadingGrid);
+        const paneHeadingExpected = ['paneheadingcolour', 'darkpaneheadingcolour', 'paneheadingtextcolour', 'darkpaneheadingtextcolour'];
+        if (JSON.stringify(paneHeadingAfter) !== JSON.stringify(paneHeadingExpected)) {
+            throw new Error(`with a dark page colour, the pane headings' table has ${JSON.stringify(paneHeadingAfter)}`);
+        }
         if (await darkHint() !== 0) throw new Error('with a dark page colour, the Dark heading still says to choose one');
-        console.log('PASS: setting a dark page colour fills in the other dark colours beside their light ones, the location bar\'s too');
+        console.log('PASS: setting a dark page colour fills in the other dark colours beside their light ones, the location bar\'s and pane headings\' too');
 
         // Each cell writes its own attribute, the dark ones beside the light ones in the same row.
         await field('Dark mode text colour').fill('#e9e7e3');

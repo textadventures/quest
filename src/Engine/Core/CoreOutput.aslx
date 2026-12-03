@@ -229,12 +229,13 @@
   <function name="HasLightOnlyColours" type="boolean">
     <![CDATA[
       // Whether the game sets a colour that text sits on or is drawn in without giving it a dark
-      // version as well (the margins, which the panes sit on, or the location bar), or a colour
+      // version as well (the margins, which the panes sit on, the location bar or the pane
+      // headings), or a colour
       // blend, which has none, so it's always shown light.
       if (GetBoolean(game, "colourblend")) {
         return (true)
       }
-      return (IsLightOnlyColour("marginscolour", "darkmarginscolour") or IsLightOnlyColour("customlocationcolour", "darkcustomlocationcolour") or IsLightOnlyColour("customlocationtextcolour", "darkcustomlocationtextcolour"))
+      return (IsLightOnlyColour("marginscolour", "darkmarginscolour") or IsLightOnlyColour("customlocationcolour", "darkcustomlocationcolour") or IsLightOnlyColour("customlocationtextcolour", "darkcustomlocationtextcolour") or IsLightOnlyColour("paneheadingcolour", "darkpaneheadingcolour") or IsLightOnlyColour("paneheadingtextcolour", "darkpaneheadingtextcolour"))
     ]]>
   </function>
 
@@ -245,18 +246,18 @@
   <function name="HasSurfaceColours" type="boolean">
     <![CDATA[
       // Whether the game sets a colour that text sits on or is drawn in (the margins, the
-      // location bar, or a colour blend), dark versions or not, so the UI's own text colours
+      // location bar, the pane headings, or a colour blend), dark versions or not, so the UI's own text colours
       // could be unreadable on it.
       if (GetBoolean(game, "colourblend")) {
         return (true)
       }
-      return (LengthOf(GetColourAttribute("marginscolour")) > 0 or LengthOf(GetColourAttribute("customlocationcolour")) > 0 or LengthOf(GetColourAttribute("customlocationtextcolour")) > 0)
+      return (LengthOf(GetColourAttribute("marginscolour")) > 0 or LengthOf(GetColourAttribute("customlocationcolour")) > 0 or LengthOf(GetColourAttribute("customlocationtextcolour")) > 0 or LengthOf(GetColourAttribute("paneheadingcolour")) > 0 or LengthOf(GetColourAttribute("paneheadingtextcolour")) > 0)
     ]]>
   </function>
 
   <function name="AddSurfaceTokens" parameters="tokens, dark">
     <![CDATA[
-      // The margin, border and (on v2) location bar colours. With dark colours (HasDarkColours),
+      // The margin, border and (on v2) location bar and pane heading colours. With dark colours (HasDarkColours),
       // each goes under each scheme's name, the dark one being its dark version, or for the
       // border colours, which aren't light-only, the light one where it has none. Otherwise each
       // is one colour for both schemes.
@@ -266,6 +267,8 @@
         AddSchemeToken (tokens, "--qv-status-bg", "customlocationcolour", "darkcustomlocationcolour", "", dark)
         AddSchemeToken (tokens, "--qv-status-fg", "customlocationtextcolour", "darkcustomlocationtextcolour", "", dark)
         AddSchemeToken (tokens, "--qv-status-border", "customlocationbordercolour", "darkcustomlocationbordercolour", "1px solid ", dark)
+        AddSchemeToken (tokens, "--qv-pane-heading-bg", "paneheadingcolour", "darkpaneheadingcolour", "", dark)
+        AddSchemeToken (tokens, "--qv-pane-heading-fg", "paneheadingtextcolour", "darkpaneheadingtextcolour", "", dark)
       }
     ]]>
   </function>

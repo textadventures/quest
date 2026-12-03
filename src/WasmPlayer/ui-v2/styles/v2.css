@@ -75,8 +75,11 @@
         /* Panes and menus: defined now so the whole token set exists; used from Phase 2. */
         --qv-pane-fg: var(--qv-text);
         --qv-pane-bg: transparent;
-        --qv-pane-heading-fg: var(--qv-muted);
-        --qv-pane-heading-bg: transparent;
+        /* A tint of the accent, so each pane's heading stands out from its contents. A game sets
+           its own with paneheadingcolour and paneheadingtextcolour (--qv-pane-heading-bg-light,
+           --qv-pane-heading-bg-dark, ...). */
+        --qv-pane-heading-fg: var(--qv-pane-heading-fg-light, var(--qv-text));
+        --qv-pane-heading-bg: var(--qv-pane-heading-bg-light, color-mix(in srgb, var(--qv-accent-shown) 14%, var(--qv-bg)));
         --qv-pane-highlight: #f59e0b;
         --qv-menu-fg: var(--qv-text);
         --qv-menu-bg: var(--qv-bg);
@@ -120,6 +123,8 @@
         --qv-status-fg: var(--qv-status-fg-dark, var(--qv-text));
         --qv-status-bg: var(--qv-status-bg-dark, var(--qv-bg));
         --qv-status-border: var(--qv-status-border-dark, none);
+        --qv-pane-heading-fg: var(--qv-pane-heading-fg-dark, var(--qv-text));
+        --qv-pane-heading-bg: var(--qv-pane-heading-bg-dark, color-mix(in srgb, var(--qv-accent-shown) 14%, var(--qv-bg)));
         --qv-focus-ring: #60a5fa;
 
         color-scheme: dark;
@@ -727,8 +732,8 @@
 
     /* ── Panes ── */
 
-    /* Sections divided by hairlines rather than boxes, each headed by a small label. A pane theme
-       colours the sections and their headings. */
+    /* Sections divided by hairlines rather than boxes, each headed by a small label on a tint of
+       the accent. A game's own pane heading colours, or a stylesheet, colour the headings. */
     [data-qv-part="panes"] {
         box-sizing: border-box;
         width: var(--qv-pane-width);

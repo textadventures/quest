@@ -251,6 +251,11 @@
   <template name="EditorGamePaneCommands">Befehlsbereich</template>
   <template name="EditorGamePaneCustomStatus">Benutzerdefinierte Statusleiste</template>
   <template name="EditorGamePanesTheme">Farbschema der Spielleisten</template>
+  <template name="EditorGamePaneHeadingsCaption">Überschriften der Spielleisten</template>
+  <template name="EditorGamePaneHeadingColour">Hintergrundfarbe</template>
+  <template name="EditorGamePaneHeadingTextColour">Textfarbe</template>
+  <template name="EditorGameDarkPaneHeadingColour">Überschriftenfarbe der Spielleisten im dunklen Modus</template>
+  <template name="EditorGameDarkPaneHeadingTextColour">Überschrift-Textfarbe der Spielleisten im dunklen Modus</template>
   <template name="EditorGameClassiclocation">Klassische Raumleiste</template>
   <template name="EditorGameLocationColour">Hintergrundfarbe</template>
   <template name="EditorGameLocationTextColour">Textfarbe</template>

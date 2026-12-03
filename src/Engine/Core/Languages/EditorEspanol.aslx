@@ -247,6 +247,11 @@
   <template name="EditorGamePaneCommands">Panel de comandos</template>
   <template name="EditorGamePaneCustomStatus">Panel de estado personalizado</template>
   <template name="EditorGamePanesTheme">Tema de colones para los paneles</template>
+  <template name="EditorGamePaneHeadingsCaption">Títulos de los paneles</template>
+  <template name="EditorGamePaneHeadingColour">Color de fondo</template>
+  <template name="EditorGamePaneHeadingTextColour">Color del texto</template>
+  <template name="EditorGameDarkPaneHeadingColour">Color de los títulos de los paneles en modo oscuro</template>
+  <template name="EditorGameDarkPaneHeadingTextColour">Color del texto de los títulos de los paneles en modo oscuro</template>
   <template name="EditorGameClassiclocation">Estilo clásico de ubicación</template>
   <template name="EditorGameLocationColour">Color de fondo</template>
   <template name="EditorGameLocationTextColour">Color del texto</template>

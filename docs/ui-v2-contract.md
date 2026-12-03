@@ -265,6 +265,7 @@ Values are CSS values, as a stylesheet would write them: colours as any CSS colo
 | `--qv-padding-top`, `-bottom`, `-left`, `-right` | `custompadding*` |
 | `--qv-border-colour` | `bordercolour`, which on v2 also colours the page's border line (otherwise a fainter hairline). `showborder = false` is `setVisible("border", false)`, not a token. With `-light`/`-dark` for a game with dark colours |
 | `--qv-pane-fg`, `--qv-pane-bg`, `--qv-pane-heading-fg`, `--qv-pane-heading-bg`, `--qv-pane-highlight` | `panestheme`, only with `classicinterface` (#2719): the seven named themes become token sets for legacy. On v2 the panes follow the game's own colours, and a stylesheet can set these tokens |
+| `--qv-pane-heading-bg`, `--qv-pane-heading-fg` (v2) | `paneheadingcolour`, `paneheadingtextcolour`, sent once the game sets them, with `-light`/`-dark` for a game with dark colours. Not sent with `classicinterface`, whose headings are its pane theme's |
 | `--qv-status-fg`, `--qv-status-bg`, `--qv-status-border`, `--qv-status-image` | `customlocationtextcolour`, `customlocationcolour`, `customlocationbordercolour`, `locationbarimage`. On v2 each is sent once the game sets it, with `-light`/`-dark` for a game with dark colours. With `classicinterface` they're sent only once the game turns off `classiclocation`, legacy's blue bar, as before (#2719) |
 | `--qv-menu-fg`, `--qv-menu-bg`, `--qv-menu-hover-fg`, `--qv-menu-hover-bg`, `--qv-menu-font`, `--qv-menu-font-size` | `menuforeground`, … `menufontsize`. The four colours only once one differs from Quest's classic ones (white, black, light grey, black), and then all four. The font and size only once the game sets them, with Quest 5's Arial and 9pt counting as unset, so v2's menus use `--qv-font-ui` at 1rem (#2725). Legacy's own are Arial at 9pt. On a narrow layout, `--qv-menu-font-size` is at least 1rem. |
 | `--qv-command-fg`, `--qv-command-bg` | command bar format |
@@ -299,11 +300,11 @@ A game can have colours for the dark scheme as well, usually from its theme: `da
 - **Light:** `--qv-bg-light`, `--qv-text-light` and `--qv-link-light`, as the three above would be. They're left out when the game has no light colours of its own, so the light scheme is v2's.
 - **Dark:** `--qv-bg-dark`, and `--qv-text-dark` and `--qv-link-dark` where the game sets them. Any it leaves out is v2's dark one.
 - **Accent:** with a `darkaccentcolour` (or, failing that, a `darklinkforeground`), the accent goes as `--qv-accent-light` and `--qv-accent-dark`. Otherwise it's `--qv-accent` as before, lightened on the dark scheme.
-- **Margin, location bar and border colours** (`AddSurfaceTokens`) go as `--qv-page-bg-light`/`-dark`, `--qv-status-bg-light`/`-dark`, `--qv-status-fg-light`/`-dark`, `--qv-status-border-light`/`-dark` and `--qv-border-colour-light`/`-dark`, from `marginscolour`/`darkmarginscolour`, `customlocationcolour`/`darkcustomlocationcolour`, `customlocationtextcolour`/`darkcustomlocationtextcolour`, `customlocationbordercolour`/`darkcustomlocationbordercolour` and `bordercolour`/`darkbordercolour`. A border colour without a dark version is the same in both. Any the game leaves out is v2's, mixed from the scheme's text and background.
+- **Margin, location bar, pane heading and border colours** (`AddSurfaceTokens`) go as `--qv-page-bg-light`/`-dark`, `--qv-status-bg-light`/`-dark`, `--qv-status-fg-light`/`-dark`, `--qv-status-border-light`/`-dark`, `--qv-pane-heading-bg-light`/`-dark`, `--qv-pane-heading-fg-light`/`-dark` and `--qv-border-colour-light`/`-dark`, from `marginscolour`/`darkmarginscolour`, `customlocationcolour`/`darkcustomlocationcolour`, `customlocationtextcolour`/`darkcustomlocationtextcolour`, `customlocationbordercolour`/`darkcustomlocationbordercolour`, `paneheadingcolour`/`darkpaneheadingcolour`, `paneheadingtextcolour`/`darkpaneheadingtextcolour` and `bordercolour`/`darkbordercolour`. A border colour without a dark version is the same in both. Any the game leaves out is v2's, mixed from the scheme's text and background.
 - **The command bar and `{popup:}`** have no inline colours, so they follow the scheme.
 
 The game is light-only, as before, when:
-- it sets a margin or location bar colour without its dark version, or a colour blend, which has none (`HasLightOnlyColours`)
+- it sets a margin, location bar or pane heading colour without its dark version, or a colour blend, which has none (`HasLightOnlyColours`)
 - it uses the classic interface
 - a script sets its background (`SetBackgroundColour` marks it with `midgamebackground`, kept in saves).
 
@@ -338,8 +339,9 @@ v2's defaults, light and dark (`--qv-surface`, `--qv-page-bg` and `--qv-border-c
 | `--qv-border-colour` | 20% text over the background | the same |
 | `--qv-status-fg` / `--qv-status-bg` | `--qv-text` / `--qv-bg` | the same |
 | `--qv-pane-fg`, `--qv-menu-fg` | `--qv-text` | the same |
-| `--qv-pane-heading-fg` | 68% text over the background | the same |
-| `--qv-pane-bg`, `--qv-pane-heading-bg` | `transparent` (the panes sit on `--qv-page-bg`) | the same |
+| `--qv-pane-heading-fg` | `--qv-text` | the same |
+| `--qv-pane-heading-bg` | 14% accent over the background | the same |
+| `--qv-pane-bg` | `transparent` (the panes sit on `--qv-page-bg`) | the same |
 | `--qv-menu-bg` / `--qv-menu-hover-bg` / `--qv-menu-hover-fg` | `--qv-bg` / `--qv-accent` / `--qv-bg` | the same |
 | `--qv-pane-highlight` | `#f59e0b` | the same |
 | `--qv-focus-ring` | `#2563eb` | `#60a5fa` |
