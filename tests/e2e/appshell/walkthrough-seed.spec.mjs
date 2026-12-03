@@ -18,7 +18,7 @@ test('walkthrough-seed', async ({ baseURL }) => {
     const browser = await chromium.launch();
 
     // Opens the player tab that clicking `button` starts, waits until `ready` says the game has got to
-    // the point to sample, and returns the tab's URL and a random number from the game.
+    // the point to sample, and returns the game's random seed and a random number from the game.
     async function sampleRun(ctx, page, button, ready) {
         const [player] = await Promise.all([ctx.waitForEvent('page'), button.click()]);
         const errors = [];
@@ -26,10 +26,10 @@ test('walkthrough-seed', async ({ baseURL }) => {
         await player.waitForSelector('qv-command-bar input, #txtCommandDiv', { state: 'visible', timeout: 30000 });
         await player.waitForFunction(ready, null, { timeout: 30000 });
         const value = await player.evaluate(expr => window.QuestVivaTest.evaluate(expr), RANDOM_EXPRESSION);
-        const url = player.url();
+        const seed = await player.evaluate(() => window.QuestVivaTest.seed());
         await player.close();
         if (errors.length) throw new Error(`Player errors: ${JSON.stringify(errors)}`);
-        return { url, value: String(value) };
+        return { seed, value: String(value) };
     }
 
     const bannerHidden = () => document.getElementById('qv-recording')?.classList.contains('hidden') ?? true;
@@ -66,7 +66,7 @@ test('walkthrough-seed', async ({ baseURL }) => {
 
         const play1 = await sampleRun(ctx, page, play, bannerHidden);
         const play2 = await sampleRun(ctx, page, play, bannerHidden);
-        if (!/[?&]seed=\d+/.test(play1.url)) throw new Error(`Play didn't pass a seed to the player: ${play1.url}`);
+        if (play1.seed !== 1234) throw new Error(`Play didn't use the default seed, 1234: ${play1.seed}`);
         if (play1.value !== play2.value) throw new Error(`Two Plays gave different random numbers: ${play1.value} vs ${play2.value}`);
         console.log(`PASS: two Plays give the same random number (${play1.value})`);
 
@@ -83,7 +83,7 @@ test('walkthrough-seed', async ({ baseURL }) => {
         await seedField.blur();
         const seeded1 = await sampleRun(ctx, page, play, bannerHidden);
         const seeded2 = await sampleRun(ctx, page, play, bannerHidden);
-        if (!/[?&]seed=99(&|$)/.test(seeded1.url)) throw new Error(`Play didn't use the walkthrough's seed: ${seeded1.url}`);
+        if (seeded1.seed !== 99) throw new Error(`Play didn't use the walkthrough's seed: ${seeded1.seed}`);
         if (seeded1.value === play1.value) throw new Error(`Seed 99 gave the same random number as the default seed (${play1.value})`);
         if (seeded1.value !== seeded2.value) throw new Error(`Two Plays with seed 99 differed: ${seeded1.value} vs ${seeded2.value}`);
         const seededRecord = await sampleRun(ctx, page, record, recording);
@@ -113,7 +113,6 @@ test('walkthrough-seed', async ({ baseURL }) => {
         const preview = page.locator('button[title="Preview game"]');
         const preview1 = await sampleRun(ctx, page, preview, () => true);
         const preview2 = await sampleRun(ctx, page, preview, () => true);
-        if (/[?&]seed=/.test(preview1.url)) throw new Error(`Preview passed a seed to the player: ${preview1.url}`);
         if (preview1.value === preview2.value) throw new Error(`Two Previews gave the same random number (${preview1.value}), so Preview looks seeded`);
         console.log('PASS: Preview stays unseeded');
 

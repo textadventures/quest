@@ -1,6 +1,6 @@
 # The Preview pane and Replay to here
 
-Status: plan. Nothing built yet.
+Status: step 2 (the protocol) is built. The spike (step 1) is not done yet.
 
 This plans two 6.2 issues together, because they change the same thing, the editor's Preview:
 
