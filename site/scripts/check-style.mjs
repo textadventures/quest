@@ -26,11 +26,13 @@ import { dirname, join, relative } from "node:path";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const docsDir = join(__dirname, "..", "src", "content", "docs");
+const skillDir = join(__dirname, "..", "..", "plugins", "questviva", "skills", "questviva");
 
 // Pages written to STE's sentence-length rules. Add a page here when it is
 // rewritten to them.
 const STE_PAGES = [
   "howto/characters/ask-tell.md",
+  "howto/index.md",
   "howto/characters/moving.md",
   "howto/characters/pages.md",
   "howto/characters/talking.md",
@@ -126,6 +128,14 @@ const STE_PAGES = [
   "reference/js-classic.md",
   "reference/js.md",
   "reference/script-commands.md",
+];
+
+// The agent skill follows the rules too, because AI agents read it.
+const SKILL_PAGES = [
+  "SKILL.md",
+  "references/asl-primer.md",
+  "references/elements.md",
+  "references/gamebooks.md",
 ];
 
 const PROCEDURAL_LIMIT = 20;
@@ -325,7 +335,9 @@ if (args[0] === "--report") {
   process.exit(0);
 }
 
-const pages = args.length > 0 ? args : STE_PAGES.map((p) => join(docsDir, p));
+const pages = args.length > 0
+  ? args
+  : [...STE_PAGES.map((p) => join(docsDir, p)), ...SKILL_PAGES.map((p) => join(skillDir, p))];
 let failed = false;
 for (const path of pages) {
   const { problems } = checkPage(path);
