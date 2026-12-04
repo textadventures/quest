@@ -522,7 +522,10 @@ function preloadImageSize(url) {
 
 async function getResourceUrl(name) {
     if (resourceRoot) {
-        const url = resourceRoot + name;
+        // Resolved, not joined, so a game naming a file by its full address (https://...) gets
+        // that address, as it would with no resourceRoot.
+        let url = resourceRoot + name;
+        try { url = new URL(name, new URL(resourceRoot, window.location.href)).href; } catch { /* keep it joined */ }
         if (PRELOADABLE_IMAGE.test(name)) await preloadImageSize(url);
         return url;
     }
@@ -4080,7 +4083,8 @@ async function fetchGameBytes(url) {
         throw err;
     }
     const bytes = new Uint8Array(await response.arrayBuffer());
-    let filename = (response.url || url).split('/').pop()?.split('?')[0] || 'game.aslx';
+    const finalUrl = response.url || url;
+    let filename = finalUrl.split('/').pop()?.split('?')[0] || 'game.aslx';
     // dev-server.mjs's CORS-avoidance proxy rewrites the Text Adventures API's
     // sourceGameUrl to /game-resource/<url-encoded-real-url>, so the "last
     // segment" above is that encoded string, not a real filename, in local
@@ -4093,7 +4097,8 @@ async function fetchGameBytes(url) {
             filename = decoded.split('/').pop()?.split('?')[0] || filename;
         }
     } catch { /* not a valid encoded URL, keep filename as-is */ }
-    return { bytes, filename };
+    // finalUrl is where the game came from after any redirects, for a ?url= game's resourceRoot.
+    return { bytes, filename, finalUrl };
 }
 
 // ── Boot ─────────────────────────────────────────────────────────────────────
@@ -4313,15 +4318,19 @@ async function fetchGameBytes(url) {
         let absoluteGameUrl = gameUrl;
         try { absoluteGameUrl = new URL(gameUrl, window.location.href).href; } catch { /* fetch reports it */ }
         const gamePromise = fetchGameBytes(absoluteGameUrl);
-        // Images, sounds and scripts load from beside the game, as they would for a game opened
-        // from a folder. A .quest package's own resources still come from the package (the
-        // bridge's GetUrlAsync asks the game first), so this only reaches files it doesn't have.
-        try { resourceRoot = new URL('.', absoluteGameUrl).href; } catch { /* as above */ }
 
         document.addEventListener('DOMContentLoaded', async () => {
             showLoading();
             try {
-                const { bytes, filename } = await gamePromise;
+                const { bytes, filename, finalUrl } = await gamePromise;
+                // Images, sounds and scripts the game asks the player for (GetFileURL, picture,
+                // play sound, its <javascript> files) load from beside the game, wherever a
+                // redirect took it, as they would for a game opened from a folder. A .quest
+                // package's own resources still come from the package (the bridge's GetUrlAsync
+                // asks the game first), so this only reaches files it doesn't have. A stylesheet
+                // the game adds itself, or an <img> written into its text, still resolves against
+                // the page.
+                try { resourceRoot = new URL('.', finalUrl).href; } catch { /* as above */ }
                 // An .aslx is an author's source file, so Debug is on for it as for source=local
                 // and source=qv; a published .quest, .asl or .cas gets none. An embedded player
                 // is a reader's example, not the author's work in progress, so it gets none either.

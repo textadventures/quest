@@ -2,7 +2,10 @@
 // frames /demo/?url=<game>&embed=1.
 //   1. An embedded .aslx gets no Debug button: it's a reader's example, not the author's work in
 //      progress. Without ?embed=1 it still gets one (debugger.spec.mjs checks that too).
-//   2. A picture the game doesn't carry loads from beside the game, not from beside the page.
+//   2. A picture the game doesn't carry loads from beside the game, not from beside the page, and
+//      one it names by its full address loads from that address.
+//   3. A ?url= relative to the page resolves against the page's address, not its <base href>, as
+//      on the docs' /demo/ page, whose base is the player's CDN copy.
 //
 // Requires the WasmPlayer dev server running locally:
 //   node ../../src/WasmPlayer/dev-server.mjs
@@ -40,6 +43,7 @@ const GAME = `<asl version="610">
     <start type="script">
       msg ("Embed URL test.")
       picture ("beside.png")
+      picture ("https://elsewhere.example.test/full.png")
     </start>
   </game>
   <object name="room">
@@ -58,9 +62,8 @@ test('embed-url', async ({ baseURL }) => {
         for (const [query, expectVisible] of [['&embed=1', false], ['', true]]) {
             const page = await browser.newPage();
             await page.goto(`${baseURL}/?url=/e2e-fixtures/debugger-test.aslx${query}`);
-            await page.waitForSelector('#txtCommand', { state: 'visible', timeout: 30000 });
-            // setCanDebug runs as the game starts; give it the same moment debugger.spec.mjs does.
-            await page.waitForTimeout(300);
+            // setCanDebug runs before the game's start, so once the room is described it has.
+            await page.getByText('A kitchen.').first().waitFor({ timeout: 30000 });
             const display = await page.$eval('#cmdDebug', el => getComputedStyle(el).display);
             if ((display !== 'none') !== expectVisible) {
                 throw new Error(`?url= .aslx${query || ' (not embedded)'}: Debug button display is ` +
@@ -74,8 +77,8 @@ test('embed-url', async ({ baseURL }) => {
         const pictureRequests = [];
         await page.route('**/embed-url-test/games/game.aslx', route =>
             route.fulfill({ status: 200, contentType: 'text/xml', body: GAME }));
-        await page.route('**/beside.png', route => {
-            pictureRequests.push(new URL(route.request().url()).pathname);
+        await page.route(/\/(beside|full)\.png$/, route => {
+            pictureRequests.push(route.request().url());
             return route.fulfill({ status: 200, contentType: 'image/png', body: png() });
         });
         await page.goto(`${baseURL}/?url=/embed-url-test/games/game.aslx&embed=1`);
@@ -86,10 +89,28 @@ test('embed-url', async ({ baseURL }) => {
         if (new URL(src, baseURL).pathname !== '/embed-url-test/games/beside.png') {
             throw new Error(`The picture's src is ${src}, expected it beside the game at /embed-url-test/games/beside.png`);
         }
-        if (!pictureRequests.includes('/embed-url-test/games/beside.png')) {
+        if (!pictureRequests.includes(`${new URL(baseURL).origin}/embed-url-test/games/beside.png`)) {
             throw new Error(`The picture was requested from ${JSON.stringify(pictureRequests)}, not from beside the game`);
         }
+        await page.locator('img[src="https://elsewhere.example.test/full.png"]').waitFor({ state: 'attached', timeout: 10000 });
         await page.close();
+
+        // ── 3. ?url= resolved against the page, not its <base href> ──────────
+        // The player's own page, served from /nested/ with a <base href> of the site root, so its
+        // scripts still load. games/game.aslx is /nested/games/game.aslx from the page, and
+        // /games/game.aslx from the base, which 404s.
+        const basePage = await browser.newPage();
+        const template = await (await basePage.request.get(`${baseURL}/`)).text();
+        const nested = template.replace('<head>', `<head>\n    <base href="${baseURL}/" />`);
+        await basePage.route(/\/nested\/demo\.html/, route =>
+            route.fulfill({ status: 200, contentType: 'text/html', body: nested }));
+        await basePage.route('**/nested/games/game.aslx', route =>
+            route.fulfill({ status: 200, contentType: 'text/xml', body: GAME }));
+        await basePage.route(/\/(beside|full)\.png$/, route =>
+            route.fulfill({ status: 200, contentType: 'image/png', body: png() }));
+        await basePage.goto(`${baseURL}/nested/demo.html?url=games/game.aslx&embed=1`);
+        await basePage.getByText('Embed URL test.').waitFor({ timeout: 30000 });
+        await basePage.close();
     } finally {
         await browser.close();
     }
