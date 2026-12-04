@@ -54,6 +54,8 @@ export interface PlayerUiAdapter {
     resetOutput(): void;
     /** ?clock=manual (a test hook): never start the timer, so time only moves when a test says. */
     useManualClock(): void;
+    /** Stops the clock until the engine next asks for a tick: a Preview's Replay to here runs on recorded time. */
+    stopClock(): void;
 
     // ── Saving ──
 
@@ -76,6 +78,11 @@ export interface PlayerUiAdapter {
      * Leaves the unsaved-progress flag alone.
      */
     addSaveNotice(): (html: string) => void;
+    /**
+     * A Preview's Replay to here found the first turn whose output differs from when it was played,
+     * or a step it couldn't replay: adds a notice saying so, as plain text, after that turn's output.
+     */
+    addReplayNotice(text: string): void;
     clearUnsavedProgress(): void;
     /** Sets the unsaved-progress flag again, after a save that failed. */
     markUnsavedProgress(): void;

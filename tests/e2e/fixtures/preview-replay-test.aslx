@@ -1,0 +1,60 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- A Preview's Replay to here (wasmplayer/preview-replay.spec.mjs): random numbers, a timer,
+       and a second room. The spec's stand-in editor sends this game back with "Version one"
+       changed, as an edit would. -->
+  <game name="PreviewReplayTest">
+    <rolled type="int">0</rolled>
+    <rings type="int">0</rings>
+  </game>
+
+  <command name="roll">
+    <pattern>roll</pattern>
+    <script>
+      game.rolled = GetRandomInt(1, 1000000)
+      msg ("You rolled " + game.rolled + ".")
+    </script>
+  </command>
+
+  <command name="wind">
+    <pattern>wind</pattern>
+    <script>
+      msg ("You wind the clock.")
+      EnableTimer (bell)
+    </script>
+  </command>
+
+  <timer name="bell">
+    <interval>2</interval>
+    <script>
+      game.rings = game.rings + 1
+      msg ("The bell rings (" + game.rings + ").")
+      if (game.rings &gt;= 2) {
+        DisableTimer (bell)
+      }
+    </script>
+  </timer>
+
+  <object name="room">
+    <inherit name="editor_room" />
+    <description>The first room.</description>
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+    <exit alias="north" to="hall">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+
+  <object name="hall">
+    <inherit name="editor_room" />
+    <description>Version one.</description>
+    <exit alias="south" to="room">
+      <inherit name="southdirection" />
+    </exit>
+  </object>
+
+</asl>

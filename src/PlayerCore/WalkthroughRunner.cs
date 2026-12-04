@@ -2,13 +2,25 @@ using QuestViva.Common;
 
 namespace QuestViva.PlayerCore;
 
-public class WalkthroughRunner(IGameDebug game, string walkthrough)
+public class WalkthroughRunner
 {
     public delegate Task ClearBufferEventHandler();
 
     public delegate Task OutputEventHandler(string text);
 
-    private readonly IGame _game = (IGame) game;
+    public delegate Task StepEventHandler(int index);
+
+    /// <summary>
+    /// One step of a step list: a walkthrough step, plus what the player sent with a command when
+    /// it was recorded - the seconds of game time since the last turn, and the command's metadata
+    /// (an object link's names, say) - so that a replay passes the same.
+    /// </summary>
+    public record Step(string Text, int ElapsedTime = 0, Dictionary<string, string>? Metadata = null);
+
+    private readonly IGameDebug _gameDebug;
+    private readonly IGame _game;
+    private readonly string? _walkthrough;
+    private readonly IReadOnlyList<Step>? _steps;
     private bool _cancelled;
     private MenuData? _menu;
     private bool _pausing;
@@ -18,11 +30,41 @@ public class WalkthroughRunner(IGameDebug game, string walkthrough)
     private bool _questionInline;
     private bool _waiting;
 
-    public int Steps => game.Walkthroughs.Walkthroughs[walkthrough].Steps.Length;
+    // Runs a walkthrough from the game file.
+    public WalkthroughRunner(IGameDebug game, string walkthrough)
+    {
+        _gameDebug = game;
+        _game = (IGame) game;
+        _walkthrough = walkthrough;
+    }
+
+    // Runs a list of steps that isn't in the game file: the editor Preview's Replay to here
+    // (docs/preview-pane-and-replay.md, decision 6). As well as a walkthrough's steps, a step
+    // list can have tick:N, which passes N seconds of game time, as the player's clock did
+    // between two inputs.
+    public WalkthroughRunner(IGameDebug game, IReadOnlyList<Step> steps)
+    {
+        _gameDebug = game;
+        _game = (IGame) game;
+        _steps = steps;
+    }
+
+    public int Steps => _steps?.Count ?? _gameDebug.Walkthroughs.Walkthroughs[_walkthrough!].Steps.Length;
+
+    // Whether the runner writes its own lines (a menu's caption and the option chosen, an
+    // assert's result) to the output. A replay leaves them out, so the output is the game's own,
+    // as when it was played.
+    public bool Echo { get; init; } = true;
 
     public event OutputEventHandler? Output;
 
     public event ClearBufferEventHandler? ClearBuffer;
+
+    // Before each step runs, and once it has finished (with any waits it opened clicked through),
+    // with the step's index.
+    public event StepEventHandler? StepStarting;
+
+    public event StepEventHandler? StepFinished;
 
     public async Task Run()
     {
@@ -39,11 +81,19 @@ public class WalkthroughRunner(IGameDebug game, string walkthrough)
             await FinishStep();
         }
 
-        foreach (var cmd in game.Walkthroughs.Walkthroughs[walkthrough].Steps)
+        var steps = _steps ?? _gameDebug.Walkthroughs.Walkthroughs[_walkthrough!].Steps.Select(s => new Step(s)).ToList();
+        for (var index = 0; index < steps.Count; index++)
         {
             if (_cancelled)
             {
                 break;
+            }
+
+            var step = steps[index];
+            var cmd = step.Text;
+            if (StepStarting != null)
+            {
+                await StepStarting.Invoke(index);
             }
 
             if (_showingMenu)
@@ -68,7 +118,7 @@ public class WalkthroughRunner(IGameDebug game, string walkthrough)
             {
                 var expr = cmd.Substring(7);
                 WriteLine("<br><b>Assert:</b> " + expr);
-                if (await game.AssertAsync(expr))
+                if (await _gameDebug.AssertAsync(expr))
                 {
                     WriteLine("<br><span style=\"color:green\"><b>Pass</b></span>");
                 }
@@ -88,7 +138,7 @@ public class WalkthroughRunner(IGameDebug game, string walkthrough)
             }
             else if (cmd.StartsWith("event:"))
             {
-                var eventData = cmd.Substring(6).Split([';'], 2);
+                var eventData = cmd.Substring(6).Split(';', 2);
                 var eventName = eventData[0];
                 var param = eventData[1];
                 await _game.SendEvent(eventName, param);
@@ -100,12 +150,25 @@ public class WalkthroughRunner(IGameDebug game, string walkthrough)
                 var res = $"{diff.Hours}:{diff.Minutes}:{diff.Seconds}";
                 WriteLine("Walkthrough Runtime: " + res);
             }
+            else if (_steps != null && cmd.StartsWith("tick:"))
+            {
+                await _gameDebug.TickUntilSuspended(int.Parse(cmd[5..].Trim()));
+            }
+            else if (_steps != null)
+            {
+                await _game.SendCommand(cmd, step.ElapsedTime, step.Metadata ?? []);
+            }
             else
             {
                 await _game.SendCommand(cmd);
             }
 
             await FinishStep();
+
+            if (StepFinished != null && !_cancelled)
+            {
+                await StepFinished.Invoke(index);
+            }
 
             if (_cancelled)
             {
@@ -140,7 +203,7 @@ public class WalkthroughRunner(IGameDebug game, string walkthrough)
             var elapsedTime = Interlocked.Exchange(ref _queuedTickSeconds, 0);
             if (elapsedTime > 0)
             {
-                await game.TickUntilSuspended(elapsedTime);
+                await _gameDebug.TickUntilSuspended(elapsedTime);
             }
 
             if (ClearBuffer != null)
@@ -224,14 +287,14 @@ public class WalkthroughRunner(IGameDebug game, string walkthrough)
     // swallowed - as it did every step after it, so the walkthrough "passed" without running.
     private async Task SetBlockMenuResponse(string key)
     {
-        if (!await WalkthroughPrompts.IsBlockMenuWaitingAsync(game))
+        if (!await WalkthroughPrompts.IsBlockMenuWaitingAsync(_gameDebug))
         {
             throw new Exception("No menu is waiting for an answer");
         }
 
         WriteLine("Menu");
         WriteLine("  - " + key);
-        if (!await WalkthroughPrompts.IsBlockMenuOptionAsync(game, key))
+        if (!await WalkthroughPrompts.IsBlockMenuOptionAsync(_gameDebug, key))
         {
             throw new Exception("Menu response was not an option");
         }
@@ -300,6 +363,11 @@ public class WalkthroughRunner(IGameDebug game, string walkthrough)
 
     private void WriteLine(string text)
     {
+        if (!Echo)
+        {
+            return;
+        }
+
         Output?.Invoke(text);
     }
 

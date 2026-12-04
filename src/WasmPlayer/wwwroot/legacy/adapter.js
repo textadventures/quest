@@ -9,6 +9,10 @@
 
 window.QuestPlayerUis = window.QuestPlayerUis || {};
 
+// A Preview's Replay to here notice (addReplayNotice), the same in both UIs (see ui-v2's main.ts).
+const REPLAY_NOTICE_STYLE = "margin: 0.5em 0; padding: 0.25em 0.75em; border-left: 3px solid #d97706; "
+    + "background: rgba(217, 119, 6, 0.12); font-style: italic;";
+
 window.QuestPlayerUis.legacy = {
     // Engine calls (WasmPlayerBridge's JSImports).
     addTextAndScroll: (html) => addTextAndScroll(html),
@@ -51,6 +55,7 @@ window.QuestPlayerUis.legacy = {
     useManualClock() {
         window.startTimer = () => {};
     },
+    stopClock: () => stopTimer(),
 
     // Saving.
     getOutputHtml: () => $("#divOutput").html(),
@@ -69,6 +74,14 @@ window.QuestPlayerUis.legacy = {
             notice.innerHTML = html;
             writeToTranscript(html);
         };
+    },
+    addReplayNotice(text) {
+        if (getCurrentDiv() == null) createNewDiv("left");
+        $("<div class=\"qv-replay-notice\" role=\"note\"></div>")
+            .attr("style", REPLAY_NOTICE_STYLE)
+            .text(text)
+            .appendTo(getCurrentDiv());
+        scrollToEnd();
     },
     clearUnsavedProgress: () => clearUnsavedProgress(),
     markUnsavedProgress: () => markUnsavedProgress(),

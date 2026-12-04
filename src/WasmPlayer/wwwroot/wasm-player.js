@@ -176,9 +176,19 @@ function answerGameRequest(data) {
 
 // Tells the editor what its Preview pane's header can offer, as that header has the controls an
 // embedded player doesn't show (see embedded). Sent whenever it may have changed.
+// Also what Replay to here can do: how many steps there are to replay, whether a replay is
+// running, and which step's output first differed on the last replay (null when none did).
 function postPreviewState() {
     if (!embedded || !currentIsPreview || !editorChannel) return;
-    editorChannel.postMessage({ type: 'state', editor: editorLinkId, canDebug: currentCanDebug });
+    editorChannel.postMessage({
+        type: 'state',
+        editor: editorLinkId,
+        canDebug: currentCanDebug,
+        steps: bugReportSteps.length,
+        canReplay: canReplay(),
+        replaying: !!replay,
+        changedStep,
+    });
 }
 
 function editorLinkClosedMessage(data) {
@@ -196,8 +206,13 @@ async function whenNoTurnInFlight() {
 
 // The editor's Walkthrough Play and Record give a seed, so the walkthrough's random numbers are
 // the same each time. The bridge keeps it for every later Initialise, so a Restart keeps it too.
+// keptSeed remembers it, for Replay to here to put back after it has started with the seed of the
+// game it replays.
+let keptSeed = null;
 function applyGameSeed(seed) {
-    if (Number.isInteger(seed)) Bridge.SetRandomSeed(seed);
+    if (!Number.isInteger(seed)) return;
+    keptSeed = seed;
+    Bridge.SetRandomSeed(seed);
 }
 
 // The "Show in editor" link the Editor's play-test puts after a script error
@@ -240,10 +255,23 @@ let recordWalkthroughName = null;
 let recordedSteps = [];
 
 // Every input the player has given since the game started or was loaded, as walkthrough steps,
-// for the Save/Load dialog's "Copy for a bug report" (see buildBugReport). Unlike recordedSteps
-// this is always kept, and starts again with each game (resetBugReportSteps).
+// for the Save/Load dialog's "Copy for a bug report" (see buildBugReport) and for a Preview's
+// Replay to here (see replayToHere). Unlike recordedSteps this is always kept, and starts again
+// with each game (resetBugReportSteps). Each is { text, elapsedTime, metadata, output }: the step;
+// for a command, the seconds of game time before it and its metadata, as the UI sent them; and
+// the step's output as plain text, which a replay compares its own output with. Between inputs,
+// each tick of the game clock is a step too, tick:N, so a replay passes game time as the clock did.
 let bugReportSteps = [];
 let bugReportFromSave = false;
+// The random seed the game started with, which a replay starts with again.
+let recordSeed = null;
+// The step the game's output is added to: the latest. Output after its turn (once a wait or pause
+// in it has been clicked through, say) is its output too, as on a replay, where the walkthrough
+// runner clicks through waits as part of the step.
+let outputStep = null;
+// The step that was latest when a wait or pause began, whose output the rest of that turn is,
+// even if a tick of the clock has been recorded meanwhile.
+let promptStep = null;
 
 // How many inputs the player has given since the game was last saved, loaded or started: when
 // there are some, the Save/Load dialog checks before loading a save or starting again.
@@ -253,10 +281,52 @@ function resetBugReportSteps(fromSave) {
     bugReportSteps = [];
     bugReportFromSave = fromSave;
     stepsSinceSave = 0;
+    outputStep = null;
+    promptStep = null;
+    recordSeed = Bridge.GetRandomSeed();
+    changedStep = null;
+    updateReplayUi();
 }
 
-function recordStep(step) {
+// An input (or a tick of the clock) is starting: its output goes to a new step.
+function beginStep(text, extra = {}) {
+    const step = { text, output: '', ...extra };
     bugReportSteps.push(step);
+    outputStep = step;
+    updateReplayUi();
+    return step;
+}
+
+// Runs the rest of a turn that stopped at a wait or pause, with its output going to the step it
+// belongs to (see promptStep).
+async function continueStepTurn(run) {
+    const step = promptStep;
+    promptStep = null;
+    if (!step || step === outputStep) return run();
+    const latest = outputStep;
+    outputStep = step;
+    try {
+        return await run();
+    } finally {
+        if (outputStep === step) outputStep = latest;
+    }
+}
+
+// The game's text (WasmPlayerBridge sends it in a Preview), as plain text, for the step it belongs
+// to, or for the step being replayed.
+const outputTextTemplate = document.createElement('template');
+function captureOutput(html) {
+    if (!replay && !outputStep) return;
+    outputTextTemplate.innerHTML = html;
+    const text = outputTextTemplate.content.textContent ?? '';
+    outputTextTemplate.innerHTML = '';
+    if (replay) replay.output += text;
+    else outputStep.output += text;
+}
+
+// Once an input's turn is over: counts it as progress since the last save, and adds it to a
+// walkthrough being recorded.
+function recordStep(step) {
     stepsSinceSave++;
     if (walkthroughStatusMode !== 'record') return;
     recordedSteps.push(step);
@@ -270,7 +340,11 @@ function updateWalkthroughStatusUi() {
     const status = document.getElementById('qv-recording-status');
     const stopBtn = document.getElementById('qv-recording-stop');
     if (walkthroughStatusMode === 'replay') {
-        if (status) status.textContent = 'Replaying existing steps…';
+        if (status) {
+            status.textContent = replay
+                ? `Replaying — step ${Math.max(replay.index, 0) + 1} of ${replay.steps.length}`
+                : 'Replaying existing steps…';
+        }
         stopBtn?.setAttribute('aria-label', 'Cancel replay');
     } else if (walkthroughStatusMode === 'play') {
         if (status) status.textContent = 'Playing…';
@@ -918,16 +992,22 @@ window.WebPlayer = {
 
     async sendCommand(command, tickCount, metadata) {
         const metadataJson = metadata ? JSON.stringify(metadata) : null;
+        beginStep(command, { elapsedTime: tickCount || 0, metadata: metadata ?? null });
         await playerTurn(() => Bridge.SendCommand(command, tickCount, metadataJson));
         canSendCommand = true;
         recordStep(command);
     },
 
-    async uiChoice(choice) { await playerTurn(() => Bridge.SetMenuResponse(choice)); recordStep(`menu:${choice}`); },
+    async uiChoice(choice) {
+        beginStep(`menu:${choice}`);
+        await playerTurn(() => Bridge.SetMenuResponse(choice));
+        recordStep(`menu:${choice}`);
+    },
     async uiChoiceCancel() { await playerTurn(() => Bridge.SetMenuResponse(null)); },
     async uiTick(tickCount) {
         // A timer firing mid-change would run its script against a half-built UI.
         await interfaceChangesApplied;
+        beginStep(`tick:${tickCount}`);
         turnsInFlight++;
         const errorsBefore = Bridge.GetRecentErrorCount();
         try {
@@ -941,11 +1021,17 @@ window.WebPlayer = {
             if (Bridge.GetRecentErrorCount() !== errorsBefore) refreshDebuggerAfterTurn();
         }
     },
-    async uiEndWait() { await playerTurn(() => Bridge.FinishWait()); },
-    async uiEndPause() { await playerTurn(() => Bridge.FinishPause()); },
-    async uiSetQuestionResponse(response) { await playerTurn(() => Bridge.SetQuestionResponse(response)); recordStep(`answer:${response ? 'yes' : 'no'}`); },
+    async uiEndWait() { await continueStepTurn(() => playerTurn(() => Bridge.FinishWait())); },
+    async uiEndPause() { await continueStepTurn(() => playerTurn(() => Bridge.FinishPause())); },
+    async uiSetQuestionResponse(response) {
+        const step = `answer:${response ? 'yes' : 'no'}`;
+        beginStep(step);
+        await playerTurn(() => Bridge.SetQuestionResponse(response));
+        recordStep(step);
+    },
 
     async uiSendEvent(eventName, param) {
+        beginStep(`event:${eventName};${param ?? ''}`);
         await playerTurn(() => Bridge.SendEvent(eventName, param));
         canSendCommand = true;
         recordStep(`event:${eventName};${param ?? ''}`);
@@ -1398,6 +1484,7 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
         showMenu: (caption, optionsJson, allowCancel) => playerUi.showMenu(caption, JSON.parse(optionsJson), allowCancel),
         showQuestion: (caption) => playerUi.showQuestion(caption),
         beginWait: () => {
+            promptStep = outputStep;
             window.QuestGamepad?.beginWait();
             playerUi.beginWait();
         },
@@ -1406,7 +1493,12 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
             playerUi.setTurnPending(pending);
             if (!pending) scheduleInterfaceChanges();
         },
-        beginPause: (ms) => whenClockRuns(() => playerUi.beginPause(ms)),
+        beginPause: (ms) => {
+            promptStep = outputStep;
+            whenClockRuns(() => playerUi.beginPause(ms));
+        },
+        replayStep: (index, finished) => replayStep(index, finished),
+        stepOutput: (html) => captureOutput(html),
         dismissPrompt: () => {
             window.QuestGamepad?.endWait();
             playerUi.dismissPrompt();
@@ -1482,6 +1574,13 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
         tick: (seconds) => Bridge.TickClock(seconds),
         fireNextTimeout: () => Bridge.FireNextTimeout(),
         seed: () => Bridge.GetRandomSeed(),
+        // What Replay to here has recorded, and found on its last replay.
+        replayState: () => ({
+            steps: bugReportSteps.map(step => step.text),
+            canReplay: canReplay(),
+            replaying: !!replay,
+            changedStep,
+        }),
     };
 
     if (bc) {
@@ -1500,6 +1599,9 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
                 // The editor asks for a restart. Nothing sends this yet: the Preview pane's header
                 // will (docs/preview-pane-and-replay.md). It's the same as the Restart button.
                 restartGame(null);
+            } else if (data.type === 'replay' && isPreview && data.editor === editorLinkId) {
+                // The Preview pane header's Replay to here: the same as the player's own button.
+                replayToHere();
             } else if (data.type === 'open-debugger' && isPreview && data.editor === editorLinkId) {
                 // The Preview pane header's Debug button: an embedded player shows none of its own.
                 if (currentCanDebug) openDebugger();
@@ -1667,6 +1769,104 @@ async function applyInterfaceChangesCore(attributes) {
 // what protects restartGame itself regardless of which control called it.
 let restartInProgress = false;
 
+// ── Replay to here ───────────────────────────────────────────────────────────
+// A Preview's Replay to here (docs/preview-pane-and-replay.md, decision 6): starts the game again
+// from the editor's latest copy, with the random seed it started with last time, and replays
+// every step the player has taken since (bugReportSteps), with the game time that passed between
+// them. The real-time clock is stopped meanwhile, so only the recorded time passes. Each step's
+// output is compared with the output recorded when it was played, and the first that differs is
+// marked in the output with a notice, and reported in the 'state' message (changedStep). The
+// steps replayed, with their new output, are the record from then on, so the player can play on
+// and replay again.
+let replay = null; // while replaying: { steps, replayed, index, output }
+let changedStep = null;
+
+function canReplay() {
+    return currentIsPreview && !bugReportFromSave && bugReportSteps.length > 0
+        && !replay && !restartInProgress && !walkthroughStatusMode;
+}
+
+function updateReplayUi() {
+    const button = document.getElementById('cmdReplay');
+    if (button) {
+        button.disabled = !canReplay();
+        // Legacy's toolbar buttons are jQuery UI buttons, which show disabled with a class.
+        if (window.jQuery?.fn.button && $(button).hasClass('ui-button')) $(button).button('refresh');
+    }
+    postPreviewState();
+}
+
+function normaliseOutput(text) {
+    return (text ?? '').replace(/\s+/g, ' ').trim();
+}
+
+async function replayToHere() {
+    if (!canReplay()) return;
+    const steps = bugReportSteps;
+    replay = { steps, replayed: [], index: -1, output: '' };
+    playerUi?.stopClock();
+    holdClock();
+    walkthroughStatusMode = 'replay';
+    updateWalkthroughStatusUi();
+    updateReplayUi();
+    let started = false;
+    let error = null;
+    try {
+        started = await restartGame(null, { seed: recordSeed });
+        if (started) {
+            // As before a walkthrough (see initWasmPlayer): let Begin's own work settle first.
+            await new Promise(resolve => setTimeout(resolve, 0));
+            error = await Bridge.RunSteps(JSON.stringify(steps.map(step => ({
+                text: step.text,
+                elapsedTime: step.elapsedTime ?? 0,
+                metadata: step.metadata ?? null,
+            }))));
+        }
+    } catch (e) {
+        error = e?.message ?? String(e);
+    } finally {
+        if (error) console.error('[Quest] Replay stopped:', error);
+        // A step that couldn't be replayed (a menu option the edit took away, say) is where the
+        // output first changed, if no earlier step's did.
+        if (error && changedStep === null && replay.index >= 0) markChangedStep(replay.index, error);
+        if (started) {
+            bugReportSteps = replay.replayed;
+            outputStep = bugReportSteps.at(-1) ?? null;
+        }
+        replay = null;
+        walkthroughStatusMode = null;
+        updateWalkthroughStatusUi();
+        releaseClock();
+        updateReplayUi();
+    }
+}
+
+// From WasmPlayerBridge.RunSteps: step `index` of the replay is starting, or has finished.
+function replayStep(index, finished) {
+    if (!replay) return;
+    if (!finished) {
+        replay.index = index;
+        replay.output = '';
+        updateWalkthroughStatusUi();
+        return;
+    }
+    const recorded = replay.steps[index];
+    replay.replayed.push({ ...recorded, output: replay.output });
+    if (changedStep === null && normaliseOutput(replay.output) !== normaliseOutput(recorded.output)) {
+        markChangedStep(index);
+    }
+}
+
+function markChangedStep(index, error = null) {
+    changedStep = index;
+    const text = replay.steps[index].text;
+    const step = text.startsWith('tick:') ? 'the game time passing' : `“${text}”`;
+    playerUi.addReplayNotice(error
+        ? `Replay stopped at ${step}: ${error}`
+        : `Changed: the output for ${step} is different from when you played it.`);
+    postPreviewState();
+}
+
 // Reloads a save (or, with saveBytes null, the fresh original game) on top
 // of the already-booted WASM runtime — used for in-game Load and "Start
 // from the beginning". Rebuilds the player chrome from scratch via
@@ -1679,15 +1879,18 @@ let restartInProgress = false;
 // another one. A fresh DOM means initUI()/setupPaperJs() are being bound to
 // brand-new elements each time, not the same live ones, so this isn't the
 // double-binding repeat-init the old comment here used to warn about.
-async function restartGame(saveBytes) {
-    if (restartInProgress) return;
+// Returns whether the game started. options.seed is the random seed to start it with, once only
+// (Replay to here).
+async function restartGame(saveBytes, options = {}) {
+    if (restartInProgress) return false;
     restartInProgress = true;
     // A save asked for before the restart is of the game being thrown away.
     turnOverWaiters = [];
     try {
-        await restartGameCore(saveBytes);
+        return await restartGameCore(saveBytes, options);
     } finally {
         restartInProgress = false;
+        updateReplayUi();
     }
 }
 
@@ -1705,7 +1908,7 @@ window.RestartGame = () => {
     setTimeout(() => restartGame(null), 0);
 };
 
-async function restartGameCore(saveBytes) {
+async function restartGameCore(saveBytes, { seed = null } = {}) {
     document.getElementById('qv-saves')?.close();
 
     // Bridge.Initialise/Begin re-run the whole game's startup (Bridge.Initialise
@@ -1735,12 +1938,18 @@ async function restartGameCore(saveBytes) {
         // Initialise swaps in a fresh copy of the UI (preparePlayerUi), as at boot.
         restartingPlayerUi = true;
         let ok;
+        if (Number.isInteger(seed)) Bridge.SetRandomSeed(seed);
         try {
             ok = saveBytes
                 ? await Bridge.InitialiseWithSave(originalGameBytes, originalGameFilename, saveBytes)
                 : await Bridge.Initialise(originalGameBytes, originalGameFilename);
         } finally {
             restartingPlayerUi = false;
+            // Later Restarts pick a seed of their own again, or use the one the editor gave.
+            if (Number.isInteger(seed)) {
+                if (keptSeed === null) Bridge.ClearRandomSeed();
+                else Bridge.SetRandomSeed(keptSeed);
+            }
         }
         if (!ok) {
             // The engine rejected the game's contents again (or the save didn't
@@ -1751,7 +1960,7 @@ async function restartGameCore(saveBytes) {
             showSavesError(errors.length
                 ? `Failed to load. ${errors.join(' ')}`
                 : 'Failed to load that save.');
-            return;
+            return false;
         }
 
         resetBugReportSteps(!!saveBytes);
@@ -1774,6 +1983,7 @@ async function restartGameCore(saveBytes) {
         await Bridge.Begin();
         // An open Debugger would otherwise show the old session until the next turn.
         refreshDebuggerAfterTurn();
+        return true;
     } finally {
         restartingEl?.classList.add('hidden');
     }
@@ -2393,6 +2603,8 @@ function ensureSavesDialogWired() {
 // was loaded from a save, a note that the save is needed too, since the steps only start there. In
 // English whatever the game's language, as it's written for the game's author.
 function buildBugReport() {
+    // tick:N is only for Replay to here: a walkthrough doesn't have it.
+    const inputSteps = bugReportSteps.map(step => step.text).filter(text => !text.startsWith('tick:'));
     const ifid = Bridge.GetGameIfid();
     const lines = [
         `Game: ${currentGameName || originalGameFilename || 'unknown'}` + (originalGameFilename && currentGameName ? ` (${originalGameFilename})` : ''),
@@ -2403,8 +2615,8 @@ function buildBugReport() {
             ? 'Started from: a saved game. Send the save too (Save to file); the steps below start from it.'
             : 'Started from: the beginning',
         '',
-        `Steps (${bugReportSteps.length}), to paste into a walkthrough with the same random seed:`,
-        ...bugReportSteps,
+        `Steps (${inputSteps.length}), to paste into a walkthrough with the same random seed:`,
+        ...inputSteps,
     ];
     return lines.join('\n');
 }
@@ -3473,11 +3685,24 @@ function wireDebuggerRestartButton(isPreview) {
         restartGame(null);
     });
     cmdDebug.insertAdjacentElement('afterend', cmdRestart);
+
+    // Replay to here (see replayToHere), beside Restart.
+    const cmdReplay = document.createElement('button');
+    cmdReplay.id = 'cmdReplay';
+    cmdReplay.type = 'button';
+    cmdReplay.textContent = 'Replay to here';
+    cmdReplay.disabled = !canReplay();
+    cmdReplay.addEventListener('click', () => replayToHere());
+    cmdRestart.insertAdjacentElement('afterend', cmdReplay);
+
     // Matches the jQuery UI ".ui-button" look cmdDebug/cmdSave already have
     // (applied to them by initPlayerUI's "$('#gameBorder button').button()"
-    // — which already ran by the time this is called, so it never touches
-    // this button; do it explicitly here instead).
-    if (window.jQuery) $(cmdRestart).button();
+    // — which already ran by the time this is called, so they never touch
+    // these buttons; do it explicitly here instead).
+    if (window.jQuery) {
+        $(cmdRestart).button();
+        $(cmdReplay).button();
+    }
 }
 
 // Nothing here can ever work over file:// — the runtime fetches its own

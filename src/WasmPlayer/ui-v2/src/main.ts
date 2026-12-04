@@ -99,6 +99,10 @@ function updateSaveButton(): void {
 }
 const ignore = (): void => {};
 
+// A Preview's Replay to here notice (addReplayNotice), the same in both UIs (see legacy's adapter.js).
+const REPLAY_NOTICE_STYLE = 'margin: 0.5em 0; padding: 0.25em 0.75em; border-left: 3px solid #d97706; '
+    + 'background: rgba(217, 119, 6, 0.12); font-style: italic;';
+
 // Element names the engine's Show/Hide requests use (WasmPlayerBridge.ElementMap).
 const requestParts: Record<string, string> = {
     '#gamePanes': 'panes',
@@ -173,6 +177,7 @@ const adapter: PlayerUiAdapter = {
         state.hasUnsavedProgress = false;
     },
     useManualClock: timer.useManualClock,
+    stopClock: timer.stop,
 
     // Saving
     getOutputHtml: () => output()?.getHtml() ?? '',
@@ -191,6 +196,17 @@ const adapter: PlayerUiAdapter = {
             notice.innerHTML = html;
             WebPlayer.transcript?.write(html);
         };
+    },
+    addReplayNotice(text) {
+        const out = output();
+        if (!out) return;
+        const notice = document.createElement('div');
+        notice.className = 'qv-replay-notice';
+        notice.setAttribute('role', 'note');
+        notice.setAttribute('style', REPLAY_NOTICE_STYLE);
+        notice.textContent = text;
+        out.addNodes([notice], notice.outerHTML);
+        out.scrollToEnd();
     },
     clearUnsavedProgress() {
         state.hasUnsavedProgress = false;

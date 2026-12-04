@@ -83,6 +83,11 @@ public partial class WasmPlayerBridge
     [JSExport]
     public static void SetRandomSeed(int seed) => _randomSeed = seed;
 
+    // Back to letting each Initialise pick a seed of its own. Replay to here sets the seed of the
+    // game it replays, and doesn't keep it for later Restarts.
+    [JSExport]
+    public static void ClearRandomSeed() => _randomSeed = null;
+
     // Set by wasm-player.js for the Editor's play-test (?source=editor), which follows each script
     // error with where it happened and a "Show in editor" link (see ScriptErrorLocationHtml).
     private static bool _editorPlayTest;
@@ -173,8 +178,14 @@ public partial class WasmPlayerBridge
 
     // Records what the engine emitted, before any player-side formatting, matching what the
     // headless harness's IPlayer sees.
-    private static void CaptureTranscript(string type, string text) =>
+    // A Preview also keeps the game's text for each step the player takes, which Replay to here
+    // compares its own output with (wasm-player.js's captureOutput). It goes through the UI
+    // buffer, so it reaches the player in order with the rest of the turn's calls.
+    private static void CaptureTranscript(string type, string text)
+    {
         _transcript?.Add(new TranscriptChunk(type, text));
+        if (_editorPlayTest && type == "text") _ui?.BufferStepOutput(text);
+    }
 
     private static async Task<bool> InitialiseCore(GameData gameData, Stream? saveData)
     {
@@ -559,13 +570,56 @@ public partial class WasmPlayerBridge
             return ex.Message;
         }
 
-        _ui.Runner = runner;
+        return await RunRunner(_ui, runner);
+    }
+
+    // Replay to here in an editor Preview (docs/preview-pane-and-replay.md, decision 6): runs the
+    // steps the player recorded, as a JSON array of { text, elapsedTime, metadata }, with tick:N
+    // for the game time that passed between inputs. Tells the player when each step starts and
+    // finishes (replayStep), so it can compare each step's output with the recorded output.
+    // Returns null once every step has run, or why it stopped.
+    [JSExport]
+    public static async Task<string?> RunSteps(string stepsJson)
+    {
+        if (_ui == null || GameDebug == null) return "Replay is not available for this game";
+        if (_ui.Runner != null) return "A walkthrough is already running";
+
+        WalkthroughRunner.Step[] steps;
+        try
+        {
+            steps = JsonSerializer.Deserialize(stepsJson, WasmJsonContext.Default.StepArray) ?? [];
+        }
+        catch (JsonException ex)
+        {
+            return ex.Message;
+        }
+
+        var ui = _ui;
+        var runner = new WalkthroughRunner(GameDebug, steps) { Echo = false };
+        runner.StepStarting += index =>
+        {
+            ui.FlushBuffer();
+            JsReplayStep(index, false);
+            return Task.CompletedTask;
+        };
+        runner.StepFinished += index =>
+        {
+            ui.FlushBuffer();
+            JsReplayStep(index, true);
+            return Task.CompletedTask;
+        };
+        return await RunRunner(ui, runner);
+    }
+
+    private static async Task<string?> RunRunner(WasmPlayerUi ui, WalkthroughRunner runner)
+    {
+        ui.Runner = runner;
         try
         {
             // A wait, pause, menu or question the game was already holding the turn on when the
             // walkthrough started (a start script's wait, say) is the runner's to answer first:
             // its steps would otherwise run alongside the suspended script (#3042).
-            _ui.HandPromptToRunner(runner);
+            ui.HandPromptToRunner(runner);
             await runner.Run();
             return null;
         }
@@ -575,8 +629,8 @@ public partial class WasmPlayerBridge
         }
         finally
         {
-            _ui.Runner = null;
-            await _ui.FlushBufferAndYieldAsync();
+            ui.Runner = null;
+            await ui.FlushBufferAndYieldAsync();
         }
     }
 
@@ -608,6 +662,12 @@ public partial class WasmPlayerBridge
 
     [JSImport("beginPause", "wasm-player")]
     internal static partial void JsBeginPause(int ms);
+
+    [JSImport("stepOutput", "wasm-player")]
+    internal static partial void JsStepOutput(string html);
+
+    [JSImport("replayStep", "wasm-player")]
+    internal static partial void JsReplayStep(int index, bool finished);
 
     [JSImport("dismissPrompt", "wasm-player")]
     internal static partial void JsDismissPrompt();
@@ -748,6 +808,8 @@ public partial class WasmPlayerBridge
         private Action<WalkthroughRunner>? _promptOnScreen;
 
         public void PromptAnswered() => _promptOnScreen = null;
+
+        public void BufferStepOutput(string text) => _uiBuffer.Add(() => JsStepOutput(text));
 
         public void HandPromptToRunner(WalkthroughRunner runner)
         {
@@ -1259,6 +1321,8 @@ public partial class WasmPlayerBridge
 [JsonSerializable(typeof(DebugData))]
 [JsonSerializable(typeof(TranscriptChunk[]))]
 [JsonSerializable(typeof(RecentErrorsData))]
+[JsonSerializable(typeof(WalkthroughRunner.Step[]))]
+[JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true)]
 internal partial class WasmJsonContext : JsonSerializerContext { }
 
 // Errors is oldest first; Total counts the ones that have dropped off the front too.
