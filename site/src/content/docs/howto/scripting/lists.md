@@ -219,7 +219,7 @@ That's usually what you want - it's what lets `list add (hat.inventoryverbs, "Po
 
 Assigning one local variable to another never copies: `l2 = l` leaves both names pointing at the same list.
 
-**An object list in an attribute cannot contain `null`.** A saved game cannot keep a `null` in an object list. So if you add `null` to an object list in an attribute, the script stops with an error. You also get an error if you set an attribute to an object list that contains `null`. An object list in a local variable can still contain `null`. Other lists and dictionaries can contain `null` in an attribute too.
+**A saved game cannot keep `null` in an object list.** If an object list in an attribute contains `null`, the game cannot be saved. The error message names the attribute. Remove the `null` from the list, or find the script that adds it. An object list in a local variable can contain `null`, because it is not saved. Other lists and dictionaries can contain `null` in an attribute too.
 
 ## See also
 

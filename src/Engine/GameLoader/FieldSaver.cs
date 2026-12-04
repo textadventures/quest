@@ -346,12 +346,13 @@ internal partial class FieldSaver
         public override void Save(GameXmlWriter writer, Element? element, string attribute, object value)
         {
             var list = (QuestList<Element>) value;
-            // The format has no way to write a null. An object list that belongs to an attribute
-            // refuses one (QuestList.CheckNullAllowed), but one nested in a list or dictionary can
-            // still hold one.
+            // The format has no way to write a null. A game can still add one (refusing it at add
+            // time would stop published games mid-play), so name the attribute to make it findable.
             if (list.Contains(null!))
             {
-                throw new Exception("An object list that contains null can't be saved");
+                throw new Exception(element != null
+                    ? $"Cannot save '{element.Name}.{attribute}': an object list can't hold null"
+                    : "Cannot save an object list that holds null");
             }
 
             var saveString = string.Join("; ", list.Select(e => e.Name));

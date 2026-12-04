@@ -126,8 +126,8 @@ public class NullInCollectionsSaveTests
         scripts["target"].ShouldBeNull();
     }
 
-    // An object list has no way to save a null, so one that belongs to an attribute refuses it.
-    // An object list in a local variable still takes one, as it always has.
+    // An object list has no way to save a null. A game can still add one, as it always could, but
+    // the save then fails with an error that names the attribute.
     [TestMethod]
     public async Task ALocalObjectList_StillTakesANull()
     {
@@ -141,10 +141,9 @@ public class NullInCollectionsSaveTests
     }
 
     [TestMethod]
-    [DataRow("addnulltostoredobjectlist", "Cannot add null to an object list that belongs to 'player'")]
-    [DataRow("storeobjectlistwithnull", "Cannot store an object list that contains null in 'player.nullobjectlist'")]
-    public async Task AnObjectListInAnAttribute_RefusesANull_AndTheGameStillSaves(
-        string command, string expectedError)
+    [DataRow("addnulltostoredobjectlist")]
+    [DataRow("storeobjectlistwithnull")]
+    public async Task AnObjectListInAnAttribute_TakesANull_AndTheSaveNamesTheAttribute(string command)
     {
         var worldModel = await StartGame();
         var errors = new List<string>();
@@ -152,13 +151,9 @@ public class NullInCollectionsSaveTests
 
         await worldModel.SendCommand(command);
 
-        errors.ShouldHaveSingleItem();
-        errors[0].ShouldContain(expectedError);
-
-        var saveData = worldModel.Save(SaveMode.SavedGame, html: null);
-        var reloaded = await Reload(saveData);
-        var stored = reloaded.Elements.Get("player").Fields.Get("nullobjectlist");
-        (stored is null or QuestList<Element> { Count: 0 }).ShouldBeTrue();
+        errors.ShouldBeEmpty();
+        var ex = Should.Throw<Exception>(() => worldModel.Save(SaveMode.SavedGame, html: null));
+        ex.Message.ShouldContain("Cannot save 'player.nullobjectlist': an object list can't hold null");
     }
 
     private async Task<string> SaveGameWithNulls(string command = "addnulls")
