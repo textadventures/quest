@@ -829,7 +829,7 @@ See also [give](#give), [useanything](#useanything).
 
 ## visited
 
-"visited" is a [boolean](/reference/attributes/types#boolean) attribute. Quest Viva's core library sets the "visited" attribute of an object to true when the player enters that object (room). There should usually be no need to set the visited attribute yourself, but you can read its value to see if the player has been to a room in your game.
+"visited" is a [boolean](/reference/attributes/types#boolean) attribute. Quest Viva's core library sets the "visited" attribute of a room to true when the player enters it, just after the room's [firstenter](#firstenter) script. If a script moves the player away before that point, the room is not marked as visited. Usually you do not need to set it yourself. But you can read it to see if the player has been to a room.
 
 ## volume
 

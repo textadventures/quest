@@ -132,6 +132,8 @@ When the player moves from one room to another, this is the order things happen 
 
 Each script finishes before the next one starts. A script that stops to ask the player something - with `GetInput()`, `Ask()` or `ShowMenu()` - suspends where it stands and holds up everything after it: the room description and the remaining scripts all wait until the player has answered, then the sequence carries on from where it left off.
 
+A script in this sequence can move the player to a different room, for example a trapdoor in "after entering the room for the first time". Then the sequence for the first room stops, and the sequence for the new room starts. The first room is marked as visited only if the sequence got to step 7. So if "before entering" sends the player back, the first-time scripts still run when the player gets into the room later.
+
 At the very start of the game there is no old room, so step 1 is skipped, step 10 does not happen at all, and the whole sequence runs after the game's start script and the object initialisation scripts.
 
 ## Object initialisation scripts
