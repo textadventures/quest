@@ -1,7 +1,7 @@
 // When the editor's map shows by itself (map-open-store.ts), and the line under it that says
 // whether players see a map. A new game opens with the map showing, and a game whose exits don't
-// agree with a grid opens without it. Each game remembers whether the map was last open or
-// closed. On a narrow window the map is a view of its own, so it never opens by itself. The line
+// agree with a grid opens without it the first time. Each game remembers whether the map was last
+// open or closed. On a narrow window the map is a view of its own, so it never opens by itself. The line
 // under the map turns on the player's map (game.gridmap), and then goes to its settings.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
@@ -106,6 +106,10 @@ test('map-defaults', async ({ baseURL }) => {
         await page.click('button:has-text("Apply")');
         await page.click('[role="dialog"] button:has-text("Apply")', { timeout: 5000 });
         await page.locator('#workspace-content [data-scope="tree-view"] [data-part="item"]', { hasText: 'Hall' }).first().waitFor({ timeout: 20000 });
+        // It was new when it was created, so it was remembered with the map open: forget that, to
+        // open it as a game opened for the first time
+        await page.locator('.save-chip-saved').waitFor({ state: 'visible', timeout: 10000 });
+        await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('questviva-map-open-')).forEach(k => localStorage.removeItem(k)));
         await reopen(page, baseURL, messy);
         if (await mapShowing(page)) throw new Error('Expected a game whose exits disagree with the map to open without it');
         console.log('PASS: a game whose exits disagree with the map opens without it');

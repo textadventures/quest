@@ -1363,6 +1363,8 @@ async function rekeyIfGameIdChanged(): Promise<void> {
     if (!currentGameId || currentGameId === _loadedGameId) return;
     await _adapter.rekey(currentGameId);
     _loadedGameId = currentGameId;
+    // Whether the map is open is remembered by gameid too
+    if (!get(isGamebook) && !isNarrowWindow()) saveMapOpen(currentGameId, get(mapPanelOpen));
 }
 
 // Forces any in-progress field edit to commit (blur fires its onchange) and
@@ -2384,9 +2386,9 @@ export const modelVersion = writable(0);
 export const mapPanelOpen = writable(false);
 
 // Opens or closes the map for the game just opened, as it was last left, or else as
-// map-open-store.ts's mapOpenByDefault says. On a narrow window the map is a view of its own,
-// which opening it would switch to, so there it's left closed, and isn't remembered either: going
-// on from it to the properties closes it there.
+// map-open-store.ts's mapOpenByDefault says, which is then remembered as how it was left. On a
+// narrow window the map is a view of its own, which opening it would switch to, so there it's left
+// closed, and isn't remembered either: going on from it to the properties closes it there.
 let _applyingMapOpen = false;
 function isNarrowWindow(): boolean {
     return typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
@@ -2395,7 +2397,18 @@ async function applyMapOpen(): Promise<void> {
     const gameId = _loadedGameId;
     let open = false;
     if (!get(isGamebook) && !isNarrowWindow()) {
-        open = (gameId ? await loadMapOpen(gameId) : null) ?? mapOpenByDefault(getMapData());
+        const stored = gameId ? await loadMapOpen(gameId) : null;
+        if (stored !== null) {
+            open = stored;
+        } else {
+            try {
+                open = mapOpenByDefault(getMapData());
+            } catch (e) {
+                // The map is never a reason for a game not to open
+                console.error("Couldn't work out whether to open the map", e);
+            }
+            if (gameId) saveMapOpen(gameId, open);
+        }
     }
     // Another game may have been opened meanwhile
     if (gameId !== _loadedGameId) return;

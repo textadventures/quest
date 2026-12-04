@@ -259,7 +259,9 @@
 
     function showMapToPlayers(): void {
         const key = gameKey();
-        if (key) setAttribute(key, "gridmap", "checkbox", "true");
+        if (!key) return;
+        const result = setAttribute(key, "gridmap", "checkbox", "true");
+        if (result.startsWith("error:")) showToast(result.slice("error:".length), "error");
     }
 
     // The game's map settings, on its Interface tab

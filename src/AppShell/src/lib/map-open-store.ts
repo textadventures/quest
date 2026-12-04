@@ -3,10 +3,10 @@ import { localStorageOrNull } from "./web-storage";
 import { buildScene, type MapData } from "./map";
 
 // Whether the editor's map (MapPanel) is open when a game is opened. Each game remembers whether
-// its author last had the map open or closed. A game with nothing remembered opens with the map
-// when players see one (game.gridmap), or when its map has no overlaps or exits that disagree with
-// it, as a new game's has. Many older games' exits don't agree with a grid, and those open without
-// it, rather than with a map full of warnings.
+// its author last had the map open or closed. The first time a game is opened, it opens with the
+// map when players see one (game.gridmap), or when its map has no overlaps or exits that disagree
+// with it, as a new game's has, and that's remembered from then on. Many older games' exits don't
+// agree with a grid, and those open without it, rather than with a map full of warnings.
 //
 // Stored per game like the tree's state (tree-state.ts): in localStorage, or in Electron's
 // ui-state file, whose entries are keyed by gameid and hold a list of strings, under "map:" and

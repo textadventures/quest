@@ -24,7 +24,7 @@ Quest Viva calculates where each room goes from its exits. For example, it draws
 
 You can see the full map while you write, even if the map is off for players. The map appears next to the room's properties. Like the player's map, it uses the exits to lay out the rooms. A dot shows the room where the player starts.
 
-To show or hide the map, click the map button in the editor's toolbar. On a phone, it is in the ⋯ menu. The editor remembers if you left the map open or closed in each game. When you open a game for the first time, the map is open if:
+To show or hide the map, click the map button in the editor's toolbar. On a phone, it is in the ⋯ menu. The editor remembers if you left the map open or closed in each game. When you open a game for the first time, the map is open if one of these is true:
 
 - The game is new.
 - The map is on for players.
