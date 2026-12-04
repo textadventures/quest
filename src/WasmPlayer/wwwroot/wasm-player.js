@@ -111,6 +111,22 @@ function playBlockedMedia() {
 const pendingResources = new Map();
 let editorChannel = null;
 
+// ── Embedded mode (?embed=1) ─────────────────────────────────────────────────
+// For a player inside another page: the editor's Preview pane, and later the docs' playable
+// examples. The page's head script adds html.qv-embed, which takes the branding off the start
+// screen and the restart overlay (index.html, chrome.css). The game doesn't take focus unless the
+// frame already has it, so a restart or a timer doesn't pull the cursor out of what the author
+// is typing in the page around it. That covers every focus() call, the player UIs' (there are
+// dozens) and the game's own scripts' alike. In an editor Preview, the pane's header has the
+// Restart and Debug controls, so the player doesn't show its own (see postPreviewState).
+const embedded = new URLSearchParams(window.location.search).get('embed') === '1';
+if (embedded) {
+    const focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (options) {
+        if (document.hasFocus()) focus.call(this, options);
+    };
+}
+
 // ── Fresh game bytes from the editor ─────────────────────────────────────────
 // A Preview's Restart plays the game as it is in the editor now, not as it was when the Preview
 // opened: the player posts 'game-request' and the editor answers with a 'game' message, as it
@@ -156,6 +172,13 @@ function answerGameRequest(data) {
     const request = pendingGameRequest;
     pendingGameRequest = null;
     request.resolve(data);
+}
+
+// Tells the editor what its Preview pane's header can offer, as that header has the controls an
+// embedded player doesn't show (see embedded). Sent whenever it may have changed.
+function postPreviewState() {
+    if (!embedded || !currentIsPreview || !editorChannel) return;
+    editorChannel.postMessage({ type: 'state', editor: editorLinkId, canDebug: currentCanDebug });
 }
 
 function editorLinkClosedMessage(data) {
@@ -870,8 +893,11 @@ window.WebPlayer = {
     initUI() { return playerUi.start(); },
 
     setCanDebug(value) {
+        currentCanDebug = value;
         const cmdDebug = document.getElementById("cmdDebug");
-        if (cmdDebug) cmdDebug.style.display = value ? "initial" : "none";
+        // An embedded Preview's pane has its own Debug button (see postPreviewState).
+        if (cmdDebug) cmdDebug.style.display = value && !(embedded && currentIsPreview) ? "initial" : "none";
+        postPreviewState();
     },
 
     setCanSave(value) {
@@ -1284,6 +1310,8 @@ function swapInPlayerUi() {
 // so the Debug button's visibility stays correct after "Start from the
 // beginning"/Load in an editor-preview session.
 let currentIsPreview = false;
+// Whether the Debugger can be opened (WebPlayer.setCanDebug).
+let currentCanDebug = false;
 // True when the game came from files the player picked (the start screen's file picker, or the
 // Play tab's): see showGameLoadError's hint about choosing a game's library files too.
 let gameFromPickedFiles = false;
@@ -1472,6 +1500,9 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
                 // The editor asks for a restart. Nothing sends this yet: the Preview pane's header
                 // will (docs/preview-pane-and-replay.md). It's the same as the Restart button.
                 restartGame(null);
+            } else if (data.type === 'open-debugger' && isPreview && data.editor === editorLinkId) {
+                // The Preview pane header's Debug button: an embedded player shows none of its own.
+                if (currentCanDebug) openDebugger();
             }
         };
     }
@@ -3382,29 +3413,29 @@ function ensureDebuggerWired() {
 // which is fully replaced on every boot/restart (see swapInPlayerUi), so its
 // click listener needs re-attaching each time.
 function wireDebuggerButton() {
-    const cmdDebug = document.getElementById('cmdDebug');
-    if (!cmdDebug) return;
-    cmdDebug.addEventListener('click', () => {
-        // Non-modal: the dialog is resizable and movable
-        // (wireDebuggerMoveResize), and the point of a dev tool window is
-        // leaving it open while still playing (refreshDebuggerAfterTurn keeps
-        // it in sync as turns happen). show() is a no-op if it's already open.
-        const dlg = document.getElementById('questVivaDebugger');
-        dlg.show();
-        ensureDebuggerWired();
-        applyDebuggerRect();
-        debuggerActiveTab = 'Walkthrough';
-        // If a walkthrough is running (started on a previous open of this
-        // dialog, which fully rebuilds #qv-debugger-detail on every open —
-        // see runningWalkthroughName's doc comment), jump straight to it so
-        // its Running…/Cancel state is immediately visible again, rather
-        // than resetting to a blank "Select an item to view details."
-        debuggerSelectedItem = runningWalkthroughName;
-        debuggerSelectedAttr = null;
-        renderDebuggerTabs(JSON.parse(Bridge.GetDebuggerObjectTypesJson()));
-        renderDebuggerList();
-        renderDebuggerDetail();
-    });
+    document.getElementById('cmdDebug')?.addEventListener('click', openDebugger);
+}
+
+function openDebugger() {
+    // Non-modal: the dialog is resizable and movable
+    // (wireDebuggerMoveResize), and the point of a dev tool window is
+    // leaving it open while still playing (refreshDebuggerAfterTurn keeps
+    // it in sync as turns happen). show() is a no-op if it's already open.
+    const dlg = document.getElementById('questVivaDebugger');
+    dlg.show();
+    ensureDebuggerWired();
+    applyDebuggerRect();
+    debuggerActiveTab = 'Walkthrough';
+    // If a walkthrough is running (started on a previous open of this
+    // dialog, which fully rebuilds #qv-debugger-detail on every open —
+    // see runningWalkthroughName's doc comment), jump straight to it so
+    // its Running…/Cancel state is immediately visible again, rather
+    // than resetting to a blank "Select an item to view details."
+    debuggerSelectedItem = runningWalkthroughName;
+    debuggerSelectedAttr = null;
+    renderDebuggerTabs(JSON.parse(Bridge.GetDebuggerObjectTypesJson()));
+    renderDebuggerList();
+    renderDebuggerDetail();
 }
 
 // Editor-preview sessions hide the Save button entirely (see
@@ -3422,7 +3453,7 @@ function wireDebuggerButton() {
 // rest of the previous playercore.htm content.
 function wireDebuggerRestartButton(isPreview) {
     const cmdDebug = document.getElementById('cmdDebug');
-    if (!cmdDebug || !isPreview) return;
+    if (!cmdDebug || !isPreview || embedded) return;
 
     const cmdRestart = document.createElement('button');
     cmdRestart.id = 'cmdRestart';
@@ -3807,9 +3838,11 @@ async function fetchGameBytes(url) {
 
     if (params.get('source') === 'editor') {
         preloadRuntime();
-        const bc = new BroadcastChannel('quest-preview');
-        bc.postMessage({ type: 'ready' });
-        bc.onmessage = async ({ data }) => {
+        // A Preview in a new tab talks to the editor over a BroadcastChannel. One in the editor's
+        // Preview pane (a frame) posts 'ready' to the page around it, which answers with a
+        // MessagePort ('preview-port') and sends the game over that: a port reaches only this
+        // frame, and works across origins too (docs/preview-pane-and-replay.md, decision 1).
+        const listenForGame = (bc) => bc.onmessage = async ({ data }) => {
             // An answer to another Preview's restart has a requestId: this Preview waits for the
             // answer to its 'ready'.
             if (data.type === 'game' && data.requestId == null) {
@@ -3818,6 +3851,18 @@ async function fetchGameBytes(url) {
                 await startGame(data.bytes, data.filename, bc, null, true, data.recordWalkthrough ?? null, data.runWalkthrough ?? null, data.adjacentFiles ?? null, false, data.seed ?? null);
             }
         };
+        if (window.parent !== window) {
+            window.addEventListener('message', function takePort(event) {
+                if (event.source !== window.parent || event.data?.type !== 'preview-port' || !event.ports[0]) return;
+                window.removeEventListener('message', takePort);
+                listenForGame(event.ports[0]);
+            });
+            window.parent.postMessage({ type: 'ready' }, '*');
+        } else {
+            const bc = new BroadcastChannel('quest-preview');
+            bc.postMessage({ type: 'ready' });
+            listenForGame(bc);
+        }
         return;
     }
 
