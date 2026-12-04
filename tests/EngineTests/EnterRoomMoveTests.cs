@@ -7,7 +7,9 @@ namespace QuestViva.EngineTests;
 // player on, OnEnterRoom carried on with the room the player had moved to: it ran
 // that room's enter a second time and set its visited flag before its firstenter
 // could run, and never set visited on the room that moved the player, so that
-// room's firstenter ran again on every visit.
+// room's firstenter ran again on every visit. The fix first checked only where the
+// player was, which missed a round trip: a move from A to B and straight back to A
+// left A's first entry running A's later scripts a second time.
 [TestClass]
 public class EnterRoomMoveTests
 {
