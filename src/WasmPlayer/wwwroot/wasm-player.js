@@ -2544,7 +2544,7 @@ function ensureSavesDialogWired() {
                 saved = await GameSaver.overwrite(slotIndex);
             } catch (err) {
                 console.warn('The game could not be saved:', err);
-                showSavesError(GameSaver.savingNotAvailableText());
+                showSavesError(GameSaver.saveFailedText(err));
                 return;
             }
             if (!saved) { await refreshSavesList(); return; }
@@ -2600,9 +2600,10 @@ function ensureSavesDialogWired() {
                 saved = await GameSaver.save(input.value.trim() || undefined);
             });
         } catch (err) {
-            // The browser wouldn't store it: say so, rather than leave the click doing nothing (#3246).
+            // Say it wasn't saved, and why if the browser wouldn't store it, rather than leave the
+            // click doing nothing (#3246).
             console.warn('The game could not be saved:', err);
-            showSavesError(GameSaver.savingNotAvailableText());
+            showSavesError(GameSaver.saveFailedText(err));
             return;
         }
         hideSavesError();
