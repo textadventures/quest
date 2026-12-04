@@ -1,6 +1,6 @@
 # Live world changes in the Preview
 
-Status: proposal. Nothing built yet.
+Status: tier 1 (replay) is built, as **Replay to here** in 6.2 (`docs/preview-pane-and-replay.md`). Tiers 2 and up are still a proposal.
 
 The editor's Preview already picks up Display and Interface tab changes without restarting: `editor-store.ts`'s `syncPreviewInterface` sends the changed attributes over the `quest-preview` BroadcastChannel, and `wasm-player.js`'s `applyInterfaceChanges` copies them onto the running game (`WasmPlayerBridge.SetGameAttributes`) and rebuilds the UI around the output so far. This plan extends that to the game world: a new room, exit or object, a changed description or script, shows up in a Preview that's already running, where the author is.
 
@@ -15,6 +15,8 @@ The hard part is that the running game has its own state. The player has moved, 
 - When anything wasn't applied, a **Replay to here** button: restart the edited game and replay what the player did so far.
 
 ## Tier 1: replay
+
+Built in 6.2 (#2790), with the Preview pane (#2937): see `docs/preview-pane-and-replay.md` for what was built and how it differs from this sketch. The text below is the proposal as it was written.
 
 Build this first. It's simpler, it never shows a state that's wrong, and it tells us how long a replay takes on real games before we commit to patching.
 
