@@ -117,7 +117,7 @@ test('debugger-panel', async ({ baseURL }) => {
         frame = await openPreview(page);
         await waitForStarted(frame);
         await panel.locator('.debugger-panel-waiting').waitFor({ state: 'detached', timeout: 30000 });
-        await panel.locator('#qv-debugger-tabs [data-tab="Walkthrough"].preset-filled-primary-700-300').waitFor({ timeout: 10000 });
+        await panel.locator('#qv-debugger-tabs [data-tab="Walkthrough"][aria-pressed="true"]').waitFor({ timeout: 10000 });
         await selectInPanel('Objects', 'player');
         if ((await attrValue('alias')) === 'after the turn') throw new Error('The new game still has the old game\'s override');
         console.log('PASS: with the pane closed the panel says how to get the game back, and Preview fills it again');

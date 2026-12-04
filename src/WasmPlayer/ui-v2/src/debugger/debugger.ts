@@ -184,7 +184,9 @@ export function create(root: HTMLElement, source: DebugSource, options: Debugger
     function renderTabs(): void {
         tabsEl.innerHTML = allTabs().map(tab => {
             const label = tab === ERRORS_TAB && errorCount ? `${tab} (${errorCount})` : tab;
-            return `<button type="button" class="btn btn-sm ${tab === activeTab ? 'preset-filled-primary-700-300' : 'preset-tonal-surface'}" data-tab="${esc(tab)}">${esc(label)}</button>`;
+            const selected = tab === activeTab;
+            const classes = options.tabClass?.(selected) ?? `btn btn-sm ${selected ? 'preset-filled-primary-700-300' : 'preset-tonal-surface'}`;
+            return `<button type="button" class="${esc(classes)}" data-tab="${esc(tab)}" aria-pressed="${selected}">${esc(label)}</button>`;
         }).join('');
     }
 

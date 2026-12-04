@@ -27,7 +27,7 @@
     $effect(() => {
         if (!root || !holder || !tabsStart || !tabsEnd) return;
         const source = editorDebugSource((element) => showToast(t("checkPanel.notFoundInPlayTest", { element }), "error"));
-        const created = create(root, source, { isShowing: () => true, tabsStart, tabsEnd });
+        const created = create(root, source, { isShowing: () => true, tabsStart, tabsEnd, tabClass });
         const [home, start, end] = [holder, tabsStart, tabsEnd];
         handle = created;
         setDebuggerWatching(true);
@@ -44,6 +44,13 @@
     // Each game the pane starts (a new frame has a new key) starts on the Walkthrough tab, as the
     // player's dialog does when it opens. A restart of the same frame keeps the tab and selection.
     let openedFor: number | null = null;
+
+    // The Debugger's tabs look like the property editor's (PropertyEditor.svelte's tabClass)
+    function tabClass(selected: boolean): string {
+        return selected
+            ? "px-3 py-1.5 text-xs whitespace-nowrap transition-colors text-primary-600-400 border-b-2 border-primary-500 font-medium"
+            : "px-3 py-1.5 text-xs whitespace-nowrap transition-colors text-surface-600-400 hover:text-surface-900-100";
+    }
     $effect(() => {
         const key = ready ? ($previewPane?.key ?? null) : null;
         if (key === null || !handle || key === openedFor) return;
@@ -86,8 +93,16 @@
     .debugger-panel-body :global(:is(.qv-debugger-table thead th, .qv-debugger-table thead th *, #qv-debugger-list-sort, #qv-debugger-list-sort *)) {
         font-size: calc(var(--text-xs) * 0.875);
     }
+    /* A strip with a line under it, as the property editor's tabs have */
     .debugger-panel-body :global(#qv-debugger-tabbar) {
-        margin-bottom: 0.375rem;
+        margin-bottom: 0.5rem;
+        border-bottom: 1px solid var(--color-surface-200-800);
+    }
+    .debugger-panel-body :global(#qv-debugger-tabs) {
+        gap: 0;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        align-self: stretch;
     }
     .debugger-panel-body :global(.qv-debugger-footer) {
         margin-top: 0.5rem;

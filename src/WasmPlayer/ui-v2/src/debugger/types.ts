@@ -76,6 +76,9 @@ export interface DebuggerOptions {
     // Put before and after the tabs, on the same row
     tabsStart?: HTMLElement;
     tabsEnd?: HTMLElement;
+    // The classes for a tab, so they can look like the page's own tabs (the editor's). By default
+    // they're buttons, the selected one filled.
+    tabClass?(selected: boolean): string;
 }
 
 export interface DebuggerHandle {
