@@ -178,7 +178,7 @@ function answerGameRequest(data) {
 // embedded player doesn't show (see embedded). Sent whenever it may have changed.
 function postPreviewState() {
     if (!embedded || !currentIsPreview || !editorChannel) return;
-    editorChannel.postMessage({ type: 'state', canDebug: currentCanDebug });
+    editorChannel.postMessage({ type: 'state', editor: editorLinkId, canDebug: currentCanDebug });
 }
 
 function editorLinkClosedMessage(data) {
@@ -895,7 +895,8 @@ window.WebPlayer = {
     setCanDebug(value) {
         currentCanDebug = value;
         const cmdDebug = document.getElementById("cmdDebug");
-        if (cmdDebug) cmdDebug.style.display = value && !embedded ? "initial" : "none";
+        // An embedded Preview's pane has its own Debug button (see postPreviewState).
+        if (cmdDebug) cmdDebug.style.display = value && !(embedded && currentIsPreview) ? "initial" : "none";
         postPreviewState();
     },
 

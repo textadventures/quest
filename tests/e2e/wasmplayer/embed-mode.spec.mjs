@@ -8,6 +8,7 @@
 //   4. It doesn't take focus from the host page on start or restart, in either UI.
 //   5. The host's 'restart' and 'open-debugger' messages work over the port.
 //   6. Once the frame has focus, a restart puts it in the command box again.
+//   7. A menu in the start script doesn't take focus from the host page either.
 //
 // Requires the WasmPlayer dev server running locally:
 //   node ../../src/WasmPlayer/dev-server.mjs
@@ -26,9 +27,14 @@ const HOST_HTML = `<!DOCTYPE html>
 <script>
 window.__messages = [];
 window.__version = 'one';
+window.__menu = false;
 window.openPreview = async (src) => {
     const text = await (await fetch('/e2e-fixtures/${FIXTURE}')).text();
-    const bytesFor = (version) => new TextEncoder().encode(text.replace('Version one.', 'Version ' + version + '.'));
+    // window.__menu adds a menu to the game's start script: v2 shows it with showModal(), which
+    // focuses the dialog's first button without calling focus().
+    const menu = '<start type="script">ShowMenu ("Pick one", Split ("red;blue", ";"), false) { msg ("Picked " + result + ".") }</start>';
+    const bytesFor = (version) => new TextEncoder().encode(text.replace('Version one.', 'Version ' + version + '.')
+        .replace('<game name="PreviewRestartTest">', '<game name="PreviewRestartTest">' + (window.__menu ? menu : '')));
     const frame = document.createElement('iframe');
     frame.id = 'preview';
     frame.style.cssText = 'width:560px;height:700px;border:1px solid #888';
@@ -108,7 +114,7 @@ test('embed-mode', async ({ baseURL }) => {
             if (await frame.locator('#cmdRestart').count()) throw new Error(`[${ui}] the embedded Preview shows its own Restart button`);
             if (await frame.locator('#cmdDebug').isVisible()) throw new Error(`[${ui}] the embedded Preview shows its own Debug button`);
             const states = await page.evaluate(() => window.__messages.filter(m => m.type === 'state'));
-            if (!states.length || states[states.length - 1].canDebug !== true) throw new Error(`[${ui}] expected a 'state' message with canDebug true, got ${JSON.stringify(states)}`);
+            if (!states.length || states[states.length - 1].canDebug !== true || states[states.length - 1].editor !== 'pane') throw new Error(`[${ui}] expected a 'state' message for editor 'pane' with canDebug true, got ${JSON.stringify(states)}`);
             console.log(`PASS [${ui}]: no Restart or Debug button of its own, and 'state' says it can debug`);
 
             // 4: the host keeps focus through the start, and a restart, and the typing went on.
@@ -136,6 +142,16 @@ test('embed-mode', async ({ baseURL }) => {
                     throw new Error(`[${ui}] after a restart in a focused frame, the command box doesn't have focus: ${await frameHandle().evaluate(() => document.activeElement?.outerHTML.slice(0, 120))}`);
                 });
             console.log(`PASS [${ui}]: once the frame has focus, a restart focuses the command box`);
+
+            // 7: a menu in the start script doesn't take focus from the host either.
+            await page.click('#host-input');
+            await page.evaluate(() => { window.__version = 'four'; window.__menu = true; window.__port.postMessage({ type: 'restart', editor: 'pane' }); });
+            await frameHandle().waitForFunction(() => (document.body?.innerText ?? '').includes('Pick one') && !document.getElementById('qv-start'), null, { timeout: 60000 })
+                .catch(async () => { throw new Error(`[${ui}] no menu: start screen ${await frameHandle().evaluate(() => !!document.getElementById('qv-start'))}, text ${JSON.stringify((await output()).slice(-300))}`); });
+            await page.waitForTimeout(500);
+            if (!(await hostHasFocus())) throw new Error(`[${ui}] the start script's menu took focus from the host page: ${await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80))}`);
+            await page.evaluate(() => { window.__menu = false; });
+            console.log(`PASS [${ui}]: a menu in the start script doesn't take focus from the host page`);
 
             if (errors.length) throw new Error(`[${ui}] page errors: ${JSON.stringify(errors)}`);
             await page.close();

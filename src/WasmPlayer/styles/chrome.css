@@ -96,7 +96,8 @@
    Tailwind/Skeleton rule here, which are. So the text these inherit is set here in full, and
    `revert-layer` on everything inside them throws away every unlayered rule, the game's included,
    leaving the layered ones and inline styles. Nothing else in this file that's unlayered may
-   match inside them for that reason: .qv-icon is in a layer below. */
+   match inside them for that reason (.qv-icon is in a layer below), except embedded mode's rules
+   below, whose selectors are more specific than the `revert-layer` rule. */
 :scope#qv-start,
 :scope#qv-restarting {
     font-size: 1rem;

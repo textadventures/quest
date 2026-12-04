@@ -109,8 +109,8 @@ Each step is a PR.
 
 1. **Spike** (not merged). A same-origin iframe hacked into `/edit`. Measure, on the tutorial game and a large one: memory with both runtimes, how long the editor freezes during `Initialise`, and typing latency while the game runs. Also confirm nothing that serves the player sends `X-Frame-Options` or `frame-ancestors`. If the freeze is bad, the fallback is to show the pane's own "Restarting" state and accept it, since both actions are explicit clicks.
 2. **Protocol**. `PreviewLink`, `game-request`, the seed and walkthrough options in `game`, and Restart fetching fresh bytes. No layout change. Authors get "Restart in Preview picks up your edits".
-3. **Embedded mode**. `?embed=1` and the framed handshake, tested in the `wasmplayer` project with a small host page.
-4. **The pane** (browser). The dock, the header, the split button, walkthrough Record and Play, the narrow view.
+3. **Embedded mode**. `?embed=1` and the framed handshake, tested in the `wasmplayer` project with a small host page. PR #3280.
+4. **The pane** (browser). The dock, the header, the split button, walkthrough Record and Play, the narrow view. The pane also tells the player the editor's colour scheme (for example a `?scheme=` parameter). Before a game sets one, the embedded start screen follows the device, so a Light editor on a dark device shows a dark start screen.
 5. **Electron**. The second port, the preload value, the colour scheme, the window-open rule.
 6. **Replay**. The record with timing, `RunSteps`, **Replay to here** in both places, the changed-turn marker.
 7. **Docs**. The Preview pages on the docs site, the `CLAUDE.md` architecture notes, and tier 1 of `docs/live-preview-world-changes.md` pointing here.
