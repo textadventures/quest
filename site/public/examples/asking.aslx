@@ -1,0 +1,162 @@
+<asl version="610">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="Asking the player">
+    <gameid>b4e2d1c8-3a6f-4f0e-8d57-61c9a2f3e5d4</gameid>
+    <version>1.0</version>
+    <firstpublished>2026</firstpublished>
+    <author>Quest Viva</author>
+    <description>The example game for the "Asking the player" page of the Quest Viva documentation: typed input, a riddle, a yes/no question, a menu and a key press.</description>
+    <feature_advancedscripts />
+    <showcommandbar />
+    <start type="script">
+      msg ("What is your name?")
+      player.alias = GetInput()
+      msg ("Pleased to meet you, " + player.alias + ".")
+      msg ("And so your adventure begins...")
+      WaitForKeyPress
+      ClearScreen
+    </start>
+  </game>
+  <object name="market">
+    <inherit name="editor_room" />
+    <description>A busy market square. Cindy sells flowers from a stall here. A dusty road leads north.</description>
+    <object name="player">
+      <inherit name="editor_object" />
+      <inherit name="editor_player" />
+    </object>
+    <object name="Cindy">
+      <inherit name="editor_object" />
+      <inherit name="namedfemale" />
+      <look>'Hi, {player.alias},' says Cindy. 'Want some flowers?'</look>
+      <orchidsinstock type="boolean">false</orchidsinstock>
+      <speak type="script">
+        options = Split("Red roses;Lavender;Lilies", ";")
+        if (GetBoolean(Cindy, "orchidsinstock")) {
+          list add (options, "Orchids")
+        }
+        choice = ShowMenu("What flowers do you want to buy?", options, true)
+        switch (choice) {
+          case ("Red roses") {
+            msg ("You buy some red roses from Cindy.")
+            MoveObject (roses, player)
+          }
+          case ("Lavender") {
+            msg ("You buy some lavender from Cindy.")
+            MoveObject (lavender, player)
+          }
+          case ("Lilies") {
+            msg ("You buy some lilies from Cindy.")
+            MoveObject (lilies, player)
+          }
+          case ("Orchids") {
+            msg ("You buy an orchid from Cindy.")
+            MoveObject (orchid, player)
+          }
+        }
+        if (not GetBoolean(Cindy, "orchidsinstock") and not choice = "") {
+          msg ("'I've just found some orchids under the counter,' says Cindy, 'if you want to come back for one.'")
+          Cindy.orchidsinstock = true
+        }
+      </speak>
+    </object>
+    <exit alias="north" to="desert">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+  <object name="desert">
+    <inherit name="editor_room" />
+    <description>A hot, empty desert. A sphinx lies across the road to the north, which climbs to a volcano. The market is south.</description>
+    <object name="sphinx">
+      <inherit name="editor_object" />
+      <look>A huge stone lion with a woman's head. She looks as if she wants to ask you something.</look>
+      <speak type="script"><![CDATA[
+        msg ("'What walks on four legs in the morning, two in the afternoon, and three in the evening?'")
+        answer = GetInput()
+        if (IsRegexMatch("^(a )?(man|woman|person|human)$", LCase(answer))) {
+          msg ("'Correct!' says the sphinx, and steps aside.")
+          UnlockExit (volcano exit)
+        }
+        else {
+          msg ("'\"" + answer + "\"? No!'")
+        }
+      ]]></speak>
+    </object>
+    <exit alias="south" to="market">
+      <inherit name="southdirection" />
+    </exit>
+    <exit name="volcano exit" alias="north" to="volcano">
+      <inherit name="northdirection" />
+      <locked />
+      <lockmessage>The sphinx won't let you past until you answer her riddle. Try SPEAK TO SPHINX.</lockmessage>
+    </exit>
+  </object>
+  <object name="volcano">
+    <inherit name="editor_room" />
+    <description>You stand at the edge of a volcano's crater. Far below, lava bubbles. The road goes back south.</description>
+    <command name="jump into volcano">
+      <pattern>jump;jump in;jump in volcano;jump into volcano;jump into crater</pattern>
+      <script>
+        if (Ask("Are you sure you want to jump into the volcano?")) {
+          msg ("You jump. It is very hot.")
+          finish
+        }
+        else {
+          msg ("Very sensible.")
+        }
+      </script>
+    </command>
+    <exit alias="south" to="desert">
+      <inherit name="southdirection" />
+    </exit>
+  </object>
+  <object name="stock">
+    <inherit name="editor_room" />
+    <object name="roses">
+      <inherit name="editor_object" />
+      <alias>red roses</alias>
+      <inherit name="plural" />
+      <look>A bunch of red roses.</look>
+    </object>
+    <object name="lavender">
+      <inherit name="editor_object" />
+      <look>A bunch of lavender. It smells lovely.</look>
+    </object>
+    <object name="lilies">
+      <inherit name="editor_object" />
+      <inherit name="plural" />
+      <look>A bunch of white lilies.</look>
+    </object>
+    <object name="orchid">
+      <inherit name="editor_object" />
+      <look>A purple orchid in a pot.</look>
+    </object>
+  </object>
+  <walkthrough name="everything">
+    <steps>
+      <![CDATA[
+      Sam
+      assert:player.alias = "Sam"
+      speak to cindy
+      menu:Lavender
+      assert:lavender.parent = player
+      assert:Cindy.orchidsinstock
+      speak to cindy
+      menu:Orchids
+      assert:orchid.parent = player
+      n
+      n
+      assert:game.pov.parent = desert
+      speak to sphinx
+      a shaman
+      speak to sphinx
+      A woman
+      n
+      assert:game.pov.parent = volcano
+      jump
+      answer:no
+      assert:game.pov.parent = volcano
+      ]]>
+    </steps>
+  </walkthrough>
+</asl>

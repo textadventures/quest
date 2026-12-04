@@ -50,10 +50,7 @@ internal static partial class QuestDocs
     {
         var parts = id.Trim().TrimStart('/').Split('#', 2);
         var path = parts[0].TrimEnd('/');
-        if (path.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
-        {
-            path = path[..^3];
-        }
+        path = MarkdownExtension().Replace(path, "");
 
         var matches = Pages.Where(p => p.Id.Equals(path, StringComparison.OrdinalIgnoreCase)).ToList();
         if (matches.Count == 0)
@@ -188,7 +185,7 @@ internal static partial class QuestDocs
         {
             using var stream = assembly.GetManifestResourceStream(name)!;
             using var reader = new StreamReader(stream);
-            var id = name["docs/".Length..^".md".Length].Replace('\\', '/');
+            var id = MarkdownExtension().Replace(name["docs/".Length..], "").Replace('\\', '/');
             pages.Add(Parse(id, reader.ReadToEnd()));
         }
 
@@ -238,6 +235,18 @@ internal static partial class QuestDocs
                 sections.Add((line[3..].Trim(), new StringBuilder()));
             }
 
+            // An .mdx page's imports, and its playable example as where to get the game.
+            if (!inCode && MdxImport().IsMatch(line))
+            {
+                continue;
+            }
+
+            if (!inCode && QuestDemoTag().Match(line) is { Success: true } demo)
+            {
+                sections[^1].Text.Append($"Example game: {demo.Groups["title"].Value} ({demo.Groups["src"].Value})\n");
+                continue;
+            }
+
             sections[^1].Text.Append(inCode ? line : Clean(line)).Append('\n');
         }
 
@@ -266,4 +275,13 @@ internal static partial class QuestDocs
 
     [GeneratedRegex("[^a-z0-9_-]")]
     private static partial Regex NonSlugCharacters();
+
+    [GeneratedRegex(@"\.mdx?$", RegexOptions.IgnoreCase)]
+    private static partial Regex MarkdownExtension();
+
+    [GeneratedRegex(@"^import \w+ from "".*"";?$")]
+    private static partial Regex MdxImport();
+
+    [GeneratedRegex(@"^<QuestDemo src=""(?<src>[^""]*)"" title=""(?<title>[^""]*)"" />$")]
+    private static partial Regex QuestDemoTag();
 }

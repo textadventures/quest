@@ -32,9 +32,13 @@ test('a docs page plays its example game in an embedded player', async ({ page }
 
     const frame = page.frameLocator('iframe.quest-demo-frame');
     // The game's opening, then a move: the game is running, not just loaded.
-    // What embedded mode does is wasmplayer/embed-mode.spec.mjs's to check, against the player
-    // in this checkout; this one plays whichever release the npm tag names.
     await frame.getByText('the old opera house').waitFor({ timeout: 60000 });
+    // What embedded mode does is wasmplayer/embed-mode.spec.mjs's to check, against the player
+    // in this checkout. This one plays whichever release the npm tag names, so it checks only
+    // that the player is in embedded mode, which needs 6.2.0-beta.3 or later.
+    if (!await frame.locator('html.qv-embed').count()) {
+        throw new Error('The example\'s player is not in embedded mode');
+    }
     const input = frame.locator('qv-command-bar input');
     await input.fill('w');
     await input.press('Enter');
@@ -45,6 +49,59 @@ test('a docs page plays its example game in an embedded player', async ({ page }
         throw new Error('The download link went away when the game started');
     }
 
+    if (errors.length) throw new Error(`Errors on the docs page: ${errors.join('; ')}`);
+});
+
+// Each of the other pages with an example game: the button plays it, and it answers a command.
+// `play` gets past anything the game asks before its first room, and returns the command box.
+for (const { path, src, opening, play, command, reply } of [
+    { path: '/howto/rooms/doors/', src: 'doors.aslx', opening: 'The lounge is very retro',
+        command: 'w', reply: 'The door is closed.' },
+    { path: '/howto/scripting/asking-the-player/', src: 'asking.aslx', opening: 'What is your name?',
+        // GetInput, then WaitForKeyPress, before the first room.
+        play: async (frame, input) => {
+            await input.fill('Sam');
+            await input.press('Enter');
+            await frame.getByText('Pleased to meet you, Sam.').waitFor({ timeout: 15000 });
+            await input.press('Space');
+            await frame.getByText('A busy market square').waitFor({ timeout: 15000 });
+        },
+        command: 'n', reply: 'A sphinx lies across the road' },
+    { path: '/howto/time/time-turns-and-timers/', src: 'time.aslx', opening: 'A tidy kitchen',
+        command: 'credits', reply: 'This game was written for the Quest Viva documentation.' },
+    { path: '/howto/rpg/combat/', src: 'simple-combat.aslx', opening: 'A back yard',
+        command: 'x pistol', reply: 'rounds loaded' },
+]) {
+    test(`${path} plays ${src}`, async ({ page }) => {
+        const errors = [];
+        page.on('pageerror', err => errors.push(err.message));
+        await page.goto(`${baseUrl}${path}`);
+        await page.getByRole('button', { name: 'Play this example' }).click();
+        const frameSrc = new URL(await page.locator('iframe.quest-demo-frame').getAttribute('src'), baseUrl);
+        if (frameSrc.searchParams.get('url') !== `${new URL(baseUrl).origin}/examples/${src}`) {
+            throw new Error(`Unexpected frame src: ${frameSrc}`);
+        }
+        const frame = page.frameLocator('iframe.quest-demo-frame');
+        await frame.getByText(opening).first().waitFor({ timeout: 60000 });
+        const input = frame.locator('qv-command-bar input, #txtCommand').first();
+        if (play) await play(frame, input);
+        await input.fill(command);
+        await input.press('Enter');
+        await frame.getByText(reply, { exact: false }).last().waitFor({ timeout: 15000 });
+        if (errors.length) throw new Error(`Errors on the docs page: ${errors.join('; ')}`);
+    });
+}
+
+// The gamebook tutorial's example is a gamebook: the reader clicks links, not commands.
+test('the gamebook tutorial plays The Lighthouse', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', err => errors.push(err.message));
+    await page.goto(`${baseUrl}/tutorial/gamebook/`);
+    await page.getByRole('button', { name: 'Play this example' }).click();
+    const frame = page.frameLocator('iframe.quest-demo-frame');
+    await frame.getByText('There is a lantern hanging on a post').waitFor({ timeout: 60000 });
+    await frame.getByText('Take the lantern').click();
+    await frame.getByText('It is heavier than it looks').waitFor({ timeout: 15000 });
     if (errors.length) throw new Error(`Errors on the docs page: ${errors.join('; ')}`);
 });
 

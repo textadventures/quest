@@ -24,4 +24,4 @@ import QuestDemo from "../../../components/QuestDemo.astro";
 <QuestDemo src="/examples/cloak_of_darkness.aslx" title="Cloak of Darkness" />
 ```
 
-The reader clicks **Play this example** to start the game in an iframe of `/demo/`. That page is the player's own `index.html` from a published release on jsDelivr: the npm `beta` tag on the beta site, `latest` on the stable one (`src/demo-page.mjs`). Set `QV_DEMO_PLAYER_VERSION` to build with another release. CI runs `qv check` over every example game.
+The reader clicks **Play this example** to start the game in an iframe of `/demo/`. That page is the player's own `index.html` from a published release on jsDelivr: the npm `beta` tag on the beta site, `latest` on the stable one (`src/demo-page.mjs`). Set `QV_DEMO_PLAYER_VERSION` to build with another release. CI runs `qv check` over every example game, and `qv walkthrough` over each one that has walkthroughs. Give a new example a walkthrough that tries what its page describes, so CI notices when the game stops doing it. Add the page to `tests/e2e/site/quest-demo.spec.mjs` too.

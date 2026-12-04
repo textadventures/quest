@@ -1,0 +1,205 @@
+<asl version="610">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="Time, turns and timers">
+    <gameid>3e9a7f14-2c5b-4d6e-a1f8-90b4c7d2e6a3</gameid>
+    <version>1.0</version>
+    <firstpublished>2026</firstpublished>
+    <author>Quest Viva</author>
+    <description>The example game for the "Time, turns and timers" page of the Quest Viva documentation: a turn counter, a game clock, a fuse, a guard who comes back, a bee on a timer and a time-limited puzzle.</description>
+    <feature_advancedscripts />
+    <showcommandbar />
+    <turns type="int">0</turns>
+    <clock type="int">600</clock>
+    <timeofday>10:00 am</timeofday>
+    <statusattributes type="stringdictionary">
+      <item>
+        <key>timeofday</key>
+        <value>Time: !</value>
+      </item>
+      <item>
+        <key>turns</key>
+        <value>Turns: !</value>
+      </item>
+    </statusattributes>
+  </game>
+  <object name="kitchen">
+    <inherit name="editor_room" />
+    <description>A tidy kitchen. The clock on the wall says {game.timeofday}. There is a cupboard in the corner. The garden is to the north.</description>
+    <object name="player">
+      <inherit name="editor_object" />
+      <inherit name="editor_player" />
+    </object>
+    <object name="cupboard">
+      <inherit name="editor_object" />
+      <inherit name="container_closed" />
+      <feature_container />
+      <scenery />
+      <look>A tall cupboard. Something inside it is snoring.</look>
+      <onopen type="script">
+        msg ("A hungry alien wakes up and stares at you.")
+        MoveObject (alien, kitchen)
+        SetTimeoutID (10, "alienattack") {
+          if (ListContains(ScopeVisible(), alien)) {
+            msg ("The alien leaps at you. It really was very hungry.")
+            finish
+          }
+        }
+      </onopen>
+      <object name="alien">
+        <inherit name="editor_object" />
+        <look>It is green, with a lot of teeth.</look>
+      </object>
+    </object>
+    <object name="flame thrower">
+      <inherit name="editor_object" />
+      <take />
+      <feature_usegive />
+      <look>A flame thrower. Useful in a kitchen.</look>
+      <selfuseon type="scriptdictionary">
+        <item key="alien">
+          msg ("You turn the flame thrower on the alien. It runs out of the door, and does not come back.")
+          RemoveObject (alien)
+        </item>
+      </selfuseon>
+    </object>
+    <exit alias="north" to="garden">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+  <object name="garden">
+    <inherit name="editor_room" />
+    <description>A sunny garden. An old car is parked by the gate. The kitchen is to the south.</description>
+    <object name="car">
+      <inherit name="editor_object" />
+      <scenery />
+      <look>The car needs mending.</look>
+      <mend type="script">
+        msg ("You spend ten minutes mending the car.")
+        game.clock = game.clock + 9
+      </mend>
+    </object>
+    <object name="firework">
+      <inherit name="editor_object" />
+      <take />
+      <look>A large rocket with a long fuse.</look>
+      <light type="script">
+        msg ("You light the fuse.")
+        SetTurnTimeout (3) {
+          msg ("BANG!")
+          RemoveObject (firework)
+        }
+      </light>
+    </object>
+    <object name="guard">
+      <inherit name="editor_object" />
+      <inherit name="male" />
+      <look>A bored guard.</look>
+      <speak type="script">
+        msg ("The guard leaves, saying he'll be back soon.")
+        RemoveObject (guard)
+        SetTurnTimeoutID (3, "guardreturns") {
+          msg ("The guard comes back.")
+          MoveObject (guard, garden)
+        }
+      </speak>
+    </object>
+    <exit alias="south" to="kitchen">
+      <inherit name="southdirection" />
+    </exit>
+  </object>
+  <verb>
+    <property>light</property>
+    <pattern>light</pattern>
+    <defaultexpression>"You can't light " + object.article + "."</defaultexpression>
+  </verb>
+  <verb>
+    <property>mend</property>
+    <pattern>mend;fix;repair</pattern>
+    <defaultexpression>"You can't mend " + object.article + "."</defaultexpression>
+  </verb>
+  <command name="credits">
+    <pattern>credits</pattern>
+    <script>
+      msg ("This game was written for the Quest Viva documentation.")
+      SuppressTurnscripts
+    </script>
+  </command>
+  <function name="ClockTime" parameters="clock" type="string">
+    hours = (clock / 60) % 24
+    minutes = clock % 60
+    if (hours &lt; 12) {
+      suffix = "am"
+    }
+    else {
+      suffix = "pm"
+    }
+    hours = hours % 12
+    if (hours = 0) {
+      hours = 12
+    }
+    return (hours + ":" + Right("0" + minutes, 2) + " " + suffix)
+  </function>
+  <turnscript name="turnsturnscript">
+    <enabled />
+    <script>
+      game.turns = game.turns + 1
+    </script>
+  </turnscript>
+  <turnscript name="clockturnscript">
+    <enabled />
+    <script>
+      game.clock = game.clock + 1
+      game.timeofday = ClockTime(game.clock)
+    </script>
+  </turnscript>
+  <timer name="beetimer">
+    <enabled />
+    <interval type="int">20</interval>
+    <script>
+      if (game.pov.parent = garden) {
+        msg ("The bee buzzes past you.")
+      }
+    </script>
+  </timer>
+  <walkthrough name="everything">
+    <steps>
+      <![CDATA[
+      look
+      assert:game.turns = 1
+      assert:game.timeofday = "10:01 am"
+      credits
+      assert:game.turns = 1
+      n
+      take firework
+      light firework
+      wait
+      assert:firework.parent = player
+      wait
+      assert:firework.parent = null
+      speak to guard
+      assert:guard.parent = null
+      wait
+      wait
+      assert:guard.parent = garden
+      mend car
+      assert:game.clock = 619
+      assert:game.timeofday = "10:19 am"
+      s
+      take flame thrower
+      open cupboard
+      use flame thrower on alien
+      assert:alien.parent = null
+      ]]>
+    </steps>
+  </walkthrough>
+  <walkthrough name="too slow">
+    <steps>
+      <![CDATA[
+      open cupboard
+      assert:GetTimer("alienattack") <> null
+      delay:11000
+      ]]>
+    </steps>
+  </walkthrough>
+</asl>
