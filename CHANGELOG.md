@@ -1,5 +1,41 @@
 # Changelog
 
+## [6.1.3](https://github.com/textadventures/quest/compare/v6.1.2...v6.1.3) (2026-12-04)
+
+
+### Features
+
+* show the Quest Viva version in Settings ([#3310](https://github.com/textadventures/quest/issues/3310)) ([9c6e0a4](https://github.com/textadventures/quest/commit/9c6e0a47b2c9a9ba9a172a6e84af45ab91855310))
+
+
+### Bug Fixes
+
+* **Desktop:** only open http, https and mailto links in the OS browser ([#3281](https://github.com/textadventures/quest/issues/3281)) ([32b67ad](https://github.com/textadventures/quest/commit/32b67ade6e3ace45957160872cad4e0f8f629337))
+* **Desktop:** stop a game writing any .bin file through the save slot index ([#3277](https://github.com/textadventures/quest/issues/3277)) ([32b67ad](https://github.com/textadventures/quest/commit/32b67ade6e3ace45957160872cad4e0f8f629337))
+* **Editor:** ask before an import replaces a local draft with the same gameid ([#3276](https://github.com/textadventures/quest/issues/3276)) ([32b67ad](https://github.com/textadventures/quest/commit/32b67ade6e3ace45957160872cad4e0f8f629337))
+* **Editor:** don't paste a cut room onto an object inside it ([#3270](https://github.com/textadventures/quest/issues/3270)) ([32b67ad](https://github.com/textadventures/quest/commit/32b67ade6e3ace45957160872cad4e0f8f629337))
+* **Editor:** make walkthrough menu steps fail loudly, replay recorded menu clicks, and offer Debug for ?url= .aslx games ([#3078](https://github.com/textadventures/quest/issues/3078)) ([8d4c4f8](https://github.com/textadventures/quest/commit/8d4c4f8ff3f88bf6cb90817c1cf8d295d6fd68e1))
+* **Editor:** save an Undo or Redo made after an autosave ([#3279](https://github.com/textadventures/quest/issues/3279)) ([32b67ad](https://github.com/textadventures/quest/commit/32b67ade6e3ace45957160872cad4e0f8f629337))
+* **Editor:** say what the font pickers' Default means, and offer the system font for text ([#3158](https://github.com/textadventures/quest/issues/3158)) ([2bc0a13](https://github.com/textadventures/quest/commit/2bc0a13a71dcfec5b1f14844ea1fb4d688dd2201))
+* **Editor:** stop the editor hanging on a script with [#0](https://github.com/textadventures/quest/issues/0) in a parameter ([#3272](https://github.com/textadventures/quest/issues/3272)) ([32b67ad](https://github.com/textadventures/quest/commit/32b67ade6e3ace45957160872cad4e0f8f629337))
+* **Player:** a null in a typed list or dictionary no longer breaks the save ([#3284](https://github.com/textadventures/quest/issues/3284)) ([32b67ad](https://github.com/textadventures/quest/commit/32b67ade6e3ace45957160872cad4e0f8f629337))
+* **Player:** a recursive function no longer reads the inner call's variables ([#3274](https://github.com/textadventures/quest/issues/3274)) ([32b67ad](https://github.com/textadventures/quest/commit/32b67ade6e3ace45957160872cad4e0f8f629337))
+* **Player:** a round trip back to the same room no longer reruns its entry scripts ([#3288](https://github.com/textadventures/quest/issues/3288)) ([32b67ad](https://github.com/textadventures/quest/commit/32b67ade6e3ace45957160872cad4e0f8f629337))
+* **Player:** draw every button in a pane like the compass's ([#3303](https://github.com/textadventures/quest/issues/3303)) ([c130ec8](https://github.com/textadventures/quest/commit/c130ec859d9c34af8a7f65b12956777985e27a52))
+* **Player:** draw the pane buttons in the pane theme's colours ([#3307](https://github.com/textadventures/quest/issues/3307)) ([c130ec8](https://github.com/textadventures/quest/commit/c130ec859d9c34af8a7f65b12956777985e27a52))
+* **Player:** keep a null in a list or dictionary through save and load ([#3275](https://github.com/textadventures/quest/issues/3275)) ([32b67ad](https://github.com/textadventures/quest/commit/32b67ade6e3ace45957160872cad4e0f8f629337))
+* **Player:** moving the player in a room's entry script no longer breaks the room-entry scripts ([#3271](https://github.com/textadventures/quest/issues/3271)) ([32b67ad](https://github.com/textadventures/quest/commit/32b67ade6e3ace45957160872cad4e0f8f629337))
+* **Player:** only say "Game saved." once a typed save has been made ([#3278](https://github.com/textadventures/quest/issues/3278)) ([32b67ad](https://github.com/textadventures/quest/commit/32b67ade6e3ace45957160872cad4e0f8f629337))
+* **Player:** say the game could not be saved when a save fails for a reason other than storage ([#3290](https://github.com/textadventures/quest/issues/3290)) ([32b67ad](https://github.com/textadventures/quest/commit/32b67ade6e3ace45957160872cad4e0f8f629337))
+* **Player:** stop ending the game after 20 script errors ([#3254](https://github.com/textadventures/quest/issues/3254)) ([32b67ad](https://github.com/textadventures/quest/commit/32b67ade6e3ace45957160872cad4e0f8f629337))
+* **Player:** tell Safari/iOS 17 and older to update instead of hanging ([#3154](https://github.com/textadventures/quest/issues/3154)) ([7b60d30](https://github.com/textadventures/quest/commit/7b60d30ee93a1011c8641018c369ceb177e40325))
+* show opened transcripts in a sandboxed iframe ([#3283](https://github.com/textadventures/quest/issues/3283)) ([32b67ad](https://github.com/textadventures/quest/commit/32b67ade6e3ace45957160872cad4e0f8f629337))
+
+
+### Performance Improvements
+
+* **Player:** obscure a script's strings once when splitting it into lines ([#3173](https://github.com/textadventures/quest/issues/3173)) ([f28374b](https://github.com/textadventures/quest/commit/f28374b1c25c98d2418dea4124220b41557d034b))
+
 ## [6.1.2](https://github.com/textadventures/quest/compare/v6.1.1...v6.1.2) (2026-12-01)
 
 
