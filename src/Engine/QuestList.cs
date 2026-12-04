@@ -117,19 +117,23 @@ public sealed class QuestList<T> : IMutableField, IQuestList, IList<T>, ICollect
 
     public bool RequiresCloning => true;
 
-    // Untyped IQuestList access: a null item is passed straight through when T is a reference type
+    // Untyped IQuestList access, which is how scripts add to a list. A null item is passed straight
+    // through when T is a reference type, except where NullCheckedCollection refuses it.
     public void Add(object? item)
     {
+        NullCheckedCollection<T>.CheckListItem(item);
         AddInternal((T) item!, UpdateSource.System);
     }
 
     public void Add(object? item, UpdateSource source)
     {
+        NullCheckedCollection<T>.CheckListItem(item);
         AddInternal((T) item!, source);
     }
 
     public void Add(object? item, UpdateSource source, int index)
     {
+        NullCheckedCollection<T>.CheckListItem(item);
         AddInternal((T) item!, source, index);
     }
 

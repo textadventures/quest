@@ -145,15 +145,25 @@ internal partial class GameLoader
 
         public object GetValue(XElement xml)
         {
-            return new QuestList<string>(xml.Elements("value").Select(e => e.Value));
+            return new QuestList<string?>(LoadValues(xml));
         }
 
         public override void Load(XmlReader reader, Element current, string attributeName)
         {
             var xml = XElement.Load(reader.ReadSubtree());
-            var values = xml.Elements("value").Select(e => e.Value);
-            current.Fields.Set(attributeName, new QuestList<string>(values));
+            current.Fields.Set(attributeName, new QuestList<string?>(LoadValues(xml)));
         }
+
+        // A null item is saved as <value type="null"/> (FieldSaver.WriteNull)
+        private static IEnumerable<string?> LoadValues(XElement xml)
+        {
+            return xml.Elements("value").Select(e => IsNullValue(e) ? null : e.Value);
+        }
+    }
+
+    private static bool IsNullValue(XElement xmlValue)
+    {
+        return xmlValue.Attribute("type")?.Value == "null";
     }
 
     private class ListLoader : ExtendedAttributeLoaderBase, IValueLoader
@@ -269,7 +279,8 @@ internal partial class GameLoader
         protected override void AddResultToDictionary(IDictionary<string, string?> dictionary, string key,
             XElement xmlValue)
         {
-            var value = GameLoader.GetTemplate(xmlValue.Value);
+            // A null value is saved as <value type="null"/> (FieldSaver.WriteNull)
+            var value = IsNullValue(xmlValue) ? null : GameLoader.GetTemplate(xmlValue.Value);
             dictionary.Add(key, value);
         }
     }

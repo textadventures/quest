@@ -62,18 +62,87 @@ public class NullInCollectionsSaveTests
         worldModel.Errors.ShouldContain(e => e.Contains("Missing value in dictionary"));
     }
 
-    private async Task<string> SaveGameWithNulls()
+    // https://github.com/textadventures/quest/issues/3282 - a null in a string list or string
+    // dictionary was saved as an empty <value>, so it came back as ""
+    [TestMethod]
+    public async Task NullsInStringListsAndDictionariesSurviveSaveAndReload()
+    {
+        var saveData = await SaveGameWithNulls("addstringnulls");
+
+        var reloaded = await Reload(saveData);
+        var playerObject = reloaded.Elements.Get("player");
+
+        var list = playerObject.Fields.GetAsType<QuestList<string>>("nullstringlist");
+        list.ShouldNotBeNull();
+        list.Count.ShouldBe(3);
+        list[0].ShouldBe("a");
+        list[1].ShouldBeNull();
+        list[2].ShouldBe("c");
+
+        var dictionary = playerObject.Fields.GetAsType<QuestDictionary<string>>("nullstringdictionary");
+        dictionary.ShouldNotBeNull();
+        dictionary.Count.ShouldBe(3);
+        dictionary["before"].ShouldBe("x");
+        dictionary.ContainsKey("target").ShouldBeTrue();
+        dictionary["target"].ShouldBeNull();
+        dictionary["after"].ShouldBe("y");
+    }
+
+    [TestMethod]
+    public async Task SaveWrittenBeforeTheFix_WithAnEmptyStringForANull_StillLoadsAsAnEmptyString()
+    {
+        // Before the fix, a null in a string list or dictionary was saved as an empty <value>
+        var saveData = await SaveGameWithNulls("addstringnulls");
+        var oldSaveData = Regex.Replace(saveData, @"<value type=""null""\s*/>", "<value></value>");
+        oldSaveData.ShouldNotContain("type=\"null\"");
+
+        var reloaded = await Reload(oldSaveData);
+        var playerObject = reloaded.Elements.Get("player");
+        playerObject.Fields.GetAsType<QuestList<string>>("nullstringlist")![1].ShouldBe("");
+        playerObject.Fields.GetAsType<QuestDictionary<string>>("nullstringdictionary")!["target"].ShouldBe("");
+    }
+
+    // A null in an object list, object dictionary or script dictionary made the save throw. These
+    // collections refuse a null when it's added instead, with an error that says why.
+    [TestMethod]
+    [DataRow("addnulltoobjectlist", "nullobjectlist", "Cannot add null to an object list")]
+    [DataRow("addnulltoobjectdictionary", "nullobjectdictionary", "Cannot add null to an object dictionary")]
+    [DataRow("addnulltoscriptdictionary", "nullscriptdictionary", "Cannot add null to a script dictionary")]
+    public async Task AddingANullToAnObjectOrScriptCollection_IsRefused_AndTheGameStillSaves(
+        string command, string attribute, string expectedError)
+    {
+        var worldModel = await StartGame();
+        var errors = new List<string>();
+        worldModel.LogError += ex => errors.Add(ex.Message);
+
+        await worldModel.SendCommand(command);
+
+        errors.ShouldHaveSingleItem();
+        errors[0].ShouldContain(expectedError);
+        worldModel.Elements.Get("player").Fields.Get(attribute).ShouldBeNull();
+
+        var saveData = worldModel.Save(SaveMode.SavedGame, html: null);
+        await Reload(saveData);
+    }
+
+    private async Task<string> SaveGameWithNulls(string command = "addnulls")
+    {
+        var worldModel = await StartGame();
+        worldModel.LogError += ex => throw ex;
+        await worldModel.SendCommand(command);
+
+        return worldModel.Save(SaveMode.SavedGame, html: null);
+    }
+
+    private async Task<WorldModel> StartGame()
     {
         var gameData = new GameData(File.ReadAllBytes("nullincollectionssavetest.aslx"),
             "nullincollectionssavetest.aslx");
         var worldModel = Helpers.CreateWorldModel(gameData);
-        worldModel.LogError += ex => throw ex;
 
         (await worldModel.Initialise(_player.Object)).ShouldBeTrue("Initialisation failed");
         await worldModel.Begin();
-        await worldModel.SendCommand("addnulls");
-
-        return worldModel.Save(SaveMode.SavedGame, html: null);
+        return worldModel;
     }
 
     private async Task<WorldModel> Reload(string saveData)

@@ -22,4 +22,43 @@
       player.nulldictionary = d
     </script>
   </command>
+  <command>
+    <pattern>addstringnulls</pattern>
+    <script>
+      l = NewStringList()
+      list add (l, "a")
+      list add (l, null)
+      list add (l, "c")
+      player.nullstringlist = l
+      d = NewStringDictionary()
+      dictionary add (d, "before", "x")
+      dictionary add (d, "target", null)
+      dictionary add (d, "after", "y")
+      player.nullstringdictionary = d
+    </script>
+  </command>
+  <command>
+    <pattern>addnulltoobjectlist</pattern>
+    <script>
+      l = NewObjectList()
+      list add (l, null)
+      player.nullobjectlist = l
+    </script>
+  </command>
+  <command>
+    <pattern>addnulltoobjectdictionary</pattern>
+    <script>
+      d = NewObjectDictionary()
+      dictionary add (d, "target", null)
+      player.nullobjectdictionary = d
+    </script>
+  </command>
+  <command>
+    <pattern>addnulltoscriptdictionary</pattern>
+    <script>
+      d = NewScriptDictionary()
+      dictionary add (d, "target", null)
+      player.nullscriptdictionary = d
+    </script>
+  </command>
 </asl>

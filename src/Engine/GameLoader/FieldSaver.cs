@@ -108,9 +108,7 @@ internal partial class FieldSaver
     {
         if (value == null)
         {
-            writer.WriteStartElement(xmlElementName);
-            writer.WriteAttributeString("type", "null");
-            writer.WriteEndElement();
+            WriteNull(writer, xmlElementName);
             return;
         }
 
@@ -122,6 +120,13 @@ internal partial class FieldSaver
         {
             throw new Exception($"ERROR: No ValueSaver for XML element {xmlElementName}, type: {value.GetType()}");
         }
+    }
+
+    private static void WriteNull(GameXmlWriter writer, string xmlElementName)
+    {
+        writer.WriteStartElement(xmlElementName);
+        writer.WriteAttributeString("type", "null");
+        writer.WriteEndElement();
     }
 
     private bool TryGetSaver(Type type, out IFieldSaver saver)
@@ -282,6 +287,13 @@ internal partial class FieldSaver
 
             foreach (var item in list)
             {
+                // A null can't be written as an empty <value>, which is read back as ""
+                if (item == null)
+                {
+                    WriteNull(writer, "value");
+                    continue;
+                }
+
                 writer.WriteStartElement("value");
                 writer.WriteString(item);
                 writer.WriteEndElement();
@@ -383,10 +395,10 @@ internal partial class FieldSaver
             writer.WriteEndElement();
         }
 
-        protected virtual void WriteXml(GameXmlWriter writer, T value)
+        protected virtual void WriteXml(GameXmlWriter writer, T? value)
         {
             writer.WriteStartElement("value");
-            writer.WriteString(GetValueString(value));
+            writer.WriteString(GetValueString(value!));
             writer.WriteEndElement();
         }
     }
@@ -400,6 +412,18 @@ internal partial class FieldSaver
         protected override string GetValueString(string value)
         {
             return value;
+        }
+
+        protected override void WriteXml(GameXmlWriter writer, string? value)
+        {
+            // A null can't be written as an empty <value>, which is read back as ""
+            if (value == null)
+            {
+                WriteNull(writer, "value");
+                return;
+            }
+
+            base.WriteXml(writer, value);
         }
     }
 
@@ -426,7 +450,7 @@ internal partial class FieldSaver
             throw new NotImplementedException();
         }
 
-        protected override void WriteXml(GameXmlWriter writer, object value)
+        protected override void WriteXml(GameXmlWriter writer, object? value)
         {
             FieldSaver.SaveValue(writer, "value", value);
         }
