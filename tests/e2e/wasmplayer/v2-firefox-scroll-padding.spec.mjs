@@ -4,26 +4,29 @@
 // checks what can go wrong elsewhere:
 //
 // - The rule is there, inside a Firefox-only @supports, on qv-player.
-// - This browser (Chromium) doesn't match that @supports, so qv-player has no bottom padding and a
-//   page that fits the window is no taller than it.
+// - Chromium doesn't match that @supports: no bottom padding, and a page that fits the window is
+//   no taller than it.
+// - Desktop Firefox does match it (so the fix still reaches Firefox for Android, and this fails if
+//   Firefox ever stops recognising -moz-appearance), and with no toolbar the padding is 0px and
+//   the page no taller than the window.
 //
 // Requires the WasmPlayer dev server running locally:
 //   node src/WasmPlayer/dev-server.mjs
 import { test } from '@playwright/test';
-import { chromium } from 'playwright';
+import { chromium, firefox } from 'playwright';
 
 function expect(condition, message) {
     if (!condition) throw new Error(message);
     console.log(`PASS: ${message.replace(/^Expected /, '')}`);
 }
 
-test('v2-firefox-scroll-padding', async ({ baseURL }) => {
-    const browser = await chromium.launch();
+async function check(browserType, name, isFirefox, baseURL) {
+    const browser = await browserType.launch();
     try {
         const page = await browser.newPage({ viewport: { width: 1000, height: 590 } });
         await page.goto(`${baseURL}/?url=/e2e-fixtures/v2-more-below-test.aslx&ui=v2`);
         await page.waitForFunction(() => window.canSendCommand && document.querySelector('qv-output')?.textContent.includes('A hall.'), null, { timeout: 30000 })
-            .catch(() => { throw new Error('the game never started on v2'); });
+            .catch(() => { throw new Error(`[${name}] the game never started on v2`); });
 
         const found = await page.evaluate(() => {
             const rules = [];
@@ -44,9 +47,9 @@ test('v2-firefox-scroll-padding', async ({ baseURL }) => {
             }
             return rules;
         });
-        // Chromium writes the calc() back as calc(-100dvh + 100lvh).
+        // Browsers write the calc() back in their own order, e.g. calc(-100dvh + 100lvh).
         expect(found.length === 1 && /-moz-appearance/.test(found[0].supports) && /^calc\((100lvh - 100dvh|-100dvh \+ 100lvh)\)$/.test(found[0].padding),
-            `Expected one qv-player bottom padding of 100lvh - 100dvh, inside a Firefox-only @supports (${JSON.stringify(found)})`);
+            `Expected [${name}] one qv-player bottom padding of 100lvh - 100dvh, inside a Firefox-only @supports (${JSON.stringify(found)})`);
 
         const state = await page.evaluate(() => ({
             matches: CSS.supports('-moz-appearance', 'none'),
@@ -54,11 +57,16 @@ test('v2-firefox-scroll-padding', async ({ baseURL }) => {
             scrollHeight: document.scrollingElement.scrollHeight,
             innerHeight,
         }));
-        expect(!state.matches, 'Expected Chromium not to match the Firefox-only @supports');
-        expect(state.padding === '0px', `Expected no bottom padding on qv-player in Chromium (${state.padding})`);
+        expect(state.matches === isFirefox, `Expected [${name}] ${isFirefox ? '' : 'not '}to match the Firefox-only @supports`);
+        expect(state.padding === '0px', `Expected [${name}] no bottom padding on qv-player with no toolbar (${state.padding})`);
         expect(state.scrollHeight === state.innerHeight,
-            `Expected a page that fits to be no taller than the window (${state.scrollHeight} vs ${state.innerHeight})`);
+            `Expected [${name}] a page that fits to be no taller than the window (${state.scrollHeight} vs ${state.innerHeight})`);
     } finally {
         await browser.close();
     }
+}
+
+test('v2-firefox-scroll-padding', async ({ baseURL }) => {
+    await check(chromium, 'chromium', false, baseURL);
+    await check(firefox, 'firefox', true, baseURL);
 });

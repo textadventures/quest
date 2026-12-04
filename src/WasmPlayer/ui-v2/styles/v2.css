@@ -157,9 +157,11 @@
        hides the toolbar. Padding the page by the difference makes the end reachable: the furthest
        it scrolls becomes its height less 100dvh. With the toolbar hidden, and in desktop Firefox,
        the two are equal and the padding is 0; as the toolbar slides away the padding shrinks as
-       the window grows, so the end stays put. Firefox only (-moz-appearance): elsewhere it would
-       be empty space at the bottom of the page. qv-player is border-box, so a page that already
-       fits gets no taller than the window. */
+       the window grows, so the end stays put. Firefox only (-moz-appearance; the Firefox run of
+       v2-firefox-scroll-padding.spec.mjs fails if that stops matching): elsewhere it would be
+       empty space at the bottom of the page. A short page, whose column is already 100dvh tall,
+       becomes 100lvh tall while the toolbar shows, so dragging it hides the toolbar, after which
+       the padding is 0 and it fits again. */
     @supports (-moz-appearance: none) {
         qv-player {
             padding-bottom: calc(100lvh - 100dvh);
