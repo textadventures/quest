@@ -67,6 +67,14 @@ export interface PlayerUiAdapter {
      * marked data-qv-save-notice, which GameSaver leaves out of the saved transcript.
      */
     gameSaved(): void;
+    /**
+     * Keeps the place in the output for the notice of a save the game's script asked for (request
+     * (RequestSave)), which is only made once the turn is over: an empty element marked
+     * data-qv-save-notice. Returns a function that fills it in with `html` once the save has
+     * succeeded or failed, so "Game saved." is only shown for a save that was made (#3246).
+     * Leaves the unsaved-progress flag alone.
+     */
+    addSaveNotice(): (html: string) => void;
     clearUnsavedProgress(): void;
     setCanSave(value: boolean): void;
 

@@ -2316,9 +2316,17 @@ function ensureSavesDialogWired() {
         const input = document.getElementById('qv-saves-name-input');
         const button = document.getElementById('qv-saves-save-new');
         let saved = null;
-        await withBusyButton(button, cs().SavingBusy ?? 'Saving…', async () => {
-            saved = await GameSaver.save(input.value.trim() || undefined);
-        });
+        try {
+            await withBusyButton(button, cs().SavingBusy ?? 'Saving…', async () => {
+                saved = await GameSaver.save(input.value.trim() || undefined);
+            });
+        } catch (err) {
+            // The browser wouldn't store it: say so, rather than leave the click doing nothing (#3246).
+            console.warn('The game could not be saved:', err);
+            showSavesError(GameSaver.savingNotAvailableText());
+            return;
+        }
+        hideSavesError();
         // Not saved: the game started refusing saves while the dialog was open.
         if (saved) input.value = '';
         await refreshSavesList();

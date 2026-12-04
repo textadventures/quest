@@ -182,7 +182,7 @@ const GameSaver = (() => {
 
     // Saves the game as it is now into slotIndex, or a new slot. A save with no name is shown by
     // where the player was and when (see renderSavesList in wasm-player.js), so none is made up.
-    // announced: the caller already showed "Game saved." (saveRequested), so only clear the
+    // announced: the caller shows the notice itself (saveRequested), so only clear the
     // unsaved-progress flag. Returns null without saving when the game refuses saves right now
     // (game.cansave false). The saves dialog already hides its save controls then, so this only
     // catches the game changing its mind while the dialog is open (a timer). A save the game asked
@@ -198,10 +198,23 @@ const GameSaver = (() => {
         else playerUi.gameSaved();
         WebPlayer.onGameSaved?.();
         if (!persistenceRequested) {
-            await ensurePersistentStorage();
+            // The save is made by now: a browser refusing to say whether storage is persistent
+            // mustn't turn it into a failure.
+            await ensurePersistentStorage().catch(err => console.warn('Persistent storage request failed:', err));
             persistenceRequested = true;
         }
         return {slotIndex, name: name || null};
+    }
+
+    function savingNotAvailableText() {
+        return WebPlayer.chromeStrings?.SavingNotAvailable
+            ?? "Saving here isn't available, because this browser is blocking storage (for example in a private window). You can still save to a file and load from one.";
+    }
+
+    function escapeHtml(text) {
+        const span = document.createElement('span');
+        span.textContent = text;
+        return span.innerHTML;
     }
 
     function timeOf(save) {
@@ -212,19 +225,32 @@ const GameSaver = (() => {
         outputHtmlForSave,
         save: async (name) => saveCurrentGame(null, name),
         // request (RequestSave, "") from a game's script, which the bridge passes on in order with
-        // the turn's output. "Game saved." goes there and then, after what the script printed
+        // the turn's output. Its notice goes there and then, after what the script printed
         // before asking and before what it prints after, instead of wherever the save happens to
         // finish; the save itself waits for the turn to be over, so it has all of it (#2985).
+        // The notice's place is kept empty until the save is over: it says "Game saved." only if
+        // the save was made, and otherwise that saving here isn't available, leaving the
+        // unsaved-progress flag set so leaving the page still warns (#3246). Nothing awaits this
+        // (the UIs call it with void), so a failure is reported here and never thrown.
         saveRequested: async () => {
-            playerUi.gameSaved();
+            const fillNotice = playerUi.addSaveNotice();
             await WebPlayer.whenTurnOver();
-            return saveCurrentGame(null, undefined, true);
+            try {
+                const saved = await saveCurrentGame(null, undefined, true);
+                fillNotice(`${WebPlayer.chromeStrings?.GameSaved ?? 'Game saved.'}<br>`);
+                return saved;
+            } catch (err) {
+                console.warn('The game could not be saved:', err);
+                fillNotice(`${escapeHtml(savingNotAvailableText())}<br>`);
+                return null;
+            }
         },
         // Replaces a save with the game as it is now, keeping its name.
         overwrite: async (slotIndex) => {
             const existing = (await listSaves(WebPlayer.gameId)).find(s => s.slotIndex === slotIndex);
             return saveCurrentGame(slotIndex, existing?.name);
         },
+        savingNotAvailableText,
         rename: async (slotIndex, name, gameId = WebPlayer.gameId) => {
             return await renameSaveSlot(gameId, slotIndex, name);
         },

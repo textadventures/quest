@@ -60,6 +60,15 @@ window.QuestPlayerUis.legacy = {
         addText(`<span data-qv-save-notice>${window.WebPlayer?.chromeStrings?.GameSaved ?? "Game saved."}<br></span>`);
         clearUnsavedProgress();
     },
+    addSaveNotice() {
+        addText("<span data-qv-save-notice></span>");
+        const notice = $("#divOutput [data-qv-save-notice]").last()[0];
+        return (html) => {
+            if (!notice) return;
+            notice.innerHTML = html;
+            writeToTranscript(html);
+        };
+    },
     clearUnsavedProgress: () => clearUnsavedProgress(),
     setCanSave(value) {
         canSave = value;
