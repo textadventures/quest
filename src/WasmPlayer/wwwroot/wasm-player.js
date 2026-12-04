@@ -2089,7 +2089,13 @@ function ensureSavesDialogWired() {
                 (cs().OverwriteSaveConfirm ?? 'Overwrite "[name]"?').replace('[name]', saveTitle(slotIndex)),
                 cs().OverwriteSave ?? 'Overwrite');
             if (!ok) { opener?.focus(); return; }
-            await GameSaver.overwrite(slotIndex);
+            try {
+                await GameSaver.overwrite(slotIndex);
+            } catch (err) {
+                console.warn('The game could not be saved:', err);
+                showSavesError(GameSaver.savingNotAvailableText());
+                return;
+            }
             await refreshSavesList();
             document.querySelector(`#qv-saves-list [data-slot="${slotIndex}"]`)?.focus();
         } else if (action === 'rename') {
@@ -2136,9 +2142,17 @@ function ensureSavesDialogWired() {
         e.preventDefault();
         const input = document.getElementById('qv-saves-name-input');
         const button = document.getElementById('qv-saves-save-new');
-        await withBusyButton(button, cs().SavingBusy ?? 'Saving…', async () => {
-            await GameSaver.save(input.value.trim() || undefined);
-        });
+        try {
+            await withBusyButton(button, cs().SavingBusy ?? 'Saving…', async () => {
+                await GameSaver.save(input.value.trim() || undefined);
+            });
+        } catch (err) {
+            // The browser wouldn't store it: say so, rather than leave the click doing nothing (#3246).
+            console.warn('The game could not be saved:', err);
+            showSavesError(GameSaver.savingNotAvailableText());
+            return;
+        }
+        hideSavesError();
         input.value = '';
         await refreshSavesList();
     });
