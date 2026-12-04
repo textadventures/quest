@@ -12,6 +12,12 @@ const GameSaver = (() => {
 
     function openDatabase() {
         return new Promise((resolve, reject) => {
+            // No IndexedDB at all (Firefox with it turned off): storage this browser won't give,
+            // reported the way a blocked one is, so isStorageError knows it.
+            if (!window.indexedDB) {
+                reject(new DOMException('IndexedDB is not available.', 'SecurityError'));
+                return;
+            }
             const request = indexedDB.open('quest-viva-saves', 1);
 
             request.onupgradeneeded = () => {
@@ -227,6 +233,30 @@ const GameSaver = (() => {
             ?? "Saving here isn't available, because this browser is blocking storage (for example in a private window). You can still save to a file and load from one.";
     }
 
+    // Whether a save failed because the browser (or, in Electron, the disk) wouldn't store it,
+    // rather than in the engine or anywhere else. IndexedDB reports storage it won't give with
+    // these DOMException names: SecurityError (storage blocked, as in a Firefox private window),
+    // InvalidStateError (a database that can't be used), QuotaExceededError (full),
+    // AbortError (a transaction aborted when it commits, which is how a full store usually shows)
+    // and UnknownError (a disk error under the database). Electron's save goes over IPC, which
+    // keeps only the message of the main process's error, so its file-system code is looked for
+    // there.
+    const STORAGE_ERROR_NAMES = new Set(['SecurityError', 'InvalidStateError', 'QuotaExceededError', 'AbortError', 'UnknownError']);
+    const FILE_SYSTEM_STORAGE_CODES = /\b(ENOSPC|EDQUOT|EACCES|EPERM|EROFS|EIO)\b/;
+    function isStorageError(err) {
+        if (!err) return false;
+        if (STORAGE_ERROR_NAMES.has(err.name)) return true;
+        return useElectronGameSaves() && FILE_SYSTEM_STORAGE_CODES.test(String(err.message ?? ''));
+    }
+
+    // What to tell the player when a save failed: that saving here isn't available only when
+    // storage was the reason (#3246), since its advice (a different window, save to a file) does
+    // nothing for a save the engine couldn't make; otherwise just that it wasn't saved.
+    function saveFailedText(err) {
+        if (isStorageError(err)) return savingNotAvailableText();
+        return WebPlayer.chromeStrings?.SaveFailed ?? 'The game could not be saved.';
+    }
+
     function escapeHtml(text) {
         const span = document.createElement('span');
         span.textContent = text;
@@ -245,7 +275,7 @@ const GameSaver = (() => {
         // before asking and before what it prints after, instead of wherever the save happens to
         // finish; the save itself waits for the turn to be over, so it has all of it (#2985).
         // The notice's place is kept empty until the save is over: it says "Game saved." only if
-        // the save was made, and otherwise that saving here isn't available, leaving the
+        // the save was made, and otherwise that it wasn't (see saveFailedText), leaving the
         // unsaved-progress flag set so leaving the page still warns (#3246). Nothing awaits this
         // (the UIs call it with void), so a failure is reported here and never thrown.
         saveRequested: async () => {
@@ -257,7 +287,7 @@ const GameSaver = (() => {
                 return saved;
             } catch (err) {
                 console.warn('The game could not be saved:', err);
-                fillNotice(`${escapeHtml(savingNotAvailableText())}<br>`);
+                fillNotice(`${escapeHtml(saveFailedText(err))}<br>`);
                 return null;
             }
         },
@@ -267,6 +297,7 @@ const GameSaver = (() => {
             return saveCurrentGame(slotIndex, existing?.name);
         },
         savingNotAvailableText,
+        saveFailedText,
         rename: async (slotIndex, name, gameId = WebPlayer.gameId) => {
             return await renameSaveSlot(gameId, slotIndex, name);
         },
