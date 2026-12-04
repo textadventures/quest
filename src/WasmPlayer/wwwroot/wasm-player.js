@@ -176,9 +176,19 @@ function answerGameRequest(data) {
 
 // Tells the editor what its Preview pane's header can offer, as that header has the controls an
 // embedded player doesn't show (see embedded). Sent whenever it may have changed.
+// started: the game has started, so a 'restart' from the editor can be acted on. Until then the
+// pane holds a Restart back.
 function postPreviewState() {
     if (!embedded || !currentIsPreview || !editorChannel) return;
-    editorChannel.postMessage({ type: 'state', editor: editorLinkId, canDebug: currentCanDebug });
+    editorChannel.postMessage({ type: 'state', editor: editorLinkId, canDebug: currentCanDebug, started: previewStarted });
+}
+
+// An embedded Preview's frame can be removed while it's recording a walkthrough (the pane closed),
+// and then its pagehide message can't reach the editor. So it sends the steps recorded so far
+// after each one, and the editor keeps them if the frame goes before Stop.
+function postRecordingProgress() {
+    if (!embedded || !currentIsPreview || !editorChannel || walkthroughStatusMode !== 'record') return;
+    editorChannel.postMessage({ type: 'walkthrough-recording', editor: editorLinkId, name: recordWalkthroughName, steps: recordedSteps });
 }
 
 function editorLinkClosedMessage(data) {
@@ -261,6 +271,7 @@ function recordStep(step) {
     if (walkthroughStatusMode !== 'record') return;
     recordedSteps.push(step);
     updateWalkthroughStatusUi();
+    postRecordingProgress();
 }
 
 function updateWalkthroughStatusUi() {
@@ -1312,6 +1323,8 @@ function swapInPlayerUi() {
 let currentIsPreview = false;
 // Whether the Debugger can be opened (WebPlayer.setCanDebug).
 let currentCanDebug = false;
+// Whether this session's game has started (after the start screen), for postPreviewState
+let previewStarted = false;
 // True when the game came from files the player picked (the start screen's file picker, or the
 // Play tab's): see showGameLoadError's hint about choosing a game's library files too.
 let gameFromPickedFiles = false;
@@ -1497,9 +1510,10 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
             } else if (data.type === 'closed' && isPreview) {
                 editorLinkClosedMessage(data);
             } else if (data.type === 'restart' && isPreview && data.editor === editorLinkId) {
-                // The editor asks for a restart. Nothing sends this yet: the Preview pane's header
-                // will (docs/preview-pane-and-replay.md). It's the same as the Restart button.
-                restartGame(null);
+                // The Preview pane asks for a restart (its header's Restart, or Preview again). It's
+                // the same as the Restart button, except that one asked for while a restart is
+                // under way runs again after it, so it plays the game as the editor has it now.
+                restartFromEditor();
             } else if (data.type === 'open-debugger' && isPreview && data.editor === editorLinkId) {
                 // The Preview pane header's Debug button: an embedded player shows none of its own.
                 if (currentCanDebug) openDebugger();
@@ -1573,6 +1587,8 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
     bootStartScreenEl = null;
 
     reportProgress('started');
+    previewStarted = true;
+    postPreviewState();
 
     // Both require the game to have already started (Begin() run) — see their
     // own doc comments — so they run after Bridge.Begin(), unlike the rest of
@@ -1679,6 +1695,19 @@ let restartInProgress = false;
 // another one. A fresh DOM means initUI()/setupPaperJs() are being bound to
 // brand-new elements each time, not the same live ones, so this isn't the
 // double-binding repeat-init the old comment here used to warn about.
+let restartFromEditorAgain = false;
+async function restartFromEditor() {
+    if (restartInProgress) {
+        restartFromEditorAgain = true;
+        return;
+    }
+    await restartGame(null);
+    if (restartFromEditorAgain) {
+        restartFromEditorAgain = false;
+        await restartFromEditor();
+    }
+}
+
 async function restartGame(saveBytes) {
     if (restartInProgress) return;
     restartInProgress = true;

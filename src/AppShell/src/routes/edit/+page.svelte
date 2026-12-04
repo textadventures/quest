@@ -145,9 +145,12 @@
         function onMove(moveEvent: PointerEvent) {
             setSize(startSize + direction * ((axis === "x" ? moveEvent.clientX : moveEvent.clientY) - start));
         }
+        // pointercancel too: a touch drag the browser takes over (a pan) ends without a pointerup,
+        // which would leave the Preview's frame unclickable (dragging-splitter)
         function onUp() {
             document.removeEventListener("pointermove", onMove);
             document.removeEventListener("pointerup", onUp);
+            document.removeEventListener("pointercancel", onUp);
             document.body.style.cursor = "";
             document.body.style.userSelect = "";
             document.body.classList.remove("dragging-splitter");
@@ -155,6 +158,7 @@
         }
         document.addEventListener("pointermove", onMove);
         document.addEventListener("pointerup", onUp);
+        document.addEventListener("pointercancel", onUp);
     }
 
     // Delegated at the panel level so every field-editing component (property
@@ -272,7 +276,7 @@
                     <div
                         role="separator"
                         aria-orientation="vertical"
-                        class="w-1 shrink-0 cursor-col-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
+                        class="w-1 shrink-0 touch-none cursor-col-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
                         onpointerdown={handleSplitterPointerDown}
                     ></div>
                 {/if}
@@ -286,7 +290,7 @@
                         <div
                             role="separator"
                             aria-orientation="horizontal"
-                            class="h-1 shrink-0 cursor-row-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
+                            class="h-1 shrink-0 touch-none cursor-row-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
                             onpointerdown={handleMapHeightSplitterPointerDown}
                         ></div>
                     {/if}
@@ -296,7 +300,7 @@
                     <div
                         role="separator"
                         aria-orientation="vertical"
-                        class="w-1 shrink-0 cursor-col-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
+                        class="w-1 shrink-0 touch-none cursor-col-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
                         onpointerdown={handleMapSplitterPointerDown}
                     ></div>
                     <div class="map-dock-side flex shrink-0 border-l border-surface-200-800" style:width="{mapWidth}px">
@@ -315,13 +319,15 @@
                 <div
                     role="separator"
                     aria-orientation="vertical"
-                    class="w-1 shrink-0 cursor-col-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
+                    class="w-1 shrink-0 touch-none cursor-col-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
                     onpointerdown={handlePreviewSplitterPointerDown}
                 ></div>
                 <div class="preview-dock flex shrink-0 border-l border-surface-200-800" style:width="{previewWidth}px" style:max-width="60%">
                     <PreviewPane />
                 </div>
-            {:else if showPreview && isNarrow.current && mobilePane === "preview"}
+            {:else if showPreview && isNarrow.current && mobilePane === "preview" && !$codeViewPanelOpen}
+                <!-- Not with Code View, which takes the whole of a narrow window: the pane's frame
+                     goes, and Preview loads a fresh one -->
                 <PreviewPane onback={() => { closePreviewPane(); mobilePane = "tree"; }} />
             {/if}
         </div>

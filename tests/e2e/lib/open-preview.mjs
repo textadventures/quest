@@ -26,7 +26,8 @@ export async function openPreview(page, { mode = 'pane', clickPreview } = {}) {
     await (clickPreview ? clickPreview() : page.click('button[title="Preview game"]'));
     const handle = await page.waitForSelector('.preview-pane iframe', { timeout: 30000 });
     if (before && clickPreview) {
-        await page.waitForFunction((old) => document.querySelector('.preview-pane iframe') !== old, before, { timeout: 10000 }).catch(() => {});
+        await page.waitForFunction((old) => document.querySelector('.preview-pane iframe') !== old, before, { timeout: 10000 })
+            .catch(() => { throw new Error('The Preview pane kept its frame: a walkthrough should load a fresh one'); });
         return (await page.waitForSelector('.preview-pane iframe')).contentFrame();
     }
     return handle.contentFrame();

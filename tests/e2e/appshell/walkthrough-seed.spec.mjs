@@ -121,6 +121,33 @@ test('walkthrough-seed', async ({ baseURL }) => {
         if (preview1.value === preview2.value) throw new Error(`Two Previews gave the same random number (${preview1.value}), so Preview looks seeded`);
         console.log('PASS: Preview stays unseeded');
 
+        // In the Preview pane, a plain Preview after a walkthrough's Play loads a fresh frame, rather
+        // than restarting with the walkthrough's seed
+        const played = await openPreview(page, { clickPreview: () => play.click() });
+        await played.waitForFunction(bannerHidden, null, { timeout: 30000 });
+        const plain = await openPreview(page, { clickPreview: () => preview.click() });
+        if (plain === played) throw new Error('Preview after a walkthrough\'s Play restarted its frame');
+        await plain.waitForSelector('qv-command-bar input', { state: 'visible', timeout: 30000 });
+        const plainSeed = await plain.evaluate(() => window.QuestVivaTest.seed());
+        if (plainSeed === 1234) throw new Error('Preview after a walkthrough\'s Play kept the walkthrough\'s seed');
+        console.log('PASS: Preview after a walkthrough\'s Play loads a fresh, unseeded game');
+
+        // Closing the pane while recording keeps the steps recorded so far
+        const recorder = await openPreview(page, { clickPreview: () => record.click() });
+        // Recording, once the walkthrough's existing steps have replayed: the banner is showing
+        await recorder.waitForFunction(() => !document.getElementById('qv-recording')?.classList.contains('hidden')
+            && document.getElementById('qv-recording-status')?.textContent === 'Recording — 0 steps', null, { timeout: 30000 });
+        const command = recorder.locator('qv-command-bar input');
+        await command.fill('xyzzy');
+        await command.press('Enter');
+        // The step is recorded once its turn is over
+        await recorder.waitForFunction(() => document.getElementById('qv-recording-status')?.textContent === 'Recording — 1 step', null, { timeout: 10000 })
+            .catch(async () => { throw new Error(`The recorded step wasn't counted: ${await recorder.evaluate(() => document.getElementById('qv-recording-status')?.textContent)}, output ${JSON.stringify(await recorder.evaluate(() => document.querySelector('[data-qv-part="output"]')?.textContent.slice(-200)))}`); });
+        await page.click('.preview-pane button[title="Close the Preview"]');
+        await page.getByText('xyzzy', { exact: true }).first().waitFor({ state: 'visible', timeout: 10000 })
+            .catch(() => { throw new Error('Closing the Preview pane while recording lost the recorded step'); });
+        console.log('PASS: closing the pane while recording keeps the recorded steps');
+
         console.log('PASS: all checks passed');
     } catch (err) {
         console.error('FAIL:', err.message);

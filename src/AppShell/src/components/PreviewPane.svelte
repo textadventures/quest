@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { PUBLIC_WASM_PLAYER_URL } from "$app/env/public";
-    import { previewPane, previewPaneFocusRequest, connectPreviewPane, restartPreview, openPreviewDebugger, closePreviewPane, previewInWasmPlayer } from "#lib/editor-store.js";
+    import { onDestroy } from "svelte";
+    import { previewPane, previewPaneFocusPending, connectPreviewPane, previewPaneUnmounted, restartPreview, openPreviewDebugger, closePreviewPane, startPreview } from "#lib/editor-store.js";
     import { t } from "#lib/i18n/index.js";
     import X from "@lucide/svelte/icons/x";
     import ChevronLeft from "@lucide/svelte/icons/chevron-left";
@@ -35,15 +35,22 @@
         return () => window.removeEventListener("message", onMessage);
     });
 
+    // The frame is going (the pane closed, or on a narrow window the author went to another
+    // view), so its link isn't used again: the next Preview loads a fresh one
+    onDestroy(previewPaneUnmounted);
+
     // A Preview or a Restart is a click on purpose, so the game gets the cursor. The player only
     // takes focus while its frame has it, so if the author clicks back into the editor while the
-    // game starts, the cursor stays there.
+    // game starts, the cursor stays there. A frame mounted again (moving between the wide and
+    // narrow layouts) doesn't take focus by itself.
     $effect(() => {
-        if ($previewPaneFocusRequest && frame) frame.focus();
+        if (!$previewPaneFocusPending || !frame) return;
+        previewPaneFocusPending.set(false);
+        frame.focus();
     });
 
     function openInNewTab() {
-        void previewInWasmPlayer(PUBLIC_WASM_PLAYER_URL || "/player/", { newTab: true });
+        void startPreview({ newTab: true });
     }
 </script>
 

@@ -7,7 +7,8 @@
 //   5. Open in new tab, from the pane's header or the Preview button's menu, closes the pane and
 //      plays the game in a tab of its own.
 //   6. Close closes it, and the map goes back beside the properties.
-//   7. On a narrow window the pane is a view of its own, and Back closes it.
+//   7. On a narrow window the pane is a view of its own, and Back closes it. Going to another view
+//      and back with Preview plays the game again.
 //
 // Requires both dev servers running (./dev.sh): AppShell on 5174, proxying /player to WasmPlayer.
 import { test } from '@playwright/test';
@@ -54,7 +55,7 @@ test('preview-pane', async ({ baseURL }) => {
 
         // 1: the pane
         await setDescription('The first description.');
-        const frame = await openPreview(page);
+        let frame = await openPreview(page);
         await waitForText(frame, 'The first description.', 'The pane didn\'t play the game');
         if (await page.locator('.preview-pane').count() !== 1) throw new Error('Expected one Preview pane');
         const frameUrl = new URL(frame.url());
@@ -80,6 +81,21 @@ test('preview-pane', async ({ baseURL }) => {
         await waitForText(frame, 'The third description.', 'Preview, with the pane open, didn\'t play the edited game');
         if (!(await frame.evaluate(() => window.__paneMarker === true))) throw new Error('The pane\'s frame reloaded instead of restarting in place');
         console.log('PASS: Restart, and Preview again, play the edited game in the same frame');
+
+        // A Restart clicked while the game is still starting plays the game as it is then, once
+        // it's running, rather than being dropped
+        await page.click('.preview-pane button[title="Close the Preview"]');
+        await setDescription('The fourth description.');
+        const starting = await openPreview(page);
+        await page.click('.preview-pane button[title="Restart"]');
+        await setDescription('The fifth description.');
+        await page.click('.preview-pane button[title="Restart"]');
+        await waitForText(starting, 'The fifth description.', 'A Restart while the game was starting was dropped');
+        await setDescription('The third description.');
+        await page.click('button[title="Preview game"]');
+        await waitForText(starting, 'The third description.', 'Preview after an early Restart didn\'t restart');
+        console.log('PASS: a Restart while the game is starting restarts it once it\'s running');
+        frame = starting;
 
         // 3: the Debugger
         await page.click('.preview-pane button[title="Debugger"]');
@@ -115,6 +131,18 @@ test('preview-pane', async ({ baseURL }) => {
         await page.click('.preview-pane button[title="Back"]');
         await page.waitForSelector('.preview-pane', { state: 'detached', timeout: 5000 });
         console.log('PASS: on a narrow window the pane is a view of its own, and Back closes it');
+
+        // Going to another view (the map, from the ⋯ menu) takes the frame away, and Preview again
+        // starts a fresh one
+        await openPreview(page);
+        await page.click('button[title="More"]');
+        await page.getByRole('menuitem', { name: 'Map' }).click();
+        await page.waitForSelector('.preview-pane', { state: 'detached', timeout: 5000 });
+        await page.locator('.map-panel button', { hasText: 'Back' }).click({ timeout: 10000 });
+        await setDescription('The sixth description.');
+        const again = await openPreview(page);
+        await waitForText(again, 'The sixth description.', 'Preview after leaving the narrow Preview view didn\'t play the game');
+        console.log('PASS: on a narrow window, Preview after going to another view plays the game again');
 
         if (errors.length) throw new Error(`Errors: ${JSON.stringify(errors)}`);
     } finally {

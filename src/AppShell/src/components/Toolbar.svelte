@@ -8,12 +8,11 @@
     import { get } from "svelte/store";
     import { goto } from "$app/navigation";
     import { base } from "#lib/base-path.js";
-    import { PUBLIC_WASM_PLAYER_URL } from "$app/env/public";
     import {
         gameFilename, isLoaded, isDirty, isSaving, isEditingField, getLastEditedElement, saveError, retrySave, saveGame, saveGameAs, canSaveAs, backupGame, canBackup,
         publishModalOpen,
         openCheckPanel,
-        previewInWasmPlayer,
+        startPreview,
         previewPaneAvailable,
         undo, redo, canUndo, canRedo,
         navigateBack, navigateForward, canGoBack, canGoForward,
@@ -67,8 +66,6 @@
         window.open(url, "_blank", "noopener,noreferrer");
     }
 
-    const wasmPlayerUrl = PUBLIC_WASM_PLAYER_URL || "/player/";
-
     let saving = $state(false);
 
     // Edits autosave continuously, so this just flushes the current game
@@ -104,21 +101,14 @@
         publishModalOpen.set(true);
     }
 
-    async function handlePreview(newTab = false) {
-        // Without this, a field the author is still mid-typing in (not yet blurred) never
-        // commits into the bridge at all — Preview would open showing stale content, since text
-        // inputs commit on blur/change, not on every keystroke. Same flush saveGame() already
-        // does before navigating home/away; Preview just never called it. Unapplied raw XML
-        // code view edits are the same problem one level up, so those are applied first — and
-        // if they're invalid the panel shows why and there's nothing worth previewing yet.
-        if (!(await applyPendingCodeViewEdits())) return;
-        await saveGame();
-        await previewInWasmPlayer(wasmPlayerUrl, { newTab });
+    // Applies Code View's edits and saves first (startPreview)
+    function handlePreview(newTab = false) {
+        void startPreview({ newTab });
     }
 
     // The Preview split button's menu (the main action opens or restarts the Preview pane)
     const previewMenuItems: DropdownMenuItem[] = [
-        { label: t("toolbar.previewInNewTab"), action: () => void handlePreview(true), icon: ExternalLink },
+        { label: t("toolbar.previewInNewTab"), action: () => handlePreview(true), icon: ExternalLink },
     ];
 
     // While a CodeEditor (per-script Code view, or the raw XML panel) is on screen and editable,
