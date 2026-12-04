@@ -44,15 +44,15 @@ A **Closed container** is only one of the choices on that tab. A **Surface** is 
 
 ## A locked exit
 
-Now for a way out of the house, into a garden. This time we'll make the room and the exit to it in one go:
+Now for a way out of the house, into a garden. This time we'll make the room and the exit to it in one go, on the map:
 
-1. Go to the kitchen's _Exits_ tab.
-2. Click "South".
-3. Choose "A new room", and type `garden`.
+1. Click the kitchen on the map.
+2. Click the **+** below it, for south.
+3. Leave "A new room" chosen, and type `garden`.
 4. Leave "Also create the return exit" ticked.
 5. Click "Create exit".
 
-The garden appears in the tree, with an exit north back to the kitchen.
+The garden appears on the map below the kitchen, and in the tree, with an exit north back to the kitchen. The map selects the garden for you, ready to carry on from there. (If you've hidden the map, the kitchen's _Exits_ tab does the same job: click "South" and choose "A new room".)
 
 Select the garden and give it a description, like "Fresh air at last. The grass needs cutting, but it is a beautiful afternoon."
 

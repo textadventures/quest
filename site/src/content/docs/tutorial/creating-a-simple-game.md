@@ -25,13 +25,17 @@ Whichever you choose, it's worth [backing up your game](/howto/testing/backups) 
 
 ## The editor screen
 
-On the left is a tree showing you every element of the game. The "game" element is currently selected, so that's what we can see in the pane on the right.
+On the left is a tree showing you every element of the game. The "game" element is currently selected, so that's what we can see in the middle, with its properties arranged in tabs.
 
-Quest Viva has created a room called "room" for us, and inside this room is the "player" object, so that's where the player will begin when you run the game. You can test the game by clicking the "Preview" button towards the top right. The game opens in a pane beside the editor, so you can keep editing while it runs.
+On the right is a map of your game. Quest Viva has created a room called "room" for us, and inside this room is the "player" object, so that's where the player will begin when you run the game. That's the one square on the map, with a dot to show the player starts there. The map draws each new room as you add it, laid out from the exits between them.
+
+The map is there to help you write the game - players don't see it unless you choose to show it to them. The eye button at the top of the map tells you which: while it's crossed out, players don't get a map. You can leave it that way for this tutorial. If you want to turn it on later, click the eye and choose "Show it to players". To hide the map in the editor, click the map button in the toolbar. See [Showing a map](/howto/rooms/map) for more.
+
+You can test the game by clicking the "Preview" button towards the top right. The game opens in a pane beside the editor, so you can keep editing while it runs. While the Preview is open, the map moves above the properties to make room.
 
 As you'll see, it's a pretty empty game at the moment. We can type some standard commands such as `INVENTORY` to see that Quest Viva comes up with some default responses, but that's about all we can do at the moment.
 
-When you're done, close the Preview pane with the **X** at its top right. See [Testing in the Preview](/howto/testing/preview) for everything else the pane can do.
+You can leave the Preview open while you work through the rest of this page. Some changes, such as a new room, only show when the game starts again, so click **Restart** at the top of the Preview pane after each change. Or click **Replay to here** to start again and replay what you've typed so far. When you're done, close the Preview pane with the **X** at its top right. See [Testing in the Preview](/howto/testing/preview) for everything else the pane can do.
 
 ## Setting up rooms
 
@@ -79,9 +83,13 @@ It is helpful to think of exits as "one way". Each exit is "in" only one parent 
 
 Exits, like every object in Quest Viva, can have an alias, which is simply a way of displaying a particular name to the player. Notice how the two exits we just created have aliases of "south" and "north". (We could give our exits any alias - it doesn't have to be a compass direction. If we were setting a game on a ship for example, we might have exits with aliases like "port" and "starboard".)
 
+Look at the map: the kitchen is now drawn below the lounge, joined by a line for the two exits. The map works out where each room goes from its exits, so you never place rooms yourself.
+
+![](/images/TutorialMap.png)
+
 Play the game and verify that the player can go south and north between the lounge and kitchen.
 
-You don't always have to make a room before the exit to it. If the room it leads to doesn't exist yet, choose "A new room" in that panel instead and type its name: the room is made there and then, with the exits both ways. We'll do that for the garden later on.
+You don't always have to make a room before the exit to it. If the room it leads to doesn't exist yet, choose "A new room" in that panel instead and type its name: the room is made there and then, with the exits both ways. You can also do this from the map. Select a room on the map, and a **+** appears on each side that has no exit yet. Clicking one opens the same choices as the _Exits_ tab. We'll use the map to make the garden later on.
 
 ## Adding objects
 
