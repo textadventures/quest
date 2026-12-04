@@ -214,7 +214,7 @@
                 {/if}
             {/if}
 
-            <p class="text-xs text-surface-500 select-text">
+            <p class="text-xs text-surface-600-400 select-text">
                 {displayVersion ? t("settingsModal.version", { version: displayVersion }) : t("settingsModal.versionDev")}
             </p>
         </div>
