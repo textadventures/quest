@@ -4,11 +4,13 @@
 // file: path would launch that file, and a custom scheme would start whatever
 // app handles it. Game JavaScript runs in the player windows, so a URL from a
 // game is untrusted. Only web pages and mail links go out; everything else is
-// dropped.
+// dropped. A mail link may set only the usual fields: some mail clients have
+// attached a local file named by an attach= or attachment= field.
 //
 // Kept free of any electron import so test/external-url.test.ts can run it
 // under plain node.
-const SAFE_EXTERNAL_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
+const WEB_PROTOCOLS = new Set(["http:", "https:"]);
+const MAILTO_FIELDS = new Set(["to", "cc", "bcc", "subject", "body"]);
 
 export function isSafeExternalUrl(url: unknown): url is string {
     if (typeof url !== "string") return false;
@@ -18,5 +20,10 @@ export function isSafeExternalUrl(url: unknown): url is string {
     } catch {
         return false;
     }
-    return SAFE_EXTERNAL_PROTOCOLS.has(parsed.protocol);
+    if (WEB_PROTOCOLS.has(parsed.protocol)) return true;
+    if (parsed.protocol !== "mailto:") return false;
+    for (const field of parsed.searchParams.keys()) {
+        if (!MAILTO_FIELDS.has(field.toLowerCase())) return false;
+    }
+    return true;
 }

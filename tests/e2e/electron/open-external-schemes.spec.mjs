@@ -3,7 +3,9 @@
 // open a file: path (launching an app) or any custom scheme handler. Only
 // http, https and mailto links may leave the app now, from the player
 // window's and the editor window's window.open handlers and from the
-// shell:openExternal IPC handler.
+// shell:openExternal IPC handler. Navigating to a custom scheme (an iframe,
+// a link click, location.href) asks for Electron's "openExternal"
+// permission, which the app's permission handler now decides the same way.
 //
 // Replaces shell.openExternal in the main process with a recorder, so nothing
 // really opens. The player window is a catalog one: the window.open handler
@@ -26,7 +28,12 @@ const UNSAFE = [
     'smb://attacker.example/share',
     'vscode://file/etc/passwd',
     'ms-settings:',
+    'mailto:someone@example.com?attach=/etc/passwd',
 ];
+// Navigations that Chromium hands to the OS: http(s) would just load in the
+// window, so only mail links are safe ones here.
+const NAV_SAFE = ['mailto:someone@example.com?subject=Hi'];
+const NAV_UNSAFE = ['vscode://file/etc/passwd', 'smb://attacker.example/share', 'ms-settings:'];
 
 test('open-external-schemes', async () => {
     const electronAppDir = join(import.meta.dirname, '..', '..', '..', 'src', 'ElectronApp');
@@ -48,9 +55,9 @@ test('open-external-schemes', async () => {
         });
         const takeOpened = () => app.evaluate(() => globalThis.__openedExternally.splice(0));
 
-        const check = async (where, opened) => {
-            const unexpected = opened.filter(url => !SAFE.includes(url));
-            const missing = SAFE.filter(url => !opened.includes(url));
+        const check = async (where, opened, safe = SAFE) => {
+            const unexpected = opened.filter(url => !safe.includes(url));
+            const missing = safe.filter(url => !opened.includes(url));
             if (unexpected.length || missing.length) {
                 throw new Error(`${where}: opened ${JSON.stringify(opened)}; ` +
                     `unexpected ${JSON.stringify(unexpected)}, missing ${JSON.stringify(missing)}`);
@@ -69,6 +76,31 @@ test('open-external-schemes', async () => {
         // returns; wait until the safe links have arrived.
         await expectEventually(async () => (await app.evaluate(() => globalThis.__openedExternally.length)) >= SAFE.length);
         await check('player window window.open', await takeOpened());
+
+        // Navigating to a scheme from the player window: an iframe, a link
+        // click and location.href, unsafe ones first.
+        for (const how of ['iframe', 'anchor', 'location']) {
+            for (const url of [...NAV_UNSAFE, ...NAV_SAFE]) {
+                await playerWindow.evaluate(([how, url]) => {
+                    if (how === 'iframe') {
+                        const frame = document.createElement('iframe');
+                        frame.src = url;
+                        document.body.appendChild(frame);
+                    } else if (how === 'anchor') {
+                        const link = document.createElement('a');
+                        link.href = url;
+                        document.body.appendChild(link);
+                        link.click();
+                    } else {
+                        location.href = url;
+                    }
+                }, [how, url]);
+            }
+            await expectEventually(async () => (await app.evaluate(() => globalThis.__openedExternally.length)) >= NAV_SAFE.length);
+            // Give any unsafe request that is still on its way time to arrive.
+            await new Promise(resolve => setTimeout(resolve, 500));
+            await check(`player window ${how} navigation`, await takeOpened(), NAV_SAFE);
+        }
         await playerWindow.close();
 
         // The editor window's own window.open handler.

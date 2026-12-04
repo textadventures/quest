@@ -67,6 +67,15 @@ export function attachTranscriptWindowHandling(win: BrowserWindow, origin: strin
     win.webContents.on("did-create-window", (childWindow, details) => {
         if (details.url.startsWith(`${origin}/player/TranscriptViewer/`)) {
             childWindow.webContents.setWindowOpenHandler(() => ({ action: "allow" }));
+            // That about:blank window shows the transcript's HTML, which the
+            // game wrote, so a window.open from it is the game's: treat it
+            // like one from the player window (see external-url.ts).
+            childWindow.webContents.on("did-create-window", transcriptWindow => {
+                transcriptWindow.webContents.setWindowOpenHandler(({ url }) => {
+                    if (isSafeExternalUrl(url)) void shell.openExternal(url);
+                    return { action: "deny" };
+                });
+            });
         }
     });
 }
