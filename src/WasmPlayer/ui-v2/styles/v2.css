@@ -977,7 +977,8 @@
         gap: 0.25rem;
     }
 
-    /* Drawn like the compass's buttons (below). */
+    /* Drawn like the compass's buttons, in the text colour like the same commands in the exits
+       strip (both below). */
     qv-pane[data-qv-pane="commands"] a.cmdlink {
         text-decoration: none;
     }
@@ -1058,7 +1059,9 @@
         background-color: color-mix(in srgb, var(--qv-accent-shown) 22%, var(--qv-bg));
     }
 
-    .qv-compass-button:disabled {
+    .qv-compass-button:disabled,
+    qv-pane[data-qv-pane="commands"] a.cmdlink.disabled {
+        opacity: 1;
         border-color: transparent;
         background-color: transparent;
         color: color-mix(in srgb, var(--qv-pane-fg) 30%, transparent);
@@ -1081,6 +1084,12 @@
             min-height: 0;
             padding-block: 0.25rem;
         }
+    }
+
+    /* On a phone, words in the panes are at least 16px, like the pane items. */
+    qv-player[data-qv-narrow] .qv-pane-verb,
+    qv-player[data-qv-narrow] qv-pane[data-qv-pane="commands"] a.cmdlink {
+        font-size: max(calc(0.875 * var(--qv-font-size-ui)), 1rem);
     }
 
     .qv-direction-arrow {
@@ -1121,14 +1130,16 @@
 
     /* The command pane's commands, when the game puts them in the strip too, come after the exits,
        a little apart from them and in the text colour rather than the accent, so they don't read
-       as more ways out. */
-    .qv-exit-command {
+       as more ways out. The command pane's links are drawn the same way. */
+    .qv-exit-command,
+    qv-pane[data-qv-pane="commands"] a.cmdlink {
         border-color: color-mix(in srgb, var(--qv-text) 25%, var(--qv-bg));
         background-color: color-mix(in srgb, var(--qv-text) 6%, var(--qv-bg));
         color: var(--qv-text);
     }
 
-    .qv-exit-command:hover {
+    .qv-exit-command:hover,
+    qv-pane[data-qv-pane="commands"] a.cmdlink:hover {
         background-color: color-mix(in srgb, var(--qv-text) 12%, var(--qv-bg));
     }
 
