@@ -7,7 +7,7 @@
 // - v2's own colours and how it draws the tokens (WasmPlayer/ui-v2/styles/v2.css), and which
 //   scheme a one-scheme game is drawn in (ui-v2/src/scheme.ts's hasDarkBackground).
 import { toHexColour } from "./colour.js";
-import { SYSTEM_UI_FONT, isTextFont } from "./fonts.js";
+import { SYSTEM_UI_FONT, isTextFont, textFontOf } from "./fonts.js";
 
 // v2's own colours, for a game that leaves them to the player (as ThemePicker's)
 const PLAYER_LIGHT = { background: "#ffffff", text: "#1a1a1a", accent: "#1f6f78" };
@@ -147,10 +147,9 @@ export function computeAppearance(get: (attribute: string) => string | null): Ap
         fixedReason = lightOnly ? "lightOnlyColours" : only.scheme === "dark" ? "ownDarkColours" : "ownColours";
     }
 
-    const baseFont = str("defaultfont") || "Georgia, serif";
     const webFont = str("defaultwebfont") || null;
     const size = Number(str("defaultfontsize"));
-    const font = webFont ? `'${webFont}', ${baseFont}` : baseFont;
+    const font = textFontOf(get);
     const interfaceFont = str("interfacefont");
     return {
         ownColours,

@@ -253,7 +253,7 @@ Values are CSS values, as a stylesheet would write them: colours as any CSS colo
 | Token | From |
 |---|---|
 | `--qv-font-body`, `--qv-font-size` | `defaultfont` / `defaultwebfont`, `defaultfontsize` |
-| `--qv-font-ui` | `interfacefont`: the font of the location bar, panes, menus and buttons |
+| `--qv-font-ui` | `interfacefont`: the font of the location bar, panes, menus and buttons. `text` (the editor's "Same as text font") sends `var(--qv-font-body)`, so it follows the text font |
 | `--qv-text`, `--qv-bg`, `--qv-link` | `defaultforeground`, `defaultbackground`, `defaultlinkforeground`, only once one differs from the editor's defaults (see "Light and dark") |
 | `--qv-accent` | `accentcolour`, or the link colour (see "Accent") |
 | `--qv-text-light`, `--qv-bg-light`, `--qv-link-light`, `--qv-accent-light` and the same with `-dark` | each scheme's colours, in place of the four above, for a game that has dark ones too (see "Light and dark") |

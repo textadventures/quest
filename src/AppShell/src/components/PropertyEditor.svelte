@@ -18,7 +18,7 @@
     import FontPicker from "./FontPicker.svelte";
     import FontsButton from "./FontsButton.svelte";
     import WebFontControl from "./WebFontControl.svelte";
-    import { gameFonts, isTextFont } from "#lib/fonts.js";
+    import { gameFonts, isTextFont, textFontOf } from "#lib/fonts.js";
     import AppearancePreview from "./AppearancePreview.svelte";
     import InterfacePreview from "./InterfacePreview.svelte";
     import RoomDescriptionPreview from "./RoomDescriptionPreview.svelte";
@@ -288,7 +288,7 @@
     // (TEXT_FONT), so the verb menu font's "Same as interface font" is shown in the right one
     function fontOf(attribute: string): string {
         const value = attrValue(attribute)?.trim() ?? "";
-        return isTextFont(value) ? attrValue("defaultfont")?.trim() ?? "" : value;
+        return isTextFont(value) ? textFontOf(attrValue) : value;
     }
 
     // Scrolls to the control for an attribute on this tab, focuses it and briefly highlights it
@@ -562,7 +562,7 @@
             defaultLabel={ctrl.defaultCaption ?? undefined}
             defaultFont={(ctrl.defaultFrom ? fontOf(ctrl.defaultFrom) : null) || ctrl.defaultFont || undefined}
             textLabel={ctrl.textFontCaption ?? undefined}
-            textFont={fontOf("defaultfont") || undefined}
+            textFont={textFontOf(attrValue)}
             label={ctrl.caption ?? ctrl.attribute!}
             onchange={(v) => onTextChange(ctrl.attribute!, "font", v, ctrl.nullable)}
         />
