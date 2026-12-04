@@ -70,15 +70,17 @@ test('import-draft-clash', async ({ baseURL }) => {
         });
     }
 
+    const importButton = () => page.locator('button:has-text("Import game file")');
+
     async function gotoOpen() {
         await page.goto(`${baseURL}/open`);
-        await page.getByTestId('import-game').waitFor({ timeout: 30000 });
+        await importButton().waitFor({ timeout: 30000 });
     }
 
     async function importFile(path) {
         const [fileChooser] = await Promise.all([
             page.waitForEvent('filechooser'),
-            page.getByTestId('import-game').click(),
+            importButton().click(),
         ]);
         await fileChooser.setFiles(path);
     }
