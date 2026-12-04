@@ -73,7 +73,7 @@ The same code can be in more than one place, so check each one.
 
 ### Use the Debugger
 
-Sometimes there is no error, but something still goes wrong. For example, a door does not open, or a score does not go up. Usually, the Debugger shows why. Preview the game, click "Debug", and look at the attributes of the objects while you play. You can also change an attribute there to try a fix. See [Debugging your game](/howto/testing/debugging).
+Sometimes there is no error, but something still goes wrong. For example, a door does not open, or a score does not go up. Usually, the Debugger shows why. Preview the game, open the Debugger, and look at the attributes of the objects while you play. You can also change an attribute there to try a fix. See [Debugging your game](/howto/testing/debugging).
 
 ### Print what's happening
 

@@ -63,7 +63,7 @@ At any time, you can also type `VIEW TRANSCRIPT`, `SHOW TRANSCRIPT` or `DISPLAY 
 Where the transcripts are depends on how the player plays the game:
 
 - **In a browser**, they are in that browser's local storage for the site that the game is on. They stay when the player closes the tab. But they are lost if the player clears the site's browsing data, or if the player used a private window. So download the transcripts that you want to keep.
-- **In the [desktop app](/download/)**, they are files in the app's own data folder. So when the player clears browser data, the transcripts stay. The button and the `VIEW TRANSCRIPT` link open the same viewer.
+- **In the [desktop app](/download/)**, they are files in the app's own data folder. So when the player clears browser data, the transcripts stay. The button and the `VIEW TRANSCRIPT` link open the same viewer. The editor's Preview pane does not keep transcripts. To test them in the editor, open the Preview in a window of its own. See [Testing in the Preview](/howto/testing/preview#in-the-desktop-app).
 
 In both cases, transcripts stay on the player's own computer. Nothing is uploaded. So a tester must send you the downloaded file themselves.
 

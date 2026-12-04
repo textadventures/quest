@@ -10,7 +10,7 @@ Quest Viva has two tools for that, and they're worth learning before your game n
 
 ## The Debugger
 
-Click "Preview" to run the game, then click the **Debug** button at the top of the player.
+Click "Preview" to run the game, then click the **Debugger** button at the top of the Preview pane.
 
 The Debugger shows you what's actually inside your game while it's running. The tabs along the top choose what to look at - objects, exits, commands, the game itself, turn scripts and timers - and picking something from the list on the left shows its attributes.
 
@@ -32,7 +32,7 @@ This saves an enormous amount of walking about. To test the ending without solvi
 
 What you type is treated exactly as a script would treat it, so strings need quotes (`"a rusty key"`), booleans are `true` or `false`, numbers are just the number, and an object is its name with no quotes. You can type an expression too, like `game.score + 10`.
 
-Nothing you change here is saved to your game file - it lasts until the game restarts. Once you've found the fix, make it properly in the editor. There's a **Restart** button next to Debug for starting again from the beginning without closing the preview.
+Nothing you change here is saved to your game file - it lasts until the game restarts. Once you've found the fix, make it properly in the editor. There's a **Restart** button next to Debugger for starting again from the beginning with your latest changes, and **Replay to here** starts again with your changes and plays back everything you've done so far. See [Testing in the Preview](/howto/testing/preview).
 
 ### When something goes wrong
 

@@ -27,11 +27,11 @@ Whichever you choose, it's worth [backing up your game](/howto/testing/backups) 
 
 On the left is a tree showing you every element of the game. The "game" element is currently selected, so that's what we can see in the pane on the right.
 
-Quest Viva has created a room called "room" for us, and inside this room is the "player" object, so that's where the player will begin when you run the game. You can test the game by clicking the "Preview" button towards the top right.
+Quest Viva has created a room called "room" for us, and inside this room is the "player" object, so that's where the player will begin when you run the game. You can test the game by clicking the "Preview" button towards the top right. The game opens in a pane beside the editor, so you can keep editing while it runs.
 
 As you'll see, it's a pretty empty game at the moment. We can type some standard commands such as `INVENTORY` to see that Quest Viva comes up with some default responses, but that's about all we can do at the moment.
 
-You can go back to the Editor by closing the preview, or typing `QUIT`.
+When you're done, close the Preview pane with the **X** at its top right. See [Testing in the Preview](/howto/testing/preview) for everything else the pane can do.
 
 ## Setting up rooms
 

@@ -16,6 +16,12 @@ The editor can now show a map of all your rooms as you write, laid out from thei
 
 Deleting an exit from the tree now offers to delete the exit back too, as the room's _Exits_ tab already did. And when you create an exit on the _Exits_ tab, it can lead to a new room, made there and then with the exit back. See [Exits](/howto/rooms/exits).
 
+### The Preview beside the editor
+
+Preview now plays your game in a pane beside the properties, in the editor and the desktop app, so you can change something and try it straight away without switching tabs. Restart in the Preview always picks up your latest changes. If you'd rather play in a tab of your own, it's in the menu beside the Preview button.
+
+**Replay to here** saves playing the same moves again after every fix. It starts the game again with your changes and plays back everything you did, with the same random numbers, then points out the first turn whose output changed. See [Testing in the Preview](/howto/testing/preview).
+
 ### Drawing on the map by room
 
 Drawing on the map no longer means working out where rooms are from their sizes and exit lengths. Hover over a room on the editor's map to see where it is, in grid squares. In a script, `Grid_GetRoomX`, `Grid_GetRoomY`, `Grid_GetRoomCentreX` and `Grid_GetRoomCentreY` give a room's position, even for a room the player hasn't reached yet, and the new **Draw arrow between rooms** command draws an arrow from one room to another. See [Where a room is](/howto/rooms/map#where-a-room-is).

@@ -11,9 +11,9 @@ Quest Viva has the Debugger to help you. While you test your game, it shows what
 ## Opening the Debugger
 
 1. In the editor, click "Preview" to run your game.
-2. At the top of the player, click "Debug".
+2. At the top of the Preview pane, click **Debugger**.
 
-The "Debug" button is also there when you play an `.aslx` file, not a published game. For example:
+If you play the game in a tab of its own, click "Debug" at the top of the player. The "Debug" button is also there when you play an `.aslx` file, not a published game. For example:
 
 - one of your own games that you opened with "Open a game file…" on the Play tab
 - a game from [`qv preview`](/howto/testing/command-line#previewing-in-the-browser)
@@ -29,7 +29,7 @@ The Debugger does not stop the game, so you can keep it open while you play. It 
 - To change its size, drag the bottom-right corner.
 - To make the list or the attributes wider, drag the divider between them.
 
-In Preview, there is also a "Restart" button next to "Debug". It starts the game again from the start, and it does not close the preview.
+In the Preview, there are also **Restart** and **Replay to here** buttons. They start the game again with your changes, and they do not close the Preview. See [Testing in the Preview](/howto/testing/preview).
 
 ## Viewing attributes
 

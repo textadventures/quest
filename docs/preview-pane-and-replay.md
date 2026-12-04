@@ -1,6 +1,6 @@
 # The Preview pane and Replay to here
 
-Status: steps 1 to 3 are done (the spike: see "Spike results"; the protocol; embedded mode), and step 4, the pane in the browser editor, is built.
+Status: done. All seven steps are merged: the spike (see "Spike results"), the protocol, embedded mode, the pane in the browser editor, the pane in Electron, Replay to here, and the docs (`howto/testing/preview.md` on the docs site). The sections below are the plan as it was written, with notes on what each step built.
 
 This plans two 6.2 issues together, because they change the same thing, the editor's Preview:
 
@@ -152,6 +152,7 @@ Each step is a PR.
    - Found while building it: the game in the frame could still reach `electronApp` by framing a page from the editor's own port, which is the editor's origin, or by navigating the whole editor window. The main port now sends `frame-ancestors 'none'`, and `will-navigate` refuses any navigation the editor's page didn't start. A player window opens only when the editor's page asks for it (checked by its referrer); the game's web links still go to the OS browser.
 6. **Replay**. The record with timing, `RunSteps`, **Replay to here** in both places, the changed-turn marker. PR #3285. The pane header's button, which posts `replay` and reads `state`, is in step 4's PR #3287.
 7. **Docs**. The Preview pages on the docs site, the `CLAUDE.md` architecture notes, and tier 1 of `docs/live-preview-world-changes.md` pointing here.
+   - Built as: a new page, `howto/testing/preview.md` ("Testing in the Preview"), linked from the tutorials, the Debugger, troubleshooting and transcripts pages, and a "What's new" entry for 6.2.
 
 Step 6 depends only on step 2, so it can be built alongside steps 3 to 5. Only its pane-header button waits for step 4.
 
