@@ -8,6 +8,7 @@
 // Requires both dev servers running (./dev.sh): AppShell on 5174, proxying /player to WasmPlayer.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { openPreview } from '../lib/open-preview.mjs';
 import { join } from 'node:path';
 
 test('gamebook-appearance', async ({ baseURL }) => {
@@ -40,12 +41,10 @@ test('gamebook-appearance', async ({ baseURL }) => {
             .then(() => page.waitForTimeout(300));
 
         // A Preview of the gamebook, running while the tab is changed
-        const [preview] = await Promise.all([
-            ctx.waitForEvent('page'),
-            page.click('button[title="Preview game"]'),
-        ]);
+        const preview = await openPreview(page);
         const previewErrors = [];
-        preview.on('pageerror', err => previewErrors.push(err.message));
+        // The pane's frame's errors are the editor page's
+        page.on('pageerror', err => previewErrors.push(err.message));
         await preview.locator('qv-player[data-qv-gamebook] a.commandlink').first().waitFor({ timeout: 60000 });
         console.log('PASS: the gamebook is running in Preview');
 

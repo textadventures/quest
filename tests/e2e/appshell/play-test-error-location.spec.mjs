@@ -8,6 +8,7 @@
 // on 5175, so BroadcastChannel — same-origin only — works between the two tabs).
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { openPreview } from '../lib/open-preview.mjs';
 
 test('play-test-error-location', async ({ baseURL }) => {
     const baseUrl = baseURL;
@@ -59,14 +60,10 @@ test('play-test-error-location', async ({ baseURL }) => {
         // --- Play-test it, and run the command ---
         // Preview applies the pending edits first, then opens the player (clicking it straight
         // after Apply can land while the game is still reloading, and do nothing).
-        const [preview] = await Promise.all([
-            ctx.waitForEvent('page', { timeout: 30000 }),
-            page.click('button[title="Preview game"]'),
-        ]);
+        const preview = await openPreview(page);
         // Preview keeps the code view open: close it, so Show in editor can show the properties.
         await page.click('button:has-text("Cancel")');
         await page.waitForSelector('.cm-editor', { state: 'detached', timeout: 5000 });
-        preview.on('pageerror', err => console.log('[preview pageerror]', err.message));
         const input = preview.locator('qv-command-bar input, #txtCommand').first();
         await input.waitFor({ state: 'visible', timeout: 30000 });
         await input.fill('explode');
@@ -88,7 +85,7 @@ test('play-test-error-location', async ({ baseURL }) => {
         if (nameValue !== 'Broken') throw new Error(`Expected the Broken function to be shown, got "${nameValue}"`);
         console.log('PASS: Show in editor selects the function and highlights its script');
 
-        await preview.close();
+        await page.click('.preview-pane button[title="Close the Preview"]');
     } finally {
         await browser.close();
     }

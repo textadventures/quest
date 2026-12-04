@@ -8,6 +8,7 @@
 // so BroadcastChannel (same-origin only) reaches the Preview tab.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { openPreview } from '../lib/open-preview.mjs';
 
 test('live-preview', async ({ baseURL }) => {
     const baseUrl = baseURL;
@@ -30,10 +31,9 @@ test('live-preview', async ({ baseURL }) => {
         await page.waitForSelector('button[title="Preview game"]', { timeout: 30000 });
         await page.waitForSelector('.save-chip-saved', { timeout: 10000 });
 
-        const [preview] = await Promise.all([
-            ctx.waitForEvent('page'),
-            page.click('button[title="Preview game"]'),
-        ]);
+        // In a tab of its own: this switches the device to dark mode under the Preview, which the
+        // Preview pane doesn't follow (it follows the editor's setting)
+        const preview = await openPreview(page, { mode: 'tab' });
         const previewErrors = [];
         preview.on('pageerror', err => previewErrors.push(err.message));
         preview.on('console', msg => { if (msg.type() === 'error') previewErrors.push(msg.text()); });

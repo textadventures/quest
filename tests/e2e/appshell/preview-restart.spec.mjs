@@ -6,6 +6,7 @@
 // so BroadcastChannel (same-origin only) reaches the Preview tab.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { openPreview } from '../lib/open-preview.mjs';
 
 test('preview-restart', async ({ baseURL }) => {
     const browser = await chromium.launch();
@@ -30,10 +31,8 @@ test('preview-restart', async ({ baseURL }) => {
         };
         await setDescription('The first description.');
 
-        const [preview] = await Promise.all([
-            ctx.waitForEvent('page'),
-            page.click('button[title="Preview game"]'),
-        ]);
+        // In a tab of its own, which has its own Restart button and outlives the editor tab
+        const preview = await openPreview(page, { mode: 'tab' });
         const previewErrors = [];
         preview.on('pageerror', err => previewErrors.push(err.message));
         preview.on('console', msg => { if (msg.type() === 'error' || msg.type() === 'warning') previewErrors.push(msg.text()); });

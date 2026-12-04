@@ -25,15 +25,22 @@
    data-qv-scheme on <html>, and wasm-player.js sets it light for a legacy game, which has no
    dark scheme). Until a game has set it, they follow the device. The start screen (#qv-start)
    always follows the device: it stays up while the game starts behind it, which sets the scheme,
-   and switching then would flash. Skeleton's dark: variants and the light-dark() paired tokens
+   and switching then would flash. In embedded mode, the page around the player can say light or
+   dark (?scheme=, data-qv-host-scheme), which stands in for the device. Skeleton's dark: variants and the light-dark() paired tokens
    both key off this, as AppShell's app.css does with its .dark. */
 @custom-variant dark {
     &:where([data-qv-scheme="dark"] :not(#qv-start, #qv-start *)) {
         @slot;
     }
 
+    /* An embedded player told light or dark by the page around it (data-qv-host-scheme, see
+       index.html) follows that instead of the device, where it would follow the device. */
+    &:where(:root[data-qv-host-scheme="dark"]:not([data-qv-scheme]) *, :root[data-qv-host-scheme="dark"] :is(#qv-start, #qv-start *)) {
+        @slot;
+    }
+
     @media (prefers-color-scheme: dark) {
-        &:where(:root:not([data-qv-scheme]) *, #qv-start, #qv-start *) {
+        &:where(:root:not([data-qv-scheme], [data-qv-host-scheme]) *, :root:not([data-qv-host-scheme]) :is(#qv-start, #qv-start *)) {
             @slot;
         }
     }
@@ -48,9 +55,13 @@
 }
 
 @media (prefers-color-scheme: dark) {
-    :scope:where(:root:not([data-qv-scheme]) *, #qv-start) {
+    :scope:where(:root:not([data-qv-scheme], [data-qv-host-scheme]) *, :root:not([data-qv-host-scheme]) #qv-start) {
         color-scheme: dark;
     }
+}
+
+:scope:where(:root[data-qv-host-scheme="dark"]:not([data-qv-scheme]) *, :root[data-qv-host-scheme="dark"] #qv-start) {
+    color-scheme: dark;
 }
 
 /* Tailwind v4's preflight gives buttons the default arrow cursor, and Skeleton 5 no longer puts

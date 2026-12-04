@@ -355,6 +355,8 @@ export async function openGame(bytes: Uint8Array, filename: string, adapter: Fil
     if (adapter !== _adapter) {
         _previewLink?.close();
         _previewLink = null;
+        _paneLink = null;
+        previewPane.set(null);
     }
     isSaving.set(false);
     saveError.set(null);
@@ -880,7 +882,7 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 }
 
 // The editor's end of the link to a running Preview. A Preview in a new tab is reached over a
-// BroadcastChannel; the Preview pane (docs/preview-pane-and-replay.md) will add a MessagePort.
+// BroadcastChannel, and the Preview pane over a MessagePort (docs/preview-pane-and-replay.md).
 type PreviewMessage = { type: string; [key: string]: any };
 interface PreviewLink {
     post(message: PreviewMessage): void;
@@ -917,7 +919,49 @@ function broadcastPreviewLink(): PreviewLink {
     };
 }
 
+// The pane's frame posts 'ready' to the editor's window, and PreviewPane.svelte answers it with
+// one end of a MessageChannel (connectPreviewPane), which only this frame has. So nothing else
+// hears it, but the link still names itself, as the player expects.
+function portPreviewLink(port: MessagePort): PreviewLink {
+    const id = Math.random().toString(36).slice(2);
+    let closed = false;
+    return {
+        post: (message) => { if (!closed) port.postMessage({ ...message, editor: id }); },
+        onMessage: (handler) => {
+            port.onmessage = ({ data }) => handler(data as PreviewMessage);
+        },
+        close: () => {
+            if (closed) return;
+            port.postMessage({ type: "closed", editor: id });
+            closed = true;
+            port.close();
+        },
+    };
+}
+
 let _previewLink: PreviewLink | null = null;
+
+// The Preview pane, docked beside the properties (PreviewPane.svelte). Each Preview it opens has
+// a new key, which makes it load a fresh frame. canDebug, and what Replay to here can do (canReplay,
+// replaying, and steps, the number of inputs it would replay), come from the player's 'state'.
+// Electron keeps the Preview window until the pane can be served from a port of its own, out of
+// reach of the editor window's preload (step 5 of the plan).
+export const previewPaneAvailable = !isElectron();
+export interface PreviewPaneState { src: string; key: number; canDebug: boolean; canReplay: boolean; replaying: boolean; steps: number }
+export const previewPane = writable<PreviewPaneState | null>(null);
+let _previewPaneKey = 0;
+// What the pane's next frame starts with, sent once it's connected
+let _previewPaneStart: PreviewStart | null = null;
+// Whether the pane's frame was started by a walkthrough's Play or Record, so a plain Preview loads
+// a fresh one rather than restarting with the walkthrough's seed, or still recording
+let _previewPaneWalkthrough = false;
+// The pane's frame's link, and whether its game has started yet (its 'state' says so): until then
+// it can't restart, so a Restart waits for it. recording is the walkthrough steps it has recorded
+// and not yet sent with Stop, kept if the frame goes first.
+let _paneLink: { link: PreviewLink; running: boolean; pendingRestart: boolean; recording: { name: string; steps: string[] } | null } | null = null;
+// Asks the pane to move focus into its frame, as a Preview or a Restart is a click on purpose.
+// The pane clears it once it has.
+export const previewPaneFocusPending = writable(false);
 
 // The Display and Interface tab attributes the open Preview last got, so an edit sends only what
 // changed (see syncPreviewInterface).
@@ -956,14 +1000,14 @@ function syncPreviewInterface(): void {
 
 const WALKTHROUGH_SEED = 1234;
 
-export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { recordWalkthrough?: string; runWalkthrough?: string }): Promise<void> {
+type PreviewStart = { recordWalkthrough: string | null; runWalkthrough: string | null; seed: number | null };
+
+// Opens the Preview: in the pane, or with newTab (or in Electron) in a tab of its own. Only one
+// is open at a time, so opening one closes the other. Preview while the pane is already open
+// restarts it with the game as it is now, as its own Restart does. A walkthrough's Record and
+// Play load a fresh frame instead, as the walkthrough and its seed are only taken at the start.
+export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { recordWalkthrough?: string; runWalkthrough?: string; newTab?: boolean }): Promise<void> {
     if (!_bridge || !_adapter) return;
-
-    // Close stale channel so old bytes aren't sent to a new preview window.
-    _previewLink?.close();
-
-    const filename = _adapter.filename;
-    const adapter = _adapter;
 
     // Walkthroughs run with a fixed seed, so a recording replays with the same random numbers, and
     // the same as `qv walkthrough` gives: the walkthrough's own seed (or its parent's), or else
@@ -971,16 +1015,145 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
     // more, so it has to use the same seed as Play.
     const walkthrough = opts?.recordWalkthrough ?? opts?.runWalkthrough ?? null;
     const ownSeed = walkthrough != null ? _bridge.GetWalkthroughSeed(walkthrough) : -1;
-    const seed = walkthrough == null ? null : ownSeed >= 0 ? ownSeed : WALKTHROUGH_SEED;
-    window.open(wasmPlayerUrl + "?source=editor", "_blank");
-    const link = broadcastPreviewLink();
-    _previewLink = link;
+    const start: PreviewStart = {
+        recordWalkthrough: opts?.recordWalkthrough ?? null,
+        runWalkthrough: opts?.runWalkthrough ?? null,
+        seed: walkthrough == null ? null : ownSeed >= 0 ? ownSeed : WALKTHROUGH_SEED,
+    };
 
-    // The game as it is now. Sent when the Preview starts ('ready', also after the Preview tab is
-    // reloaded) with this Preview's walkthrough and seed, and when it restarts ('game-request',
-    // answered with the request's id) without them: a restart keeps the seed it has, and doesn't
-    // run the walkthrough again.
-    async function sendGame(start: { requestId: string } | { recordWalkthrough: string | null; runWalkthrough: string | null; seed: number | null }): Promise<void> {
+    if (opts?.newTab || !previewPaneAvailable) {
+        // Close stale channel so old bytes aren't sent to a new preview window.
+        if (_paneLink) detachPaneLink();
+        else _previewLink?.close();
+        previewPane.set(null);
+        window.open(wasmPlayerUrl + "?source=editor", "_blank");
+        const link = broadcastPreviewLink();
+        _previewLink = link;
+        const adapter = _adapter;
+        const sendGame = wirePreviewLink(link, adapter);
+        link.onMessage(async (data) => {
+            if (data.type === "ready") await sendGame(start);
+            else await handlePreviewMessage(link, adapter, sendGame, data);
+        });
+        return;
+    }
+
+    const pane = get(previewPane);
+    if (pane && _paneLink && walkthrough == null && !_previewPaneWalkthrough) {
+        restartPreview();
+        return;
+    }
+    if (_paneLink) detachPaneLink();
+    else _previewLink?.close();
+    _previewLink = null;
+    _previewPaneStart = start;
+    _previewPaneWalkthrough = walkthrough != null;
+    const dark = document.documentElement.classList.contains("dark");
+    previewPane.set({ src: `${wasmPlayerUrl}?source=editor&embed=1&scheme=${dark ? "dark" : "light"}`, key: ++_previewPaneKey, canDebug: false, canReplay: false, replaying: false, steps: 0 });
+    previewPaneFocusPending.set(true);
+}
+
+// The pane's frame has said 'ready', and PreviewPane.svelte has given it the other end of port
+export async function connectPreviewPane(port: MessagePort): Promise<void> {
+    if (!_adapter || !get(previewPane)) {
+        port.close();
+        return;
+    }
+    if (_paneLink) detachPaneLink();
+    else _previewLink?.close();
+    const link = portPreviewLink(port);
+    const paneLink: NonNullable<typeof _paneLink> = { link, running: false, pendingRestart: false, recording: null };
+    _previewLink = link;
+    _paneLink = paneLink;
+    const adapter = _adapter;
+    const sendGame = wirePreviewLink(link, adapter);
+    link.onMessage(async (data) => {
+        if (data.type === "state") {
+            if (_paneLink !== paneLink) return;
+            previewPane.update(p => p && { ...p, canDebug: !!data.canDebug, canReplay: !!data.canReplay, replaying: !!data.replaying, steps: Number(data.steps) || 0 });
+            if (!data.started) return;
+            paneLink.running = true;
+            if (paneLink.pendingRestart) {
+                paneLink.pendingRestart = false;
+                link.post({ type: "restart" });
+            }
+        } else if (data.type === "walkthrough-recording") {
+            paneLink.recording = { name: data.name, steps: data.steps };
+        } else {
+            if (data.type === "walkthrough-recorded") paneLink.recording = null;
+            await handlePreviewMessage(link, adapter, sendGame, data);
+        }
+    });
+    // Once only: a frame loaded again (the pane moved between the wide and narrow layouts) plays
+    // the game, without running the walkthrough again
+    const start = _previewPaneStart ?? { recordWalkthrough: null, runWalkthrough: null, seed: null };
+    _previewPaneStart = null;
+    await sendGame(start);
+}
+
+// The pane's frame has gone (closed, replaced, or on a narrow window the author went to another
+// view), so its link isn't used again. Steps it was recording and hadn't sent with Stop are kept,
+// as when a Preview tab is closed while recording.
+function detachPaneLink(): void {
+    if (!_paneLink) return;
+    const { link, recording } = _paneLink;
+    if (_previewLink === link) _previewLink = null;
+    _paneLink = null;
+    link.close();
+    if (recording && recording.steps.length > 0 && _bridge) {
+        _bridge.RecordWalkthroughSteps(recording.name, JSON.stringify(recording.steps));
+        refreshSelectedData();
+        refreshUndoRedo();
+    }
+}
+
+// PreviewPane.svelte's frame is no longer on the page. The pane stays open, so the next Preview
+// loads a fresh frame.
+export function previewPaneUnmounted(): void {
+    detachPaneLink();
+}
+
+// The pane header's buttons. Restart has the player ask for the game as it is now. A player
+// that's still starting restarts once it's running.
+export function restartPreview(): void {
+    if (_paneLink && !_paneLink.running) _paneLink.pendingRestart = true;
+    else _previewLink?.post({ type: "restart" });
+    previewPaneFocusPending.set(true);
+}
+
+// Replay to here: the player starts the game again as it is now and replays what was played
+export function replayPreview(): void {
+    _previewLink?.post({ type: "replay" });
+    previewPaneFocusPending.set(true);
+}
+
+export function openPreviewDebugger(): void {
+    _previewLink?.post({ type: "open-debugger" });
+}
+
+export function closePreviewPane(): void {
+    if (!get(previewPane)) return;
+    detachPaneLink();
+    previewPane.set(null);
+}
+
+// The toolbar's Preview, and Open in new tab from its menu or the pane's header. A field the
+// author is still typing in (not yet blurred) hasn't committed into the bridge, and Code View's
+// unapplied edits are the same one level up: so those are applied first, and if they're invalid
+// Code View shows why and there's nothing worth previewing yet.
+export async function startPreview(opts?: { newTab?: boolean }): Promise<void> {
+    if (!(await applyPendingCodeViewEdits())) return;
+    await saveGame();
+    await previewInWasmPlayer(PUBLIC_WASM_PLAYER_URL || "/player/", opts);
+}
+
+// The game as it is now, for this link. Sent when the Preview starts (for a new tab, on 'ready',
+// also after the tab is reloaded) with this Preview's walkthrough and seed, and when it restarts
+// ('game-request', answered with the request's id) without them: a restart keeps the seed it has,
+// and doesn't run the walkthrough again.
+function wirePreviewLink(link: PreviewLink, adapter: FileAdapter): (start: { requestId: string } | PreviewStart) => Promise<void> {
+    const filename = adapter.filename;
+    return async (start) => {
         if (!_bridge) return;
         const bytes = new TextEncoder().encode(_bridge.Save());
         _previewInterface = readLiveInterfaceAttributes();
@@ -992,35 +1165,30 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
         // tries to load these bytes.
         const adjacentFiles = await resolveLibraryCandidateFiles(adapter);
         link.post({ type: "game", bytes, filename, adjacentFiles, ...start });
-    }
+    };
+}
 
-    link.onMessage(async (data) => {
-        if (data.type === "ready") {
-            await sendGame({
-                recordWalkthrough: opts?.recordWalkthrough ?? null,
-                runWalkthrough: opts?.runWalkthrough ?? null,
-                seed,
-            });
-        } else if (data.type === "game-request") {
-            await sendGame({ requestId: data.id });
-        } else if (data.type === "resource-request") {
-            const blob = await adapter.getAsset(data.name);
-            if (blob) {
-                const dataUrl = await blobToDataUrl(withGuessedMimeType(blob, data.name));
-                link.post({ type: "resource-response", id: data.id, dataUrl });
-            }
-        } else if (data.type === "show-in-editor") {
-            // A script error's "Show in editor" link in the play-test
-            if (!(await goToProblem({ element: data.element ?? null, attribute: data.attribute ?? null }))) {
-                showToast(t("checkPanel.notFoundInPlayTest", { element: data.element ?? "" }), "error");
-            }
-        } else if (data.type === "walkthrough-recorded") {
-            if (!_bridge) return;
-            _bridge.RecordWalkthroughSteps(data.name, JSON.stringify(data.steps));
-            refreshSelectedData();
-            refreshUndoRedo();
+// What either kind of Preview asks of the editor once it's running
+async function handlePreviewMessage(link: PreviewLink, adapter: FileAdapter, sendGame: (start: { requestId: string }) => Promise<void>, data: PreviewMessage): Promise<void> {
+    if (data.type === "game-request") {
+        await sendGame({ requestId: data.id });
+    } else if (data.type === "resource-request") {
+        const blob = await adapter.getAsset(data.name);
+        if (blob) {
+            const dataUrl = await blobToDataUrl(withGuessedMimeType(blob, data.name));
+            link.post({ type: "resource-response", id: data.id, dataUrl });
         }
-    });
+    } else if (data.type === "show-in-editor") {
+        // A script error's "Show in editor" link in the play-test
+        if (!(await goToProblem({ element: data.element ?? null, attribute: data.attribute ?? null }))) {
+            showToast(t("checkPanel.notFoundInPlayTest", { element: data.element ?? "" }), "error");
+        }
+    } else if (data.type === "walkthrough-recorded") {
+        if (!_bridge) return;
+        _bridge.RecordWalkthroughSteps(data.name, JSON.stringify(data.steps));
+        refreshSelectedData();
+        refreshUndoRedo();
+    }
 }
 
 // Same default WasmPlayer URL Toolbar.svelte's Preview button uses, applied

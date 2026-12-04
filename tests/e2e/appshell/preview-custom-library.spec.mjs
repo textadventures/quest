@@ -12,6 +12,7 @@
 // on 5175, so BroadcastChannel — same-origin only — actually works between the two tabs).
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { openPreview } from '../lib/open-preview.mjs';
 
 test('preview-custom-library', async ({ baseURL }) => {
     const baseUrl = baseURL;
@@ -63,17 +64,12 @@ test('preview-custom-library', async ({ baseURL }) => {
 
         await page.waitForSelector('.save-chip-saved', { timeout: 10000 });
 
-        // Preview opens a new tab (window.open) — capture it.
-        const [previewPage] = await Promise.all([
-            ctx.waitForEvent('page'),
-            page.click('button[title="Preview game"]'),
-        ]);
+        // The pane's frame's errors are the editor page's, so listen before it opens
         const previewErrors = [];
         const previewConsoleErrors = [];
-        previewPage.on('pageerror', err => previewErrors.push(err.message));
-        previewPage.on('console', msg => { if (msg.type() === 'error') previewConsoleErrors.push(msg.text()); });
-
-        await previewPage.waitForLoadState('domcontentloaded');
+        page.on('pageerror', err => previewErrors.push(err.message));
+        page.on('console', msg => { if (msg.type() === 'error') previewConsoleErrors.push(msg.text()); });
+        const previewPage = await openPreview(page);
 
         // Wait for either the game's command box to show up (success) or a reasonable timeout.
         // New 610 games get the v2 UI (<qv-command-bar>); #txtCommandDiv is the legacy UI's.
@@ -96,7 +92,7 @@ test('preview-custom-library', async ({ baseURL }) => {
         }
         console.log('PASS: Preview booted the game with a custom Included Library, no "Library file not found" error');
 
-        await previewPage.close();
+        await page.click('.preview-pane button[title="Close the Preview"]');
         console.log('PASS: all checks passed');
     } catch (err) {
         console.error('FAIL:', err.message);

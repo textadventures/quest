@@ -17,6 +17,7 @@
 // Requires the AppShell dev server (5174), with WasmPlayer on the next port.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { openPreview } from '../lib/open-preview.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -157,13 +158,13 @@ test('fonts', async ({ baseURL }) => {
         console.log('PASS: Fonts… copies a font into the game as one file with its licence, and makes it the text font');
 
         // The Preview's player loads it from the game's own file
-        const [player] = await Promise.all([context.waitForEvent('page'), page.click('button[title="Preview game"]')]);
+        const player = await openPreview(page);
         await player.waitForFunction(() => [...document.fonts].some(f => f.family.replace(/["']/g, '') === 'Lora' && f.status === 'loaded'),
             null, { timeout: 60000 }).catch(async () => {
             const families = await player.evaluate(() => [...document.fonts].map(f => `${f.family}:${f.status}`));
             throw new Error(`the Preview never loaded Lora: ${JSON.stringify(families)}`);
         });
-        await player.close();
+        await page.click('.preview-pane button[title="Close the Preview"]');
         console.log('PASS: the Preview\'s player loads the game\'s own font');
 
         // Removing it

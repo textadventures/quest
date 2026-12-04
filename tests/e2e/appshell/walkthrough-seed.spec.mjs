@@ -10,6 +10,7 @@
 // on 5175, so BroadcastChannel — same-origin only — actually works between the two tabs).
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { openPreview } from '../lib/open-preview.mjs';
 
 test('walkthrough-seed', async ({ baseURL }) => {
     const baseUrl = baseURL;
@@ -17,17 +18,21 @@ test('walkthrough-seed', async ({ baseURL }) => {
 
     const browser = await chromium.launch();
 
-    // Opens the player tab that clicking `button` starts, waits until `ready` says the game has got to
+    // Opens the Preview pane that clicking `button` starts, waits until `ready` says the game has got to
     // the point to sample, and returns the game's random seed and a random number from the game.
     async function sampleRun(ctx, page, button, ready) {
-        const [player] = await Promise.all([ctx.waitForEvent('page'), button.click()]);
         const errors = [];
-        player.on('pageerror', err => errors.push(err.message));
+        const onError = err => errors.push(err.message);
+        page.on('pageerror', onError);
+        const player = await openPreview(page, { clickPreview: () => button.click() });
         await player.waitForSelector('qv-command-bar input, #txtCommandDiv', { state: 'visible', timeout: 30000 });
         await player.waitForFunction(ready, null, { timeout: 30000 });
         const value = await player.evaluate(expr => window.QuestVivaTest.evaluate(expr), RANDOM_EXPRESSION);
         const seed = await player.evaluate(() => window.QuestVivaTest.seed());
-        await player.close();
+        // Closed, so the next one starts afresh: Preview again would restart this one, which keeps its seed
+        await page.click('.preview-pane button[title="Close the Preview"]');
+        await page.waitForSelector('.preview-pane', { state: 'detached' });
+        page.off('pageerror', onError);
         if (errors.length) throw new Error(`Player errors: ${JSON.stringify(errors)}`);
         return { seed, value: String(value) };
     }
@@ -115,6 +120,33 @@ test('walkthrough-seed', async ({ baseURL }) => {
         const preview2 = await sampleRun(ctx, page, preview, () => true);
         if (preview1.value === preview2.value) throw new Error(`Two Previews gave the same random number (${preview1.value}), so Preview looks seeded`);
         console.log('PASS: Preview stays unseeded');
+
+        // In the Preview pane, a plain Preview after a walkthrough's Play loads a fresh frame, rather
+        // than restarting with the walkthrough's seed
+        const played = await openPreview(page, { clickPreview: () => play.click() });
+        await played.waitForFunction(bannerHidden, null, { timeout: 30000 });
+        const plain = await openPreview(page, { clickPreview: () => preview.click() });
+        if (plain === played) throw new Error('Preview after a walkthrough\'s Play restarted its frame');
+        await plain.waitForSelector('qv-command-bar input', { state: 'visible', timeout: 30000 });
+        const plainSeed = await plain.evaluate(() => window.QuestVivaTest.seed());
+        if (plainSeed === 1234) throw new Error('Preview after a walkthrough\'s Play kept the walkthrough\'s seed');
+        console.log('PASS: Preview after a walkthrough\'s Play loads a fresh, unseeded game');
+
+        // Closing the pane while recording keeps the steps recorded so far
+        const recorder = await openPreview(page, { clickPreview: () => record.click() });
+        // Recording, once the walkthrough's existing steps have replayed: the banner is showing
+        await recorder.waitForFunction(() => !document.getElementById('qv-recording')?.classList.contains('hidden')
+            && document.getElementById('qv-recording-status')?.textContent === 'Recording — 0 steps', null, { timeout: 30000 });
+        const command = recorder.locator('qv-command-bar input');
+        await command.fill('xyzzy');
+        await command.press('Enter');
+        // The step is recorded once its turn is over
+        await recorder.waitForFunction(() => document.getElementById('qv-recording-status')?.textContent === 'Recording — 1 step', null, { timeout: 10000 })
+            .catch(async () => { throw new Error(`The recorded step wasn't counted: ${await recorder.evaluate(() => document.getElementById('qv-recording-status')?.textContent)}, output ${JSON.stringify(await recorder.evaluate(() => document.querySelector('[data-qv-part="output"]')?.textContent.slice(-200)))}`); });
+        await page.click('.preview-pane button[title="Close the Preview"]');
+        await page.getByText('xyzzy', { exact: true }).first().waitFor({ state: 'visible', timeout: 10000 })
+            .catch(() => { throw new Error('Closing the Preview pane while recording lost the recorded step'); });
+        console.log('PASS: closing the pane while recording keeps the recorded steps');
 
         console.log('PASS: all checks passed');
     } catch (err) {

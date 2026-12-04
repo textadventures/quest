@@ -27,14 +27,9 @@ test('code-view-preview-apply', async ({ baseURL }) => {
         const page = await ctx.newPage();
         page.on('pageerror', err => console.log('[pageerror]', err.message));
 
-        // Preview opens the player with window.open(); count those tabs rather than load them.
-        let previewTabs = 0;
-        ctx.on('page', p => {
-            if (p !== page) {
-                previewTabs++;
-                void p.close().catch(() => {});
-            }
-        });
+        // Preview opens the player in the Preview pane: count the frames it loads
+        let previewLoads = 0;
+        page.on('framenavigated', f => { if (f.parentFrame() && f.url().includes('source=editor')) previewLoads++; });
 
         await page.goto(`${baseURL}/open`);
         await page.click('button:has-text("New game")', { timeout: 30000 });
@@ -57,13 +52,15 @@ test('code-view-preview-apply', async ({ baseURL }) => {
 
         await page.click('button[title="Preview game"]');
         // The player opens only after the apply finished, so once it has, the panel is back.
-        await expect.poll(() => previewTabs, { timeout: 15000 }).toBeGreaterThan(0);
+        await expect.poll(() => previewLoads, { timeout: 15000 }).toBeGreaterThan(0);
         await page.waitForTimeout(500);
         if (await page.locator('[role="dialog"]').count() > 0) throw new Error('Expected Preview to apply without asking, but a dialog is open');
-        if (previewTabs !== 1) throw new Error(`Expected Preview to open one player tab after applying, got ${previewTabs}`);
+        if (previewLoads !== 1) throw new Error(`Expected Preview to open the player once after applying, got ${previewLoads}`);
         await page.waitForSelector('.cm-editor', { timeout: 5000 });
         if (await page.locator('[data-testid="code-view-not-applied"]').count() > 0) throw new Error('Expected no "not applied" marker after Preview applied the edits');
         console.log('PASS: Preview applied the pending edits without asking, kept the panel open and opened the player');
+        // Closed, so the invalid XML's Preview below would have to open it again
+        await page.click('.preview-pane button[title="Close the Preview"]');
 
         // Nothing left to apply, so Cancel closes straight away, and the game holds the edit.
         await page.click('button:has-text("Cancel")');
@@ -79,7 +76,7 @@ test('code-view-preview-apply', async ({ baseURL }) => {
         await page.click('button[title="Preview game"]');
         await page.waitForSelector('text=Failed to load game', { timeout: 10000 });
         await page.waitForTimeout(500);
-        if (previewTabs !== 1) throw new Error(`Expected Preview not to open the player when the XML is invalid, but ${previewTabs - 1} more tab(s) opened`);
+        if (previewLoads !== 1 || await page.locator('.preview-pane').count()) throw new Error(`Expected Preview not to open the player when the XML is invalid, but it loaded ${previewLoads - 1} more time(s)`);
         if (!(await page.locator('[data-testid="code-view-not-applied"]').isVisible())) throw new Error('Expected the invalid edit to still be marked as not applied');
         console.log('PASS: Preview with invalid XML shows the error, keeps the text and opens nothing');
 
