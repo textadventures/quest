@@ -208,6 +208,9 @@
         <None Update="spaceattributesavetest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
+        <None Update="nullincollectionssavetest.aslx">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
         <None Update="reservedelementnameattributesavetest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>

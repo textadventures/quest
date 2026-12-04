@@ -101,10 +101,16 @@ internal partial class FieldSaver
         writer.WriteEndElement();
     }
 
+    // Saves one item of a list or dictionary. A null item is written as <value type="null"/>
+    // (read back by GameLoader's NullLoader) rather than skipped: skipping it moved every later
+    // list item up one place, and left a dictionary <item> with no <value>, which won't load.
     private void SaveValue(GameXmlWriter writer, string xmlElementName, object? value)
     {
         if (value == null)
         {
+            writer.WriteStartElement(xmlElementName);
+            writer.WriteAttributeString("type", "null");
+            writer.WriteEndElement();
             return;
         }
 

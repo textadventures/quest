@@ -37,6 +37,7 @@ internal partial class GameLoader
             new BooleanLoader(),
             new DoubleLoader(),
             new IntLoader(),
+            new NullLoader(),
             new ObjectListLoader(),
             new ObjectReferenceLoader(),
             new ScriptLoader(),
@@ -98,6 +99,19 @@ internal partial class GameLoader
         string AppliesTo { get; }
         GameLoader GameLoader { set; }
         object? GetValue(XElement xml);
+    }
+
+    // A null item in a list or dictionary, saved as <value type="null"/> by FieldSaver.SaveValue.
+    // Only a value loader: a null attribute is not saved at all.
+    private class NullLoader : IValueLoader
+    {
+        public string AppliesTo => "null";
+        public GameLoader GameLoader { private get; set; } = null!;
+
+        public object? GetValue(XElement xml)
+        {
+            return null;
+        }
     }
 
     private abstract class AttributeLoaderBase : IAttributeLoader

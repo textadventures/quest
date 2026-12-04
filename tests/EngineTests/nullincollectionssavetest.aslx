@@ -1,0 +1,25 @@
+<asl version="580">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="nullincollectionssavetest"/>
+  <object name="start">
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+  </object>
+  <command>
+    <pattern>addnulls</pattern>
+    <script>
+      l = NewList()
+      list add (l, "a")
+      list add (l, null)
+      list add (l, "c")
+      player.nulllist = l
+      d = NewDictionary()
+      dictionary add (d, "before", 1)
+      dictionary add (d, "target", null)
+      dictionary add (d, "after", 2)
+      player.nulldictionary = d
+    </script>
+  </command>
+</asl>
