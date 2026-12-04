@@ -180,10 +180,23 @@ const adapter: PlayerUiAdapter = {
     getOutputElement: () => output() ?? null,
     gameSaved() {
         output()?.addText(`<span data-qv-save-notice>${WebPlayer.chromeStrings?.GameSaved ?? 'Game saved.'}<br></span>`);
-        state.hasUnsavedProgress = false;
+    },
+    addSaveNotice() {
+        const out = output();
+        out?.addText('<span data-qv-save-notice></span>');
+        const notices = out?.querySelectorAll('[data-qv-save-notice]');
+        const notice = notices?.[notices.length - 1];
+        return (html: string) => {
+            if (!notice) return;
+            notice.innerHTML = html;
+            WebPlayer.transcript?.write(html);
+        };
     },
     clearUnsavedProgress() {
         state.hasUnsavedProgress = false;
+    },
+    markUnsavedProgress() {
+        state.hasUnsavedProgress = true;
     },
     setCanSave(value) {
         state.canSave = value;

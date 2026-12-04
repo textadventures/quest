@@ -2268,7 +2268,15 @@ function ensureSavesDialogWired() {
                 (cs().OverwriteSaveConfirm ?? 'Overwrite "[name]"?').replace('[name]', saveTitle(slotIndex)),
                 cs().OverwriteSave ?? 'Overwrite');
             if (!ok) { opener?.focus(); return; }
-            if (!await GameSaver.overwrite(slotIndex)) { await refreshSavesList(); return; }
+            let saved;
+            try {
+                saved = await GameSaver.overwrite(slotIndex);
+            } catch (err) {
+                console.warn('The game could not be saved:', err);
+                showSavesError(GameSaver.savingNotAvailableText());
+                return;
+            }
+            if (!saved) { await refreshSavesList(); return; }
             await refreshSavesList();
             document.querySelector(`#qv-saves-list [data-slot="${slotIndex}"]`)?.focus();
         } else if (action === 'rename') {
@@ -2316,9 +2324,17 @@ function ensureSavesDialogWired() {
         const input = document.getElementById('qv-saves-name-input');
         const button = document.getElementById('qv-saves-save-new');
         let saved = null;
-        await withBusyButton(button, cs().SavingBusy ?? 'Saving…', async () => {
-            saved = await GameSaver.save(input.value.trim() || undefined);
-        });
+        try {
+            await withBusyButton(button, cs().SavingBusy ?? 'Saving…', async () => {
+                saved = await GameSaver.save(input.value.trim() || undefined);
+            });
+        } catch (err) {
+            // The browser wouldn't store it: say so, rather than leave the click doing nothing (#3246).
+            console.warn('The game could not be saved:', err);
+            showSavesError(GameSaver.savingNotAvailableText());
+            return;
+        }
+        hideSavesError();
         // Not saved: the game started refusing saves while the dialog was open.
         if (saved) input.value = '';
         await refreshSavesList();

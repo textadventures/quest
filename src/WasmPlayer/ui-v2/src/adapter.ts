@@ -63,11 +63,22 @@ export interface PlayerUiAdapter {
     /** The element the game's output is added to, for a game controller's "read it again". */
     getOutputElement(): HTMLElement | null;
     /**
-     * Shows "Game saved." and clears the unsaved-progress flag. The message goes in an element
-     * marked data-qv-save-notice, which GameSaver leaves out of the saved transcript.
+     * Shows "Game saved.", once the save has been made. The message goes in an element marked
+     * data-qv-save-notice, which GameSaver leaves out of the saved transcript. GameSaver looks
+     * after the unsaved-progress flag itself.
      */
     gameSaved(): void;
+    /**
+     * Keeps the place in the output for the notice of a save the game's script asked for (request
+     * (RequestSave)), which is only made once the turn is over: an empty element marked
+     * data-qv-save-notice. Returns a function that fills it in with `html` once the save has
+     * succeeded or failed, so "Game saved." is only shown for a save that was made (#3246).
+     * Leaves the unsaved-progress flag alone.
+     */
+    addSaveNotice(): (html: string) => void;
     clearUnsavedProgress(): void;
+    /** Sets the unsaved-progress flag again, after a save that failed. */
+    markUnsavedProgress(): void;
     setCanSave(value: boolean): void;
 
     // ── The host's wait, pause and sound plumbing ──
