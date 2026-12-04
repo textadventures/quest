@@ -17,9 +17,11 @@
     // MoveElement's own special-casing of those keys) — always offered first
     // regardless of what GetMovePossibleParents itself returns. Which sentinel
     // applies depends on the moved element's own type.
-    let topLevelKey = $derived(
-        $treeNodes.find(n => n.key === elementKey)?.nodeType === "walkthrough" ? "_walkthrough" : "_objects"
-    );
+    let node = $derived($treeNodes.find(n => n.key === elementKey));
+    let topLevelKey = $derived(node?.nodeType === "walkthrough" ? "_walkthrough" : "_objects");
+    // Commands, verbs and turn scripts usually have generated keys ("k12"), so name them
+    // the way the tree does ("Command: debug").
+    let displayName = $derived(node?.text ?? elementKey);
     let options: ControlOption[] = $derived([
         { value: topLevelKey, label: t("moveElementModal.topLevel") },
         ...getMovePossibleParents(elementKey).map(name => ({ value: name, label: name })),
@@ -58,7 +60,7 @@
     use:trapFocus
 >
     <div class="card bg-white rounded-xl shadow-xl w-full max-w-80 p-6 flex flex-col gap-4">
-        <h2 class="text-base font-semibold">{t("moveElementModal.heading", { name: elementKey })}</h2>
+        <h2 class="text-base font-semibold">{t("moveElementModal.heading", { name: displayName })}</h2>
 
         <div class="flex flex-col gap-1">
             <span class="text-xs text-surface-600-400">{t("moveElementModal.newParentLabel")}</span>
