@@ -20,9 +20,10 @@ const packageName = "@textadventures/quest-viva-wasmplayer";
 
 // Fetches with a few retries, so a moment's network trouble doesn't fail the build. A failure that
 // lasts still does: a demo page that can't play would ship broken examples on every page.
-// waitForCdn: a 404 is retried too, for about a minute. jsDelivr answers 404 for a version
+// waitForCdn: a 404 is retried too, for 75 seconds in all. jsDelivr answers 404 for a version
 // until it has synced it from npm, which takes up to a minute after the publish, and a site
 // build in that window (say, one started by the push that released it) would otherwise fail.
+// A version that doesn't exist, such as a mistyped QV_DEMO_PLAYER_VERSION, fails after that wait.
 async function fetchWithRetry(url, options, { waitForCdn = false } = {}) {
     const attempts = waitForCdn ? 6 : 3;
     const delay = waitForCdn ? 5000 : 1000;

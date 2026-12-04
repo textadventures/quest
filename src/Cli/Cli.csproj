@@ -22,13 +22,20 @@
         <PackageReference Include="System.CommandLine" Version="3.0.0" />
     </ItemGroup>
     <!-- The reference, "understanding" and how-to pages of the documentation site, for qv mcp's docs tool,
-         so an agent reads the docs for the version of Quest it's running. -->
+         so an agent reads the docs for the version of Quest it's running. A page that uses a
+         component, such as a playable example, is .mdx. -->
     <ItemGroup>
         <EmbeddedResource Include="..\..\site\src\content\docs\reference\**\*.md"
                           LogicalName="docs/reference/%(RecursiveDir)%(Filename)%(Extension)" />
+        <EmbeddedResource Include="..\..\site\src\content\docs\reference\**\*.mdx"
+                          LogicalName="docs/reference/%(RecursiveDir)%(Filename)%(Extension)" />
         <EmbeddedResource Include="..\..\site\src\content\docs\understanding\**\*.md"
                           LogicalName="docs/understanding/%(RecursiveDir)%(Filename)%(Extension)" />
+        <EmbeddedResource Include="..\..\site\src\content\docs\understanding\**\*.mdx"
+                          LogicalName="docs/understanding/%(RecursiveDir)%(Filename)%(Extension)" />
         <EmbeddedResource Include="..\..\site\src\content\docs\howto\**\*.md"
+                          LogicalName="docs/howto/%(RecursiveDir)%(Filename)%(Extension)" />
+        <EmbeddedResource Include="..\..\site\src\content\docs\howto\**\*.mdx"
                           LogicalName="docs/howto/%(RecursiveDir)%(Filename)%(Extension)" />
     </ItemGroup>
     <!-- qv preview's player: the WasmPlayer AppBundle in the folder QvPlayerBundle names, zipped

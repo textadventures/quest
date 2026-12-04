@@ -197,6 +197,7 @@
     <steps>
       <![CDATA[
       open cupboard
+      assert:GetTimer("alienattack") <> null
       delay:11000
       ]]>
     </steps>

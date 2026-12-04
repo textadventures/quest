@@ -94,12 +94,15 @@ for (const { path, src, opening, play, command, reply } of [
 
 // The gamebook tutorial's example is a gamebook: the reader clicks links, not commands.
 test('the gamebook tutorial plays The Lighthouse', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', err => errors.push(err.message));
     await page.goto(`${baseUrl}/tutorial/gamebook/`);
     await page.getByRole('button', { name: 'Play this example' }).click();
     const frame = page.frameLocator('iframe.quest-demo-frame');
     await frame.getByText('There is a lantern hanging on a post').waitFor({ timeout: 60000 });
     await frame.getByText('Take the lantern').click();
     await frame.getByText('It is heavier than it looks').waitFor({ timeout: 15000 });
+    if (errors.length) throw new Error(`Errors on the docs page: ${errors.join('; ')}`);
 });
 
 // /demo/ is on the docs' own origin, and a game can run any JavaScript, so it plays only this

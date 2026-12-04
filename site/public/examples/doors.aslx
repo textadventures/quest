@@ -153,6 +153,8 @@
     </exit>
   </object>
   <walkthrough name="everything">
+    <!-- The keypad's code is random. With this seed it is 4591. -->
+    <seed type="int">1234</seed>
     <steps>
       <![CDATA[
       w
