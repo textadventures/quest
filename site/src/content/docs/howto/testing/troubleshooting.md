@@ -42,7 +42,6 @@ Most messages have two parts. The text in single quotes after "Error evaluating 
 
 To find that code in your game, click "Raw XML code view" on the editor toolbar, press Ctrl+F (Cmd+F on a Mac), and search for the quoted text. The same code may appear in several places, so check each one. If you've only just changed a script, it's often quicker to look there first.
 
-
 ### Use the Debugger
 
 When there's no error but something still goes wrong - a door that won't open, a score that doesn't go up - the Debugger usually shows why. Preview the game, click "Debug", and look at the attributes of the objects involved while you play. You can also change an attribute there to try out a fix. See [Debugging your game](/howto/testing/debugging).
