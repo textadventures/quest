@@ -101,10 +101,14 @@ internal partial class FieldSaver
         writer.WriteEndElement();
     }
 
+    // Saves one item of a list or dictionary. A null item is written as <value type="null"/>
+    // (read back by GameLoader's NullLoader) rather than skipped: skipping it moved every later
+    // list item up one place, and left a dictionary <item> with no <value>, which won't load.
     private void SaveValue(GameXmlWriter writer, string xmlElementName, object? value)
     {
         if (value == null)
         {
+            WriteNull(writer, xmlElementName);
             return;
         }
 
@@ -116,6 +120,13 @@ internal partial class FieldSaver
         {
             throw new Exception($"ERROR: No ValueSaver for XML element {xmlElementName}, type: {value.GetType()}");
         }
+    }
+
+    private static void WriteNull(GameXmlWriter writer, string xmlElementName)
+    {
+        writer.WriteStartElement(xmlElementName);
+        writer.WriteAttributeString("type", "null");
+        writer.WriteEndElement();
     }
 
     private bool TryGetSaver(Type type, out IFieldSaver saver)
@@ -276,6 +287,13 @@ internal partial class FieldSaver
 
             foreach (var item in list)
             {
+                // A null can't be written as an empty <value>, which is read back as ""
+                if (item == null)
+                {
+                    WriteNull(writer, "value");
+                    continue;
+                }
+
                 writer.WriteStartElement("value");
                 writer.WriteString(item);
                 writer.WriteEndElement();
@@ -328,6 +346,15 @@ internal partial class FieldSaver
         public override void Save(GameXmlWriter writer, Element? element, string attribute, object value)
         {
             var list = (QuestList<Element>) value;
+            // The format has no way to write a null. A game can still add one (refusing it at add
+            // time would stop published games mid-play), so name the attribute to make it findable.
+            if (list.Contains(null!))
+            {
+                throw new Exception(element != null
+                    ? $"Cannot save '{element.Name}.{attribute}': an object list can't hold null"
+                    : "Cannot save an object list that holds null");
+            }
+
             var saveString = string.Join("; ", list.Select(e => e.Name));
             WriteAttribute(writer, element, attribute, "objectlist", saveString);
         }
@@ -377,8 +404,16 @@ internal partial class FieldSaver
             writer.WriteEndElement();
         }
 
-        protected virtual void WriteXml(GameXmlWriter writer, T value)
+        protected virtual void WriteXml(GameXmlWriter writer, T? value)
         {
+            // Not an empty <value>: a string dictionary would read that back as "", and an object
+            // dictionary as an object with no name
+            if (value == null)
+            {
+                WriteNull(writer, "value");
+                return;
+            }
+
             writer.WriteStartElement("value");
             writer.WriteString(GetValueString(value));
             writer.WriteEndElement();
@@ -420,7 +455,7 @@ internal partial class FieldSaver
             throw new NotImplementedException();
         }
 
-        protected override void WriteXml(GameXmlWriter writer, object value)
+        protected override void WriteXml(GameXmlWriter writer, object? value)
         {
             FieldSaver.SaveValue(writer, "value", value);
         }
@@ -515,7 +550,16 @@ internal partial class FieldSaver
             {
                 writer.WriteStartElement("item");
                 writer.WriteAttributeString("key", item.Key);
-                writer.WriteString(GameSaver.SaveScript(writer, item.Value, 0));
+                // Not an empty <item>, which is read back as an empty script
+                if (item.Value == null)
+                {
+                    writer.WriteAttributeString("type", "null");
+                }
+                else
+                {
+                    writer.WriteString(GameSaver.SaveScript(writer, item.Value, 0));
+                }
+
                 writer.WriteEndElement();
             }
 

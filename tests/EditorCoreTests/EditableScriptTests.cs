@@ -228,4 +228,25 @@ public class EditableScriptTests : EditorControllerTestBase
 
         Assert.AreEqual("msg (\"target\")\nmsg (\"copied\")", target.Code);
     }
+
+    [TestMethod]
+    [Timeout(10000)]
+    public void TestDisplayStringWithPlaceholderTextInAnEarlierParameter()
+    {
+        // The text put in for #0 contains "#0", and must not be read as another placeholder (#3242)
+        var newScripts = Controller.CreateNewEditableScripts("game", "somescript",
+            "DisplayHttpLink (\"Go #0\", \"a.com\", true)", true);
+
+        Assert.AreEqual("Display link '\"Go #0\"' to http(s)://\"a.com\"", newScripts[0].DisplayString());
+    }
+
+    [TestMethod]
+    public void TestDisplayStringKeepsDollarSignsInParameters()
+    {
+        // "$1" and "$&" are not substitutions in the text put in for a placeholder (#3243)
+        var newScripts = Controller.CreateNewEditableScripts("game", "somescript",
+            "msg (\"Costs $1 or $&\")", true);
+
+        Assert.AreEqual("Print \"Costs $1 or $&\"", newScripts[0].DisplayString());
+    }
 }

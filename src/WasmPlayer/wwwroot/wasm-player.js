@@ -2089,7 +2089,13 @@ function ensureSavesDialogWired() {
                 (cs().OverwriteSaveConfirm ?? 'Overwrite "[name]"?').replace('[name]', saveTitle(slotIndex)),
                 cs().OverwriteSave ?? 'Overwrite');
             if (!ok) { opener?.focus(); return; }
-            await GameSaver.overwrite(slotIndex);
+            try {
+                await GameSaver.overwrite(slotIndex);
+            } catch (err) {
+                console.warn('The game could not be saved:', err);
+                showSavesError(GameSaver.saveFailedText(err));
+                return;
+            }
             await refreshSavesList();
             document.querySelector(`#qv-saves-list [data-slot="${slotIndex}"]`)?.focus();
         } else if (action === 'rename') {
@@ -2136,15 +2142,32 @@ function ensureSavesDialogWired() {
         e.preventDefault();
         const input = document.getElementById('qv-saves-name-input');
         const button = document.getElementById('qv-saves-save-new');
-        await withBusyButton(button, cs().SavingBusy ?? 'Saving…', async () => {
-            await GameSaver.save(input.value.trim() || undefined);
-        });
+        try {
+            await withBusyButton(button, cs().SavingBusy ?? 'Saving…', async () => {
+                await GameSaver.save(input.value.trim() || undefined);
+            });
+        } catch (err) {
+            // Say it wasn't saved, and why if the browser wouldn't store it, rather than leave the
+            // click doing nothing (#3246).
+            console.warn('The game could not be saved:', err);
+            showSavesError(GameSaver.saveFailedText(err));
+            return;
+        }
+        hideSavesError();
         input.value = '';
         await refreshSavesList();
     });
 
-    document.getElementById('qv-saves-download').addEventListener('click', (e) =>
-        withBusyButton(e.currentTarget, '', downloadSaveToFile));
+    // Save to file doesn't use the browser's storage, but the engine can still fail to make the
+    // save: say so, rather than leave the click doing nothing.
+    document.getElementById('qv-saves-download').addEventListener('click', async (e) => {
+        try {
+            await withBusyButton(e.currentTarget, '', downloadSaveToFile);
+        } catch (err) {
+            console.warn('The game could not be saved:', err);
+            showSavesError(GameSaver.saveFailedText(err));
+        }
+    });
 
     const uploadBtn = document.getElementById('qv-saves-upload-btn');
     const fileInput = document.getElementById('qv-saves-file-input');

@@ -27,6 +27,7 @@ import { registerRelaunchHandler } from "./ipc/relaunch";
 import { loadStartTab, startTabRoute } from "./start-tab-store";
 import { loadWindowStates, trackWindowState, windowBoundsFor } from "./window-state-store";
 import { listRecentGames, clearRecentGames, type RecentGame, type RecentKind } from "./recent-games";
+import { isSafeExternalUrl } from "./external-url";
 
 let editorWindow: BrowserWindow | null = null;
 let staticServer: StaticServerHandle | null = null;
@@ -581,7 +582,8 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
                 },
             };
         }
-        void shell.openExternal(url);
+        // Only web and mail links go to the OS (see external-url.ts).
+        if (isSafeExternalUrl(url)) void shell.openExternal(url);
         return { action: "deny" };
     });
     // The preview player window above is itself an opener: its game content

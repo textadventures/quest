@@ -12,6 +12,12 @@ const GameSaver = (() => {
 
     function openDatabase() {
         return new Promise((resolve, reject) => {
+            // No IndexedDB at all (Firefox with it turned off): storage this browser won't give,
+            // reported the way a blocked one is, so isStorageError knows it.
+            if (!window.indexedDB) {
+                reject(new DOMException('IndexedDB is not available.', 'SecurityError'));
+                return;
+            }
             const request = indexedDB.open('quest-viva-saves', 1);
 
             request.onupgradeneeded = () => {
@@ -77,7 +83,10 @@ const GameSaver = (() => {
 
         return tx.complete || tx.done || new Promise((res, rej) => {
             tx.oncomplete = res;
-            tx.onerror = rej;
+            tx.onerror = () => rej(tx.error);
+            // A write the browser won't keep (storage full) aborts the transaction at commit, which
+            // fires abort, not error: without this the save would never finish.
+            tx.onabort = () => rej(tx.error ?? new DOMException('The transaction was aborted.', 'AbortError'));
         });
     }
 
@@ -139,7 +148,10 @@ const GameSaver = (() => {
 
         return new Promise((res, rej) => {
             tx.oncomplete = res;
-            tx.onerror = rej;
+            tx.onerror = () => rej(tx.error);
+            // A write the browser won't keep (storage full) aborts the transaction at commit, which
+            // fires abort, not error: without this the save would never finish.
+            tx.onabort = () => rej(tx.error ?? new DOMException('The transaction was aborted.', 'AbortError'));
         });
     }
 
@@ -155,7 +167,10 @@ const GameSaver = (() => {
 
         return tx.complete || tx.done || new Promise((res, rej) => {
             tx.oncomplete = res;
-            tx.onerror = rej;
+            tx.onerror = () => rej(tx.error);
+            // A write the browser won't keep (storage full) aborts the transaction at commit, which
+            // fires abort, not error: without this the save would never finish.
+            tx.onabort = () => rej(tx.error ?? new DOMException('The transaction was aborted.', 'AbortError'));
         });
     }
 
@@ -182,22 +197,66 @@ const GameSaver = (() => {
 
     // Saves the game as it is now into slotIndex, or a new slot. A save with no name is shown by
     // where the player was and when (see renderSavesList in wasm-player.js), so none is made up.
-    // announced: the caller already showed "Game saved." (saveRequested), so only clear the
-    // unsaved-progress flag.
+    // announced: the caller shows the notice itself (saveRequested).
     async function saveCurrentGame(slotIndex, name, announced = false) {
         const gameId = WebPlayer.gameId;
         const saveData = outputHtmlForSave();
         const result = await WebPlayer.uiSaveGame(saveData);
-        slotIndex ??= await nextSlotIndex(gameId);
-        await saveGame(gameId, slotIndex, result, name, playerUi.getLocation?.() || null);
-        if (announced) playerUi.clearUnsavedProgress();
-        else playerUi.gameSaved();
+        // The save has everything up to here. Clear the unsaved-progress flag now, not once the
+        // write is over, so anything done while it's being written (a command, a timer) sets it
+        // again and leaving the page still warns about that; set it back if the write fails.
+        playerUi.clearUnsavedProgress();
+        try {
+            slotIndex ??= await nextSlotIndex(gameId);
+            await saveGame(gameId, slotIndex, result, name, playerUi.getLocation?.() || null);
+        } catch (err) {
+            playerUi.markUnsavedProgress();
+            throw err;
+        }
+        if (!announced) playerUi.gameSaved();
         WebPlayer.onGameSaved?.();
         if (!persistenceRequested) {
-            await ensurePersistentStorage();
             persistenceRequested = true;
+            // Not awaited: Firefox asks the player first, and the save is made already, so its
+            // notice mustn't wait for an answer, nor fail if the browser won't say.
+            ensurePersistentStorage().catch(err => console.warn('Persistent storage request failed:', err));
         }
         return {slotIndex, name: name || null};
+    }
+
+    function savingNotAvailableText() {
+        return WebPlayer.chromeStrings?.SavingNotAvailable
+            ?? "Saving here isn't available, because this browser is blocking storage (for example in a private window). You can still save to a file and load from one.";
+    }
+
+    // Whether a save failed because the browser (or, in Electron, the disk) wouldn't store it,
+    // rather than in the engine or anywhere else. IndexedDB reports storage it won't give with
+    // these DOMException names: SecurityError (storage blocked, as in a Firefox private window),
+    // InvalidStateError (a database that can't be used), QuotaExceededError (full),
+    // AbortError (a transaction aborted when it commits, which is how a full store usually shows)
+    // and UnknownError (a disk error under the database). Electron's save goes over IPC, which
+    // keeps only the message of the main process's error, so its file-system code is looked for
+    // there.
+    const STORAGE_ERROR_NAMES = new Set(['SecurityError', 'InvalidStateError', 'QuotaExceededError', 'AbortError', 'UnknownError']);
+    const FILE_SYSTEM_STORAGE_CODES = /\b(ENOSPC|EDQUOT|EACCES|EPERM|EROFS|EIO)\b/;
+    function isStorageError(err) {
+        if (!err) return false;
+        if (STORAGE_ERROR_NAMES.has(err.name)) return true;
+        return useElectronGameSaves() && FILE_SYSTEM_STORAGE_CODES.test(String(err.message ?? ''));
+    }
+
+    // What to tell the player when a save failed: that saving here isn't available only when
+    // storage was the reason (#3246), since its advice (a different window, save to a file) does
+    // nothing for a save the engine couldn't make; otherwise just that it wasn't saved.
+    function saveFailedText(err) {
+        if (isStorageError(err)) return savingNotAvailableText();
+        return WebPlayer.chromeStrings?.SaveFailed ?? 'The game could not be saved.';
+    }
+
+    function escapeHtml(text) {
+        const span = document.createElement('span');
+        span.textContent = text;
+        return span.innerHTML;
     }
 
     function timeOf(save) {
@@ -208,19 +267,33 @@ const GameSaver = (() => {
         outputHtmlForSave,
         save: async (name) => saveCurrentGame(null, name),
         // request (RequestSave, "") from a game's script, which the bridge passes on in order with
-        // the turn's output. "Game saved." goes there and then, after what the script printed
+        // the turn's output. Its notice goes there and then, after what the script printed
         // before asking and before what it prints after, instead of wherever the save happens to
         // finish; the save itself waits for the turn to be over, so it has all of it (#2985).
+        // The notice's place is kept empty until the save is over: it says "Game saved." only if
+        // the save was made, and otherwise that it wasn't (see saveFailedText), leaving the
+        // unsaved-progress flag set so leaving the page still warns (#3246). Nothing awaits this
+        // (the UIs call it with void), so a failure is reported here and never thrown.
         saveRequested: async () => {
-            playerUi.gameSaved();
+            const fillNotice = playerUi.addSaveNotice();
             await WebPlayer.whenTurnOver();
-            return saveCurrentGame(null, undefined, true);
+            try {
+                const saved = await saveCurrentGame(null, undefined, true);
+                fillNotice(`${WebPlayer.chromeStrings?.GameSaved ?? 'Game saved.'}<br>`);
+                return saved;
+            } catch (err) {
+                console.warn('The game could not be saved:', err);
+                fillNotice(`${escapeHtml(saveFailedText(err))}<br>`);
+                return null;
+            }
         },
         // Replaces a save with the game as it is now, keeping its name.
         overwrite: async (slotIndex) => {
             const existing = (await listSaves(WebPlayer.gameId)).find(s => s.slotIndex === slotIndex);
             return saveCurrentGame(slotIndex, existing?.name);
         },
+        savingNotAvailableText,
+        saveFailedText,
         rename: async (slotIndex, name, gameId = WebPlayer.gameId) => {
             return await renameSaveSlot(gameId, slotIndex, name);
         },

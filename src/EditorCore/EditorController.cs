@@ -983,14 +983,41 @@ public sealed class EditorController : IDisposable
         WorldModel.UndoLogger.EndTransaction();
     }
 
-    public Task Undo()
+    // Undo and Redo change the model without committing a transaction, so TransactionCommitted
+    // (which raises Dirty for every other edit) doesn't fire. Raise it here, or the host thinks
+    // the game is still saved and never writes the undone/redone change (#3256). It's raised in a
+    // finally block because the logger pops the transaction before applying it, so an Undo/Redo
+    // that throws partway through has still changed the model, and that change must be saved.
+    public async Task Undo()
     {
-        return WorldModel.UndoLogger.Undo();
+        var hadUndo = WorldModel.UndoLogger.UndoList().Any();
+        try
+        {
+            await WorldModel.UndoLogger.Undo();
+        }
+        finally
+        {
+            if (hadUndo)
+            {
+                Dirty?.Invoke(this, EventArgs.Empty);
+            }
+        }
     }
 
     public void Redo()
     {
-        WorldModel.UndoLogger.Redo();
+        var hadRedo = WorldModel.UndoLogger.RedoList().Any();
+        try
+        {
+            WorldModel.UndoLogger.Redo();
+        }
+        finally
+        {
+            if (hadRedo)
+            {
+                Dirty?.Invoke(this, EventArgs.Empty);
+            }
+        }
     }
 
     public IEnumerable<string> GetUndoItems()
@@ -2387,6 +2414,20 @@ public sealed class EditorController : IDisposable
         }
 
         if (parent.MetaFields[MetaFieldDefinitions.Library])
+        {
+            return false;
+        }
+
+        // A cut element is pasted under its own name, replacing the original and everything
+        // inside it. Pasting it onto something it contains would parent it to an element that
+        // the paste has just replaced, and the room and its contents would be lost on save
+        // (#3255). CanMoveElement refuses the same move for drag and drop. A copy gets new
+        // names, so pasting it inside the original is fine. The parent can also be a cut element
+        // itself, when the clipboard holds a room and an object inside it and the paste target is
+        // that object (GetPasteParent then gives the room).
+        if (_lastelementscutout &&
+            _clipboardElements.Any(clipboardElement =>
+                clipboardElement == parent || WorldModel.ObjectContains(clipboardElement, parent)))
         {
             return false;
         }
