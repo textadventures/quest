@@ -194,15 +194,21 @@
     its own "on ready", so it waits for anything the step before started (a menu, a
     wait). If a script moves the player on, that move has started an OnEnterRoom of
     its own for the new room, so this one stops there, rather than running the new
-    room's scripts as well. The room counts as visited once its firstenter step has
-    run, even if firstenter moved the player on; a move before that step (a
-    beforeenter that bounces the player back, say) leaves it unvisited, so its
-    first-time scripts still run when the player does get in.
+    room's scripts as well. Each call takes the next number from
+    game.enterroomcount and stops once a later call has taken one, so it also
+    stops when the player comes straight back: a move from A to B and back to A
+    starts a new entry into A, which runs A's scripts itself. The room counts as
+    visited once its firstenter step has run, even if firstenter moved the player
+    on; a move before that step (a beforeenter that bounces the player back, say)
+    leaves it unvisited, so its first-time scripts still run when the player does
+    get in.
   -->
   <function name="OnEnterRoom" parameters="oldRoom">
     <![CDATA[
       game.displayroomdescriptiononstart = false
       room = game.pov.parent
+      game.enterroomcount = GetInt(game, "enterroomcount") + 1
+      entry = game.enterroomcount
       if (IsDefined("oldRoom")) {
         if (oldRoom <> null) {
           if (game.clearscreenonroomenter) {
@@ -219,19 +225,19 @@
       }
 
       on ready {
-        if (game.pov.parent = room) {
+        if (game.pov.parent = room and game.enterroomcount = entry) {
           if ((not GetBoolean(room, "visited")) and HasScript(room, "beforefirstenter")) {
             do (room, "beforefirstenter")
           }
 
           on ready {
-            if (game.pov.parent = room) {
+            if (game.pov.parent = room and game.enterroomcount = entry) {
               if (HasScript(room, "beforeenter")) {
                 do (room, "beforeenter")
               }
 
               on ready {
-                if (game.pov.parent = room) {
+                if (game.pov.parent = room and game.enterroomcount = entry) {
                   if (game.gridmap) {
                     Grid_CalculateMapCoordinates (room, game.pov)
                     Grid_DrawPlayerInRoom (room)
@@ -262,12 +268,12 @@
                     do (game, "roomenter")
                   }
                   on ready {
-                    if (game.pov.parent = room) {
+                    if (game.pov.parent = room and game.enterroomcount = entry) {
                       if ((not GetBoolean(room, "visited")) and HasScript(room, "firstenter")) {
                         do (room, "firstenter")
                       }
                       on ready {
-                        if (game.pov.parent = room) {
+                        if (game.pov.parent = room and game.enterroomcount = entry) {
                           if (HasScript(room, "enter")) {
                             do (room, "enter")
                           }

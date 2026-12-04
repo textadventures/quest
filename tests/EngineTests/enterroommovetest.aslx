@@ -14,6 +14,9 @@
     <vaultfirst type="int">0</vaultfirst>
     <vaultenter type="int">0</vaultenter>
     <pitfirst type="int">0</pitfirst>
+    <loopfirst type="int">0</loopfirst>
+    <loopenter type="int">0</loopenter>
+    <sidebounced type="int">0</sidebounced>
     <!-- Sends the player back out of the pit until they have the pass. -->
     <roomenter type="script">
       if (game.pov.parent = pit and not game.haspass) {
@@ -116,6 +119,38 @@
     <firstenter type="script">
       game.pitfirst = game.pitfirst + 1
     </firstenter>
+    <exit alias="south" to="loop">
+      <inherit name="southdirection" />
+    </exit>
+  </object>
+
+  <!--
+    Its firstenter moves the player to side, whose beforefirstenter sends them
+    straight back, before loop's own entry gets to its next step. The move back
+    starts a new entry into loop, so the first one must stop, even though the
+    player is in loop again when it resumes; otherwise loop's enter runs twice.
+  -->
+  <object name="loop">
+    <inherit name="editor_room" />
+    <firstenter type="script">
+      game.loopfirst = game.loopfirst + 1
+      MoveObject (player, side)
+    </firstenter>
+    <enter type="script">
+      game.loopenter = game.loopenter + 1
+    </enter>
+    <exit alias="north" to="room3">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+  <object name="side">
+    <inherit name="editor_room" />
+    <beforefirstenter type="script">
+      if (game.sidebounced = 0) {
+        game.sidebounced = game.sidebounced + 1
+        MoveObject (player, loop)
+      }
+    </beforefirstenter>
   </object>
 
   <walkthrough name="verify">
@@ -171,6 +206,13 @@
       assert:player.parent = pit
       assert:game.pitfirst = 1
       assert:GetBoolean(pit, "visited")
+      s
+      assert:player.parent = loop
+      assert:game.sidebounced = 1
+      assert:game.loopfirst = 1
+      assert:game.loopenter = 1
+      assert:GetBoolean(loop, "visited")
+      assert:not GetBoolean(side, "visited")
       ]]>
     </steps>
   </walkthrough>
