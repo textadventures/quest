@@ -12,22 +12,71 @@
 // demo moves to a new release the next time the site is built. QV_DEMO_PLAYER_VERSION overrides
 // it, for example to try an unreleased player.
 
-/* global fetch */
+/* global fetch, setTimeout */
 import process from "node:process";
 import { betaSite } from "./channel.mjs";
 
 const packageName = "@textadventures/quest-viva-wasmplayer";
 
+// Fetches with a few retries, so a moment's network trouble doesn't fail the build. A failure that
+// lasts still does: a demo page that can't play would ship broken examples on every page.
+async function fetchWithRetry(url, options) {
+    let lastError;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+            const response = await fetch(url, options);
+            if (response.ok) return response;
+            lastError = new Error(`HTTP ${response.status} for ${url}`);
+            if (response.status < 500) break;
+        } catch (err) {
+            lastError = err;
+        }
+        await new Promise(resolve => setTimeout(resolve, attempt * 1000));
+    }
+    throw new Error(`Demo page: ${lastError?.message ?? lastError}`);
+}
+
+// Compares two versions as semver orders them: a prerelease comes before its release.
+function compareVersions(a, b) {
+    const parse = (v) => {
+        const [core, pre] = v.split("-", 2);
+        return { core: core.split(".").map(Number), pre: pre?.split(".") ?? [] };
+    };
+    const x = parse(a), y = parse(b);
+    for (let i = 0; i < 3; i++) {
+        if (x.core[i] !== y.core[i]) return x.core[i] - y.core[i];
+    }
+    if (!x.pre.length || !y.pre.length) return y.pre.length - x.pre.length;
+    for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i++) {
+        if (x.pre[i] === undefined) return -1;
+        if (y.pre[i] === undefined) return 1;
+        const [m, n] = [Number(x.pre[i]), Number(y.pre[i])];
+        if (!Number.isNaN(m) && !Number.isNaN(n)) {
+            if (m !== n) return m - n;
+        } else if (x.pre[i] !== y.pre[i]) {
+            return x.pre[i] < y.pre[i] ? -1 : 1;
+        }
+    }
+    return 0;
+}
+
+// The beta site's player is the newer of `beta` and `latest`: once a release goes stable, `beta`
+// stays on its last prerelease until the next one.
+export function pickDemoVersion(distTags, beta) {
+    const { latest, beta: prerelease } = distTags ?? {};
+    if (!beta || !prerelease) return latest;
+    if (!latest) return prerelease;
+    return compareVersions(prerelease, latest) > 0 ? prerelease : latest;
+}
+
 export async function demoPlayerVersion() {
     const pinned = process.env.QV_DEMO_PLAYER_VERSION;
     if (pinned) return pinned;
-    const tag = betaSite ? "beta" : "latest";
-    const response = await fetch(`https://registry.npmjs.org/${packageName}`, {
+    const response = await fetchWithRetry(`https://registry.npmjs.org/${packageName}`, {
         headers: { accept: "application/vnd.npm.install-v1+json" },
     });
-    if (!response.ok) throw new Error(`npm registry: HTTP ${response.status} for ${packageName}`);
-    const version = (await response.json())["dist-tags"]?.[tag];
-    if (!version) throw new Error(`npm registry: ${packageName} has no "${tag}" dist-tag`);
+    const version = pickDemoVersion((await response.json())["dist-tags"], betaSite);
+    if (!version) throw new Error(`npm registry: ${packageName} has no "latest" dist-tag`);
     return version;
 }
 
@@ -42,10 +91,35 @@ function replaceOrFail(html, pattern, replacement, what) {
     return html.replace(pattern, replacement);
 }
 
+// This page is on the docs' own origin, and a game can run any JavaScript (JS.eval, its own
+// scripts). So it plays only this site's own examples: ?url= must name a file under /examples/ on
+// this origin, and nothing else may say what to play (?id=, ?source=). Anything else stops the page
+// before the player's scripts run. First in <head>, so it runs before any of them.
+const guardScript = `    <script type="text/javascript">
+        (function () {
+            var params = new URLSearchParams(location.search);
+            var ok = params.has("url");
+            params.forEach(function (value, key) {
+                if (key !== "url" && key !== "embed" && key !== "scheme") ok = false;
+            });
+            if (ok) {
+                try {
+                    var game = new URL(params.get("url"), location.href);
+                    ok = game.origin === location.origin && game.pathname.indexOf("/examples/") === 0
+                        && game.pathname.indexOf("..") === -1;
+                } catch (e) { ok = false; }
+            }
+            if (!ok) {
+                window.stop();
+                location.replace("/");
+            }
+        })();
+    </script>`;
+
 /** Turns the player's index.html, as published at `base`, into the demo page. */
 export function buildDemoPage(template, base) {
     let html = template;
-    html = replaceOrFail(html, /<head>/, `<head>\n    <base href="${base}" />`, "<head> tag");
+    html = replaceOrFail(html, /<head>/, `<head>\n    <base href="${base}" />\n${guardScript}`, "<head> tag");
     // Example games are for reading beside the docs page that frames them, not on their own.
     html = replaceOrFail(html, /<title>[^<]*<\/title>/,
         "<title>Quest Viva example</title>\n    <meta name=\"robots\" content=\"noindex\" />", "<title> tag");
@@ -67,7 +141,6 @@ export function buildDemoPage(template, base) {
 
 export async function fetchDemoPage() {
     const base = demoPlayerBase(await demoPlayerVersion());
-    const response = await fetch(base + "index.html");
-    if (!response.ok) throw new Error(`Demo page: HTTP ${response.status} for ${base}index.html`);
+    const response = await fetchWithRetry(base + "index.html");
     return buildDemoPage(await response.text(), base);
 }

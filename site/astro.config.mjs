@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from "astro/config";
+import sitemap from "@astrojs/sitemap";
 import starlight from "@astrojs/starlight";
 import starlightLlmsTxt from "starlight-llms-txt";
 import { agentGuideFile } from "./src/agent-guide.mjs";
@@ -68,6 +69,9 @@ export default defineConfig({
     site,
     redirects,
     integrations: [
+        // Starlight adds this itself unless the config already has it. Here so that /demo/, the
+        // player page the docs' examples play in (src/demo-page.mjs), stays out: it's noindex.
+        sitemap({ filter: (page) => !new URL(page).pathname.startsWith("/demo/") }),
         starlight({
             title: "Quest Viva",
             expressiveCode: {

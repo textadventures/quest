@@ -40,5 +40,36 @@ test('a docs page plays its example game in an embedded player', async ({ page }
     await input.press('Enter');
     await frame.getByText('cloakroom', { exact: false }).last().waitFor({ timeout: 15000 });
 
+    // The download link stays once the game is playing.
+    if (!await page.locator('quest-demo a[download]').isVisible()) {
+        throw new Error('The download link went away when the game started');
+    }
+
     if (errors.length) throw new Error(`Errors on the docs page: ${errors.join('; ')}`);
+});
+
+// /demo/ is on the docs' own origin, and a game can run any JavaScript, so it plays only this
+// site's /examples/ games. Anything else goes to the home page before the player starts.
+test('the demo page plays only the site\'s own examples', async ({ page }) => {
+    const origin = new URL(baseUrl).origin;
+    const playerRequests = [];
+    page.on('request', request => {
+        if (request.url().includes('_framework/')) playerRequests.push(request.url());
+    });
+    for (const query of [
+        'url=https://example.com/game.aslx',
+        `url=${encodeURIComponent(`${origin}/games/elsewhere.aslx`)}`,
+        'url=/examples/../games/elsewhere.aslx',
+        'id=abc123',
+        'source=local',
+        'url=/examples/cloak_of_darkness.aslx&source=editor',
+        '',
+    ]) {
+        await page.goto(`${baseUrl}/demo/?${query}`);
+        await page.waitForURL(url => new URL(url).pathname === '/', { timeout: 10000 });
+    }
+    // The runtime's loader is a modulepreload, which the stop may or may not beat; what must not
+    // happen is the runtime itself starting.
+    const started = playerRequests.filter(url => !url.endsWith('dotnet.js') && !url.includes('dotnet.js?'));
+    if (started.length) throw new Error(`The player started for a refused game: ${started.join(', ')}`);
 });

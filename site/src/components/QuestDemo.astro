@@ -45,7 +45,9 @@ const filename = src.split("/").pop();
             frame.className = "quest-demo-frame";
             frame.title = `${title}: playable example`;
             frame.src = `/demo/?${params}`;
-            this.querySelector(".quest-demo-start")?.replaceWith(frame);
+            // The caption, with its download link, stays below the game.
+            this.querySelector(".quest-demo-play")?.remove();
+            this.prepend(frame);
             // Clicking Play is asking to play: with the frame focused, the embedded player lets
             // the game put the cursor in its command line.
             frame.focus();
@@ -96,5 +98,10 @@ const filename = src.split("/").pop();
         height: min(36rem, 80vh);
         border: 1px solid var(--sl-color-gray-5);
         border-radius: 0.5rem;
+    }
+
+    .quest-demo :global(.quest-demo-frame) + .quest-demo-start {
+        padding: 0.5rem 0 0;
+        border: 0;
     }
 </style>
