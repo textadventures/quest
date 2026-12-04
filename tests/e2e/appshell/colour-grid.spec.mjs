@@ -9,6 +9,7 @@
 // Requires the AppShell dev server (5174).
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { closeMap } from '../lib/open-map.mjs';
 import { join } from 'node:path';
 
 test('colour-grid', async ({ baseURL }) => {
@@ -28,6 +29,8 @@ test('colour-grid', async ({ baseURL }) => {
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
         await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="More"]', { timeout: 30000 });
+        // Measured at a set width, so without the map beside the properties
+        await closeMap(page);
         await page.locator('[data-value="game"][data-part="branch-control"]').click();
         await page.getByRole('button', { name: 'Appearance', exact: true }).click();
 

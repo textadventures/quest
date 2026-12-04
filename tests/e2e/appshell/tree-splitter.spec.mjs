@@ -4,6 +4,7 @@
 // long room/object names.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { closeMap } from '../lib/open-map.mjs';
 
 test('tree-splitter', async ({ baseURL }) => {
     const baseUrl = baseURL;
@@ -20,6 +21,8 @@ test('tree-splitter', async ({ baseURL }) => {
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
         await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
+        // Measured at a set width, so without the map beside the properties
+        await closeMap(page);
         console.log('PASS: local draft created and opened in the editor');
 
         const separator = page.locator('[role="separator"][aria-orientation="vertical"]');

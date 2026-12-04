@@ -35,7 +35,7 @@ Refreshing: `refreshDebuggerAfterTurn` re-reads the tabs, the list and the selec
 
 ### 1. Docked at the bottom of the editor, on a wide window
 
-The Debugger's list and attribute table want width, not height, so it docks below the tree, the properties and the Preview pane, across the whole window, like a browser's developer tools. It's resizable, and its height is remembered in this browser (as the Preview pane's width is, `questviva-preview-width`). It goes in `routes/edit/+page.svelte` in the same slot as the Check panel, below the flex row. If both are open they stack, with the Debugger above the Check panel.
+The Debugger's list and attribute table want width, not height, so it docks below the tree, the properties and the Preview pane, across the whole window, like a browser's developer tools. It's resizable, and its height is remembered, as the map's height and the Preview pane's width are (`pane-sizes.ts`: `localStorage` in a browser, a userData file in the desktop app). It goes in `routes/edit/+page.svelte` in the same slot as the Check panel, below the flex row. If both are open they stack, with the Debugger above the Check panel.
 
 Not inside the Preview pane, under the game: that keeps the narrow width that's the problem. Not beside the properties, where the map docks: the Preview pane already takes that side and moves the map above the properties.
 

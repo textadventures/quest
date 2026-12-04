@@ -308,7 +308,8 @@
     "scale": 30,
     "exitColour": "Black",
     "exitWidth": 1,
-    "objects": []
+    "objects": [],
+    "showToPlayers": true
   },
   "coreGrid": {
     "Hall": {

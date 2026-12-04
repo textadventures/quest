@@ -7,6 +7,7 @@
 // and tapping it again goes on to its properties.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { openMap } from '../lib/open-map.mjs';
 
 const treeRow = (page, name) => page.locator(`[data-value="${name}"][data-part="item"], [data-value="${name}"][data-part="branch-control"]`).first();
 
@@ -25,7 +26,7 @@ test('map-edit', async ({ baseURL }) => {
         await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="Map"]', { timeout: 60000 });
 
-        await page.click('button[title="Map"]');
+        await openMap(page);
         const panel = page.locator('.map-panel');
         await panel.waitFor({ timeout: 10000 });
         const mapRoom = name => panel.locator(`.qv-editor-map-room[data-room="${name}"]`);

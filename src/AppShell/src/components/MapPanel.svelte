@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { get } from "svelte/store";
-    import { getMapData, getExitsData, modelVersion, selectNode, selectedKey, treeNodes, resolveAssetUrl, matchReturnExit, createExitInDirection, deleteElement } from "#lib/editor-store.js";
+    import { getMapData, getExitsData, modelVersion, selectNode, selectedKey, treeNodes, resolveAssetUrl, matchReturnExit, createExitInDirection, deleteElement, setAttribute, goToProblem } from "#lib/editor-store.js";
     import { t, tPlural } from "#lib/i18n/index.js";
     import { COMPASS_ORDER, createEditorMap, returnExitFree, type AddExitRequest, type Direction, type EditorMap, type MapObject, type Scene } from "#lib/map.js";
     import { showToast } from "#lib/toast.js";
@@ -50,6 +50,9 @@
     // Adding an exit from a handle: the popup beside it
     let adding = $state<(AddExitRequest & { left: number; top: number; word: string }) | null>(null);
     let mapArea: HTMLDivElement;
+    // Whether players see a map (game.gridmap), which the line under the map says, with a way to
+    // turn it on: the setting itself is a long way down the game's Interface tab
+    let showToPlayers = $state(false);
 
     // The game's words for the directions, which EditorCore's exits take: the same for every room
     let compassWords: string[] | null = null;
@@ -121,6 +124,7 @@
         const data = getMapData();
         if (!map || !data) return;
         drawnVersion = get(modelVersion);
+        showToPlayers = data.showToPlayers ?? false;
         scene = map.show(data);
         level = map.level;
         compassWords = null;
@@ -248,6 +252,23 @@
     $effect(() => {
         if (overlapCount === 0 && conflictCount === 0) showProblems = false;
     });
+
+    function gameKey(): string | undefined {
+        return get(treeNodes).find(n => n.nodeType === "game")?.key;
+    }
+
+    function showMapToPlayers(): void {
+        const key = gameKey();
+        if (!key) return;
+        const result = setAttribute(key, "gridmap", "checkbox", "true");
+        if (result.startsWith("error:")) showToast(result.slice("error:".length), "error");
+    }
+
+    // The game's map settings, on its Interface tab
+    function playerMapSettings(): void {
+        const key = gameKey();
+        if (key) void goToProblem({ element: key, attribute: "gridmap" });
+    }
 
     // Going to a problem selects its exit, or its room, as clicking it on the map would
     function goTo(key: string): void {
@@ -378,6 +399,17 @@
             <p class="map-panel-empty absolute inset-x-0 top-4 text-center text-sm text-surface-600-400">{t("mapPanel.empty")}</p>
         {/if}
     </div>
+    {#if scene}
+        <p class="map-panel-players flex flex-wrap items-center gap-x-2 border-t border-surface-200-800 px-3 py-1 text-xs text-surface-600-400">
+            {#if showToPlayers}
+                <span>{t("mapPanel.playersSee")}</span>
+                <button type="button" class="map-panel-players-settings text-primary-600-400 hover:underline" onclick={playerMapSettings}>{t("mapPanel.playerMapSettings")}</button>
+            {:else}
+                <span>{t("mapPanel.playersDontSee")}</span>
+                <button type="button" class="map-panel-players-show text-primary-600-400 hover:underline" onclick={showMapToPlayers}>{t("mapPanel.showToPlayers")}</button>
+            {/if}
+        </p>
+    {/if}
 </section>
 
 <style>
@@ -491,6 +523,15 @@
         border-radius: var(--radius-base);
         font-size: 0.75rem;
         font-weight: 500;
+        /* Words, so outlined rather than filled: small text needs more contrast than the
+           filled handles' + has (WCAG AA, 4.5:1) */
+        background-color: var(--color-surface-50-950);
+        color: var(--color-primary-700-300);
+        box-shadow: none;
+    }
+    .map-panel :global(.qv-editor-map-level-bar .qv-editor-map-handle:hover),
+    .map-panel :global(.qv-editor-map-level-bar .qv-editor-map-handle:focus-visible) {
+        background-color: var(--color-surface-200-800);
     }
     .map-panel :global(.qv-editor-map-level-bar .qv-editor-map-handle:disabled) {
         border-color: var(--color-surface-200-800);

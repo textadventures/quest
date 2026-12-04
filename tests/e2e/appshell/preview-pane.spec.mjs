@@ -14,6 +14,7 @@
 // Requires both dev servers running (./dev.sh): AppShell on 5174, proxying /player to WasmPlayer.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { openMap } from '../lib/open-map.mjs';
 import { openPreview } from '../lib/open-preview.mjs';
 
 test('preview-pane', async ({ baseURL }) => {
@@ -51,7 +52,7 @@ test('preview-pane', async ({ baseURL }) => {
         };
 
         // The map, beside the properties
-        await page.click('button[title="Map"]');
+        await openMap(page);
         await page.waitForSelector('.map-dock-side', { timeout: 10000 });
 
         // 1: the pane

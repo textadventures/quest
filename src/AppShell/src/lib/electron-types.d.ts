@@ -169,6 +169,11 @@ interface ElectronMapDockApi {
     set(dock: "side" | "top"): Promise<void>;
 }
 
+interface ElectronPaneSizesApi {
+    get(): Promise<{ mapHeight?: number; previewWidth?: number; debuggerHeight?: number }>;
+    set(name: "mapHeight" | "previewWidth" | "debuggerHeight", value: number): Promise<void>;
+}
+
 interface ElectronStartTabApi {
     get(): Promise<"play" | "create">;
     set(tab: "play" | "create"): Promise<void>;
@@ -225,6 +230,7 @@ interface ElectronApi {
     dismissedNotices: ElectronDismissedNoticesApi;
     defaultCodeView: ElectronDefaultCodeViewApi;
     mapDock: ElectronMapDockApi;
+    paneSizes: ElectronPaneSizesApi;
     startTab: ElectronStartTabApi;
     hardwareAcceleration: ElectronHardwareAccelerationApi;
     forceX11: ElectronForceX11Api;
