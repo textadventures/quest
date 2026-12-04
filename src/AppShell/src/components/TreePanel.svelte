@@ -727,7 +727,10 @@
         // EditorController with no gamebook-vs-textadventure gating at all (only
         // GetPasteParent special-cases gamebook, always pasting at the flat top
         // level), so pages get the same menu entries as rooms/objects here.
-        if ((nt === "room" || nt === "object" || nt === "page") && canMoveElement(id)) {
+        // Commands, verbs and turn scripts are objects too, so they move the same way: under
+        // another room or object, or to the top level, where they apply everywhere (#3207).
+        if ((nt === "room" || nt === "object" || nt === "page" || nt === "command" || nt === "verb" || nt === "turnscript")
+            && canMoveElement(id)) {
             opts.push({ label: t("common.moveTo"), action: () => openMoveModal(id) });
         }
         opts.push(...clipboardOptions(node));
