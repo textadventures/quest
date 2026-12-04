@@ -5,7 +5,8 @@
 // - In v2 the tab has no object list, shows the version, the layout and the window size, and says
 //   "More below" is hidden while everything fits.
 // - After a turn too long for the screen it says "More below" is showing, and scrolling the page
-//   updates the scroll position while the tab is open.
+//   updates the scroll position while the tab is open. Refreshes change only the values, so the
+//   Copy button stays the same element.
 // - Copy puts the same rows on the clipboard as text.
 // - In the legacy UI it says so, and doesn't fail on the v2-only parts.
 //
@@ -71,6 +72,14 @@ test('debugger layout tab', async ({ baseURL }) => {
             return tr?.querySelector('td').textContent === '0';
         }, null, { timeout: 5000 }).catch(() => { throw new Error('the Layout tab\'s scroll position didn\'t follow the page to the top'); });
         expect(true, 'Expected the scroll position to follow the page');
+
+        // Refreshes change only the values: the Copy button is the same element after a scroll and
+        // a few timer ticks, so focus, a selection or a tap on it survives.
+        await page.evaluate(() => { document.querySelector('[data-copy-layout]').__marked = true; });
+        await page.evaluate(() => window.scrollTo({ top: 200, behavior: 'instant' }));
+        await page.waitForTimeout(1200);
+        const kept = await page.evaluate(() => document.querySelector('[data-copy-layout]')?.__marked === true);
+        expect(kept, 'Expected the Copy button kept across refreshes, not rebuilt');
 
         // Copy.
         await page.click('#qv-debugger-detail [data-copy-layout]');

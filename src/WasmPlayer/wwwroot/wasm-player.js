@@ -2758,8 +2758,12 @@ function renderDebuggerErrorsDetail() {
 }
 
 // The CSS viewport units, in pixels, measured with a probe element: what the
-// page's own min-height (100dvh) works out to on this device.
+// page's own min-height (100dvh) works out to on this device. Measuring forces
+// layout, so it's kept until the window or visual viewport resizes, which is
+// when they change.
+let debuggerViewportUnits = null;
 function measureViewportUnits() {
+    if (debuggerViewportUnits) return debuggerViewportUnits;
     const probe = document.createElement('div');
     probe.style.cssText = 'position:absolute;top:0;left:0;width:0;visibility:hidden;pointer-events:none';
     document.body.append(probe);
@@ -2770,6 +2774,7 @@ function measureViewportUnits() {
         units[unit] = probe.style.height ? probe.getBoundingClientRect().height : null;
     }
     probe.remove();
+    debuggerViewportUnits = units;
     return units;
 }
 
@@ -2819,41 +2824,85 @@ function debuggerLayoutText() {
     return ['Quest Viva layout', ...debuggerLayoutRows().map(([label, value]) => `${label}: ${value}`)].join('\n');
 }
 
+// Builds the Layout tab once, when it's selected; after that only the values
+// change (updateDebuggerLayoutValues), so the Copy button, its status and the
+// copy-by-hand box stay put, along with focus, a selection or a tap in progress.
 function renderDebuggerLayoutDetail() {
     const detail = document.getElementById('qv-debugger-detail');
-    const rows = debuggerLayoutRows()
-        .map(([label, value]) => `<tr><th scope="row">${_esc(label)}</th><td>${_esc(String(value))}</td></tr>`)
-        .join('');
-    // A refresh keeps what Copy last showed.
-    const status = document.getElementById('qv-debugger-layout-status')?.textContent ?? '';
-    const oldText = document.getElementById('qv-debugger-layout-text');
-    const handCopy = oldText && !oldText.classList.contains('hidden') ? oldText.value : null;
-    detail.innerHTML = '<div class="qv-debugger-scroll">'
-        + '<p class="text-xs text-surface-700-300 mb-2">Sizes and positions in CSS pixels, from the top of the window. They update as the page scrolls.</p>'
-        + `<table class="qv-debugger-layout">${rows}</table>`
-        + '</div>'
-        + '<div class="qv-debugger-footer flex gap-2 items-center">'
-        + '<button type="button" class="btn preset-filled-primary-700-300" data-copy-layout>Copy</button>'
-        + `<span class="text-xs text-surface-700-300" id="qv-debugger-layout-status" role="status">${_esc(status)}</span>`
-        + '</div>'
-        + `<textarea id="qv-debugger-layout-text" class="${handCopy == null ? 'hidden ' : ''}w-full text-xs mt-2" rows="6" readonly>${_esc(handCopy ?? '')}</textarea>`;
+    if (!detail.querySelector('.qv-debugger-layout')) {
+        detail.innerHTML = '<div class="qv-debugger-scroll">'
+            + '<p class="text-xs text-surface-700-300 mb-2">Sizes and positions in CSS pixels, from the top of the window. They update as the page scrolls.</p>'
+            + '<table class="qv-debugger-layout"><tbody></tbody></table>'
+            + '</div>'
+            + '<div class="qv-debugger-footer flex gap-2 items-center">'
+            + '<button type="button" class="btn preset-filled-primary-700-300" data-copy-layout>Copy</button>'
+            + '<span class="text-xs text-surface-700-300" id="qv-debugger-layout-status" role="status"></span>'
+            + '</div>'
+            + '<textarea id="qv-debugger-layout-text" class="hidden w-full text-xs mt-2" rows="6" readonly></textarea>';
+        debuggerLayoutShown = '';
+    }
+    updateDebuggerLayoutValues();
+    startDebuggerLayoutTimer();
 }
 
-// Rebuilds the Layout tab at most once a frame while it's showing.
+// What the table last showed, so an unchanged refresh touches nothing.
+let debuggerLayoutShown = '';
+function updateDebuggerLayoutValues() {
+    const body = document.querySelector('#qv-debugger-detail .qv-debugger-layout tbody');
+    if (!body) return;
+    const rows = debuggerLayoutRows();
+    const text = rows.map(([label, value]) => `${label}: ${value}`).join('\n');
+    if (text === debuggerLayoutShown) return;
+    debuggerLayoutShown = text;
+    if (body.rows.length !== rows.length) {
+        body.innerHTML = rows
+            .map(([label, value]) => `<tr><th scope="row">${_esc(label)}</th><td>${_esc(String(value))}</td></tr>`)
+            .join('');
+        return;
+    }
+    rows.forEach(([, value], i) => {
+        const cell = body.rows[i].cells[1];
+        const shown = String(value);
+        if (cell.textContent !== shown) cell.textContent = shown;
+    });
+}
+
+// Refreshes the Layout tab at most once a frame while it's showing. A resize
+// also means measuring the viewport units again.
 let debuggerLayoutFrame = 0;
-function scheduleDebuggerLayoutRefresh() {
+function scheduleDebuggerLayoutRefresh(e) {
+    if (e?.type === 'resize') debuggerViewportUnits = null;
     if (debuggerLayoutFrame || debuggerActiveTab !== DEBUGGER_LAYOUT_TAB) return;
     debuggerLayoutFrame = requestAnimationFrame(() => {
         debuggerLayoutFrame = 0;
-        const dlg = document.getElementById('questVivaDebugger');
-        if (dlg?.open && debuggerActiveTab === DEBUGGER_LAYOUT_TAB) withPreservedDebuggerScroll(renderDebuggerLayoutDetail);
+        if (debuggerLayoutShowing()) updateDebuggerLayoutValues();
+        else stopDebuggerLayoutTimer();
     });
+}
+
+function debuggerLayoutShowing() {
+    return !!document.getElementById('questVivaDebugger')?.open && debuggerActiveTab === DEBUGGER_LAYOUT_TAB;
+}
+
+// Twice a second while the tab is showing, for what changes without a scroll
+// or resize ("More below" shows a moment after scrolling stops). It stops
+// itself once the tab or the dialog closes.
+let debuggerLayoutTimer = 0;
+function startDebuggerLayoutTimer() {
+    if (debuggerLayoutTimer) return;
+    debuggerLayoutTimer = window.setInterval(() => {
+        if (debuggerLayoutShowing()) scheduleDebuggerLayoutRefresh();
+        else stopDebuggerLayoutTimer();
+    }, 500);
+}
+
+function stopDebuggerLayoutTimer() {
+    clearInterval(debuggerLayoutTimer);
+    debuggerLayoutTimer = 0;
 }
 
 async function copyDebuggerLayout() {
     const text = debuggerLayoutText();
-    const status = document.getElementById('qv-debugger-layout-status');
-    const textarea = document.getElementById('qv-debugger-layout-text');
     let copied = false;
     try {
         await navigator.clipboard.writeText(text);
@@ -2861,6 +2910,9 @@ async function copyDebuggerLayout() {
     } catch {
         // No clipboard access: show the text to copy by hand.
     }
+    // Looked up after the await: the tab may have been rebuilt (another tab and back) meanwhile.
+    const status = document.getElementById('qv-debugger-layout-status');
+    const textarea = document.getElementById('qv-debugger-layout-text');
     if (status) status.textContent = copied ? 'Copied.' : 'Copy this by hand:';
     if (textarea) {
         textarea.value = text;
@@ -3230,10 +3282,8 @@ function ensureDebuggerWired() {
         if (dlg.open) applyDebuggerRect();
     });
 
-    // The Layout tab follows the page as it scrolls or resizes, and twice a second for what changes
-    // without either ("More below" shows a moment after scrolling stops). Each is a no-op unless
-    // the tab is showing.
-    window.setInterval(scheduleDebuggerLayoutRefresh, 500);
+    // The Layout tab follows the page as it scrolls or resizes (and on a timer, see
+    // startDebuggerLayoutTimer). Each is a no-op unless the tab is showing.
     window.addEventListener('scroll', scheduleDebuggerLayoutRefresh, { passive: true });
     window.addEventListener('resize', scheduleDebuggerLayoutRefresh, { passive: true });
     window.visualViewport?.addEventListener('resize', scheduleDebuggerLayoutRefresh, { passive: true });
