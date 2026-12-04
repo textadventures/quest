@@ -1731,7 +1731,7 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
         await runWalkthroughStandalone(runWalkthrough);
     }
 
-    return e.button === 0;
+    return true;
 }
 
 // ── Live interface changes from the editor ─────────────────────────────────
@@ -3029,7 +3029,7 @@ function wireDebuggerColumnResize(startEvent) {
         table.style.minWidth = `${debuggerColWidths.attribute + debuggerColWidths.value + DEBUGGER_MIN_SOURCE_WIDTH}px`;
     }, () => handle.classList.remove('qv-debugger-dragging'));
 
-    return e.button === 0;
+    return true;
 }
 
 // DebugDataItem.Value is a human-readable *display* string (Fields.cs's
