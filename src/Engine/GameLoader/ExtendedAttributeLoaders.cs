@@ -216,7 +216,7 @@ internal partial class GameLoader
                 {
                     GameLoader.AddError($"Missing key in dictionary for '{errorSource}'");
                 }
-                else if (value == null)
+                else if (value == null && !MissingValueIsNull)
                 {
                     GameLoader.AddError($"Missing value in dictionary for '{errorSource}'");
                 }
@@ -224,6 +224,10 @@ internal partial class GameLoader
                 {
                     GameLoader.AddError(string.Format("Duplicate key '{1}' in dictionary for '{0}'", errorSource,
                         key.Value));
+                }
+                else if (value == null)
+                {
+                    result.Add(key.Value, default);
                 }
                 else
                 {
@@ -241,6 +245,11 @@ internal partial class GameLoader
 
             return result;
         }
+
+        // True when an <item> with no <value> holds a null. Before #3213 was fixed, a null in a
+        // dictionary was saved that way, so this lets those saved games load. Only saved games:
+        // in a game file a missing <value> is still an error the author should see.
+        protected virtual bool MissingValueIsNull => false;
 
         protected abstract void
             AddResultToDictionary(IDictionary<string, T?> dictionary, string key, XElement xmlValue);
@@ -294,6 +303,8 @@ internal partial class GameLoader
     private class DictionaryLoader : DictionaryLoaderBase<object>, IValueLoader
     {
         public override string AppliesTo => "dictionary";
+
+        protected override bool MissingValueIsNull => GameLoader.IsSavedGame;
 
         public object GetValue(XElement xml)
         {
