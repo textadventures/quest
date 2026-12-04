@@ -56,7 +56,7 @@
     <!-- The Debugger draws itself in here (debugger.ts), with the title and close button from the
          holder on its tab row. Kept while there's no game, so its tab, selection and column widths
          are still there when the next one starts: only its tabs and panes are hidden then. -->
-    <div bind:this={root} class="debugger-panel-body min-h-0 flex-1 text-sm"></div>
+    <div bind:this={root} class="debugger-panel-body min-h-0 flex-1"></div>
     <div bind:this={holder} hidden>
         <div bind:this={tabsStart} class="debugger-panel-start flex min-w-0 items-center gap-3">
             <h2 id="debugger-panel-title" class="text-xs font-semibold uppercase text-surface-600-400">{t("debuggerPanel.title")}</h2>
@@ -76,6 +76,16 @@
     /* Docked, the panel is short and wide, so it spends as little height as it can on anything but
        the attribute table: less space between the parts than the player's dialog, and the override
        box in a column beside the table rather than below it. */
+    /* The editor's own size (its tree, fields and inputs are text-xs in this theme): Skeleton's
+       table, button and input classes would make the Debugger's text bigger than the editor's
+       around it. The column headings stay a little smaller, as they're in capitals. */
+    .debugger-panel-body,
+    .debugger-panel-body :global(:is(.btn, .table, .qv-debugger-list-item, .qv-debugger-input, #qv-debugger-override *, #qv-debugger-detail *)) {
+        font-size: var(--text-xs);
+    }
+    .debugger-panel-body :global(:is(.qv-debugger-table thead th, .qv-debugger-table thead th *, #qv-debugger-list-sort, #qv-debugger-list-sort *)) {
+        font-size: calc(var(--text-xs) * 0.875);
+    }
     .debugger-panel-body :global(#qv-debugger-tabbar) {
         margin-bottom: 0.375rem;
     }
