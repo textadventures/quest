@@ -188,6 +188,24 @@ public class CutPasteUndoTests
         controller.Uninitialise();
     }
 
+    // The tree only cuts one element at a time, but CutElements takes several. With a room and an
+    // object inside it on the clipboard, pasting onto that object makes the room the paste parent.
+    [TestMethod]
+    public async Task TestCut_RoomAndChild_CannotPasteOntoTheCutChild()
+    {
+        var controller = await LoadTemplateController("English");
+
+        controller.CreateNewRoom("roomA", "game", "Room A");
+        controller.CreateNewObject("thingB", "roomA", "Thing B");
+
+        controller.CutElements(["roomA", "thingB"]);
+
+        Assert.IsFalse(controller.CanPaste("thingB"));
+        Assert.IsNull(controller.PasteElements("thingB"));
+
+        controller.Uninitialise();
+    }
+
     [TestMethod]
     public async Task TestCopy_CanPasteOntoAnObjectInsideTheOriginal()
     {
