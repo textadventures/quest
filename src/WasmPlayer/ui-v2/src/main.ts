@@ -78,9 +78,12 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     prompts.endWait();
 });
-// Leaving the page loses whatever happened since the last save, so ask first, as legacy does.
+// Leaving the page loses whatever happened since the last save, so ask first, as legacy does. Not
+// in an embedded player (html.qv-embed, see wasm-player.js's embedded): it's part of a page such as
+// the docs', and leaving that page is the reader's business, not the game's.
 window.addEventListener('beforeunload', (e) => {
     if (!state.hasUnsavedProgress || !state.canSave || !player()) return;
+    if (document.documentElement.classList.contains('qv-embed')) return;
     e.preventDefault();
     e.returnValue = '';
 });

@@ -6,6 +6,8 @@
 //      one it names by its full address loads from that address.
 //   3. A ?url= relative to the page resolves against the page's address, not its <base href>, as
 //      on the docs' /demo/ page, whose base is the player's CDN copy.
+//   4. Leaving the page with unsaved progress asks first, except in an embedded player: leaving
+//      the page around it (a docs page) is the reader's business. In both UIs.
 //
 // Requires the WasmPlayer dev server running locally:
 //   node ../../src/WasmPlayer/dev-server.mjs
@@ -111,6 +113,38 @@ test('embed-url', async ({ baseURL }) => {
         await basePage.goto(`${baseURL}/nested/demo.html?url=games/game.aslx&embed=1`);
         await basePage.getByText('Embed URL test.').waitFor({ timeout: 30000 });
         await basePage.close();
+
+        // ── 4. No leave warning when embedded ────────────────────────────────
+        for (const [ui, gameUrl, ready, input] of [
+            ['legacy', '/e2e-fixtures/debugger-test.aslx', 'A kitchen.', '#txtCommand'],
+            ['v2', '/embed-url-test/games/game.aslx', 'Embed URL test.', 'qv-command-bar input'],
+        ]) {
+            for (const embed of [true, false]) {
+                const leavePage = await browser.newPage();
+                // By path: a glob would also match this page's own ?url=...game.aslx address.
+                await leavePage.route(url => url.pathname === '/embed-url-test/games/game.aslx', route =>
+                    route.fulfill({ status: 200, contentType: 'text/xml', body: GAME }));
+                await leavePage.route(/\/(beside|full)\.png$/, route =>
+                    route.fulfill({ status: 200, contentType: 'image/png', body: png() }));
+                await leavePage.goto(`${baseURL}/?url=${gameUrl}${embed ? '&embed=1' : ''}`);
+                await leavePage.waitForFunction((text) => document.body.innerText.includes(text) && window.canSendCommand,
+                    ready, { timeout: 30000 });
+                // A command is progress the player hasn't saved.
+                await leavePage.locator(input).fill('look');
+                await leavePage.locator(input).press('Enter');
+                await leavePage.waitForFunction(() => window.canSendCommand, null, { timeout: 15000 });
+                const asked = await leavePage.evaluate(() => {
+                    const e = new Event('beforeunload', { cancelable: true });
+                    window.dispatchEvent(e);
+                    return e.defaultPrevented;
+                });
+                if (asked === embed) {
+                    throw new Error(`${ui}${embed ? ', embedded' : ''}: leaving with unsaved progress ` +
+                        `${asked ? 'asked first' : "didn't ask first"}`);
+                }
+                await leavePage.close();
+            }
+        }
     } finally {
         await browser.close();
     }
