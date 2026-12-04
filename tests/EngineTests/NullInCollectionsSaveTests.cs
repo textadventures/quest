@@ -126,12 +126,16 @@ public class NullInCollectionsSaveTests
         scripts["target"].ShouldBeNull();
     }
 
-    // An object list has no way to save a null, so one that belongs to an attribute refuses it.
-    // An object list in a local variable still takes one, as it always has.
+    // An object list has no way to save a null. In a 620 or later game, one that belongs to an
+    // attribute refuses it, so the error is on the line that added it. An older game takes it, as
+    // it did before 620, and only the save fails, with an error that names the attribute. An
+    // object list in a local variable takes one in any game.
     [TestMethod]
-    public async Task ALocalObjectList_StillTakesANull()
+    [DataRow("580")]
+    [DataRow("620")]
+    public async Task ALocalObjectList_StillTakesANull(string aslVersion)
     {
-        var worldModel = await StartGame();
+        var worldModel = await StartGame(aslVersion);
         var errors = new List<string>();
         worldModel.LogError += ex => errors.Add(ex.Message);
 
@@ -143,10 +147,10 @@ public class NullInCollectionsSaveTests
     [TestMethod]
     [DataRow("addnulltostoredobjectlist", "Cannot add null to an object list that belongs to 'player'")]
     [DataRow("storeobjectlistwithnull", "Cannot store an object list that contains null in 'player.nullobjectlist'")]
-    public async Task AnObjectListInAnAttribute_RefusesANull_AndTheGameStillSaves(
+    public async Task From620_AnObjectListInAnAttribute_RefusesANull_AndTheGameStillSaves(
         string command, string expectedError)
     {
-        var worldModel = await StartGame();
+        var worldModel = await StartGame("620");
         var errors = new List<string>();
         worldModel.LogError += ex => errors.Add(ex.Message);
 
@@ -161,6 +165,42 @@ public class NullInCollectionsSaveTests
         (stored is null or QuestList<Element> { Count: 0 }).ShouldBeTrue();
     }
 
+    [TestMethod]
+    [DataRow("addnulltostoredobjectlist")]
+    [DataRow("storeobjectlistwithnull")]
+    public async Task Before620_AnObjectListInAnAttribute_TakesANull_AndTheSaveNamesTheAttribute(
+        string command)
+    {
+        var worldModel = await StartGame("580");
+        var errors = new List<string>();
+        worldModel.LogError += ex => errors.Add(ex.Message);
+
+        await worldModel.SendCommand(command);
+
+        errors.ShouldBeEmpty();
+        worldModel.Elements.Get("player").Fields.GetAsType<QuestList<Element>>("nullobjectlist")!
+            .ShouldContain((Element) null!);
+
+        var ex = Should.Throw<Exception>(() => worldModel.Save(SaveMode.SavedGame, html: null));
+        ex.Message.ShouldContain("Cannot save 'player.nullobjectlist': an object list can't hold null");
+    }
+
+    [TestMethod]
+    [DataRow("580")]
+    [DataRow("620")]
+    public async Task AnObjectListNestedInAList_WithANull_TheSaveSaysWhy(string aslVersion)
+    {
+        var worldModel = await StartGame(aslVersion);
+        var errors = new List<string>();
+        worldModel.LogError += ex => errors.Add(ex.Message);
+
+        await worldModel.SendCommand("nestobjectlistwithnull");
+
+        errors.ShouldBeEmpty();
+        var ex = Should.Throw<Exception>(() => worldModel.Save(SaveMode.SavedGame, html: null));
+        ex.Message.ShouldContain("Cannot save an object list that holds null");
+    }
+
     private async Task<string> SaveGameWithNulls(string command = "addnulls")
     {
         var worldModel = await StartGame();
@@ -170,10 +210,12 @@ public class NullInCollectionsSaveTests
         return worldModel.Save(SaveMode.SavedGame, html: null);
     }
 
-    private async Task<WorldModel> StartGame()
+    // The game file is ASL 580; aslVersion runs it as another version
+    private async Task<WorldModel> StartGame(string aslVersion = "580")
     {
-        var gameData = new GameData(File.ReadAllBytes("nullincollectionssavetest.aslx"),
-            "nullincollectionssavetest.aslx");
+        var gameFile = Encoding.UTF8.GetString(File.ReadAllBytes("nullincollectionssavetest.aslx"))
+            .Replace("<asl version=\"580\">", $"<asl version=\"{aslVersion}\">");
+        var gameData = new GameData(Encoding.UTF8.GetBytes(gameFile), "nullincollectionssavetest.aslx");
         var worldModel = Helpers.CreateWorldModel(gameData);
 
         (await worldModel.Initialise(_player.Object)).ShouldBeTrue("Initialisation failed");
