@@ -1,6 +1,7 @@
 import { ipcMain, BrowserWindow, dialog, shell } from "electron";
 import path from "node:path";
 import { trackWindowState, windowBoundsFor } from "../window-state-store";
+import { isSafeExternalUrl } from "../external-url";
 
 export interface PlayerWindowRequest {
     // Catalog game (textadventures.co.uk id) vs. a locally-picked file whose
@@ -51,7 +52,9 @@ export function attachTranscriptWindowHandling(win: BrowserWindow, origin: strin
                 },
             };
         }
-        void shell.openExternal(targetUrl);
+        // Game script can window.open anything; only web and mail links go
+        // to the OS (see external-url.ts).
+        if (isSafeExternalUrl(targetUrl)) void shell.openExternal(targetUrl);
         return { action: "deny" };
     });
     // TranscriptViewer/index.html's own OPEN button does
