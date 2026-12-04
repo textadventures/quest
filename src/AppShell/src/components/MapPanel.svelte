@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { get } from "svelte/store";
-    import { getMapData, getExitsData, modelVersion, selectNode, selectedKey, treeNodes, resolveAssetUrl, matchReturnExit, createExitInDirection, deleteElement, setAttribute, goToProblem } from "#lib/editor-store.js";
+    import { getMapData, getExitsData, modelVersion, selectNode, selectedKey, treeNodes, resolveAssetUrl, matchReturnExit, createExitInDirection, deleteElement, setAttribute, goToProblem, previewPane } from "#lib/editor-store.js";
     import { t, tPlural } from "#lib/i18n/index.js";
     import { COMPASS_ORDER, createEditorMap, returnExitFree, type AddExitRequest, type Direction, type EditorMap, type MapObject, type Scene } from "#lib/map.js";
     import { showToast } from "#lib/toast.js";
@@ -14,6 +14,9 @@
     import ChevronDown from "@lucide/svelte/icons/chevron-down";
     import PanelRight from "@lucide/svelte/icons/panel-right";
     import PanelTop from "@lucide/svelte/icons/panel-top";
+    import Eye from "@lucide/svelte/icons/eye";
+    import EyeOff from "@lucide/svelte/icons/eye-off";
+    import Settings from "@lucide/svelte/icons/settings";
     import DropdownMenu from "./DropdownMenu.svelte";
     import { mapDock, setMapDock } from "#lib/map-dock-store.js";
 
@@ -50,8 +53,8 @@
     // Adding an exit from a handle: the popup beside it
     let adding = $state<(AddExitRequest & { left: number; top: number; word: string }) | null>(null);
     let mapArea: HTMLDivElement;
-    // Whether players see a map (game.gridmap), which the line under the map says, with a way to
-    // turn it on: the setting itself is a long way down the game's Interface tab
+    // Whether players see a map (game.gridmap), which the eye in the header shows, with a menu to
+    // turn it on or off and to go to the setting itself, a long way down the game's Interface tab
     let showToPlayers = $state(false);
 
     // The game's words for the directions, which EditorCore's exits take: the same for every room
@@ -257,10 +260,10 @@
         return get(treeNodes).find(n => n.nodeType === "game")?.key;
     }
 
-    function showMapToPlayers(): void {
+    function showMapToPlayers(show: boolean): void {
         const key = gameKey();
         if (!key) return;
-        const result = setAttribute(key, "gridmap", "checkbox", "true");
+        const result = setAttribute(key, "gridmap", "checkbox", show ? "true" : "false");
         if (result.startsWith("error:")) showToast(result.slice("error:".length), "error");
     }
 
@@ -295,6 +298,22 @@
                 </select>
             </label>
         {/if}
+        {#if scene}
+            <DropdownMenu
+                items={[
+                    showToPlayers
+                        ? { label: t("mapPanel.hideFromPlayers"), icon: EyeOff, action: () => showMapToPlayers(false) }
+                        : { label: t("mapPanel.showToPlayers"), icon: Eye, action: () => showMapToPlayers(true) },
+                    { label: t("mapPanel.playerMapSettings"), icon: Settings, action: playerMapSettings },
+                ]}
+            >
+                {#snippet trigger(toggle, open)}
+                    <button type="button" class="map-panel-players inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-100-800 hover:text-primary-600-400" data-shown={showToPlayers} title={t(showToPlayers ? "mapPanel.playersSee" : "mapPanel.playersDontSee")} aria-label={t(showToPlayers ? "mapPanel.playersSee" : "mapPanel.playersDontSee")} aria-haspopup="menu" aria-expanded={open} onclick={toggle}>
+                        {#if showToPlayers}<Eye size={14} />{:else}<EyeOff size={14} />{/if}
+                    </button>
+                {/snippet}
+            </DropdownMenu>
+        {/if}
         <button type="button" class="map-panel-info inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-100-800 hover:text-primary-600-400" class:map-panel-info-on={showNote} title={t("mapPanel.about")} aria-label={t("mapPanel.about")} aria-expanded={showNote} aria-controls="map-panel-note" onclick={() => { showNote = !showNote; }}>
             <Info size={14} />
         </button>
@@ -302,19 +321,22 @@
             <Scan size={14} />
         </button>
         {#if !onback}
-            <!-- Where the map goes on a wide window; on a narrow one it's a view of its own -->
-            <DropdownMenu
-                items={[
-                    { label: t("mapPanel.dockSide"), icon: PanelRight, checked: $mapDock === "side", action: () => setMapDock("side") },
-                    { label: t("mapPanel.dockTop"), icon: PanelTop, checked: $mapDock === "top", action: () => setMapDock("top") },
-                ]}
-            >
-                {#snippet trigger(toggle, open)}
-                    <button type="button" class="map-panel-dock inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-100-800 hover:text-primary-600-400" title={t("mapPanel.dock")} aria-label={t("mapPanel.dock")} aria-haspopup="menu" aria-expanded={open} onclick={toggle}>
-                        {#if $mapDock === "top"}<PanelTop size={14} />{:else}<PanelRight size={14} />{/if}
-                    </button>
-                {/snippet}
-            </DropdownMenu>
+            <!-- Where the map goes on a wide window; on a narrow one it's a view of its own, and
+                 while the Preview pane is open it takes the side, so the map is always above the tabs -->
+            {#if !$previewPane}
+                <DropdownMenu
+                    items={[
+                        { label: t("mapPanel.dockSide"), icon: PanelRight, checked: $mapDock === "side", action: () => setMapDock("side") },
+                        { label: t("mapPanel.dockTop"), icon: PanelTop, checked: $mapDock === "top", action: () => setMapDock("top") },
+                    ]}
+                >
+                    {#snippet trigger(toggle, open)}
+                        <button type="button" class="map-panel-dock inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-100-800 hover:text-primary-600-400" title={t("mapPanel.dock")} aria-label={t("mapPanel.dock")} aria-haspopup="menu" aria-expanded={open} onclick={toggle}>
+                            {#if $mapDock === "top"}<PanelTop size={14} />{:else}<PanelRight size={14} />{/if}
+                        </button>
+                    {/snippet}
+                </DropdownMenu>
+            {/if}
             <button type="button" class="map-panel-close inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-100-800 hover:text-primary-600-400" title={t("common.close")} aria-label={t("common.close")} onclick={onclose}>
                 <X size={14} />
             </button>
@@ -399,17 +421,6 @@
             <p class="map-panel-empty absolute inset-x-0 top-4 text-center text-sm text-surface-600-400">{t("mapPanel.empty")}</p>
         {/if}
     </div>
-    {#if scene}
-        <p class="map-panel-players flex flex-wrap items-center gap-x-2 border-t border-surface-200-800 px-3 py-1 text-xs text-surface-600-400">
-            {#if showToPlayers}
-                <span>{t("mapPanel.playersSee")}</span>
-                <button type="button" class="map-panel-players-settings text-primary-600-400 hover:underline" onclick={playerMapSettings}>{t("mapPanel.playerMapSettings")}</button>
-            {:else}
-                <span>{t("mapPanel.playersDontSee")}</span>
-                <button type="button" class="map-panel-players-show text-primary-600-400 hover:underline" onclick={showMapToPlayers}>{t("mapPanel.showToPlayers")}</button>
-            {/if}
-        </p>
-    {/if}
 </section>
 
 <style>

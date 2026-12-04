@@ -1,8 +1,8 @@
-// When the editor's map shows by itself (map-open-store.ts), and the line under it that says
+// When the editor's map shows by itself (map-open-store.ts), and the eye in its header that says
 // whether players see a map. A new game opens with the map showing, and a game whose exits don't
 // agree with a grid opens without it the first time. Each game remembers whether the map was last
-// open or closed. On a narrow window the map is a view of its own, so it never opens by itself. The line
-// under the map turns on the player's map (game.gridmap), and then goes to its settings.
+// open or closed. On a narrow window the map is a view of its own, so it never opens by itself. The eye's
+// menu turns the player's map (game.gridmap) on and off, and goes to its settings.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
 
@@ -61,23 +61,32 @@ test('map-defaults', async ({ baseURL }) => {
         await panel.locator('.qv-editor-map-room[data-room="room"]').waitFor({ timeout: 10000 });
         console.log('PASS: a new game opens with the map beside the properties');
 
-        // --- The line under the map says players don't see it, and turns it on ---
-        const line = panel.locator('.map-panel-players');
-        const lineText = (await line.innerText()).trim();
-        if (!lineText.startsWith("Players don't see a map.")) throw new Error(`Expected the map to say players don't see it, got "${lineText}"`);
-        await line.locator('.map-panel-players-show').click();
-        await line.locator('.map-panel-players-settings').waitFor({ timeout: 10000 });
-        const onText = (await line.innerText()).trim();
-        if (!onText.startsWith('Players see a map')) throw new Error(`Expected the map to say players see it, got "${onText}"`);
-        console.log('PASS: the line under the map turns on the player\'s map');
+        // --- The eye in the header says players don't see it, and its menu turns it on ---
+        const eye = panel.locator('.map-panel-players');
+        if (await eye.getAttribute('aria-label') !== "Players don't see a map.") throw new Error(`Expected the eye to say players don't see a map, got "${await eye.getAttribute('aria-label')}"`);
+        await eye.click();
+        await page.getByRole('menuitem', { name: 'Show it to players' }).click();
+        await page.waitForFunction(() => document.querySelector('.map-dock-side .map-panel-players')?.getAttribute('data-shown') === 'true', null, { timeout: 10000 });
+        const onLabel = await eye.getAttribute('aria-label');
+        if (!onLabel?.startsWith('Players see a map')) throw new Error(`Expected the eye to say players see a map, got "${onLabel}"`);
+        console.log('PASS: the eye in the map\'s header turns on the player\'s map');
 
         // --- Map settings goes to the game's map checkbox, now ticked ---
-        await line.locator('.map-panel-players-settings').click();
+        await eye.click();
+        if (await page.getByRole('menuitem', { name: 'Hide it from players' }).count() !== 1) throw new Error('Expected the eye\'s menu to offer to hide the map once it\'s on');
+        await page.getByRole('menuitem', { name: 'Map settings' }).click();
         const gridmap = page.locator('[data-control-attribute="gridmap"] input[type="checkbox"]');
         await gridmap.waitFor({ state: 'visible', timeout: 10000 });
         if (!(await gridmap.isChecked())) throw new Error('Expected the game\'s map checkbox to be ticked');
         await page.waitForFunction(() => document.activeElement?.closest('[data-control-attribute="gridmap"]'), null, { timeout: 5000 });
         console.log('PASS: Map settings shows the game\'s map checkbox');
+
+        // --- Hide it from players turns it off again ---
+        await eye.click();
+        await page.getByRole('menuitem', { name: 'Hide it from players' }).click();
+        await page.waitForFunction(() => document.querySelector('.map-dock-side .map-panel-players')?.getAttribute('data-shown') === 'false', null, { timeout: 10000 });
+        if (await gridmap.isChecked()) throw new Error('Expected the game\'s map checkbox to be unticked after hiding the map');
+        console.log('PASS: Hide it from players turns off the player\'s map');
 
         // --- Closing the map is remembered for this game ---
         await panel.locator('.map-panel-close').click();

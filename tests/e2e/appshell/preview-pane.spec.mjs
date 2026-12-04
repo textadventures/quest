@@ -72,7 +72,9 @@ test('preview-pane', async ({ baseURL }) => {
         // 4: the map moved above the properties
         if (await page.locator('.map-dock-side').count()) throw new Error('The map is still beside the properties with the Preview pane open');
         await page.waitForSelector('.map-dock-top', { timeout: 5000 });
-        console.log('PASS: the map moves above the properties while the pane is open');
+        if (await page.locator('.map-dock-top .map-panel-dock').count() !== 0) throw new Error('Expected no "Where the map goes" menu while the Preview pane is open');
+        if (await page.locator('.map-dock-top .map-panel-close').count() !== 1) throw new Error('Expected the map to keep its close button while the Preview pane is open');
+        console.log('PASS: the map moves above the properties while the pane is open, with no menu to move it');
 
         // 2: Restart, and Preview again, play the edited game in the same frame
         await setDescription('The second description.');
@@ -153,6 +155,7 @@ test('preview-pane', async ({ baseURL }) => {
         await page.click('.preview-pane button[title="Close the Preview"]');
         await page.waitForSelector('.preview-pane', { state: 'detached', timeout: 5000 });
         await page.waitForSelector('.map-dock-side', { timeout: 5000 });
+        if (await page.locator('.map-dock-side .map-panel-dock').count() !== 1) throw new Error('Expected the "Where the map goes" menu back once the Preview pane is closed');
         console.log('PASS: Close closes the pane, and the map goes back beside the properties');
 
         // 7: a narrow window
