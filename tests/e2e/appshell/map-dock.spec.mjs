@@ -4,6 +4,7 @@
 // opens it there too. On a narrow window the map is still a view of its own, with no menu.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { openMap } from '../lib/open-map.mjs';
 
 async function newGame(page, baseURL) {
     await page.goto(`${baseURL}/open`);
@@ -29,7 +30,7 @@ test('map-dock', async ({ baseURL }) => {
         page.on('pageerror', err => errors.push(err.message));
 
         await newGame(page, baseURL);
-        await page.click('button[title="Map"]');
+        await openMap(page);
         const panel = page.locator('.map-panel');
         await panel.waitFor({ timeout: 10000 });
         await panel.locator('.qv-editor-map-room[data-room="room"]').waitFor({ timeout: 10000 });
@@ -64,7 +65,7 @@ test('map-dock', async ({ baseURL }) => {
             throw new Error(`Expected the map to span the properties column: map ${JSON.stringify(mapBox)}, properties ${JSON.stringify(propsBox)}`);
         }
         if (propsBox.y < mapBox.y + mapBox.height) throw new Error('Expected the properties below the map');
-        if (Math.round(mapBox.height) !== 220) throw new Error(`Expected the map to start 220px high, got ${mapBox.height}`);
+        if (Math.round(mapBox.height) !== 320) throw new Error(`Expected the map to start 320px high, got ${mapBox.height}`);
         console.log('PASS: above the tabs, the map spans the properties column, and the tree stays put');
 
         // --- Clicking a room still selects it ---
@@ -80,7 +81,9 @@ test('map-dock', async ({ baseURL }) => {
         await page.mouse.move(splitter.x + splitter.width / 2, splitter.y + 102, { steps: 5 });
         await page.mouse.up();
         const taller = await box(dockTop, 'the map');
-        if (Math.abs(taller.height - 320) > 2) throw new Error(`Expected dragging the splitter down 100px to make the map 320px high, got ${taller.height}`);
+        if (Math.abs(taller.height - 420) > 2) throw new Error(`Expected dragging the splitter down 100px to make the map 420px high, got ${taller.height}`);
+        const storedTaller = Number(await page.evaluate(() => localStorage.getItem('questviva-map-height')));
+        if (Math.abs(storedTaller - 420) > 2) throw new Error(`Expected the height it was dragged to to be remembered, got ${storedTaller}`);
         await page.mouse.move(splitter.x + splitter.width / 2, splitter.y + 102);
         await page.mouse.down();
         await page.mouse.move(splitter.x + splitter.width / 2, 2000, { steps: 5 });
@@ -88,7 +91,7 @@ test('map-dock', async ({ baseURL }) => {
         const tallest = await box(dockTop, 'the map');
         const column = await box(page.locator('.map-dock-top').locator('..'), 'the properties column');
         if (tallest.height > column.height * 0.7 + 1) throw new Error(`Expected the map to take at most 70% of the column, got ${tallest.height} of ${column.height}`);
-        console.log('PASS: the splitter below the map changes its height, within limits');
+        console.log('PASS: the splitter below the map changes its height, within limits, and the height is remembered');
 
         // --- Remembered: another editor opens the map above the tabs too ---
         const stored = await page.evaluate(() => localStorage.getItem('questviva-map-dock'));
@@ -96,7 +99,7 @@ test('map-dock', async ({ baseURL }) => {
         const page2 = await ctx.newPage();
         page2.on('pageerror', err => errors.push(err.message));
         await newGame(page2, baseURL);
-        await page2.click('button[title="Map"]');
+        await openMap(page2);
         await page2.locator('.map-dock-top .map-panel').waitFor({ timeout: 10000 });
         await page2.locator('.map-panel-dock').click();
         const top2 = page2.locator('[role="menuitemradio"]', { hasText: 'Above the tabs' });

@@ -4,6 +4,7 @@
 // Playwright's mouse wheel.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { openMap } from '../lib/open-map.mjs';
 
 test('map-touchpad-pan', async ({ baseURL }) => {
     const browser = await chromium.launch();
@@ -20,7 +21,7 @@ test('map-touchpad-pan', async ({ baseURL }) => {
         await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="Map"]', { timeout: 60000 });
 
-        await page.click('button[title="Map"]');
+        await openMap(page);
         const panel = page.locator('.map-panel');
         await panel.waitFor({ timeout: 10000 });
         const room = panel.locator('.qv-editor-map-room[data-room="room"]');

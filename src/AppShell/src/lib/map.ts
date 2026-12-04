@@ -4,5 +4,5 @@
 // place the editor reaches it from. Vite's server.fs.allow lets the dev server serve it.
 export { createEditorMap, type AddExitRequest, type EditorMap } from "../../../WasmPlayer/ui-v2/src/map/editor-map.ts";
 export { COMPASS_ORDER, returnExitFree } from "../../../WasmPlayer/ui-v2/src/map/editor-edits.ts";
-export type { Scene } from "../../../WasmPlayer/ui-v2/src/map/editor-scene.ts";
+export { buildScene, type Scene } from "../../../WasmPlayer/ui-v2/src/map/editor-scene.ts";
 export type { Direction, MapData, MapObject } from "../../../WasmPlayer/ui-v2/src/map/layout.ts";

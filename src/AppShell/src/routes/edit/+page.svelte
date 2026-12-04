@@ -66,11 +66,18 @@
     let mapWidth = $state(420);
     const MAP_MIN_WIDTH = 240;
     const MAP_MAX_WIDTH = 1000;
-    // Above the tabs it starts short, as the properties are often long. It can't take more than
-    // 70% of the column (a max-height on it), so the properties always keep some room.
-    let mapHeight = $state(220);
+    // Above the tabs it can't take more than 70% of the column (a max-height on it), so the
+    // properties always keep some room. It starts tall enough for most games' maps to be drawn at
+    // full size (a typical map is a little wider than it is tall), and a height it's dragged to is
+    // remembered in this browser, like the Preview pane's width.
+    const MAP_HEIGHT_KEY = "questviva-map-height";
     const MAP_MIN_HEIGHT = 120;
     const MAP_MAX_HEIGHT = 1000;
+    let mapHeight = $state(readMapHeight());
+    function readMapHeight(): number {
+        const stored = Number(localStorageOrNull()?.getItem(MAP_HEIGHT_KEY));
+        return stored >= MAP_MIN_HEIGHT && stored <= MAP_MAX_HEIGHT ? stored : 320;
+    }
     $effect(() => {
         if ($mapPanelOpen && isNarrow.current) mobilePane = "map";
     });
@@ -131,7 +138,13 @@
     // from the height it's drawn at, which its max-height may have made less than mapHeight.
     function handleMapHeightSplitterPointerDown(e: PointerEvent) {
         const drawn = (e.currentTarget as HTMLElement).previousElementSibling?.getBoundingClientRect().height ?? mapHeight;
-        dragSplitter(e, drawn, 1, height => { mapHeight = Math.min(MAP_MAX_HEIGHT, Math.max(MAP_MIN_HEIGHT, height)); }, "y");
+        dragSplitter(e, drawn, 1, height => { mapHeight = Math.min(MAP_MAX_HEIGHT, Math.max(MAP_MIN_HEIGHT, height)); }, "y", () => {
+            try {
+                localStorageOrNull()?.setItem(MAP_HEIGHT_KEY, String(mapHeight));
+            } catch {
+                // Storage can be unavailable (private browsing, quota): the height lasts for this page
+            }
+        });
     }
 
     function dragSplitter(e: PointerEvent, startSize: number, direction: 1 | -1, setSize: (size: number) => void, axis: "x" | "y" = "x", onDone?: () => void) {

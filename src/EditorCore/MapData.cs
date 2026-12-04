@@ -16,6 +16,7 @@ namespace QuestViva.EditorCore;
 /// <param name="ExitColour">game.mapexitcolour, the colour of exits' lines.</param>
 /// <param name="ExitWidth">game.mapexitwidth, how thick they are.</param>
 /// <param name="Objects">What's in each room (issue #3147), in the game's order.</param>
+/// <param name="ShowToPlayers">game.gridmap: whether players see a map, which the editor's map says.</param>
 public sealed record MapData(
     string? StartRoom,
     IReadOnlyList<MapRoom> Rooms,
@@ -23,7 +24,8 @@ public sealed record MapData(
     double Scale,
     string? ExitColour,
     double ExitWidth,
-    IReadOnlyList<MapObject> Objects);
+    IReadOnlyList<MapObject> Objects,
+    bool ShowToPlayers);
 
 /// <summary>A room, with the attributes the map draws it from (defaultroom's grid_*).</summary>
 /// <param name="Parent">The room this one is inside, which CoreGrid draws around it.</param>
@@ -173,7 +175,7 @@ internal static class MapDataBuilder
         var game = worldModel.Game;
         return new MapData(start?.Name, mapRooms, mapExits,
             Number(game, "mapscale", 30), game.Fields.GetString("mapexitcolour"), Number(game, "mapexitwidth", 1),
-            mapObjects);
+            mapObjects, game.Fields.Get("gridmap") is true);
     }
 
     /// <summary>The direction an exit goes (north ... out), from the direction type it inherits, checked in CoreGrid's order.</summary>

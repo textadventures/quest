@@ -64,6 +64,8 @@ public class MapLayoutFixtureTests
         Assert.AreEqual(1, start.Length);
         Assert.AreEqual(15, start.BorderSides);
         Assert.IsTrue(start.ParentOffsetAuto);
+        // Players don't see a map (game.gridmap), which the editor's map says
+        Assert.IsFalse(data.ShowToPlayers);
         controller.Dispose();
     }
 
