@@ -150,6 +150,22 @@
         margin: 0;
     }
 
+    /* Firefox on Android won't scroll the page further than its height less 100lvh (the window
+       with the toolbar hidden), but while the toolbar shows the window is only 100dvh tall, so the
+       last toolbar's height of the page can't be reached by script: not by the scroll at the end
+       of a turn, nor by "More below" (more.ts). Only scrolling by hand gets there, because that
+       hides the toolbar. Padding the page by the difference makes the end reachable: the furthest
+       it scrolls becomes its height less 100dvh. With the toolbar hidden, and in desktop Firefox,
+       the two are equal and the padding is 0; as the toolbar slides away the padding shrinks as
+       the window grows, so the end stays put. Firefox only (-moz-appearance): elsewhere it would
+       be empty space at the bottom of the page. qv-player is border-box, so a page that already
+       fits gets no taller than the window. */
+    @supports (-moz-appearance: none) {
+        qv-player {
+            padding-bottom: calc(100lvh - 100dvh);
+        }
+    }
+
     qv-player [hidden] {
         display: none !important;
     }
