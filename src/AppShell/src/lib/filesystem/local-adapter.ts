@@ -141,18 +141,28 @@ export async function loadLocalDraft(gameId: string): Promise<{ bytes: Uint8Arra
 // Creates a draft in OPFS from already-loaded content — used for both "create
 // new game" and "import a file" flows, which both land here so that every local
 // game becomes a persistent draft rather than a one-shot session. Refuses to
-// write over a draft that already has this gameid unless replace is set, in
-// which case the old draft (its game file, assets and meta.json) goes first, so
-// nothing of it is left behind in the new one.
+// write over a draft that already has this gameid unless replace is set.
+//
+// Replacing writes over the draft in place: the new game file first, then a
+// fresh meta.json pointing at it, and only then is the old game file removed
+// if its name was different. Nothing is deleted before the new game file is
+// written, so a failed write can't lose the draft, and the draft's assets are
+// kept, since a bare .aslx brings none of its own (a zip's assets are then
+// written over them by name).
 export async function createLocalDraft(
     gameId: string,
     filename: string,
     bytes: Uint8Array | string,
     options?: { replace?: boolean },
 ): Promise<LocalDraftAdapter> {
-    if (await readMeta(gameId)) {
+    const existing = await readMeta(gameId);
+    if (existing) {
         if (!options?.replace) throw new DraftExistsError(gameId);
-        await deleteLocalDraft(gameId);
+        const data = typeof bytes === "string" ? new TextEncoder().encode(bytes) : bytes;
+        await writeOpfsFile(dirPath(gameId), filename, data);
+        await writeMeta(gameId, { filename, lastModified: Date.now(), saveCount: 1 });
+        if (existing.filename !== filename) await removeOpfsFile(dirPath(gameId), existing.filename);
+        return new LocalDraftAdapter(gameId, filename);
     }
     const adapter = new LocalDraftAdapter(gameId, filename);
     await adapter.saveFile(bytes);
@@ -178,18 +188,26 @@ async function existingDraft(gameId: string): Promise<LocalDraftSummary | null> 
 }
 
 // Works out which gameid an import is written under, asking resolveClash when
-// a draft already has the game's own one. Null when the user cancelled.
+// a draft already has the game's own one, and the filename it's kept as: a
+// copy gets " (copy)" added, so the drafts list can tell the two apart. Null
+// when the user cancelled.
 async function resolveImportGameId(
     raw: Uint8Array,
+    filename: string,
     resolveClash: ResolveDraftClash,
-): Promise<{ bytes: Uint8Array; gameId: string; replace: boolean } | null> {
+): Promise<{ bytes: Uint8Array; gameId: string; filename: string; replace: boolean } | null> {
     const { bytes, gameId } = ensureGameId(raw);
     const existing = await existingDraft(gameId);
-    if (!existing) return { bytes, gameId, replace: false };
+    if (!existing) return { bytes, gameId, filename, replace: false };
     const choice = await resolveClash(existing);
-    if (choice === "replace") return { bytes, gameId, replace: true };
-    if (choice === "copy") return { ...replaceGameId(bytes), replace: false };
+    if (choice === "replace") return { bytes, gameId, filename, replace: true };
+    if (choice === "copy") return { ...replaceGameId(bytes), filename: copyFilename(filename), replace: false };
     return null;
+}
+
+function copyFilename(filename: string): string {
+    const dot = filename.lastIndexOf(".");
+    return dot > 0 ? `${filename.slice(0, dot)} (copy)${filename.slice(dot)}` : `${filename} (copy)`;
 }
 
 export type ZipEntries = Record<string, Uint8Array>;
@@ -225,9 +243,9 @@ export async function createLocalDraftFromFile(file: File, resolveClash: Resolve
     const raw = new Uint8Array(await file.arrayBuffer());
 
     if (!file.name.toLowerCase().endsWith(".zip")) {
-        const target = await resolveImportGameId(raw, resolveClash);
+        const target = await resolveImportGameId(raw, file.name, resolveClash);
         if (!target) return { kind: "cancelled" };
-        const adapter = await createLocalDraft(target.gameId, file.name, target.bytes, { replace: target.replace });
+        const adapter = await createLocalDraft(target.gameId, target.filename, target.bytes, { replace: target.replace });
         return { kind: "opened", bytes: target.bytes, adapter };
     }
 
@@ -259,11 +277,11 @@ async function openZipEntry(
 ): Promise<{ bytes: Uint8Array; adapter: LocalDraftAdapter } | null> {
     const rawGameBytes = entries[gameEntryName];
     if (!rawGameBytes) throw new Error(`Zip is missing ${gameEntryName}.`);
-    const target = await resolveImportGameId(rawGameBytes, resolveClash);
+    const target = await resolveImportGameId(rawGameBytes, displayFilename, resolveClash);
     if (!target) return null;
     const gameBytes = target.bytes;
 
-    const adapter = await createLocalDraft(target.gameId, displayFilename, gameBytes, { replace: target.replace });
+    const adapter = await createLocalDraft(target.gameId, target.filename, gameBytes, { replace: target.replace });
     for (const [name, bytes] of Object.entries(entries)) {
         if (name === gameEntryName || name.endsWith("/") || isMacZipJunk(name)) continue;
         await adapter.putAsset(basename(name), new Blob([new Uint8Array(bytes)]));
@@ -307,12 +325,22 @@ export function ensureGameId(raw: Uint8Array): { bytes: Uint8Array; gameId: stri
 
 // Gives a game a new gameid, so it can be imported as a copy of a draft that
 // already has its own one. Replaces the first <gameid> element's text, the one
-// parseGameIdFromAslx reads, and leaves the rest of the file untouched.
+// parseGameIdFromAslx reads, and leaves the rest of the file untouched. Comments
+// and CDATA sections are matched only to be skipped, since DOMParser doesn't
+// see a <gameid> inside one either.
 export function replaceGameId(raw: Uint8Array): { bytes: Uint8Array; gameId: string } {
     const text = new TextDecoder().decode(raw);
     const gameId = crypto.randomUUID();
-    const patched = text.replace(/<gameid\b[^>]*>[\s\S]*?<\/gameid>/, `<gameid>${gameId}</gameid>`);
-    if (patched === text) throw new Error("Could not find a gameid in the imported file.");
+    let replaced = false;
+    const patched = text.replace(
+        /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<gameid\b[^>]*>[\s\S]*?<\/gameid>/g,
+        match => {
+            if (replaced || !match.startsWith("<gameid")) return match;
+            replaced = true;
+            return `<gameid>${gameId}</gameid>`;
+        },
+    );
+    if (!replaced) throw new Error("Could not find a gameid in the imported file.");
     return { bytes: new TextEncoder().encode(patched), gameId };
 }
 

@@ -1,8 +1,10 @@
 // Importing a game whose gameid matches a local draft that's already here (#3258) asks first,
 // instead of silently writing over that draft:
-// - Import as a copy gives the import a new gameid, so both drafts are kept;
+// - Import as a copy gives the import a new gameid (not the one in a comment) and adds " (copy)" to
+//   its filename, so both drafts are kept and can be told apart;
 // - Cancel imports nothing and leaves the drafts as they were;
-// - Replace draft writes over the old draft, and doesn't leave its old game file behind.
+// - Replace draft writes over the old draft, keeps its assets, and doesn't leave its old game file
+//   behind.
 // LocalDraftAdapter.rekey also refuses to move a draft onto a gameid another draft already has.
 import { test } from '@playwright/test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -17,6 +19,7 @@ function aslx(description) {
   <include ref="English.aslx" />
   <include ref="Core.aslx" />
   <game name="Import Clash Test">
+    <!-- <gameid>commented-out-id</gameid> -->
     <gameid>${GAME_ID}</gameid>
     <version>1.0</version>
     <firstpublished>2026</firstpublished>
@@ -114,17 +117,19 @@ test('import-draft-clash', async ({ baseURL }) => {
         if (kept.filename !== 'Original.aslx' || kept.gameId !== GAME_ID || kept.description !== 'original version') {
             throw new Error(`The original draft changed: ${JSON.stringify(kept)}`);
         }
-        if (copy.filename !== 'Variant.aslx' || copy.gameId === GAME_ID || copy.description !== 'variant version') {
+        if (copy.filename !== 'Variant (copy).aslx' || copy.gameId === GAME_ID || copy.description !== 'variant version') {
             throw new Error(`The copy is wrong: ${JSON.stringify(copy)}`);
         }
-        const copyGameId = await page.evaluate(async (gameId) => {
+        const copyText = await page.evaluate(async (gameId) => {
             const games = await (await navigator.storage.getDirectory()).getDirectoryHandle('games');
             const dir = await games.getDirectoryHandle(gameId);
-            const text = await (await (await dir.getFileHandle('Variant.aslx')).getFile()).text();
-            return text.match(/<gameid>(.*?)<\/gameid>/)?.[1];
+            return (await (await dir.getFileHandle('Variant (copy).aslx')).getFile()).text();
         }, copy.gameId);
-        if (copyGameId !== copy.gameId) {
-            throw new Error(`The copy's game file has gameid ${copyGameId}, but it is kept under ${copy.gameId}`);
+        if (!copyText.includes(`<gameid>${copy.gameId}</gameid>`) || copyText.includes(`<gameid>${GAME_ID}</gameid>`)) {
+            throw new Error(`The copy's game file doesn't have the gameid it is kept under (${copy.gameId})`);
+        }
+        if (!copyText.includes('<!-- <gameid>commented-out-id</gameid> -->')) {
+            throw new Error('The gameid in a comment was changed instead of the real one');
         }
         console.log('PASS: Import as a copy keeps the original draft and gives the copy a new gameid');
 
@@ -141,7 +146,16 @@ test('import-draft-clash', async ({ baseURL }) => {
         }
         console.log('PASS: Cancel imports nothing');
 
-        // Replace draft writes over the original, and its old game file goes with it.
+        // Replace draft writes over the original, and its old game file goes with it. An asset the
+        // original draft had is kept, since a bare .aslx brings none of its own.
+        await page.evaluate(async (gameId) => {
+            const games = await (await navigator.storage.getDirectory()).getDirectoryHandle('games');
+            const dir = await games.getDirectoryHandle(gameId);
+            const w = await (await dir.getFileHandle('picture.png', { create: true })).createWritable();
+            await w.write('not really a picture');
+            await w.close();
+        }, GAME_ID);
+        drafts = await readDrafts();
         await importFile(replacement);
         await clashDialog.waitFor({ timeout: 10000 });
         await clashDialog.getByRole('button', { name: 'Replace draft' }).click();
@@ -150,6 +164,9 @@ test('import-draft-clash', async ({ baseURL }) => {
         const replaced = drafts.find(d => d.gameId === GAME_ID);
         if (drafts.length !== 2 || !replaced || replaced.filename !== 'Replacement.aslx' || replaced.description !== 'replacement version') {
             throw new Error(`Replace draft did not replace the original: ${JSON.stringify(drafts)}`);
+        }
+        if (!replaced.files.includes('picture.png')) {
+            throw new Error(`Replace draft removed the draft's assets: ${JSON.stringify(replaced.files)}`);
         }
         if (replaced.files.includes('Original.aslx')) {
             throw new Error(`The replaced draft's old game file was left behind: ${JSON.stringify(replaced.files)}`);
