@@ -59,7 +59,7 @@ test('toolbar-menu-alignment', async ({ baseURL }) => {
             console.log(`PASS: ${label}: the toolbar's buttons don't overlap the save chip`);
             const menus = [['File', page.getByRole('button', { name: 'File' })],
                 ['Add', page.getByRole('button', { name: /^Add/ })],
-                ['More', page.getByRole('button', { name: 'More' })]];
+                ['More', page.getByRole('button', { name: 'More', exact: true })]];
             if (width >= 768) {
                 const [fileBox, addBox] = [await menus[0][1].boundingBox(), await menus[1][1].boundingBox()];
                 if (!(fileBox.x < addBox.x)) throw new Error(`${label}: expected File to come before Add in the toolbar`);
@@ -72,8 +72,10 @@ test('toolbar-menu-alignment', async ({ baseURL }) => {
                 await expectSide(page, name, trigger, expected, label);
                 sides[name] = expected;
             }
-            // The cases this is about: from the left at a wide width, flipping near the right edge
-            if (width === 1440 && Object.values(sides).some(s => s !== 'left')) throw new Error(`${label}: expected every menu to open from the left edge`);
+            // The cases this is about: from the left at a wide width, flipping near the right edge.
+            // More, the toolbar's last button, is within a menu's width of the right edge even at
+            // 1440px, so only File and Add are sure to open from the left there.
+            if (width === 1440 && (sides.File !== 'left' || sides.Add !== 'left')) throw new Error(`${label}: expected the File and Add menus to open from the left edge`);
             if (width <= 800 && sides.More !== 'right') throw new Error(`${label}: expected the More menu to flip to the right edge`);
             await page.context().close();
         }
