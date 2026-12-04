@@ -295,10 +295,10 @@
                 </select>
             </label>
         {/if}
-        <button type="button" class="map-panel-info inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-200-800 hover:text-primary-500" class:map-panel-info-on={showNote} title={t("mapPanel.about")} aria-label={t("mapPanel.about")} aria-expanded={showNote} aria-controls="map-panel-note" onclick={() => { showNote = !showNote; }}>
+        <button type="button" class="map-panel-info inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-100-800 hover:text-primary-600-400" class:map-panel-info-on={showNote} title={t("mapPanel.about")} aria-label={t("mapPanel.about")} aria-expanded={showNote} aria-controls="map-panel-note" onclick={() => { showNote = !showNote; }}>
             <Info size={14} />
         </button>
-        <button type="button" class="map-panel-fit inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-200-800 hover:text-primary-500" title={t("mapPanel.fit")} aria-label={t("mapPanel.fit")} onclick={() => map?.fit()}>
+        <button type="button" class="map-panel-fit inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-100-800 hover:text-primary-600-400" title={t("mapPanel.fit")} aria-label={t("mapPanel.fit")} onclick={() => map?.fit()}>
             <Scan size={14} />
         </button>
         {#if !onback}
@@ -310,12 +310,12 @@
                 ]}
             >
                 {#snippet trigger(toggle, open)}
-                    <button type="button" class="map-panel-dock inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-200-800 hover:text-primary-500" title={t("mapPanel.dock")} aria-label={t("mapPanel.dock")} aria-haspopup="menu" aria-expanded={open} onclick={toggle}>
+                    <button type="button" class="map-panel-dock inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-100-800 hover:text-primary-600-400" title={t("mapPanel.dock")} aria-label={t("mapPanel.dock")} aria-haspopup="menu" aria-expanded={open} onclick={toggle}>
                         {#if $mapDock === "top"}<PanelTop size={14} />{:else}<PanelRight size={14} />{/if}
                     </button>
                 {/snippet}
             </DropdownMenu>
-            <button type="button" class="map-panel-close inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-200-800 hover:text-primary-500" title={t("common.close")} aria-label={t("common.close")} onclick={onclose}>
+            <button type="button" class="map-panel-close inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-100-800 hover:text-primary-600-400" title={t("common.close")} aria-label={t("common.close")} onclick={onclose}>
                 <X size={14} />
             </button>
         {/if}
@@ -471,7 +471,7 @@
     }
     .map-panel :global(.qv-map-zoom button:hover) {
         background-color: var(--color-surface-100-800);
-        color: var(--color-primary-600-400);
+        color: var(--color-primary-800-400);
     }
     /* Adding rooms and exits: handles round the selected room, big enough to tap on a touch
        screen, and the bar of up, down, in and out opposite the zoom buttons */
