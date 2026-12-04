@@ -108,9 +108,7 @@ internal partial class FieldSaver
     {
         if (value == null)
         {
-            writer.WriteStartElement(xmlElementName);
-            writer.WriteAttributeString("type", "null");
-            writer.WriteEndElement();
+            WriteNull(writer, xmlElementName);
             return;
         }
 
@@ -122,6 +120,13 @@ internal partial class FieldSaver
         {
             throw new Exception($"ERROR: No ValueSaver for XML element {xmlElementName}, type: {value.GetType()}");
         }
+    }
+
+    private static void WriteNull(GameXmlWriter writer, string xmlElementName)
+    {
+        writer.WriteStartElement(xmlElementName);
+        writer.WriteAttributeString("type", "null");
+        writer.WriteEndElement();
     }
 
     private bool TryGetSaver(Type type, out IFieldSaver saver)
@@ -282,6 +287,13 @@ internal partial class FieldSaver
 
             foreach (var item in list)
             {
+                // A null can't be written as an empty <value>, which is read back as ""
+                if (item == null)
+                {
+                    WriteNull(writer, "value");
+                    continue;
+                }
+
                 writer.WriteStartElement("value");
                 writer.WriteString(item);
                 writer.WriteEndElement();
@@ -334,6 +346,14 @@ internal partial class FieldSaver
         public override void Save(GameXmlWriter writer, Element? element, string attribute, object value)
         {
             var list = (QuestList<Element>) value;
+            // The format has no way to write a null. An object list that belongs to an attribute
+            // refuses one (QuestList.CheckNullAllowed), but one nested in a list or dictionary can
+            // still hold one.
+            if (list.Contains(null!))
+            {
+                throw new Exception("An object list that contains null can't be saved");
+            }
+
             var saveString = string.Join("; ", list.Select(e => e.Name));
             WriteAttribute(writer, element, attribute, "objectlist", saveString);
         }
@@ -383,8 +403,16 @@ internal partial class FieldSaver
             writer.WriteEndElement();
         }
 
-        protected virtual void WriteXml(GameXmlWriter writer, T value)
+        protected virtual void WriteXml(GameXmlWriter writer, T? value)
         {
+            // Not an empty <value>: a string dictionary would read that back as "", and an object
+            // dictionary as an object with no name
+            if (value == null)
+            {
+                WriteNull(writer, "value");
+                return;
+            }
+
             writer.WriteStartElement("value");
             writer.WriteString(GetValueString(value));
             writer.WriteEndElement();
@@ -426,7 +454,7 @@ internal partial class FieldSaver
             throw new NotImplementedException();
         }
 
-        protected override void WriteXml(GameXmlWriter writer, object value)
+        protected override void WriteXml(GameXmlWriter writer, object? value)
         {
             FieldSaver.SaveValue(writer, "value", value);
         }
@@ -521,7 +549,16 @@ internal partial class FieldSaver
             {
                 writer.WriteStartElement("item");
                 writer.WriteAttributeString("key", item.Key);
-                writer.WriteString(GameSaver.SaveScript(writer, item.Value, 0));
+                // Not an empty <item>, which is read back as an empty script
+                if (item.Value == null)
+                {
+                    writer.WriteAttributeString("type", "null");
+                }
+                else
+                {
+                    writer.WriteString(GameSaver.SaveScript(writer, item.Value, 0));
+                }
+
                 writer.WriteEndElement();
             }
 
