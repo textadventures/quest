@@ -128,7 +128,7 @@ public class NullInCollectionsSaveTests
 
     // An object list has no way to save a null. In a 620 or later game, one that belongs to an
     // attribute refuses it, so the error is on the line that added it. An older game takes it, as
-    // it did before 620, and only the save fails, with an error that names the attribute. An
+    // it did before 620, and only the save fails, saying why. An
     // object list in a local variable takes one in any game.
     [TestMethod]
     [DataRow("580")]
@@ -168,7 +168,7 @@ public class NullInCollectionsSaveTests
     [TestMethod]
     [DataRow("addnulltostoredobjectlist")]
     [DataRow("storeobjectlistwithnull")]
-    public async Task Before620_AnObjectListInAnAttribute_TakesANull_AndTheSaveNamesTheAttribute(
+    public async Task Before620_AnObjectListInAnAttribute_TakesANull_AndTheSaveSaysWhy(
         string command)
     {
         var worldModel = await StartGame("580");

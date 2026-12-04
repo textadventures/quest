@@ -296,7 +296,7 @@ public partial class WorldModel : IGame, IGameDebug
     // or stored (QuestList.CheckNullAllowed), so the error points at the line that added it. Before
     // 620 the null went in, and the game failed only when it saved. That's C# rather than Core, so
     // a published game doesn't carry it, and gating it keeps those games playing until they save,
-    // where ObjectListSaver now names the attribute.
+    // where ObjectListSaver refuses the save and says why.
     internal bool ObjectListsRefuseNull => Version >= WorldModelVersion.v620;
 
     // The version the editor saves every game as. Older Quest versions can't open a game once
