@@ -84,13 +84,15 @@
                 <button type="button" class="preview-pane-btn" onclick={closePreviewPane} title={t("previewPane.close")} aria-label={t("previewPane.close")}><X size={16} /></button>
             {/if}
         </header>
+        <!-- In the desktop app the frame is another origin (static-server.ts), which gets none of these
+             unless they're allowed here: a game's controller, sound and videos -->
         {#key pane.key}
             <iframe
                 bind:this={frame}
                 class="preview-pane-frame flex-1 w-full border-0"
                 src={pane.src}
                 title={t("previewPane.frameTitle")}
-                allow="clipboard-write; fullscreen"
+                allow="clipboard-write; fullscreen; autoplay; gamepad; encrypted-media"
             ></iframe>
         {/key}
     </section>

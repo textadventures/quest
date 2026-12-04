@@ -1029,7 +1029,10 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
         if (_paneLink) detachPaneLink();
         else _previewLink?.close();
         previewPane.set(null);
-        window.open(wasmPlayerUrl + "?source=editor", "_blank");
+        // In Electron the window is the editor's origin, so without noopener the game in it could
+        // reach this window's electronApp through window.opener. The browser keeps the opener, so
+        // Show in editor can bring this tab to the front.
+        window.open(wasmPlayerUrl + "?source=editor", "_blank", isElectron() ? "noopener" : undefined);
         const link = broadcastPreviewLink();
         _previewLink = link;
         const adapter = _adapter;

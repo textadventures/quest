@@ -64,14 +64,16 @@ async function resolveFile(root: string, urlPath: string, spaFallback: boolean):
 
 type Resolver = (urlPath: string) => Promise<string | null>;
 
-function serve(resolve: Resolver, headers: Record<string, string> = {}): Promise<{ port: number; close(): Promise<void> }> {
-    const server = http.createServer((req, res) => {
+type Listening = { port: number; close(): Promise<void> };
+
+function createServer(resolve: Resolver, headers: Record<string, string>): http.Server {
+    return http.createServer((req, res) => {
         void (async () => {
             const urlPath = (req.url ?? "/").split("?")[0] ?? "/";
             try {
                 const filePath = await resolve(urlPath);
                 if (!filePath) {
-                    res.writeHead(404);
+                    res.writeHead(404, headers);
                     res.end("Not found");
                     return;
                 }
@@ -80,12 +82,14 @@ function serve(resolve: Resolver, headers: Record<string, string> = {}): Promise
                 res.writeHead(200, { ...headers, "Content-Type": MIME_TYPES[path.extname(filePath)] ?? "application/octet-stream" });
                 res.end(data);
             } catch (err) {
-                res.writeHead(500);
+                res.writeHead(500, headers);
                 res.end(String(err));
             }
         })();
     });
+}
 
+function listen(server: http.Server, port: number, host: string): Promise<Listening> {
     return new Promise((resolvePromise, reject) => {
         const onError = (err: NodeJS.ErrnoException) => {
             server.removeListener("listening", onListening);
@@ -105,22 +109,45 @@ function serve(resolve: Resolver, headers: Record<string, string> = {}): Promise
         };
         server.once("error", onError);
         server.once("listening", onListening);
-        server.listen(0, "127.0.0.1");
+        server.listen(port, host);
     });
+}
+
+function serve(resolve: Resolver, headers: Record<string, string> = {}): Promise<Listening> {
+    return listen(createServer(resolve, headers), 0, "127.0.0.1");
+}
+
+// As serve, and on ::1 at the same port too, where the machine has IPv6, for a server loaded as
+// http://localhost:<port>. Chromium may try ::1 first, and on Windows a refused connection there
+// takes a while before it goes on to 127.0.0.1. Listening on both also means no other program
+// listening on ::1 at that port is what the editor loads. If ::1's port is taken, it tries
+// another.
+async function serveLocalhost(resolve: Resolver): Promise<Listening> {
+    for (let attempt = 0; ; attempt++) {
+        const v4 = await serve(resolve);
+        try {
+            const v6 = await listen(createServer(resolve, {}), v4.port, "::1");
+            return { port: v4.port, close: async () => { await Promise.all([v4.close(), v6.close()]); } };
+        } catch (err) {
+            const code = (err as NodeJS.ErrnoException).code;
+            if (code === "EADDRNOTAVAIL" || code === "EAFNOSUPPORT") return v4;
+            await v4.close();
+            if (code !== "EADDRINUSE" || attempt >= 9) throw err;
+        }
+    }
 }
 
 function isUnder(urlPath: string, prefix: string): boolean {
     return urlPath === prefix || urlPath.startsWith(prefix + "/");
 }
 
-// Two servers, both on 127.0.0.1. The editor, the WASM editor and the player are on `port`. The
+// Two servers. The editor, the WASM editor and the player are on `port`. The
 // second, `playerPort`, serves only the player, for the editor's Preview pane
 // (docs/preview-pane-and-replay.md, decision 5): the editor window loads it as
 // http://localhost:<playerPort>, which is another origin and another site from the editor's
 // http://127.0.0.1:<port>. So the game in the pane can't reach the editor's window.electronApp,
 // and Chromium runs it in a process of its own, so a game starting doesn't freeze the editor.
-// Chromium resolves localhost to the loopback addresses itself, and goes on to 127.0.0.1 if
-// ::1 refuses the connection.
+// The first listens on 127.0.0.1, the second on 127.0.0.1 and ::1 (see serveLocalhost).
 export async function startStaticServer(roots: StaticServerRoots): Promise<StaticServerHandle> {
     const main = await serve(async (urlPath) => {
         if (isUnder(urlPath, "/AppBundle")) return resolveFile(roots.appBundle, urlPath.slice("/AppBundle".length), false);
@@ -134,7 +161,7 @@ export async function startStaticServer(roots: StaticServerRoots): Promise<Stati
     });
     let player;
     try {
-        player = await serve(async (urlPath) => (isUnder(urlPath, "/player") ? resolveFile(roots.player, urlPath.slice("/player".length), false) : null));
+        player = await serveLocalhost(async (urlPath) => (isUnder(urlPath, "/player") ? resolveFile(roots.player, urlPath.slice("/player".length), false) : null));
     } catch (err) {
         await main.close();
         throw err;

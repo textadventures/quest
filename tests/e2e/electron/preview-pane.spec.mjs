@@ -8,7 +8,7 @@
 //      not by navigating the editor window, and not by opening a player window (which gets the
 //      player windows' preload). Web links still go to the OS browser.
 //   3. The pane's Open in new window opens the usual Preview window, with the player windows'
-//      preload.
+//      preload, and no opener, which would be the editor window.
 //
 // Uses Playwright's _electron launcher against the already-built src/ElectronApp/dist - run
 // electron.sh once first (or the build steps inside it) so dist/ and resources/app-static exist.
@@ -72,6 +72,30 @@ test('preview-pane', async () => {
         }
         if (await frame.evaluate(() => typeof window.electronApp) !== 'undefined') throw new Error('The pane\'s player has window.electronApp');
         console.log(`PASS: Preview plays the game in the pane, from ${frameUrl.origin}`);
+
+        // The player-only port answers on ::1 too, so localhost reaches it whichever address
+        // Chromium tries first (where the machine has IPv6)
+        const v6 = await app.evaluate(async (_electron, port) => {
+            const http = process.mainModule.require('node:http');
+            return await new Promise((resolve) => {
+                const req = http.get({ host: '::1', port, path: '/player/' }, (res) => { res.resume(); resolve(res.statusCode); });
+                req.on('error', (err) => resolve(err.code));
+            });
+        }, Number(frameUrl.port));
+        if (v6 !== 200 && v6 !== 'EADDRNOTAVAIL' && v6 !== 'EAFNOSUPPORT') throw new Error(`The player-only port doesn't answer on ::1: ${v6}`);
+        console.log(`PASS: the player-only port answers on ::1 (${v6})`);
+
+        // Another origin gets only the features the frame's allow attribute gives: a game's
+        // controller, sound and videos still work
+        const features = await frame.evaluate(() => ['gamepad', 'autoplay', 'encrypted-media', 'fullscreen']
+            .filter(f => !document.featurePolicy?.allowsFeature(f)));
+        if (features.length) throw new Error(`The pane's frame isn't allowed: ${features.join(', ')}`);
+        // With no preload, there's nowhere to keep a transcript: the player says so, rather than
+        // offering a viewer that has nothing in it
+        if (await frame.evaluate(() => window.WebPlayer.appendToTranscript('Pane', 'text')) !== false) {
+            throw new Error('The pane\'s player claims to keep a transcript, with nowhere to keep it');
+        }
+        console.log('PASS: the frame gets the gamepad, autoplay and video features, and no transcripts');
 
         // 2: the game can't reach the editor window
         const reach = await frame.evaluate(() => {
@@ -147,6 +171,9 @@ test('preview-pane', async () => {
         await previewWindow.waitForSelector('qv-command-bar input', { state: 'visible', timeout: 60000 });
         if (new URL(previewWindow.url()).origin !== editorOrigin) throw new Error(`The Preview window isn't on the editor's port: ${previewWindow.url()}`);
         if (await previewWindow.evaluate(() => typeof window.electronTranscripts) !== 'object') throw new Error('The Preview window has no player-window preload');
+        if (await previewWindow.evaluate(() => { try { return typeof window.opener?.electronApp; } catch { return 'blocked'; } }) === 'object') {
+            throw new Error('The game in the Preview window can reach the editor\'s electronApp through window.opener');
+        }
         if (await win.locator('.preview-pane').count()) throw new Error('The pane stayed open after Open in new window');
         console.log('PASS: Open in new window opens the Preview window, with its preload');
 
