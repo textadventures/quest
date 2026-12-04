@@ -5,7 +5,7 @@
     import { page } from "$app/state";
     import { base } from "#lib/base-path.js";
     import { openGame, loadingStatus, lastOpenGameError, lastFailedGameBytes } from "#lib/editor-store.js";
-    import { confirmDialog } from "#lib/confirm.js";
+    import { confirmDialog, chooseDialog } from "#lib/confirm.js";
     import { hasFSA, openDirectory, loadFileFromDirectory, createLocalGame } from "#lib/filesystem/browser-adapter.js";
     import {
         openElectronFile, loadElectronFile, createElectronGame, getDefaultGamesDir, pickGameLocation,
@@ -20,7 +20,7 @@
         listLocalDrafts, loadLocalDraft, deleteLocalDraft, createLocalDraft, createLocalDraftFromFile,
         createLocalDraftFromZipEntry, parseGameIdFromAslx,
     } from "#lib/filesystem/local-adapter.js";
-    import type { LocalDraftSummary, ZipEntries } from "#lib/filesystem/local-adapter.js";
+    import type { LocalDraftSummary, ZipEntries, DraftClashChoice } from "#lib/filesystem/local-adapter.js";
     import { loadWasm } from "#lib/wasm.js";
     import { triggerDownload } from "#lib/filesystem/download.js";
     import { zipSync } from "fflate";
@@ -308,7 +308,9 @@
             loading = true;
             error = null;
             try {
-                const { bytes, adapter } = await createLocalDraftFromZipEntry(entries, filename);
+                const opened = await createLocalDraftFromZipEntry(entries, filename, askDraftClash);
+                if (!opened) { loading = false; return; }
+                const { bytes, adapter } = opened;
                 const ok = await openGame(bytes, adapter.filename, adapter);
                 if (ok) { goto(`${base}/edit`); return; }
                 error = openGameErrorMessage(t("openPage.failedToLoadGameFile"));
@@ -371,7 +373,11 @@
             const file = await pickFile(".aslx,.zip");
             if (!file) return;
             loading = true;
-            const result = await createLocalDraftFromFile(file);
+            const result = await createLocalDraftFromFile(file, askDraftClash);
+            if (result.kind === "cancelled") {
+                loading = false;
+                return;
+            }
             if (result.kind === "chooseEntry") {
                 loading = false;
                 pendingZip = result.entries;
@@ -385,6 +391,16 @@
             error = String(err);
         }
         loading = false;
+    }
+
+    // An imported game has the same gameid as a draft that's already here (an
+    // old backup of it, or a copy of the same .aslx): ask before writing over it.
+    async function askDraftClash(existing: LocalDraftSummary): Promise<DraftClashChoice> {
+        return chooseDialog<DraftClashChoice>(t("openPage.importClashMessage", { name: existing.filename }), [
+            { label: t("common.cancel"), value: null },
+            { label: t("openPage.importClashCopy"), value: "copy" },
+            { label: t("openPage.importClashReplace"), value: "replace", danger: true },
+        ]);
     }
 
     async function handleOpenDraft(gameId: string) {

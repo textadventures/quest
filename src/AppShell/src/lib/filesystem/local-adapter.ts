@@ -138,13 +138,76 @@ export async function loadLocalDraft(gameId: string): Promise<{ bytes: Uint8Arra
     return { bytes, adapter: new LocalDraftAdapter(gameId, meta.filename) };
 }
 
-// Creates (or overwrites) a draft in OPFS from already-loaded content — used for
-// both "create new game" and "import a file" flows, which both land here so that
-// every local game becomes a persistent draft rather than a one-shot session.
-export async function createLocalDraft(gameId: string, filename: string, bytes: Uint8Array | string): Promise<LocalDraftAdapter> {
+// Creates a draft in OPFS from already-loaded content — used for both "create
+// new game" and "import a file" flows, which both land here so that every local
+// game becomes a persistent draft rather than a one-shot session. Refuses to
+// write over a draft that already has this gameid unless replace is set.
+//
+// Replacing writes over the draft in place: the new game file first, then a
+// fresh meta.json pointing at it, and only then is the old game file removed
+// if its name was different. Nothing is deleted before the new game file is
+// written, so a failed write can't lose the draft, and the draft's assets are
+// kept, since a bare .aslx brings none of its own (a zip's assets are then
+// written over them by name).
+export async function createLocalDraft(
+    gameId: string,
+    filename: string,
+    bytes: Uint8Array | string,
+    options?: { replace?: boolean },
+): Promise<LocalDraftAdapter> {
+    const existing = await readMeta(gameId);
+    if (existing) {
+        if (!options?.replace) throw new DraftExistsError(gameId);
+        const data = typeof bytes === "string" ? new TextEncoder().encode(bytes) : bytes;
+        await writeOpfsFile(dirPath(gameId), filename, data);
+        await writeMeta(gameId, { filename, lastModified: Date.now(), saveCount: 1 });
+        if (existing.filename !== filename) await removeOpfsFile(dirPath(gameId), existing.filename);
+        return new LocalDraftAdapter(gameId, filename);
+    }
     const adapter = new LocalDraftAdapter(gameId, filename);
     await adapter.saveFile(bytes);
     return adapter;
+}
+
+export class DraftExistsError extends Error {
+    constructor(readonly gameId: string) {
+        super(`Another local draft already uses the game ID ${gameId}.`);
+        this.name = "DraftExistsError";
+    }
+}
+
+// What to do when an imported game has the same gameid as a draft that's
+// already here: write over that draft, import it as a copy with a new gameid,
+// or (null) not import it at all.
+export type DraftClashChoice = "replace" | "copy" | null;
+export type ResolveDraftClash = (existing: LocalDraftSummary) => Promise<DraftClashChoice>;
+
+async function existingDraft(gameId: string): Promise<LocalDraftSummary | null> {
+    const meta = await readMeta(gameId);
+    return meta ? { gameId, filename: meta.filename, lastModified: meta.lastModified } : null;
+}
+
+// Works out which gameid an import is written under, asking resolveClash when
+// a draft already has the game's own one, and the filename it's kept as: a
+// copy gets " (copy)" added, so the drafts list can tell the two apart. Null
+// when the user cancelled.
+async function resolveImportGameId(
+    raw: Uint8Array,
+    filename: string,
+    resolveClash: ResolveDraftClash,
+): Promise<{ bytes: Uint8Array; gameId: string; filename: string; replace: boolean } | null> {
+    const { bytes, gameId } = ensureGameId(raw);
+    const existing = await existingDraft(gameId);
+    if (!existing) return { bytes, gameId, filename, replace: false };
+    const choice = await resolveClash(existing);
+    if (choice === "replace") return { bytes, gameId, filename, replace: true };
+    if (choice === "copy") return { ...replaceGameId(bytes), filename: copyFilename(filename), replace: false };
+    return null;
+}
+
+function copyFilename(filename: string): string {
+    const dot = filename.lastIndexOf(".");
+    return dot > 0 ? `${filename.slice(0, dot)} (copy)${filename.slice(dot)}` : `${filename} (copy)`;
 }
 
 export type ZipEntries = Record<string, Uint8Array>;
@@ -170,16 +233,20 @@ function basename(name: string): string {
 // inside the chosen game file. A zip may contain more than one .aslx (split-file
 // games, custom libraries) — in that case the caller needs to ask the user which
 // one to open, same as the FSA folder-picker does for a multi-.aslx directory.
-export async function createLocalDraftFromFile(file: File): Promise<
+//
+// resolveClash is asked what to do when a draft already has the game's gameid.
+export async function createLocalDraftFromFile(file: File, resolveClash: ResolveDraftClash): Promise<
     | { kind: "opened"; bytes: Uint8Array; adapter: LocalDraftAdapter }
     | { kind: "chooseEntry"; entries: ZipEntries; names: string[] }
+    | { kind: "cancelled" }
 > {
     const raw = new Uint8Array(await file.arrayBuffer());
 
     if (!file.name.toLowerCase().endsWith(".zip")) {
-        const { bytes, gameId } = ensureGameId(raw);
-        const adapter = await createLocalDraft(gameId, file.name, bytes);
-        return { kind: "opened", bytes, adapter };
+        const target = await resolveImportGameId(raw, file.name, resolveClash);
+        if (!target) return { kind: "cancelled" };
+        const adapter = await createLocalDraft(target.gameId, target.filename, target.bytes, { replace: target.replace });
+        return { kind: "opened", bytes: target.bytes, adapter };
     }
 
     const entries = unzipSync(raw);
@@ -191,25 +258,30 @@ export async function createLocalDraftFromFile(file: File): Promise<
     if (names.length > 1) return { kind: "chooseEntry", entries, names };
 
     const [entryName] = names;
-    return { kind: "opened", ...(await openZipEntry(entries, entryName, basename(entryName))) };
+    const opened = await openZipEntry(entries, entryName, resolveClash, basename(entryName));
+    return opened ? { kind: "opened", ...opened } : { kind: "cancelled" };
 }
 
 // Continues an import after the user picked which .aslx entry to open from a
-// multi-file zip (see the "chooseEntry" case above).
-export function createLocalDraftFromZipEntry(entries: ZipEntries, gameEntryName: string) {
-    return openZipEntry(entries, gameEntryName, basename(gameEntryName));
+// multi-file zip (see the "chooseEntry" case above). Null when the user
+// cancelled at the gameid clash prompt.
+export function createLocalDraftFromZipEntry(entries: ZipEntries, gameEntryName: string, resolveClash: ResolveDraftClash) {
+    return openZipEntry(entries, gameEntryName, resolveClash, basename(gameEntryName));
 }
 
 async function openZipEntry(
     entries: ZipEntries,
     gameEntryName: string,
+    resolveClash: ResolveDraftClash,
     displayFilename: string = gameEntryName,
-): Promise<{ bytes: Uint8Array; adapter: LocalDraftAdapter }> {
+): Promise<{ bytes: Uint8Array; adapter: LocalDraftAdapter } | null> {
     const rawGameBytes = entries[gameEntryName];
     if (!rawGameBytes) throw new Error(`Zip is missing ${gameEntryName}.`);
-    const { bytes: gameBytes, gameId } = ensureGameId(rawGameBytes);
+    const target = await resolveImportGameId(rawGameBytes, displayFilename, resolveClash);
+    if (!target) return null;
+    const gameBytes = target.bytes;
 
-    const adapter = await createLocalDraft(gameId, displayFilename, gameBytes);
+    const adapter = await createLocalDraft(target.gameId, target.filename, gameBytes, { replace: target.replace });
     for (const [name, bytes] of Object.entries(entries)) {
         if (name === gameEntryName || name.endsWith("/") || isMacZipJunk(name)) continue;
         await adapter.putAsset(basename(name), new Blob([new Uint8Array(bytes)]));
@@ -248,6 +320,27 @@ export function ensureGameId(raw: Uint8Array): { bytes: Uint8Array; gameId: stri
     const gameId = crypto.randomUUID();
     const insertAt = gameTag.index + gameTag[0].length;
     const patched = text.slice(0, insertAt) + `<gameid>${gameId}</gameid>` + text.slice(insertAt);
+    return { bytes: new TextEncoder().encode(patched), gameId };
+}
+
+// Gives a game a new gameid, so it can be imported as a copy of a draft that
+// already has its own one. Replaces the first <gameid> element's text, the one
+// parseGameIdFromAslx reads, and leaves the rest of the file untouched. Comments
+// and CDATA sections are matched only to be skipped, since DOMParser doesn't
+// see a <gameid> inside one either.
+export function replaceGameId(raw: Uint8Array): { bytes: Uint8Array; gameId: string } {
+    const text = new TextDecoder().decode(raw);
+    const gameId = crypto.randomUUID();
+    let replaced = false;
+    const patched = text.replace(
+        /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<gameid\b[^>]*>[\s\S]*?<\/gameid>/g,
+        match => {
+            if (replaced || !match.startsWith("<gameid")) return match;
+            replaced = true;
+            return `<gameid>${gameId}</gameid>`;
+        },
+    );
+    if (!replaced) throw new Error("Could not find a gameid in the imported file.");
     return { bytes: new TextEncoder().encode(patched), gameId };
 }
 
@@ -347,8 +440,12 @@ export class LocalDraftAdapter implements FileAdapter {
     // the user regenerates the gameid field mid-edit (PropertyEditor.svelte's
     // "Generate" button), so the next save doesn't silently start a second, empty
     // draft under the new id and orphan the one under the old id.
+    // Refuses an id another draft already has: copying this draft's files into
+    // that draft's directory would overwrite its game file and meta.json, and
+    // the other draft would vanish from the list.
     async rekey(newGameId: string): Promise<void> {
         if (newGameId === this._gameId) return;
+        if (await readMeta(newGameId)) throw new DraftExistsError(newGameId);
         const oldDir = await resolveOpfsDir(dirPath(this._gameId), false);
         if (oldDir) {
             for await (const [name, handle] of oldDir as unknown as AsyncIterable<[string, FileSystemHandle]>) {
