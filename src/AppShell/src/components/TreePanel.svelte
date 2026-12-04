@@ -862,7 +862,7 @@
             <span
                 data-node-options
                 aria-hidden="true"
-                class="size-6 flex items-center justify-center rounded cursor-pointer text-surface-600-400 hover:text-primary-600-400 hover:bg-surface-200-800 text-sm leading-none"
+                class="size-6 flex items-center justify-center rounded cursor-pointer text-surface-600-400 hover:text-primary-600-400 hover:bg-surface-100-800 text-sm leading-none"
                 onclick={(e) => toggleDropdown(node.id + ":menu", opts, e)}
                 title={t("treePanel.nodeOptions")}
             >⋯</span>
