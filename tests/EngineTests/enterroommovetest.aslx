@@ -2,6 +2,7 @@
   <include ref="English.aslx" />
   <include ref="Core.aslx" />
   <game name="enterroommovetest">
+    <haspass type="boolean">false</haspass>
     <trapfirst type="int">0</trapfirst>
     <room2first type="int">0</room2first>
     <room2enter type="int">0</room2enter>
@@ -9,7 +10,23 @@
     <chuteenter type="int">0</chuteenter>
     <room3first type="int">0</room3first>
     <room3enter type="int">0</room3enter>
+    <vaultbounced type="int">0</vaultbounced>
+    <vaultfirst type="int">0</vaultfirst>
+    <vaultenter type="int">0</vaultenter>
+    <pitfirst type="int">0</pitfirst>
+    <!-- Sends the player back out of the pit until they have the pass. -->
+    <roomenter type="script">
+      if (game.pov.parent = pit and not game.haspass) {
+        MoveObject (player, room3)
+      }
+    </roomenter>
   </game>
+  <command name="getpass">
+    <pattern>getpass</pattern>
+    <script>
+      game.haspass = true
+    </script>
+  </command>
   <object name="hall">
     <inherit name="editor_room" />
     <object name="player">
@@ -45,7 +62,7 @@
       <inherit name="southdirection" />
     </exit>
   </object>
-  <!-- Its beforefirstenter moves the player on to room3, so its own enter never runs. -->
+  <!-- Its beforefirstenter moves the player on to room3 before they get in, every time. -->
   <object name="chute">
     <inherit name="editor_room" />
     <beforefirstenter type="script">
@@ -67,6 +84,38 @@
     <exit alias="west" to="chute">
       <inherit name="westdirection" />
     </exit>
+    <exit alias="east" to="vault">
+      <inherit name="eastdirection" />
+    </exit>
+    <exit alias="north" to="pit">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+  <!-- Its beforeenter sends the player back until they have the pass. -->
+  <object name="vault">
+    <inherit name="editor_room" />
+    <beforeenter type="script">
+      if (not game.haspass) {
+        game.vaultbounced = game.vaultbounced + 1
+        MoveObject (player, room3)
+      }
+    </beforeenter>
+    <firstenter type="script">
+      game.vaultfirst = game.vaultfirst + 1
+    </firstenter>
+    <enter type="script">
+      game.vaultenter = game.vaultenter + 1
+    </enter>
+    <exit alias="west" to="room3">
+      <inherit name="westdirection" />
+    </exit>
+  </object>
+  <!-- The game's roomenter sends the player back until they have the pass. -->
+  <object name="pit">
+    <inherit name="editor_room" />
+    <firstenter type="script">
+      game.pitfirst = game.pitfirst + 1
+    </firstenter>
   </object>
 
   <walkthrough name="verify">
@@ -91,12 +140,37 @@
       assert:game.chuteenter = 0
       assert:game.room3first = 1
       assert:game.room3enter = 1
-      assert:GetBoolean(chute, "visited")
+      assert:not GetBoolean(chute, "visited")
       w
-      assert:player.parent = chute
-      assert:game.chutebefore = 1
-      assert:game.chuteenter = 1
-      assert:game.room3enter = 1
+      assert:player.parent = room3
+      assert:game.chutebefore = 2
+      assert:game.chuteenter = 0
+      assert:game.room3first = 1
+      assert:game.room3enter = 2
+      e
+      assert:player.parent = room3
+      assert:game.vaultbounced = 1
+      assert:game.vaultfirst = 0
+      assert:game.vaultenter = 0
+      assert:not GetBoolean(vault, "visited")
+      assert:game.room3enter = 3
+      n
+      assert:player.parent = room3
+      assert:game.pitfirst = 0
+      assert:not GetBoolean(pit, "visited")
+      assert:game.room3enter = 4
+      getpass
+      e
+      assert:player.parent = vault
+      assert:game.vaultbounced = 1
+      assert:game.vaultfirst = 1
+      assert:game.vaultenter = 1
+      assert:GetBoolean(vault, "visited")
+      w
+      n
+      assert:player.parent = pit
+      assert:game.pitfirst = 1
+      assert:GetBoolean(pit, "visited")
       ]]>
     </steps>
   </walkthrough>

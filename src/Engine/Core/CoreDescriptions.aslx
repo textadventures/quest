@@ -192,9 +192,12 @@
   <!--
     Runs the scripts for entering the room the player is now in. Each step runs in
     its own "on ready", so it waits for anything the step before started (a menu, a
-    wait). If one of the room's scripts moves the player on, that move has started an
-    OnEnterRoom of its own for the new room, so this one marks its room as visited
-    and stops there, rather than running the new room's scripts as well.
+    wait). If a script moves the player on, that move has started an OnEnterRoom of
+    its own for the new room, so this one stops there, rather than running the new
+    room's scripts as well. The room counts as visited once its firstenter step has
+    run, even if firstenter moved the player on; a move before that step (a
+    beforeenter that bounces the player back, say) leaves it unvisited, so its
+    first-time scripts still run when the player does get in.
   -->
   <function name="OnEnterRoom" parameters="oldRoom">
     <![CDATA[
@@ -216,28 +219,19 @@
       }
 
       on ready {
-        if (game.pov.parent <> room) {
-          set (room, "visited", true)
-        }
-        else {
+        if (game.pov.parent = room) {
           if ((not GetBoolean(room, "visited")) and HasScript(room, "beforefirstenter")) {
             do (room, "beforefirstenter")
           }
 
           on ready {
-            if (game.pov.parent <> room) {
-              set (room, "visited", true)
-            }
-            else {
+            if (game.pov.parent = room) {
               if (HasScript(room, "beforeenter")) {
                 do (room, "beforeenter")
               }
 
               on ready {
-                if (game.pov.parent <> room) {
-                  set (room, "visited", true)
-                }
-                else {
+                if (game.pov.parent = room) {
                   if (game.gridmap) {
                     Grid_CalculateMapCoordinates (room, game.pov)
                     Grid_DrawPlayerInRoom (room)
@@ -279,8 +273,8 @@
                           }
                         }
                       }
+                      set (room, "visited", true)
                     }
-                    set (room, "visited", true)
                   }
                 }
               }
