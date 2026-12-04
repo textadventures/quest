@@ -6,6 +6,7 @@
     import { theme, setTheme, type ThemePreference } from "#lib/theme-store.js";
     import { defaultCodeView, setDefaultCodeView } from "#lib/code-view-store.js";
     import { isElectron } from "#lib/runtime.js";
+    import { displayVersion } from "#lib/channel.js";
 
     let dialogEl = $state<HTMLDivElement>();
     $effect(() => { if ($settingsModalOpen) dialogEl?.focus(); });
@@ -212,6 +213,10 @@
                     </button>
                 {/if}
             {/if}
+
+            <p class="text-xs text-surface-600-400 select-text">
+                {displayVersion ? t("settingsModal.version", { version: displayVersion }) : t("settingsModal.versionDev")}
+            </p>
         </div>
     </div>
 {/if}

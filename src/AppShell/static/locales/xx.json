@@ -89,6 +89,8 @@
     "settingsModal.forceX11": "[Rún úndér X11 ínstéád óf Wáylánd]",
     "settingsModal.forceX11Hint": "[Túrn ón íf thé wíndów dráws wróngly ón á Wáylánd désktóp. Tákés éfféct whén yóú réstárt Qúést Vívá.]",
     "settingsModal.restartNow": "[Réstárt nów]",
+    "settingsModal.version": "[Qúést Vívá {version}]",
+    "settingsModal.versionDev": "[Qúést Vívá (dévélópmént búíld)]",
     "common.moveTo": "[Móvé tó…]",
     "common.moveToFolder": "[Móvé tó fóldér…]",
     "common.cut": "[Cút]",

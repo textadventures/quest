@@ -104,6 +104,8 @@
     "settingsModal.forceX11": "Unter X11 statt Wayland ausführen",
     "settingsModal.forceX11Hint": "Einschalten, wenn das Fenster auf einem Wayland-Desktop falsch dargestellt wird. Wirkt nach einem Neustart von Quest Viva.",
     "settingsModal.restartNow": "Jetzt neu starten",
+    "settingsModal.version": "Quest Viva {version}",
+    "settingsModal.versionDev": "Quest Viva (Entwicklungsversion)",
 
     "common.moveTo": "Verschieben nach…",
     "common.moveToFolder": "In Ordner verschieben…",
