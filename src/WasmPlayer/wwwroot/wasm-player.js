@@ -121,6 +121,10 @@ let editorChannel = null;
 // Restart and Debug controls, so the player doesn't show its own (see postPreviewState).
 const embedded = new URLSearchParams(window.location.search).get('embed') === '1';
 if (embedded) {
+    // index.html's head script has usually added it already, before the start screen painted.
+    // Added here too, so the player UIs, which read it (their leave-page warning), always agree
+    // with this flag, whatever page hosts the player.
+    document.documentElement.classList.add('qv-embed');
     const focus = HTMLElement.prototype.focus;
     HTMLElement.prototype.focus = function (options) {
         if (document.hasFocus()) focus.call(this, options);

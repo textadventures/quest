@@ -29,8 +29,11 @@ function clearUnsavedProgress() {
     hasUnsavedProgress = false;
 }
 
+// Not in an embedded player (html.qv-embed, see wasm-player.js's embedded): it's part of a page
+// such as the docs', and leaving that page is the reader's business, not the game's.
 window.addEventListener("beforeunload", function (e) {
     if (!hasUnsavedProgress || !canSave) return;
+    if (document.documentElement.classList.contains("qv-embed")) return;
     e.preventDefault();
     e.returnValue = "";
 });
