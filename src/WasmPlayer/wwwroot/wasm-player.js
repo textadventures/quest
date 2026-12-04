@@ -1647,8 +1647,12 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
                 // The Preview pane header's Replay to here: the same as the player's own button.
                 replayToHere();
             } else if (data.type === 'open-debugger' && isPreview && data.editor === editorLinkId) {
-                // The Preview pane header's Debug button: an embedded player shows none of its own.
+                // The Preview pane header's Debug button on a narrow window: an embedded player
+                // shows none of its own. On a wide one the editor shows its own Debugger panel.
                 if (currentCanDebug) openDebugger();
+            } else if (typeof data.type === 'string' && data.type.startsWith('debug-') && isPreview && embedded
+                && data.editor === editorLinkId) {
+                handleDebugMessage(data);
             }
         };
     }
@@ -2755,48 +2759,218 @@ async function openSavesDialog(mode, gameId = WebPlayer.gameId) {
 // ── Debugger (#questVivaDebugger) ─────────────────────────────────────────────
 // Only ever opened in editor-preview sessions, or a source=local play session
 // for a raw .aslx file (see WebPlayer.setCanDebug's call sites in
-// initWasmPlayer/restartGame) — element browser, per-tab attribute inspector
-// with a "hack your own game" override, and a walkthrough runner. The
-// IGameDebug data comes over the bridge as JSON (Bridge.Get*Json — see
-// WasmPlayerBridge.cs) for plain-DOM rendering.
+// initWasmPlayer/restartGame). What's inside the dialog is the shared Debugger
+// (ui-v2/src/debugger, built as v2/debugger.js and loaded the first time the
+// dialog opens), which the editor's Debugger panel uses too
+// (docs/debugger-in-editor.md). It reads the game through debuggerSource below,
+// which calls the bridge (WasmPlayerBridge's IGameDebug calls, as JSON). This
+// file keeps the dialog around it: opening, closing, moving and resizing.
 
-let debuggerWired = false;
-let debuggerActiveTab = 'Walkthrough';
-let debuggerSelectedItem = null;
-// Sort direction for the left-hand object/walkthrough list's single "Name"
-// column — clicking #qv-debugger-list-sort toggles this (see
-// ensureDebuggerWired). Deliberately not reset when switching tabs/objects
-// (unlike debuggerAttrSort below): it's a display preference for the list
-// itself, not per-object state, so it should stay put as the user browses
-// around, the same way a real file manager's sort column does.
-let debuggerListSortAscending = true;
-// Name of the walkthrough currently running, or null — the source of truth
-// for the Run/Cancel/status UI, *not* the DOM elements themselves. Closing
-// and reopening the dialog (or switching tabs/objects) rebuilds
-// #qv-debugger-detail from scratch, which used to silently lose whatever
-// Run/Cancel state only lived in the old (now-replaced) DOM nodes — a
-// walkthrough kept running with no way to see its status or cancel it once
-// the dialog was reopened. Every render of the Walkthrough detail panel
-// checks this instead, so it comes back correctly regardless of how many
-// times the panel gets rebuilt while a walkthrough is running.
+// Name of the walkthrough the Debugger is running, or null. Kept here rather than
+// in the Debugger, as Replay to here needs it (canReplay), and the editor's panel
+// asks for it too (queryDebugView).
 let runningWalkthroughName = null;
-// Which attribute row (if any) has its override panel open — a single
-// fixed panel below the table, not one input per row (an earlier version
-// tried cramming input+button+hint into a 4th table column and it didn't
-// fit at any reasonable dialog width).
-let debuggerSelectedAttr = null;
-// Sort/filter state for the attribute table — reset whenever a different
-// object/tab is selected (renderDebuggerList's click handler / selectDebuggerTab),
-// but preserved across same-object re-renders (Apply, row selection).
-let debuggerAttrSort = { column: 'attribute', direction: 'asc' };
-let debuggerAttrSearch = '';
-// The current object's raw {attrName: DebugDataItem} data, cached so
-// re-sorting/re-filtering (every keystroke in the search box, every header
-// click) doesn't need a fresh Bridge round-trip each time — only rebuilt
-// when the object actually changes or an override is applied.
-let debuggerAttrData = null;
 
-// ── Move/resize/splitter/column-resize state ────────────────────────────────
+// What the Debugger shows for a tab and item (ui-v2/src/debugger/types.ts's
+// DebugQuery and DebugView). The item's detail is read only if the item is still
+// in the tab's list: a turn may have destroyed the object, or a timer removed
+// itself, and then there's nothing to ask the bridge about.
+function queryDebugView({ tab, item }) {
+    const view = {
+        types: JSON.parse(Bridge.GetDebuggerObjectTypesJson()),
+        errorCount: Bridge.GetRecentErrorCount(),
+        items: [],
+        item: null,
+        running: runningWalkthroughName,
+    };
+    if (tab === 'Errors') {
+        const { Total: total, Errors: errors } = JSON.parse(Bridge.GetRecentErrorsJson());
+        view.errors = { total, errors };
+        return view;
+    }
+    if (tab === 'Layout') return view;
+    view.items = tab === 'Walkthrough'
+        ? JSON.parse(Bridge.GetWalkthroughNamesJson())
+        : JSON.parse(Bridge.GetDebugObjectsJson(tab));
+    if (item != null && view.items.includes(item)) {
+        view.item = item;
+        if (tab === 'Walkthrough') view.steps = JSON.parse(Bridge.GetWalkthroughStepsJson(item));
+        else view.data = JSON.parse(Bridge.GetDebugDataJson(tab, item)).Data || {};
+    }
+    return view;
+}
+
+// An override or a walkthrough run changes the game in a way Replay to here can't
+// repeat, so it's off until the next Restart.
+async function setDebugAttribute(item, attribute, value) {
+    stepsNotRecorded = true;
+    updateReplayUi();
+    const error = await Bridge.SetDebugAttribute(item, attribute, value);
+    // Only when it changed something: the editor's panel redraws on 'debug-changed', which would
+    // take away the error it's about to show, and the value the author typed.
+    if (!error) postDebugChanged();
+    return error;
+}
+
+async function runDebugWalkthrough(name) {
+    runningWalkthroughName = name;
+    stepsNotRecorded = true;
+    updateReplayUi();
+    postDebugChanged();
+    try {
+        return await Bridge.RunWalkthrough(name);
+    } finally {
+        runningWalkthroughName = null;
+        postDebugChanged();
+    }
+}
+
+// The dialog's DebugSource. "Show in editor" links in its Errors tab are handled by
+// the document click listener near the top of this file, as the play-test's own are.
+const debuggerSource = {
+    query: async (query) => queryDebugView(query),
+    setAttribute: setDebugAttribute,
+    runWalkthrough: runDebugWalkthrough,
+    cancelWalkthrough: () => Bridge.CancelWalkthrough(),
+    showInEditorLinks: () => !!editorChannel,
+    layoutRows: () => debuggerLayoutRows(),
+};
+
+// ── The editor's Debugger panel ─────────────────────────────────────────────
+// In the editor's Preview pane (an embedded Preview), the editor shows the
+// Debugger in a panel of its own and reads the game through these messages over
+// the link (docs/debugger-in-editor.md). Each request has an id, which its answer
+// carries back. The answers are plain data: the same views the dialog reads.
+// Anything can post to the link (the game's own script can reach editorChannel),
+// so a request that isn't well formed is ignored.
+let debuggerWatched = false;
+let debugChangedQueued = false;
+
+// Tells the editor's panel, while it's open, that what it shows may have changed,
+// so it reads it again. At most once per task, however many turns ran in it.
+function postDebugChanged() {
+    if (!debuggerWatched || !editorChannel || debugChangedQueued) return;
+    debugChangedQueued = true;
+    setTimeout(() => {
+        debugChangedQueued = false;
+        if (debuggerWatched && editorChannel) editorChannel.postMessage({ type: 'debug-changed', editor: editorLinkId });
+    }, 0);
+}
+
+const isDebugId = (id) => typeof id === 'string' || typeof id === 'number';
+const isDebugName = (value) => typeof value === 'string';
+
+async function handleDebugMessage(data) {
+    const reply = (message) => editorChannel?.postMessage({ ...message, id: data.id, editor: editorLinkId });
+    const unavailable = 'Debugging is not available for this game';
+    // Every request gets an answer, even one the bridge throws on (a walkthrough that isn't in
+    // the game), or the panel would wait for it for ever.
+    const attempt = async (call) => {
+        if (!currentCanDebug) return unavailable;
+        try {
+            return await call();
+        } catch (e) {
+            return String(e?.message ?? e);
+        }
+    };
+    switch (data.type) {
+        case 'debug-watch':
+            debuggerWatched = !!data.on;
+            if (debuggerWatched) postDebugChanged();
+            return;
+        case 'debug-query':
+            if (!isDebugId(data.id) || !isDebugName(data.tab) || !(data.item === null || isDebugName(data.item))) return;
+            if (!currentCanDebug) {
+                reply({ type: 'debug-result', error: unavailable });
+                return;
+            }
+            try {
+                reply({ type: 'debug-result', view: queryDebugView({ tab: data.tab, item: data.item }) });
+            } catch (e) {
+                reply({ type: 'debug-result', error: String(e?.message ?? e) });
+            }
+            return;
+        case 'debug-set':
+            if (!isDebugId(data.id) || !isDebugName(data.item) || !isDebugName(data.attribute) || !isDebugName(data.value)) return;
+            reply({ type: 'debug-set-result', error: await attempt(() => setDebugAttribute(data.item, data.attribute, data.value)) });
+            return;
+        case 'debug-run':
+            if (!isDebugId(data.id) || !isDebugName(data.name)) return;
+            reply({ type: 'debug-run-result', error: await attempt(() => runDebugWalkthrough(data.name)) });
+            return;
+        case 'debug-cancel':
+            if (currentCanDebug) Bridge.CancelWalkthrough();
+            return;
+    }
+}
+
+// The CSS viewport units, in pixels, measured with a probe element: what the
+// page's own min-height (100dvh) works out to on this device. Measuring forces
+// layout, so it's kept until the window or visual viewport resizes, which is
+// when they change.
+let debuggerViewportUnits = null;
+window.addEventListener('resize', () => { debuggerViewportUnits = null; }, { passive: true });
+window.visualViewport?.addEventListener('resize', () => { debuggerViewportUnits = null; }, { passive: true });
+function measureViewportUnits() {
+    if (debuggerViewportUnits) return debuggerViewportUnits;
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;top:0;left:0;width:0;visibility:hidden;pointer-events:none';
+    document.body.append(probe);
+    const units = {};
+    for (const unit of ['vh', 'svh', 'lvh', 'dvh']) {
+        probe.style.height = '';
+        probe.style.height = `100${unit}`;
+        units[unit] = probe.style.height ? probe.getBoundingClientRect().height : null;
+    }
+    probe.remove();
+    debuggerViewportUnits = units;
+    return units;
+}
+
+// [label, value] rows for the Debugger's Layout tab, and the text its Copy puts on
+// the clipboard.
+function debuggerLayoutRows() {
+    const round = (n) => (typeof n === 'number' ? Math.round(n * 10) / 10 : n ?? '–');
+    const rect = (el) => {
+        if (!el) return '–';
+        const r = el.getBoundingClientRect();
+        return `top ${round(r.top)}, bottom ${round(r.bottom)}, height ${round(r.height)}`;
+    };
+    const root = document.scrollingElement ?? document.documentElement;
+    const vv = window.visualViewport;
+    const units = measureViewportUnits();
+    const player = document.querySelector('qv-player');
+    const footer = player?.querySelector('.qv-footer');
+    const footerShown = footer && getComputedStyle(footer).display !== 'contents';
+    const commandBar = player?.querySelector('qv-command-bar');
+    const input = commandBar?.querySelector('input, textarea');
+    const output = player?.querySelector('qv-output') ?? document.getElementById('divOutput');
+    const last = output?.lastElementChild;
+    const more = player?.querySelector('qv-more .qv-more');
+    return [
+        ['Quest Viva', window.QuestVivaVersion || 'dev'],
+        ['Player UI', player ? `v2, ${player.dataset.qvLayout ?? '?'} layout` : 'legacy'],
+        ['Device pixel ratio', round(window.devicePixelRatio)],
+        ['Screen', `${screen.width} × ${screen.height}`],
+        ['Window (inner)', `${window.innerWidth} × ${window.innerHeight}`],
+        ['Root client size', `${root.clientWidth} × ${root.clientHeight}`],
+        ['Visual viewport', vv ? `${round(vv.width)} × ${round(vv.height)}, offset ${round(vv.offsetTop)}, scale ${round(vv.scale)}` : '–'],
+        ['100vh / svh / lvh / dvh', `${round(units.vh)} / ${round(units.svh)} / ${round(units.lvh)} / ${round(units.dvh)}`],
+        ['Scroll Y', round(window.scrollY)],
+        ['Scroll height', round(root.scrollHeight)],
+        ['Max scroll (height − client)', round(root.scrollHeight - root.clientHeight)],
+        ['Max scroll (Firefox scrollTopMax)', round(root.scrollTopMax)],
+        ['Bottom bar', footerShown ? rect(footer) : '– (not used in this layout)'],
+        ['Command bar', rect(commandBar)],
+        ['Command input', rect(input)],
+        ['End of transcript', last ? `bottom ${round(last.getBoundingClientRect().bottom)}` : '–'],
+        ['More below', more ? (more.hidden ? 'hidden' : 'showing') : '–'],
+        // Last: it's long, and the numbers above are what's being looked for.
+        ['Browser', navigator.userAgent],
+    ];
+}
+
+// ── The dialog: move and resize ─────────────────────────────────────────────
 // All in px, all session-only (in-memory, not persisted across a page
 // reload) — a dev tool's window geometry isn't worth the complexity of
 // persisting across reloads, but it should survive closing/reopening the
@@ -2814,38 +2988,12 @@ const DEBUGGER_MAX_DEFAULT_WIDTH = 1100;
 const DEBUGGER_MAX_DEFAULT_HEIGHT = 820;
 const DEBUGGER_MIN_WIDTH = 480;
 const DEBUGGER_MIN_HEIGHT = 360;
-const DEBUGGER_MIN_LIST_WIDTH = 100;
-const DEBUGGER_MIN_DETAIL_WIDTH = 200;
-const DEBUGGER_MIN_COLUMN_WIDTH = 60;
-// Source (the unsized, "whatever's left" column — see renderDebuggerAttributesDetail)
-// has no floor of its own otherwise: table-layout:fixed hands it literally
-// whatever pixels remain after Attribute/Value, which on a narrow dialog can
-// be smaller than common Source values like "defaultobject" need to render
-// on one line. overflow-wrap:break-word then wraps that single word
-// character-by-character, inflating the *whole row* (row height tracks its
-// tallest cell) — worse the narrower the leftover gets, all the way down to
-// a one-row table filling hundreds of pixels at the extreme. Below, this
-// becomes a min-width on the table itself so the table can never be
-// squeezed narrower than Attribute+Value+this — .qv-debugger-scroll's
-// overflow-x:auto (chrome.css) then takes over with a horizontal scrollbar
-// instead, which is a far smaller UX cost than every row ballooning.
-const DEBUGGER_MIN_SOURCE_WIDTH = 100;
 
 // null until the first time the dialog is ever opened — see applyDebuggerRect.
 let debuggerRect = null;
-let debuggerListWidth = 192; // matches the old w-48 (12rem) Tailwind default
-// Narrower starting point on a phone-width viewport (chrome.css's
-// max-width:767px breakpoint stacks the list above the table instead of
-// beside it, but even the full dialog width rarely clears 160+260=420px) —
-// still just a default the user can widen via the column-resize handles
-// (wireDebuggerColumnResize), and still small enough to require scrolling
-// for a long Value, but sized so a typical short one doesn't need it.
-let debuggerColWidths = window.innerWidth < 767
-    ? { attribute: 100, value: 140 }
-    : { attribute: 160, value: 260 }; // 'source' just takes whatever's left
 
-// Generic pointer-drag helper — used by the title bar and the card's margin,
-// the resize handle, splitter, and column-resize handles below. Each starts a
+// Pointer-drag helper for the title bar, the card's margin and the resize handle
+// (the Debugger inside has its own for its splitter and columns). Each starts a
 // drag only for the main button (isDebuggerDragButton). A drag ends on
 // pointerup, or on pointercancel, which a touch that turns into a scroll sends. onMove receives the raw
 // pointermove event; the caller computes whatever delta it needs from
@@ -2921,7 +3069,7 @@ function applyDebuggerRect() {
         // Re-clamp whatever geometry the user last left it at (dragged,
         // resized, or just the computed default above) to the *current*
         // viewport. debuggerRect is session-only state that otherwise only
-        // changes from explicit drags (wireDebuggerMoveResize/wireDebuggerSplitter),
+        // changes from explicit drags (wireDebuggerMoveResize),
         // so reopening after a resize/orientation change would otherwise
         // keep reapplying a stale rect sized for the old viewport and could
         // end up partly or fully off-screen.
@@ -2983,657 +3131,55 @@ function wireDebuggerMoveResize() {
     });
 }
 
-function wireDebuggerSplitter() {
-    const splitter = document.getElementById('qv-debugger-splitter');
-    const list = document.getElementById('qv-debugger-list');
-    const panes = document.getElementById('qv-debugger-panes');
+// ── The dialog: opening, closing and refreshing ─────────────────────────────
 
-    splitter.addEventListener('pointerdown', (e) => {
-        if (!isDebuggerDragButton(e)) return;
-        const startX = e.clientX;
-        const startWidth = list.getBoundingClientRect().width;
-        splitter.classList.add('qv-debugger-dragging');
+// The Debugger inside the dialog (debugger.ts's DebuggerHandle), made the first
+// time the dialog opens, once v2/debugger.js has loaded. The dialog is on
+// swapInPlayerUi's preserve-list, so it lasts the whole page.
+let debuggerHandle = null;
+let debuggerLoading = null;
 
-        startDebuggerDrag(e, 'col-resize', (moveEvent) => {
-            const containerWidth = panes.getBoundingClientRect().width;
-            const maxWidth = containerWidth - DEBUGGER_MIN_DETAIL_WIDTH - splitter.getBoundingClientRect().width;
-            debuggerListWidth = clamp(startWidth + (moveEvent.clientX - startX), DEBUGGER_MIN_LIST_WIDTH, maxWidth);
-            list.style.width = `${debuggerListWidth}px`;
-        }, () => splitter.classList.remove('qv-debugger-dragging'));
-    });
-}
-
-// Attribute-table column resizing — only the first two columns (Attribute,
-// Value) get a drag handle; Source just absorbs whatever width is left over
-// (see the <colgroup> built in renderDebuggerAttributesDetail), matching how
-// #qv-debugger-splitter only needs to move one boundary for a two-pane
-// layout. Wired once in ensureDebuggerWired via delegation, since the
-// handles themselves are rebuilt on every renderDebuggerAttributesDetail
-// call (a fresh object/tab, or after Apply).
-function wireDebuggerColumnResize(startEvent) {
-    const handle = startEvent.target.closest('[data-resize-col]');
-    if (!handle) return false;
-    if (!isDebuggerDragButton(startEvent)) return true;
-
-    const key = handle.dataset.resizeCol;
-    const table = handle.closest('table');
-    const col = table.querySelector(`col[data-col="${key}"]`);
-    if (!col) return true;
-
-    const startX = startEvent.clientX;
-    const startWidth = debuggerColWidths[key];
-    handle.classList.add('qv-debugger-dragging');
-
-    startDebuggerDrag(startEvent, 'col-resize', (moveEvent) => {
-        const width = Math.max(DEBUGGER_MIN_COLUMN_WIDTH, startWidth + (moveEvent.clientX - startX));
-        debuggerColWidths = { ...debuggerColWidths, [key]: width };
-        col.style.width = `${width}px`;
-        // Keep the table's own min-width (set in renderDebuggerAttributesDetail)
-        // in sync — otherwise widening Attribute/Value here just shrinks
-        // Source's leftover share instead of actually growing the table,
-        // reintroducing the cramped-Source wrapping this min-width exists
-        // to prevent (see DEBUGGER_MIN_SOURCE_WIDTH's doc comment).
-        table.style.minWidth = `${debuggerColWidths.attribute + debuggerColWidths.value + DEBUGGER_MIN_SOURCE_WIDTH}px`;
-    }, () => handle.classList.remove('qv-debugger-dragging'));
-
-    return true;
-}
-
-// DebugDataItem.Value is a human-readable *display* string (Fields.cs's
-// DefaultFormatter just calls ToString() — a string has no quotes, a bool
-// reads "True"/"False", an object reference reads as "Object: kitchen").
-// EditValue (same object, a sibling field) is the same underlying value
-// pre-formatted as valid script syntax instead — quoted string, lowercase
-// true/false, bare object name — ready to feed straight into Apply. Only
-// shown at all when item.CanOverride is true (see Fields.cs's
-// CanOverrideValue) — lists/dicts/scripts have no simple literal syntax to
-// write back, so those get a short note instead of a dead-end textbox (see
-// renderDebuggerOverridePanel).
-const DEBUGGER_OVERRIDE_HINT = 'Edit and Apply to change this value for the rest of the session';
-
-// The Errors tab lists the script errors printed this session (#2335), from
-// WasmPlayerBridge.GetRecentErrorsJson: { Total, Errors } with Errors oldest
-// first, each a RuntimeError (Message, Element, Attribute, Object, Filename,
-// Statement; only Message for an error outside a script, such as one from
-// handling a command). It has no object list, so it takes the whole width.
-const DEBUGGER_ERRORS_TAB = 'Errors';
-
-// The Layout tab shows the numbers the page's layout is worked out from: the
-// window and viewport sizes, how far the page scrolls, where the command bar
-// and the end of the transcript are, and whether "More below" (v2's more.ts)
-// is showing. They differ between browsers and devices in ways a desktop
-// browser can't reproduce (a mobile browser's toolbar sliding in and out),
-// so this lets a player on that device send them. Like Errors, it has no
-// object list. It keeps up with the page while it's showing, and Copy puts
-// the same text on the clipboard.
-const DEBUGGER_LAYOUT_TAB = 'Layout';
-
-function renderDebuggerTabs(types) {
-    const tabs = document.getElementById('qv-debugger-tabs');
-    // Layout last: it's for diagnosing the player itself, not the game.
-    const allTabs = ['Walkthrough', DEBUGGER_ERRORS_TAB, ...types, DEBUGGER_LAYOUT_TAB];
-    const errorCount = Bridge.GetRecentErrorCount();
-    tabs.innerHTML = allTabs.map(tab => {
-        const label = tab === DEBUGGER_ERRORS_TAB && errorCount ? `${tab} (${errorCount})` : tab;
-        return `<button type="button" class="btn btn-sm ${tab === debuggerActiveTab ? 'preset-filled-primary-700-300' : 'preset-tonal-surface'}" data-tab="${_esc(tab)}">${_esc(label)}</button>`;
-    }).join('');
-}
-
-// Newest first. In the Editor's play-test (editorChannel is set), each error
-// with a known element gets the same "Show in editor" link the play-test
-// prints after the error itself; the document click handler near the top of
-// this file sends it to the Editor.
-function renderDebuggerErrorsDetail() {
-    const detail = document.getElementById('qv-debugger-detail');
-    const { Total: total, Errors: errors } = JSON.parse(Bridge.GetRecentErrorsJson());
-    if (!errors.length) {
-        detail.innerHTML = '<p class="text-surface-700-300">No script errors so far.</p>';
-        return;
-    }
-
-    const rows = errors.slice().reverse().map(error => {
-        let where = '';
-        if (error.Element) {
-            where = `In <b>${_esc(error.Attribute ? `${error.Element} › ${error.Attribute}` : error.Element)}</b>`;
-            if (error.Object) where += ` (for ${_esc(error.Object)})`;
-            if (error.Filename) where += ` in ${_esc(error.Filename)}`;
-            if (editorChannel) {
-                where += ` · <a href="#" class="qv-show-in-editor" data-element="${_esc(error.Element)}"`
-                    + (error.Attribute ? ` data-attribute="${_esc(error.Attribute)}"` : '')
-                    + '>Show in editor</a>';
-            }
+function loadDebugger() {
+    debuggerLoading ??= new Promise((resolve, reject) => {
+        if (window.QuestDebugger) {
+            resolve();
+            return;
         }
-        return '<li class="qv-debugger-error">'
-            + `<div class="qv-debugger-error-message">${_esc(error.Message)}</div>`
-            + (where ? `<div class="qv-debugger-error-where">${where}</div>` : '')
-            + (error.Statement ? `<div class="qv-debugger-error-statement">at: <code>${_esc(error.Statement)}</code></div>` : '')
-            + '</li>';
-    }).join('');
-    const note = total > errors.length
-        ? `<p class="text-xs text-surface-700-300 mb-2">Showing the last ${errors.length} of ${total} errors.</p>`
-        : '';
-    detail.innerHTML = `<div class="qv-debugger-scroll">${note}<ol class="qv-debugger-errors">${rows}</ol></div>`;
-}
-
-// The CSS viewport units, in pixels, measured with a probe element: what the
-// page's own min-height (100dvh) works out to on this device. Measuring forces
-// layout, so it's kept until the window or visual viewport resizes, which is
-// when they change.
-let debuggerViewportUnits = null;
-function measureViewportUnits() {
-    if (debuggerViewportUnits) return debuggerViewportUnits;
-    const probe = document.createElement('div');
-    probe.style.cssText = 'position:absolute;top:0;left:0;width:0;visibility:hidden;pointer-events:none';
-    document.body.append(probe);
-    const units = {};
-    for (const unit of ['vh', 'svh', 'lvh', 'dvh']) {
-        probe.style.height = '';
-        probe.style.height = `100${unit}`;
-        units[unit] = probe.style.height ? probe.getBoundingClientRect().height : null;
-    }
-    probe.remove();
-    debuggerViewportUnits = units;
-    return units;
-}
-
-// [label, value] rows for the Layout tab, and the text Copy puts on the clipboard.
-function debuggerLayoutRows() {
-    const round = (n) => (typeof n === 'number' ? Math.round(n * 10) / 10 : n ?? '–');
-    const rect = (el) => {
-        if (!el) return '–';
-        const r = el.getBoundingClientRect();
-        return `top ${round(r.top)}, bottom ${round(r.bottom)}, height ${round(r.height)}`;
-    };
-    const root = document.scrollingElement ?? document.documentElement;
-    const vv = window.visualViewport;
-    const units = measureViewportUnits();
-    const player = document.querySelector('qv-player');
-    const footer = player?.querySelector('.qv-footer');
-    const footerShown = footer && getComputedStyle(footer).display !== 'contents';
-    const commandBar = player?.querySelector('qv-command-bar');
-    const input = commandBar?.querySelector('input, textarea');
-    const output = player?.querySelector('qv-output') ?? document.getElementById('divOutput');
-    const last = output?.lastElementChild;
-    const more = player?.querySelector('qv-more .qv-more');
-    return [
-        ['Quest Viva', window.QuestVivaVersion || 'dev'],
-        ['Player UI', player ? `v2, ${player.dataset.qvLayout ?? '?'} layout` : 'legacy'],
-        ['Device pixel ratio', round(window.devicePixelRatio)],
-        ['Screen', `${screen.width} × ${screen.height}`],
-        ['Window (inner)', `${window.innerWidth} × ${window.innerHeight}`],
-        ['Root client size', `${root.clientWidth} × ${root.clientHeight}`],
-        ['Visual viewport', vv ? `${round(vv.width)} × ${round(vv.height)}, offset ${round(vv.offsetTop)}, scale ${round(vv.scale)}` : '–'],
-        ['100vh / svh / lvh / dvh', `${round(units.vh)} / ${round(units.svh)} / ${round(units.lvh)} / ${round(units.dvh)}`],
-        ['Scroll Y', round(window.scrollY)],
-        ['Scroll height', round(root.scrollHeight)],
-        ['Max scroll (height − client)', round(root.scrollHeight - root.clientHeight)],
-        ['Max scroll (Firefox scrollTopMax)', round(root.scrollTopMax)],
-        ['Bottom bar', footerShown ? rect(footer) : '– (not used in this layout)'],
-        ['Command bar', rect(commandBar)],
-        ['Command input', rect(input)],
-        ['End of transcript', last ? `bottom ${round(last.getBoundingClientRect().bottom)}` : '–'],
-        ['More below', more ? (more.hidden ? 'hidden' : 'showing') : '–'],
-        // Last: it's long, and the numbers above are what's being looked for.
-        ['Browser', navigator.userAgent],
-    ];
-}
-
-function debuggerLayoutText() {
-    return ['Quest Viva layout', ...debuggerLayoutRows().map(([label, value]) => `${label}: ${value}`)].join('\n');
-}
-
-// Builds the Layout tab once, when it's selected; after that only the values
-// change (updateDebuggerLayoutValues), so the Copy button, its status and the
-// copy-by-hand box stay put, along with focus, a selection or a tap in progress.
-function renderDebuggerLayoutDetail() {
-    const detail = document.getElementById('qv-debugger-detail');
-    if (!detail.querySelector('.qv-debugger-layout')) {
-        detail.innerHTML = '<div class="qv-debugger-scroll">'
-            + '<p class="text-xs text-surface-700-300 mb-2">Sizes and positions in CSS pixels, from the top of the window. They update as the page scrolls.</p>'
-            + '<table class="qv-debugger-layout"><tbody></tbody></table>'
-            + '</div>'
-            + '<div class="qv-debugger-footer flex gap-2 items-center">'
-            + '<button type="button" class="btn preset-filled-primary-700-300" data-copy-layout>Copy</button>'
-            + '<span class="text-xs text-surface-700-300" id="qv-debugger-layout-status" role="status"></span>'
-            + '</div>'
-            + '<textarea id="qv-debugger-layout-text" class="hidden w-full text-xs mt-2" rows="6" readonly></textarea>';
-        debuggerLayoutShown = '';
-    }
-    updateDebuggerLayoutValues();
-    startDebuggerLayoutTimer();
-}
-
-// What the table last showed, so an unchanged refresh touches nothing.
-let debuggerLayoutShown = '';
-function updateDebuggerLayoutValues() {
-    const body = document.querySelector('#qv-debugger-detail .qv-debugger-layout tbody');
-    if (!body) return;
-    const rows = debuggerLayoutRows();
-    const text = rows.map(([label, value]) => `${label}: ${value}`).join('\n');
-    if (text === debuggerLayoutShown) return;
-    debuggerLayoutShown = text;
-    if (body.rows.length !== rows.length) {
-        body.innerHTML = rows
-            .map(([label, value]) => `<tr><th scope="row">${_esc(label)}</th><td>${_esc(String(value))}</td></tr>`)
-            .join('');
-        return;
-    }
-    rows.forEach(([, value], i) => {
-        const cell = body.rows[i].cells[1];
-        const shown = String(value);
-        if (cell.textContent !== shown) cell.textContent = shown;
+        const script = document.createElement('script');
+        script.src = versioned('v2/debugger.js');
+        setCrossOriginIfNeeded(script, script.src);
+        script.onload = () => resolve();
+        script.onerror = () => {
+            debuggerLoading = null;
+            reject(new Error(`Failed to load ${script.src}`));
+        };
+        document.head.appendChild(script);
+    }).then(() => {
+        const dlg = document.getElementById('questVivaDebugger');
+        debuggerHandle = window.QuestDebugger.create(document.getElementById('qv-debugger-body'), debuggerSource, {
+            isShowing: () => !!dlg?.open,
+            narrow: window.innerWidth < 767,
+        });
+        wireDebuggerDialog(dlg);
     });
+    return debuggerLoading;
 }
 
-// Refreshes the Layout tab at most once a frame while it's showing. A resize
-// also means measuring the viewport units again.
-let debuggerLayoutFrame = 0;
-function scheduleDebuggerLayoutRefresh(e) {
-    if (e?.type === 'resize') debuggerViewportUnits = null;
-    if (debuggerLayoutFrame || debuggerActiveTab !== DEBUGGER_LAYOUT_TAB) return;
-    debuggerLayoutFrame = requestAnimationFrame(() => {
-        debuggerLayoutFrame = 0;
-        if (debuggerLayoutShowing()) updateDebuggerLayoutValues();
-        else stopDebuggerLayoutTimer();
-    });
-}
-
-function debuggerLayoutShowing() {
-    return !!document.getElementById('questVivaDebugger')?.open && debuggerActiveTab === DEBUGGER_LAYOUT_TAB;
-}
-
-// Twice a second while the tab is showing, for what changes without a scroll
-// or resize ("More below" shows a moment after scrolling stops). It stops
-// itself once the tab or the dialog closes.
-let debuggerLayoutTimer = 0;
-function startDebuggerLayoutTimer() {
-    if (debuggerLayoutTimer) return;
-    debuggerLayoutTimer = window.setInterval(() => {
-        if (debuggerLayoutShowing()) scheduleDebuggerLayoutRefresh();
-        else stopDebuggerLayoutTimer();
-    }, 500);
-}
-
-function stopDebuggerLayoutTimer() {
-    clearInterval(debuggerLayoutTimer);
-    debuggerLayoutTimer = 0;
-}
-
-async function copyDebuggerLayout() {
-    const text = debuggerLayoutText();
-    let copied = false;
-    try {
-        await navigator.clipboard.writeText(text);
-        copied = true;
-    } catch {
-        // No clipboard access: show the text to copy by hand.
-    }
-    // Looked up after the await: the tab may have been rebuilt (another tab and back) meanwhile.
-    const status = document.getElementById('qv-debugger-layout-status');
-    const textarea = document.getElementById('qv-debugger-layout-text');
-    if (status) status.textContent = copied ? 'Copied.' : 'Copy this by hand:';
-    if (textarea) {
-        textarea.value = text;
-        textarea.classList.toggle('hidden', copied);
-        if (!copied) textarea.select();
-    }
-}
-
-// Returns the rendered items — refreshDebuggerAfterTurn uses this to notice
-// when a turn has made the currently-selected item (an object that got
-// destroyed, a timer that finished, ...) disappear from its own list.
-function renderDebuggerList() {
-    const list = document.getElementById('qv-debugger-list-items');
-    const sortLabel = document.querySelector('#qv-debugger-list-sort .qv-debugger-sort-label');
-    if (sortLabel) sortLabel.textContent = 'Name' + (debuggerListSortAscending ? ' ▲' : ' ▼');
-
-    const errorsView = debuggerActiveTab === DEBUGGER_ERRORS_TAB || debuggerActiveTab === DEBUGGER_LAYOUT_TAB;
-    document.getElementById('qv-debugger-panes').classList.toggle('qv-debugger-errors-view', errorsView);
-    if (errorsView) {
-        list.innerHTML = '';
-        return [];
-    }
-
-    const items = debuggerActiveTab === 'Walkthrough'
-        ? JSON.parse(Bridge.GetWalkthroughNamesJson())
-        : JSON.parse(Bridge.GetDebugObjectsJson(debuggerActiveTab));
-    // .slice() first — GetObjects/GetWalkthroughNamesJson return declaration
-    // order, and refreshDebuggerAfterTurn's `items.includes(...)` check below
-    // (in its own caller) has no need to see that order disturbed.
-    const sorted = items.slice().sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
-    if (!debuggerListSortAscending) sorted.reverse();
-
-    if (!sorted.length) {
-        list.innerHTML = '<li class="text-sm text-surface-700-300 px-2 py-1">Nothing here.</li>';
-        return items;
-    }
-
-    // A plain selectable list, not hyperlinks — .qv-debugger-list-item is a
-    // block row with its own hover/selected background (shares
-    // .qv-debugger-row-selected with the attribute table below).
-    list.innerHTML = sorted.map(item => {
-        const selected = item === debuggerSelectedItem;
-        return `<li><button type="button" class="qv-debugger-list-item${selected ? ' qv-debugger-row-selected' : ''}" data-item="${_esc(item)}" aria-selected="${selected}">${_esc(item)}</button></li>`;
-    }).join('');
-    return items;
-}
-
-function renderDebuggerWalkthroughDetail(name) {
-    const detail = document.getElementById('qv-debugger-detail');
-    const steps = JSON.parse(Bridge.GetWalkthroughStepsJson(name));
-    const running = name === runningWalkthroughName;
-    detail.innerHTML = '<div class="qv-debugger-scroll">'
-        + '<ol class="list-decimal list-inside space-y-1">'
-        + steps.map(step => `<li>${_esc(step)}</li>`).join('')
-        + '</ol>'
-        + '</div>'
-        + '<div class="qv-debugger-footer flex gap-2 items-center">'
-        + `<button type="button" class="btn preset-filled-primary-700-300" data-run-walkthrough="${_esc(name)}"${running ? ' disabled' : ''}>Run</button>`
-        + `<button type="button" class="btn preset-tonal-surface${running ? '' : ' hidden'}" data-cancel-walkthrough>Cancel</button>`
-        + `<span class="text-sm" data-walkthrough-status>${running ? 'Running…' : ''}</span>`
-        + '</div>';
-}
-
-const DEBUGGER_ATTR_COLUMNS = [
-    { key: 'attribute', label: 'Attribute' },
-    { key: 'value', label: 'Value' },
-    { key: 'source', label: 'Source' },
-];
-
-function debuggerAttrSortIndicator(column) {
-    if (debuggerAttrSort.column !== column) return '';
-    return debuggerAttrSort.direction === 'asc' ? ' ▲' : ' ▼';
-}
-
-// Applies debuggerAttrSearch (matches against the attribute name or its
-// display value) and debuggerAttrSort to debuggerAttrData's keys.
-function sortedFilteredDebuggerAttrs() {
-    const query = debuggerAttrSearch.trim().toLowerCase();
-    let attrs = Object.keys(debuggerAttrData);
-    if (query) {
-        attrs = attrs.filter(attr =>
-            attr.toLowerCase().includes(query) || debuggerAttrData[attr].Value.toLowerCase().includes(query));
-    }
-
-    const { column, direction } = debuggerAttrSort;
-    const sortKey = attr => column === 'attribute' ? attr
-        : column === 'value' ? debuggerAttrData[attr].Value
-            : (debuggerAttrData[attr].Source ?? '');
-    attrs.sort((a, b) => sortKey(a).localeCompare(sortKey(b), undefined, { sensitivity: 'base' }));
-    if (direction === 'desc') attrs.reverse();
-    return attrs;
-}
-
-// Rebuilds just the <tbody> (and the header sort indicators) — deliberately
-// not the whole panel, so re-sorting/typing in the search box doesn't touch
-// .qv-debugger-scroll (would reset its scroll position) or the search
-// <input> itself (would drop keyboard focus mid-keystroke).
-function renderDebuggerAttrRows() {
-    const tbody = document.getElementById('qv-debugger-attr-tbody');
-    if (!tbody) return;
-
-    // Only the label <span> gets its text replaced — a resize handle
-    // (.qv-debugger-col-resize) is a sibling inside the same <th>, and
-    // setting th.textContent directly would wipe that handle out on every
-    // sort/search re-render.
-    document.querySelectorAll('#qv-debugger-detail [data-sort-col]').forEach(th => {
-        const col = th.dataset.sortCol;
-        const label = th.querySelector('.qv-debugger-sort-label');
-        if (label) label.textContent = DEBUGGER_ATTR_COLUMNS.find(c => c.key === col).label + debuggerAttrSortIndicator(col);
-    });
-
-    const attrs = sortedFilteredDebuggerAttrs();
-    if (!attrs.length) {
-        tbody.innerHTML = '<tr><td colspan="3" class="text-surface-700-300">No matching attributes.</td></tr>';
-        return;
-    }
-
-    tbody.innerHTML = attrs.map(attr => {
-        const item = debuggerAttrData[attr];
-        const classes = [item.IsInherited ? 'qv-debugger-row-inherited' : '', attr === debuggerSelectedAttr ? 'qv-debugger-row-selected' : ''];
-        return `<tr class="${classes.join(' ')}" data-attr-row="${_esc(attr)}">`
-            + `<td>${_esc(attr)}</td>`
-            + `<td>${_esc(item.Value)}</td>`
-            + `<td>${_esc(item.Source ?? '')}</td>`
-            + '</tr>';
-    }).join('');
-}
-
-// The table (which can run to a couple dozen rows for an inherited-heavy
-// object like the default player) scrolls in its own inner region
-// (.qv-debugger-scroll); the override panel is a separate, non-scrolling
-// footer so selecting a row near the top of a long table doesn't require
-// scrolling past everything else to reach the Apply button. Sorting/search
-// only ever rebuild the <tbody> (see renderDebuggerAttrRows) — this function
-// is the one that talks to the bridge and rebuilds the whole panel shell
-// (search box, sortable headers, override panel), for a genuine object
-// switch or after Apply changes the underlying data.
-function renderDebuggerAttributesDetail(tab, obj) {
-    const detail = document.getElementById('qv-debugger-detail');
-    debuggerAttrData = JSON.parse(Bridge.GetDebugDataJson(tab, obj)).Data || {};
-    const attrs = Object.keys(debuggerAttrData);
-
-    if (!attrs.length) {
-        detail.innerHTML = '<p class="text-surface-700-300">No attributes.</p>';
-        return;
-    }
-
-    if (!attrs.includes(debuggerSelectedAttr)) debuggerSelectedAttr = null;
-
-    // Only Attribute/Value get an explicit <col> width + resize handle —
-    // Source (the last column) just takes whatever width table-layout:fixed
-    // leaves over, the same "only one boundary to drag" simplification
-    // wireDebuggerSplitter uses for the two-pane list/detail split.
-    detail.innerHTML = `<input type="text" class="qv-debugger-input mb-2" id="qv-debugger-attr-search" placeholder="Search attributes…" autocomplete="off" value="${_esc(debuggerAttrSearch)}">`
-        + '<div class="qv-debugger-scroll">'
-        + `<table class="table qv-debugger-table" style="min-width:${debuggerColWidths.attribute + debuggerColWidths.value + DEBUGGER_MIN_SOURCE_WIDTH}px">`
-        + `<colgroup><col data-col="attribute" style="width:${debuggerColWidths.attribute}px">`
-        + `<col data-col="value" style="width:${debuggerColWidths.value}px"><col data-col="source"></colgroup>`
-        + '<thead><tr>'
-        + DEBUGGER_ATTR_COLUMNS.map(c => '<th data-sort-col="' + c.key + '">'
-            + `<span class="qv-debugger-sort-label">${_esc(c.label)}${debuggerAttrSortIndicator(c.key)}</span>`
-            + (c.key === 'source' ? '' : `<span class="qv-debugger-col-resize" data-resize-col="${c.key}"></span>`)
-            + '</th>').join('')
-        + '</tr></thead><tbody id="qv-debugger-attr-tbody"></tbody></table>'
-        + '</div>'
-        + '<div id="qv-debugger-override" class="qv-debugger-footer"></div>';
-
-    renderDebuggerAttrRows();
-    document.getElementById('qv-debugger-attr-search').addEventListener('input', (e) => {
-        debuggerAttrSearch = e.target.value;
-        renderDebuggerAttrRows();
-    });
-
-    if (debuggerSelectedAttr) renderDebuggerOverridePanel(debuggerSelectedAttr, debuggerAttrData[debuggerSelectedAttr]);
-}
-
-// renderDebuggerAttributesDetail rebuilds the whole #qv-debugger-detail
-// subtree (innerHTML), which resets .qv-debugger-scroll's scroll position to
-// 0 — fine for a genuine switch to a different object/tab (starting back at
-// the top makes sense there), but jarring for a same-object re-render:
-// selecting a row further down a long table, or re-rendering after Apply,
-// used to visibly snap the table back to the top. Callers that are
-// re-rendering the *same* object wrap the call in this so the scroll
-// position survives the rebuild.
-function withPreservedDebuggerScroll(renderFn) {
-    const before = document.querySelector('#qv-debugger-detail .qv-debugger-scroll');
-    const previousScrollTop = before ? before.scrollTop : 0;
-    renderFn();
-    const after = document.querySelector('#qv-debugger-detail .qv-debugger-scroll');
-    if (after) after.scrollTop = previousScrollTop;
-}
-
-// The single "click a row above to edit it" panel — populated for whichever
-// attribute is currently selected, instead of one input per row (see
-// debuggerSelectedAttr's doc comment). item.CanOverride is false for value
-// kinds with no simple literal syntax to write back (lists, dictionaries,
-// scripts, ...) — an override textbox for those would just be a dead end, so
-// a short note is shown instead of one (see Fields.cs's CanOverrideValue).
-function renderDebuggerOverridePanel(attr, item) {
-    const panel = document.getElementById('qv-debugger-override');
-    if (!panel) return;
-
-    if (!item.CanOverride) {
-        panel.innerHTML = `<div class="text-sm font-semibold mb-1">${_esc(attr)}</div>`
-            + '<div class="text-xs text-surface-700-300">This value isn\'t a simple type the debugger can override directly.</div>';
-        return;
-    }
-
-    panel.innerHTML = `<div class="text-sm font-semibold mb-2">Override <code>${_esc(attr)}</code></div>`
-        + '<div class="flex gap-2 items-center">'
-        + `<input class="qv-debugger-input flex-1" type="text" value="${_esc(item.EditValue ?? item.Value)}" id="qv-debugger-override-input">`
-        + '<button type="button" class="btn preset-tonal-primary" id="qv-debugger-override-apply">Apply</button>'
-        + '</div>'
-        + `<div class="text-xs text-surface-700-300 mt-1">${_esc(DEBUGGER_OVERRIDE_HINT)}</div>`
-        + '<div class="text-xs preset-tonal-error hidden mt-1" id="qv-debugger-override-error"></div>';
-}
-
-function renderDebuggerDetail() {
-    const detail = document.getElementById('qv-debugger-detail');
-    if (debuggerActiveTab === DEBUGGER_ERRORS_TAB) {
-        renderDebuggerErrorsDetail();
-        return;
-    }
-    if (debuggerActiveTab === DEBUGGER_LAYOUT_TAB) {
-        renderDebuggerLayoutDetail();
-        return;
-    }
-
-    if (!debuggerSelectedItem) {
-        detail.innerHTML = '<p class="text-surface-700-300">Select an item to view details.</p>';
-        return;
-    }
-
-    if (debuggerActiveTab === 'Walkthrough') {
-        renderDebuggerWalkthroughDetail(debuggerSelectedItem);
-    } else {
-        renderDebuggerAttributesDetail(debuggerActiveTab, debuggerSelectedItem);
-    }
-}
-
-// Called after every turn (playerTurn, and a timer tick that reported an
-// error), and after a restart, now that
-// the dialog is non-modal and can be left open while playing (see
-// wireDebuggerButton's doc comment) — without this, it only ever reflected
-// whatever the game's state was at the moment an object/tab was last
-// clicked, which used to be the *only* moment it could possibly go stale
-// (nothing else could run a turn while a modal dialog had the page inert).
-function refreshDebuggerAfterTurn() {
-    const dlg = document.getElementById('questVivaDebugger');
-    if (!dlg || !dlg.open) return;
-
-    // Re-list first, not just the selected item's own attributes — a turn
-    // can create/destroy objects, open new exits, add/remove timers, etc.
-    renderDebuggerTabs(JSON.parse(Bridge.GetDebuggerObjectTypesJson()));
-    const items = renderDebuggerList();
-    // The very thing being inspected can itself be the casualty of a turn
-    // (the object got destroyed, moved out of scope, or a timer fired and
-    // removed itself) — fall back to the placeholder instead of asking
-    // Bridge for debug data on something that may no longer exist.
-    if (debuggerSelectedItem && !items.includes(debuggerSelectedItem)) {
-        debuggerSelectedItem = null;
-    }
-    withPreservedDebuggerScroll(renderDebuggerDetail);
-}
-
-function selectDebuggerTab(tab) {
-    debuggerActiveTab = tab;
-    // Same reasoning as wireDebuggerButton's reopen handling: switching back
-    // to the Walkthrough tab while one is running should land on it, not a
-    // blank "Select an item to view details."
-    debuggerSelectedItem = tab === 'Walkthrough' ? runningWalkthroughName : null;
-    debuggerSelectedAttr = null;
-    debuggerAttrSort = { column: 'attribute', direction: 'asc' };
-    debuggerAttrSearch = '';
-    renderDebuggerTabs(JSON.parse(Bridge.GetDebuggerObjectTypesJson()));
-    renderDebuggerList();
-    renderDebuggerDetail();
-}
-
-async function applyDebugAttribute(attr, value) {
-    const errorEl = document.getElementById('qv-debugger-override-error');
-    stepsNotRecorded = true;
-    updateReplayUi();
-    const error = await Bridge.SetDebugAttribute(debuggerSelectedItem, attr, value);
-    if (error) {
-        if (errorEl) {
-            errorEl.textContent = error;
-            errorEl.classList.remove('hidden');
-        }
-        return;
-    }
-    // Re-render so Value/Source reflect the change (and any knock-on effects
-    // the assignment had on other attributes of the same object) — the
-    // override panel stays open on the same attribute (debuggerSelectedAttr
-    // is unchanged) so applying again is a tight loop.
-    withPreservedDebuggerScroll(() => renderDebuggerAttributesDetail(debuggerActiveTab, debuggerSelectedItem));
-}
-
-// Re-queries the DOM fresh rather than capturing element references once at
-// the start of a run — the detail panel can be rebuilt from scratch one or
-// more times while a walkthrough is running (closing/reopening the dialog,
-// see wireDebuggerButton's doc comment), which would otherwise leave a
-// stale/detached reference that no longer matches anything visible.
-// [data-walkthrough-status]/[data-cancel-walkthrough] aren't name-scoped
-// (only one detail panel exists at a time), so they're only touched when the
-// panel currently on screen is actually still showing this walkthrough —
-// otherwise the status of a *different* walkthrough the user has since
-// selected would get clobbered.
-function updateWalkthroughRunUi(name, { running, status }) {
-    const runBtn = document.querySelector(`[data-run-walkthrough="${CSS.escape(name)}"]`);
-    if (runBtn) runBtn.disabled = running;
-
-    if (debuggerActiveTab !== 'Walkthrough' || debuggerSelectedItem !== name) return;
-    const cancelBtn = document.querySelector('[data-cancel-walkthrough]');
-    const statusEl = document.querySelector('[data-walkthrough-status]');
-    if (cancelBtn) cancelBtn.classList.toggle('hidden', !running);
-    if (statusEl) statusEl.textContent = status;
-}
-
-async function runSelectedWalkthrough(name) {
-    runningWalkthroughName = name;
-    updateWalkthroughRunUi(name, { running: true, status: 'Running…' });
-    stepsNotRecorded = true;
-    updateReplayUi();
-    try {
-        const error = await Bridge.RunWalkthrough(name);
-        updateWalkthroughRunUi(name, { running: false, status: error ? `Error: ${error}` : 'Done' });
-    } finally {
-        runningWalkthroughName = null;
-    }
-}
-
-function ensureDebuggerWired() {
-    if (debuggerWired) return;
-    debuggerWired = true;
-
-    const dlg = document.getElementById('questVivaDebugger');
-    if (!dlg) return;
-
+function wireDebuggerDialog(dlg) {
     document.getElementById('qv-debugger-close').addEventListener('click', () => dlg.close());
 
     // A *modal* dialog gets Escape-to-close for free (the browser fires a
-    // native 'cancel' event); a non-modal one — which this now always is,
-    // see wireDebuggerButton's doc comment — doesn't. Scoped to the dialog
-    // itself (not a document-level listener) so it only fires while focus is
-    // actually inside it, matching the native behavior it's standing in for
-    // and leaving Escape free to do whatever it already does elsewhere
-    // (e.g. _waitMode's body-level handler in playercore.js) the rest of the
-    // time.
+    // native 'cancel' event); a non-modal one — which this always is — doesn't.
+    // Scoped to the dialog itself (not a document-level listener) so it only
+    // fires while focus is actually inside it, matching the native behavior it's
+    // standing in for and leaving Escape free to do whatever it already does
+    // elsewhere (e.g. _waitMode's body-level handler in playercore.js) the rest
+    // of the time.
     dlg.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') dlg.close();
     });
 
-    // Only needs setting once — #qv-debugger-list itself is never rebuilt
-    // (only #qv-debugger-list-items' innerHTML, by renderDebuggerList), so
-    // this inline width survives every re-render and even a game restart
-    // (the dialog is on swapInPlayerUi's preserve-list). Subsequent changes
-    // come from dragging the splitter (wireDebuggerSplitter).
-    document.getElementById('qv-debugger-list').style.width = `${debuggerListWidth}px`;
-
     wireDebuggerMoveResize();
-    wireDebuggerSplitter();
-    document.getElementById('qv-debugger-detail').addEventListener('pointerdown', wireDebuggerColumnResize);
 
     // Keep the dialog on-screen through a live resize/orientation change
     // (e.g. rotating a phone) too, not just the next reopen — applyDebuggerRect
@@ -3643,84 +3189,16 @@ function ensureDebuggerWired() {
     window.addEventListener('resize', () => {
         if (dlg.open) applyDebuggerRect();
     });
+}
 
-    // The Layout tab follows the page as it scrolls or resizes (and on a timer, see
-    // startDebuggerLayoutTimer). Each is a no-op unless the tab is showing.
-    window.addEventListener('scroll', scheduleDebuggerLayoutRefresh, { passive: true });
-    window.addEventListener('resize', scheduleDebuggerLayoutRefresh, { passive: true });
-    window.visualViewport?.addEventListener('resize', scheduleDebuggerLayoutRefresh, { passive: true });
-    window.visualViewport?.addEventListener('scroll', scheduleDebuggerLayoutRefresh, { passive: true });
-    document.getElementById('qv-debugger-detail').addEventListener('click', (e) => {
-        if (e.target.closest('[data-copy-layout]')) copyDebuggerLayout();
-    });
-
-    document.getElementById('qv-debugger-tabs').addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-tab]');
-        if (btn) selectDebuggerTab(btn.dataset.tab);
-    });
-
-    document.getElementById('qv-debugger-list').addEventListener('click', (e) => {
-        if (e.target.closest('#qv-debugger-list-sort')) {
-            debuggerListSortAscending = !debuggerListSortAscending;
-            renderDebuggerList();
-            return;
-        }
-
-        const btn = e.target.closest('[data-item]');
-        if (!btn) return;
-        debuggerSelectedItem = btn.dataset.item;
-        debuggerSelectedAttr = null;
-        // Fresh sort/search state for whichever object was just selected —
-        // a leftover filter/sort from the previous object would otherwise
-        // silently carry over and could hide attributes the user expects
-        // to see (e.g. a search term that happens to match nothing here).
-        debuggerAttrSort = { column: 'attribute', direction: 'asc' };
-        debuggerAttrSearch = '';
-        renderDebuggerList();
-        renderDebuggerDetail();
-    });
-
-    document.getElementById('qv-debugger-detail').addEventListener('click', async (e) => {
-        // A completed column-resize drag (pointerdown+move+pointerup on
-        // [data-resize-col], handled separately above) still fires a
-        // trailing click on whatever's underneath — swallow it here so it
-        // doesn't also toggle that column's sort direction.
-        if (e.target.closest('[data-resize-col]')) return;
-
-        const sortCol = e.target.closest('[data-sort-col]');
-        if (sortCol) {
-            const col = sortCol.dataset.sortCol;
-            debuggerAttrSort = debuggerAttrSort.column === col
-                ? { column: col, direction: debuggerAttrSort.direction === 'asc' ? 'desc' : 'asc' }
-                : { column: col, direction: 'asc' };
-            renderDebuggerAttrRows();
-            return;
-        }
-
-        const attrRow = e.target.closest('[data-attr-row]');
-        if (attrRow) {
-            debuggerSelectedAttr = attrRow.dataset.attrRow;
-            renderDebuggerAttrRows();
-            renderDebuggerOverridePanel(debuggerSelectedAttr, debuggerAttrData[debuggerSelectedAttr]);
-            return;
-        }
-
-        if (e.target.closest('#qv-debugger-override-apply')) {
-            const input = document.getElementById('qv-debugger-override-input');
-            await applyDebugAttribute(debuggerSelectedAttr, input ? input.value : '');
-            return;
-        }
-
-        const runBtn = e.target.closest('[data-run-walkthrough]');
-        if (runBtn) {
-            await runSelectedWalkthrough(runBtn.dataset.runWalkthrough);
-            return;
-        }
-
-        if (e.target.closest('[data-cancel-walkthrough]')) {
-            Bridge.CancelWalkthrough();
-        }
-    });
+// Called after every turn (playerTurn, and a timer tick that reported an
+// error), and after a restart, as the dialog is non-modal and can be left open
+// while playing. The editor's panel, if it's watching, is told too.
+function refreshDebuggerAfterTurn() {
+    postDebugChanged();
+    const dlg = document.getElementById('questVivaDebugger');
+    if (!dlg || !dlg.open || !debuggerHandle) return;
+    debuggerHandle.refresh();
 }
 
 // Called after every WebPlayer.initUI() — #cmdDebug is part of playercore.htm,
@@ -3730,26 +3208,16 @@ function wireDebuggerButton() {
     document.getElementById('cmdDebug')?.addEventListener('click', openDebugger);
 }
 
-function openDebugger() {
+async function openDebugger() {
     // Non-modal: the dialog is resizable and movable
     // (wireDebuggerMoveResize), and the point of a dev tool window is
     // leaving it open while still playing (refreshDebuggerAfterTurn keeps
     // it in sync as turns happen). show() is a no-op if it's already open.
     const dlg = document.getElementById('questVivaDebugger');
+    await loadDebugger();
     dlg.show();
-    ensureDebuggerWired();
     applyDebuggerRect();
-    debuggerActiveTab = 'Walkthrough';
-    // If a walkthrough is running (started on a previous open of this
-    // dialog, which fully rebuilds #qv-debugger-detail on every open —
-    // see runningWalkthroughName's doc comment), jump straight to it so
-    // its Running…/Cancel state is immediately visible again, rather
-    // than resetting to a blank "Select an item to view details."
-    debuggerSelectedItem = runningWalkthroughName;
-    debuggerSelectedAttr = null;
-    renderDebuggerTabs(JSON.parse(Bridge.GetDebuggerObjectTypesJson()));
-    renderDebuggerList();
-    renderDebuggerDetail();
+    await debuggerHandle.open();
 }
 
 // Editor-preview sessions hide the Save button entirely (see

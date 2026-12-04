@@ -1,5 +1,5 @@
 // The sizes the editor's panes are dragged to, in the desktop app: the map's height above the
-// properties' tabs, and the Preview pane's width. The page's origin changes every launch
+// properties' tabs, the Preview pane's width, and the Debugger panel's height. The page's origin changes every launch
 // (static-server.ts's ephemeral port), so localStorage doesn't last; they're kept in userData
 // (pane-sizes-store.ts) through window.electronApp.paneSizes. Checks that a size dragged to is
 // written there, and that the next launch starts the panes at it.
@@ -23,12 +23,14 @@ async function launch(userDataDir) {
         args: [electronAppDir, `--user-data-dir=${userDataDir}`],
     });
     const win = await app.firstWindow();
-    await win.setViewportSize({ width: 1400, height: 900 });
+    // Tall enough that the map, above the properties' tabs, isn't held back by its limit (70% of
+    // the column) with the Debugger panel open below
+    await win.setViewportSize({ width: 1400, height: 1300 });
     return { app, win };
 }
 
 // A new game, which opens with the map beside the properties, then the Preview pane, which moves
-// the map above the tabs
+// the map above the tabs, and the Debugger panel below them all, once the game has started
 async function newGameWithPreview(app, win, gamesRoot, name) {
     await app.evaluate(({ dialog }, dir) => {
         dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] });
@@ -46,6 +48,8 @@ async function newGameWithPreview(app, win, gamesRoot, name) {
     await win.click('button[title="Preview game"]');
     await win.waitForSelector('.preview-dock', { timeout: 10000 });
     await win.waitForSelector('.map-dock-top', { timeout: 10000 });
+    await win.click('.preview-pane button[title="Debugger"]', { timeout: 60000 });
+    await win.waitForSelector('.debugger-dock', { timeout: 10000 });
 }
 
 async function box(win, selector) {
@@ -70,24 +74,28 @@ test('pane-sizes-persist', async () => {
     const gamesRoot = mkdtempSync(join(tmpdir(), 'quest-electron-games-'));
     let app;
     try {
-        // --- First launch: drag both splitters ---
+        // --- First launch: drag the three splitters ---
         ({ app } = await launch(userDataDir));
         let win = await app.firstWindow();
         await newGameWithPreview(app, win, gamesRoot, 'Sizes');
         const mapBefore = (await box(win, '.map-dock-top')).height;
         const previewBefore = (await box(win, '.preview-dock')).width;
+        const debuggerBefore = (await box(win, '.debugger-dock')).height;
         await drag(win, '.map-dock-top + [role="separator"]', 0, 60);
         await drag(win, '[role="separator"]:has(+ .preview-dock)', -100, 0);
+        await drag(win, '[role="separator"]:has(+ .debugger-dock)', 0, -50);
         const mapAfter = (await box(win, '.map-dock-top')).height;
         const previewAfter = (await box(win, '.preview-dock')).width;
+        const debuggerAfter = (await box(win, '.debugger-dock')).height;
         if (Math.abs(mapAfter - (mapBefore + 60)) > 2) throw new Error(`Expected the map 60px taller: ${mapBefore} → ${mapAfter}`);
         if (Math.abs(previewAfter - (previewBefore + 100)) > 2) throw new Error(`Expected the Preview pane 100px wider: ${previewBefore} → ${previewAfter}`);
-        console.log(`PASS: dragged the map to ${mapAfter}px high and the Preview pane to ${previewAfter}px wide`);
+        if (Math.abs(debuggerAfter - (debuggerBefore + 50)) > 2) throw new Error(`Expected the Debugger 50px taller: ${debuggerBefore} → ${debuggerAfter}`);
+        console.log(`PASS: dragged the map to ${mapAfter}px high, the Preview pane to ${previewAfter}px wide and the Debugger to ${debuggerAfter}px high`);
 
         // The write goes through IPC after the drag ends
         await app.evaluate(() => new Promise(r => setTimeout(r, 500)));
         const stored = JSON.parse(readFileSync(join(userDataDir, 'pane-sizes.json'), 'utf-8'));
-        if (Math.abs(stored.mapHeight - mapAfter) > 2 || Math.abs(stored.previewWidth - previewAfter) > 2) {
+        if (Math.abs(stored.mapHeight - mapAfter) > 2 || Math.abs(stored.previewWidth - previewAfter) > 2 || Math.abs(stored.debuggerHeight - debuggerAfter) > 2) {
             throw new Error(`Expected pane-sizes.json to hold the sizes, got ${JSON.stringify(stored)}`);
         }
         console.log('PASS: the sizes are written to pane-sizes.json in userData');
@@ -98,14 +106,15 @@ test('pane-sizes-persist', async () => {
         ({ app } = await launch(userDataDir));
         win = await app.firstWindow();
         await newGameWithPreview(app, win, gamesRoot, 'Sizes again');
-        await win.waitForFunction(([h, w]) => {
+        await win.waitForFunction(([h, w, d]) => {
             const map = document.querySelector('.map-dock-top')?.getBoundingClientRect().height ?? 0;
             const preview = document.querySelector('.preview-dock')?.getBoundingClientRect().width ?? 0;
-            return Math.abs(map - h) <= 2 && Math.abs(preview - w) <= 2;
-        }, [mapAfter, previewAfter], { timeout: 10000 }).catch(async () => {
-            throw new Error(`Expected the panes to start at ${mapAfter}px and ${previewAfter}px, got ${(await box(win, '.map-dock-top')).height}px and ${(await box(win, '.preview-dock')).width}px`);
+            const debuggerPanel = document.querySelector('.debugger-dock')?.getBoundingClientRect().height ?? 0;
+            return Math.abs(map - h) <= 2 && Math.abs(preview - w) <= 2 && Math.abs(debuggerPanel - d) <= 2;
+        }, [mapAfter, previewAfter, debuggerAfter], { timeout: 10000 }).catch(async () => {
+            throw new Error(`Expected the panes to start at ${mapAfter}px, ${previewAfter}px and ${debuggerAfter}px, got ${(await box(win, '.map-dock-top')).height}px, ${(await box(win, '.preview-dock')).width}px and ${(await box(win, '.debugger-dock')).height}px`);
         });
-        console.log('PASS: the next launch starts the map and the Preview pane at the sizes they were left at');
+        console.log('PASS: the next launch starts the map, the Preview pane and the Debugger at the sizes they were left at');
     } catch (err) {
         console.error('FAIL:', err.message);
         throw err;

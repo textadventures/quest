@@ -2,15 +2,16 @@ import { isElectron } from "./runtime";
 import { localStorageOrNull } from "./web-storage";
 
 // The sizes the editor's panes were dragged to (routes/edit/+page.svelte): the map's height above
-// the properties' tabs, and the Preview pane's width. In a browser they're in localStorage. In
+// the properties' tabs, the Preview pane's width, and the Debugger panel's height. In a browser they're in localStorage. In
 // Electron the page's origin changes every launch (static-server.ts's ephemeral port, see
 // theme-store.ts), so they're in a userData file instead, through IPC (ElectronApp's
 // pane-sizes-store.ts).
-export type PaneSizeName = "mapHeight" | "previewWidth";
+export type PaneSizeName = "mapHeight" | "previewWidth" | "debuggerHeight";
 
 const STORAGE_KEYS: Record<PaneSizeName, string> = {
     mapHeight: "questviva-map-height",
     previewWidth: "questviva-preview-width",
+    debuggerHeight: "questviva-debugger-height",
 };
 
 /** The size a pane was left at in this browser, or null. Always null in Electron: see loadPaneSize. */

@@ -4,7 +4,7 @@
     import { goto } from "$app/navigation";
     import { base } from "#lib/base-path.js";
     import { get } from "svelte/store";
-    import { isLoaded, isDirty, isEditingField, watchForExternalChanges, markFieldEditing, clearFieldEditing, saveGame, loadingStatus, addElementModal, addJavascriptModalOpen, addLibraryModalOpen, assetManagerOpen, publishModalOpen, codeViewPanelOpen, checkPanelOpen, lastOpenGameError, lastFailedGameBytes, createRoom, createObject, createPage, createFunction, createTimer, createWalkthrough, createTemplate, createDynamicTemplate, createObjectType, createJavascript, createIncludedLibrary, moveElementModal, moveElement, moveToFolderModal, setFunctionFolder, treePanelVisible, backupReminderFocusPending, codeViewCloseRequested, mapPanelOpen, isGamebook, previewPane, closePreviewPane } from "#lib/editor-store.js";
+    import { isLoaded, isDirty, isEditingField, watchForExternalChanges, markFieldEditing, clearFieldEditing, saveGame, loadingStatus, addElementModal, addJavascriptModalOpen, addLibraryModalOpen, assetManagerOpen, publishModalOpen, codeViewPanelOpen, checkPanelOpen, lastOpenGameError, lastFailedGameBytes, createRoom, createObject, createPage, createFunction, createTimer, createWalkthrough, createTemplate, createDynamicTemplate, createObjectType, createJavascript, createIncludedLibrary, moveElementModal, moveElement, moveToFolderModal, setFunctionFolder, treePanelVisible, backupReminderFocusPending, codeViewCloseRequested, mapPanelOpen, isGamebook, previewPane, closePreviewPane, debuggerPanelOpen } from "#lib/editor-store.js";
     import Toolbar from "#components/Toolbar.svelte";
     import UpgradeBanner from "#components/UpgradeBanner.svelte";
     import LibraryReloadBanner from "#components/LibraryReloadBanner.svelte";
@@ -16,6 +16,7 @@
     import CheckPanel from "#components/CheckPanel.svelte";
     import MapPanel from "#components/MapPanel.svelte";
     import PreviewPane from "#components/PreviewPane.svelte";
+    import DebuggerPanel from "#components/DebuggerPanel.svelte";
     import { storedPaneSize, loadPaneSize, savePaneSize } from "#lib/pane-sizes.js";
     import { mapDock } from "#lib/map-dock-store.js";
     import SafeModeEditor from "#components/SafeModeEditor.svelte";
@@ -94,13 +95,16 @@
     let previewWidth = $state(previewWidthOrDefault(storedPaneSize("previewWidth")));
     // In Electron the sizes come through IPC, a moment after the page starts. A size dragged to
     // before then wins.
-    let paneSizeDragged = { mapHeight: false, previewWidth: false };
+    let paneSizeDragged = { mapHeight: false, previewWidth: false, debuggerHeight: false };
     onMount(() => {
         void loadPaneSize("mapHeight").then(size => {
             if (size !== null && !paneSizeDragged.mapHeight) mapHeight = mapHeightOrDefault(size);
         });
         void loadPaneSize("previewWidth").then(size => {
             if (size !== null && !paneSizeDragged.previewWidth) previewWidth = previewWidthOrDefault(size);
+        });
+        void loadPaneSize("debuggerHeight").then(size => {
+            if (size !== null && !paneSizeDragged.debuggerHeight) debuggerHeight = debuggerHeightOrDefault(size);
         });
     });
     function handlePreviewSplitterPointerDown(e: PointerEvent) {
@@ -113,6 +117,23 @@
     $effect(() => {
         if (!showPreview && mobilePane === "preview") mobilePane = "tree";
     });
+
+    // The Debugger panel (DebuggerPanel), opened from the Preview pane's header on a wide window:
+    // docked below the panels, across the whole window, its height remembered (pane-sizes.ts). On a
+    // narrow window the pane's button opens the player's own Debugger in the frame instead, as the
+    // frame fills the window there (docs/debugger-in-editor.md).
+    const DEBUGGER_MIN_HEIGHT = 120;
+    const DEBUGGER_MAX_HEIGHT = 1000;
+    function debuggerHeightOrDefault(stored: number | null): number {
+        return stored !== null && stored >= DEBUGGER_MIN_HEIGHT && stored <= DEBUGGER_MAX_HEIGHT ? stored : 340;
+    }
+    let debuggerHeight = $state(debuggerHeightOrDefault(storedPaneSize("debuggerHeight")));
+    function handleDebuggerSplitterPointerDown(e: PointerEvent) {
+        paneSizeDragged.debuggerHeight = true;
+        // It can't take more than 70% of the window (a max-height on it), so start from what's drawn
+        const drawn = (e.currentTarget as HTMLElement).nextElementSibling?.getBoundingClientRect().height ?? debuggerHeight;
+        dragSplitter(e, drawn, -1, height => { debuggerHeight = Math.min(DEBUGGER_MAX_HEIGHT, Math.max(DEBUGGER_MIN_HEIGHT, height)); }, "y", () => savePaneSize("debuggerHeight", debuggerHeight));
+    }
 
     // The toolbar shows the backup reminder on its "Saved" chip while the tree (and so the
     // reminder card at its foot) isn't on screen.
@@ -341,6 +362,17 @@
                 <PreviewPane onback={() => { closePreviewPane(); mobilePane = "tree"; }} />
             {/if}
         </div>
+        {#if $debuggerPanelOpen && !isNarrow.current}
+            <div
+                role="separator"
+                aria-orientation="horizontal"
+                class="h-1 shrink-0 touch-none cursor-row-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
+                onpointerdown={handleDebuggerSplitterPointerDown}
+            ></div>
+            <div class="debugger-dock flex shrink-0 max-h-[70%] border-t border-surface-200-800" style:height="{debuggerHeight}px">
+                <DebuggerPanel onclose={() => debuggerPanelOpen.set(false)} />
+            </div>
+        {/if}
         <!-- Hidden while Code View is open: its unapplied edits aren't in what was checked, and a
              problem can't be shown there. -->
         {#if $checkPanelOpen && !$codeViewPanelOpen}

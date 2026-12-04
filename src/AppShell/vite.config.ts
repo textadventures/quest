@@ -94,7 +94,9 @@ export default defineConfig({
       allow: [
         searchForWorkspaceRoot(process.cwd()),
         fileURLToPath(new URL('../WasmPlayer/wwwroot/fonts', import.meta.url)),
-        fileURLToPath(new URL('../WasmPlayer/ui-v2/src/map', import.meta.url))
+        fileURLToPath(new URL('../WasmPlayer/ui-v2/src/map', import.meta.url)),
+        // and its Debugger, which the editor's Debugger panel is (#lib/debugger.ts)
+        fileURLToPath(new URL('../WasmPlayer/ui-v2/src/debugger', import.meta.url))
       ]
     },
     proxy: {

@@ -205,8 +205,8 @@ contextBridge.exposeInMainWorld("electronApp", {
     paneSizes: {
         // The map's height above the tabs and the Preview pane's width — see ElectronApp's
         // pane-sizes-store.ts for why this can't be localStorage.
-        get: (): Promise<{ mapHeight?: number; previewWidth?: number }> => ipcRenderer.invoke("paneSizes:get"),
-        set: (name: "mapHeight" | "previewWidth", value: number): Promise<void> => ipcRenderer.invoke("paneSizes:set", name, value),
+        get: (): Promise<{ mapHeight?: number; previewWidth?: number; debuggerHeight?: number }> => ipcRenderer.invoke("paneSizes:get"),
+        set: (name: "mapHeight" | "previewWidth" | "debuggerHeight", value: number): Promise<void> => ipcRenderer.invoke("paneSizes:set", name, value),
     },
     startTab: {
         // Which home tab (Play or Create) the app opens on — see ElectronApp's

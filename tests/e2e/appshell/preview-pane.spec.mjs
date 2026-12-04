@@ -2,7 +2,7 @@
 //   1. Preview opens the game in a pane beside the properties, in the player's embedded mode,
 //      with the editor's light or dark setting.
 //   2. The pane's Restart, and Preview clicked again, play the game as it is now, in the same frame.
-//   3. Its Debugger button opens the player's Debugger, and its Replay to here replays what was
+//   3. Its Debugger button opens the Debugger panel, and its Replay to here replays what was
 //      played on the edited game.
 //   4. With the map beside the properties, it moves above them while the pane is open.
 //   5. Open in new tab, from the pane's header or the Preview button's menu, closes the pane and
@@ -130,10 +130,11 @@ test('preview-pane', async ({ baseURL }) => {
         console.log('PASS: a Restart while the game is starting restarts it once it\'s running');
         frame = starting;
 
-        // 3: the Debugger
+        // 3: the Debugger, docked below on a wide window (debugger-panel.spec.mjs has the rest)
         await page.click('.preview-pane button[title="Debugger"]');
-        await frame.waitForSelector('#questVivaDebugger[open]', { timeout: 10000 });
-        await frame.evaluate(() => document.getElementById('qv-debugger-close').click());
+        await page.waitForSelector('.debugger-panel #qv-debugger-tabs [data-tab="Objects"]', { timeout: 10000 });
+        await page.click('.debugger-panel button[title="Close the Debugger"]');
+        await page.waitForSelector('.debugger-panel', { state: 'detached', timeout: 10000 });
         console.log('PASS: the pane\'s Debugger button opens the Debugger');
 
         // 5: Open in new tab, from the pane's header, then from the Preview button's menu

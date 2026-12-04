@@ -2,7 +2,8 @@
 // Builds player UI v2 (docs/archive/ui-v2-plan.md) from src/ and styles/ into wwwroot/v2/v2.js and
 // wwwroot/v2/v2.css, which wasm-player.js loads as the v2 bundle (playerUiBundles), and
 // wwwroot/v2/map.js, the map renderer, which v2.js loads itself the first time a game uses the
-// map (src/map.ts). All three are generated and gitignored; WasmPlayer.csproj's BuildChromeCss target runs this through
+// map (src/map.ts), and wwwroot/v2/debugger.js, the Debugger, which wasm-player.js loads the first
+// time its dialog opens, whichever UI the game plays on. All four are generated and gitignored; WasmPlayer.csproj's BuildChromeCss target runs this through
 // `npm run build` before the static web assets are collected.
 //
 // The script is a classic script, not an ES module, because the host loads every UI bundle's
@@ -37,6 +38,12 @@ await Promise.all([
         ...common,
         entryPoints: [path.join(here, 'src', 'map', 'main.ts')],
         outfile: path.join(outDir, 'map.js'),
+        format: 'iife',
+    }),
+    esbuild.build({
+        ...common,
+        entryPoints: [path.join(here, 'src', 'debugger', 'main.ts')],
+        outfile: path.join(outDir, 'debugger.js'),
         format: 'iife',
     }),
     esbuild.build({

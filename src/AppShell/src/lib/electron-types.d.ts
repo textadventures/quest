@@ -170,8 +170,8 @@ interface ElectronMapDockApi {
 }
 
 interface ElectronPaneSizesApi {
-    get(): Promise<{ mapHeight?: number; previewWidth?: number }>;
-    set(name: "mapHeight" | "previewWidth", value: number): Promise<void>;
+    get(): Promise<{ mapHeight?: number; previewWidth?: number; debuggerHeight?: number }>;
+    set(name: "mapHeight" | "previewWidth" | "debuggerHeight", value: number): Promise<void>;
 }
 
 interface ElectronStartTabApi {
