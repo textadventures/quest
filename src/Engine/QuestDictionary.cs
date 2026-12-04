@@ -365,7 +365,6 @@ public class QuestDictionary<T> : IDictionary<string, T>, IDictionary, IMutableF
     public void Add(object key, object? value, int index)
     {
         CheckNotLocked();
-        NullCheckedCollection<T>.CheckDictionaryValue(key, value);
         try
         {
             _dictionary.Insert(index, (string) key, (T) value!);
@@ -405,11 +404,7 @@ public class QuestDictionary<T> : IDictionary<string, T>, IDictionary, IMutableF
     public object? this[object key]
     {
         get => this[(string) key];
-        set
-        {
-            NullCheckedCollection<T>.CheckDictionaryValue(key, value);
-            this[(string) key] = (T) value!;
-        }
+        set => this[(string) key] = (T) value!;
     }
 
     #endregion

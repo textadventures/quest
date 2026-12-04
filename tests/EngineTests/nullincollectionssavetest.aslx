@@ -38,27 +38,40 @@
     </script>
   </command>
   <command>
-    <pattern>addnulltoobjectlist</pattern>
+    <pattern>addobjectandscriptnulls</pattern>
+    <script>
+      d = NewObjectDictionary()
+      dictionary add (d, "before", player)
+      dictionary add (d, "target", null)
+      dictionary add (d, "after", start)
+      player.nullobjectdictionary = d
+      s = NewScriptDictionary()
+      dictionary add (s, "target", null)
+      player.nullscriptdictionary = s
+    </script>
+  </command>
+  <command>
+    <pattern>addnulltolocalobjectlist</pattern>
+    <script>
+      l = NewObjectList()
+      list add (l, null)
+      list add (l, player)
+      msg ("Count: " + ListCount(l))
+    </script>
+  </command>
+  <command>
+    <pattern>addnulltostoredobjectlist</pattern>
+    <script>
+      player.nullobjectlist = NewObjectList()
+      list add (player.nullobjectlist, null)
+    </script>
+  </command>
+  <command>
+    <pattern>storeobjectlistwithnull</pattern>
     <script>
       l = NewObjectList()
       list add (l, null)
       player.nullobjectlist = l
-    </script>
-  </command>
-  <command>
-    <pattern>addnulltoobjectdictionary</pattern>
-    <script>
-      d = NewObjectDictionary()
-      dictionary add (d, "target", null)
-      player.nullobjectdictionary = d
-    </script>
-  </command>
-  <command>
-    <pattern>addnulltoscriptdictionary</pattern>
-    <script>
-      d = NewScriptDictionary()
-      dictionary add (d, "target", null)
-      player.nullscriptdictionary = d
     </script>
   </command>
 </asl>

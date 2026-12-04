@@ -117,23 +117,19 @@ public sealed class QuestList<T> : IMutableField, IQuestList, IList<T>, ICollect
 
     public bool RequiresCloning => true;
 
-    // Untyped IQuestList access, which is how scripts add to a list. A null item is passed straight
-    // through when T is a reference type, except where NullCheckedCollection refuses it.
+    // Untyped IQuestList access: a null item is passed straight through when T is a reference type
     public void Add(object? item)
     {
-        NullCheckedCollection<T>.CheckListItem(item);
         AddInternal((T) item!, UpdateSource.System);
     }
 
     public void Add(object? item, UpdateSource source)
     {
-        NullCheckedCollection<T>.CheckListItem(item);
         AddInternal((T) item!, source);
     }
 
     public void Add(object? item, UpdateSource source, int index)
     {
-        NullCheckedCollection<T>.CheckListItem(item);
         AddInternal((T) item!, source, index);
     }
 
@@ -156,6 +152,27 @@ public sealed class QuestList<T> : IMutableField, IQuestList, IList<T>, ICollect
     public event EventHandler<QuestListUpdatedEventArgs<T>>? Added;
     public event EventHandler<QuestListUpdatedEventArgs<T>>? Removed;
 
+    // An object list is saved as a "; "-joined string of names, which has no way to write a null.
+    // So once an object list belongs to an attribute (which is what a save writes), it refuses a
+    // null, rather than the save failing later. An object list in a local variable still takes
+    // one, as it always has: scripts that never store the list keep working.
+    private void CheckNullAllowed(T item)
+    {
+        if (item == null && Owner != null && typeof(T) == typeof(Element))
+        {
+            throw new Exception($"Cannot add null to an object list that belongs to '{Owner.Name}'");
+        }
+    }
+
+    // See CheckNullAllowed. Fields calls this when an object list is stored in an attribute.
+    internal static void CheckNoNullObjects(string attribute, object? value)
+    {
+        if (value is QuestList<Element> list && list._list.Contains(null!))
+        {
+            throw new Exception($"Cannot store an object list that contains null in '{attribute}'");
+        }
+    }
+
     private void CheckNotLocked()
     {
         if (Locked)
@@ -168,6 +185,7 @@ public sealed class QuestList<T> : IMutableField, IQuestList, IList<T>, ICollect
     private void AddInternal(T item, UpdateSource source, int? index = null)
     {
         CheckNotLocked();
+        CheckNullAllowed(item);
         if (index == null)
         {
             _list.Add(item);
@@ -184,6 +202,10 @@ public sealed class QuestList<T> : IMutableField, IQuestList, IList<T>, ICollect
     public void AddRange(IEnumerable<T> collection)
     {
         CheckNotLocked();
+        foreach (var item in collection)
+        {
+            CheckNullAllowed(item);
+        }
 
         // initial index of the added items, to be passed to the UndoLogger
         var index = _list.Count;

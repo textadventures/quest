@@ -4,6 +4,7 @@ using Moq;
 using QuestViva.Common;
 using QuestViva.Engine;
 using QuestViva.Engine.GameLoader;
+using QuestViva.Engine.Scripts;
 using QuestViva.Engine.Types;
 using Shouldly;
 
@@ -102,14 +103,48 @@ public class NullInCollectionsSaveTests
         playerObject.Fields.GetAsType<QuestDictionary<string>>("nullstringdictionary")!["target"].ShouldBe("");
     }
 
-    // A null in an object list, object dictionary or script dictionary made the save throw. These
-    // collections refuse a null when it's added instead, with an error that says why.
+    // A null in an object dictionary or script dictionary made the save throw
     [TestMethod]
-    [DataRow("addnulltoobjectlist", "nullobjectlist", "Cannot add null to an object list")]
-    [DataRow("addnulltoobjectdictionary", "nullobjectdictionary", "Cannot add null to an object dictionary")]
-    [DataRow("addnulltoscriptdictionary", "nullscriptdictionary", "Cannot add null to a script dictionary")]
-    public async Task AddingANullToAnObjectOrScriptCollection_IsRefused_AndTheGameStillSaves(
-        string command, string attribute, string expectedError)
+    public async Task NullsInObjectAndScriptDictionariesSurviveSaveAndReload()
+    {
+        var saveData = await SaveGameWithNulls("addobjectandscriptnulls");
+
+        var reloaded = await Reload(saveData);
+        var playerObject = reloaded.Elements.Get("player");
+
+        var objects = playerObject.Fields.GetAsType<QuestDictionary<Element>>("nullobjectdictionary");
+        objects.ShouldNotBeNull();
+        objects.Count.ShouldBe(3);
+        objects["before"].ShouldBe(playerObject);
+        objects.ContainsKey("target").ShouldBeTrue();
+        objects["target"].ShouldBeNull();
+        objects["after"].ShouldBe(reloaded.Elements.Get("start"));
+
+        var scripts = playerObject.Fields.GetAsType<QuestDictionary<IScript>>("nullscriptdictionary");
+        scripts.ShouldNotBeNull();
+        scripts.ContainsKey("target").ShouldBeTrue();
+        scripts["target"].ShouldBeNull();
+    }
+
+    // An object list has no way to save a null, so one that belongs to an attribute refuses it.
+    // An object list in a local variable still takes one, as it always has.
+    [TestMethod]
+    public async Task ALocalObjectList_StillTakesANull()
+    {
+        var worldModel = await StartGame();
+        var errors = new List<string>();
+        worldModel.LogError += ex => errors.Add(ex.Message);
+
+        await worldModel.SendCommand("addnulltolocalobjectlist");
+
+        errors.ShouldBeEmpty();
+    }
+
+    [TestMethod]
+    [DataRow("addnulltostoredobjectlist", "Cannot add null to an object list that belongs to 'player'")]
+    [DataRow("storeobjectlistwithnull", "Cannot store an object list that contains null in 'player.nullobjectlist'")]
+    public async Task AnObjectListInAnAttribute_RefusesANull_AndTheGameStillSaves(
+        string command, string expectedError)
     {
         var worldModel = await StartGame();
         var errors = new List<string>();
@@ -119,10 +154,11 @@ public class NullInCollectionsSaveTests
 
         errors.ShouldHaveSingleItem();
         errors[0].ShouldContain(expectedError);
-        worldModel.Elements.Get("player").Fields.Get(attribute).ShouldBeNull();
 
         var saveData = worldModel.Save(SaveMode.SavedGame, html: null);
-        await Reload(saveData);
+        var reloaded = await Reload(saveData);
+        var stored = reloaded.Elements.Get("player").Fields.Get("nullobjectlist");
+        (stored is null or QuestList<Element> { Count: 0 }).ShouldBeTrue();
     }
 
     private async Task<string> SaveGameWithNulls(string command = "addnulls")

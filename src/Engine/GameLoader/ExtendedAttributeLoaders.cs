@@ -81,9 +81,9 @@ internal partial class GameLoader
             current.Fields.LazyFields.AddScriptDictionary(attributeName, result);
         }
 
-        private static Dictionary<string, string> LoadScriptDictionary(XElement xml, string errorSource)
+        private static Dictionary<string, string?> LoadScriptDictionary(XElement xml, string errorSource)
         {
-            var newDictionary = new Dictionary<string, string>();
+            var newDictionary = new Dictionary<string, string?>();
 
             foreach (var item in xml.Elements())
             {
@@ -93,7 +93,7 @@ internal partial class GameLoader
                 }
 
                 string key;
-                string value;
+                string? value;
                 var keyAttribute = item.Attribute("key");
 
                 if (keyAttribute != null)
@@ -105,7 +105,8 @@ internal partial class GameLoader
                     }
 
                     key = keyAttribute.Value;
-                    value = item.Value;
+                    // A null script is saved as <item key="..." type="null"/> (FieldSaver)
+                    value = IsNullValue(item) ? null : item.Value;
                 }
                 else
                 {
@@ -119,7 +120,10 @@ internal partial class GameLoader
                                      ?? throw new InvalidOperationException(
                                          $"Missing key in scriptdictionary block for '{errorSource}' - expected {ExpectedShape}");
                     key = keyElement.Value;
-                    value = item.Element("value")?.Value ?? string.Empty;
+                    var valueElement = item.Element("value");
+                    value = valueElement == null ? string.Empty
+                        : IsNullValue(valueElement) ? null
+                        : valueElement.Value;
                 }
 
                 if (!newDictionary.TryAdd(key, value))
@@ -303,7 +307,8 @@ internal partial class GameLoader
         protected override void AddResultToDictionary(IDictionary<string, string?> dictionary, string key,
             XElement xmlValue)
         {
-            dictionary.Add(key, xmlValue.Value);
+            // A null object is saved as <value type="null"/> (FieldSaver.WriteNull)
+            dictionary.Add(key, IsNullValue(xmlValue) ? null : xmlValue.Value);
         }
     }
 
