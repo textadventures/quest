@@ -165,8 +165,9 @@ test('preview-pane', async ({ baseURL }) => {
         console.log('PASS: on a narrow window the pane is a view of its own, and Back closes it');
 
         // Going to another view (the map, from the ⋯ menu) takes the frame away, and Preview again
-        // starts a fresh one
-        await openPreview(page);
+        // starts a fresh one. The game loads first: a frame taken away while it's still fetching the
+        // runtime logs each cancelled fetch as an error.
+        await waitForText(await openPreview(page), 'The third description.', 'The narrow view didn\'t play the game again');
         await page.click('button[title="More"]');
         await page.getByRole('menuitem', { name: 'Map' }).click();
         await page.waitForSelector('.preview-pane', { state: 'detached', timeout: 5000 });

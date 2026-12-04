@@ -944,9 +944,11 @@ let _previewLink: PreviewLink | null = null;
 // The Preview pane, docked beside the properties (PreviewPane.svelte). Each Preview it opens has
 // a new key, which makes it load a fresh frame. canDebug, and what Replay to here can do (canReplay,
 // replaying, and steps, the number of inputs it would replay), come from the player's 'state'.
-// Electron keeps the Preview window until the pane can be served from a port of its own, out of
-// reach of the editor window's preload (step 5 of the plan).
-export const previewPaneAvailable = !isElectron();
+// In Electron the pane's player comes from a port of its own, which the preload gives
+// (previewPlayerUrl): it's another site from the editor, so the game can't reach the editor
+// window's electronApp. A desktop build without it keeps the Preview window.
+const electronPreviewPlayerUrl = isElectron() ? window.electronApp?.previewPlayerUrl : undefined;
+export const previewPaneAvailable = !isElectron() || !!electronPreviewPlayerUrl;
 export interface PreviewPaneState { src: string; key: number; canDebug: boolean; canReplay: boolean; replaying: boolean; steps: number }
 export const previewPane = writable<PreviewPaneState | null>(null);
 let _previewPaneKey = 0;
@@ -1002,10 +1004,11 @@ const WALKTHROUGH_SEED = 1234;
 
 type PreviewStart = { recordWalkthrough: string | null; runWalkthrough: string | null; seed: number | null };
 
-// Opens the Preview: in the pane, or with newTab (or in Electron) in a tab of its own. Only one
-// is open at a time, so opening one closes the other. Preview while the pane is already open
-// restarts it with the game as it is now, as its own Restart does. A walkthrough's Record and
-// Play load a fresh frame instead, as the walkthrough and its seed are only taken at the start.
+// Opens the Preview: in the pane, or with newTab (or in a desktop build without the pane) in a
+// tab of its own (a window in Electron). Only one is open at a time, so opening one closes the
+// other. Preview while the pane is already open restarts it with the game as it is now, as its own
+// Restart does. A walkthrough's Record and Play load a fresh frame instead, as the walkthrough
+// and its seed are only taken at the start.
 export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { recordWalkthrough?: string; runWalkthrough?: string; newTab?: boolean }): Promise<void> {
     if (!_bridge || !_adapter) return;
 
@@ -1026,7 +1029,10 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
         if (_paneLink) detachPaneLink();
         else _previewLink?.close();
         previewPane.set(null);
-        window.open(wasmPlayerUrl + "?source=editor", "_blank");
+        // In Electron the window is the editor's origin, so without noopener the game in it could
+        // reach this window's electronApp through window.opener. The browser keeps the opener, so
+        // Show in editor can bring this tab to the front.
+        window.open(wasmPlayerUrl + "?source=editor", "_blank", isElectron() ? "noopener" : undefined);
         const link = broadcastPreviewLink();
         _previewLink = link;
         const adapter = _adapter;
@@ -1049,7 +1055,7 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
     _previewPaneStart = start;
     _previewPaneWalkthrough = walkthrough != null;
     const dark = document.documentElement.classList.contains("dark");
-    previewPane.set({ src: `${wasmPlayerUrl}?source=editor&embed=1&scheme=${dark ? "dark" : "light"}`, key: ++_previewPaneKey, canDebug: false, canReplay: false, replaying: false, steps: 0 });
+    previewPane.set({ src: `${electronPreviewPlayerUrl ?? wasmPlayerUrl}?source=editor&embed=1&scheme=${dark ? "dark" : "light"}`, key: ++_previewPaneKey, canDebug: false, canReplay: false, replaying: false, steps: 0 });
     previewPaneFocusPending.set(true);
 }
 

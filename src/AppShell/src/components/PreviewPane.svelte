@@ -2,6 +2,7 @@
     import { onDestroy } from "svelte";
     import { previewPane, previewPaneFocusPending, connectPreviewPane, previewPaneUnmounted, restartPreview, replayPreview, openPreviewDebugger, closePreviewPane, startPreview } from "#lib/editor-store.js";
     import { t, tPlural } from "#lib/i18n/index.js";
+    import { isElectron } from "#lib/runtime.js";
     import X from "@lucide/svelte/icons/x";
     import ChevronLeft from "@lucide/svelte/icons/chevron-left";
     import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
@@ -50,6 +51,9 @@
         frame.focus();
     });
 
+    // The desktop app opens the Preview in a window of its own
+    const newTabLabel = isElectron() ? "previewPane.openInNewWindow" : "previewPane.openInNewTab";
+
     function openInNewTab() {
         void startPreview({ newTab: true });
     }
@@ -75,18 +79,20 @@
             {#if pane.canDebug}
                 <button type="button" class="preview-pane-btn" onclick={openPreviewDebugger} title={t("previewPane.debugger")} aria-label={t("previewPane.debugger")}><Bug size={16} /></button>
             {/if}
-            <button type="button" class="preview-pane-btn" onclick={openInNewTab} title={t("previewPane.openInNewTab")} aria-label={t("previewPane.openInNewTab")}><ExternalLink size={16} /></button>
+            <button type="button" class="preview-pane-btn" onclick={openInNewTab} title={t(newTabLabel)} aria-label={t(newTabLabel)}><ExternalLink size={16} /></button>
             {#if !onback}
                 <button type="button" class="preview-pane-btn" onclick={closePreviewPane} title={t("previewPane.close")} aria-label={t("previewPane.close")}><X size={16} /></button>
             {/if}
         </header>
+        <!-- In the desktop app the frame is another origin (static-server.ts), which gets none of these
+             unless they're allowed here: a game's controller, sound and videos -->
         {#key pane.key}
             <iframe
                 bind:this={frame}
                 class="preview-pane-frame flex-1 w-full border-0"
                 src={pane.src}
                 title={t("previewPane.frameTitle")}
-                allow="clipboard-write; fullscreen"
+                allow="clipboard-write; fullscreen; autoplay; gamepad; encrypted-media"
             ></iframe>
         {/key}
     </section>

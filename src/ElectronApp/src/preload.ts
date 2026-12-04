@@ -43,6 +43,14 @@ function hostArch(): "x64" | "arm64" | undefined {
     return process.arch === "x64" || process.arch === "arm64" ? process.arch : undefined;
 }
 
+// Where the editor's Preview pane loads the player from, which main.ts passes in
+// with this switch (its PREVIEW_PLAYER_ARG): the static server's player-only
+// port, on another site from the editor. See static-server.ts's startStaticServer.
+const PREVIEW_PLAYER_ARG = "--qv-preview-player=";
+function previewPlayerUrl(): string | undefined {
+    return process.argv.find((arg) => arg.startsWith(PREVIEW_PLAYER_ARG))?.slice(PREVIEW_PLAYER_ARG.length);
+}
+
 // Matches the window.electronApp shape sketched in docs/electron-desktop-app.md
 // and consumed by src/AppShell/src/lib/filesystem/electron-adapter.ts.
 contextBridge.exposeInMainWorld("electronApp", {
@@ -51,6 +59,7 @@ contextBridge.exposeInMainWorld("electronApp", {
     // Set when running from the Microsoft Store package; the sandboxed
     // preload's process object includes it. See electron-types.d.ts.
     windowsStore: process.windowsStore === true,
+    previewPlayerUrl: previewPlayerUrl(),
     fs: {
         readFile: (path: string): Promise<Uint8Array> => ipcRenderer.invoke("fs:readFile", path),
         writeFile: (path: string, data: Uint8Array | string): Promise<void> => ipcRenderer.invoke("fs:writeFile", path, data),

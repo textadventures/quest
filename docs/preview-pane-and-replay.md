@@ -148,6 +148,8 @@ Each step is a PR.
    - Built as: `previewPane` and `connectPreviewPane` in `editor-store.ts`, `PreviewPane.svelte`, and the dock in `routes/edit/+page.svelte`. Preview with the pane open restarts it. A walkthrough's Record or Play loads a fresh frame, since the walkthrough and its seed are only taken at the start. Code View doesn't close the pane.
    - Left for later: the pane doesn't follow the editor's light or dark setting if it changes while the game runs (Restart doesn't either; a new Preview does). Moving between the wide and narrow layouts reloads the frame, which loses the game so far.
 5. **Electron**. The second port, the preload value, the colour scheme, the window-open rule.
+   - Built as: `startStaticServer` listens on a second, player-only port, and the preload gives the editor `electronApp.previewPlayerUrl`. The colour scheme goes in `?scheme=`, as in the browser. The pane's new-tab buttons say **Open in new window** in the desktop app.
+   - Found while building it: the game in the frame could still reach `electronApp` by framing a page from the editor's own port, which is the editor's origin, or by navigating the whole editor window. The main port now sends `frame-ancestors 'none'`, and `will-navigate` refuses any navigation the editor's page didn't start. A player window opens only when the editor's page asks for it (checked by its referrer); the game's web links still go to the OS browser.
 6. **Replay**. The record with timing, `RunSteps`, **Replay to here** in both places, the changed-turn marker. PR #3285. The pane header's button, which posts `replay` and reads `state`, is in step 4's PR #3287.
 7. **Docs**. The Preview pages on the docs site, the `CLAUDE.md` architecture notes, and tier 1 of `docs/live-preview-world-changes.md` pointing here.
 
@@ -159,7 +161,7 @@ Step 6 depends only on step 2, so it can be built alongside steps 3 to 5. Only i
 - **Step 2**: Restart after an edit shows the edit.
 - **Step 3**: the handshake, and that an embedded player doesn't take focus.
 - **Step 4**: pane open, restart, close, Open in new tab, the narrow view, the map moving above (`appshell/preview-pane.spec.mjs`).
-- **Step 5**: an Electron spec that the frame can't read `parent.electronApp`.
+- **Step 5**: an Electron spec that the frame can't read `parent.electronApp`, or get at the editor window another way (`electron/preview-pane.spec.mjs`).
 - **Step 6**: replay reaches the same room and state on a game with random numbers and on one with a timer. After an edit, the right turn is marked.
 
 Run `find-affected-tests.mjs` on each AppShell PR as usual.
@@ -169,5 +171,5 @@ Run `find-affected-tests.mjs` on each AppShell PR as usual.
 - Is the pane the default from the first release, or does Preview remember the last choice (pane or new tab)? Step 4 makes the pane the default, with **Open in new tab** in the Preview button's menu.
 - Does a plain Restart keep the seed or pick a new one? This plan keeps the game's choice (a new one) for Restart and reuses the seed only for Replay.
 - Should `tick:N` become a documented walkthrough step? Recorded walkthroughs of timer games have the same gap, and `qv walkthrough` would gain it too. This plan keeps it internal for now.
-- Is losing transcripts in the Electron pane acceptable, or should the pane's port carry them to the editor window?
+- Is losing transcripts in the Electron pane acceptable, or should the pane's port carry them to the editor window? Step 5 leaves them out: Open in new window has them.
 - How long does a replay take on a long session? The design doc's "save every few turns" idea stays in reserve until step 6 gives numbers.

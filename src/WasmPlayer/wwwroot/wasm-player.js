@@ -844,7 +844,10 @@ function applyGameLanguage() {
 // player-preload.ts). Returns false if there's nowhere to keep it.
 function appendToTranscript(name, text) {
     if (navigator.userAgent.includes('Electron/')) {
-        if (window.electronTranscripts) void window.electronTranscripts.append(name, text);
+        // The editor's Preview pane has no preload, so nowhere to keep one: the game is told, as
+        // without localStorage, and the Transcripts button stays hidden
+        if (!window.electronTranscripts) return false;
+        void window.electronTranscripts.append(name, text);
         return true;
     }
     try {
@@ -926,7 +929,7 @@ const transcript = {
     write(html) {
         if (!this.recording || this.killed) return;
         if (!appendToTranscript(this.name || currentGameName || 'Transcript', transcriptText(html))) {
-            console.error('There is no localStorage. Disabling transcript functionality.');
+            console.error('There is nowhere to keep a transcript. Disabling transcript functionality.');
             this.kill();
             return;
         }
