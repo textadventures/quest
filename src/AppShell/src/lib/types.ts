@@ -114,6 +114,9 @@ export interface ControlInfo {
   // <defaultfrom> - on a nullable "font" control: another font control's attribute, whose font
   // the empty choice means, and is shown in, once that one is set.
   defaultFrom?: string | null
+  // <textfontcaption> - on the interface font's "font" control: what its choice of the game's
+  // text font (TEXT_FONT) is called.
+  textFontCaption?: string | null
 }
 
 // A theme's look (EditorController.GetDropdownTypePreviews). A null colour is the player's own,

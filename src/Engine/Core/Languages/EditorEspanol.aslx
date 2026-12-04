@@ -173,7 +173,7 @@
   <template name="EditorGameTheme">Tema</template>
   <template name="EditorGameThemeClassicHelp">Los temas están hechos para la nueva interfaz. Con «Usar la interfaz clásica» activado (en la pestaña Interfaz), solo se ve parte del tema, como la fuente y los colores del texto.</template>
   <template name="EditorGameFont">Fuente</template>
-  <template name="EditorGameBasefont">Fuente</template>
+  <template name="EditorGameBasefont">Fuente del texto</template>
   <template name="EditorGameWebfont">Fuente web</template>
   <template name="EditorGameFontsize">Tamaño de fuente</template>
   <template name="EditorGameBackgroundColour">Color de fondo</template>
@@ -205,6 +205,7 @@
   <template name="EditorGameMapinteractive">El mapa se puede arrastrar y ampliar</template>
   <template name="EditorGameInterfacefont">Fuente de la interfaz</template>
   <template name="EditorGameInterfacefontDefault">Fuente del sistema</template>
+  <template name="EditorGameInterfacefontText">Igual que la fuente del texto</template>
   <template name="EditorGameInterfacefontHelp">La fuente y el tamaño de la barra de ubicación, los paneles y los botones. La fuente del sistema es la que usa el dispositivo del jugador para sus propios menús y botones. Deja el tamaño vacío para usar el predeterminado.</template>
   <template name="EditorGameAccentColour">Color de acento</template>
   <template name="EditorGameAccentColourHelp">El color de acento es para los enlaces, la brújula y el indicador de comandos.</template>

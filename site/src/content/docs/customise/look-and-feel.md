@@ -54,13 +54,15 @@ Themes are for the new interface. If **Use the classic interface** is ticked, on
 
 ### Text
 
-- **Font** - the font of the game's text. Click it for a list of fonts, each shown in its own font:
+- **Text font** - the font of the game's text. Click it for a list of fonts, each shown in its own font:
   - **This game's fonts** - fonts you have added with **Fonts...** (see below). **Add fonts...**, at the end of them, opens **Fonts...** from the list.
   - **Built into Quest Viva** - Literata, Nunito, Courier Prime, Special Elite and VT323, the themes' fonts. They come with the player, so every player sees them.
   - **On most computers** - fonts such as Georgia and Verdana, which most players' devices have. Each comes with fallbacks for devices that do not.
   - **Custom...** - type a list of fonts yourself, as CSS's `font-family` gives them, such as `'Book Antiqua', Palatino, serif`.
 - **Font size** - beside the font, in points. The default is 12.
-- **Interface font** - the font of the location bar, panes, menus and buttons, from the same list. **System font**, the default, is the one the player's device uses for its own menus and buttons. It is also in the list for the game's **Font**, so the text can match the panes. Beside it, the **Font size** of the location bar and panes, in points. Leave it empty for the default.
+- **Interface font** - the font of the location bar, panes, menus and buttons, from the same list. Beside it, the **Font size** of the location bar and panes, in points. Leave it empty for the default. The list starts with two more choices:
+  - **System font** - the default. This is the font that the player's device uses for its own menus and buttons. It is also in the list for the **Text font**, so the text can match the panes.
+  - **Same as text font** - one font for everything. The interface font changes when the text font changes. In the game file, this is `text`.
 - **Verb menu font** - when objects are links, the player clicks an object to open a menu of verbs. This is the font of that menu, from the same list. Beside it is the menu's **Font size**, in points. For the interface font at the game's text size, leave them as **Same as interface font** and empty. With the classic interface, this is **Arial** at 9 points. On a phone, the menu's text is made larger if necessary, so that it is easy to tap.
 - **Fonts...** - add any of the fonts on [Fontsource](https://fontsource.org), which has all of Google Fonts and other open source fonts. It suggests some good fonts for games, and searches more than 2,000 others, each shown in its own font. Choose one to see a sample, and to choose which letters to include. Latin and Latin Extended are chosen for you, which is enough for English and most European languages. Then click **Add to game**. To make it the game's font immediately, tick **Use it for the game's text**.
 
@@ -80,8 +82,8 @@ A game's own fonts can be used anywhere CSS can: in your [stylesheet](/customise
 
 Before **Fonts...**, a game could name a **Web font** from Google Fonts. When the game started, the player's browser downloaded it from Google, if it was online. A game that has one still works the same. The Appearance tab shows it with two buttons:
 
-- **Copy into game** - adds the same font from Fontsource to the game, as **Fonts...** does, and puts it at the front of the game's **Font**. This needs the internet.
-- **Stop using it** - goes back to the game's **Font**.
+- **Copy into game** - adds the same font from Fontsource to the game, as **Fonts...** does, and puts it at the front of the **Text font**. This needs the internet.
+- **Stop using it** - goes back to the game's **Text font**.
 
 In each colour box on these tabs, type any HTML colour, such as `DarkOrange` or `#336699`. Or click the palette button beside the box to choose one. As you type, the box suggests matching colour names, and the ▾ button lists them all. To clear a colour, empty the box or click its ×. When you clear them, the text, link and page colours go back to the theme's colours. For the Standard theme, this is **Default**, so the game follows the player's light or dark mode.
 
@@ -243,7 +245,7 @@ SetFontName ("Georgia, serif")
 msg ("You decide to keep out.")
 ```
 
-`SetFontName` can use any font in the **Font** list: the game's own fonts, the ones built into Quest Viva, or the ones most computers have. To use a font of your own, add it with **Fonts...** first.
+`SetFontName` can use any font in the **Text font** list: the game's own fonts, Quest Viva's built-in fonts, or the ones most computers have. To use a font of your own, add it with **Fonts...** first.
 
 `SetWebFontName` loads a font from Google Fonts while the game runs. It still works in games that use it, but the editor does not offer it now. A font added with **Fonts...** works offline and does not ask Google for anything.
 

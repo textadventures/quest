@@ -235,6 +235,7 @@
         <attribute>interfacefont</attribute>
         <nullable/>
         <defaultcaption>[EditorGameInterfacefontDefault]</defaultcaption>
+        <textfontcaption>[EditorGameInterfacefontText]</textfontcaption>
         <onlydisplayif>not GetBoolean(game, "classicinterface")</onlydisplayif>
       </control>
 

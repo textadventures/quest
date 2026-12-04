@@ -57,6 +57,11 @@ export const BUILT_IN_FONTS: FontChoice[] = [
 // The player's interface font when a game doesn't choose one: v2.css's --qv-font-ui
 export const SYSTEM_UI_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
+// The interface font's setting for "Same as text font", which Core's InitInterface sends as the
+// text font (--qv-font-body)
+export const TEXT_FONT = "text";
+export const isTextFont = (value: string | null | undefined) => (value ?? "").trim().toLowerCase() === TEXT_FONT;
+
 // Fonts most computers have, as EditorCore's FontsManager lists them
 export const SYSTEM_FONTS: FontChoice[] = [
     // What the device uses for its own menus and buttons, and the player for its interface

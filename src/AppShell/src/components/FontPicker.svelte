@@ -2,17 +2,18 @@
     // A font setting on the Appearance tab (a "font" control): the game's text font, or its
     // interface font. A list of fonts each shown in its own font: the game's own (added with the
     // Fonts dialog), the ones built into the player and the ones most computers have. Add fonts…
-    // under the game's own opens the Fonts dialog. Custom… is for typing a CSS font-family list,
+    // under the game's own opens the Fonts dialog. The interface font can also be the text font
+    // (TEXT_FONT), so it changes with it. Custom… is for typing a CSS font-family list,
     // and a setting that's none of those shows as one. See lib/fonts.ts.
     import { tick } from "svelte";
     import ChevronDown from "@lucide/svelte/icons/chevron-down";
     import Check from "@lucide/svelte/icons/check";
     import Plus from "@lucide/svelte/icons/plus";
-    import { BUILT_IN_FONTS, SYSTEM_FONTS, SYSTEM_UI_FONT, findFont, firstFamily, fontsDialogOpen, type FontChoice, type GameFont } from "#lib/fonts.js";
+    import { BUILT_IN_FONTS, SYSTEM_FONTS, SYSTEM_UI_FONT, TEXT_FONT, findFont, firstFamily, fontsDialogOpen, isTextFont, type FontChoice, type GameFont } from "#lib/fonts.js";
     import { t } from "#lib/i18n/index.js";
     import "#lib/builtin-fonts.js";
 
-    let { value, fonts, allowDefault = false, defaultLabel, defaultFont = SYSTEM_UI_FONT, label, onchange }: {
+    let { value, fonts, allowDefault = false, defaultLabel, defaultFont = SYSTEM_UI_FONT, textLabel, textFont = "inherit", label, onchange }: {
         value: string;
         // The game's own fonts
         fonts: GameFont[];
@@ -22,6 +23,11 @@
         defaultLabel?: string;
         // The font the Default choice means, which it's shown in
         defaultFont?: string;
+        // What the choice of the game's text font is called, for a setting that has one (the
+        // interface font)
+        textLabel?: string;
+        // The game's text font, which that choice is shown in
+        textFont?: string;
         // The control's caption, for the list's name
         label: string;
         onchange: (value: string) => void;
@@ -50,8 +56,13 @@
     // left out, unless it's the setting
     const notDefault = (f: FontChoice) => !allowDefault || !sameFont(f.stack, defaultFont) || sameFont(f.stack, value);
 
+    let firstOptions = $derived<Option[]>([
+        ...(allowDefault ? [{ key: "default", label: defaultName, stack: "", font: defaultFont }] : []),
+        ...(textLabel ? [{ key: "text", label: textLabel, stack: TEXT_FONT, font: textFont }] : []),
+    ]);
+    let isText = $derived(!!textLabel && isTextFont(value));
     let groups = $derived<Group[]>([
-        ...(allowDefault ? [{ heading: null, options: [{ key: "default", label: defaultName, stack: "", font: defaultFont }] }] : []),
+        ...(firstOptions.length ? [{ heading: null, options: firstOptions }] : []),
         {
             heading: t("fontPicker.gameFonts"),
             options: [
@@ -68,16 +79,17 @@
     let found = $derived(value.trim() ? findFont(value, fonts) : null);
     // Typing a font list in, chosen with Custom… or because the setting is none of the fonts here
     let customChosen = $state(false);
-    let custom = $derived(customChosen || (value.trim() !== "" && !found) || (value.trim() === "" && !allowDefault));
+    let custom = $derived(customChosen || (value.trim() !== "" && !found && !isText) || (value.trim() === "" && !allowDefault));
     let selectedKey = $derived(
         custom ? "custom"
             : !value.trim() ? "default"
+            : isText ? "text"
             : options.find(o => o.stack !== null && o.stack.trim() === value.trim())?.key
                 ?? options.find(o => o.stack && firstFamily(o.stack).toLowerCase() === firstFamily(value).toLowerCase())?.key
                 ?? "custom");
 
-    let shownLabel = $derived(custom ? t("fontPicker.customLabel") : !value.trim() ? defaultName : found ? fontName(found.font) : value);
-    let shownFont = $derived(custom ? "inherit" : !value.trim() ? defaultFont : value);
+    let shownLabel = $derived(custom ? t("fontPicker.customLabel") : !value.trim() ? defaultName : isText ? textLabel! : found ? fontName(found.font) : value);
+    let shownFont = $derived(custom ? "inherit" : !value.trim() ? defaultFont : isText ? textFont : value);
 
     let open = $state(false);
     let active = $state(0);

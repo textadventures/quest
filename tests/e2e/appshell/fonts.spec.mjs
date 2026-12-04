@@ -7,6 +7,8 @@
 // - The device's system font (the player's interface font) can be chosen for the text too.
 // - The interface font has System font, which empties the setting, and Custom… shows a box to type
 //   in. The system font isn't also in its list. An empty verb menu font is Same as interface font.
+// - The interface font can be Same as text font (#3202), which the verb menu font's default and the
+//   Preview's player follow.
 // - Fonts… adds a font from Fontsource, as <id>.font.css with the font and its licence in it,
 //   lists it in game.fontfiles and makes it the game's text font, which the Preview's player loads.
 // - Removing it deletes the file and puts the text font back to the fonts after it.
@@ -71,10 +73,10 @@ test('fonts', async ({ baseURL }) => {
         await page.locator('[data-value="game"][data-part="branch-control"]').click();
         await page.getByRole('button', { name: 'Appearance', exact: true }).click();
 
-        const textFont = page.getByRole('button', { name: /^Font: / });
+        const textFont = page.getByRole('button', { name: /^Text font: / });
         const uiFont = page.getByRole('button', { name: /^Interface font: / });
         await textFont.waitFor({ timeout: 10000 });
-        expect('the text font picker', (await textFont.getAttribute('aria-label')) === 'Font: Georgia', await textFont.getAttribute('aria-label'));
+        expect('the text font picker', (await textFont.getAttribute('aria-label')) === 'Text font: Georgia', await textFont.getAttribute('aria-label'));
         expect('a new game\'s Web font box', await page.locator('[data-webfont-control]').count() === 0, 'it shows');
         expect('a Google Fonts link', await page.locator('a[href*="fonts.google.com"]').count() === 0, 'it shows');
         console.log('PASS: a new game\'s Text section has a font picker, and no Web font box or Google Fonts link');
@@ -88,7 +90,7 @@ test('fonts', async ({ baseURL }) => {
 
         // A font built into the player
         await choose(textFont, 'Literata');
-        expect('the text font after choosing Literata', (await textFont.getAttribute('aria-label')) === 'Font: Literata', await textFont.getAttribute('aria-label'));
+        expect('the text font after choosing Literata', (await textFont.getAttribute('aria-label')) === 'Text font: Literata', await textFont.getAttribute('aria-label'));
         expect('the preview\'s font', (await sampleFont()).startsWith('Literata'), await sampleFont());
         const literata = await page.evaluate(async () => { await document.fonts.load('16px Literata'); return document.fonts.check('16px Literata'); });
         expect('the editor\'s copy of the built-in Literata', literata, 'it isn\'t loaded');
@@ -96,7 +98,7 @@ test('fonts', async ({ baseURL }) => {
 
         // The system font, for text to match the interface
         await choose(textFont, 'System font');
-        expect('the text font after choosing System font', (await textFont.getAttribute('aria-label')) === 'Font: System font', await textFont.getAttribute('aria-label'));
+        expect('the text font after choosing System font', (await textFont.getAttribute('aria-label')) === 'Text font: System font', await textFont.getAttribute('aria-label'));
         expect('the preview\'s font', (await sampleFont()).startsWith('system-ui'), await sampleFont());
         await choose(textFont, 'Literata');
         console.log('PASS: the system font can be chosen for the text');
@@ -123,6 +125,14 @@ test('fonts', async ({ baseURL }) => {
         expect('the interface font back to System font', (await uiFont.getAttribute('aria-label')) === 'Interface font: System font', await uiFont.getAttribute('aria-label'));
         console.log('PASS: the interface font has System font and Custom…, and the verb menu font says what its default is');
 
+        // Same as text font, which the verb menu font's default is then shown in. It stays chosen
+        // for the Preview below.
+        await choose(uiFont, 'Same as text font');
+        expect('the interface font after choosing Same as text font', (await uiFont.getAttribute('aria-label')) === 'Interface font: Same as text font', await uiFont.getAttribute('aria-label'));
+        const menuDefaultFont = await menuFont.locator('.font-picker-name').evaluate(el => getComputedStyle(el).fontFamily);
+        expect('the verb menu font\'s default, shown in', menuDefaultFont.startsWith('Literata'), menuDefaultFont);
+        console.log('PASS: the interface font can be the text font, and the verb menu font follows it');
+
         // Adding a font with the Fonts dialog, opened from a font picker's Add fonts…
         await textFont.click();
         await page.getByRole('listbox').getByRole('option', { name: 'Add fonts…', exact: true }).click();
@@ -146,7 +156,7 @@ test('fonts', async ({ baseURL }) => {
         ]), JSON.stringify(downloads));
         await dialog.getByRole('button', { name: 'Close' }).click();
 
-        expect('the text font after adding Lora', (await textFont.getAttribute('aria-label')) === 'Font: Lora', await textFont.getAttribute('aria-label'));
+        expect('the text font after adding Lora', (await textFont.getAttribute('aria-label')) === 'Text font: Lora', await textFont.getAttribute('aria-label'));
         expect('the preview\'s font with Lora', (await sampleFont()).startsWith('Lora'), await sampleFont());
         const css = await page.evaluate(() => document.head.querySelector('style[data-game-font="lora.font.css"]')?.textContent ?? '');
         expect('the font file', css.startsWith('/* Lora, a serif font from Fontsource') && css.includes('a test licence') && !css.includes('*/ (a test')
@@ -164,8 +174,18 @@ test('fonts', async ({ baseURL }) => {
             const families = await player.evaluate(() => [...document.fonts].map(f => `${f.family}:${f.status}`));
             throw new Error(`the Preview never loaded Lora: ${JSON.stringify(families)}`);
         });
+        // Its interface font is the text font
+        const uiFontInPlayer = await player.evaluate(() => {
+            const probe = document.createElement('span');
+            probe.style.fontFamily = 'var(--qv-font-ui)';
+            document.querySelector('qv-player').append(probe);
+            const family = getComputedStyle(probe).fontFamily;
+            probe.remove();
+            return family;
+        });
+        expect('the Preview\'s interface font', uiFontInPlayer.startsWith('Lora'), uiFontInPlayer);
         await page.click('.preview-pane button[title="Close the Preview"]');
-        console.log('PASS: the Preview\'s player loads the game\'s own font');
+        console.log('PASS: the Preview\'s player loads the game\'s own font, and uses it for the interface too');
 
         // Removing it
         await page.getByRole('button', { name: 'Fonts…', exact: true }).click();
@@ -173,7 +193,7 @@ test('fonts', async ({ baseURL }) => {
         await page.getByRole('button', { name: 'Remove', exact: true }).last().click();
         await dialog.locator('[data-game-font-row="Lora"]').waitFor({ state: 'detached', timeout: 10000 });
         await dialog.getByRole('button', { name: 'Close' }).click();
-        expect('the text font after removing Lora', (await textFont.getAttribute('aria-label')) === 'Font: Georgia', await textFont.getAttribute('aria-label'));
+        expect('the text font after removing Lora', (await textFont.getAttribute('aria-label')) === 'Text font: Georgia', await textFont.getAttribute('aria-label'));
         console.log('PASS: removing a font deletes it and the text font falls back on the fonts after it');
 
         const google = requested.filter(u => /google/.test(u));

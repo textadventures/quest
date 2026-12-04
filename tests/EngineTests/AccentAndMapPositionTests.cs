@@ -90,6 +90,15 @@ public class AccentAndMapPositionTests
     }
 
     [TestMethod]
+    public async Task TheTextFontAsInterfaceFont_FollowsTheTextFont()
+    {
+        var tokens = Tokens(await LoadAsync("<defaultfont>Verdana, sans-serif</defaultfont><interfacefont> Text </interfacefont>"));
+
+        tokens["--qv-font-ui"].ShouldBe("var(--qv-font-body)");
+        tokens["--qv-font-body"].ShouldBe("Verdana, sans-serif");
+    }
+
+    [TestMethod]
     public async Task AnInterfaceFontSize_IsTheUIFontSize()
     {
         Tokens(await LoadAsync("<interfacefontsize type=\"int\">14</interfacefontsize>"))["--qv-font-size-ui"]
