@@ -427,8 +427,8 @@
         --qv-map-selection: var(--color-primary-500);
     }
     .map-panel-info-on {
-        background-color: var(--color-surface-200-800);
-        color: var(--color-primary-500);
+        background-color: var(--color-surface-100-800);
+        color: var(--color-primary-600-400);
     }
     .map-panel :global(.qv-map-svg) {
         display: block;
@@ -470,8 +470,8 @@
         font: 1rem/1 system-ui, sans-serif;
     }
     .map-panel :global(.qv-map-zoom button:hover) {
-        background-color: var(--color-surface-200-800);
-        color: var(--color-primary-500);
+        background-color: var(--color-surface-100-800);
+        color: var(--color-primary-600-400);
     }
     /* Adding rooms and exits: handles round the selected room, big enough to tap on a touch
        screen, and the bar of up, down, in and out opposite the zoom buttons */
