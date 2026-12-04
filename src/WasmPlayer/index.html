@@ -39,7 +39,13 @@
             }
             // Embedded mode (see `embedded` in wasm-player.js), set here so the start screen
             // never paints with its branding.
-            if (params.get('embed') === '1') document.documentElement.classList.add('qv-embed');
+            if (params.get('embed') === '1') {
+                document.documentElement.classList.add('qv-embed');
+                // The page around it says light or dark (the editor's own setting), which stands
+                // in for the device's (chrome.css, ui-v2's scheme.ts)
+                var scheme = params.get('scheme');
+                if (scheme === 'light' || scheme === 'dark') document.documentElement.setAttribute('data-qv-host-scheme', scheme);
+            }
         })();
     </script>
     <style type="text/css">

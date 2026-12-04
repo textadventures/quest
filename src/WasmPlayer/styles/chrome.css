@@ -175,6 +175,18 @@
     background: light-dark(var(--color-surface-50), var(--color-surface-950));
 }
 
+/* And the page around it can say light or dark (?scheme=, the editor's own setting), which the
+   start screen, and the restart overlay before a game has chosen, follow instead of the device. */
+:root.qv-embed[data-qv-host-scheme="light"] :scope#qv-start,
+:root.qv-embed[data-qv-host-scheme="light"]:not([data-qv-scheme]) :scope#qv-restarting {
+    color-scheme: light;
+}
+
+:root.qv-embed[data-qv-host-scheme="dark"] :scope#qv-start,
+:root.qv-embed[data-qv-host-scheme="dark"]:not([data-qv-scheme]) :scope#qv-restarting {
+    color-scheme: dark;
+}
+
 :root.qv-embed :scope#qv-start > .card {
     background: none;
     box-shadow: none;

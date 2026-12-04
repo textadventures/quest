@@ -1,0 +1,92 @@
+<script lang="ts">
+    import { PUBLIC_WASM_PLAYER_URL } from "$app/env/public";
+    import { previewPane, previewPaneFocusRequest, connectPreviewPane, restartPreview, openPreviewDebugger, closePreviewPane, previewInWasmPlayer } from "#lib/editor-store.js";
+    import { t } from "#lib/i18n/index.js";
+    import X from "@lucide/svelte/icons/x";
+    import ChevronLeft from "@lucide/svelte/icons/chevron-left";
+    import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
+    import Bug from "@lucide/svelte/icons/bug";
+    import ExternalLink from "@lucide/svelte/icons/external-link";
+
+    // The Preview pane (#2937, docs/preview-pane-and-replay.md): the game in a frame beside the
+    // properties, playing in the player's embedded mode (?embed=1), which leaves its Restart and
+    // Debug buttons to this header. The frame posts 'ready' to this window, and gets one end of a
+    // MessageChannel back ('preview-port'), which the editor store uses from then on. The header's
+    // buttons send the player messages over it.
+    interface Props {
+        // On a narrow window the pane is a view of its own, with a way back to the tree
+        onback?: () => void;
+    }
+    const { onback }: Props = $props();
+
+    let frame = $state<HTMLIFrameElement | undefined>();
+    const pane = $derived($previewPane);
+
+    // Only this pane's frame gets a port, and only once per frame it loads
+    $effect(() => {
+        function onMessage(event: MessageEvent) {
+            if (!frame || event.source !== frame.contentWindow || event.data?.type !== "ready") return;
+            const channel = new MessageChannel();
+            const origin = new URL(frame.src, window.location.href).origin;
+            frame.contentWindow!.postMessage({ type: "preview-port" }, origin, [channel.port2]);
+            void connectPreviewPane(channel.port1);
+        }
+        window.addEventListener("message", onMessage);
+        return () => window.removeEventListener("message", onMessage);
+    });
+
+    // A Preview or a Restart is a click on purpose, so the game gets the cursor. The player only
+    // takes focus while its frame has it, so if the author clicks back into the editor while the
+    // game starts, the cursor stays there.
+    $effect(() => {
+        if ($previewPaneFocusRequest && frame) frame.focus();
+    });
+
+    function openInNewTab() {
+        void previewInWasmPlayer(PUBLIC_WASM_PLAYER_URL || "/player/", { newTab: true });
+    }
+</script>
+
+{#if pane}
+    <section class="preview-pane flex flex-1 min-w-0 flex-col bg-surface-50-950" aria-label={t("previewPane.title")}>
+        <header class="flex shrink-0 items-center gap-1 border-b border-surface-200-800 px-2 py-1">
+            {#if onback}
+                <button type="button" class="preview-pane-btn" onclick={onback} title={t("previewPane.back")} aria-label={t("previewPane.back")}><ChevronLeft size={16} /></button>
+            {/if}
+            <h2 class="flex-1 truncate text-sm font-semibold">{t("previewPane.title")}</h2>
+            <button type="button" class="preview-pane-btn" onclick={restartPreview} title={t("previewPane.restart")} aria-label={t("previewPane.restart")}><RotateCcw size={16} /></button>
+            {#if pane.canDebug}
+                <button type="button" class="preview-pane-btn" onclick={openPreviewDebugger} title={t("previewPane.debugger")} aria-label={t("previewPane.debugger")}><Bug size={16} /></button>
+            {/if}
+            <button type="button" class="preview-pane-btn" onclick={openInNewTab} title={t("previewPane.openInNewTab")} aria-label={t("previewPane.openInNewTab")}><ExternalLink size={16} /></button>
+            {#if !onback}
+                <button type="button" class="preview-pane-btn" onclick={closePreviewPane} title={t("previewPane.close")} aria-label={t("previewPane.close")}><X size={16} /></button>
+            {/if}
+        </header>
+        {#key pane.key}
+            <iframe
+                bind:this={frame}
+                class="preview-pane-frame flex-1 w-full border-0"
+                src={pane.src}
+                title={t("previewPane.frameTitle")}
+                allow="clipboard-write; fullscreen"
+            ></iframe>
+        {/key}
+    </section>
+{/if}
+
+<style>
+    .preview-pane-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: var(--radius-container);
+        color: var(--color-surface-600-400);
+    }
+    .preview-pane-btn:hover {
+        background-color: var(--color-surface-200-800);
+        color: var(--color-primary-500);
+    }
+</style>

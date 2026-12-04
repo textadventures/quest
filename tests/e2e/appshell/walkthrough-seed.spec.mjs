@@ -10,6 +10,7 @@
 // on 5175, so BroadcastChannel — same-origin only — actually works between the two tabs).
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { openPreview } from '../lib/open-preview.mjs';
 
 test('walkthrough-seed', async ({ baseURL }) => {
     const baseUrl = baseURL;
@@ -17,17 +18,21 @@ test('walkthrough-seed', async ({ baseURL }) => {
 
     const browser = await chromium.launch();
 
-    // Opens the player tab that clicking `button` starts, waits until `ready` says the game has got to
+    // Opens the Preview pane that clicking `button` starts, waits until `ready` says the game has got to
     // the point to sample, and returns the game's random seed and a random number from the game.
     async function sampleRun(ctx, page, button, ready) {
-        const [player] = await Promise.all([ctx.waitForEvent('page'), button.click()]);
         const errors = [];
-        player.on('pageerror', err => errors.push(err.message));
+        const onError = err => errors.push(err.message);
+        page.on('pageerror', onError);
+        const player = await openPreview(page, { clickPreview: () => button.click() });
         await player.waitForSelector('qv-command-bar input, #txtCommandDiv', { state: 'visible', timeout: 30000 });
         await player.waitForFunction(ready, null, { timeout: 30000 });
         const value = await player.evaluate(expr => window.QuestVivaTest.evaluate(expr), RANDOM_EXPRESSION);
         const seed = await player.evaluate(() => window.QuestVivaTest.seed());
-        await player.close();
+        // Closed, so the next one starts afresh: Preview again would restart this one, which keeps its seed
+        await page.click('.preview-pane button[title="Close the Preview"]');
+        await page.waitForSelector('.preview-pane', { state: 'detached' });
+        page.off('pageerror', onError);
         if (errors.length) throw new Error(`Player errors: ${JSON.stringify(errors)}`);
         return { seed, value: String(value) };
     }

@@ -4,7 +4,7 @@
     import { goto } from "$app/navigation";
     import { base } from "#lib/base-path.js";
     import { get } from "svelte/store";
-    import { isLoaded, isDirty, isEditingField, watchForExternalChanges, markFieldEditing, clearFieldEditing, saveGame, loadingStatus, addElementModal, addJavascriptModalOpen, addLibraryModalOpen, assetManagerOpen, publishModalOpen, codeViewPanelOpen, checkPanelOpen, lastOpenGameError, lastFailedGameBytes, createRoom, createObject, createPage, createFunction, createTimer, createWalkthrough, createTemplate, createDynamicTemplate, createObjectType, createJavascript, createIncludedLibrary, moveElementModal, moveElement, moveToFolderModal, setFunctionFolder, treePanelVisible, backupReminderFocusPending, codeViewCloseRequested, mapPanelOpen, isGamebook } from "#lib/editor-store.js";
+    import { isLoaded, isDirty, isEditingField, watchForExternalChanges, markFieldEditing, clearFieldEditing, saveGame, loadingStatus, addElementModal, addJavascriptModalOpen, addLibraryModalOpen, assetManagerOpen, publishModalOpen, codeViewPanelOpen, checkPanelOpen, lastOpenGameError, lastFailedGameBytes, createRoom, createObject, createPage, createFunction, createTimer, createWalkthrough, createTemplate, createDynamicTemplate, createObjectType, createJavascript, createIncludedLibrary, moveElementModal, moveElement, moveToFolderModal, setFunctionFolder, treePanelVisible, backupReminderFocusPending, codeViewCloseRequested, mapPanelOpen, isGamebook, previewPane, closePreviewPane } from "#lib/editor-store.js";
     import Toolbar from "#components/Toolbar.svelte";
     import UpgradeBanner from "#components/UpgradeBanner.svelte";
     import LibraryReloadBanner from "#components/LibraryReloadBanner.svelte";
@@ -15,6 +15,8 @@
     import CodeViewPanel from "#components/CodeViewPanel.svelte";
     import CheckPanel from "#components/CheckPanel.svelte";
     import MapPanel from "#components/MapPanel.svelte";
+    import PreviewPane from "#components/PreviewPane.svelte";
+    import { localStorageOrNull } from "#lib/web-storage.js";
     import { mapDock } from "#lib/map-dock-store.js";
     import SafeModeEditor from "#components/SafeModeEditor.svelte";
     import { isNarrow } from "#lib/layout.svelte.js";
@@ -50,15 +52,17 @@
     // isNarrow flips (e.g. rotating a tablet past the breakpoint) — resuming
     // on whichever pane was active is less surprising than snapping back to
     // the tree.
-    let mobilePane = $state<"tree" | "props" | "map">("tree");
+    let mobilePane = $state<"tree" | "props" | "map" | "preview">("tree");
 
     // The map (MapPanel), for text adventures: on a wide window, beside the properties or above
     // their tabs (#3146, chosen from the map's header and remembered: map-dock-store.ts), and on a
     // narrow one a view of its own, which opening it switches to. Going on from it to the
     // properties closes it there, so the ⋯ menu's Map, which only opens it, can bring it back.
+    // While the Preview pane is open, it takes the side and the map goes above the tabs.
     const showMap = $derived($mapPanelOpen && !$isGamebook);
-    const mapBeside = $derived(showMap && !isNarrow.current && $mapDock === "side");
-    const mapAbove = $derived(showMap && !isNarrow.current && $mapDock === "top");
+    const showPreview = $derived(!!$previewPane);
+    const mapBeside = $derived(showMap && !isNarrow.current && $mapDock === "side" && !showPreview);
+    const mapAbove = $derived(showMap && !isNarrow.current && ($mapDock === "top" || showPreview));
     let mapWidth = $state(420);
     const MAP_MIN_WIDTH = 240;
     const MAP_MAX_WIDTH = 1000;
@@ -72,6 +76,33 @@
     });
     $effect(() => {
         if (!showMap && mobilePane === "map") mobilePane = "tree";
+    });
+
+    // The Preview pane (PreviewPane): on a wide window, docked on the right, its width remembered
+    // in this browser; on a narrow one a view of its own, which opening it switches to and going
+    // back closes, like the map's.
+    const PREVIEW_WIDTH_KEY = "questviva-preview-width";
+    const PREVIEW_MIN_WIDTH = 280;
+    const PREVIEW_MAX_WIDTH = 1400;
+    let previewWidth = $state(readPreviewWidth());
+    function readPreviewWidth(): number {
+        const stored = Number(localStorageOrNull()?.getItem(PREVIEW_WIDTH_KEY));
+        return stored >= PREVIEW_MIN_WIDTH && stored <= PREVIEW_MAX_WIDTH ? stored : 480;
+    }
+    function handlePreviewSplitterPointerDown(e: PointerEvent) {
+        dragSplitter(e, previewWidth, -1, width => { previewWidth = Math.min(PREVIEW_MAX_WIDTH, Math.max(PREVIEW_MIN_WIDTH, width)); }, "x", () => {
+            try {
+                localStorageOrNull()?.setItem(PREVIEW_WIDTH_KEY, String(previewWidth));
+            } catch {
+                // Storage can be unavailable (private browsing, quota): the width lasts for this page
+            }
+        });
+    }
+    $effect(() => {
+        if ($previewPane && isNarrow.current) mobilePane = "preview";
+    });
+    $effect(() => {
+        if (!showPreview && mobilePane === "preview") mobilePane = "tree";
     });
 
     // The toolbar shows the backup reminder on its "Saved" chip while the tree (and so the
@@ -103,11 +134,13 @@
         dragSplitter(e, drawn, 1, height => { mapHeight = Math.min(MAP_MAX_HEIGHT, Math.max(MAP_MIN_HEIGHT, height)); }, "y");
     }
 
-    function dragSplitter(e: PointerEvent, startSize: number, direction: 1 | -1, setSize: (size: number) => void, axis: "x" | "y" = "x") {
+    function dragSplitter(e: PointerEvent, startSize: number, direction: 1 | -1, setSize: (size: number) => void, axis: "x" | "y" = "x", onDone?: () => void) {
         e.preventDefault();
         const start = axis === "x" ? e.clientX : e.clientY;
         document.body.style.cursor = axis === "x" ? "col-resize" : "row-resize";
         document.body.style.userSelect = "none";
+        // A frame under the pointer (the Preview's) would take the pointer events
+        document.body.classList.add("dragging-splitter");
 
         function onMove(moveEvent: PointerEvent) {
             setSize(startSize + direction * ((axis === "x" ? moveEvent.clientX : moveEvent.clientY) - start));
@@ -117,6 +150,8 @@
             document.removeEventListener("pointerup", onUp);
             document.body.style.cursor = "";
             document.body.style.userSelect = "";
+            document.body.classList.remove("dragging-splitter");
+            onDone?.();
         }
         document.addEventListener("pointermove", onMove);
         document.addEventListener("pointerup", onUp);
@@ -274,6 +309,20 @@
                         onactivate={() => { mobilePane = "props"; mapPanelOpen.set(false); }}
                     />
                 {/if}
+            {/if}
+            <!-- Outside Code View's branch, so opening Code View doesn't stop the game -->
+            {#if showPreview && !isNarrow.current}
+                <div
+                    role="separator"
+                    aria-orientation="vertical"
+                    class="w-1 shrink-0 cursor-col-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
+                    onpointerdown={handlePreviewSplitterPointerDown}
+                ></div>
+                <div class="preview-dock flex shrink-0 border-l border-surface-200-800" style:width="{previewWidth}px" style:max-width="60%">
+                    <PreviewPane />
+                </div>
+            {:else if showPreview && isNarrow.current && mobilePane === "preview"}
+                <PreviewPane onback={() => { closePreviewPane(); mobilePane = "tree"; }} />
             {/if}
         </div>
         <!-- Hidden while Code View is open: its unapplied edits aren't in what was checked, and a

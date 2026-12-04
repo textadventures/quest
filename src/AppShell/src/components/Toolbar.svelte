@@ -14,6 +14,7 @@
         publishModalOpen,
         openCheckPanel,
         previewInWasmPlayer,
+        previewPaneAvailable,
         undo, redo, canUndo, canRedo,
         navigateBack, navigateForward, canGoBack, canGoForward,
         treeNodes, selectedKey, isGamebook, openAddModal,
@@ -43,6 +44,7 @@
     import Package from "@lucide/svelte/icons/package";
     import ListChecks from "@lucide/svelte/icons/list-checks";
     import Play from "@lucide/svelte/icons/play";
+    import ExternalLink from "@lucide/svelte/icons/external-link";
     import Check from "@lucide/svelte/icons/check";
     import LoaderCircle from "@lucide/svelte/icons/loader-circle";
     import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
@@ -102,7 +104,7 @@
         publishModalOpen.set(true);
     }
 
-    async function handlePreview() {
+    async function handlePreview(newTab = false) {
         // Without this, a field the author is still mid-typing in (not yet blurred) never
         // commits into the bridge at all — Preview would open showing stale content, since text
         // inputs commit on blur/change, not on every keystroke. Same flush saveGame() already
@@ -111,8 +113,13 @@
         // if they're invalid the panel shows why and there's nothing worth previewing yet.
         if (!(await applyPendingCodeViewEdits())) return;
         await saveGame();
-        await previewInWasmPlayer(wasmPlayerUrl);
+        await previewInWasmPlayer(wasmPlayerUrl, { newTab });
     }
+
+    // The Preview split button's menu (the main action opens or restarts the Preview pane)
+    const previewMenuItems: DropdownMenuItem[] = [
+        { label: t("toolbar.previewInNewTab"), action: () => void handlePreview(true), icon: ExternalLink },
+    ];
 
     // While a CodeEditor (per-script Code view, or the raw XML panel) is on screen and editable,
     // Undo/Redo act on its own CodeMirror history instead of Quest's model — otherwise these
@@ -351,7 +358,19 @@
                 {/if}
                 <div class="toolbar-divider hidden md:block"></div>
                 {#if $gameFilename}
-                    <button type="button" class="btn btn-xs preset-filled-primary-500" onclick={handlePreview} title={t("toolbar.previewGame")}><Play size={14} /> <span class="hidden md:inline">{t("toolbar.preview")}</span></button>
+                    {#if previewPaneAvailable}
+                        <!-- A split button: the Preview pane, or a tab of its own from the menu -->
+                        <div class="inline-flex">
+                            <button type="button" class="btn btn-xs preset-filled-primary-500 rounded-r-none" onclick={() => handlePreview()} title={t("toolbar.previewGame")}><Play size={14} /> <span class="hidden md:inline">{t("toolbar.preview")}</span></button>
+                            <DropdownMenu items={previewMenuItems} align="left">
+                                {#snippet trigger(toggle, open)}
+                                    <button type="button" class="btn btn-xs preset-filled-primary-500 rounded-l-none border-l border-primary-700 px-1 h-full" onclick={toggle} title={t("toolbar.previewOptions")} aria-label={t("toolbar.previewOptions")} aria-haspopup="menu" aria-expanded={open}><ChevronDown size={14} /></button>
+                                {/snippet}
+                            </DropdownMenu>
+                        </div>
+                    {:else}
+                        <button type="button" class="btn btn-xs preset-filled-primary-500" onclick={() => handlePreview()} title={t("toolbar.previewGame")}><Play size={14} /> <span class="hidden md:inline">{t("toolbar.preview")}</span></button>
+                    {/if}
                 {/if}
                 <!-- Overflow menu: community links + Settings on desktop; also Delete/Assets/
                      Undo/Redo/File-menu items on mobile (see overflowItems) -->

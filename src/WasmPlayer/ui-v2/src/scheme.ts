@@ -24,6 +24,9 @@ const choices: readonly SchemeChoice[] = ['system', 'light', 'dark'];
 
 let choice: SchemeChoice = readChoice();
 const systemDark = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+// An embedded player (the editor's Preview pane) is told light or dark by the page around it
+// (?scheme=, set on <html> by index.html), which "system" follows instead of the device.
+const hostScheme = document.documentElement.getAttribute('data-qv-host-scheme');
 
 function readChoice(): SchemeChoice {
     try {
@@ -80,7 +83,7 @@ function hasDarkBackground(player: HTMLElement): boolean {
 export function applyScheme(player: HTMLElement): void {
     const choosable = canChoose(player);
     const dark = choosable
-        ? choice === 'dark' || (choice === 'system' && !!systemDark?.matches)
+        ? choice === 'dark' || (choice === 'system' && (hostScheme ? hostScheme === 'dark' : !!systemDark?.matches))
         : hasDarkBackground(player);
     player.setAttribute('data-qv-scheme', dark ? 'dark' : 'light');
     // Colours for one scheme are shown as they are, whichever that is (v2.css)

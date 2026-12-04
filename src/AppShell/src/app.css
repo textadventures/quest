@@ -266,3 +266,9 @@ input.input:not([type='color']):not([type='range']):active {
 .play-dark .anchor {
     color: var(--typo-anchor--color-dark);
 }
+
+/* While a splitter is dragged (routes/edit/+page.svelte), a frame under the pointer, the Preview
+   pane's, would take the pointer events and stop the drag. */
+body.dragging-splitter iframe {
+    pointer-events: none;
+}
