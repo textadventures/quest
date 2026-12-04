@@ -78,6 +78,9 @@
         --qv-pane-heading-fg: var(--qv-muted);
         --qv-pane-heading-bg: transparent;
         --qv-pane-highlight: #f59e0b;
+        /* The colour of the panes' buttons (the compass, an item's verbs), the page's accent unless
+           a pane theme or a stylesheet sets it. Their background follows --qv-pane-bg. */
+        --qv-pane-accent: var(--qv-accent-shown);
         --qv-menu-fg: var(--qv-text);
         --qv-menu-bg: var(--qv-bg);
         --qv-menu-hover-fg: var(--qv-bg);
@@ -748,6 +751,10 @@
         border-bottom: 1px solid var(--qv-hairline);
         background-color: var(--qv-pane-bg);
         color: var(--qv-pane-fg);
+        /* Its buttons are in the pane's colours (the button rule below). */
+        --qv-button-accent: var(--qv-pane-accent);
+        --qv-button-text: var(--qv-pane-fg);
+        --qv-button-under: var(--qv-pane-bg);
     }
 
     qv-pane + qv-pane {
@@ -981,11 +988,19 @@
 
     /* A way the player can go is tinted with the accent. One they can't is just a faint arrow or
        word, with no button drawn round it. Every other button in a pane (an item's verbs, the
-       command pane's links) is drawn the same way, so the panes have one look for a button. */
+       command pane's links) is drawn the same way, so the panes have one look for a button.
+       The tint is a see-through layer of the button's colour (--qv-button-ink) over the pane's
+       background, over the page's: with a pane theme or a stylesheet's --qv-pane-bg the buttons
+       are tints of the pane, and otherwise (--qv-pane-bg is transparent) of the page, as in the
+       exits strip. In a pane, qv-pane sets the colours to its own; the exits strip, outside the
+       panes, keeps the page's. The border is see-through too, so it shows over the tint: 26% over
+       a 12% tint is 35% of the colour in all. */
     .qv-compass-button,
     .qv-exit,
     .qv-pane-verb,
     qv-pane[data-qv-pane="commands"] a.cmdlink {
+        --qv-button-ink: var(--qv-button-accent, var(--qv-accent-shown));
+        --qv-button-tint: 12%;
         box-sizing: border-box;
         display: inline-flex;
         align-items: center;
@@ -994,10 +1009,13 @@
         min-width: 44px;
         min-height: 44px;
         padding: 0 0.5rem;
-        border: 1px solid color-mix(in srgb, var(--qv-accent-shown) 35%, var(--qv-bg));
+        border: 1px solid color-mix(in srgb, var(--qv-button-ink) 26%, transparent);
         border-radius: var(--qv-radius);
-        background-color: color-mix(in srgb, var(--qv-accent-shown) 12%, var(--qv-bg));
-        color: var(--qv-accent-shown);
+        background-color: var(--qv-bg);
+        background-image:
+            linear-gradient(color-mix(in srgb, var(--qv-button-ink) var(--qv-button-tint), transparent) 0 0),
+            linear-gradient(var(--qv-button-under, transparent) 0 0);
+        color: var(--qv-button-ink);
         font: inherit;
         font-size: calc(0.875 * var(--qv-font-size-ui));
         font-weight: 600;
@@ -1008,14 +1026,16 @@
     .qv-exit:hover,
     .qv-pane-verb:hover,
     qv-pane[data-qv-pane="commands"] a.cmdlink:hover {
-        background-color: color-mix(in srgb, var(--qv-accent-shown) 22%, var(--qv-bg));
+        /* The border, not a stronger tint, shows the pointer is over it: a stronger tint would take
+           a pane theme's text below 4.5:1 (Blood's orange on dark red, Nature's green). */
+        border-color: var(--qv-button-ink);
     }
 
     .qv-compass-button:disabled,
     qv-pane[data-qv-pane="commands"] a.cmdlink.disabled {
         opacity: 1;
         border-color: transparent;
-        background-color: transparent;
+        background: transparent;
         color: color-mix(in srgb, var(--qv-pane-fg) 30%, transparent);
         font-weight: normal;
         cursor: default;
@@ -1089,16 +1109,17 @@
         font-size: calc(0.9 * var(--qv-font-size-ui));
     }
 
-    /* The command pane's links are in the text colour rather than the accent, so they don't read
-       as more ways out. */
+    /* The command pane's links are in the pane's text colour rather than the accent, so they
+       don't read as more ways out. The border is 20% over a 6% tint, 25% in all. */
     qv-pane[data-qv-pane="commands"] a.cmdlink {
-        border-color: color-mix(in srgb, var(--qv-text) 25%, var(--qv-bg));
-        background-color: color-mix(in srgb, var(--qv-text) 6%, var(--qv-bg));
-        color: var(--qv-text);
+        --qv-button-ink: var(--qv-button-text, var(--qv-text));
+        --qv-button-tint: 6%;
+        border-color: color-mix(in srgb, var(--qv-button-ink) 20%, transparent);
     }
 
     qv-pane[data-qv-pane="commands"] a.cmdlink:hover {
-        background-color: color-mix(in srgb, var(--qv-text) 12%, var(--qv-bg));
+        --qv-button-tint: 12%;
+        border-color: var(--qv-button-ink);
     }
 
     .qv-status-bar .qv-status-item {
