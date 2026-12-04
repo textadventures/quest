@@ -7,7 +7,7 @@
     import {
         addFont, addLocalFont, DEFAULT_SUBSETS, fallbackFor, fetchCatalogue, fetchFontDetails, firstFamily, FONT_CATEGORIES,
         FONT_FILE_ACCEPT, fontStack, gameFonts, listFont, localFontFile, previewUrl, readLocalFontFiles, RECOMMENDED_FONTS,
-        removeFont, subsetLabel,
+        isTextFont, removeFont, subsetLabel,
         type FontDetails, type FontSummary, type GameFont, type LocalFontFace,
     } from "#lib/fonts.js";
     import { setAttribute, removeAttribute } from "#lib/editor-store.js";
@@ -33,6 +33,9 @@
 
     const usedFor = (font: GameFont) => (["defaultfont", ...(interfaceFont ? ["interfacefont"] : [])])
         .filter(attribute => firstFamily(get(attribute) ?? "").toLowerCase() === font.family.toLowerCase());
+    // An interface font of "Same as text font" uses the text font, but removing a font leaves it
+    // as it is, so it's only in the row's label
+    const interfaceFollowsText = $derived(interfaceFont && isTextFont(get("interfacefont")));
 
     // Fonts from Fontsource, shown in their own font if it can be downloaded
     // Which previews have been asked for: not shown, so not reactive
@@ -286,7 +289,7 @@
                         <span class="flex-1 min-w-0">
                             <span class="block text-lg truncate" style:font-family={font.stack}>{font.family}</span>
                             <span class="block text-xs text-surface-600-400 truncate">
-                                {font.file}{#if using.includes("defaultfont")} · {t("fontsModal.usedForText")}{/if}{#if using.includes("interfacefont")} · {t("fontsModal.usedForInterface")}{/if}
+                                {font.file}{#if using.includes("defaultfont")} · {t("fontsModal.usedForText")}{/if}{#if using.includes("interfacefont") || (interfaceFollowsText && using.includes("defaultfont"))} · {t("fontsModal.usedForInterface")}{/if}
                             </span>
                             {#if !font.listed}
                                 <span class="block text-xs text-warning-700-300">{t("fontsModal.notLoaded")}</span>

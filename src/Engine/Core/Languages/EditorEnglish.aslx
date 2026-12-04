@@ -175,7 +175,7 @@
   <template name="EditorGameTheme">Theme</template>
   <template name="EditorGameThemeClassicHelp">Themes are made for the new interface. With "Use the classic interface" turned on (on the Interface tab), only some of a theme shows, such as its text font and colours.</template>
   <template name="EditorGameFont">Text</template>
-  <template name="EditorGameBasefont">Font</template>
+  <template name="EditorGameBasefont">Text font</template>
   <template name="EditorGameWebfont">Web font</template>
   <template name="EditorGameFontsize">Font size</template>
   <template name="EditorGameBackgroundColour">Page colour</template>
@@ -209,6 +209,7 @@
   <template name="EditorGameMapinteractive">Map can be dragged and zoomed</template>
   <template name="EditorGameInterfacefont">Interface font</template>
   <template name="EditorGameInterfacefontDefault">System font</template>
+  <template name="EditorGameInterfacefontText">Same as text font</template>
   <template name="EditorGameInterfacefontHelp">The font and size of the location bar, panes and buttons. System font is the one the player's device uses for its own menus and buttons. Leave the size empty for the default.</template>
   <template name="EditorGameAccentColour">Accent colour</template>
   <template name="EditorGameAccentColourHelp">The accent colour is for links, the compass and the command prompt.</template>

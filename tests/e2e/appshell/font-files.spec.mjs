@@ -65,7 +65,7 @@ test('font files', async ({ baseURL }) => {
         await page.waitForSelector('button[title="More"]', { timeout: 30000 });
         await page.locator('[data-value="game"][data-part="branch-control"]').click();
         await page.getByRole('button', { name: 'Appearance', exact: true }).click();
-        const textFont = page.getByRole('button', { name: /^Font: / });
+        const textFont = page.getByRole('button', { name: /^Text font: / });
         await textFont.waitFor({ timeout: 10000 });
 
         // Offline: adding a font from a file mustn't need the internet
@@ -113,7 +113,7 @@ test('font files', async ({ baseURL }) => {
         await dialog.getByRole('button', { name: 'Close' }).click();
         await context.setOffline(false);
 
-        expect('the text font', (await textFont.getAttribute('aria-label')) === 'Font: Grimoire', await textFont.getAttribute('aria-label'));
+        expect('the text font', (await textFont.getAttribute('aria-label')) === 'Text font: Grimoire', await textFont.getAttribute('aria-label'));
         const css = await page.evaluate(() => document.head.querySelector('style[data-game-font="grimoire.font.css"]')?.textContent ?? '');
         const rules = css.match(/@font-face \{[^}]*\}/g) ?? [];
         expect('the font file\'s first line', css.startsWith("/* Grimoire, a sans-serif font from the author's own files: Grimoire-Regular.woff2, Grimoire-BoldItalic.woff2, gr-semi.ttf"), css.slice(0, 200));

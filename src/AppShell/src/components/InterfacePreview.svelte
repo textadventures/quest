@@ -54,7 +54,7 @@
     let look = $derived(appearance.schemes[0]);
     // The top bar's light or dark button, while the game follows the player's mode
     let schemeButton = $derived(appearance.schemes.length > 1);
-    let uiFont = $derived((get("interfacefont") ?? "").trim() || 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif');
+    let uiFont = $derived(appearance.uiFont);
     let widePanes = $derived(layout.wide === "sidepanes" && layout.panes.length > 0);
     let hasPanes = $derived(layout.panes.length > 0);
     // On a phone with no panes, a map meant for the panes is above the game

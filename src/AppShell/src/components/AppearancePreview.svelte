@@ -23,7 +23,7 @@
     let showCommandBar = $derived(/^true$/i.test(get("showcommandbar") ?? ""));
     let links = $derived(/^true$/i.test(get("enablehyperlinks") ?? ""));
     // v2's interface font (v2.css --qv-font-ui), for the location bar
-    let uiFont = $derived((get("interfacefont") ?? "").trim() || 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif');
+    let uiFont = $derived(look.uiFont);
     let placeholder = $derived((get("commandplaceholder") ?? "").trim() || t("appearancePreview.typeHere"));
     let menuFont = $derived(look.menu.font || uiFont);
 

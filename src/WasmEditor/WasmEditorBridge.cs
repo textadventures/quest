@@ -98,7 +98,11 @@ internal record ControlInfo(
     string? DefaultFont = null,
     // <defaultfrom> - on a <nullable/> "font" control: another font control's attribute, whose
     // font the empty choice means, and is shown in, once that one is set.
-    string? DefaultFrom = null);
+    string? DefaultFrom = null,
+    // <textfontcaption> - on the interface font's "font" control: what its choice of the game's
+    // text font is called. Choosing it sets "text", which Core's InitInterface turns into the
+    // text font.
+    string? TextFontCaption = null);
 
 // LeftoverFeature is set when the tab is shown only because its feature (a "feature_..."
 // checkbox, on the game when LeftoverFeatureOnGame) is turned off while the element still has
@@ -4920,7 +4924,8 @@ public partial class WasmEditorBridge
             BlankLineAfter: ctrl.ControlType == "orderedlist" ? ctrl.GetString("blanklineafter") : null,
             DefaultCaption: ctrl.ControlType == "font" ? ctrl.GetString("defaultcaption") : null,
             DefaultFont: ctrl.ControlType == "font" ? ctrl.GetString("defaultfont") : null,
-            DefaultFrom: ctrl.ControlType == "font" ? ctrl.GetString("defaultfrom") : null);
+            DefaultFrom: ctrl.ControlType == "font" ? ctrl.GetString("defaultfrom") : null,
+            TextFontCaption: ctrl.ControlType == "font" ? ctrl.GetString("textfontcaption") : null);
     }
 
     // The attributes by their captions on the editor, where it has a control for them.

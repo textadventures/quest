@@ -80,8 +80,15 @@
       JS.QuestUI.setInterfaceString ("TypeHereLabel", "[TypeHereLabel]")
       JS.QuestUI.setInterfaceString ("ContinueLabel", "[ContinueLabel]")
       AddMenuTokens (tokens)
+      // "text" is the text font (InitTextDefaults' --qv-font-body), web font and all, which the
+      // verb menus then follow too unless they have their own
       if (HasString(game, "interfacefont")) {
-        AddUIToken (tokens, "--qv-font-ui", game.interfacefont)
+        if (LCase(Trim(game.interfacefont)) = "text") {
+          AddUIToken (tokens, "--qv-font-ui", "var(--qv-font-body)")
+        }
+        else {
+          AddUIToken (tokens, "--qv-font-ui", game.interfacefont)
+        }
       }
       // In points, like the text's font size. 0 or less is the player's own size.
       if (HasInt(game, "interfacefontsize")) {

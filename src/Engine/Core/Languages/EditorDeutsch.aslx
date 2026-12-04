@@ -176,7 +176,7 @@
   <template name="EditorGameTheme">Thema</template>
   <template name="EditorGameThemeClassicHelp">Themen sind für die neue Oberfläche gemacht. Wenn „Klassische Oberfläche verwenden“ (auf der Registerkarte Oberfläche) eingeschaltet ist, wird nur ein Teil des Themas angezeigt, etwa die Schriftart und die Farben des Textes.</template>
   <template name="EditorGameFont">Schriftart</template>
-  <template name="EditorGameBasefont">Schriftart</template>
+  <template name="EditorGameBasefont">Schriftart des Textes</template>
   <template name="EditorGameWebfont">Webschriftart</template>
   <template name="EditorGameFontsize">Schriftgröße</template>
   <template name="EditorGameBackgroundColour">Spielfeldfarbe</template>
@@ -209,6 +209,7 @@
   <template name="EditorGameMapinteractive">Karte kann verschoben und gezoomt werden</template>
   <template name="EditorGameInterfacefont">Schriftart der Oberfläche</template>
   <template name="EditorGameInterfacefontDefault">Systemschrift</template>
+  <template name="EditorGameInterfacefontText">Wie Schriftart des Textes</template>
   <template name="EditorGameInterfacefontHelp">Die Schriftart und -größe der Raumleiste, der Bereiche und der Schaltflächen. Die Systemschrift ist die, die das Gerät des Spielers für seine eigenen Menüs und Schaltflächen verwendet. Die Größe leer lassen für den Standardwert.</template>
   <template name="EditorGameAccentColour">Akzentfarbe</template>
   <template name="EditorGameAccentColourHelp">Die Akzentfarbe ist für Links, den Kompass und die Eingabeaufforderung.</template>
