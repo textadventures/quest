@@ -12,6 +12,12 @@ const GameSaver = (() => {
 
     function openDatabase() {
         return new Promise((resolve, reject) => {
+            // No IndexedDB at all (Firefox with it turned off): storage this browser won't give,
+            // reported the way a blocked one is, so isStorageError knows it.
+            if (!window.indexedDB) {
+                reject(new DOMException('IndexedDB is not available.', 'SecurityError'));
+                return;
+            }
             const request = indexedDB.open('quest-viva-saves', 1);
 
             request.onupgradeneeded = () => {

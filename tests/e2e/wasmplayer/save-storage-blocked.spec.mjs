@@ -178,6 +178,47 @@ test('save-storage-blocked: Save button, engine fails', async ({ baseURL }) => {
         check(message.includes('The game could not be saved.'), `the message says the game could not be saved (${message})`);
         check(!message.includes("Saving here isn't available"), "the message doesn't blame the browser's storage");
         check(await page.locator('#qv-saves-save-new').isEnabled(), 'the Save button is usable again');
+
+        // Save to file goes through the engine too, and says so the same way.
+        await page.evaluate(() => {
+            const el = document.getElementById('qv-saves-error');
+            el.textContent = '';
+            el.style.display = 'none';
+        });
+        await page.locator('#qv-saves-download').click();
+        await error.waitFor({ state: 'visible', timeout: 5000 })
+            .catch(() => { throw new Error('the dialog shows no message after Save to file failed'); });
+        check((await error.innerText()).includes('The game could not be saved.'), 'Save to file says the game could not be saved');
+        check(pageErrors.length === 0, `no uncaught page errors (${pageErrors.join('; ')})`);
+    } finally {
+        await browser.close();
+    }
+});
+
+// No IndexedDB at all (Firefox with it turned off): a typed save still says saving here isn't
+// available, as a blocked store does.
+test('save-storage-blocked: typed save, no IndexedDB', async ({ baseURL }) => {
+    const browser = await chromium.launch();
+    const page = await browser.newPage();
+    const pageErrors = [];
+    page.on('pageerror', err => pageErrors.push(err.message));
+    await page.addInitScript(() => {
+        Object.defineProperty(window, 'indexedDB', { value: null, configurable: true });
+    });
+    const outputText = () => page.$eval('qv-output', el => el.textContent);
+
+    try {
+        await page.goto(`${baseURL}/?url=/examples/simple.aslx&ui=v2`);
+        await page.waitForFunction(
+            () => !document.getElementById('qv-start') && window.canSendCommand === true
+                && document.querySelector('qv-output')?.textContent.includes('You are in'),
+            null, { timeout: 30000 });
+        await page.fill('qv-command-bar input', 'save');
+        await page.press('qv-command-bar input', 'Enter');
+        await page.waitForFunction(
+            () => document.querySelector('qv-output')?.textContent.includes("Saving here isn't available"),
+            null, { timeout: 15000 })
+            .catch(async () => { throw new Error(`no "Saving here isn't available" in the output: ${(await outputText()).slice(-300)}`); });
         check(pageErrors.length === 0, `no uncaught page errors (${pageErrors.join('; ')})`);
     } finally {
         await browser.close();
