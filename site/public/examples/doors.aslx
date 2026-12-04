@@ -1,0 +1,200 @@
+<asl version="610">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="Doors, locks and keys">
+    <gameid>7c1f0a52-6d3e-4b8a-9f21-3a5d2e8c4b17</gameid>
+    <version>1.0</version>
+    <firstpublished>2026</firstpublished>
+    <author>Quest Viva</author>
+    <description>The example game for the "Doors, locks and keys" page of the Quest Viva documentation: a locked exit and a key, a door that opens and closes from both sides, a combination lock, and a hammock you can't leave.</description>
+    <feature_advancedscripts />
+    <showcommandbar />
+    <start type="script">
+      game.code = ToString(GetRandomInt(1000, 9999))
+    </start>
+  </game>
+  <object name="lounge">
+    <inherit name="editor_room" />
+    <description>The lounge is very retro. The door to the west is {either door.isopen:open|closed}.</description>
+    <beforeenter type="script">
+      MoveObject (door, lounge)
+    </beforeenter>
+    <object name="player">
+      <inherit name="editor_object" />
+      <inherit name="editor_player" />
+    </object>
+    <object name="door">
+      <inherit name="editor_object" />
+      <inherit name="container_closed" />
+      <inherit name="container_lockable" />
+      <feature_container />
+      <scenery />
+      <look>A sturdy wooden door with a keyhole.</look>
+      <keycount type="int">1</keycount>
+      <key type="object">iron key</key>
+      <unlockmessage>You unlock the door.</unlockmessage>
+      <lockmessage>You lock the door.</lockmessage>
+    </object>
+    <object name="iron key">
+      <inherit name="editor_object" />
+      <take />
+      <look>A heavy iron key.</look>
+    </object>
+    <exit alias="west" to="kitchen">
+      <inherit name="westdirection" />
+      <runscript />
+      <script type="script">
+        if (door.isopen) {
+          MoveObject (game.pov, this.to)
+        }
+        else {
+          msg ("The door is closed.")
+        }
+      </script>
+    </exit>
+  </object>
+  <object name="kitchen">
+    <inherit name="editor_room" />
+    <description>A small kitchen. The door to the east is {either door.isopen:open|closed}. The back door to the south leads to the garden.</description>
+    <beforeenter type="script">
+      MoveObject (door, kitchen)
+    </beforeenter>
+    <object name="back door">
+      <inherit name="editor_object" />
+      <scenery />
+      <look>The back door has a brass lock.</look>
+      <unlock type="script">
+        if (Got(brass key)) {
+          msg ("You unlock the door with the brass key.")
+          UnlockExit (garden exit)
+        }
+        else {
+          msg ("You need a key.")
+        }
+      </unlock>
+    </object>
+    <object name="brass key">
+      <inherit name="editor_object" />
+      <take />
+      <look>A small brass key.</look>
+    </object>
+    <exit alias="east" to="lounge">
+      <inherit name="eastdirection" />
+      <runscript />
+      <script type="script">
+        if (door.isopen) {
+          MoveObject (game.pov, this.to)
+        }
+        else {
+          msg ("The door is closed.")
+        }
+      </script>
+    </exit>
+    <exit name="garden exit" alias="south" to="garden">
+      <inherit name="southdirection" />
+      <locked />
+      <lockmessage>The back door is locked.</lockmessage>
+    </exit>
+  </object>
+  <object name="garden">
+    <inherit name="editor_room" />
+    <description>A neat garden. To the east is a shed with a steel door.</description>
+    <object name="note">
+      <inherit name="editor_object" />
+      <take />
+      <look>Someone has scribbled {game.code} on it.</look>
+    </object>
+    <object name="keypad">
+      <inherit name="editor_object" />
+      <scenery />
+      <feature_usegive />
+      <look>A keypad with the digits 0 to 9.</look>
+      <use type="script">
+        msg ("Enter the code:")
+        code = GetInput()
+        if (code = game.code) {
+          msg ("The keypad beeps, and the lock clicks open.")
+          UnlockExit (shed exit)
+        }
+        else {
+          msg ("The keypad buzzes angrily.")
+        }
+      </use>
+    </object>
+    <exit alias="north" to="kitchen">
+      <inherit name="northdirection" />
+    </exit>
+    <exit name="shed exit" alias="east" to="shed">
+      <inherit name="eastdirection" />
+      <locked />
+      <lockmessage>The shed door is locked. There is a keypad next to it.</lockmessage>
+    </exit>
+  </object>
+  <object name="shed">
+    <inherit name="editor_room" />
+    <description>A dusty shed. A hammock hangs between two posts.</description>
+    <object name="hammock">
+      <inherit name="editor_object" />
+      <look>It looks very comfortable.</look>
+      <lie type="script">
+        msg ("You lie in the hammock. It wraps itself around you.")
+        PreventPlayerLeaving ("You can't go anywhere while you're in the hammock. You could GET UP.")
+      </lie>
+    </object>
+    <command name="get up">
+      <pattern>get up;get out;get out of hammock;stand;stand up</pattern>
+      <script>
+        msg ("You climb out of the hammock.")
+        AllowPlayerLeaving ()
+      </script>
+    </command>
+    <exit alias="west" to="garden">
+      <inherit name="westdirection" />
+    </exit>
+  </object>
+  <walkthrough name="everything">
+    <steps>
+      <![CDATA[
+      w
+      assert:game.pov.parent = lounge
+      open door
+      take iron key
+      unlock door
+      assert:door.isopen
+      w
+      assert:game.pov.parent = kitchen
+      close door
+      lock door
+      assert:door.locked
+      e
+      assert:game.pov.parent = kitchen
+      open door
+      e
+      assert:game.pov.parent = lounge
+      w
+      s
+      unlock back door
+      take brass key
+      unlock back door
+      s
+      assert:game.pov.parent = garden
+      e
+      use keypad
+      0000
+      assert:game.pov.parent = garden
+      take note
+      x note
+      use keypad
+      4591
+      e
+      assert:game.pov.parent = shed
+      lie on hammock
+      w
+      assert:game.pov.parent = shed
+      get up
+      w
+      assert:game.pov.parent = garden
+      ]]>
+    </steps>
+  </walkthrough>
+</asl>

@@ -20,18 +20,23 @@ const packageName = "@textadventures/quest-viva-wasmplayer";
 
 // Fetches with a few retries, so a moment's network trouble doesn't fail the build. A failure that
 // lasts still does: a demo page that can't play would ship broken examples on every page.
-async function fetchWithRetry(url, options) {
+// waitForCdn: a 404 is retried too, for about a minute. jsDelivr answers 404 for a version
+// until it has synced it from npm, which takes up to a minute after the publish, and a site
+// build in that window (say, one started by the push that released it) would otherwise fail.
+async function fetchWithRetry(url, options, { waitForCdn = false } = {}) {
+    const attempts = waitForCdn ? 6 : 3;
+    const delay = waitForCdn ? 5000 : 1000;
     let lastError;
-    for (let attempt = 1; attempt <= 3; attempt++) {
+    for (let attempt = 1; attempt <= attempts; attempt++) {
         try {
             const response = await fetch(url, options);
             if (response.ok) return response;
             lastError = new Error(`HTTP ${response.status} for ${url}`);
-            if (response.status < 500) break;
+            if (response.status < 500 && !(waitForCdn && response.status === 404)) break;
         } catch (err) {
             lastError = err;
         }
-        await new Promise(resolve => setTimeout(resolve, attempt * 1000));
+        if (attempt < attempts) await new Promise(resolve => setTimeout(resolve, attempt * delay));
     }
     throw new Error(`Demo page: ${lastError?.message ?? lastError}`);
 }
@@ -141,6 +146,6 @@ export function buildDemoPage(template, base) {
 
 export async function fetchDemoPage() {
     const base = demoPlayerBase(await demoPlayerVersion());
-    const response = await fetchWithRetry(base + "index.html");
+    const response = await fetchWithRetry(base + "index.html", undefined, { waitForCdn: true });
     return buildDemoPage(await response.text(), base);
 }

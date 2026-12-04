@@ -3,6 +3,8 @@ title: Asking the player
 description: Ask the player for typed input, a yes/no answer or a choice from a menu, and wait for a key press
 ---
 
+import QuestDemo from "../../../../components/QuestDemo.astro";
+
 Sometimes a script needs an answer from the player before it can continue. For example, it needs their character's name, whether they really want to jump, or which flowers they want to buy. Quest Viva gives you four ways to ask:
 
 | You want | Use | In the editor |
@@ -15,6 +17,10 @@ Sometimes a script needs an answer from the player before it can continue. For e
 Each of these stops the script until the player answers. Then the script continues from the next line. In games saved in Quest Viva, questions and menus show as numbered links in the game text. The player can click one, or type its number or its text.
 
 For a conversation with a character, also look at [Pages](/tutorial/using-pages). Pages are usually better than a series of menus for a full conversation.
+
+The example game below uses each of the four. Play it to try them, or download it and open it in the editor.
+
+<QuestDemo src="/examples/asking.aslx" title="Asking the player" />
 
 ## Typed input
 

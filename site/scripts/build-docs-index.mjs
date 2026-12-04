@@ -162,7 +162,7 @@ function readHelpPageTitles() {
   for (const url of [...paths].sort()) {
     const [path, anchor] = url.split("#");
     const slug = path.replace(/^\/|\/$/g, "");
-    const candidates = [`${slug}.md`, `${slug}/index.md`, `${slug}.mdx`];
+    const candidates = [`${slug}.md`, `${slug}/index.md`, `${slug}.mdx`, `${slug}/index.mdx`];
     let text = null;
     for (const c of candidates) {
       const file = join(docsDir, ...c.split("/"));

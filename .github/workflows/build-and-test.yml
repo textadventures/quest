@@ -239,12 +239,16 @@ jobs:
         run: dotnet test --no-build --configuration Release --verbosity normal
 
       # The docs site's example games, which its pages play (site/src/components/QuestDemo.astro)
-      # and offer to download, checked against this engine so they can't drift from it.
+      # and offer to download, checked against this engine so they can't drift from it. A game
+      # with walkthroughs is played through them too, so it still does what its page says.
       - name: Check the docs site's example games
         run: |
           for game in site/public/examples/*.aslx; do
             echo "::group::$game"
             dotnet src/Cli/bin/Release/net11.0/qv.dll check "$game"
+            if grep -q '<walkthrough' "$game"; then
+              dotnet src/Cli/bin/Release/net11.0/qv.dll walkthrough --quiet "$game"
+            fi
             echo "::endgroup::"
           done
 

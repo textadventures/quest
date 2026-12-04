@@ -3,6 +3,8 @@ title: Time, turns and timers
 description: Run scripts every turn, a number of turns later, or after a number of real seconds, and keep a turn counter or game clock
 ---
 
+import QuestDemo from "../../../../components/QuestDemo.astro";
+
 A game that only reacts to the player can seem static. This page shows how to make things happen by themselves. For example, a guard comes back three turns after he leaves, or hunger increases every turn. Or a clock moves on as the player acts, or a bee buzzes past every 20 seconds.
 
 Quest Viva measures time in two ways. Turns pass when the player does something. Real seconds pass whatever the player does.
@@ -15,6 +17,10 @@ Quest Viva measures time in two ways. Turns pass when the player does something.
 | Something to happen once, a number of seconds from now | `SetTimeout` or `SetTimeoutID` | "Run script after a number of seconds", in the Timers category |
 
 Turns are usually the better choice. A player who stops to think, reads slowly or uses a screen reader loses nothing. Also, the game works in the same way every time that someone plays it.
+
+The example game below has each of the examples on this page. Play it to try them, or download it and open it in the editor.
+
+<QuestDemo src="/examples/time.aslx" title="Time, turns and timers" />
 
 ## Turn scripts
 

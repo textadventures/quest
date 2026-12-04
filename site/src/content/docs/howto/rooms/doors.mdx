@@ -3,6 +3,8 @@ title: Doors, locks and keys
 description: Lock an exit and unlock it later, use a key, make a door that opens and closes from both sides, add a combination lock, and stop the player leaving
 ---
 
+import QuestDemo from "../../../../components/QuestDemo.astro";
+
 Most text adventures do not show doors. When the player goes into the kitchen, the game assumes that they open the door. But sometimes a way must stay closed until the player does something. For example, they find a key, type a code, or persuade a guard to move. This page shows how to make each of these.
 
 | You want | Use |
@@ -12,6 +14,10 @@ Most text adventures do not show doors. When the player goes into the kitchen, t
 | A door the player can open, close, lock and unlock from both sides | A [door object](#a-door-between-two-rooms) that the exits check |
 | A keypad or combination lock | [`GetInput()`](#a-combination-lock) and a locked exit |
 | To stop the player leaving, whichever way they try | [`notallowedtoexit`](#stopping-the-player-leaving) |
+
+The example game below has all of these. Play it to try them, or download it and open it in the editor.
+
+<QuestDemo src="/examples/doors.aslx" title="Doors, locks and keys" />
 
 ## Locking an exit
 
