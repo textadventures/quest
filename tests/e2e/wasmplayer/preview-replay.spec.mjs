@@ -1,7 +1,7 @@
 // A Preview's Replay to here (docs/preview-pane-and-replay.md, step 6), with this spec as the
 // editor (as preview-restart-protocol.spec.mjs):
-//   1. A replay reaches the same room and state, on a game with random numbers and a timer whose
-//      ticks came between commands, and marks nothing as changed.
+//   1. A replay reaches the same room and state, on a game with random numbers, a wait, and a
+//      timer whose ticks came between commands, and marks nothing as changed.
 //   2. The record carries on after a replay: a second replay works, and so does one after
 //      playing on.
 //   3. After an edit, the first step whose output differs is marked with a notice, and reported.
@@ -101,6 +101,13 @@ test('preview-replay', async ({ baseURL }) => {
 
         await preview.send('roll', 'You rolled');
         await preview.send('roll', 'You rolled');
+        // A wait, ended by the player: a wait: step.
+        await preview.page.locator('qv-command-bar input:visible').fill('ponder');
+        await preview.page.locator('qv-command-bar input:visible').press('Enter');
+        await preview.waitForOutput('You ponder.', '"ponder"');
+        await preview.page.locator('.qv-continue').click();
+        await preview.waitForOutput('An idea comes.', 'The wait didn\'t end');
+        await preview.page.evaluate(() => window.WebPlayer.whenTurnOver());
         await preview.send('wind', 'You wind the clock.');
         // The bell rings twice on the real-time clock, between commands.
         await preview.waitForOutput('The bell rings (2).', 'The timer didn\'t ring');
@@ -113,6 +120,7 @@ test('preview-replay', async ({ baseURL }) => {
         }
         const recorded = (await preview.replayState()).steps;
         if (!recorded.some(step => /^tick:\d+$/.test(step))) throw new Error(`No tick steps recorded: ${JSON.stringify(recorded)}`);
+        if (!recorded.includes('wait:')) throw new Error(`No wait: step recorded: ${JSON.stringify(recorded)}`);
         const playedOutput = await preview.output();
 
         // 1: replay.
@@ -127,7 +135,7 @@ test('preview-replay', async ({ baseURL }) => {
         }
         if ((await preview.notices()).length) throw new Error(`An unedited replay showed a notice: ${JSON.stringify(await preview.notices())}`);
         const replayedOutput = await preview.output();
-        for (const text of ['You rolled ' + played.rolled + '.', 'The bell rings (2).', 'Version one.']) {
+        for (const text of ['You rolled ' + played.rolled + '.', 'An idea comes.', 'The bell rings (2).', 'Version one.']) {
             if (!replayedOutput.includes(text)) throw new Error(`No "${text}" in the replay's output: ${JSON.stringify(replayedOutput)}`);
         }
         if (!playedOutput.includes('You rolled ' + played.rolled + '.')) throw new Error('The roll wasn\'t in the played output');

@@ -630,6 +630,7 @@ public partial class WasmPlayerBridge
         finally
         {
             ui.Runner = null;
+            ui.ReturnPromptsFrom(runner);
             await ui.FlushBufferAndYieldAsync();
         }
     }
@@ -808,6 +809,18 @@ public partial class WasmPlayerBridge
         private Action<WalkthroughRunner>? _promptOnScreen;
 
         public void PromptAnswered() => _promptOnScreen = null;
+
+        // A walkthrough or replay that stopped part way (a step failed, or it was cancelled) may
+        // leave the game holding the turn on a prompt the runner took from the player: show it to
+        // the player again, or nothing could answer it.
+        public void ReturnPromptsFrom(WalkthroughRunner runner)
+        {
+            var player = (IPlayer) this;
+            if (runner.OpenMenu is { } menu) player.ShowMenu(menu);
+            if (runner.OpenQuestion is { } question) player.ShowQuestion(question.Caption, question.Inline);
+            if (runner.OpenWait) player.DoWait();
+            if (runner.OpenPause) player.DoPause(0);
+        }
 
         public void BufferStepOutput(string text) => _uiBuffer.Add(() => JsStepOutput(text));
 

@@ -205,7 +205,8 @@ const adapter: PlayerUiAdapter = {
         notice.setAttribute('role', 'note');
         notice.setAttribute('style', REPLAY_NOTICE_STYLE);
         notice.textContent = text;
-        out.addNodes([notice], notice.outerHTML);
+        // Not with addNodes: the notice is the editor's, so it stays out of the game's transcript.
+        (out.lastElementChild ?? out).append(notice);
         out.scrollToEnd();
     },
     clearUnsavedProgress() {

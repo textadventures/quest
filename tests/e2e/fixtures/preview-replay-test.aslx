@@ -3,8 +3,8 @@
   <include ref="English.aslx"/>
   <include ref="Core.aslx"/>
 
-  <!-- A Preview's Replay to here (wasmplayer/preview-replay.spec.mjs): random numbers, a timer,
-       and a second room. The spec's stand-in editor sends this game back with "Version one"
+  <!-- A Preview's Replay to here (wasmplayer/preview-replay.spec.mjs): random numbers, a wait, a
+       timer, and a second room. The spec's stand-in editor sends this game back with "Version one"
        changed, as an edit would. -->
   <game name="PreviewReplayTest">
     <rolled type="int">0</rolled>
@@ -24,6 +24,16 @@
     <script>
       msg ("You wind the clock.")
       EnableTimer (bell)
+    </script>
+  </command>
+
+  <command name="ponder">
+    <pattern>ponder</pattern>
+    <script>
+      msg ("You ponder.")
+      wait {
+        msg ("An idea comes.")
+      }
     </script>
   </command>
 

@@ -15,7 +15,17 @@ public class WalkthroughRunner
     /// it was recorded - the seconds of game time since the last turn, and the command's metadata
     /// (an object link's names, say) - so that a replay passes the same.
     /// </summary>
-    public record Step(string Text, int ElapsedTime = 0, Dictionary<string, string>? Metadata = null);
+    /// <param name="Command">
+    /// Whether the step is something the player typed (or a link sent) as a command, which is sent
+    /// as it is, however it starts. Other steps are menu:, answer:, event:, and these, which only
+    /// a step list has: tick:N (N seconds of game time), wait: and pause: (the player ended a wait
+    /// or pause) and cancel: (the player cancelled a menu).
+    /// </param>
+    public record Step(
+        string Text,
+        int ElapsedTime = 0,
+        Dictionary<string, string>? Metadata = null,
+        bool Command = false);
 
     private readonly IGameDebug _gameDebug;
     private readonly IGame _game;
@@ -28,6 +38,7 @@ public class WalkthroughRunner
     private bool _showingMenu;
     private bool _showingQuestion;
     private bool _questionInline;
+    private string _questionCaption = "";
     private bool _waiting;
 
     // Runs a walkthrough from the game file.
@@ -68,6 +79,12 @@ public class WalkthroughRunner
 
     public async Task Run()
     {
+        if (_steps != null)
+        {
+            await RunStepList(_steps);
+            return;
+        }
+
         var delay = 0;
         var dateStart = DateTime.Now;
 
@@ -81,19 +98,11 @@ public class WalkthroughRunner
             await FinishStep();
         }
 
-        var steps = _steps ?? _gameDebug.Walkthroughs.Walkthroughs[_walkthrough!].Steps.Select(s => new Step(s)).ToList();
-        for (var index = 0; index < steps.Count; index++)
+        foreach (var cmd in _gameDebug.Walkthroughs.Walkthroughs[_walkthrough!].Steps)
         {
             if (_cancelled)
             {
                 break;
-            }
-
-            var step = steps[index];
-            var cmd = step.Text;
-            if (StepStarting != null)
-            {
-                await StepStarting.Invoke(index);
             }
 
             if (_showingMenu)
@@ -150,25 +159,12 @@ public class WalkthroughRunner
                 var res = $"{diff.Hours}:{diff.Minutes}:{diff.Seconds}";
                 WriteLine("Walkthrough Runtime: " + res);
             }
-            else if (_steps != null && cmd.StartsWith("tick:"))
-            {
-                await _gameDebug.TickUntilSuspended(int.Parse(cmd[5..].Trim()));
-            }
-            else if (_steps != null)
-            {
-                await _game.SendCommand(cmd, step.ElapsedTime, step.Metadata ?? []);
-            }
             else
             {
                 await _game.SendCommand(cmd);
             }
 
             await FinishStep();
-
-            if (StepFinished != null && !_cancelled)
-            {
-                await StepFinished.Invoke(index);
-            }
 
             if (_cancelled)
             {
@@ -195,8 +191,151 @@ public class WalkthroughRunner
         Interlocked.Add(ref _queuedTickSeconds, elapsedTime);
     }
 
-    // Runs queued ticks and clicks through any wait/pause the step or a timer script opened.
-    private async Task FinishStep()
+    // A step list: the editor Preview's Replay to here. The player's ends of waits and pauses are
+    // steps of their own, so a timer that ticked while a wait was on screen runs before the rest of
+    // the waiting script, as it did. A wait or pause is only clicked through by the runner when no
+    // such step is coming: when an edit has added one, say.
+    private async Task RunStepList(IReadOnlyList<Step> steps)
+    {
+        if (_waiting || _pausing)
+        {
+            await FinishStep(PromptEndsLater(steps, 0));
+        }
+
+        for (var index = 0; index < steps.Count && !_cancelled; index++)
+        {
+            if (StepStarting != null)
+            {
+                await StepStarting.Invoke(index);
+            }
+
+            await RunListStep(steps[index]);
+            await FinishStep(PromptEndsLater(steps, index + 1));
+
+            if (_cancelled)
+            {
+                break;
+            }
+
+            if (StepFinished != null)
+            {
+                await StepFinished.Invoke(index);
+            }
+        }
+
+        if (!_cancelled)
+        {
+            await FinishStep();
+        }
+    }
+
+    // Whether the next step that isn't a tick ends a wait or pause.
+    private static bool PromptEndsLater(IReadOnlyList<Step> steps, int from)
+    {
+        foreach (var step in steps.Skip(from))
+        {
+            if (step.Command)
+            {
+                return false;
+            }
+
+            if (!step.Text.StartsWith("tick:"))
+            {
+                return step.Text is "wait:" or "pause:";
+            }
+        }
+
+        return false;
+    }
+
+    private async Task RunListStep(Step step)
+    {
+        var text = step.Text;
+        if (step.Command)
+        {
+            // An inline menu or question's link sends its number as a command.
+            if (_showingMenu)
+            {
+                await SetMenuResponse(text);
+            }
+            else if (_showingQuestion)
+            {
+                await SetQuestionResponse(text);
+            }
+            else
+            {
+                await _game.SendCommand(text, step.ElapsedTime, step.Metadata ?? []);
+            }
+        }
+        else if (text.StartsWith("tick:"))
+        {
+            await _gameDebug.TickUntilSuspended(int.Parse(text[5..].Trim()));
+        }
+        else if (text == "wait:")
+        {
+            if (_waiting)
+            {
+                _waiting = false;
+                await FinishWait();
+            }
+        }
+        else if (text == "pause:")
+        {
+            if (_pausing)
+            {
+                _pausing = false;
+                await FinishPause();
+            }
+        }
+        else if (text == "cancel:")
+        {
+            if (!_showingMenu)
+            {
+                throw new Exception("No menu is waiting to be cancelled");
+            }
+
+            _showingMenu = false;
+            await _game.SetMenuResponse(null);
+        }
+        else if (text.StartsWith("menu:"))
+        {
+            if (_showingMenu)
+            {
+                await SetMenuResponse(text);
+            }
+            else
+            {
+                await SetBlockMenuResponse(text[5..]);
+            }
+        }
+        else if (text.StartsWith("answer:") && _showingQuestion)
+        {
+            await SetQuestionResponse(text);
+        }
+        else if (text.StartsWith("event:"))
+        {
+            var eventData = text[6..].Split(';', 2);
+            await _game.SendEvent(eventData[0], eventData.Length > 1 ? eventData[1] : "");
+        }
+        else
+        {
+            throw new Exception($"The step \"{text}\" can't be replayed here");
+        }
+    }
+
+    // The prompt the game is holding the turn on, which the runner took from the player and hasn't
+    // answered: a walkthrough that stopped part way (it failed, or was cancelled) hands it back.
+    public MenuData? OpenMenu => _showingMenu ? _menu : null;
+
+    public (string Caption, bool Inline)? OpenQuestion => _showingQuestion ? (_questionCaption, _questionInline) : null;
+
+    public bool OpenWait => _waiting;
+
+    public bool OpenPause => _pausing;
+
+    // Runs queued ticks and clicks through any wait/pause the step or a timer script opened,
+    // unless keepPrompt: a later step ends it.
+    private async Task FinishStep(bool keepPrompt = false)
     {
         do
         {
@@ -212,6 +351,11 @@ public class WalkthroughRunner
             }
 
             if (_cancelled)
+            {
+                return;
+            }
+
+            if (keepPrompt)
             {
                 return;
             }
@@ -306,6 +450,7 @@ public class WalkthroughRunner
     {
         _showingQuestion = true;
         _questionInline = inline;
+        _questionCaption = question;
         WriteLine("Question: " + question);
     }
 

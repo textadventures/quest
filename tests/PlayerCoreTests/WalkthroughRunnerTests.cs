@@ -107,10 +107,14 @@ public class WalkthroughRunnerTests
         return (stepOutputs, runnerOutput);
     }
 
+    private static WalkthroughRunner.Step Cmd(string text, int elapsedTime = 0) => new(text, elapsedTime, Command: true);
+
+    private static WalkthroughRunner.Step Internal(string text) => new(text);
+
     [TestMethod]
     public async Task TickStepPassesGameTime()
     {
-        var (outputs, _) = await RunStepsAsync(new("testclock"), new("tick:9"), new("tick:1"), new("look"));
+        var (outputs, _) = await RunStepsAsync(Cmd("testclock"), Internal("tick:9"), Internal("tick:1"), Cmd("look"));
         Assert.HasCount(4, outputs);
         Assert.DoesNotContain("tock", outputs[1]);
         Assert.Contains("tock", outputs[2]);
@@ -121,34 +125,68 @@ public class WalkthroughRunnerTests
     public async Task CommandStepSendsItsElapsedTime()
     {
         // As the player's sendCommand does: the seconds the clock counted before the command.
-        var (outputs, _) = await RunStepsAsync(new("testtimeout"), new("look", ElapsedTime: 3));
+        var (outputs, _) = await RunStepsAsync(Cmd("testtimeout"), Cmd("look", 3));
         Assert.DoesNotContain("timeout fired", outputs[0]);
         Assert.Contains("timeout fired", outputs[1]);
 
-        (outputs, _) = await RunStepsAsync(new("testtimeout"), new("look"));
+        (outputs, _) = await RunStepsAsync(Cmd("testtimeout"), Cmd("look"));
         Assert.DoesNotContain("timeout fired", outputs[1]);
     }
 
     [TestMethod]
-    public async Task WaitIsClickedThroughWithinItsStep()
+    public async Task WaitWithNoRecordedEndIsClickedThroughWithinItsStep()
     {
-        var (outputs, _) = await RunStepsAsync(new("testwait"), new("look"));
+        // An edit added the wait: nothing in the record ends it.
+        var (outputs, _) = await RunStepsAsync(Cmd("testwait"), Cmd("look"));
         Assert.Contains("before wait", outputs[0]);
         Assert.Contains("after wait", outputs[0]);
     }
 
     [TestMethod]
+    public async Task RecordedEndOfAWaitComesAfterTheTicksBeforeIt()
+    {
+        // The clock ticked while the wait was on screen, as it did when it was played: the timer's
+        // script runs before the rest of the waiting script.
+        var (outputs, _) = await RunStepsAsync(
+            Cmd("testclock"), Cmd("testwait"), Internal("tick:10"), Internal("wait:"), Cmd("look"));
+        Assert.Contains("before wait", outputs[1]);
+        Assert.DoesNotContain("after wait", outputs[1]);
+        Assert.Contains("tock", outputs[2]);
+        Assert.Contains("after wait", outputs[3]);
+    }
+
+    [TestMethod]
+    public async Task CommandIsSentAsItIsHoweverItStarts()
+    {
+        // Typed by the player: not a walkthrough directive.
+        var (outputs, _) = await RunStepsAsync(Cmd("event:foo"), Cmd("label: x"), Cmd("look"));
+        Assert.HasCount(3, outputs);
+        Assert.IsTrue(outputs.Take(2).All(o => o.Length > 0), "The commands got no response");
+    }
+
+    [TestMethod]
+    public async Task CancelStepCancelsTheMenu()
+    {
+        var (outputs, _) = await RunStepsAsync(Cmd("testmenu"), Internal("cancel:"), Cmd("look"));
+        Assert.HasCount(3, outputs);
+        // A cancelled menu's script runs with no result.
+        Assert.Contains("chose </span>", outputs[1]);
+        Assert.Contains("You are in a room.", outputs[2]);
+    }
+
+    [TestMethod]
     public async Task WithoutEchoTheRunnerWritesNothingOfItsOwn()
     {
-        var (outputs, runnerOutput) = await RunStepsAsync(new("testmenu"), new("1"));
+        var (outputs, runnerOutput) = await RunStepsAsync(Cmd("testmenu"), Cmd("1"));
         Assert.HasCount(2, outputs);
+        Assert.Contains("chose", outputs[1]);
         Assert.IsEmpty(runnerOutput);
     }
 
     [TestMethod]
     public async Task StepThatCantBeReplayedThrows()
     {
-        var ex = await Assert.ThrowsAsync<Exception>(() => RunStepsAsync(new("testmenunocancel"), new("9")));
+        var ex = await Assert.ThrowsAsync<Exception>(() => RunStepsAsync(Cmd("testmenunocancel"), Cmd("9")));
         StringAssert.Contains(ex.Message, "not an option");
     }
 
