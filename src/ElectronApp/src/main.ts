@@ -68,7 +68,7 @@ let relaunchPending = false;
 app.on("open-file", (event, filePath) => {
     event.preventDefault();
     if (editorWindow) routeOpenedFile(filePath);
-    else if (staticServer) createEditorWindow(staticServer.port, filePath);
+    else if (staticServer) createEditorWindow(staticServer, filePath);
     else pendingOpenPath = filePath;
 });
 
@@ -167,7 +167,7 @@ function sendMenuAction(action: MenuAction): void {
     if (!editorWindow) {
         if (staticServer && (action === "new-game" || action === "open-file")) {
             const query = `?action=${action === "open-file" ? "open" : "new"}&t=${Date.now()}`;
-            createEditorWindow(staticServer.port, null, `/open${query}`);
+            createEditorWindow(staticServer, null, `/open${query}`);
         }
         return;
     }
@@ -444,7 +444,21 @@ async function refreshMenu(): Promise<void> {
     Menu.setApplicationMenu(buildAppMenu(await listRecentGames("edit")));
 }
 
-function createEditorWindow(port: number, initialPath?: string | null, initialRoute?: string): void {
+// The switch that gives the editor window's preload the Preview pane's player URL
+// (preload.ts reads it from process.argv, and has its own copy of the name)
+const PREVIEW_PLAYER_ARG = "--qv-preview-player=";
+
+function originOf(url: string): string | null {
+    try {
+        return new URL(url).origin;
+    } catch {
+        return null;
+    }
+}
+
+function createEditorWindow(server: StaticServerHandle, initialPath?: string | null, initialRoute?: string): void {
+    const port = server.port;
+    const editorOrigin = `http://127.0.0.1:${port}`;
     editorWindow = new BrowserWindow({
         title: appName,
         ...windowBoundsFor("editor", { width: 1280, height: 860 }),
@@ -463,6 +477,10 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
         ...(process.platform === "linux" ? { icon: aboutIconPath() } : {}),
         webPreferences: {
             preload: path.join(__dirname, "preload.js"),
+            // Where the editor's Preview pane loads the player from: the static server's
+            // player-only port, as another site (see startStaticServer). The preload reads it
+            // and gives it to the editor as electronApp.previewPlayerUrl.
+            additionalArguments: [`${PREVIEW_PLAYER_ARG}http://localhost:${server.playerPort}/player/`],
             contextIsolation: true,
             nodeIntegration: false,
             // This window never actually plays untrusted game content itself
@@ -549,8 +567,14 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
     // allow that same-origin popup to become the WasmPlayer window; send
     // anything else (e.g. external links) to the OS browser instead of a
     // second app window.
-    editorWindow.webContents.setWindowOpenHandler(({ url }) => {
-        if (url.startsWith(`http://127.0.0.1:${port}/player/`)) {
+    //
+    // The game in the Preview pane's frame is in this window too, so its
+    // window.open() comes here as well. It may open web and mail links, but not
+    // a player window: only the editor's own page opens one, which the
+    // referrer shows (a frame can hide its referrer, but not give another
+    // origin's).
+    editorWindow.webContents.setWindowOpenHandler(({ url, referrer }) => {
+        if (url.startsWith(`${editorOrigin}/player/`) && originOf(referrer.url) === editorOrigin) {
             return {
                 action: "allow",
                 // No preload for this popup — matches ipc/player.ts's
@@ -583,6 +607,14 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
         if (isSafeExternalUrl(url)) void shell.openExternal(url);
         return { action: "deny" };
     });
+    // The editor window only ever shows the editor. Its own pages move
+    // between routes without loading a new page, so the one navigation it
+    // starts is to another editor URL. The game in the Preview pane may, after
+    // a click, try to navigate the whole window, which would give whatever it
+    // loads the editor's preload: that is refused.
+    editorWindow.webContents.on("will-navigate", (event) => {
+        if (event.initiator?.origin !== editorOrigin || originOf(event.url) !== editorOrigin) event.preventDefault();
+    });
     // The preview player window above is itself an opener: its game content
     // can print the same "view transcript" link ipc/player.ts's Play-flow
     // windows do (playercore.js's transcriptUrl), which needs the
@@ -592,9 +624,9 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
     // unhandled/unconfigured window.open) and window.electronTranscripts is
     // left undefined.
     editorWindow.webContents.on("did-create-window", (childWindow, details) => {
-        if (details.url.startsWith(`http://127.0.0.1:${port}/player/`)) {
+        if (details.url.startsWith(`${editorOrigin}/player/`)) {
             trackWindowState(childWindow, "player");
-            attachTranscriptWindowHandling(childWindow, `http://127.0.0.1:${port}`);
+            attachTranscriptWindowHandling(childWindow, editorOrigin);
         }
     });
 
@@ -681,10 +713,10 @@ if (!gotLock) {
         // Windows/Linux cold start: the launched file is this process's own
         // argv. macOS cold start: the "open-file" handler above already
         // captured it into pendingOpenPath (it fires before this resolves).
-        createEditorWindow(staticServer.port, pendingOpenPath ?? extractGameFilePath(process.argv));
+        createEditorWindow(staticServer, pendingOpenPath ?? extractGameFilePath(process.argv));
 
         app.on("activate", () => {
-            if (BrowserWindow.getAllWindows().length === 0 && staticServer) createEditorWindow(staticServer.port);
+            if (BrowserWindow.getAllWindows().length === 0 && staticServer) createEditorWindow(staticServer);
         });
     });
 

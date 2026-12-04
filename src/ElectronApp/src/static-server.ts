@@ -29,6 +29,8 @@ export interface StaticServerRoots {
 
 export interface StaticServerHandle {
     port: number;
+    // Serves only /player/, for the editor's Preview pane: see startStaticServer
+    playerPort: number;
     close(): Promise<void>;
 }
 
@@ -60,20 +62,14 @@ async function resolveFile(root: string, urlPath: string, spaFallback: boolean):
     return null;
 }
 
-export function startStaticServer(roots: StaticServerRoots): Promise<StaticServerHandle> {
+type Resolver = (urlPath: string) => Promise<string | null>;
+
+function serve(resolve: Resolver, headers: Record<string, string> = {}): Promise<{ port: number; close(): Promise<void> }> {
     const server = http.createServer((req, res) => {
         void (async () => {
             const urlPath = (req.url ?? "/").split("?")[0] ?? "/";
             try {
-                let filePath: string | null;
-                if (urlPath === "/AppBundle" || urlPath.startsWith("/AppBundle/")) {
-                    filePath = await resolveFile(roots.appBundle, urlPath.slice("/AppBundle".length), false);
-                } else if (urlPath === "/player" || urlPath.startsWith("/player/")) {
-                    filePath = await resolveFile(roots.player, urlPath.slice("/player".length), false);
-                } else {
-                    filePath = await resolveFile(roots.editor, urlPath, true);
-                }
-
+                const filePath = await resolve(urlPath);
                 if (!filePath) {
                     res.writeHead(404);
                     res.end("Not found");
@@ -81,7 +77,7 @@ export function startStaticServer(roots: StaticServerRoots): Promise<StaticServe
                 }
 
                 const data = await readFile(filePath);
-                res.writeHead(200, { "Content-Type": MIME_TYPES[path.extname(filePath)] ?? "application/octet-stream" });
+                res.writeHead(200, { ...headers, "Content-Type": MIME_TYPES[path.extname(filePath)] ?? "application/octet-stream" });
                 res.end(data);
             } catch (err) {
                 res.writeHead(500);
@@ -90,29 +86,64 @@ export function startStaticServer(roots: StaticServerRoots): Promise<StaticServe
         })();
     });
 
-    function listen(port: number): Promise<StaticServerHandle> {
-        return new Promise((resolve, reject) => {
-            const onError = (err: NodeJS.ErrnoException) => {
-                server.removeListener("listening", onListening);
-                reject(err);
-            };
-            const onListening = () => {
-                server.removeListener("error", onError);
-                const address = server.address();
-                if (!address || typeof address === "string") {
-                    reject(new Error("Failed to determine static server port"));
-                    return;
-                }
-                resolve({
-                    port: address.port,
-                    close: () => new Promise((res) => server.close(() => res())),
-                });
-            };
-            server.once("error", onError);
-            server.once("listening", onListening);
-            server.listen(port, "127.0.0.1");
-        });
-    }
+    return new Promise((resolvePromise, reject) => {
+        const onError = (err: NodeJS.ErrnoException) => {
+            server.removeListener("listening", onListening);
+            reject(err);
+        };
+        const onListening = () => {
+            server.removeListener("error", onError);
+            const address = server.address();
+            if (!address || typeof address === "string") {
+                reject(new Error("Failed to determine static server port"));
+                return;
+            }
+            resolvePromise({
+                port: address.port,
+                close: () => new Promise((res) => server.close(() => res())),
+            });
+        };
+        server.once("error", onError);
+        server.once("listening", onListening);
+        server.listen(0, "127.0.0.1");
+    });
+}
 
-    return listen(0);
+function isUnder(urlPath: string, prefix: string): boolean {
+    return urlPath === prefix || urlPath.startsWith(prefix + "/");
+}
+
+// Two servers, both on 127.0.0.1. The editor, the WASM editor and the player are on `port`. The
+// second, `playerPort`, serves only the player, for the editor's Preview pane
+// (docs/preview-pane-and-replay.md, decision 5): the editor window loads it as
+// http://localhost:<playerPort>, which is another origin and another site from the editor's
+// http://127.0.0.1:<port>. So the game in the pane can't reach the editor's window.electronApp,
+// and Chromium runs it in a process of its own, so a game starting doesn't freeze the editor.
+// Chromium resolves localhost to the loopback addresses itself, and goes on to 127.0.0.1 if
+// ::1 refuses the connection.
+export async function startStaticServer(roots: StaticServerRoots): Promise<StaticServerHandle> {
+    const main = await serve(async (urlPath) => {
+        if (isUnder(urlPath, "/AppBundle")) return resolveFile(roots.appBundle, urlPath.slice("/AppBundle".length), false);
+        if (isUnder(urlPath, "/player")) return resolveFile(roots.player, urlPath.slice("/player".length), false);
+        return resolveFile(roots.editor, urlPath, true);
+    }, {
+        // Nothing on this port is ever framed. The game in the Preview pane could otherwise frame
+        // a page from it, such as the player, inside the editor window, where it would be the same
+        // origin as the editor and could reach window.top.electronApp.
+        "Content-Security-Policy": "frame-ancestors 'none'",
+    });
+    let player;
+    try {
+        player = await serve(async (urlPath) => (isUnder(urlPath, "/player") ? resolveFile(roots.player, urlPath.slice("/player".length), false) : null));
+    } catch (err) {
+        await main.close();
+        throw err;
+    }
+    return {
+        port: main.port,
+        playerPort: player.port,
+        close: async () => {
+            await Promise.all([main.close(), player.close()]);
+        },
+    };
 }

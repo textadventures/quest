@@ -249,6 +249,12 @@ interface ElectronApi {
     // itself, so PlayCatalog hides the "new version, download it" banner.
     // Absent in desktop builds older than this field.
     windowsStore?: boolean;
+    // Where the editor's Preview pane loads the player from: the desktop app's
+    // player-only port, as http://localhost:<port>/player/, so the game is on
+    // another site from the editor and can't reach window.electronApp (see
+    // ElectronApp's static-server.ts). Absent in desktop builds older than the
+    // pane, which keep the Preview window.
+    previewPlayerUrl?: string;
 }
 
 declare global {

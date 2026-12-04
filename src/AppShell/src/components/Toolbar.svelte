@@ -28,6 +28,7 @@
     import { hasActiveCmView, cmUndo, cmRedo } from "#lib/code-editor-registry.js";
     import { settingsModalOpen } from "#lib/settings-store.js";
     import { t } from "#lib/i18n/index.js";
+    import { isElectron } from "#lib/runtime.js";
     import type { TreeNode } from "#lib/types.js";
     import Home from "@lucide/svelte/icons/home";
     import ArrowLeft from "@lucide/svelte/icons/arrow-left";
@@ -108,7 +109,7 @@
 
     // The Preview split button's menu (the main action opens or restarts the Preview pane)
     const previewMenuItems: DropdownMenuItem[] = [
-        { label: t("toolbar.previewInNewTab"), action: () => handlePreview(true), icon: ExternalLink },
+        { label: t(isElectron() ? "toolbar.previewInNewWindow" : "toolbar.previewInNewTab"), action: () => handlePreview(true), icon: ExternalLink },
     ];
 
     // While a CodeEditor (per-script Code view, or the raw XML panel) is on screen and editable,
