@@ -4307,16 +4307,26 @@ async function fetchGameBytes(url) {
     if (gameUrl) {
         // Start fetch immediately; wire DOM once it's ready.
         preloadRuntime();
-        const gamePromise = fetchGameBytes(gameUrl);
+        // Resolved against the page's own address, not a <base href>, so a page whose base points
+        // at the player's CDN copy (the docs' demo page, like PlayerExport's single file) can
+        // name a game on its own site as /examples/doors.aslx.
+        let absoluteGameUrl = gameUrl;
+        try { absoluteGameUrl = new URL(gameUrl, window.location.href).href; } catch { /* fetch reports it */ }
+        const gamePromise = fetchGameBytes(absoluteGameUrl);
+        // Images, sounds and scripts load from beside the game, as they would for a game opened
+        // from a folder. A .quest package's own resources still come from the package (the
+        // bridge's GetUrlAsync asks the game first), so this only reaches files it doesn't have.
+        try { resourceRoot = new URL('.', absoluteGameUrl).href; } catch { /* as above */ }
 
         document.addEventListener('DOMContentLoaded', async () => {
             showLoading();
             try {
                 const { bytes, filename } = await gamePromise;
                 // An .aslx is an author's source file, so Debug is on for it as for source=local
-                // and source=qv; a published .quest, .asl or .cas gets none.
+                // and source=qv; a published .quest, .asl or .cas gets none. An embedded player
+                // is a reader's example, not the author's work in progress, so it gets none either.
                 await startGame(bytes, filename, null, null, false, null, null, null,
-                    /\.aslx$/i.test(filename));
+                    /\.aslx$/i.test(filename) && !embedded);
             } catch (err) {
                 showError(gameUrl, false, err);
             }
