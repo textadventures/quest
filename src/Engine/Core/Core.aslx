@@ -288,6 +288,8 @@
         for (i, 0, ListCount(colours) - 1) {
           AddUIToken (tokens, StringListItem(names, i), StringListItem(colours, i))
         }
+        // v2 draws the panes' buttons in the theme's text colour, which reads on its background
+        AddUIToken (tokens, "--qv-pane-accent", StringListItem(colours, 0))
       }
   ]]></function>
 

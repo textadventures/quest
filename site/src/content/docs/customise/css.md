@@ -62,6 +62,7 @@ An option on the Appearance or Interface tab also sets most of them. So you need
 | `--qv-pane-fg`, `--qv-pane-bg` | The panes' text and background | |
 | `--qv-pane-heading-fg`, `--qv-pane-heading-bg` | The text and background of the panes' headings | The pane headings' colours |
 | `--qv-pane-highlight` | The fill of a status attribute's bar | |
+| `--qv-pane-accent` | The colour of the buttons in the panes, such as the compass. The buttons are a tint of this colour over `--qv-pane-bg` | |
 | `--qv-menu-fg`, `--qv-menu-bg`, `--qv-menu-hover-fg`, `--qv-menu-hover-bg` | A verb menu's colours, and the colours of the verb under the pointer | |
 | `--qv-menu-font`, `--qv-menu-font-size` | A verb menu's font and size | The verb menu's **Font** and **Font size** |
 | `--qv-command-fg`, `--qv-command-bg` | The command bar's text and background | |
