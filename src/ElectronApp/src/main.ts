@@ -13,6 +13,7 @@ import { registerCatalogPlaysHandlers } from "./ipc/catalog-plays";
 import { registerUpdateDismissHandlers } from "./ipc/update-dismiss";
 import { registerDefaultCodeViewHandlers } from "./ipc/default-code-view";
 import { registerMapDockHandlers } from "./ipc/map-dock";
+import { registerPaneSizesHandlers } from "./ipc/pane-sizes";
 import { registerDismissedNoticesHandlers } from "./ipc/dismissed-notices";
 import { registerPublishTargetHandlers } from "./ipc/publish-target";
 import { registerFileWatchHandlers } from "./ipc/file-watch";
@@ -688,6 +689,7 @@ if (!gotLock) {
         registerUpdateDismissHandlers();
         registerDefaultCodeViewHandlers();
         registerMapDockHandlers();
+        registerPaneSizesHandlers();
         registerDismissedNoticesHandlers();
         registerPublishTargetHandlers();
         registerStartTabHandlers();
