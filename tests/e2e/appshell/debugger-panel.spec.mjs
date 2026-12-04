@@ -81,13 +81,20 @@ test('debugger-panel', async ({ baseURL }) => {
         await overrideAlias('"the debugged player"');
         await waitForAlias(() => document.querySelector('.debugger-panel [data-attr-row="alias"] td:nth-child(2)')?.textContent === 'the debugged player',
             'The override didn\'t change the alias');
+        // An override that isn't valid script: its error stays, and so does what was typed, as
+        // nothing changed in the game for the panel to redraw
+        await overrideAlias('this is not {{{ valid');
+        await panel.locator('#qv-debugger-override-error:not(.hidden)').waitFor({ timeout: 10000 });
+        await page.waitForTimeout(1000);
+        if (!(await panel.locator('#qv-debugger-override-error:not(.hidden)').count())) throw new Error('A failed override\'s error went away by itself');
+        if (await panel.locator('#qv-debugger-override-input').inputValue() !== 'this is not {{{ valid') throw new Error('A failed override lost what was typed');
         const inGame = await frame.evaluate(() => window.QuestVivaTest.evaluate('player.alias'));
         if (inGame !== 'the debugged player') throw new Error(`The override didn't reach the game: ${inGame}`);
         // Restart in the pane: the panel follows the game without being touched
         await page.click('.preview-pane button[title="Restart"]');
         await waitForAlias(() => document.querySelector('.debugger-panel [data-attr-row="alias"] td:nth-child(2)')?.textContent !== 'the debugged player',
             'The panel didn\'t follow the restarted game');
-        console.log('PASS: an object\'s attributes show, an override changes the game, and the panel follows a restart');
+        console.log('PASS: an object\'s attributes show, an override changes the game or keeps its error, and the panel follows a restart');
 
         // 3: markup in a value stays text, and runs nothing in the editor
         await waitForStarted(frame);

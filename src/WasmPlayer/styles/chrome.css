@@ -415,7 +415,7 @@
    card (position:relative) keeps it reachable regardless of scroll state.
    What's inside the card (#qv-debugger-body) is the shared Debugger
    (ui-v2/src/debugger), whose own rules are in its debugger.css, imported
-   at the end of this file. */
+   at the top of this file. */
 #qv-debugger-card {
     position: relative;
 }

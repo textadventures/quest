@@ -282,7 +282,7 @@ export function create(root: HTMLElement, source: DebugSource, options: Debugger
             + '<div class="qv-debugger-footer flex gap-2 items-center">'
             + `<button type="button" class="btn preset-filled-primary-700-300" data-run-walkthrough="${esc(name)}"${isRunning ? ' disabled' : ''}>Run</button>`
             + `<button type="button" class="btn preset-tonal-surface${isRunning ? '' : ' hidden'}" data-cancel-walkthrough>Cancel</button>`
-            + `<span class="text-sm flex-1" data-walkthrough-status>${isRunning ? 'Running…' : ''}</span>`
+            + `<span class="text-sm flex-1" data-walkthrough-status>${isRunning ? 'Running…' : esc(lastRun?.name === name ? lastRun.status : '')}</span>`
             + showItemButton()
             + '</div>';
     }
@@ -305,16 +305,24 @@ export function create(root: HTMLElement, source: DebugSource, options: Debugger
         if (statusEl) statusEl.textContent = status;
     }
 
+    // How the last walkthrough run ended ("Done", or its error), kept so the Walkthrough detail
+    // shows it again when it's redrawn: a refresh after the run's last turn redraws it straight away.
+    let lastRun: { name: string; status: string } | null = null;
+
     async function runWalkthrough(name: string): Promise<void> {
         running = name;
+        lastRun = null;
         updateWalkthroughRunUi(name, { isRunning: true, status: 'Running…' });
         let error: string | null;
         try {
             error = await source.runWalkthrough(name);
+        } catch (e) {
+            error = e instanceof Error ? e.message : String(e);
         } finally {
             running = null;
         }
-        updateWalkthroughRunUi(name, { isRunning: false, status: error ? `Error: ${error}` : 'Done' });
+        lastRun = { name, status: error ? `Error: ${error}` : 'Done' };
+        updateWalkthroughRunUi(name, { isRunning: false, status: lastRun.status });
     }
 
     function attrSortIndicator(column: AttrColumn): string {
@@ -436,6 +444,8 @@ export function create(root: HTMLElement, source: DebugSource, options: Debugger
         const error = await source.setAttribute(item, attr, value);
         if (destroyed) return;
         if (error) {
+            // Only under the attribute it's about: the author may have selected another meanwhile
+            if (selectedItem !== item || selectedAttr !== attr) return;
             const errorEl = el('qv-debugger-override-error');
             if (errorEl) {
                 errorEl.textContent = error;

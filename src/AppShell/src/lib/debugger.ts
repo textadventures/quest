@@ -72,8 +72,6 @@ export function cleanDebugView(raw: unknown): DebugView | null {
     return view;
 }
 
-const EMPTY_VIEW: DebugView = { types: [], errorCount: 0, items: [], item: null, running: null };
-
 // What an override or a walkthrough run answered: null, or the error to show
 function answerError(answer: Record<string, unknown> | null): string | null {
     if (!answer) return NOT_RUNNING;
@@ -84,9 +82,13 @@ function answerError(answer: Record<string, unknown> | null): string | null {
 // notFound is told about one that isn't in the editor (the game made it while playing).
 export function editorDebugSource(notFound: (element: string) => void): DebugSource {
     return {
+        // No game, or no answer it could use: the Debugger keeps what it's showing (its read()
+        // catches this) rather than emptying its tabs and selection
         async query(query) {
             const answer = await debugRequest({ type: "debug-query", tab: query.tab, item: query.item });
-            return (answer && cleanDebugView(answer.view)) ?? EMPTY_VIEW;
+            const view = answer && cleanDebugView(answer.view);
+            if (!view) throw new Error(answer?.error ? String(answer.error) : NOT_RUNNING);
+            return view;
         },
         async setAttribute(item, attribute, value) {
             return answerError(await debugRequest({ type: "debug-set", item, attribute, value }));

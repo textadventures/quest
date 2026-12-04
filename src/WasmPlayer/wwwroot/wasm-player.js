@@ -2805,11 +2805,11 @@ function queryDebugView({ tab, item }) {
 async function setDebugAttribute(item, attribute, value) {
     stepsNotRecorded = true;
     updateReplayUi();
-    try {
-        return await Bridge.SetDebugAttribute(item, attribute, value);
-    } finally {
-        postDebugChanged();
-    }
+    const error = await Bridge.SetDebugAttribute(item, attribute, value);
+    // Only when it changed something: the editor's panel redraws on 'debug-changed', which would
+    // take away the error it's about to show, and the value the author typed.
+    if (!error) postDebugChanged();
+    return error;
 }
 
 async function runDebugWalkthrough(name) {
