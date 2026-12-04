@@ -352,7 +352,7 @@
                     {#if previewPaneAvailable}
                         <!-- A split button: the Preview pane, or a tab of its own from the menu -->
                         <div class="inline-flex">
-                            <button type="button" class="btn btn-xs preset-filled-primary-500 rounded-r-none" onclick={() => handlePreview()} title={t("toolbar.previewGame")}><Play size={14} /> <span class="hidden md:inline">{t("toolbar.preview")}</span></button>
+                            <button type="button" class="btn btn-xs preset-filled-primary-500 rounded-r-none" onclick={() => handlePreview()} title={t("toolbar.previewGame")}><Play size={14} /> <span class="hidden min-[800px]:inline">{t("toolbar.preview")}</span></button>
                             <DropdownMenu items={previewMenuItems} align="left">
                                 {#snippet trigger(toggle, open)}
                                     <button type="button" class="btn btn-xs preset-filled-primary-500 rounded-l-none border-l border-primary-700 px-1 min-w-6 h-full" onclick={toggle} title={t("toolbar.previewOptions")} aria-label={t("toolbar.previewOptions")} aria-haspopup="menu" aria-expanded={open}><ChevronDown size={14} /></button>
