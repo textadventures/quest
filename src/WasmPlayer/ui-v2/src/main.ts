@@ -180,7 +180,6 @@ const adapter: PlayerUiAdapter = {
     getOutputElement: () => output() ?? null,
     gameSaved() {
         output()?.addText(`<span data-qv-save-notice>${WebPlayer.chromeStrings?.GameSaved ?? 'Game saved.'}<br></span>`);
-        state.hasUnsavedProgress = false;
     },
     addSaveNotice() {
         const out = output();
@@ -195,6 +194,9 @@ const adapter: PlayerUiAdapter = {
     },
     clearUnsavedProgress() {
         state.hasUnsavedProgress = false;
+    },
+    markUnsavedProgress() {
+        state.hasUnsavedProgress = true;
     },
     setCanSave(value) {
         state.canSave = value;

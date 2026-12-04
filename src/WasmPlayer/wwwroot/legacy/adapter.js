@@ -58,11 +58,12 @@ window.QuestPlayerUis.legacy = {
     getOutputElement: () => document.getElementById("divOutput"),
     gameSaved() {
         addText(`<span data-qv-save-notice>${window.WebPlayer?.chromeStrings?.GameSaved ?? "Game saved."}<br></span>`);
-        clearUnsavedProgress();
     },
     addSaveNotice() {
-        addText("<span data-qv-save-notice></span>");
-        const notice = $("#divOutput [data-qv-save-notice]").last()[0];
+        // Added here, not with addText, which a game can replace (a typewriter effect, say) with
+        // one that adds the text later, or not at all.
+        if (getCurrentDiv() == null) createNewDiv("left");
+        const notice = $("<span data-qv-save-notice></span>").appendTo(getCurrentDiv())[0];
         return (html) => {
             if (!notice) return;
             notice.innerHTML = html;
@@ -70,6 +71,7 @@ window.QuestPlayerUis.legacy = {
         };
     },
     clearUnsavedProgress: () => clearUnsavedProgress(),
+    markUnsavedProgress: () => markUnsavedProgress(),
     setCanSave(value) {
         canSave = value;
         if (!value) window.saveGame = () => addText("Disabled");

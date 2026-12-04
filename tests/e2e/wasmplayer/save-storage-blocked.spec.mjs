@@ -112,15 +112,16 @@ for (const { ui, output, input } of uis) {
     });
 }
 
-// IndexedDB opens, but writing to it fails (storage full, or blocked part-way): the dialog's Save
-// button says saving here isn't available, instead of doing nothing.
+// IndexedDB opens, but the write fails (storage full): the dialog's Save button says saving here
+// isn't available, instead of doing nothing. A browser reports a full store by aborting the
+// transaction when it commits, so the stub aborts it rather than throwing from put().
 test('save-storage-blocked: Save button write fails', async ({ baseURL }) => {
     const browser = await chromium.launch();
     const page = await browser.newPage();
     const pageErrors = [];
     page.on('pageerror', err => pageErrors.push(err.message));
     await page.addInitScript(() => {
-        IDBObjectStore.prototype.put = () => { throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); };
+        IDBObjectStore.prototype.put = function () { this.transaction.abort(); };
     });
 
     try {

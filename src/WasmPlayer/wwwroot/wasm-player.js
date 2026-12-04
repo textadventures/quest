@@ -2268,7 +2268,15 @@ function ensureSavesDialogWired() {
                 (cs().OverwriteSaveConfirm ?? 'Overwrite "[name]"?').replace('[name]', saveTitle(slotIndex)),
                 cs().OverwriteSave ?? 'Overwrite');
             if (!ok) { opener?.focus(); return; }
-            if (!await GameSaver.overwrite(slotIndex)) { await refreshSavesList(); return; }
+            let saved;
+            try {
+                saved = await GameSaver.overwrite(slotIndex);
+            } catch (err) {
+                console.warn('The game could not be saved:', err);
+                showSavesError(GameSaver.savingNotAvailableText());
+                return;
+            }
+            if (!saved) { await refreshSavesList(); return; }
             await refreshSavesList();
             document.querySelector(`#qv-saves-list [data-slot="${slotIndex}"]`)?.focus();
         } else if (action === 'rename') {
