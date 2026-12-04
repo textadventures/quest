@@ -16,19 +16,26 @@
     const { onclose }: Props = $props();
 
     let root = $state<HTMLDivElement | undefined>();
+    // The title and close button go on the Debugger's tab row (tabsStart, tabsEnd), so the panel
+    // spends no height on a header. They're put back here before the Debugger goes.
+    let holder = $state<HTMLDivElement | undefined>();
+    let tabsStart = $state<HTMLDivElement | undefined>();
+    let tabsEnd = $state<HTMLDivElement | undefined>();
     let handle = $state.raw<DebuggerHandle | null>(null);
     const ready = $derived(!!$previewPane?.started && !!$previewPane?.canDebug);
 
     $effect(() => {
-        if (!root) return;
+        if (!root || !holder || !tabsStart || !tabsEnd) return;
         const source = editorDebugSource((element) => showToast(t("checkPanel.notFoundInPlayTest", { element }), "error"));
-        const created = create(root, source, { isShowing: () => true });
+        const created = create(root, source, { isShowing: () => true, tabsStart, tabsEnd });
+        const [home, start, end] = [holder, tabsStart, tabsEnd];
         handle = created;
         setDebuggerWatching(true);
         const off = onDebugChanged(() => void created.refresh());
         return () => {
             off();
             setDebuggerWatching(false);
+            home.append(start, end);
             created.destroy();
             handle = null;
         };
@@ -45,29 +52,79 @@
     });
 </script>
 
-<section class="debugger-panel flex min-h-0 min-w-0 flex-1 flex-col bg-surface-50-950" aria-labelledby="debugger-panel-title">
-    <div class="flex shrink-0 items-center gap-2 px-3 py-1.5">
-        <h2 id="debugger-panel-title" class="flex-1 text-xs font-semibold uppercase text-surface-600-400">{t("debuggerPanel.title")}</h2>
-        <button type="button" class="debugger-panel-close inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-200-800 hover:text-primary-500" title={t("debuggerPanel.close")} aria-label={t("debuggerPanel.close")} onclick={onclose}>
-            <X size={14} />
-        </button>
+<section class="debugger-panel flex min-h-0 min-w-0 flex-1 flex-col bg-surface-50-950 px-3 pt-1.5 pb-2" class:waiting={!ready} aria-labelledby="debugger-panel-title">
+    <!-- The Debugger draws itself in here (debugger.ts), with the title and close button from the
+         holder on its tab row. Kept while there's no game, so its tab, selection and column widths
+         are still there when the next one starts: only its tabs and panes are hidden then. -->
+    <div bind:this={root} class="debugger-panel-body min-h-0 flex-1 text-sm"></div>
+    <div bind:this={holder} hidden>
+        <div bind:this={tabsStart} class="debugger-panel-start flex min-w-0 items-center gap-3">
+            <h2 id="debugger-panel-title" class="text-xs font-semibold uppercase text-surface-600-400">{t("debuggerPanel.title")}</h2>
+            {#if !ready}
+                <p class="debugger-panel-waiting min-w-0 truncate text-sm text-surface-600-400">{t("debuggerPanel.waiting")}</p>
+            {/if}
+        </div>
+        <div bind:this={tabsEnd} class="ml-auto shrink-0">
+            <button type="button" class="debugger-panel-close inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-200-800 hover:text-primary-500" title={t("debuggerPanel.close")} aria-label={t("debuggerPanel.close")} onclick={onclose}>
+                <X size={14} />
+            </button>
+        </div>
     </div>
-    {#if !ready}
-        <p class="debugger-panel-waiting px-3 pb-2 text-sm text-surface-600-400">{t("debuggerPanel.waiting")}</p>
-    {/if}
-    <!-- The Debugger draws itself in here (debugger.ts). Kept while there's no game, so its tab,
-         selection and column widths are still there when the next one starts. Hidden with a style,
-         as debugger.css's display for its root would win over the hidden class. -->
-    <div bind:this={root} class="debugger-panel-body flex-1 px-3 pb-2 text-sm" style:display={ready ? null : "none"}></div>
 </section>
 
 <style>
-    /* Docked, the panel is short and wide: less space between the parts than the player's dialog */
-    .debugger-panel-body :global(#qv-debugger-tabs) {
-        margin-bottom: 0.5rem;
+    /* Docked, the panel is short and wide, so it spends as little height as it can on anything but
+       the attribute table: less space between the parts than the player's dialog, and the override
+       box in a column beside the table rather than below it. */
+    .debugger-panel-body :global(#qv-debugger-tabbar) {
+        margin-bottom: 0.375rem;
     }
     .debugger-panel-body :global(.qv-debugger-footer) {
         margin-top: 0.5rem;
         padding-top: 0.5rem;
+    }
+    .debugger-panel-body :global(#qv-debugger-detail:has(> #qv-debugger-override)) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(14rem, 22rem);
+        grid-template-rows: auto minmax(0, 1fr);
+        column-gap: 1rem;
+    }
+    .debugger-panel-body :global(#qv-debugger-detail > #qv-debugger-override) {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        margin-top: 0;
+        padding-top: 0;
+        border-top: none;
+        border-left: 1px solid var(--color-surface-300-700);
+        padding-left: 1rem;
+    }
+    /* One line a row, cut short with an ellipsis: the whole value is in the row's title, and in the
+       column beside the table when the row is selected */
+    .debugger-panel-body :global(.qv-debugger-table tbody td) {
+        padding-block: 0.25rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .debugger-panel-body :global(#qv-debugger-detail > #qv-debugger-override) {
+        overflow-y: auto;
+    }
+    /* The Debugger's own words are English, as in the player's dialog */
+    .debugger-panel-body :global(#qv-debugger-detail > #qv-debugger-override:empty)::before {
+        content: "Click an attribute to change its value.";
+        font-size: 0.75rem;
+        color: var(--color-surface-600-400);
+    }
+    .debugger-panel-body :global(#qv-debugger-detail > :first-child) {
+        grid-column: 1;
+    }
+    .debugger-panel-body :global(#qv-debugger-detail > .qv-debugger-scroll) {
+        grid-column: 1;
+        grid-row: 2;
+    }
+    /* With no game, only the title, the message and the close button */
+    .debugger-panel.waiting :global(#qv-debugger-tabs),
+    .debugger-panel.waiting :global(#qv-debugger-panes) {
+        display: none;
     }
 </style>

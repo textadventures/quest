@@ -57,6 +57,14 @@ const ATTR_COLUMNS = [
 ] as const;
 type AttrColumn = typeof ATTR_COLUMNS[number]['key'];
 
+// A script's text keeps the indentation it has in the game file: take off what every line has
+export function dedent(text: string): string {
+    const lines = text.replace(/^\s*\n|\s+$/g, '').split('\n');
+    const indents = lines.filter(line => line.trim()).map(line => line.match(/^[ \t]*/)![0].length);
+    const common = indents.length ? Math.min(...indents) : 0;
+    return lines.map(line => line.slice(common)).join('\n');
+}
+
 export function esc(text: unknown): string {
     return String(text ?? '')
         .replace(/&/g, '&amp;')
@@ -66,7 +74,9 @@ export function esc(text: unknown): string {
         .replace(/'/g, '&#39;');
 }
 
-const ROOT_HTML = '<div id="qv-debugger-tabs" class="flex flex-wrap gap-2 mb-4"></div>'
+const ROOT_HTML = '<div id="qv-debugger-tabbar" class="flex items-center gap-2 mb-4">'
+    + '<div id="qv-debugger-tabs" class="flex flex-1 flex-wrap gap-2"></div>'
+    + '</div>'
     + '<div class="flex flex-1" id="qv-debugger-panes" style="min-height:0">'
     + '<div id="qv-debugger-list" class="shrink-0">'
     + '<button type="button" id="qv-debugger-list-sort"><span class="qv-debugger-sort-label">Name</span></button>'
@@ -84,6 +94,10 @@ export function create(root: HTMLElement, source: DebugSource, options: Debugger
     root.innerHTML = ROOT_HTML;
     const el = <T extends HTMLElement = HTMLElement>(id: string) => root.querySelector<T>(`#${id}`);
     const tabsEl = el('qv-debugger-tabs')!;
+    // What the page around it puts on the same row as the tabs (the editor's panel: its title and
+    // close button), so it needs no row of its own
+    if (options.tabsStart) tabsEl.before(options.tabsStart);
+    if (options.tabsEnd) tabsEl.after(options.tabsEnd);
     const panesEl = el('qv-debugger-panes')!;
     const listEl = el('qv-debugger-list')!;
     const listItemsEl = el('qv-debugger-list-items')!;
@@ -346,10 +360,12 @@ export function create(root: HTMLElement, source: DebugSource, options: Debugger
         tbody.innerHTML = attrs.map(attr => {
             const item = attrData[attr];
             const classes = [item.IsInherited ? 'qv-debugger-row-inherited' : '', attr === selectedAttr ? 'qv-debugger-row-selected' : ''];
+            // The titles show the whole of a value that's cut short (the editor's panel keeps each
+            // row to one line)
             return `<tr class="${classes.join(' ')}" data-attr-row="${esc(attr)}">`
-                + `<td>${esc(attr)}</td>`
-                + `<td>${esc(item.Value)}</td>`
-                + `<td>${esc(item.Source ?? '')}</td>`
+                + `<td title="${esc(attr)}">${esc(attr)}</td>`
+                + `<td title="${esc(item.Value)}">${esc(item.Value)}</td>`
+                + `<td title="${esc(item.Source ?? '')}">${esc(item.Source ?? '')}</td>`
                 + '</tr>';
         }).join('');
     }
@@ -397,7 +413,9 @@ export function create(root: HTMLElement, source: DebugSource, options: Debugger
         const panel = el('qv-debugger-override');
         if (!panel) return;
         if (!item.CanOverride) {
+            // The whole value, which the table may have cut short, then why it can't be changed
             panel.innerHTML = `<div class="text-sm font-semibold mb-1">${esc(attr)}</div>`
+                + `<div class="qv-debugger-value text-xs mb-1">${esc(dedent(item.Value))}</div>`
                 + '<div class="text-xs text-surface-700-300">This value isn\'t a simple type the debugger can override directly.</div>';
             return;
         }

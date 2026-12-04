@@ -375,3 +375,12 @@
     background: var(--color-primary-700);
     color: var(--color-primary-contrast-700);
 }
+
+/* The whole of a value the override panel can't change (a list or a script): it can be long */
+.qv-debugger-value {
+    max-height: 8rem;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: var(--font-mono, ui-monospace, monospace);
+}

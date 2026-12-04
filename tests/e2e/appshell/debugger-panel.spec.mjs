@@ -112,7 +112,8 @@ test('debugger-panel', async ({ baseURL }) => {
         // 5: the pane closes, and opens again
         await page.click('.preview-pane button[title="Close the Preview"]');
         await panel.locator('.debugger-panel-waiting').waitFor({ timeout: 10000 });
-        if (await panel.locator('.debugger-panel-body').isVisible()) throw new Error('The panel still shows the Debugger with no game running');
+        if (await panel.locator('#qv-debugger-panes').isVisible() || await panel.locator('#qv-debugger-tabs').isVisible()) throw new Error('The panel still shows the Debugger with no game running');
+        if (!(await panel.locator('button[title="Close the Debugger"]').isVisible())) throw new Error('The panel has no close button with no game running');
         frame = await openPreview(page);
         await waitForStarted(frame);
         await panel.locator('.debugger-panel-waiting').waitFor({ state: 'detached', timeout: 30000 });

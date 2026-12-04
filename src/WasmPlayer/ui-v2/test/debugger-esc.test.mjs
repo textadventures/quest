@@ -1,11 +1,11 @@
-// Tests for the Debugger's escaping (../src/debugger/debugger.ts's esc). Everything the game says
-// (names, values, steps, error messages) goes through it before it's put into the page, which
-// in the editor's Debugger panel is the editor's own window. Run with `npm run test:v2` in
-// src/WasmPlayer.
+// Tests for the Debugger's escaping and script display (../src/debugger/debugger.ts's esc and
+// dedent). Everything the game says (names, values, steps, error messages) goes through esc before
+// it's put into the page, which in the editor's Debugger panel is the editor's own window. Run
+// with `npm run test:v2` in src/WasmPlayer.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { esc } from '../src/debugger/debugger.ts';
+import { dedent, esc } from '../src/debugger/debugger.ts';
 
 test('markup comes out as text', () => {
     assert.equal(esc('<img src=x onerror="alert(1)">'), '&lt;img src=x onerror=&quot;alert(1)&quot;&gt;');
@@ -25,4 +25,9 @@ test('null, undefined and numbers become text', () => {
     assert.equal(esc(null), '');
     assert.equal(esc(undefined), '');
     assert.equal(esc(42), '42');
+});
+
+test('a script loses the indentation every line has, and its blank first and last lines', () => {
+    assert.equal(dedent('\n      if (x) {\n        y\n      }\n    '), 'if (x) {\n  y\n}');
+    assert.equal(dedent('one line'), 'one line');
 });

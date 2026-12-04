@@ -73,6 +73,9 @@ export interface DebuggerOptions {
     isShowing(): boolean;
     // The width the attribute table's columns start at, for a narrow screen
     narrow?: boolean;
+    // Put before and after the tabs, on the same row
+    tabsStart?: HTMLElement;
+    tabsEnd?: HTMLElement;
 }
 
 export interface DebuggerHandle {
