@@ -262,7 +262,7 @@ Values are CSS values, as a stylesheet would write them: colours as any CSS colo
 | `--qv-output-width` | `customwidth` |
 | `--qv-padding-top`, `-bottom`, `-left`, `-right` | `custompadding*` |
 | `--qv-border-colour` | `bordercolour`, which on v2 also colours the page's border line (otherwise a fainter hairline). `showborder = false` is `setVisible("border", false)`, not a token. With `-light`/`-dark` for a game with dark colours |
-| `--qv-pane-fg`, `--qv-pane-bg`, `--qv-pane-heading-fg`, `--qv-pane-heading-bg`, `--qv-pane-highlight` | `panestheme`, only with `classicinterface` (#2719): the seven named themes become token sets for legacy. On v2 the panes follow the game's own colours, and a stylesheet can set these tokens |
+| `--qv-pane-fg`, `--qv-pane-bg`, `--qv-pane-heading-fg`, `--qv-pane-heading-bg`, `--qv-pane-highlight`, `--qv-pane-accent` | `panestheme`, only with `classicinterface` (#2719): the seven named themes become token sets for legacy. On v2 the panes follow the game's own colours, and a stylesheet can set these tokens. `--qv-pane-accent` is v2's only, the theme's text colour: a classic game forced onto v2 with `?ui=v2` gets pane buttons in its pane theme's colours |
 | `--qv-status-fg`, `--qv-status-bg`, `--qv-status-border`, `--qv-status-image` | `customlocationtextcolour`, `customlocationcolour`, `customlocationbordercolour`, `locationbarimage`. On v2 each is sent once the game sets it, with `-light`/`-dark` for a game with dark colours. With `classicinterface` they're sent only once the game turns off `classiclocation`, legacy's blue bar, as before (#2719) |
 | `--qv-menu-fg`, `--qv-menu-bg`, `--qv-menu-hover-fg`, `--qv-menu-hover-bg`, `--qv-menu-font`, `--qv-menu-font-size` | `menuforeground`, … `menufontsize`. The four colours only once one differs from Quest's classic ones (white, black, light grey, black), and then all four. The font and size only once the game sets them, with Quest 5's Arial and 9pt counting as unset, so v2's menus use `--qv-font-ui` at 1rem (#2725). Legacy's own are Arial at 9pt. On a narrow layout, `--qv-menu-font-size` is at least 1rem. |
 | `--qv-command-fg`, `--qv-command-bg` | command bar format |
@@ -340,6 +340,7 @@ v2's defaults, light and dark (`--qv-surface`, `--qv-page-bg` and `--qv-border-c
 | `--qv-pane-bg`, `--qv-pane-heading-bg` | `transparent` (the panes sit on `--qv-page-bg`) | the same |
 | `--qv-menu-bg` / `--qv-menu-hover-bg` / `--qv-menu-hover-fg` | `--qv-bg` / `--qv-accent` / `--qv-bg` | the same |
 | `--qv-pane-highlight` | `#f59e0b` | the same |
+| `--qv-pane-accent` | `--qv-accent` as shown (the pane buttons' colour; their background is a tint of it over `--qv-pane-bg`, then `--qv-bg`) | the same |
 | `--qv-focus-ring` | `#2563eb` | `#60a5fa` |
 
 The built-in themes and the pane themes (on legacy, where they apply) keep WCAG AA contrast, in each scheme a theme has colours for. `theme_hotdogstand`'s yellow on red doesn't, so it's retired (#2656): the editor's Theme chooser offers it only to a game that still has it (`<hiddentypes>`), and the type stays so such a game still loads. 610 Core's Nature pane theme draws its headings in `#254117` rather than legacy's `#306754`, which was too faint on its heading colour.
