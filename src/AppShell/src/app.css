@@ -235,6 +235,13 @@ input.input:not([type='color']):not([type='range']):active {
 @theme inline {
     --color-surface-600-400: light-dark(var(--color-surface-600), var(--color-surface-300));
     --color-primary-600-400: light-dark(var(--color-primary-700), var(--color-primary-400));
+    /* Text on the pressed and hovered button fill below (Replay, the map's + and − zoom
+       buttons), which primary-700 misses by a little (4.4:1); primary-800 is 5.9:1 */
+    --color-primary-800-400: light-dark(var(--color-primary-800), var(--color-primary-400));
+    /* The fill behind a pressed or hovered icon button. On light mode's surface-200
+       the blue icon was 1.9:1 (primary-500), below WCAG's 3:1, and even primary-700 only just
+       reaches it (3.2:1), so the fill is surface-100, on which primary-600-400 is 4.4:1 */
+    --color-surface-100-800: light-dark(var(--color-surface-100), var(--color-surface-800));
     --color-secondary-600-400: light-dark(var(--color-secondary-800), var(--color-secondary-400));
     --color-tertiary-600-400: light-dark(var(--color-tertiary-700), var(--color-tertiary-400));
     --color-success-600-400: light-dark(var(--color-success-900), var(--color-success-400));

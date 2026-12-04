@@ -792,7 +792,7 @@
             {#snippet trigger(toggle, open)}
                 <button
                     type="button"
-                    class="size-6 flex-shrink-0 flex items-center justify-center rounded {$showLibraryElements ? "text-primary-500" : "text-surface-400"} hover:text-primary-500 hover:bg-surface-200-800"
+                    class="size-6 flex-shrink-0 flex items-center justify-center rounded {$showLibraryElements ? "text-primary-500" : "text-surface-400"} hover:text-primary-600-400 hover:bg-surface-100-800"
                     onclick={toggle}
                     title={t("treePanel.viewOptions")}
                     aria-label={t("treePanel.viewOptions")}

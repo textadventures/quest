@@ -72,7 +72,7 @@
             {/if}
         </div>
         <div bind:this={tabsEnd} class="ml-auto shrink-0">
-            <button type="button" class="debugger-panel-close inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-200-800 hover:text-primary-500" title={t("debuggerPanel.close")} aria-label={t("debuggerPanel.close")} onclick={onclose}>
+            <button type="button" class="debugger-panel-close inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-100-800 hover:text-primary-600-400" title={t("debuggerPanel.close")} aria-label={t("debuggerPanel.close")} onclick={onclose}>
                 <X size={14} />
             </button>
         </div>

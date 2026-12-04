@@ -116,11 +116,11 @@
         color: var(--color-surface-600-400);
     }
     .preview-pane-btn:hover {
-        background-color: var(--color-surface-200-800);
-        color: var(--color-primary-500);
+        background-color: var(--color-surface-100-800);
+        color: var(--color-primary-600-400);
     }
     .preview-pane-btn.active {
-        background-color: var(--color-surface-200-800);
+        background-color: var(--color-surface-100-800);
         color: var(--color-primary-600-400);
     }
     .preview-pane-replay {
@@ -135,8 +135,8 @@
         color: var(--color-surface-700-300);
     }
     .preview-pane-replay:hover:not(:disabled) {
-        background-color: var(--color-surface-200-800);
-        color: var(--color-primary-500);
+        background-color: var(--color-surface-100-800);
+        color: var(--color-primary-800-400);
     }
     .preview-pane-replay:disabled {
         opacity: 0.5;

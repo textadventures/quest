@@ -386,12 +386,12 @@
         color: var(--color-surface-600-400);
     }
     .toolbar-icon-btn:hover:not(:disabled) {
-        background-color: var(--color-surface-200-800);
-        color: var(--color-primary-500);
+        background-color: var(--color-surface-100-800);
+        color: var(--color-primary-600-400);
     }
     .toolbar-icon-btn-on {
-        background-color: var(--color-surface-200-800);
-        color: var(--color-primary-500);
+        background-color: var(--color-surface-100-800);
+        color: var(--color-primary-600-400);
     }
     .toolbar-icon-btn:disabled {
         opacity: 0.4;

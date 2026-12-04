@@ -41,7 +41,7 @@
         <button type="button" class="check-panel-again btn btn-xs preset-tonal" disabled={$isCheckingGame} onclick={() => void checkGame()}>
             <RefreshCw size={12} /> {t("checkPanel.checkAgain")}
         </button>
-        <button type="button" class="check-panel-close inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-200-800 hover:text-primary-500" title={t("common.close")} aria-label={t("common.close")} onclick={onclose}>
+        <button type="button" class="check-panel-close inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-100-800 hover:text-primary-600-400" title={t("common.close")} aria-label={t("common.close")} onclick={onclose}>
             <X size={14} />
         </button>
     </div>
