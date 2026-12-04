@@ -8,7 +8,7 @@ namespace QuestViva.EditorCore;
 
 public class EditableScript : EditableScriptBase, IEditableScript
 {
-    private static readonly Regex AttributeRegex = new("#(?<attribute>\\d+)");
+    private static readonly Regex AttributeRegex = new("#(?<attribute>[0-9]{1,9})");
     private readonly List<EditableScripts> _watchedNestedScripts = [];
     private string _editorName;
 
