@@ -2,6 +2,7 @@
   <include ref="English.aslx"/>
   <include ref="Core.aslx"/>
   <game name="A simple combat system">
+    <showtitle type="boolean">false</showtitle>
     <gameid>b54454a4-7655-44e0-b601-2d70ca84c5cc</gameid>
     <version>1.0</version>
     <description>The finished example from the Quest Viva docs page "A simple combat system".</description>

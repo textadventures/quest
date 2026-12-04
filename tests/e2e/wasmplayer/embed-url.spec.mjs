@@ -8,6 +8,8 @@
 //      on the docs' /demo/ page, whose base is the player's CDN copy.
 //   4. Leaving the page with unsaved progress asks first, except in an embedded player: leaving
 //      the page around it (a docs page) is the reader's business. In both UIs.
+//   5. A docs example (?embed=1&demo=1) has no Save / Load or light or dark button; ?embed=1
+//      alone keeps both.
 //
 // Requires the WasmPlayer dev server running locally:
 //   node ../../src/WasmPlayer/dev-server.mjs
@@ -144,6 +146,27 @@ test('embed-url', async ({ baseURL }) => {
                 }
                 await leavePage.close();
             }
+        }
+
+        // ── 5. A docs example's toolbar ──────────────────────────────────────
+        for (const [query, shown] of [['&embed=1&demo=1', false], ['&embed=1', true]]) {
+            const demoPage = await browser.newPage();
+            await demoPage.route(url => url.pathname === '/embed-url-test/games/game.aslx', route =>
+                route.fulfill({ status: 200, contentType: 'text/xml', body: GAME }));
+            await demoPage.route(/\/(beside|full)\.png$/, route =>
+                route.fulfill({ status: 200, contentType: 'image/png', body: png() }));
+            await demoPage.goto(`${baseURL}/?url=/embed-url-test/games/game.aslx${query}`);
+            await demoPage.waitForFunction(() => document.body.innerText.includes('Embed URL test.') && window.canSendCommand,
+                null, { timeout: 30000 });
+            const buttons = await demoPage.evaluate(() => ({
+                save: getComputedStyle(document.getElementById('cmdSave')).display !== 'none',
+                scheme: !document.querySelector('.qv-scheme').hidden,
+            }));
+            if (buttons.save !== shown || buttons.scheme !== shown) {
+                throw new Error(`${query}: Save / Load is ${buttons.save ? 'shown' : 'hidden'} and light or dark is ` +
+                    `${buttons.scheme ? 'shown' : 'hidden'}, expected both ${shown ? 'shown' : 'hidden'}`);
+            }
+            await demoPage.close();
         }
     } finally {
         await browser.close();

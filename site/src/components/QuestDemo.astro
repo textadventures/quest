@@ -37,6 +37,9 @@ const filename = src.split("/").pop();
                 // players released before 6.2.0-beta.3 resolve ?url= against it.
                 url: new URL(src, window.location.href).href,
                 embed: "1",
+                // A docs example: no Save / Load or light or dark choice (players from 6.2.0-beta.4
+                // on; an older one ignores it).
+                demo: "1",
             });
             const theme = document.documentElement.dataset.theme;
             if (theme === "light" || theme === "dark") params.set("scheme", theme);

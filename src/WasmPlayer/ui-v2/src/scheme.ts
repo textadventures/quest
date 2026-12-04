@@ -61,6 +61,14 @@ function canChoose(player: HTMLElement): boolean {
 }
 
 /**
+ * Whether the light or dark menu shows: where the player can choose, except in a docs example
+ * (html.qv-demo, see wasm-player.js's demo), which follows the page around it.
+ */
+function showsMenu(choosable: boolean): boolean {
+    return choosable && !document.documentElement.classList.contains('qv-demo');
+}
+
+/**
  * Whether a game's own colours (for one scheme) are dark ones, judged by its background: then it's
  * drawn as the dark scheme, so the host's dialogs and the browser's own controls suit it.
  */
@@ -93,9 +101,10 @@ export function applyScheme(player: HTMLElement): void {
 
     const wrapper = player.querySelector<HTMLElement>('.qv-scheme');
     if (!wrapper) return;
-    if (wrapper.hidden === choosable) {
-        wrapper.hidden = !choosable;
-        if (!choosable) closeMenu(player, false);
+    const shown = showsMenu(choosable);
+    if (wrapper.hidden === shown) {
+        wrapper.hidden = !shown;
+        if (!shown) closeMenu(player, false);
     }
     for (const icon of wrapper.querySelectorAll<HTMLElement>('[data-qv-scheme-icon]')) {
         icon.hidden = icon.dataset.qvSchemeIcon !== choice;

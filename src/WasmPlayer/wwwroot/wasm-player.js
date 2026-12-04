@@ -120,6 +120,12 @@ let editorChannel = null;
 // dozens) and the game's own scripts' alike. In an editor Preview, the pane's header has the
 // Restart and Debug controls, so the player doesn't show its own (see postPreviewState).
 const embedded = new URLSearchParams(window.location.search).get('embed') === '1';
+// A docs example (?embed=1&demo=1, the docs site's QuestDemo): a short game to try beside the page
+// that explains it, so the player leaves out what's only for playing a game of your own: Save /
+// Load and the light or dark choice (the page around it already says which, with ?scheme=).
+// html.qv-demo tells the player UIs (ui-v2's scheme.ts).
+const demo = embedded && new URLSearchParams(window.location.search).get('demo') === '1';
+if (demo) document.documentElement.classList.add('qv-demo');
 if (embedded) {
     // index.html's head script has usually added it already, before the start screen painted.
     // Added here too, so the player UIs, which read it (their leave-page warning), always agree
@@ -997,6 +1003,7 @@ window.WebPlayer = {
     },
 
     setCanSave(value) {
+        value = value && !demo;
         currentCanSave = value;
         const cmdSave = document.getElementById("cmdSave");
         if (cmdSave) cmdSave.style.display = value ? "initial" : "none";
