@@ -2544,6 +2544,17 @@ public sealed class EditorController : IDisposable
             return false;
         }
 
+        // A cut element is pasted under its own name, replacing the original and everything
+        // inside it. Pasting it onto something it contains would parent it to an element that
+        // the paste has just replaced, and the room and its contents would be lost on save
+        // (#3255). CanMoveElement refuses the same move for drag and drop. A copy gets new
+        // names, so pasting it inside the original is fine.
+        if (_lastelementscutout &&
+            _clipboardElements.Any(clipboardElement => WorldModel.ObjectContains(clipboardElement, parent)))
+        {
+            return false;
+        }
+
         return parent.ElemType == _clipboardElementType;
     }
 

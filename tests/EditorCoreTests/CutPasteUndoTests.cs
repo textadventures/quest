@@ -162,6 +162,55 @@ public class CutPasteUndoTests
         controller.Uninitialise();
     }
 
+    // #3255: pasting a cut room onto an object inside it parented the pasted room to the object
+    // that the paste had just replaced, and Save wrote neither of them.
+    [TestMethod]
+    public async Task TestCut_CannotPasteOntoAnObjectInsideTheCutElement()
+    {
+        var controller = await LoadTemplateController("English");
+
+        controller.CreateNewRoom("roomA", "game", "Room A");
+        controller.CreateNewObject("thingB", "roomA", "Thing B");
+        controller.CreateNewObject("thingC", "thingB", "Thing C");
+
+        controller.CutElements(["roomA"]);
+
+        Assert.IsFalse(controller.CanPaste("thingB"), "A cut room should not paste onto an object inside it");
+        Assert.IsFalse(controller.CanPaste("thingC"), "A cut room should not paste onto an object nested further inside it");
+        Assert.IsNull(controller.PasteElements("thingB"));
+
+        var saved = controller.Save();
+        StringAssert.Contains(saved, "name=\"roomA\"");
+        StringAssert.Contains(saved, "name=\"thingB\"");
+        CollectionAssert.AreEqual(new[] { "roomA" }, controller.GetCutElementKeys().ToArray(),
+            "A refused paste should leave the cut in place");
+
+        controller.Uninitialise();
+    }
+
+    [TestMethod]
+    public async Task TestCopy_CanPasteOntoAnObjectInsideTheOriginal()
+    {
+        var controller = await LoadTemplateController("English");
+
+        controller.CreateNewRoom("roomA", "game", "Room A");
+        controller.CreateNewObject("thingB", "roomA", "Thing B");
+
+        controller.CopyElements(["roomA"]);
+
+        Assert.IsTrue(controller.CanPaste("thingB"));
+        var pasted = controller.PasteElements("thingB");
+        Assert.IsNotNull(pasted);
+        Assert.AreNotEqual("roomA", pasted);
+
+        var saved = controller.Save();
+        StringAssert.Contains(saved, "name=\"roomA\"");
+        StringAssert.Contains(saved, "name=\"thingB\"");
+        StringAssert.Contains(saved, $"name=\"{pasted}\"");
+
+        controller.Uninitialise();
+    }
+
     // Mirrors EditorControllerRoomsAndPagesTests/IncludedLibraryTests/FunctionFolderTests' own
     // helper of the same name - see FunctionFolderTests' file-level comment for why
     // EditorControllerTestBase can't be used for element-creating tests like this one.
