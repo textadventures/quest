@@ -50,7 +50,7 @@ test('toolbar-menu-alignment', async ({ baseURL }) => {
     }
 
     try {
-        for (const [width, height] of [[1440, 900], [1024, 900], [800, 900], [768, 900], [375, 812]]) {
+        for (const [width, height] of [[1920, 1080], [1440, 900], [1024, 900], [800, 900], [768, 900], [375, 812]]) {
             const label = `${width}px`;
             const page = await openEditor({ width, height });
             const chip = await page.locator('.save-chip').boundingBox();
@@ -73,8 +73,9 @@ test('toolbar-menu-alignment', async ({ baseURL }) => {
                 sides[name] = expected;
             }
             // The cases this is about: from the left at a wide width, flipping near the right edge.
-            // More, the toolbar's last button, is within a menu's width of the right edge even at
-            // 1440px, so only File and Add are sure to open from the left there.
+            // More, the toolbar's last button, is within a menu's width of the right edge at
+            // 1440px, so there only File and Add are sure to open from the left; at 1920px all are.
+            if (width === 1920 && Object.values(sides).some(s => s !== 'left')) throw new Error(`${label}: expected every menu to open from the left edge`);
             if (width === 1440 && (sides.File !== 'left' || sides.Add !== 'left')) throw new Error(`${label}: expected the File and Add menus to open from the left edge`);
             if (width <= 800 && sides.More !== 'right') throw new Error(`${label}: expected the More menu to flip to the right edge`);
             await page.context().close();
