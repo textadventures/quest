@@ -16,7 +16,6 @@
     <pitfirst type="int">0</pitfirst>
     <loopfirst type="int">0</loopfirst>
     <loopenter type="int">0</loopenter>
-    <loopafter type="int">0</loopafter>
     <sidebounced type="int">0</sidebounced>
     <!-- Sends the player back out of the pit until they have the pass. -->
     <roomenter type="script">
