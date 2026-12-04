@@ -65,7 +65,8 @@
             {#if onback}
                 <button type="button" class="preview-pane-btn" onclick={onback} title={t("previewPane.back")} aria-label={t("previewPane.back")}><ChevronLeft size={16} /></button>
             {/if}
-            <h2 class="flex-1 truncate text-sm font-semibold">{t("previewPane.title")}</h2>
+            <!-- Styled as the Map panel's title, which can sit beside it -->
+            <h2 class="flex-1 truncate text-xs font-semibold uppercase text-surface-600-400">{t("previewPane.title")}</h2>
             <!-- Replay to here (docs/preview-pane-and-replay.md, decision 6): what it would replay, and
                  whether it can, come from the player's 'state' -->
             <button

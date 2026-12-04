@@ -2926,10 +2926,13 @@ function applyDebuggerRect() {
 
 function wireDebuggerMoveResize() {
     const dlg = document.getElementById('questVivaDebugger');
+    const card = document.getElementById('qv-debugger-card');
     const titlebar = document.getElementById('qv-debugger-titlebar');
     const resizeHandle = document.getElementById('qv-debugger-resize-handle');
 
-    titlebar.addEventListener('pointerdown', (e) => {
+    // Moved by its title bar, or by the margin around the card's contents
+    card.addEventListener('pointerdown', (e) => {
+        if (e.target !== card && !titlebar.contains(e.target)) return;
         if (e.target.closest('#qv-debugger-close')) return;
         const startX = e.clientX;
         const startY = e.clientY;
