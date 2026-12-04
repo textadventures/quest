@@ -31,59 +31,38 @@ public class EditableScript : EditableScriptBase, IEditableScript
             return Script.Save();
         }
 
-        var result = DisplayTemplate;
-        var startAt = 1;
+        // One pass over the template: the text put in for a placeholder is never searched again,
+        // so a value containing "#0" is not taken as a placeholder, and "$1" in a value is not
+        // read as a substitution.
+        return AttributeRegex.Replace(DisplayTemplate,
+            m => FormatParameter(int.Parse(m.Groups["attribute"].Value), index, newValue));
+    }
 
-        while (startAt < result.Length && AttributeRegex.IsMatch(result, startAt))
+    private string FormatParameter(int attributeNum, int index, object? newValue)
+    {
+        var value = attributeNum == index ? newValue : GetParameter(attributeNum.ToString());
+
+        if (value is IDataWrapper dataWrapper)
         {
-            var m = AttributeRegex.Match(result);
-            var attributeNum = int.Parse(m.Groups["attribute"].Value);
-            string attributeValue;
-
-            object? value;
-            if (attributeNum == index)
-            {
-                value = newValue;
-            }
-            else
-            {
-                value = GetParameter(attributeNum.ToString());
-            }
-
-            if (value is IDataWrapper)
-            {
-                value = ((IDataWrapper) value).GetUnderlyingValue();
-            }
-
-            if (value is string stringValue)
-            {
-                attributeValue = stringValue.Length == 0 ? "?" : stringValue;
-            }
-            else if (value is IScript scriptValue)
-            {
-                var editableScripts = EditableScripts.GetInstance(Controller, scriptValue);
-                RegisterNestedScriptForUpdates(editableScripts);
-                attributeValue = editableScripts.Count == 0 ? "(nothing)" : editableScripts.DisplayString();
-            }
-            else if (value is ICollection collectionValue)
-            {
-                attributeValue = collectionValue.Count.ToString();
-            }
-            else if (value == null)
-            {
-                attributeValue = "(nothing)";
-            }
-            else
-            {
-                Debug.Assert(false, "Unknown attribute type for DisplayString");
-                attributeValue = "<unknown>";
-            }
-
-            result = AttributeRegex.Replace(result, attributeValue, 1, startAt);
-            startAt = m.Groups["attribute"].Index + attributeValue.Length;
+            value = dataWrapper.GetUnderlyingValue();
         }
 
-        return result;
+        switch (value)
+        {
+            case string stringValue:
+                return stringValue.Length == 0 ? "?" : stringValue;
+            case IScript scriptValue:
+                var editableScripts = EditableScripts.GetInstance(Controller, scriptValue);
+                RegisterNestedScriptForUpdates(editableScripts);
+                return editableScripts.Count == 0 ? "(nothing)" : editableScripts.DisplayString();
+            case ICollection collectionValue:
+                return collectionValue.Count.ToString();
+            case null:
+                return "(nothing)";
+            default:
+                Debug.Assert(false, "Unknown attribute type for DisplayString");
+                return "<unknown>";
+        }
     }
 
     public override string EditorName
