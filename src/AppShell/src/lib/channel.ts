@@ -11,3 +11,10 @@ const version = PUBLIC_APPSHELL_VERSION.replace(/^v/, "");
 export const isStableBuild = /^\d+\.\d+\.\d+$/.test(version);
 
 export const stableVersion = isStableBuild ? version : null;
+
+// The version to show people (Settings): the release, e.g. "6.2.0-beta.3", or
+// for a non-release build what it was built from, with a bare commit SHA
+// (build-and-test.yml's builds) cut to its usual short form. A local build
+// reads the VERSION file (see vite.config.ts), so this is null only when there
+// was no version to read at all.
+export const displayVersion = /^[0-9a-f]{40}$/.test(version) ? version.slice(0, 7) : version || null;
