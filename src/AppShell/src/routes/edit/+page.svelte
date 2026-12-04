@@ -4,7 +4,7 @@
     import { goto } from "$app/navigation";
     import { base } from "#lib/base-path.js";
     import { get } from "svelte/store";
-    import { isLoaded, isDirty, isEditingField, watchForExternalChanges, markFieldEditing, clearFieldEditing, saveGame, loadingStatus, addElementModal, addJavascriptModalOpen, addLibraryModalOpen, assetManagerOpen, publishModalOpen, codeViewPanelOpen, checkPanelOpen, lastOpenGameError, lastFailedGameBytes, createRoom, createObject, createPage, createFunction, createTimer, createWalkthrough, createTemplate, createDynamicTemplate, createObjectType, createJavascript, createIncludedLibrary, moveElementModal, moveElement, moveToFolderModal, setFunctionFolder, treePanelVisible, backupReminderFocusPending, codeViewCloseRequested, mapPanelOpen, isGamebook, previewPane, closePreviewPane } from "#lib/editor-store.js";
+    import { isLoaded, isDirty, isEditingField, watchForExternalChanges, markFieldEditing, clearFieldEditing, saveGame, loadingStatus, addElementModal, addJavascriptModalOpen, addLibraryModalOpen, assetManagerOpen, publishModalOpen, codeViewPanelOpen, checkPanelOpen, lastOpenGameError, lastFailedGameBytes, createRoom, createObject, createPage, createFunction, createTimer, createWalkthrough, createTemplate, createDynamicTemplate, createObjectType, createJavascript, createIncludedLibrary, moveElementModal, moveElement, moveToFolderModal, setFunctionFolder, treePanelVisible, backupReminderFocusPending, codeViewCloseRequested, mapPanelOpen, isGamebook, previewPane, closePreviewPane, debuggerPanelOpen } from "#lib/editor-store.js";
     import Toolbar from "#components/Toolbar.svelte";
     import UpgradeBanner from "#components/UpgradeBanner.svelte";
     import LibraryReloadBanner from "#components/LibraryReloadBanner.svelte";
@@ -16,6 +16,7 @@
     import CheckPanel from "#components/CheckPanel.svelte";
     import MapPanel from "#components/MapPanel.svelte";
     import PreviewPane from "#components/PreviewPane.svelte";
+    import DebuggerPanel from "#components/DebuggerPanel.svelte";
     import { localStorageOrNull } from "#lib/web-storage.js";
     import { mapDock } from "#lib/map-dock-store.js";
     import SafeModeEditor from "#components/SafeModeEditor.svelte";
@@ -104,6 +105,30 @@
     $effect(() => {
         if (!showPreview && mobilePane === "preview") mobilePane = "tree";
     });
+
+    // The Debugger panel (DebuggerPanel), opened from the Preview pane's header on a wide window:
+    // docked below the panels, across the whole window, its height remembered in this browser. On a
+    // narrow window the pane's button opens the player's own Debugger in the frame instead, as the
+    // frame fills the window there (docs/debugger-in-editor.md).
+    const DEBUGGER_HEIGHT_KEY = "questviva-debugger-height";
+    const DEBUGGER_MIN_HEIGHT = 120;
+    const DEBUGGER_MAX_HEIGHT = 1000;
+    let debuggerHeight = $state(readDebuggerHeight());
+    function readDebuggerHeight(): number {
+        const stored = Number(localStorageOrNull()?.getItem(DEBUGGER_HEIGHT_KEY));
+        return stored >= DEBUGGER_MIN_HEIGHT && stored <= DEBUGGER_MAX_HEIGHT ? stored : 340;
+    }
+    function handleDebuggerSplitterPointerDown(e: PointerEvent) {
+        // It can't take more than 70% of the window (a max-height on it), so start from what's drawn
+        const drawn = (e.currentTarget as HTMLElement).nextElementSibling?.getBoundingClientRect().height ?? debuggerHeight;
+        dragSplitter(e, drawn, -1, height => { debuggerHeight = Math.min(DEBUGGER_MAX_HEIGHT, Math.max(DEBUGGER_MIN_HEIGHT, height)); }, "y", () => {
+            try {
+                localStorageOrNull()?.setItem(DEBUGGER_HEIGHT_KEY, String(debuggerHeight));
+            } catch {
+                // Storage can be unavailable (private browsing, quota): the height lasts for this page
+            }
+        });
+    }
 
     // The toolbar shows the backup reminder on its "Saved" chip while the tree (and so the
     // reminder card at its foot) isn't on screen.
@@ -331,6 +356,17 @@
                 <PreviewPane onback={() => { closePreviewPane(); mobilePane = "tree"; }} />
             {/if}
         </div>
+        {#if $debuggerPanelOpen && !isNarrow.current}
+            <div
+                role="separator"
+                aria-orientation="horizontal"
+                class="h-1 shrink-0 touch-none cursor-row-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
+                onpointerdown={handleDebuggerSplitterPointerDown}
+            ></div>
+            <div class="debugger-dock flex shrink-0 max-h-[70%] border-t border-surface-200-800" style:height="{debuggerHeight}px">
+                <DebuggerPanel onclose={() => debuggerPanelOpen.set(false)} />
+            </div>
+        {/if}
         <!-- Hidden while Code View is open: its unapplied edits aren't in what was checked, and a
              problem can't be shown there. -->
         {#if $checkPanelOpen && !$codeViewPanelOpen}

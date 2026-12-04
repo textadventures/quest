@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onDestroy } from "svelte";
-    import { previewPane, previewPaneFocusPending, connectPreviewPane, previewPaneUnmounted, restartPreview, replayPreview, openPreviewDebugger, closePreviewPane, startPreview } from "#lib/editor-store.js";
+    import { previewPane, previewPaneFocusPending, connectPreviewPane, previewPaneUnmounted, restartPreview, replayPreview, openPreviewDebugger, closePreviewPane, startPreview, debuggerPanelOpen } from "#lib/editor-store.js";
     import { t, tPlural } from "#lib/i18n/index.js";
     import { isElectron } from "#lib/runtime.js";
     import X from "@lucide/svelte/icons/x";
@@ -78,7 +78,13 @@
             ><FastForward size={14} /> <span class="truncate">{pane.replaying ? t("previewPane.replaying") : t("previewPane.replay")}</span></button>
             <button type="button" class="preview-pane-btn" onclick={restartPreview} title={t("previewPane.restart")} aria-label={t("previewPane.restart")}><RotateCcw size={16} /></button>
             {#if pane.canDebug}
-                <button type="button" class="preview-pane-btn" onclick={openPreviewDebugger} title={t("previewPane.debugger")} aria-label={t("previewPane.debugger")}><Bug size={16} /></button>
+                <!-- On a wide window the editor's Debugger panel, docked below; on a narrow one, where the
+                     frame fills the window, the player's own Debugger in the frame -->
+                {#if onback}
+                    <button type="button" class="preview-pane-btn" onclick={openPreviewDebugger} title={t("previewPane.debugger")} aria-label={t("previewPane.debugger")}><Bug size={16} /></button>
+                {:else}
+                    <button type="button" class="preview-pane-btn preview-pane-debugger" class:active={$debuggerPanelOpen} onclick={() => debuggerPanelOpen.update(open => !open)} title={t("previewPane.debugger")} aria-label={t("previewPane.debugger")} aria-pressed={$debuggerPanelOpen}><Bug size={16} /></button>
+                {/if}
             {/if}
             <button type="button" class="preview-pane-btn" onclick={openInNewTab} title={t(newTabLabel)} aria-label={t(newTabLabel)}><ExternalLink size={16} /></button>
             {#if !onback}
@@ -112,6 +118,10 @@
     .preview-pane-btn:hover {
         background-color: var(--color-surface-200-800);
         color: var(--color-primary-500);
+    }
+    .preview-pane-btn.active {
+        background-color: var(--color-surface-200-800);
+        color: var(--color-primary-600-400);
     }
     .preview-pane-replay {
         display: inline-flex;

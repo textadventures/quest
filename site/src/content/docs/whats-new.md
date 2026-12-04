@@ -22,6 +22,8 @@ Preview now plays your game in a pane beside the properties, in the editor and t
 
 **Replay to here** saves playing the same moves again after every fix. It starts the game again with your changes and plays back everything you did, with the same random numbers, then points out the first turn whose output changed. See [Testing in the Preview](/howto/testing/preview).
 
+The Debugger now opens below the editor, across the whole window, instead of over the game in the Preview. It still updates after every turn, and its "Show in editor" button takes you from an object in the running game to the same object in the editor. See [Debugging your game](/howto/testing/debugging).
+
 ### Drawing on the map by room
 
 Drawing on the map no longer means working out where rooms are from their sizes and exit lengths. Hover over a room on the editor's map to see where it is, in grid squares. In a script, `Grid_GetRoomX`, `Grid_GetRoomY`, `Grid_GetRoomCentreX` and `Grid_GetRoomCentreY` give a room's position, even for a room the player hasn't reached yet, and the new **Draw arrow between rooms** command draws an arrow from one room to another. See [Where a room is](/howto/rooms/map#where-a-room-is).

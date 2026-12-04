@@ -23,7 +23,7 @@ The bar at the top of the pane has these buttons:
 
 - **Replay to here** starts the game again with your changes, and plays again what you played. See [Replaying what you played](#replaying-what-you-played).
 - **Restart** starts the game again from the start, with your changes.
-- **Debugger** opens the [Debugger](/howto/testing/debugging).
+- **Debugger** opens the [Debugger](/howto/testing/debugging) below the editor. Click it again to close the Debugger.
 - **Open in new tab** plays the game in a browser tab of its own. See [Playing in a tab of its own](#playing-in-a-tab-of-its-own).
 - **Close the Preview** closes the pane.
 

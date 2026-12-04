@@ -281,7 +281,7 @@
      wasm-player.js applies them right after every open, before the
      first paint) rather than left to the browser's default dialog centering,
      so the whole card is a flex column filling exactly the applied
-     width/height — #qv-debugger-panes (and List/Detail inside it) flex-fill
+     width/height — #qv-debugger-body (and the Debugger inside it) flex-fills
      the remaining vertical space rather than a fixed rem height. -->
 <dialog id="questVivaDebugger" class="qv-chrome" aria-labelledby="qv-debugger-heading">
     <div class="card preset-filled-surface-100-900 p-6 flex flex-col h-full" id="qv-debugger-card" data-theme="wintry">
@@ -292,18 +292,8 @@
             </button>
         </div>
 
-        <div id="qv-debugger-tabs" class="flex flex-wrap gap-2 mb-4"></div>
-
-        <div class="flex flex-1" id="qv-debugger-panes" style="min-height:0">
-            <div id="qv-debugger-list" class="shrink-0">
-                <button type="button" id="qv-debugger-list-sort"><span class="qv-debugger-sort-label">Name</span></button>
-                <ul id="qv-debugger-list-items" class="space-y-1"></ul>
-            </div>
-            <div id="qv-debugger-splitter" role="separator" aria-orientation="vertical" aria-label="Resize object list"></div>
-            <div id="qv-debugger-detail" class="flex-1 overflow-y-auto text-sm">
-                <p class="text-surface-700-300">Select an item to view details.</p>
-            </div>
-        </div>
+        <!-- The shared Debugger (ui-v2/src/debugger) renders its tabs, list and detail here -->
+        <div id="qv-debugger-body" class="flex-1"></div>
 
         <div id="qv-debugger-resize-handle" aria-hidden="true"></div>
     </div>

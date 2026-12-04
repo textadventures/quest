@@ -1,6 +1,6 @@
 # The Debugger in the editor
 
-Status: proposal. Nothing here is built yet.
+Status: built. Steps 1 to 4 below are done, on one branch. Notes on what changed while building are under each step.
 
 The editor plays the Preview in a pane beside the properties (#2937, `docs/preview-pane-and-replay.md`). The pane's header has a Debugger button, which posts `open-debugger` to the player, and the player opens its own floating Debugger dialog inside the pane's frame. The frame is often 480 px wide, so the dialog's object list, attribute table and override box are cramped, and the dialog covers the game it's inspecting.
 
@@ -58,13 +58,13 @@ Editor to player:
 
 Player to editor:
 
-- `debug-result { id, types, errorCount, items, detail }`: `types` from `GetDebuggerObjectTypesJson`; `items` from the list call for `tab` (empty for Errors); `detail` is `{ steps }` for a walkthrough, `{ data }` (a `DebugData`) for an object, `{ total, errors }` for Errors, or null when `item` is null or has gone.
+- `debug-result { id, view }` or `{ id, error }`: `view` is a `DebugView` (`ui-v2/src/debugger/types.ts`): `types` from `GetDebuggerObjectTypesJson`, `errorCount`, `items` from the list call for `tab` (empty for Errors), `item` (null when there was none or it has gone), then `steps` for a walkthrough, `data` (a `DebugData`) for an object, or `errors` (`{ total, errors }`) for the Errors tab, and `running`.
 - `debug-set-result { id, error }` and `debug-run-result { id, error }`: null or the error, when the call finishes.
-- `debug-changed`: something the panel shows may have changed. Posted where `refreshDebuggerAfterTurn` runs today (after a turn, a timer tick with an error, a restart), and after an override or a walkthrough step, at most once per animation frame.
+- `debug-changed`: something the panel shows may have changed. Posted where `refreshDebuggerAfterTurn` runs (after a turn, a timer tick with an error, a restart), and when an override or a walkthrough run starts or ends, at most once per task (a `setTimeout`, as a frame in the background gets no animation frames).
 
-The panel answers `debug-changed` with a `debug-query` for what it's showing, so a turn costs one round trip and the same bridge reads the dialog makes today. The panel keeps only the latest `id` and drops older answers, so a slow answer can't overwrite a newer selection. A walkthrough that's running is in `state` as `walkthroughRunning` (its name or null), so the Run and Cancel buttons are right when the panel is reopened, as `runningWalkthroughName` does for the dialog.
+The panel answers `debug-changed` with a `debug-query` for what it's showing, so a turn costs one round trip and the same bridge reads the dialog makes today. The panel keeps only the latest `id` and drops older answers, so a slow answer can't overwrite a newer selection. A walkthrough that's running is in every `debug-result` as `running` (its name or null), so the Run and Cancel buttons are right when the panel is reopened, as `runningWalkthroughName` does for the dialog.
 
-The player handles each message with the same bridge calls the dialog makes, so nothing new is needed in `WasmPlayerBridge`. The `state` message gains nothing but `walkthroughRunning`.
+The player handles each message with the same bridge calls the dialog makes, so nothing new is needed in `WasmPlayerBridge`, and the `state` message is unchanged. A request the bridge throws on (a walkthrough that isn't in the game) is answered with the error, so the panel never waits for ever.
 
 A query can arrive in the middle of a turn (the turn awaits, so the port's message is handled). The dialog can be clicked mid-turn too, so this isn't new: the read sees the game part-way through the turn, and the `debug-changed` after the turn corrects it.
 
@@ -91,7 +91,7 @@ The dialog is about 1,000 lines of DOM code, and much of it is fixes found in us
 
 So the Debugger becomes a framework-free TypeScript module, as the room map did (`ui-v2/src/map/`, its own esbuild bundle `map.js`, used by AppShell through `src/lib/map.ts`):
 
-- `src/WasmPlayer/ui-v2/src/debugger/`: a `createDebugger(root, source)` that renders the tabs, list, detail and override panel into `root`, and a `DebugSource` interface with async methods (`query`, `set`, `run`, `cancel`, `onChanged`).
+- `src/WasmPlayer/ui-v2/src/debugger/`: a `create(root, source, options)` that renders the tabs, list, detail and override panel into `root` and returns a handle (`open`, `refresh`, `destroy`), and a `DebugSource` interface (`query`, `setAttribute`, `runWalkthrough`, `cancelWalkthrough`, and the optional `showInEditor` and `layoutRows`). The page around it calls `refresh` when the game changes.
 - The player's source calls the bridge; the editor's posts `debug-*` messages and waits for the answer.
 - `ui-v2/build.mjs` builds it as `debugger.js`, which `wasm-player.js` loads with `import()` the first time the dialog opens, as the dialog is offered with both the legacy and v2 UIs. Its CSS moves out of `chrome.css` with it.
 - The dialog's frame (title bar, move, resize, Escape) stays in `wasm-player.js`; the panel's frame (header, height splitter, close) is a small `DebuggerPanel.svelte`.
@@ -111,9 +111,15 @@ Once the Debugger is in the editor, it can link to what it shows:
 Each step is a PR.
 
 1. **The shared renderer.** Move the Debugger's tabs, list, detail and override panel into `ui-v2/src/debugger/` behind an async `DebugSource`, with the bridge as the player's source. No visible change: the `wasmplayer` project's `debugger`, `debugger-errors` and `debugger-layout` specs must pass unchanged. A `node:test` unit test renders hostile strings.
-2. **The protocol.** The `debug-*` messages and `debug-changed` in `wasm-player.js`, for an embedded Preview, and `walkthroughRunning` in `state`. Tested in the `wasmplayer` project with a small host page, like embedded mode's handshake spec: query, override, walkthrough run, and a refresh after a turn and after a restart.
+   - Built as: `debugger.ts` (`create(root, source, options)`), `types.ts`, `debugger.css` (imported by the player's `chrome.css` and AppShell's `app.css`) and `main.ts` (the `v2/debugger.js` bundle). The source answers one `query({ tab, item })` with a whole `DebugView`, so a refresh is one round trip. The unit test (`ui-v2/test/debugger-esc.test.mjs`) checks the escaping; rendering hostile strings is checked in a real page by the step 3 specs instead, as `ui-v2`'s tests have no DOM. The three specs pass unchanged.
+2. **The protocol.** The `debug-*` messages and `debug-changed` in `wasm-player.js`, for an embedded Preview. Tested in the `wasmplayer` project with a small host page, like embedded mode's handshake spec: query, override, walkthrough run, and a refresh after a turn and after a restart.
+   - Built as: `handleDebugMessage` in `wasm-player.js`; `wasmplayer/embed-debugger.spec.mjs` (watching, queries, overrides, walkthrough runs, the Errors tab, requests that aren't well formed). The panel's spec covers the refresh after a restart.
 3. **The panel.** `DebuggerPanel.svelte` with the editor's source, docked at the bottom of `/edit`, height remembered; the pane header's button toggles it on a wide window and keeps `open-debugger` on a narrow one; "Show in editor" for errors and objects. An `appshell` spec (open, select an object, override, run a walkthrough, see an error, close the pane), and an `electron` spec that an object whose name and values hold markup and script shows them as text and runs nothing in the editor window.
+   - Built as: `debuggerPanelOpen`, `debugRequest`, `setDebuggerWatching` and `onDebugChanged` in `editor-store.ts`; `src/lib/debugger.ts` (re-exports `create`, and `editorDebugSource`, which checks the shape of every answer and keeps only strings, numbers and booleans of the expected kind); `DebuggerPanel.svelte`. The pane's `state` now has `started` too, which the panel waits for. A new game in the pane starts the panel on the Walkthrough tab; a restart keeps the tab and selection.
+   - Tests: `appshell/debugger-panel.spec.mjs` (open, attributes, an override reaching the game, following a restart, markup in a value shown as text, Show in editor, closing the pane, the height, the narrow window) and `electron/debugger-panel.spec.mjs`, where the game replaces the player's `queryDebugView` and answers with markup in every field. Walkthrough runs and errors are covered by step 2's spec rather than the editor's, which would need a game with a walkthrough and a broken script made through the editor's UI.
+   - Found while building it: debugger.css gives the Debugger's root `display: flex`, which beats Tailwind's `hidden` class (it's unlayered), so the panel hides its root with a style. A docked panel is short, so the attribute table's scroll area got a minimum height.
 4. **Docs.** `howto/testing/debugging.md` and `howto/testing/preview.md` on the docs site, a "What's new" entry, and the `CLAUDE.md` notes on WasmPlayer and AppShell.
+   - Left for later: `Debugger.png` on the debugging page still shows the player's dialog; the docs screenshots harness (`tests/e2e/docs-screenshots/capture-debugging-your-game.mjs`) can take one of the panel. The Debugger's own words ("Show in editor", "Search attributes…") are English only, as the player's dialog always was.
 
 Steps 1 and 2 don't depend on each other. Step 3 needs both.
 

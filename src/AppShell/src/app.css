@@ -2,6 +2,10 @@
 @import '@skeletonlabs/skeleton';
 @import '@skeletonlabs/skeleton-svelte';
 @import '@skeletonlabs/skeleton/themes/wintry';
+/* The Debugger panel (DebuggerPanel.svelte) is the player's own Debugger (#lib/debugger.ts): its
+   rules, and the utility classes its markup uses, which live outside this project. */
+@import '../../WasmPlayer/ui-v2/src/debugger/debugger.css';
+@source '../../WasmPlayer/ui-v2/src/debugger';
 
 /* Dark mode is class-driven rather than Tailwind's default
    prefers-color-scheme media query, so the Settings modal's Light/Dark/Match

@@ -949,7 +949,7 @@ let _previewLink: PreviewLink | null = null;
 // window's electronApp. A desktop build without it keeps the Preview window.
 const electronPreviewPlayerUrl = isElectron() ? window.electronApp?.previewPlayerUrl : undefined;
 export const previewPaneAvailable = !isElectron() || !!electronPreviewPlayerUrl;
-export interface PreviewPaneState { src: string; key: number; canDebug: boolean; canReplay: boolean; replaying: boolean; steps: number }
+export interface PreviewPaneState { src: string; key: number; started: boolean; canDebug: boolean; canReplay: boolean; replaying: boolean; steps: number }
 export const previewPane = writable<PreviewPaneState | null>(null);
 let _previewPaneKey = 0;
 // What the pane's next frame starts with, sent once it's connected
@@ -1055,7 +1055,7 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
     _previewPaneStart = start;
     _previewPaneWalkthrough = walkthrough != null;
     const dark = document.documentElement.classList.contains("dark");
-    previewPane.set({ src: `${electronPreviewPlayerUrl ?? wasmPlayerUrl}?source=editor&embed=1&scheme=${dark ? "dark" : "light"}`, key: ++_previewPaneKey, canDebug: false, canReplay: false, replaying: false, steps: 0 });
+    previewPane.set({ src: `${electronPreviewPlayerUrl ?? wasmPlayerUrl}?source=editor&embed=1&scheme=${dark ? "dark" : "light"}`, key: ++_previewPaneKey, started: false, canDebug: false, canReplay: false, replaying: false, steps: 0 });
     previewPaneFocusPending.set(true);
 }
 
@@ -1076,8 +1076,9 @@ export async function connectPreviewPane(port: MessagePort): Promise<void> {
     link.onMessage(async (data) => {
         if (data.type === "state") {
             if (_paneLink !== paneLink) return;
-            previewPane.update(p => p && { ...p, canDebug: !!data.canDebug, canReplay: !!data.canReplay, replaying: !!data.replaying, steps: Number(data.steps) || 0 });
+            previewPane.update(p => p && { ...p, started: !!data.started, canDebug: !!data.canDebug, canReplay: !!data.canReplay, replaying: !!data.replaying, steps: Number(data.steps) || 0 });
             if (!data.started) return;
+            if (!paneLink.running && _debuggerWatching) link.post({ type: "debug-watch", on: true });
             paneLink.running = true;
             if (paneLink.pendingRestart) {
                 paneLink.pendingRestart = false;
@@ -1085,6 +1086,8 @@ export async function connectPreviewPane(port: MessagePort): Promise<void> {
             }
         } else if (data.type === "walkthrough-recording") {
             paneLink.recording = { name: data.name, steps: data.steps };
+        } else if (typeof data.type === "string" && data.type.startsWith("debug-")) {
+            if (_paneLink === paneLink) handleDebugMessage(data);
         } else {
             if (data.type === "walkthrough-recorded") paneLink.recording = null;
             await handlePreviewMessage(link, adapter, sendGame, data);
@@ -1106,6 +1109,9 @@ function detachPaneLink(): void {
     if (_previewLink === link) _previewLink = null;
     _paneLink = null;
     link.close();
+    // Its answers won't come now
+    for (const resolve of _debugPending.values()) resolve(null);
+    _debugPending.clear();
     if (recording && recording.steps.length > 0 && _bridge) {
         _bridge.RecordWalkthroughSteps(recording.name, JSON.stringify(recording.steps));
         refreshSelectedData();
@@ -1133,8 +1139,62 @@ export function replayPreview(): void {
     previewPaneFocusPending.set(true);
 }
 
+// The player's own Debugger dialog, in the pane's frame: on a narrow window, where the frame fills
+// the window. On a wide one the pane's Debugger button opens the editor's panel instead.
 export function openPreviewDebugger(): void {
     _previewLink?.post({ type: "open-debugger" });
+}
+
+// ── The Debugger panel ───────────────────────────────────────────────────────
+// The Debugger docked below the editor's panels (DebuggerPanel.svelte, docs/debugger-in-editor.md).
+// It reads the game in the Preview pane over the pane's link: a request goes with an id, and the
+// player's answer has the same id. While the panel is open it watches, and the player posts
+// 'debug-changed' after every turn, so the panel reads what it shows again. Nothing from the
+// player is trusted: DebuggerPanel.svelte checks each answer's shape (#lib/debugger.ts).
+export const debuggerPanelOpen = writable(false);
+let _debuggerWatching = false;
+let _debugSeq = 0;
+const _debugPending = new Map<string, (message: PreviewMessage | null) => void>();
+const _debugChangedListeners = new Set<() => void>();
+
+// Sends a request to the pane's player and resolves to its answer, or to null when there's no game
+// running in the pane, or the pane's frame goes first.
+export function debugRequest(message: PreviewMessage): Promise<PreviewMessage | null> {
+    const link = _paneLink?.running ? _paneLink.link : null;
+    if (!link) return Promise.resolve(null);
+    const id = `debug-${++_debugSeq}`;
+    return new Promise((resolve) => {
+        _debugPending.set(id, resolve);
+        link.post({ ...message, id });
+    });
+}
+
+// Cancelling a walkthrough has no answer
+export function debugPost(message: PreviewMessage): void {
+    if (_paneLink?.running) _paneLink.link.post(message);
+}
+
+// The panel is open (or closed). A pane's frame that starts later is told when its game starts.
+export function setDebuggerWatching(on: boolean): void {
+    _debuggerWatching = on;
+    if (_paneLink?.running) _paneLink.link.post({ type: "debug-watch", on });
+}
+
+export function onDebugChanged(listener: () => void): () => void {
+    _debugChangedListeners.add(listener);
+    return () => _debugChangedListeners.delete(listener);
+}
+
+function handleDebugMessage(data: PreviewMessage): void {
+    if (data.type === "debug-changed") {
+        for (const listener of _debugChangedListeners) listener();
+        return;
+    }
+    if (typeof data.id !== "string") return;
+    const resolve = _debugPending.get(data.id);
+    if (!resolve) return;
+    _debugPending.delete(data.id);
+    resolve(data);
 }
 
 export function closePreviewPane(): void {
