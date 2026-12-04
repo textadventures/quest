@@ -1071,14 +1071,23 @@ public sealed class EditorController : IDisposable
         WorldModel.UndoLogger.EndTransaction();
     }
 
-    public Task Undo()
+    // Undo and Redo change the model without committing a transaction, so TransactionCommitted
+    // (which raises Dirty for every other edit) doesn't fire. Raise it here, or the host thinks
+    // the game is still saved and never writes the undone/redone change (#3256).
+    public async Task Undo()
     {
-        return WorldModel.UndoLogger.Undo();
+        var hadUndo = WorldModel.UndoLogger.UndoList().Any();
+        await WorldModel.UndoLogger.Undo();
+        if (hadUndo)
+        {
+            Dirty?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     public void Redo()
     {
         WorldModel.UndoLogger.Redo();
+        Dirty?.Invoke(this, EventArgs.Empty);
     }
 
     public IEnumerable<string> GetUndoItems()
