@@ -1,5 +1,52 @@
 # Changelog
 
+## [6.2.0-beta.3](https://github.com/textadventures/quest/compare/v6.2.0-beta.2...v6.2.0-beta.3) (2026-12-04)
+
+
+### Features
+
+* **Desktop:** play the Preview in a pane beside the properties ([#3291](https://github.com/textadventures/quest/issues/3291)) ([7400c75](https://github.com/textadventures/quest/commit/7400c754850928f13234b0ec3adff035087ad0a5))
+* **Editor:** call the game's font "Text font", and let the interface font be the same ([#3306](https://github.com/textadventures/quest/issues/3306)) ([270e1e4](https://github.com/textadventures/quest/commit/270e1e49284d9a06cc5203bfcfb0bf2806f2c339))
+* **Editor:** embedded mode for the player, for the Preview pane ([#3280](https://github.com/textadventures/quest/issues/3280)) ([30a0de9](https://github.com/textadventures/quest/commit/30a0de94a49abb86317b3a0af05585be304f1734))
+* **Editor:** open the map by default, and say on it whether players see a map ([#3299](https://github.com/textadventures/quest/issues/3299)) ([3293157](https://github.com/textadventures/quest/commit/32931573d7678bd569eaa341ebf94f5c8e33445d))
+* **Editor:** play the Preview in a pane beside the properties ([#3287](https://github.com/textadventures/quest/issues/3287)) ([5fb03eb](https://github.com/textadventures/quest/commit/5fb03eb502b5e68372f68f2603b707c9d956cd26))
+* **Editor:** Replay to here in the Preview ([#3285](https://github.com/textadventures/quest/issues/3285)) ([656ec71](https://github.com/textadventures/quest/commit/656ec71f3a371b0ed2bff2a4022ad73bcc08d069))
+* **Editor:** Restart in the Preview plays the game as it is now ([#3241](https://github.com/textadventures/quest/issues/3241)) ([bc8ad74](https://github.com/textadventures/quest/commit/bc8ad7467e6b661cddbd9f66d502e3d9be5ec38f))
+* **Editor:** show the Debugger docked below the editor ([#3301](https://github.com/textadventures/quest/issues/3301)) ([0da2af2](https://github.com/textadventures/quest/commit/0da2af24ccbfe776ac7afeb0f16054de23ba7e0f))
+* **Editor:** show whether players see the map as an eye in the map's header ([#3309](https://github.com/textadventures/quest/issues/3309)) ([e0271ce](https://github.com/textadventures/quest/commit/e0271cef18bc6aad13d2ee97ac49feb74f536649))
+* **Player:** add a Layout tab to the Debugger ([#3273](https://github.com/textadventures/quest/issues/3273)) ([60335a9](https://github.com/textadventures/quest/commit/60335a94c8a9cb76c26f02a99db945c5201542e3))
+* show the Quest Viva version in Settings ([#3310](https://github.com/textadventures/quest/issues/3310)) ([a1ea188](https://github.com/textadventures/quest/commit/a1ea18830c99f888d775825e9cc70aca6e9590d4))
+
+
+### Bug Fixes
+
+* **Desktop:** only open http, https and mailto links in the OS browser ([#3281](https://github.com/textadventures/quest/issues/3281)) ([df9a057](https://github.com/textadventures/quest/commit/df9a057873a0bd25ee2ad8866d5dd79f648e3ec7))
+* **Desktop:** stop a game writing any .bin file through the save slot index ([#3277](https://github.com/textadventures/quest/issues/3277)) ([b7c0e0e](https://github.com/textadventures/quest/commit/b7c0e0eb6efc528938ebe92bc405df810fad2c35))
+* **Editor:** ask before an import replaces a local draft with the same gameid ([#3276](https://github.com/textadventures/quest/issues/3276)) ([d1ebb90](https://github.com/textadventures/quest/commit/d1ebb90b376b5f2a085f08b6ee6a52465db9726b))
+* **Editor:** don't paste a cut room onto an object inside it ([#3270](https://github.com/textadventures/quest/issues/3270)) ([5a41554](https://github.com/textadventures/quest/commit/5a415542fbf1158cb1cee5006f8bc3c3165a3600))
+* **Editor:** make pressed and hovered icon buttons meet contrast in light mode ([#3302](https://github.com/textadventures/quest/issues/3302)) ([e1e2201](https://github.com/textadventures/quest/commit/e1e22015364be215c2adaabbcfe4fa0b117432da))
+* **Editor:** make the Preview button's menu chevron 24px wide ([#3297](https://github.com/textadventures/quest/issues/3297)) ([5b4f43a](https://github.com/textadventures/quest/commit/5b4f43af1a712f171db1f9f9fa390283479e60df))
+* **Editor:** make the Preview menu button big enough to tap, and keep the toolbar off the save chip at 768px ([#3300](https://github.com/textadventures/quest/issues/3300)) ([fcdd665](https://github.com/textadventures/quest/commit/fcdd665424c5687a69ae98471ca2c7d275c2350d))
+* **Editor:** match the Preview pane's title to the map's, and move the Debugger by its margin ([#3294](https://github.com/textadventures/quest/issues/3294)) ([bc0e80b](https://github.com/textadventures/quest/commit/bc0e80b8cffdff74ba62d30a51bec3c4ec51eb38))
+* **Editor:** offer "Move to…" on commands, verbs and turn scripts in the tree ([#3304](https://github.com/textadventures/quest/issues/3304)) ([7c0e27c](https://github.com/textadventures/quest/commit/7c0e27ca9457b752bc84d7cd1d440ded51b92155))
+* **Editor:** save an Undo or Redo made after an autosave ([#3279](https://github.com/textadventures/quest/issues/3279)) ([6634158](https://github.com/textadventures/quest/commit/6634158aa2d4e34acec91f24024f98419875772e))
+* **Editor:** show the pressed and hovered icon button fill in dark mode ([#3305](https://github.com/textadventures/quest/issues/3305)) ([30949aa](https://github.com/textadventures/quest/commit/30949aa7efaefa8fddcc423de3c74a41fa4b9c8b))
+* **Editor:** stop the editor hanging on a script with [#0](https://github.com/textadventures/quest/issues/0) in a parameter ([#3272](https://github.com/textadventures/quest/issues/3272)) ([2a555c1](https://github.com/textadventures/quest/commit/2a555c194f1407ab19ea1aea9b5249d86f08eb4f))
+* **Player:** a null in a typed list or dictionary no longer breaks the save ([#3284](https://github.com/textadventures/quest/issues/3284)) ([5911978](https://github.com/textadventures/quest/commit/591197868e0709e9239db6997f51cb9223fff049))
+* **Player:** a recursive function no longer reads the inner call's variables ([#3274](https://github.com/textadventures/quest/issues/3274)) ([7710d9d](https://github.com/textadventures/quest/commit/7710d9d5bfcd36d0cfb6681d8c9c41794a15c027))
+* **Player:** a round trip back to the same room no longer reruns its entry scripts ([#3288](https://github.com/textadventures/quest/issues/3288)) ([a1f9486](https://github.com/textadventures/quest/commit/a1f9486e0082fbc1445da38a861d1c3b2888470d))
+* **Player:** don't warn about leaving the page from an embedded player ([#3298](https://github.com/textadventures/quest/issues/3298)) ([999f37e](https://github.com/textadventures/quest/commit/999f37e976f2c175e601b0cfe2c2657b6d3927b1))
+* **Player:** draw every button in a pane like the compass's ([#3303](https://github.com/textadventures/quest/issues/3303)) ([b511cfd](https://github.com/textadventures/quest/commit/b511cfd88181db1753bf510b9ddca5e8159d0580))
+* **Player:** draw the pane buttons in the pane theme's colours ([#3307](https://github.com/textadventures/quest/issues/3307)) ([b6a0921](https://github.com/textadventures/quest/commit/b6a092136c952303bb9cad8bb25d257ad1013948))
+* **Player:** keep a null in a list or dictionary through save and load ([#3275](https://github.com/textadventures/quest/issues/3275)) ([dcfde82](https://github.com/textadventures/quest/commit/dcfde82fcf15c7b6fd38ce1d19b20fe8710e8840))
+* **Player:** load a ?url= game's pictures from beside it, and give an embedded one no Debug button ([#3295](https://github.com/textadventures/quest/issues/3295)) ([afa6163](https://github.com/textadventures/quest/commit/afa6163eacb731a37ce01379855036dc7fa4fe72))
+* **Player:** moving the player in a room's entry script no longer breaks the room-entry scripts ([#3271](https://github.com/textadventures/quest/issues/3271)) ([db977a8](https://github.com/textadventures/quest/commit/db977a8524c7d9ec68e5f34ae8f149289d6c62d1))
+* **Player:** only refuse a null in an object list at add time from ASL 620 ([#3289](https://github.com/textadventures/quest/issues/3289)) ([b0364ff](https://github.com/textadventures/quest/commit/b0364ffd83504f330b5d072ee5163c59ed03690b))
+* **Player:** only say "Game saved." once a typed save has been made ([#3278](https://github.com/textadventures/quest/issues/3278)) ([67deb27](https://github.com/textadventures/quest/commit/67deb2792188834a8387917c04d07fa44e2de8cf))
+* **Player:** say the game could not be saved when a save fails for a reason other than storage ([#3290](https://github.com/textadventures/quest/issues/3290)) ([4cf39cf](https://github.com/textadventures/quest/commit/4cf39cf517a8da1083905a071cbd58d16c398235))
+* **Player:** stop ending the game after 20 script errors ([#3254](https://github.com/textadventures/quest/issues/3254)) ([af5e1b4](https://github.com/textadventures/quest/commit/af5e1b4baf38f06dd79142bbb66827ebe3cc3101))
+* show opened transcripts in a sandboxed iframe ([#3283](https://github.com/textadventures/quest/issues/3283)) ([c95f5f3](https://github.com/textadventures/quest/commit/c95f5f3c00854dee73f805a0b090304594edc66f))
+
 ## [6.2.0-beta.2](https://github.com/textadventures/quest/compare/v6.2.0-beta.1...v6.2.0-beta.2) (2026-12-03)
 
 
