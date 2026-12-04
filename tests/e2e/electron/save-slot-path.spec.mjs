@@ -78,6 +78,24 @@ test('save-slot-path', async () => {
         }
         console.log('PASS: negative, fractional, string, NaN and null slot indexes rejected');
 
+        // rename never builds a file path, so the IPC handler's check is its only guard.
+        for (const bad of [escape('evil'), -1, '0']) {
+            const result = await call('rename', [gameId, bad, 'x']);
+            if (!result.rejected) throw new Error(`rename with slot index ${String(bad)} was accepted`);
+        }
+        console.log('PASS: rename with a bad slot index rejected');
+
+        // encodeURIComponent leaves "." and "..", so a game id of ".." used to
+        // name userData itself as the game's save folder.
+        for (const badId of ['..', '.', '']) {
+            const result = await call('save', [badId, 0, new TextEncoder().encode('x'), null]);
+            if (!result.rejected) throw new Error(`save with game id ${JSON.stringify(badId)} was accepted`);
+        }
+        if (existsSync(join(userDataDir, '0.bin')) || existsSync(join(userDataDir, 'manifest.json'))) {
+            throw new Error('save with game id ".." wrote into userData');
+        }
+        console.log('PASS: game ids "..", "." and "" rejected, nothing written to userData');
+
         // A real slot still works.
         const goodSave = await call('save', [gameId, 0, new TextEncoder().encode('good'), 'Slot 0']);
         if (goodSave.rejected) throw new Error(`save to slot 0 failed: ${goodSave.message}`);

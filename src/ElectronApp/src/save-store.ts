@@ -33,7 +33,13 @@ function gameDirName(gameId: string): string {
 }
 
 function gameDir(gameId: string): string {
-    return path.join(app.getPath("userData"), "saves", gameDirName(gameId));
+    const dirName = gameDirName(gameId);
+    // encodeURIComponent leaves "." and ".." as they are, and either would
+    // name the saves folder itself or its parent rather than a folder in it.
+    if (typeof gameId !== "string" || dirName === "" || dirName === "." || dirName === "..") {
+        throw new Error(`Invalid game id for saves: ${String(gameId)}`);
+    }
+    return path.join(app.getPath("userData"), "saves", dirName);
 }
 
 function manifestPath(gameId: string): string {
@@ -70,7 +76,9 @@ async function readManifest(gameId: string): Promise<SaveSlot[]> {
     try {
         const text = await fs.readFile(manifestPath(gameId), "utf-8");
         const parsed = JSON.parse(text) as unknown;
-        return Array.isArray(parsed) ? (parsed as SaveSlot[]) : [];
+        // Drop any slot that isn't a plain slot index (one written before
+        // slot indexes were checked), so it can't block new saves.
+        return Array.isArray(parsed) ? (parsed as SaveSlot[]).filter((s) => isValidSlotIndex(s?.slotIndex)) : [];
     } catch {
         return [];
     }
