@@ -71,7 +71,7 @@ export default defineConfig({
     integrations: [
         // Starlight adds this itself unless the config already has it. Here so that /demo/, the
         // player page the docs' examples play in (src/demo-page.mjs), stays out: it's noindex.
-        sitemap({ filter: (page) => !new URL(page).pathname.startsWith("/demo/") }),
+        sitemap({ filter: (page) => !/^https?:\/\/[^/]+\/demo\//.test(page) }),
         starlight({
             title: "Quest Viva",
             expressiveCode: {
