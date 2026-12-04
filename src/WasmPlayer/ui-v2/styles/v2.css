@@ -891,32 +891,6 @@
         display: none;
     }
 
-    .qv-pane-verb {
-        min-height: 44px;
-        padding: 0.125rem 0.625rem;
-        border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-        border-radius: var(--qv-radius);
-        background-color: var(--qv-bg);
-        color: inherit;
-        font: inherit;
-        cursor: pointer;
-    }
-
-    @media (pointer: fine) {
-        .qv-pane-verb {
-            min-height: 0;
-        }
-    }
-
-    .qv-pane-verb:hover {
-        background-color: color-mix(in srgb, currentColor 10%, var(--qv-bg));
-    }
-
-    .qv-pane-verb:focus-visible {
-        outline: 2px solid var(--qv-focus-ring);
-        outline-offset: 1px;
-    }
-
     .qv-pane-empty {
         margin: 0.25rem 0.5rem 0.5rem;
         font-size: 0.9em;
@@ -1003,16 +977,10 @@
         gap: 0.25rem;
     }
 
+    /* Drawn like the compass's buttons, in the text colour like the same commands in the exits
+       strip (both below). */
     qv-pane[data-qv-pane="commands"] a.cmdlink {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
-        padding: 0 0.75rem;
-        border: 1px solid var(--qv-border-colour);
-        border-radius: calc(var(--qv-radius) - 2px);
-        color: var(--qv-link);
         text-decoration: none;
-        cursor: pointer;
     }
 
     qv-pane a.cmdlink.disabled {
@@ -1060,9 +1028,12 @@
     }
 
     /* A way the player can go is tinted with the accent. One they can't is just a faint arrow or
-       word, with no button drawn round it. */
+       word, with no button drawn round it. Every other button in a pane (an item's verbs, the
+       command pane's links) is drawn the same way, so the panes have one look for a button. */
     .qv-compass-button,
-    .qv-exit {
+    .qv-exit,
+    .qv-pane-verb,
+    qv-pane[data-qv-pane="commands"] a.cmdlink {
         box-sizing: border-box;
         display: inline-flex;
         align-items: center;
@@ -1082,11 +1053,15 @@
     }
 
     .qv-compass-button:hover:not(:disabled),
-    .qv-exit:hover {
+    .qv-exit:hover,
+    .qv-pane-verb:hover,
+    qv-pane[data-qv-pane="commands"] a.cmdlink:hover {
         background-color: color-mix(in srgb, var(--qv-accent-shown) 22%, var(--qv-bg));
     }
 
-    .qv-compass-button:disabled {
+    .qv-compass-button:disabled,
+    qv-pane[data-qv-pane="commands"] a.cmdlink.disabled {
+        opacity: 1;
         border-color: transparent;
         background-color: transparent;
         color: color-mix(in srgb, var(--qv-pane-fg) 30%, transparent);
@@ -1095,9 +1070,26 @@
     }
 
     .qv-compass-button:focus-visible,
-    .qv-exit:focus-visible {
+    .qv-exit:focus-visible,
+    .qv-pane-verb:focus-visible,
+    qv-pane[data-qv-pane="commands"] a.cmdlink:focus-visible {
         outline: 2px solid var(--qv-focus-ring);
         outline-offset: 1px;
+    }
+
+    /* With a mouse an item's verbs can be shorter, so the row under it isn't a big step down
+       the pane. */
+    @media (pointer: fine) {
+        .qv-pane-verb {
+            min-height: 0;
+            padding-block: 0.25rem;
+        }
+    }
+
+    /* On a phone, words in the panes are at least 16px, like the pane items. */
+    qv-player[data-qv-narrow] .qv-pane-verb,
+    qv-player[data-qv-narrow] qv-pane[data-qv-pane="commands"] a.cmdlink {
+        font-size: max(calc(0.875 * var(--qv-font-size-ui)), 1rem);
     }
 
     .qv-direction-arrow {
@@ -1138,14 +1130,16 @@
 
     /* The command pane's commands, when the game puts them in the strip too, come after the exits,
        a little apart from them and in the text colour rather than the accent, so they don't read
-       as more ways out. */
-    .qv-exit-command {
+       as more ways out. The command pane's links are drawn the same way. */
+    .qv-exit-command,
+    qv-pane[data-qv-pane="commands"] a.cmdlink {
         border-color: color-mix(in srgb, var(--qv-text) 25%, var(--qv-bg));
         background-color: color-mix(in srgb, var(--qv-text) 6%, var(--qv-bg));
         color: var(--qv-text);
     }
 
-    .qv-exit-command:hover {
+    .qv-exit-command:hover,
+    qv-pane[data-qv-pane="commands"] a.cmdlink:hover {
         background-color: color-mix(in srgb, var(--qv-text) 12%, var(--qv-bg));
     }
 
