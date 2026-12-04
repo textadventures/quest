@@ -23,10 +23,10 @@ test('undo after an autosave is saved', async ({ baseURL }) => {
 
     try {
         await page.goto(`${baseURL}/open`);
-        await page.click('button:has-text("New game")', { timeout: 30000 });
+        await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', 'Undo Autosave Test');
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('[role="dialog"] button:has-text("Create")');
+        await page.click('button:has-text("Create local draft")');
         await page.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
         await page.locator('.save-chip-saved').waitFor({ state: 'visible', timeout: 10000 });
 
