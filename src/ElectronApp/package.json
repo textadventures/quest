@@ -13,7 +13,8 @@
     "copy-static": "node scripts/copy-static.mjs",
     "build": "npm run build:ts && npm run copy-static",
     "start": "npm run build && electron .",
-    "dist": "npm run build && node scripts/dist.mjs"
+    "dist": "npm run build && node scripts/dist.mjs",
+    "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning test/*.test.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
