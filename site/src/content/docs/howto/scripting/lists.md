@@ -219,6 +219,8 @@ Usually, this is what you want. It is why `list add (hat.inventoryverbs, "Poke")
 
 When you set one local variable to another, Quest Viva never copies the list. After `l2 = l`, both names refer to the same list.
 
+**An object list in an attribute cannot contain `null`.** A saved game cannot keep a `null` in an object list. So if you add `null` to an object list in an attribute, the script stops with an error. You also get an error if you set an attribute to an object list that contains `null`. An object list in a local variable can still contain `null`. Other lists and dictionaries can contain `null` in an attribute too.
+
 ## See also
 
 - [List functions](/reference/functions/list) - the full reference

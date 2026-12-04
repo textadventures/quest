@@ -345,11 +345,21 @@ export class QvPlayer extends HTMLElement {
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /**
- * The host's Restart button (editor previews) arrives as text, like legacy's toolbar buttons; on
+ * The host's Restart and Replay to here buttons (editor previews) arrive as text, like legacy's toolbar buttons; on
  * v2 it gets an icon, with its text kept as the label, as player.htm's buttons have.
  */
+const HOST_BUTTON_ICONS: Record<string, string[]> = {
+    // Lucide's rotate-ccw and fast-forward.
+    cmdRestart: ['M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8', 'M3 3v5h5'],
+    cmdReplay: ['M13 19 22 12 13 5z', 'M2 19 11 12 2 5z'],
+};
+
 function decorateRestartButton(toolbar: Element): void {
-    const button = toolbar.querySelector<HTMLButtonElement>('#cmdRestart');
+    for (const [id, paths] of Object.entries(HOST_BUTTON_ICONS)) decorateHostButton(toolbar, id, paths);
+}
+
+function decorateHostButton(toolbar: Element, id: string, paths: string[]): void {
+    const button = toolbar.querySelector<HTMLButtonElement>(`#${id}`);
     if (!button || button.querySelector('.qv-icon')) return;
     const label = document.createElement('span');
     label.className = 'qv-button-label';
@@ -358,7 +368,7 @@ function decorateRestartButton(toolbar: Element): void {
     icon.setAttribute('class', 'qv-icon');
     icon.setAttribute('viewBox', '0 0 24 24');
     icon.setAttribute('aria-hidden', 'true');
-    for (const d of ['M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8', 'M3 3v5h5']) {
+    for (const d of paths) {
         const path = document.createElementNS(SVG_NS, 'path');
         path.setAttribute('d', d);
         icon.append(path);

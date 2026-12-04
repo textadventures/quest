@@ -69,15 +69,145 @@ public class WalkthroughRunnerTests
         StringAssert.Contains(ex.Message, message);
     }
 
-    // Every IPlayer member is a no-op except the prompts, which go to the runner.
+    // A step list, as the editor Preview's Replay to here runs (WasmPlayerBridge.RunSteps): the
+    // game's output for each step, and the runner's own output.
+    private static async Task<(List<string> StepOutputs, List<string> RunnerOutput)> RunStepsAsync(
+        params WalkthroughRunner.Step[] steps)
+    {
+        var game = new WorldModel(new GameData(File.ReadAllBytes("headless.aslx"), "headless.aslx"), null);
+        var player = DispatchProxy.Create<IPlayer, RunnerPlayer>();
+        var runnerPlayer = (RunnerPlayer) (object) player;
+        Assert.IsTrue(await game.Initialise(player));
+        await game.Begin();
+
+        var runner = new WalkthroughRunner(game, steps) { Echo = false };
+        runnerPlayer.Runner = runner;
+        var stepOutputs = new List<string>();
+        var runnerOutput = new List<string>();
+        var started = -1;
+        runner.Output += text =>
+        {
+            runnerOutput.Add(text);
+            return Task.CompletedTask;
+        };
+        runner.StepStarting += index =>
+        {
+            Assert.AreEqual(stepOutputs.Count, index);
+            started = index;
+            runnerPlayer.Output.Clear();
+            return Task.CompletedTask;
+        };
+        runner.StepFinished += index =>
+        {
+            Assert.AreEqual(started, index);
+            stepOutputs.Add(runnerPlayer.Output.ToString());
+            return Task.CompletedTask;
+        };
+        await runner.Run();
+        return (stepOutputs, runnerOutput);
+    }
+
+    private static WalkthroughRunner.Step Cmd(string text, int elapsedTime = 0) => new(text, elapsedTime, Command: true);
+
+    private static WalkthroughRunner.Step Internal(string text) => new(text);
+
+    [TestMethod]
+    public async Task TickStepPassesGameTime()
+    {
+        var (outputs, _) = await RunStepsAsync(Cmd("testclock"), Internal("tick:9"), Internal("tick:1"), Cmd("look"));
+        Assert.HasCount(4, outputs);
+        Assert.DoesNotContain("tock", outputs[1]);
+        Assert.Contains("tock", outputs[2]);
+        Assert.DoesNotContain("tock", outputs[3]);
+    }
+
+    [TestMethod]
+    public async Task CommandStepSendsItsElapsedTime()
+    {
+        // As the player's sendCommand does: the seconds the clock counted before the command.
+        var (outputs, _) = await RunStepsAsync(Cmd("testtimeout"), Cmd("look", 3));
+        Assert.DoesNotContain("timeout fired", outputs[0]);
+        Assert.Contains("timeout fired", outputs[1]);
+
+        (outputs, _) = await RunStepsAsync(Cmd("testtimeout"), Cmd("look"));
+        Assert.DoesNotContain("timeout fired", outputs[1]);
+    }
+
+    [TestMethod]
+    public async Task WaitWithNoRecordedEndIsClickedThroughWithinItsStep()
+    {
+        // An edit added the wait: nothing in the record ends it.
+        var (outputs, _) = await RunStepsAsync(Cmd("testwait"), Cmd("look"));
+        Assert.Contains("before wait", outputs[0]);
+        Assert.Contains("after wait", outputs[0]);
+    }
+
+    [TestMethod]
+    public async Task RecordedEndOfAWaitComesAfterTheTicksBeforeIt()
+    {
+        // The clock ticked while the wait was on screen, as it did when it was played: the timer's
+        // script runs before the rest of the waiting script.
+        var (outputs, _) = await RunStepsAsync(
+            Cmd("testclock"), Cmd("testwait"), Internal("tick:10"), Internal("wait:"), Cmd("look"));
+        Assert.Contains("before wait", outputs[1]);
+        Assert.DoesNotContain("after wait", outputs[1]);
+        Assert.Contains("tock", outputs[2]);
+        Assert.Contains("after wait", outputs[3]);
+    }
+
+    [TestMethod]
+    public async Task CommandIsSentAsItIsHoweverItStarts()
+    {
+        // Typed by the player: not a walkthrough directive.
+        var (outputs, _) = await RunStepsAsync(Cmd("event:foo"), Cmd("label: x"), Cmd("look"));
+        Assert.HasCount(3, outputs);
+        Assert.IsTrue(outputs.Take(2).All(o => o.Length > 0), "The commands got no response");
+    }
+
+    [TestMethod]
+    public async Task CancelStepCancelsTheMenu()
+    {
+        var (outputs, _) = await RunStepsAsync(Cmd("testmenu"), Internal("cancel:"), Cmd("look"));
+        Assert.HasCount(3, outputs);
+        // A cancelled menu's script runs with no result.
+        Assert.Contains("chose </span>", outputs[1]);
+        Assert.Contains("You are in a room.", outputs[2]);
+    }
+
+    [TestMethod]
+    public async Task WithoutEchoTheRunnerWritesNothingOfItsOwn()
+    {
+        var (outputs, runnerOutput) = await RunStepsAsync(Cmd("testmenu"), Cmd("1"));
+        Assert.HasCount(2, outputs);
+        Assert.Contains("chose", outputs[1]);
+        Assert.IsEmpty(runnerOutput);
+    }
+
+    [TestMethod]
+    public async Task StepThatCantBeReplayedThrows()
+    {
+        var ex = await Assert.ThrowsAsync<Exception>(() => RunStepsAsync(Cmd("testmenunocancel"), Cmd("9")));
+        StringAssert.Contains(ex.Message, "not an option");
+    }
+
+    // Every IPlayer member is a no-op except the prompts, which go to the runner, and the game's
+    // output, which is kept in Output.
     public class RunnerPlayer : DispatchProxy
     {
         public WalkthroughRunner? Runner { get; set; }
+
+        public System.Text.StringBuilder Output { get; } = new();
 
         protected override object? Invoke(MethodInfo? method, object?[]? args)
         {
             switch (method?.Name)
             {
+                case nameof(IPlayer.WriteHTML):
+                    Output.Append((string) args![0]!);
+                    break;
+                case nameof(IPlayer.RunScriptAsync):
+                    foreach (var arg in (object?[]?) args![1] ?? []) Output.Append(arg);
+                    break;
                 case nameof(IPlayer.ShowMenu):
                     Runner?.ShowMenu((MenuData) args![0]!);
                     break;
