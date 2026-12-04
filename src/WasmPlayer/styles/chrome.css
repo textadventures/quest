@@ -166,6 +166,27 @@
     display: none;
 }
 
+/* Embedded mode (?embed=1, see `embedded` in wasm-player.js): a player inside another page, such
+   as the editor's Preview pane. The start screen and the restart overlay take the page's own
+   light or dark background instead of the dark backdrop, and the start screen loses its card and
+   the Quest Viva branding, leaving the spinner, the Begin button and any error. */
+:root.qv-embed :scope:is(#qv-start, #qv-restarting) {
+    background: light-dark(var(--color-surface-50), var(--color-surface-950));
+}
+
+:root.qv-embed :scope#qv-start > .card {
+    background: none;
+    box-shadow: none;
+}
+
+:root.qv-embed :scope#qv-start :is(#qv-brand, #qv-brand-small, #qv-game-info) {
+    display: none !important;
+}
+
+:root.qv-embed :scope#qv-restarting > div {
+    color: light-dark(var(--color-surface-700), var(--color-surface-300));
+}
+
 /* Non-blocking, unlike #qv-start/#qv-restarting above — floats over the top-right
    corner of the game chrome for the duration of a recording session, but the game
    itself stays fully interactive underneath (no inset:0, no background). Below the
