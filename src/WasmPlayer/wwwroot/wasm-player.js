@@ -2837,8 +2837,10 @@ let debuggerColWidths = window.innerWidth < 767
     ? { attribute: 100, value: 140 }
     : { attribute: 160, value: 260 }; // 'source' just takes whatever's left
 
-// Generic pointer-drag helper — used by the title bar, resize handle,
-// splitter, and column-resize handles below. onMove receives the raw
+// Generic pointer-drag helper — used by the title bar and the card's margin,
+// the resize handle, splitter, and column-resize handles below. Each starts a
+// drag only for the main button (isDebuggerDragButton). A drag ends on
+// pointerup, or on pointercancel, which a touch that turns into a scroll sends. onMove receives the raw
 // pointermove event; the caller computes whatever delta it needs from
 // clientX/clientY captured at drag start. document.body.style.cursor is a
 // plain inline style (works regardless of the .qv-chrome CSS scoping); the
@@ -2854,6 +2856,7 @@ function startDebuggerDrag(startEvent, cursor, onMove, onEnd) {
     const end = (e) => {
         document.removeEventListener('pointermove', move);
         document.removeEventListener('pointerup', end);
+        document.removeEventListener('pointercancel', end);
         dlg.classList.remove('qv-debugger-drag-active');
         document.body.style.cursor = '';
         if (onEnd) onEnd(e);
@@ -2861,6 +2864,13 @@ function startDebuggerDrag(startEvent, cursor, onMove, onEnd) {
 
     document.addEventListener('pointermove', move);
     document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', end);
+}
+
+// The main button, or a touch or pen. Not a right-click, which on macOS would
+// leave the dialog following the pointer after its menu closes.
+function isDebuggerDragButton(e) {
+    return e.button === 0;
 }
 
 function clamp(value, min, max) {
@@ -2926,10 +2936,16 @@ function applyDebuggerRect() {
 
 function wireDebuggerMoveResize() {
     const dlg = document.getElementById('questVivaDebugger');
+    const card = document.getElementById('qv-debugger-card');
     const titlebar = document.getElementById('qv-debugger-titlebar');
     const resizeHandle = document.getElementById('qv-debugger-resize-handle');
 
-    titlebar.addEventListener('pointerdown', (e) => {
+    // Moved by its title bar, or with a mouse or pen by the margin around the
+    // card's contents. The margin isn't touch-action: none (see chrome.css), so
+    // a touch there scrolls instead.
+    card.addEventListener('pointerdown', (e) => {
+        if (!isDebuggerDragButton(e)) return;
+        if (!titlebar.contains(e.target) && (e.target !== card || e.pointerType === 'touch')) return;
         if (e.target.closest('#qv-debugger-close')) return;
         const startX = e.clientX;
         const startY = e.clientY;
@@ -2945,6 +2961,7 @@ function wireDebuggerMoveResize() {
     });
 
     resizeHandle.addEventListener('pointerdown', (e) => {
+        if (!isDebuggerDragButton(e)) return;
         const startX = e.clientX;
         const startY = e.clientY;
         const { left, top, width: startWidth, height: startHeight } = debuggerRect;
@@ -2965,6 +2982,7 @@ function wireDebuggerSplitter() {
     const panes = document.getElementById('qv-debugger-panes');
 
     splitter.addEventListener('pointerdown', (e) => {
+        if (!isDebuggerDragButton(e)) return;
         const startX = e.clientX;
         const startWidth = list.getBoundingClientRect().width;
         splitter.classList.add('qv-debugger-dragging');
@@ -2988,6 +3006,7 @@ function wireDebuggerSplitter() {
 function wireDebuggerColumnResize(startEvent) {
     const handle = startEvent.target.closest('[data-resize-col]');
     if (!handle) return false;
+    if (!isDebuggerDragButton(startEvent)) return true;
 
     const key = handle.dataset.resizeCol;
     const table = handle.closest('table');

@@ -344,6 +344,28 @@ test('debugger', async ({ baseURL }) => {
         rectAfterMove.left === rectBefore.left - 120 && rectAfterMove.top === rectBefore.top + 60
     );
 
+    // The margin around the card's contents moves it too, but only with the main button
+    const marginDrag = async (dx, dy, button) => {
+        const card = await previewPage.$eval('#qv-debugger-card', el => el.getBoundingClientRect().toJSON());
+        const x = card.left + 6, y = card.top + card.height / 2;
+        await previewPage.mouse.move(x, y);
+        await previewPage.mouse.down({ button });
+        await previewPage.mouse.move(x + dx, y + dy, { steps: 5 });
+        await previewPage.mouse.up({ button });
+        return previewPage.$eval('#questVivaDebugger', el => ({ ...el.getBoundingClientRect().toJSON(), dragging: el.classList.contains('qv-debugger-drag-active') }));
+    };
+    const rectAfterMargin = await marginDrag(40, 30, 'left');
+    check(
+        'Dragging the margin around the contents moves the dialog',
+        rectAfterMargin.left === rectAfterMove.left + 40 && rectAfterMargin.top === rectAfterMove.top + 30
+    );
+    const rectAfterRightDrag = await marginDrag(-40, -30, 'right');
+    check(
+        'A right-button drag on the margin doesn\'t move the dialog',
+        rectAfterRightDrag.left === rectAfterMargin.left && rectAfterRightDrag.top === rectAfterMargin.top && !rectAfterRightDrag.dragging
+    );
+    await marginDrag(-40, -30, 'left');  // back where the title bar drag left it
+
     await dragBy(previewPage, '#qv-debugger-resize-handle', 150, 100);
     const rectAfterResize = await previewPage.$eval('#questVivaDebugger', el => el.getBoundingClientRect().toJSON());
     check(

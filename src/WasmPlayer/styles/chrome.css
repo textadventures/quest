@@ -386,6 +386,15 @@
     touch-action: none;
 }
 
+/* The margin around the card's contents moves the Debugger too (wireDebuggerMoveResize). Not
+   touch-action: none here, which would stop the lists inside it scrolling by touch. */
+#qv-debugger-card {
+    cursor: move;
+}
+#qv-debugger-card > :not(#qv-debugger-titlebar, #qv-debugger-resize-handle) {
+    cursor: auto;
+}
+
 /* Applied to the dialog itself (not <body> — everything in this stylesheet
    is wrapped in `@scope (.qv-chrome)` by scope-css.mjs, and <body> is an
    *ancestor* of .qv-chrome roots, never a descendant, so a bare `body`
