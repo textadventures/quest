@@ -16,7 +16,7 @@
     import CheckPanel from "#components/CheckPanel.svelte";
     import MapPanel from "#components/MapPanel.svelte";
     import PreviewPane from "#components/PreviewPane.svelte";
-    import { localStorageOrNull } from "#lib/web-storage.js";
+    import { storedPaneSize, loadPaneSize, savePaneSize } from "#lib/pane-sizes.js";
     import { mapDock } from "#lib/map-dock-store.js";
     import SafeModeEditor from "#components/SafeModeEditor.svelte";
     import { isNarrow } from "#lib/layout.svelte.js";
@@ -66,11 +66,16 @@
     let mapWidth = $state(420);
     const MAP_MIN_WIDTH = 240;
     const MAP_MAX_WIDTH = 1000;
-    // Above the tabs it starts short, as the properties are often long. It can't take more than
-    // 70% of the column (a max-height on it), so the properties always keep some room.
-    let mapHeight = $state(220);
+    // Above the tabs it can't take more than 70% of the column (a max-height on it), so the
+    // properties always keep some room. It starts tall enough for most games' maps to be drawn at
+    // full size (a typical map is a little wider than it is tall), and a height it's dragged to is
+    // remembered, like the Preview pane's width (pane-sizes.ts).
     const MAP_MIN_HEIGHT = 120;
     const MAP_MAX_HEIGHT = 1000;
+    function mapHeightOrDefault(stored: number | null): number {
+        return stored !== null && stored >= MAP_MIN_HEIGHT && stored <= MAP_MAX_HEIGHT ? stored : 320;
+    }
+    let mapHeight = $state(mapHeightOrDefault(storedPaneSize("mapHeight")));
     $effect(() => {
         if ($mapPanelOpen && isNarrow.current) mobilePane = "map";
     });
@@ -79,24 +84,28 @@
     });
 
     // The Preview pane (PreviewPane): on a wide window, docked on the right, its width remembered
-    // in this browser; on a narrow one a view of its own, which opening it switches to and going
+    // (pane-sizes.ts); on a narrow one a view of its own, which opening it switches to and going
     // back closes, like the map's.
-    const PREVIEW_WIDTH_KEY = "questviva-preview-width";
     const PREVIEW_MIN_WIDTH = 280;
     const PREVIEW_MAX_WIDTH = 1400;
-    let previewWidth = $state(readPreviewWidth());
-    function readPreviewWidth(): number {
-        const stored = Number(localStorageOrNull()?.getItem(PREVIEW_WIDTH_KEY));
-        return stored >= PREVIEW_MIN_WIDTH && stored <= PREVIEW_MAX_WIDTH ? stored : 480;
+    function previewWidthOrDefault(stored: number | null): number {
+        return stored !== null && stored >= PREVIEW_MIN_WIDTH && stored <= PREVIEW_MAX_WIDTH ? stored : 480;
     }
-    function handlePreviewSplitterPointerDown(e: PointerEvent) {
-        dragSplitter(e, previewWidth, -1, width => { previewWidth = Math.min(PREVIEW_MAX_WIDTH, Math.max(PREVIEW_MIN_WIDTH, width)); }, "x", () => {
-            try {
-                localStorageOrNull()?.setItem(PREVIEW_WIDTH_KEY, String(previewWidth));
-            } catch {
-                // Storage can be unavailable (private browsing, quota): the width lasts for this page
-            }
+    let previewWidth = $state(previewWidthOrDefault(storedPaneSize("previewWidth")));
+    // In Electron the sizes come through IPC, a moment after the page starts. A size dragged to
+    // before then wins.
+    let paneSizeDragged = { mapHeight: false, previewWidth: false };
+    onMount(() => {
+        void loadPaneSize("mapHeight").then(size => {
+            if (size !== null && !paneSizeDragged.mapHeight) mapHeight = mapHeightOrDefault(size);
         });
+        void loadPaneSize("previewWidth").then(size => {
+            if (size !== null && !paneSizeDragged.previewWidth) previewWidth = previewWidthOrDefault(size);
+        });
+    });
+    function handlePreviewSplitterPointerDown(e: PointerEvent) {
+        paneSizeDragged.previewWidth = true;
+        dragSplitter(e, previewWidth, -1, width => { previewWidth = Math.min(PREVIEW_MAX_WIDTH, Math.max(PREVIEW_MIN_WIDTH, width)); }, "x", () => savePaneSize("previewWidth", previewWidth));
     }
     $effect(() => {
         if ($previewPane && isNarrow.current) mobilePane = "preview";
@@ -131,7 +140,8 @@
     // from the height it's drawn at, which its max-height may have made less than mapHeight.
     function handleMapHeightSplitterPointerDown(e: PointerEvent) {
         const drawn = (e.currentTarget as HTMLElement).previousElementSibling?.getBoundingClientRect().height ?? mapHeight;
-        dragSplitter(e, drawn, 1, height => { mapHeight = Math.min(MAP_MAX_HEIGHT, Math.max(MAP_MIN_HEIGHT, height)); }, "y");
+        paneSizeDragged.mapHeight = true;
+        dragSplitter(e, drawn, 1, height => { mapHeight = Math.min(MAP_MAX_HEIGHT, Math.max(MAP_MIN_HEIGHT, height)); }, "y", () => savePaneSize("mapHeight", mapHeight));
     }
 
     function dragSplitter(e: PointerEvent, startSize: number, direction: 1 | -1, setSize: (size: number) => void, axis: "x" | "y" = "x", onDone?: () => void) {

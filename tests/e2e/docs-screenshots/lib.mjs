@@ -81,6 +81,13 @@ export async function createLocalDraft(page, baseUrl, name, { gameType } = {}) {
     }
     await page.getByTestId('create-game').click();
     await page.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
+    // A new game opens with the map beside the properties, which most screenshots aren't about.
+    // A capture that wants it opens it again.
+    const mapButton = page.locator('button.toolbar-map-btn');
+    if (await mapButton.isVisible() && await mapButton.getAttribute('aria-pressed') === 'true') {
+        await mapButton.click();
+        await page.locator('.map-panel').waitFor({ state: 'detached', timeout: 10000 });
+    }
 }
 
 // Selects a node in the left tree by its element name. A leaf's clickable row is

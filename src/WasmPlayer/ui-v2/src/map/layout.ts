@@ -76,6 +76,8 @@ export interface MapData {
     /** game.mapexitcolour and game.mapexitwidth, for exits' lines. */
     exitColour?: string;
     exitWidth?: number;
+    /** game.gridmap: whether players see a map. Not used for the layout. */
+    showToPlayers?: boolean;
 }
 
 export interface Position {

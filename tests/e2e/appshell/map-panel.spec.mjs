@@ -6,6 +6,7 @@
 // tree offers to delete its return exit too, and on a narrow window the map is a view of its own.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { openMap } from '../lib/open-map.mjs';
 
 // Added to a new game's XML: rooms east, north and down from its first room ("room"), and an
 // exit back from the larder that's too long, so the map shows it disagreeing.
@@ -69,8 +70,8 @@ test('map-panel', async ({ baseURL }) => {
         await page.click('[role="dialog"] button:has-text("Apply")', { timeout: 5000 });
         await treeRow(page, 'Larder').waitFor({ timeout: 20000 });
 
-        // --- The Map button shows the map beside the properties ---
-        await page.click('button[title="Map"]');
+        // --- The map shows beside the properties ---
+        await openMap(page);
         const panel = page.locator('.map-panel');
         await panel.waitFor({ timeout: 10000 });
         // Each room has something to hover over for its name, whether or not the name fits
@@ -81,7 +82,7 @@ test('map-panel', async ({ baseURL }) => {
             if (!shown.includes(room)) throw new Error(`Expected the map to name ${room}, got ${JSON.stringify(shown)}`);
         }
         if (!(await page.locator('#workspace-content [data-scope="tree-view"][data-part="root"]').isVisible())) throw new Error('Expected the tree to stay beside the map');
-        console.log('PASS: the Map button shows every room, beside the tree and properties');
+        console.log('PASS: the map shows every room, beside the tree and properties');
 
         // --- Names fit their rooms, and hovering shows the whole name ---
         const kitchenName = await panel.locator('.qv-editor-map-name[data-room="Kitchen"]').textContent();

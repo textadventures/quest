@@ -1,0 +1,116 @@
+// The sizes the editor's panes are dragged to, in the desktop app: the map's height above the
+// properties' tabs, and the Preview pane's width. The page's origin changes every launch
+// (static-server.ts's ephemeral port), so localStorage doesn't last; they're kept in userData
+// (pane-sizes-store.ts) through window.electronApp.paneSizes. Checks that a size dragged to is
+// written there, and that the next launch starts the panes at it.
+//
+// Uses Playwright's _electron launcher against the already-built src/ElectronApp/dist - run
+// electron.sh once first (or the build steps inside it) so dist/ and resources/app-static exist.
+import { test } from '@playwright/test';
+import { _electron as electron } from 'playwright';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { removeTempDirs } from '../lib/electron-cleanup.mjs';
+
+const electronAppDir = join(import.meta.dirname, '..', '..', '..', 'src', 'ElectronApp');
+const electronExecutablePath = createRequire(join(electronAppDir, 'package.json'))('electron');
+
+async function launch(userDataDir) {
+    const app = await electron.launch({
+        executablePath: electronExecutablePath,
+        args: [electronAppDir, `--user-data-dir=${userDataDir}`],
+    });
+    const win = await app.firstWindow();
+    await win.setViewportSize({ width: 1400, height: 900 });
+    return { app, win };
+}
+
+// A new game, which opens with the map beside the properties, then the Preview pane, which moves
+// the map above the tabs
+async function newGameWithPreview(app, win, gamesRoot, name) {
+    await app.evaluate(({ dialog }, dir) => {
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] });
+    }, gamesRoot);
+    await win.waitForSelector('a:has-text("Create")', { timeout: 30000 });
+    await win.click('a:has-text("Create")');
+    await win.getByTestId('new-game').click({ timeout: 30000 });
+    await win.fill('input[placeholder="Game name"]', name);
+    await win.waitForSelector('text=Text adventure', { timeout: 10000 });
+    await win.click('button:has-text("Change location…")');
+    await win.waitForFunction((dir) => document.body.innerText.includes(dir), gamesRoot, { timeout: 10000 });
+    await win.getByTestId('create-game').click();
+    await win.waitForSelector('button[title="Preview game"]', { timeout: 30000 });
+    if (await win.locator('button.toolbar-map-btn').getAttribute('aria-pressed') !== 'true') await win.click('button.toolbar-map-btn');
+    await win.click('button[title="Preview game"]');
+    await win.waitForSelector('.preview-dock', { timeout: 10000 });
+    await win.waitForSelector('.map-dock-top', { timeout: 10000 });
+}
+
+async function box(win, selector) {
+    const b = await win.locator(selector).first().boundingBox();
+    if (!b) throw new Error(`Expected ${selector} to be on screen`);
+    return b;
+}
+
+async function drag(win, selector, dx, dy) {
+    const s = await box(win, selector);
+    const x = s.x + s.width / 2;
+    const y = s.y + s.height / 2;
+    await win.mouse.move(x, y);
+    await win.mouse.down();
+    await win.mouse.move(x + dx, y + dy, { steps: 5 });
+    await win.mouse.up();
+}
+
+test('pane-sizes-persist', async () => {
+    test.setTimeout(240000);
+    const userDataDir = mkdtempSync(join(tmpdir(), 'quest-electron-userdata-'));
+    const gamesRoot = mkdtempSync(join(tmpdir(), 'quest-electron-games-'));
+    let app;
+    try {
+        // --- First launch: drag both splitters ---
+        ({ app } = await launch(userDataDir));
+        let win = await app.firstWindow();
+        await newGameWithPreview(app, win, gamesRoot, 'Sizes');
+        const mapBefore = (await box(win, '.map-dock-top')).height;
+        const previewBefore = (await box(win, '.preview-dock')).width;
+        await drag(win, '.map-dock-top + [role="separator"]', 0, 60);
+        await drag(win, '[role="separator"]:has(+ .preview-dock)', -100, 0);
+        const mapAfter = (await box(win, '.map-dock-top')).height;
+        const previewAfter = (await box(win, '.preview-dock')).width;
+        if (Math.abs(mapAfter - (mapBefore + 60)) > 2) throw new Error(`Expected the map 60px taller: ${mapBefore} → ${mapAfter}`);
+        if (Math.abs(previewAfter - (previewBefore + 100)) > 2) throw new Error(`Expected the Preview pane 100px wider: ${previewBefore} → ${previewAfter}`);
+        console.log(`PASS: dragged the map to ${mapAfter}px high and the Preview pane to ${previewAfter}px wide`);
+
+        // The write goes through IPC after the drag ends
+        await app.evaluate(() => new Promise(r => setTimeout(r, 500)));
+        const stored = JSON.parse(readFileSync(join(userDataDir, 'pane-sizes.json'), 'utf-8'));
+        if (Math.abs(stored.mapHeight - mapAfter) > 2 || Math.abs(stored.previewWidth - previewAfter) > 2) {
+            throw new Error(`Expected pane-sizes.json to hold the sizes, got ${JSON.stringify(stored)}`);
+        }
+        console.log('PASS: the sizes are written to pane-sizes.json in userData');
+        await app.close();
+        app = undefined;
+
+        // --- Second launch, on a new origin: the panes start at those sizes ---
+        ({ app } = await launch(userDataDir));
+        win = await app.firstWindow();
+        await newGameWithPreview(app, win, gamesRoot, 'Sizes again');
+        await win.waitForFunction(([h, w]) => {
+            const map = document.querySelector('.map-dock-top')?.getBoundingClientRect().height ?? 0;
+            const preview = document.querySelector('.preview-dock')?.getBoundingClientRect().width ?? 0;
+            return Math.abs(map - h) <= 2 && Math.abs(preview - w) <= 2;
+        }, [mapAfter, previewAfter], { timeout: 10000 }).catch(async () => {
+            throw new Error(`Expected the panes to start at ${mapAfter}px and ${previewAfter}px, got ${(await box(win, '.map-dock-top')).height}px and ${(await box(win, '.preview-dock')).width}px`);
+        });
+        console.log('PASS: the next launch starts the map and the Preview pane at the sizes they were left at');
+    } catch (err) {
+        console.error('FAIL:', err.message);
+        throw err;
+    } finally {
+        await app?.close();
+        removeTempDirs(userDataDir, gamesRoot);
+    }
+});

@@ -14,6 +14,7 @@ import { confirmDialog, chooseDialog } from "./confirm";
 import { showToast } from "./toast";
 import { t, tPlural, locale } from "./i18n";
 import type { MapData } from "./map";
+import { loadMapOpen, mapOpenByDefault, saveMapOpen } from "./map-open-store";
 import type { TreeNode, EditorDataResponse, ScriptBlockData, ScriptCommandCategoriesData, ExpressionTemplateData, ExpressionTemplate, FullAttributeData, ExitsData, VerbInfo, ExpressionFunctionInfo, TextProcessorCommand, FeatureLeftover, CheckProblem, OrderedListItem } from "./types";
 
 export type AddElementModalState = { type: "room" | "object" | "page" | "function" | "timer" | "walkthrough" | "template" | "dynamictemplate" | "type"; parent: string | null; folder: string | null } | null;
@@ -416,6 +417,8 @@ export async function openGame(bytes: Uint8Array, filename: string, adapter: Fil
         showLibraryElements.set(false);
         showLibraryReloadBanner.set(false);
         resetDiskNotices();
+        // Before the editor shows, so it shows with the map already open or closed
+        await applyMapOpen();
         isLoaded.set(true);
         gameFilename.set(filename);
         refreshUndoRedo();
@@ -1360,6 +1363,8 @@ async function rekeyIfGameIdChanged(): Promise<void> {
     if (!currentGameId || currentGameId === _loadedGameId) return;
     await _adapter.rekey(currentGameId);
     _loadedGameId = currentGameId;
+    // Whether the map is open is remembered by gameid too
+    if (!get(isGamebook) && !isNarrowWindow()) saveMapOpen(currentGameId, get(mapPanelOpen));
 }
 
 // Forces any in-progress field edit to commit (blur fires its onchange) and
@@ -2379,6 +2384,42 @@ function refreshTree() {
 // that redraw from the whole game, such as the map. Nothing else about it means anything.
 export const modelVersion = writable(0);
 export const mapPanelOpen = writable(false);
+
+// Opens or closes the map for the game just opened, as it was last left, or else as
+// map-open-store.ts's mapOpenByDefault says, which is then remembered as how it was left. On a
+// narrow window the map is a view of its own, which opening it would switch to, so there it's left
+// closed, and isn't remembered either: going on from it to the properties closes it there.
+let _applyingMapOpen = false;
+function isNarrowWindow(): boolean {
+    return typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+}
+async function applyMapOpen(): Promise<void> {
+    const gameId = _loadedGameId;
+    let open = false;
+    if (!get(isGamebook) && !isNarrowWindow()) {
+        const stored = gameId ? await loadMapOpen(gameId) : null;
+        if (stored !== null) {
+            open = stored;
+        } else {
+            try {
+                open = mapOpenByDefault(getMapData());
+            } catch (e) {
+                // The map is never a reason for a game not to open
+                console.error("Couldn't work out whether to open the map", e);
+            }
+            if (gameId) saveMapOpen(gameId, open);
+        }
+    }
+    // Another game may have been opened meanwhile
+    if (gameId !== _loadedGameId) return;
+    _applyingMapOpen = true;
+    mapPanelOpen.set(open);
+    _applyingMapOpen = false;
+}
+mapPanelOpen.subscribe(open => {
+    if (_applyingMapOpen || !_loadedGameId || get(isGamebook) || isNarrowWindow()) return;
+    saveMapOpen(_loadedGameId, open);
+});
 
 // Every room and exit, for the map (MapPanel.svelte): the input to ui-v2's map layout.
 export function getMapData(): MapData | null {

@@ -202,6 +202,12 @@ contextBridge.exposeInMainWorld("electronApp", {
         get: (): Promise<"side" | "top" | null> => ipcRenderer.invoke("mapDock:get"),
         set: (dock: "side" | "top"): Promise<void> => ipcRenderer.invoke("mapDock:set", dock),
     },
+    paneSizes: {
+        // The map's height above the tabs and the Preview pane's width — see ElectronApp's
+        // pane-sizes-store.ts for why this can't be localStorage.
+        get: (): Promise<{ mapHeight?: number; previewWidth?: number }> => ipcRenderer.invoke("paneSizes:get"),
+        set: (name: "mapHeight" | "previewWidth", value: number): Promise<void> => ipcRenderer.invoke("paneSizes:set", name, value),
+    },
     startTab: {
         // Which home tab (Play or Create) the app opens on — see ElectronApp's
         // start-tab-store.ts. Desktop-only, so there's no localStorage fallback.

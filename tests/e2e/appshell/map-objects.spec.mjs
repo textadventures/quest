@@ -5,6 +5,7 @@
 // tree, and selecting one in the tree picks it out on the map. The player isn't listed.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { openMap } from '../lib/open-map.mjs';
 
 // Added to a new game's first room ("room"), with the player already in it
 const ROOM_CONTENTS = `
@@ -55,7 +56,7 @@ test('map-objects', async ({ baseURL }) => {
         await page.click('[role="dialog"] button:has-text("Apply")', { timeout: 5000 });
         await treeRow(page, 'Store').waitFor({ timeout: 20000 });
 
-        await page.click('button[title="Map"]');
+        await openMap(page);
         const panel = page.locator('.map-panel');
         await panel.locator('.qv-editor-map-room[data-room="Store"]').waitFor({ timeout: 10000 });
 
