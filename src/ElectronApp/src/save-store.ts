@@ -33,25 +33,52 @@ function gameDirName(gameId: string): string {
 }
 
 function gameDir(gameId: string): string {
-    return path.join(app.getPath("userData"), "saves", gameDirName(gameId));
+    const dirName = gameDirName(gameId);
+    // encodeURIComponent leaves "." and ".." as they are, and either would
+    // name the saves folder itself or its parent rather than a folder in it.
+    if (typeof gameId !== "string" || dirName === "" || dirName === "." || dirName === "..") {
+        throw new Error(`Invalid game id for saves: ${String(gameId)}`);
+    }
+    return path.join(app.getPath("userData"), "saves", dirName);
 }
 
 function manifestPath(gameId: string): string {
     return path.join(gameDir(gameId), MANIFEST_FILE);
 }
 
-// slotIndex always comes from nextSlotIndex()/existing manifest entries — a
-// plain non-negative integer, never attacker-controlled text — so no escaping
-// is needed here the way gameId's is above.
+// slotIndex reaches here from the player window's electronGameSaves bridge,
+// which game JavaScript can call directly with any value, so it is untrusted
+// input like gameId above. Only a non-negative safe integer names a slot; a
+// string such as "../../x" would otherwise let path.join leave the saves
+// folder and read or write any .bin file on disk.
+export function isValidSlotIndex(slotIndex: unknown): slotIndex is number {
+    return Number.isSafeInteger(slotIndex) && (slotIndex as number) >= 0;
+}
+
+function assertValidSlotIndex(slotIndex: unknown): asserts slotIndex is number {
+    if (!isValidSlotIndex(slotIndex)) {
+        throw new Error(`Invalid save slot index: ${String(slotIndex)}`);
+    }
+}
+
 function blobPath(gameId: string, slotIndex: number): string {
-    return path.join(gameDir(gameId), `${slotIndex}.bin`);
+    assertValidSlotIndex(slotIndex);
+    const dir = gameDir(gameId);
+    const filePath = path.join(dir, `${slotIndex}.bin`);
+    // Second check, in case the validation above is ever loosened.
+    if (path.dirname(filePath) !== dir) {
+        throw new Error(`Save slot path escapes the game's save folder: ${filePath}`);
+    }
+    return filePath;
 }
 
 async function readManifest(gameId: string): Promise<SaveSlot[]> {
     try {
         const text = await fs.readFile(manifestPath(gameId), "utf-8");
         const parsed = JSON.parse(text) as unknown;
-        return Array.isArray(parsed) ? (parsed as SaveSlot[]) : [];
+        // Drop any slot that isn't a plain slot index (one written before
+        // slot indexes were checked), so it can't block new saves.
+        return Array.isArray(parsed) ? (parsed as SaveSlot[]).filter((s) => isValidSlotIndex(s?.slotIndex)) : [];
     } catch {
         return [];
     }
