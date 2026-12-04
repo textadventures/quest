@@ -67,8 +67,26 @@
         var raw = await getTranscriptData(name);
         var tscriptData = (raw || "No transcript data found.").replace(/@@@NEW_LINE@@@/g, "<br/>");
         wnd = window.open("about:blank", "", "_blank");
-        wnd.document.write(tscriptData);
-        wnd.document.title = name + " - Transcript";
+        if (!wnd) return;
+        // The transcript's HTML comes from the game (writeToTranscript), so
+        // it is untrusted. This about:blank popup is same-origin with this
+        // page, so the transcript must not run in it: a script there could
+        // reach opener, and in the desktop app opener.electronTranscripts,
+        // which reads and deletes every game's transcripts. Show it in an
+        // iframe sandboxed with no allow-scripts and no allow-same-origin,
+        // so its scripts and event handlers never run.
+        var doc = wnd.document;
+        doc.open();
+        doc.write("<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><title></title>" +
+            "<style>html,body{margin:0;height:100%;}iframe{display:block;border:0;width:100%;height:100%;}</style>" +
+            "</head><body></body></html>");
+        doc.close();
+        doc.title = name + " - Transcript";
+        var frame = doc.createElement("iframe");
+        frame.setAttribute("sandbox", "");
+        frame.setAttribute("title", name + " - Transcript");
+        frame.srcdoc = tscriptData;
+        doc.body.appendChild(frame);
     }
 
     async function removeTscript(tscript) {
