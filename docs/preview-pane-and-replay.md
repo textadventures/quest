@@ -146,7 +146,7 @@ Each step is a PR.
 3. **Embedded mode**. `?embed=1` and the framed handshake, tested in the `wasmplayer` project with a small host page. PR #3280.
 4. **The pane** (browser). The dock, the header, the split button, walkthrough Record and Play, the narrow view. The pane also tells the player the editor's colour scheme (for example a `?scheme=` parameter). Before a game sets one, the embedded start screen follows the device, so a Light editor on a dark device shows a dark start screen.
 5. **Electron**. The second port, the preload value, the colour scheme, the window-open rule.
-6. **Replay**. The record with timing, `RunSteps`, **Replay to here** in both places, the changed-turn marker.
+6. **Replay**. The record with timing, `RunSteps`, **Replay to here** in both places, the changed-turn marker. PR #3285 (the pane header's button, which posts `replay` and reads `state`, comes with step 4).
 7. **Docs**. The Preview pages on the docs site, the `CLAUDE.md` architecture notes, and tier 1 of `docs/live-preview-world-changes.md` pointing here.
 
 Step 6 depends only on step 2, so it can be built alongside steps 3 to 5. Only its pane-header button waits for step 4.
