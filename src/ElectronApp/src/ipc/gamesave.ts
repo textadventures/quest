@@ -1,5 +1,15 @@
 import { ipcMain } from "electron";
-import { listSaves, saveGame, loadGame, deleteSaveSlot, renameSaveSlot } from "../save-store";
+import { listSaves, saveGame, loadGame, deleteSaveSlot, renameSaveSlot, isValidSlotIndex } from "../save-store";
+
+// The player window runs the game's own JavaScript, which can call the bridge
+// with any value, so check the slot index before it gets near a file path
+// (save-store.ts's blobPath checks again).
+function checkSlotIndex(slotIndex: unknown): number {
+    if (!isValidSlotIndex(slotIndex)) {
+        throw new Error("Invalid save slot index");
+    }
+    return slotIndex;
+}
 
 // Backs player-preload.ts's window.electronGameSaves — the player window's
 // own bridge (like window.electronTranscripts, registering here doesn't by
@@ -18,14 +28,14 @@ export function registerGameSaveHandlers(): void {
             name: string | null,
             chromeStrings?: Record<string, string> | null,
             location?: string | null,
-        ) => saveGame(gameId, slotIndex, data, name, chromeStrings, location),
+        ) => saveGame(gameId, checkSlotIndex(slotIndex), data, name, chromeStrings, location),
     );
 
     ipcMain.handle("gamesave:rename", async (_event, gameId: string, slotIndex: number, name: string | null) =>
-        renameSaveSlot(gameId, slotIndex, name),
+        renameSaveSlot(gameId, checkSlotIndex(slotIndex), name),
     );
 
-    ipcMain.handle("gamesave:load", async (_event, gameId: string, slotIndex: number) => loadGame(gameId, slotIndex));
+    ipcMain.handle("gamesave:load", async (_event, gameId: string, slotIndex: number) => loadGame(gameId, checkSlotIndex(slotIndex)));
 
-    ipcMain.handle("gamesave:delete", async (_event, gameId: string, slotIndex: number) => deleteSaveSlot(gameId, slotIndex));
+    ipcMain.handle("gamesave:delete", async (_event, gameId: string, slotIndex: number) => deleteSaveSlot(gameId, checkSlotIndex(slotIndex)));
 }
