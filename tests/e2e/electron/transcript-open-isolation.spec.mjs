@@ -9,7 +9,9 @@
 // into userData/transcripts (transcript-store.ts's format), opens the
 // TranscriptViewer from a player window (so it gets its preload through
 // ipc/player.ts's attachTranscriptWindowHandling), clicks OPEN, and checks
-// that the transcript is shown but neither payload ran.
+// that the transcript is shown but neither payload ran. Also seeds a second
+// transcript whose name (which the game picks too) is markup, and checks the
+// list shows it as text.
 //
 // Uses Playwright's _electron launcher against the already-built
 // src/ElectronApp/dist - run electron.sh once first (or the build steps
@@ -36,7 +38,12 @@ function payload(tag) {
 const TRANSCRIPT =
     `<p>${VISIBLE_TEXT}</p>@@@NEW_LINE@@@` +
     `<script>${payload('script')}</script>@@@NEW_LINE@@@` +
-    `<img src="does-not-exist.png" onerror="${payload('img')}">`;
+    `<img src="does-not-exist.png" onerror="${payload('img')}">` +
+    // Long enough to need scrolling: the frame must grow to fit it, or the
+    // popup would only scroll, print and select one screenful.
+    '@@@NEW_LINE@@@filler line'.repeat(300) + '@@@NEW_LINE@@@<p>END OF TRANSCRIPT</p>';
+
+const EVIL_NAME = 'Evil <img src=x onerror="window.__pwnedName=typeof window.electronTranscripts">';
 
 test('transcript-open-isolation', async () => {
     const electronAppDir = join(import.meta.dirname, '..', '..', '..', 'src', 'ElectronApp');
@@ -48,6 +55,7 @@ test('transcript-open-isolation', async () => {
     const transcriptName = 'Payload Game';
     mkdirSync(join(userDataDir, 'transcripts'));
     writeFileSync(join(userDataDir, 'transcripts', encodeURIComponent(transcriptName) + '.transcript'), TRANSCRIPT);
+    writeFileSync(join(userDataDir, 'transcripts', encodeURIComponent(EVIL_NAME) + '.transcript'), 'evil');
 
     const fixturesDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'fixtures');
     const aslxPath = join(gameDir, 'restart-test.aslx');
@@ -85,8 +93,18 @@ test('transcript-open-isolation', async () => {
             throw new Error('TranscriptViewer has no electronTranscripts bridge, so this test checks nothing');
         }
 
-        const openButton = viewer.locator('button.transcript-open-link');
-        await openButton.waitFor({ timeout: 10000 });
+        const rows = viewer.locator('tr.transcript-entry-holder');
+        await rows.nth(1).waitFor({ timeout: 10000 });
+        const names = await viewer.locator('td.transcript-name').allInnerTexts();
+        if (!names.includes(EVIL_NAME)) {
+            throw new Error(`Transcript list doesn't show the markup name as text: ${JSON.stringify(names)}`);
+        }
+        await viewer.waitForTimeout(500);
+        const namePwned = await viewer.evaluate(() => window.__pwnedName ?? null);
+        if (namePwned) throw new Error(`Markup in a transcript's name ran in the TranscriptViewer: ${namePwned}`);
+        console.log('PASS: a markup transcript name is listed as text');
+
+        const openButton = rows.filter({ hasText: transcriptName }).locator('button.transcript-open-link');
         const [popup] = await Promise.all([
             app.waitForEvent('window'),
             openButton.click(),
@@ -121,6 +139,20 @@ test('transcript-open-isolation', async () => {
             throw new Error(`Transcript script ran in the popup's top window: ${popupPwned}`);
         }
         console.log('PASS: neither payload reached the opener or its bridge');
+
+        const fits = await popup.evaluate(() => {
+            const frame = document.querySelector('iframe');
+            const inner = frame?.contentDocument?.documentElement;
+            return {
+                frameHeight: frame?.getBoundingClientRect().height ?? 0,
+                contentHeight: inner?.scrollHeight ?? -1,
+                viewport: window.innerHeight,
+            };
+        });
+        if (!(fits.contentHeight > fits.viewport && Math.abs(fits.frameHeight - fits.contentHeight) <= 1)) {
+            throw new Error(`Transcript frame isn't sized to its content: ${JSON.stringify(fits)}`);
+        }
+        console.log('PASS: the frame is as tall as the whole transcript');
     } catch (err) {
         console.error('FAIL:', err.message);
         throw err;
