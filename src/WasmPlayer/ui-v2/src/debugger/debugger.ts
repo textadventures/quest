@@ -557,7 +557,8 @@ export function create(root: HTMLElement, source: DebugSource, options: Debugger
     }
 
     // Generic pointer-drag helper for the splitter and the column-resize handles. The
-    // user-select:none class goes on the root, so dragging over table text doesn't select it.
+    // user-select:none class goes on the root, so dragging over table text doesn't select it. A
+    // drag ends on pointerup, or on pointercancel, which a touch that turns into a scroll sends.
     function startDrag(startEvent: PointerEvent, cursor: string, onMove: (e: PointerEvent) => void, onEnd?: () => void): void {
         startEvent.preventDefault();
         root.classList.add('qv-debugger-drag-active');
@@ -566,15 +567,22 @@ export function create(root: HTMLElement, source: DebugSource, options: Debugger
         const end = () => {
             document.removeEventListener('pointermove', move);
             document.removeEventListener('pointerup', end);
+            document.removeEventListener('pointercancel', end);
             root.classList.remove('qv-debugger-drag-active');
             document.body.style.cursor = '';
             onEnd?.();
         };
         document.addEventListener('pointermove', move);
         document.addEventListener('pointerup', end);
+        document.addEventListener('pointercancel', end);
     }
 
+    // Drags start only for the main button, or a touch or pen. Not a right-click, which on macOS
+    // would leave the drag following the pointer after its menu closes.
+    const isDragButton = (e: PointerEvent) => e.button === 0;
+
     splitterEl.addEventListener('pointerdown', (e) => {
+        if (!isDragButton(e)) return;
         const startX = e.clientX;
         const startWidth = listEl.getBoundingClientRect().width;
         splitterEl.classList.add('qv-debugger-dragging');
@@ -590,7 +598,7 @@ export function create(root: HTMLElement, source: DebugSource, options: Debugger
     // whatever width is left over. Delegated, since the handles are rebuilt with the table.
     detailEl.addEventListener('pointerdown', (startEvent) => {
         const handle = (startEvent.target as Element).closest<HTMLElement>('[data-resize-col]');
-        if (!handle) return;
+        if (!handle || !isDragButton(startEvent)) return;
         const key = handle.dataset.resizeCol as 'attribute' | 'value';
         const table = handle.closest('table')!;
         const col = table.querySelector<HTMLElement>(`col[data-col="${key}"]`);
