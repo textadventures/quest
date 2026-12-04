@@ -50,5 +50,7 @@ public class PanesThemeTests
 
         tokens["--qv-pane-fg"].ShouldBe("white");
         tokens["--qv-pane-bg"].ShouldBe("midnightblue");
+        // v2's pane buttons (when the game is played on v2 with ?ui=v2) take the text colour
+        tokens["--qv-pane-accent"].ShouldBe("white");
     }
 }

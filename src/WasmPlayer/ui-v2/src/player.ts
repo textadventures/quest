@@ -44,6 +44,8 @@ export class QvPlayer extends HTMLElement {
     #listening = false;
     #widePreset = 'sidepanes';
     #narrowPreset = 'sidepanes';
+    /** Whether --qv-pane-accent is the pane text colour filled in by setTokens. */
+    #paneAccentFromFg = false;
 
     connectedCallback(): void {
         if (this.#listening) return;
@@ -303,6 +305,24 @@ export class QvPlayer extends HTMLElement {
         this.updateTopbar();
     }
 
+    /**
+     * A pane theme's colours without --qv-pane-accent (sent by Core from 6.2, so a game published
+     * with an older Core has none) would leave the pane buttons in the page's accent on the
+     * pane's background. They take the pane's text colour instead, which reads on it.
+     */
+    #fillPaneAccent(accentSent: boolean): void {
+        if (accentSent) this.#paneAccentFromFg = false;
+        if (!this.#paneAccentFromFg && this.style.getPropertyValue('--qv-pane-accent')) return;
+        const fg = this.style.getPropertyValue('--qv-pane-fg');
+        if (fg && this.style.getPropertyValue('--qv-pane-bg')) {
+            this.style.setProperty('--qv-pane-accent', fg);
+            this.#paneAccentFromFg = true;
+        } else if (this.#paneAccentFromFg) {
+            this.style.removeProperty('--qv-pane-accent');
+            this.#paneAccentFromFg = false;
+        }
+    }
+
     #setHidden(element: HTMLElement | null, hidden: boolean): void {
         if (element) element.hidden = hidden;
     }
@@ -322,6 +342,7 @@ export class QvPlayer extends HTMLElement {
             if (lengthTokens.has(name) && /^-?(\d+\.?\d*|\.\d+)$/.test(value)) value += 'px';
             this.style.setProperty(name, value);
         }
+        this.#fillPaneAccent('--qv-pane-accent' in tokens);
         // Under the dark scheme, a game's own accent for both schemes is lightened (v2.css).
         this.toggleAttribute('data-qv-own-accent', !!this.style.getPropertyValue('--qv-accent'));
         this.toggleAttribute('data-qv-own-background', ['--qv-bg', '--qv-bg-light', '--qv-bg-dark']

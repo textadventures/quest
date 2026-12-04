@@ -59,9 +59,10 @@ An option on the Appearance or Interface tab also sets most of them. So you need
 | `--qv-output-width` | The width of the column of text | **Set a custom display width** |
 | `--qv-padding-top`, `-bottom`, `-left`, `-right` | The space around the text | **Set custom padding** |
 | `--qv-status-fg`, `--qv-status-bg`, `--qv-status-border` | The location bar's text, background and border | The location bar's colours |
-| `--qv-pane-fg`, `--qv-pane-bg` | The panes' text and background | |
+| `--qv-pane-fg`, `--qv-pane-bg` | The panes' text and background. The buttons in the panes are tints over `--qv-pane-bg`, and the command pane's links are in `--qv-pane-fg` | |
 | `--qv-pane-heading-fg`, `--qv-pane-heading-bg` | The text and background of the panes' headings | The pane headings' colours |
 | `--qv-pane-highlight` | The fill of a status attribute's bar | |
+| `--qv-pane-accent` | The colour of the compass's buttons and of an item's verbs. These buttons are a tint of this colour over `--qv-pane-bg`. Set it when you set `--qv-pane-bg`, so the buttons can be read on the pane | |
 | `--qv-menu-fg`, `--qv-menu-bg`, `--qv-menu-hover-fg`, `--qv-menu-hover-bg` | A verb menu's colours, and the colours of the verb under the pointer | |
 | `--qv-menu-font`, `--qv-menu-font-size` | A verb menu's font and size | The verb menu's **Font** and **Font size** |
 | `--qv-command-fg`, `--qv-command-bg` | The command bar's text and background | |
