@@ -47,6 +47,9 @@ public class RecursiveFunctionTests
                 if (n = 1) {
                   request (Wait, "")
                 }
+                if (n = 100) {
+                  x = Ask("Sure?")
+                }
                 return (n)
               </function>
               <function name="Add" parameters="n" type="int">
@@ -60,6 +63,9 @@ public class RecursiveFunctionTests
               </command>
               <function name="SecondEvent" parameters="param">
                 msg ("second: " + Add(10))
+              </function>
+              <function name="AskingEvent" parameters="param">
+                msg ("asking: " + Add(100))
               </function>
             </asl>
             """;
@@ -100,9 +106,31 @@ public class RecursiveFunctionTests
         await driver.SendCommandAsync("first");
 
         var second = await driver.SendEventAsync("SecondEvent", "");
-        second.ShouldContain("second: 20");
+        second.ShouldContain(line => line == "second: 20");
 
         var first = await driver.FinishWaitAsync();
-        first.ShouldContain("first: 2");
+        first.ShouldContain(line => line == "first: 2");
+    }
+
+    // The case a save-and-restore around each evaluation gets wrong: the second evaluation is
+    // still suspended (on an Ask) when the first one resumes and finishes.
+    [TestMethod]
+    public async Task SuspendedEvaluations_FinishInADifferentOrderFromTheOneTheyStarted()
+    {
+        var timeout = TimeSpan.FromSeconds(5);
+        var driver = await LoadAsync();
+        await driver.SendCommandAsync("first").WaitAsync(timeout);
+
+        // A blocking prompt keeps SendEvent suspended until it is answered, so don't await it yet
+        var askShown = driver.NextTurnSuspension();
+        var asking = driver.Model.SendEvent("AskingEvent", "");
+        await askShown.WaitAsync(timeout);
+
+        var first = await driver.FinishWaitAsync().WaitAsync(timeout);
+        first.ShouldContain(line => line == "first: 2");
+
+        var answered = await driver.SetQuestionResponseAsync(true).WaitAsync(timeout);
+        await asking.WaitAsync(timeout);
+        answered.ShouldContain(line => line == "asking: 200");
     }
 }
