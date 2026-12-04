@@ -2093,7 +2093,7 @@ function ensureSavesDialogWired() {
                 await GameSaver.overwrite(slotIndex);
             } catch (err) {
                 console.warn('The game could not be saved:', err);
-                showSavesError(GameSaver.savingNotAvailableText());
+                showSavesError(GameSaver.saveFailedText(err));
                 return;
             }
             await refreshSavesList();
@@ -2147,9 +2147,10 @@ function ensureSavesDialogWired() {
                 await GameSaver.save(input.value.trim() || undefined);
             });
         } catch (err) {
-            // The browser wouldn't store it: say so, rather than leave the click doing nothing (#3246).
+            // Say it wasn't saved, and why if the browser wouldn't store it, rather than leave the
+            // click doing nothing (#3246).
             console.warn('The game could not be saved:', err);
-            showSavesError(GameSaver.savingNotAvailableText());
+            showSavesError(GameSaver.saveFailedText(err));
             return;
         }
         hideSavesError();
@@ -2157,8 +2158,16 @@ function ensureSavesDialogWired() {
         await refreshSavesList();
     });
 
-    document.getElementById('qv-saves-download').addEventListener('click', (e) =>
-        withBusyButton(e.currentTarget, '', downloadSaveToFile));
+    // Save to file doesn't use the browser's storage, but the engine can still fail to make the
+    // save: say so, rather than leave the click doing nothing.
+    document.getElementById('qv-saves-download').addEventListener('click', async (e) => {
+        try {
+            await withBusyButton(e.currentTarget, '', downloadSaveToFile);
+        } catch (err) {
+            console.warn('The game could not be saved:', err);
+            showSavesError(GameSaver.saveFailedText(err));
+        }
+    });
 
     const uploadBtn = document.getElementById('qv-saves-upload-btn');
     const fileInput = document.getElementById('qv-saves-file-input');
