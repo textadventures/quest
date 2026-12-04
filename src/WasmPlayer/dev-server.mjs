@@ -93,10 +93,10 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Serves e2e regression-test fixture games (tests/e2e/fixtures/*.aslx) the
-  // same way /examples/ does. Also checked as a fallback for bare resource
-  // requests below (e.g. a fixture's <javascript src="foo.js">) — the
-  // ?url= boot path never sets a resourceRoot, so those resolve relative to
-  // this server's own origin rather than alongside the .aslx file.
+  // same way /examples/ does. A ?url= game's own resources (e.g. a fixture's
+  // <javascript src="foo.js">) load from beside it, so from here too; the
+  // fallback below also serves them for a request made bare, relative to this
+  // server's own origin.
   if (urlPath.startsWith('/e2e-fixtures/')) {
     const relPath = decodePath(urlPath.slice('/e2e-fixtures/'.length));
     if (relPath === null) { badRequest(res); return; }
@@ -162,9 +162,9 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // A fixture's own external resources (e.g. restart-test.js) are requested
-  // bare, relative to this server's origin — see the /e2e-fixtures/ comment
-  // above. Check there before falling back to the AppBundle.
+  // A fixture's own external resources requested bare, relative to this
+  // server's origin (see the /e2e-fixtures/ comment above). Checked before
+  // falling back to the AppBundle.
   const filePathPart = decodePath(urlPath);
   if (filePathPart === null) { badRequest(res); return; }
   const fixtureFilePath = path.join(e2eFixturesDir, filePathPart);
