@@ -1,6 +1,6 @@
 # The Preview pane and Replay to here
 
-Status: step 2 (the protocol) is built. The spike (step 1) is not done yet.
+Status: step 2 (the protocol) is built, and the spike (step 1) is done: see "Spike results".
 
 This plans two 6.2 issues together, because they change the same thing, the editor's Preview:
 
@@ -19,9 +19,41 @@ A few things found while planning that the two issues don't mention:
 - **Every game already has a seed.** `Bridge.GetRandomSeed()` returns the one the engine picked. `SetRandomSeed` is kept in the bridge and applied on every `Initialise`, so setting it once covers later restarts.
 - **Walkthrough Record and Play pass their seed in the URL** (`&seed=`), so today they can only start by opening a new page.
 - **A walkthrough run can't take a list of steps.** `Bridge.RunWalkthrough(name)` runs a walkthrough that's in the game file. `WalkthroughRunner` sends commands with no elapsed time and clicks through waits itself.
-- **`Bridge.Initialise` blocks the thread for a second or two** (it parses Core every time). In a same-origin iframe that's the editor's thread too.
+- **`Bridge.Initialise` blocks the thread for a second or two** (it parses Core every time). In a same-origin iframe that's the editor's thread too. So is today's new tab: see "Spike results".
 - **Electron's Preview popup has a preload** (`player-preload.js`: transcripts, game saves, the colour scheme). A frame inside the editor window gets none of it.
 - **The editor already has dock machinery.** `/edit` docks the map beside the properties or above them, with drag handles, and makes it a view of its own on a narrow window (`map-dock-store.ts`).
+
+## Spike results
+
+Measured on 2026-12-03 with the trimmed Release build (`./dev.sh --release`) in headless Chromium, on an M-series Mac. The spike changed no app code: it replaced `window.open` in the editor with a function that docks an iframe, so the existing Preview handoff ran into a same-origin frame. Two games, each with a 1-second timer added so the game was running while typing was measured:
+
+- the tutorial game (`site/public/examples/tutorial-game.aslx`, 12 KB),
+- a large game from the textadventures.co.uk corpus (1,460 objects, 2 MB, ASL 580).
+
+Three runs of each. Medians, except where a range is given:
+
+| | Tutorial, frame | Tutorial, new tab | Large, frame | Large, new tab |
+|---|---|---|---|---|
+| Memory, editor alone | 300 MB | 301 MB | 619 MB | 620 MB |
+| Memory, with the Preview | 419 MB | 449 MB | 1,120 MB | 1,153 MB |
+| Preview start, to the game ready | 1.7 s | 1.8 s | 2.1 s | 2.1 s |
+| Longest editor block during start | 0.68 s | 0.67 s | 0.63 s | 0.63 s |
+| Restart, to the game ready | 0.97 s | 0.97 s | 1.13 s | 1.12 s |
+| Longest editor block during Restart | 0.45 s | 0.45 s | 0.39 s | 0.39 s |
+| Longest editor block while typing, game's timer running | 26–44 ms | 28–47 ms | 571–648 ms | 565–598 ms |
+
+Memory is the physical footprint of all the browser's processes (what Activity Monitor shows), not RSS, which undercounts compressed memory.
+
+What this shows:
+
+- **The pane costs nothing that today's Preview doesn't.** Today's new tab is opened with `window.open` and keeps its opener, so Chromium puts it in the editor's renderer process, on the editor's thread. Its start and Restart block the editor exactly as long as a frame's do. This was checked again with site isolation forced on (`--site-per-process`; Playwright's Chromium runs without it): both still block the editor for 0.66 s at start and 0.43 s at Restart. A frame uses slightly less memory than a tab.
+- **The freeze is short enough to accept.** The longest block is under 0.7 s at start and under 0.5 s at Restart, and both follow a click. The player's "Restarting" overlay already covers a Restart, and the pane shows a loading state while it starts. No other fallback is needed.
+- **A second runtime costs memory in proportion to the game**: about 120 MB for the tutorial game and 500 MB for the large one, of which the .NET heap is only 67–80 MB. That's the same in a frame or a tab.
+- **A running game doesn't slow typing in the editor.** With the tutorial game's timer running, the longest block while typing went from under 10 ms to under 50 ms, and no keystroke waited more than 40 ms. On the large game, typing in the editor's own fields blocks for about 0.57 s, about five times per 43 typed characters. That's the same with or without a Preview, so it's the editor's own cost on a large game and is outside this plan.
+- **Nothing that serves the player sends `X-Frame-Options` or `frame-ancestors`**: not the `_headers` that `deploy-play.yml` writes, not the live play.questviva.com and play-beta.questviva.com, not Electron's `static-server.ts`, and not the dev servers.
+- **A frame on another site gets its own process, and then the editor doesn't freeze at all.** With site isolation on, the player framed from `http://127.0.0.1:5175` inside the editor on `http://localhost:5174` ran in its own renderer, and the editor's longest block while it started was 3 ms. A frame from `http://localhost:5175` (same site, another port) stayed in the editor's process and blocked it for 0.94 s. See decision 5 for what that means for Electron.
+
+Found along the way, not part of this plan: a game whose `<javascript src>` file is missing never starts. `AddGameResourcesAsync` awaits each script, a failed load rejects, the exception escapes `Bridge.Initialise`, and the player stays on "Loading…" with no error shown.
 
 ## Decisions
 
@@ -74,7 +106,9 @@ As #2937 describes. `static-server.ts` listens on a second port that serves only
 - The framed player has no preload. Saves don't matter (the Preview has none). The colour scheme is passed in the `game` message. Transcripts aren't available in the pane: use Open in new window for those.
 - A `window.open` from inside the frame goes to the editor window's `setWindowOpenHandler`, which today matches the main port only. Decide what the framed player may open (probably nothing but external links).
 
-Two ports on `127.0.0.1` are different origins but the same site, so the frame most likely shares the editor's process and thread. The spike measures it.
+Two ports on `127.0.0.1` are different origins but the same site, so the frame shares the editor's process and thread, as the spike confirmed. Serving the second port as `http://localhost:<port>` instead makes it a different site from the editor's `http://127.0.0.1:<port>`, so Chromium gives the player its own process and the editor doesn't freeze during `Initialise` (3 ms instead of 0.94 s in the spike). Step 5 does that, and checks that `localhost` reaches a server listening on `127.0.0.1` (it could resolve to `::1` first).
+
+The browser build can't do the same without serving the player from a second domain. The pane's MessagePort transport works across origins, so that stays possible later without changing the protocol.
 
 ### 6. The replay record
 
@@ -107,7 +141,7 @@ The toolbar's **Preview** becomes a split button: the main action opens or resta
 
 Each step is a PR.
 
-1. **Spike** (not merged). A same-origin iframe hacked into `/edit`. Measure, on the tutorial game and a large one: memory with both runtimes, how long the editor freezes during `Initialise`, and typing latency while the game runs. Also confirm nothing that serves the player sends `X-Frame-Options` or `frame-ancestors`. If the freeze is bad, the fallback is to show the pane's own "Restarting" state and accept it, since both actions are explicit clicks.
+1. **Spike** (done; see "Spike results"). A same-origin iframe in `/edit`. Measured, on the tutorial game and a large one: memory with both runtimes, how long the editor freezes during `Initialise`, and typing latency while the game runs. Also confirmed nothing that serves the player sends `X-Frame-Options` or `frame-ancestors`.
 2. **Protocol**. `PreviewLink`, `game-request`, the seed and walkthrough options in `game`, and Restart fetching fresh bytes. No layout change. Authors get "Restart in Preview picks up your edits".
 3. **Embedded mode**. `?embed=1` and the framed handshake, tested in the `wasmplayer` project with a small host page.
 4. **The pane** (browser). The dock, the header, the split button, walkthrough Record and Play, the narrow view.
