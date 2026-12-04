@@ -33,7 +33,7 @@ In Preview, there is also a "Restart" button next to "Debug". It starts the game
 
 ## Viewing attributes
 
-Use the tabs at the top to select what to look at. There are tabs for objects, exits, commands, the game itself, turn scripts and timers. There are also tabs for your [walkthroughs](#running-walkthroughs), for the [errors](#listing-errors) and for the [layout](#checking-the-layout). Select an item from the list on the left to see its current attributes.
+Use the tabs at the top to select what to look at. There are tabs for objects, exits, commands, the game itself, turn scripts and timers. There are also tabs for your [walkthroughs](#running-walkthroughs) and for the [errors](#listing-errors). Select an item from the list on the left to see its current attributes.
 
 Attributes that come from a type show in grey. Usually, there are many of these. Each object inherits the "defaultobject" type, which has many default attributes. The Source column shows where each attribute comes from. This is the object itself, or the name of the type that the attribute comes from.
 
@@ -97,20 +97,3 @@ The Errors tab shows the errors since the game started, with the newest first. T
 Some scripts are on a type that an object inherits. For these, it gives the type, and the object that the script ran for is in brackets. For a script in a library, it gives the library's file. In the editor's Preview, each error also has a "Show in editor" link. Some errors happen outside a script, for example while the game handles a command. For these, it can give only the message.
 
 The tab keeps the last 50 errors. When you start the game again, the list becomes empty. It is a good way to find an error that went past while you played. You can also see how often the same error happens.
-
-## Checking the layout
-
-The Layout tab shows the numbers that the player uses to lay out the page. Use it when the page looks wrong on one device or browser, for example when "More below" shows but there is no more text. It shows:
-
-- the version of Quest Viva and the player
-- the size of the window and of the screen
-- how far the page scrolls
-- where the command bar and the end of the text are
-- if "More below" shows
-
-The numbers change while you scroll. To send them in a bug report:
-
-1. Make the problem happen.
-2. Open the Debugger and select the Layout tab.
-3. Click "Copy".
-4. Paste the text into your bug report.

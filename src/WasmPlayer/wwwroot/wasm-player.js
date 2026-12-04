@@ -2713,7 +2713,8 @@ const DEBUGGER_LAYOUT_TAB = 'Layout';
 
 function renderDebuggerTabs(types) {
     const tabs = document.getElementById('qv-debugger-tabs');
-    const allTabs = ['Walkthrough', DEBUGGER_ERRORS_TAB, DEBUGGER_LAYOUT_TAB, ...types];
+    // Layout last: it's for diagnosing the player itself, not the game.
+    const allTabs = ['Walkthrough', DEBUGGER_ERRORS_TAB, ...types, DEBUGGER_LAYOUT_TAB];
     const errorCount = Bridge.GetRecentErrorCount();
     tabs.innerHTML = allTabs.map(tab => {
         const label = tab === DEBUGGER_ERRORS_TAB && errorCount ? `${tab} (${errorCount})` : tab;
