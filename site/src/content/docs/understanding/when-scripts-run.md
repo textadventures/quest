@@ -126,8 +126,8 @@ When the player moves from one room to another, this is the order things happen 
 5. the room description is shown
 6. the game object's "script when entering a room"
 7. the new room's "after entering for the first time" script, if this is the first visit
-8. the new room's "after entering" script
-9. the new room is marked as visited
+8. the new room is marked as visited
+9. the new room's "after entering" script
 10. the turn scripts that are in scope
 
 Each script finishes before the next one starts. A script that stops to ask the player something - with `GetInput()`, `Ask()` or `ShowMenu()` - suspends where it stands and holds up everything after it: the room description and the remaining scripts all wait until the player has answered, then the sequence carries on from where it left off.
