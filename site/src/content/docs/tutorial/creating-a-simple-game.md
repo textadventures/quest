@@ -29,7 +29,7 @@ On the left is a tree showing you every element of the game. The "game" element 
 
 On the right is a map of your game. Quest Viva has created a room called "room" for us, and inside this room is the "player" object, so that's where the player will begin when you run the game. That's the one square on the map, with a dot to show the player starts there. The map draws each new room as you add it, laid out from the exits between them.
 
-The map is there to help you write the game - players don't see it unless you choose to show it to them. The eye button at the top of the map tells you which: while it's crossed out, players don't get a map. You can leave it that way for this tutorial. If you want to turn it on later, click the eye and choose "Show it to players". To hide the map in the editor, click the map button in the toolbar. See [Showing a map](/howto/rooms/map) for more.
+The map is there to help you write the game, but players can have one too - a map that draws itself as they explore. They don't see it unless you choose to show it to them. The eye button at the top of the map tells you which: while it's crossed out, players don't get a map. Let's give our players one. Click the eye and choose "Show it to players". The eye is no longer crossed out. To hide the map in the editor, click the map button in the toolbar. See [Showing a map](/howto/rooms/map) for more.
 
 You can test the game by clicking the "Preview" button towards the top right. The game opens in a pane beside the editor, so you can keep editing while it runs. While the Preview is open, the map moves above the properties to make room.
 
@@ -83,7 +83,7 @@ It is helpful to think of exits as "one way". Each exit is "in" only one parent 
 
 Exits, like every object in Quest Viva, can have an alias, which is simply a way of displaying a particular name to the player. Notice how the two exits we just created have aliases of "south" and "north". (We could give our exits any alias - it doesn't have to be a compass direction. If we were setting a game on a ship for example, we might have exits with aliases like "port" and "starboard".)
 
-Look at the map: the kitchen is now drawn below the lounge, joined by a line for the two exits. The map works out where each room goes from its exits, so you never place rooms yourself.
+Look at the map: the kitchen is now drawn below the lounge, joined by a line for the two exits. The map works out where each room goes from its exits, so you never place rooms yourself. The players' map works the same way, but it only draws a room once they have been there: restart the Preview, go south, and watch the kitchen appear.
 
 ![](/images/TutorialMap.png)
 
