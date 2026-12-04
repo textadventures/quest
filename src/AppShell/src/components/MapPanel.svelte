@@ -308,7 +308,7 @@
                 ]}
             >
                 {#snippet trigger(toggle, open)}
-                    <button type="button" class={["map-panel-players inline-flex size-6 items-center justify-center rounded-container hover:bg-surface-100-800 hover:text-primary-600-400", showToPlayers ? "text-surface-600-400" : "text-surface-400-600"]} data-shown={showToPlayers} title={t(showToPlayers ? "mapPanel.playersSee" : "mapPanel.playersDontSee")} aria-label={t(showToPlayers ? "mapPanel.playersSee" : "mapPanel.playersDontSee")} aria-haspopup="menu" aria-expanded={open} onclick={toggle}>
+                    <button type="button" class="map-panel-players inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-100-800 hover:text-primary-600-400" data-shown={showToPlayers} title={t(showToPlayers ? "mapPanel.playersSee" : "mapPanel.playersDontSee")} aria-label={t(showToPlayers ? "mapPanel.playersSee" : "mapPanel.playersDontSee")} aria-haspopup="menu" aria-expanded={open} onclick={toggle}>
                         {#if showToPlayers}<Eye size={14} />{:else}<EyeOff size={14} />{/if}
                     </button>
                 {/snippet}
@@ -320,21 +320,23 @@
         <button type="button" class="map-panel-fit inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-100-800 hover:text-primary-600-400" title={t("mapPanel.fit")} aria-label={t("mapPanel.fit")} onclick={() => map?.fit()}>
             <Scan size={14} />
         </button>
-        {#if !onback && !$previewPane}
+        {#if !onback}
             <!-- Where the map goes on a wide window; on a narrow one it's a view of its own, and
                  while the Preview pane is open it takes the side, so the map is always above the tabs -->
-            <DropdownMenu
-                items={[
-                    { label: t("mapPanel.dockSide"), icon: PanelRight, checked: $mapDock === "side", action: () => setMapDock("side") },
-                    { label: t("mapPanel.dockTop"), icon: PanelTop, checked: $mapDock === "top", action: () => setMapDock("top") },
-                ]}
-            >
-                {#snippet trigger(toggle, open)}
-                    <button type="button" class="map-panel-dock inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-100-800 hover:text-primary-600-400" title={t("mapPanel.dock")} aria-label={t("mapPanel.dock")} aria-haspopup="menu" aria-expanded={open} onclick={toggle}>
-                        {#if $mapDock === "top"}<PanelTop size={14} />{:else}<PanelRight size={14} />{/if}
-                    </button>
-                {/snippet}
-            </DropdownMenu>
+            {#if !$previewPane}
+                <DropdownMenu
+                    items={[
+                        { label: t("mapPanel.dockSide"), icon: PanelRight, checked: $mapDock === "side", action: () => setMapDock("side") },
+                        { label: t("mapPanel.dockTop"), icon: PanelTop, checked: $mapDock === "top", action: () => setMapDock("top") },
+                    ]}
+                >
+                    {#snippet trigger(toggle, open)}
+                        <button type="button" class="map-panel-dock inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-100-800 hover:text-primary-600-400" title={t("mapPanel.dock")} aria-label={t("mapPanel.dock")} aria-haspopup="menu" aria-expanded={open} onclick={toggle}>
+                            {#if $mapDock === "top"}<PanelTop size={14} />{:else}<PanelRight size={14} />{/if}
+                        </button>
+                    {/snippet}
+                </DropdownMenu>
+            {/if}
             <button type="button" class="map-panel-close inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-100-800 hover:text-primary-600-400" title={t("common.close")} aria-label={t("common.close")} onclick={onclose}>
                 <X size={14} />
             </button>

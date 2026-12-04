@@ -34,8 +34,8 @@ On a phone, the map does not open by itself.
 
 The eye button at the top of the map tells you if players see a map. If the eye is crossed out, players do not see a map. Click the eye to open its menu:
 
-- **Show it to players** turns on the map.
-- **Hide it from players** turns off the map.
+- If players do not see a map, **Show it to players** turns on the map.
+- If players see a map, **Hide it from players** turns off the map.
 - **Map settings** goes to the map's settings on the game's _Interface_ tab.
 
 If your map is long and flat, or you want the space next to the properties, you can put the map above the properties' tabs. Click the panel button at the top of the map and select **Above the tabs**. While the Preview pane is open, the map is always above the tabs, so the panel button does not appear. Drag the bar below the map to change its height. The editor remembers where you put it, and its height.
