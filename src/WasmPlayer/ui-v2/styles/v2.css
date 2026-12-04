@@ -1074,7 +1074,9 @@
     .qv-exit:hover,
     .qv-pane-verb:hover,
     qv-pane[data-qv-pane="commands"] a.cmdlink:hover {
-        --qv-button-tint: 22%;
+        /* The border, not a stronger tint, shows the pointer is over it: a stronger tint would take
+           a pane theme's text below 4.5:1 (Blood's orange on dark red, Nature's green). */
+        border-color: var(--qv-button-ink);
     }
 
     .qv-compass-button:disabled,
@@ -1160,6 +1162,7 @@
     .qv-exit-command:hover,
     qv-pane[data-qv-pane="commands"] a.cmdlink:hover {
         --qv-button-tint: 12%;
+        border-color: var(--qv-button-ink);
     }
 
     .qv-exit-command-first {

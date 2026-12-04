@@ -3,7 +3,10 @@
 //
 // - With each pane theme (panestheme, sent only with classicinterface, so the game is forced onto
 //   v2 with ?ui=v2), every button is a tint of the pane's text colour over the pane's background,
-//   in the pane's text colour, and its text keeps WCAG AA contrast (4.5:1) against the tint.
+//   in the pane's text colour, and its text keeps WCAG AA contrast (4.5:1) against the tint, at
+//   rest and with the pointer over it (when its border turns the text colour).
+// - Pane colours sent without --qv-pane-accent, as a game published with an older Core sends a
+//   pane theme, give the buttons the pane's text colour.
 // - Without a pane theme the pane buttons are tints of the page's accent over the page, as the
 //   exits strip's are.
 // - A stylesheet's --qv-pane-bg and --qv-pane-accent colour the pane buttons too.
@@ -148,6 +151,12 @@ test('v2-pane-buttons', async ({ baseURL }, testInfo) => {
                 check(near(b.under, theme.bg) && b.under[3] === 1, `${name}: a ${what} is over the pane's background (${show(b.under)})`);
                 const ratio = contrast(b.color, surface(b));
                 check(ratio >= 4.5, `${name}: a ${what}'s text has ${ratio.toFixed(2)}:1 contrast on ${show(surface(b))}`);
+                await page.hover(selector);
+                const h = await page.evaluate(readButton, selector);
+                const hoverRatio = contrast(h.color, surface(h));
+                check(near(h.border, theme.fg) && h.border[3] === 1 && hoverRatio >= 4.5,
+                    `${name}: with the pointer over a ${what}, its border is ${show(h.border)} and its text has ${hoverRatio.toFixed(2)}:1 contrast`);
+                await page.mouse.move(0, 0);
             }
             const violations = await page.evaluate(async () => {
                 const result = await window.axe.run(document.querySelector('[data-qv-part="panes"]'), {
@@ -187,6 +196,24 @@ test('v2-pane-buttons', async ({ baseURL }, testInfo) => {
                 check(near(s.color, ink) && near(s.under, [0x1e, 0x29, 0x3b]) && s.under[3] === 1,
                     `stylesheet: a ${what} is ${show(ink)} over --qv-pane-bg (${show(s.color)} over ${show(s.under)})`);
             }
+            // Pane colours without --qv-pane-accent, as an older Core sends a pane theme.
+            const setTokens = (tokens) => page.evaluate((t) => document.querySelector('qv-player').setTokens(t), tokens);
+            await page.evaluate(() => document.querySelectorAll('style').forEach((el) => {
+                if (el.textContent.includes('--qv-pane-accent: #fbbf24')) el.remove();
+            }));
+            await setTokens({ '--qv-pane-fg': 'orange', '--qv-pane-bg': '#800000' });
+            let o = await page.evaluate(readButton, compass);
+            check(near(o.color, [255, 165, 0]) && near(o.under, [128, 0, 0]),
+                `older Core: pane colours without an accent give a compass button the pane's text colour (${show(o.color)} over ${show(o.under)})`);
+            await setTokens({ '--qv-pane-accent': 'yellow' });
+            o = await page.evaluate(readButton, compass);
+            check(near(o.color, [255, 255, 0]), `an accent sent later wins over the pane's text colour (${show(o.color)})`);
+            await setTokens({ '--qv-pane-accent': '' });
+            o = await page.evaluate(readButton, compass);
+            check(near(o.color, [255, 165, 0]), `clearing the accent gives the pane's text colour again (${show(o.color)})`);
+            await setTokens({ '--qv-pane-fg': '', '--qv-pane-bg': '' });
+            o = await page.evaluate(readButton, compass);
+            check(near(o.color, accent) && o.under[3] === 0, `clearing the pane colours gives the page's accent again (${show(o.color)})`);
             check(errors.length === 0, `default: no page errors${errors.length ? `: ${errors.join('; ')}` : ''}`);
             await page.close();
         }
