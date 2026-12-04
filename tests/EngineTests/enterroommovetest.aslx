@@ -1,0 +1,103 @@
+<asl version="610">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="enterroommovetest">
+    <trapfirst type="int">0</trapfirst>
+    <room2first type="int">0</room2first>
+    <room2enter type="int">0</room2enter>
+    <chutebefore type="int">0</chutebefore>
+    <chuteenter type="int">0</chuteenter>
+    <room3first type="int">0</room3first>
+    <room3enter type="int">0</room3enter>
+  </game>
+  <object name="hall">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+    <exit alias="north" to="trap">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+  <!-- Its firstenter moves the player on to room2. -->
+  <object name="trap">
+    <inherit name="editor_room" />
+    <firstenter type="script">
+      game.trapfirst = game.trapfirst + 1
+      MoveObject (player, room2)
+    </firstenter>
+    <exit alias="north" to="room2">
+      <inherit name="northdirection" />
+    </exit>
+    <exit alias="east" to="chute">
+      <inherit name="eastdirection" />
+    </exit>
+  </object>
+  <object name="room2">
+    <inherit name="editor_room" />
+    <firstenter type="script">
+      game.room2first = game.room2first + 1
+    </firstenter>
+    <enter type="script">
+      game.room2enter = game.room2enter + 1
+    </enter>
+    <exit alias="south" to="trap">
+      <inherit name="southdirection" />
+    </exit>
+  </object>
+  <!-- Its beforefirstenter moves the player on to room3, so its own enter never runs. -->
+  <object name="chute">
+    <inherit name="editor_room" />
+    <beforefirstenter type="script">
+      game.chutebefore = game.chutebefore + 1
+      MoveObject (player, room3)
+    </beforefirstenter>
+    <enter type="script">
+      game.chuteenter = game.chuteenter + 1
+    </enter>
+  </object>
+  <object name="room3">
+    <inherit name="editor_room" />
+    <firstenter type="script">
+      game.room3first = game.room3first + 1
+    </firstenter>
+    <enter type="script">
+      game.room3enter = game.room3enter + 1
+    </enter>
+    <exit alias="west" to="chute">
+      <inherit name="westdirection" />
+    </exit>
+  </object>
+
+  <walkthrough name="verify">
+    <steps>
+      <![CDATA[
+      n
+      assert:player.parent = room2
+      assert:game.trapfirst = 1
+      assert:game.room2first = 1
+      assert:game.room2enter = 1
+      assert:GetBoolean(trap, "visited")
+      s
+      assert:player.parent = trap
+      assert:game.trapfirst = 1
+      n
+      s
+      assert:game.trapfirst = 1
+      assert:game.room2enter = 2
+      e
+      assert:player.parent = room3
+      assert:game.chutebefore = 1
+      assert:game.chuteenter = 0
+      assert:game.room3first = 1
+      assert:game.room3enter = 1
+      assert:GetBoolean(chute, "visited")
+      w
+      assert:player.parent = chute
+      assert:game.chutebefore = 1
+      assert:game.chuteenter = 1
+      assert:game.room3enter = 1
+      ]]>
+    </steps>
+  </walkthrough>
+</asl>

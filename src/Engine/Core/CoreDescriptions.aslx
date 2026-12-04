@@ -189,9 +189,17 @@
     ]]>
   </function>
 
+  <!--
+    Runs the scripts for entering the room the player is now in. Each step runs in
+    its own "on ready", so it waits for anything the step before started (a menu, a
+    wait). If one of the room's scripts moves the player on, that move has started an
+    OnEnterRoom of its own for the new room, so this one marks its room as visited
+    and stops there, rather than running the new room's scripts as well.
+  -->
   <function name="OnEnterRoom" parameters="oldRoom">
     <![CDATA[
       game.displayroomdescriptiononstart = false
+      room = game.pov.parent
       if (IsDefined("oldRoom")) {
         if (oldRoom <> null) {
           if (game.clearscreenonroomenter) {
@@ -208,55 +216,74 @@
       }
 
       on ready {
-        if ((not GetBoolean(game.pov.parent, "visited")) and HasScript(game.pov.parent, "beforefirstenter")) {
-          do (game.pov.parent, "beforefirstenter")
+        if (game.pov.parent <> room) {
+          set (room, "visited", true)
         }
-
-        on ready {
-          if (HasScript(game.pov.parent, "beforeenter")) {
-            do (game.pov.parent, "beforeenter")
+        else {
+          if ((not GetBoolean(room, "visited")) and HasScript(room, "beforefirstenter")) {
+            do (room, "beforefirstenter")
           }
 
           on ready {
-            if (game.gridmap) {
-              Grid_CalculateMapCoordinates (game.pov.parent, game.pov)
-              Grid_DrawPlayerInRoom (game.pov.parent)
+            if (game.pov.parent <> room) {
+              set (room, "visited", true)
             }
-
-            if (IsDefined("oldRoom")) {
-              if (oldRoom <> null and game.changeroom_newline and not game.command_newline) {
-                msg ("")
+            else {
+              if (HasScript(room, "beforeenter")) {
+                do (room, "beforeenter")
               }
-            }
 
-            JS.QuestUI.setLocation(CapFirst(GetDisplayName(game.pov.parent)))
-            roomFrameExists = false
-            if (HasString(game.pov.parent, "picture")) {
-              if (LengthOf(game.pov.parent.picture) > 0) {
-                roomFrameExists = true
-                SetFramePicture(game.pov.parent.picture)
-              }
-            }
-            if (game.clearframe and not roomFrameExists) {
-              ClearFramePicture
-            }
-            if (game.showdescriptiononenter) {
-              ShowRoomDescription
-            }
-
-            if (HasScript( game, "roomenter")) {
-              do (game, "roomenter")
-            }
-            on ready {
-              if ((not GetBoolean(game.pov.parent, "visited")) and HasScript(game.pov.parent, "firstenter")) {
-                do (game.pov.parent, "firstenter")
-              }
               on ready {
-                if (HasScript(game.pov.parent, "enter")) {
-                  do (game.pov.parent, "enter")
+                if (game.pov.parent <> room) {
+                  set (room, "visited", true)
+                }
+                else {
+                  if (game.gridmap) {
+                    Grid_CalculateMapCoordinates (room, game.pov)
+                    Grid_DrawPlayerInRoom (room)
+                  }
+
+                  if (IsDefined("oldRoom")) {
+                    if (oldRoom <> null and game.changeroom_newline and not game.command_newline) {
+                      msg ("")
+                    }
+                  }
+
+                  JS.QuestUI.setLocation(CapFirst(GetDisplayName(room)))
+                  roomFrameExists = false
+                  if (HasString(room, "picture")) {
+                    if (LengthOf(room.picture) > 0) {
+                      roomFrameExists = true
+                      SetFramePicture(room.picture)
+                    }
+                  }
+                  if (game.clearframe and not roomFrameExists) {
+                    ClearFramePicture
+                  }
+                  if (game.showdescriptiononenter) {
+                    ShowRoomDescription
+                  }
+
+                  if (HasScript( game, "roomenter")) {
+                    do (game, "roomenter")
+                  }
+                  on ready {
+                    if (game.pov.parent = room) {
+                      if ((not GetBoolean(room, "visited")) and HasScript(room, "firstenter")) {
+                        do (room, "firstenter")
+                      }
+                      on ready {
+                        if (game.pov.parent = room) {
+                          if (HasScript(room, "enter")) {
+                            do (room, "enter")
+                          }
+                        }
+                      }
+                    }
+                    set (room, "visited", true)
+                  }
                 }
               }
-              set (game.pov.parent, "visited", true)
             }
           }
         }
