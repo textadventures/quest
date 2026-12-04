@@ -121,9 +121,11 @@ let editorChannel = null;
 // Restart and Debug controls, so the player doesn't show its own (see postPreviewState).
 const embedded = new URLSearchParams(window.location.search).get('embed') === '1';
 // A docs example (?embed=1&demo=1, the docs site's QuestDemo): a short game to try beside the page
-// that explains it, so the player leaves out what's only for playing a game of your own: Save /
-// Load and the light or dark choice (the page around it already says which, with ?scheme=).
-// html.qv-demo tells the player UIs (ui-v2's scheme.ts).
+// that explains it, so the player leaves out what's only for playing a game of your own. It doesn't
+// save (setCanSave; a typed "save" says so, game-saver.js) or offer to continue a saved game, and has no light
+// or dark choice: it follows the page around it (?scheme=), whatever the reader chose elsewhere
+// (ui-v2's scheme.ts, told by html.qv-demo). It has a Restart button instead, since a game that
+// has finished hides its command bar (wireDebuggerRestartButton).
 const demo = embedded && new URLSearchParams(window.location.search).get('demo') === '1';
 if (demo) document.documentElement.classList.add('qv-demo');
 if (embedded) {
@@ -1095,6 +1097,9 @@ window.WebPlayer = {
     saveRefusal() {
         return Bridge?.GetSaveRefusal?.() ?? null;
     },
+
+    // Whether this session saves at all: not an editor Preview or a docs example (setCanSave).
+    canSave: () => currentCanSave,
 
 };
 
@@ -2088,7 +2093,7 @@ async function startGame(bytes, filename, bc = null, gameIdOverride = null, isPr
     // of the preview experience, so there's nothing to prompt about here
     // either. A source=local play session goes through this same code path
     // as a real play session and should get the boot prompt.
-    if (!isPreview) {
+    if (!isPreview && !demo) {
         let saves = [];
         try { saves = await GameSaver.listSaves(gameId); } catch { saves = []; }
         if (saves.length > 0) {
@@ -3242,7 +3247,10 @@ async function openDebugger() {
 // rest of the previous playercore.htm content.
 function wireDebuggerRestartButton(isPreview) {
     const cmdDebug = document.getElementById('cmdDebug');
-    if (!cmdDebug || !isPreview || embedded) return;
+    // An editor Preview in a tab of its own gets Restart and Replay to here (a Preview pane's
+    // header has its own); a docs example gets Restart only (see demo).
+    const previewButtons = isPreview && !embedded;
+    if (!cmdDebug || !(previewButtons || demo)) return;
 
     const cmdRestart = document.createElement('button');
     cmdRestart.id = 'cmdRestart';
@@ -3264,13 +3272,16 @@ function wireDebuggerRestartButton(isPreview) {
     cmdDebug.insertAdjacentElement('afterend', cmdRestart);
 
     // Replay to here (see replayToHere), beside Restart.
-    const cmdReplay = document.createElement('button');
-    cmdReplay.id = 'cmdReplay';
-    cmdReplay.type = 'button';
-    cmdReplay.textContent = 'Replay to here';
-    cmdReplay.disabled = !canReplay();
-    cmdReplay.addEventListener('click', () => replayToHere());
-    cmdRestart.insertAdjacentElement('afterend', cmdReplay);
+    let cmdReplay = null;
+    if (previewButtons) {
+        cmdReplay = document.createElement('button');
+        cmdReplay.id = 'cmdReplay';
+        cmdReplay.type = 'button';
+        cmdReplay.textContent = 'Replay to here';
+        cmdReplay.disabled = !canReplay();
+        cmdReplay.addEventListener('click', () => replayToHere());
+        cmdRestart.insertAdjacentElement('afterend', cmdReplay);
+    }
 
     // Matches the jQuery UI ".ui-button" look cmdDebug/cmdSave already have
     // (applied to them by initPlayerUI's "$('#gameBorder button').button()"
@@ -3278,7 +3289,7 @@ function wireDebuggerRestartButton(isPreview) {
     // these buttons; do it explicitly here instead).
     if (window.jQuery) {
         $(cmdRestart).button();
-        $(cmdReplay).button();
+        if (cmdReplay) $(cmdReplay).button();
     }
 }
 

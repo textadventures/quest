@@ -87,7 +87,6 @@ window.QuestPlayerUis.legacy = {
     markUnsavedProgress: () => markUnsavedProgress(),
     setCanSave(value) {
         canSave = value;
-        if (!value) window.saveGame = () => addText("Disabled");
     },
 
     // The host's wait, pause and sound plumbing.

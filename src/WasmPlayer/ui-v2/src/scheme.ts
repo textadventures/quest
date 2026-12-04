@@ -29,6 +29,8 @@ const systemDark = typeof matchMedia === 'function' ? matchMedia('(prefers-color
 const hostScheme = document.documentElement.getAttribute('data-qv-host-scheme');
 
 function readChoice(): SchemeChoice {
+    // A docs example follows the page around it, which has no menu to change that (showsMenu).
+    if (document.documentElement.classList.contains('qv-demo')) return 'system';
     try {
         const stored = window.electronPlayerSettings
             ? window.electronPlayerSettings.getColourScheme()

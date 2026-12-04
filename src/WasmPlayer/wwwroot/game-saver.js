@@ -280,6 +280,11 @@ const GameSaver = (() => {
         // (the UIs call it with void), so a failure is reported here and never thrown.
         saveRequested: async () => {
             const fillNotice = playerUi.addSaveNotice();
+            // An editor Preview or a docs example doesn't save (WebPlayer.setCanSave).
+            if (!WebPlayer.canSave()) {
+                fillNotice(`${escapeHtml(WebPlayer.chromeStrings?.SavingOff ?? "You can't save here.")}<br>`);
+                return null;
+            }
             await WebPlayer.whenTurnOver();
             try {
                 const saved = await saveCurrentGame(null, undefined, true);
