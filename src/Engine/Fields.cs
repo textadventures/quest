@@ -386,6 +386,8 @@ public class Fields
 
             if (value is IMutableField mutableNewValue)
             {
+                QuestList<Element>.CheckNoNullObjects($"{_element.Name}.{name}", value);
+
                 if (_worldModel.EditMode || mutableNewValue.RequiresCloning)
                 {
                     mutableNewValue = mutableNewValue.Clone();
@@ -933,7 +935,7 @@ public class LazyFields
     private Dictionary<string, string> _objectFields = [];
     private Dictionary<string, IEnumerable<string>> _objectLists = [];
     private bool _resolved;
-    private Dictionary<string, IDictionary<string, string>> _scriptDictionaries = [];
+    private Dictionary<string, IDictionary<string, string?>> _scriptDictionaries = [];
     private Dictionary<string, string> _scripts = [];
     private List<string> _types = [];
 
@@ -1071,14 +1073,15 @@ public class LazyFields
         _resolved = true;
     }
 
-    private QuestDictionary<IScript> ConvertToScriptDictionary(IDictionary<string, string> dictionary,
+    // A null value (saved as <item key="..." type="null"/>) stays null
+    private QuestDictionary<IScript> ConvertToScriptDictionary(IDictionary<string, string?> dictionary,
         ScriptFactory scriptFactory)
     {
         var newDictionary = new QuestDictionary<IScript>();
         foreach (var item in dictionary)
         {
-            var newScript = scriptFactory.CreateScript(item.Value);
-            newDictionary.Add(item.Key, newScript);
+            var newScript = item.Value == null ? null : scriptFactory.CreateScript(item.Value);
+            newDictionary.Add(item.Key, newScript!);
         }
 
         return newDictionary;
@@ -1089,11 +1092,16 @@ public class LazyFields
         var newDictionary = new QuestDictionary<Element>();
         foreach (var item in dictionary)
         {
-            var element = _worldModel.Elements.Get(item.Value!);
-            newDictionary.Add(item.Key, element);
+            newDictionary.Add(item.Key, GetObjectOrNull(item.Value)!);
         }
 
         return newDictionary;
+    }
+
+    // An object dictionary's null value is saved as <value type="null"/> and loaded as a null name
+    private Element? GetObjectOrNull(string? name)
+    {
+        return name == null ? null : _worldModel.Elements.Get(name);
     }
 
     public void AddType(string typename)
@@ -1132,7 +1140,7 @@ public class LazyFields
         _scripts[property] = value;
     }
 
-    public void AddScriptDictionary(string property, IDictionary<string, string> value)
+    public void AddScriptDictionary(string property, IDictionary<string, string?> value)
     {
         CheckNotResolved();
         _scriptDictionaries.Add(property, value);
@@ -1216,7 +1224,7 @@ public class LazyFields
             var newDictionary = new QuestDictionary<Element>();
             foreach (var kvp in objDictionary.Dictionary)
             {
-                newDictionary.Add(kvp.Key, _worldModel.Elements.Get(kvp.Value!));
+                newDictionary.Add(kvp.Key, GetObjectOrNull(kvp.Value)!);
             }
 
             replacement = newDictionary;
