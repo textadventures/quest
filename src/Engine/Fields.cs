@@ -386,7 +386,10 @@ public class Fields
 
             if (value is IMutableField mutableNewValue)
             {
-                QuestList<Element>.CheckNoNullObjects($"{_element.Name}.{name}", value);
+                if (_worldModel.ObjectListsRefuseNull)
+                {
+                    QuestList<Element>.CheckNoNullObjects($"{_element.Name}.{name}", value);
+                }
 
                 if (_worldModel.EditMode || mutableNewValue.RequiresCloning)
                 {

@@ -153,12 +153,13 @@ public sealed class QuestList<T> : IMutableField, IQuestList, IList<T>, ICollect
     public event EventHandler<QuestListUpdatedEventArgs<T>>? Removed;
 
     // An object list is saved as a "; "-joined string of names, which has no way to write a null.
-    // So once an object list belongs to an attribute (which is what a save writes), it refuses a
-    // null, rather than the save failing later. An object list in a local variable still takes
-    // one, as it always has: scripts that never store the list keep working.
+    // So in a 620 or later game (WorldModel.ObjectListsRefuseNull), once an object list belongs to
+    // an attribute (which is what a save writes), it refuses a null, rather than the save failing
+    // later. An object list in a local variable still takes one, as it always has: scripts that
+    // never store the list keep working.
     private void CheckNullAllowed(T item)
     {
-        if (item == null && Owner != null && typeof(T) == typeof(Element))
+        if (item == null && typeof(T) == typeof(Element) && Owner is { WorldModel.ObjectListsRefuseNull: true })
         {
             throw new Exception($"Cannot add null to an object list that belongs to '{Owner.Name}'");
         }

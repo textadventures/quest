@@ -74,4 +74,14 @@
       player.nullobjectlist = l
     </script>
   </command>
+  <command>
+    <pattern>nestobjectlistwithnull</pattern>
+    <script>
+      l = NewObjectList()
+      list add (l, null)
+      outer = NewList()
+      list add (outer, l)
+      player.nestedobjectlist = outer
+    </script>
+  </command>
 </asl>
