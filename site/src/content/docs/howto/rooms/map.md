@@ -7,7 +7,7 @@ sidebar:
 
 Many players draw a map of a text adventure on paper while they play. Quest Viva can draw that map for them. Each room appears on a grid the first time that the player goes there, and a dot shows where the player is. This page shows how to turn on the map and set how it draws each room and exit. It also shows what to do in the cases that the automatic map cannot handle by itself: levels, teleporting and clicks.
 
-To turn on the map, select "game" in the tree, open the _Interface_ tab, and select "Show a map that draws itself as the player explores". You can also click **Show it to players** below the [editor's map](#seeing-the-map-in-the-editor). More settings appear below the checkbox:
+To turn on the map, select "game" in the tree, open the _Interface_ tab, and select "Show a map that draws itself as the player explores". You can also click the eye button at the top of the [editor's map](#seeing-the-map-in-the-editor) and select **Show it to players**. More settings appear below the checkbox:
 
 - **Scale (pixels per grid square)**: the width and height of one grid square, in pixels (30 by default).
 - **Height (pixels)**: the height of the map panel (300 by default).
@@ -32,9 +32,13 @@ To show or hide the map, click the map button in the editor's toolbar. On a phon
 
 On a phone, the map does not open by itself.
 
-The line at the bottom of the map tells you if players see a map. If they do not, click **Show it to players** to turn on the map. If they do, click **Map settings** to go to the map's settings on the game's _Interface_ tab.
+The eye button at the top of the map tells you if players see a map. If the eye is crossed out, players do not see a map. Click the eye to open its menu:
 
-If your map is long and flat, or you want the space next to the properties, you can put the map above the properties' tabs. Click the panel button at the top of the map and select **Above the tabs**. Drag the bar below the map to change its height. The editor remembers where you put it, and its height.
+- **Show it to players** turns on the map.
+- **Hide it from players** turns off the map.
+- **Map settings** goes to the map's settings on the game's _Interface_ tab.
+
+If your map is long and flat, or you want the space next to the properties, you can put the map above the properties' tabs. Click the panel button at the top of the map and select **Above the tabs**. While the Preview pane is open, the map is always above the tabs, so the panel button does not appear. Drag the bar below the map to change its height. The editor remembers where you put it, and its height.
 
 To select a room, click it on the map. To select an exit, click its line. When you select a room in the tree, or something in a room, the map shows that room. If your game has rooms upstairs or downstairs, select a level at the top of the map.
 
