@@ -51,8 +51,11 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
 
     public async Task<T> EvaluateAsync(Context c)
     {
-        _context = c;
-        _lastNullPropertyAccessDescription = null;
+        // Setting an AsyncLocal inside this async method only affects this evaluation's own async
+        // flow: the caller's value comes back when it returns, and NCalc's event handlers below
+        // see this evaluation's state, not the state of a nested one.
+        var state = new EvaluationState(c);
+        _state.Value = state;
         try
         {
             var result = CoerceLong(await _nCalcExpression.EvaluateAsync());
@@ -67,8 +70,8 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             if (result is null && default(T) is not null)
             {
                 var usage = typeof(T) == typeof(bool) ? "as true or false" : "here";
-                throw new Exception(_lastNullPropertyAccessDescription != null
-                    ? $"'{_lastNullPropertyAccessDescription}' is null (it has not been set) and cannot be used {usage}."
+                throw new Exception(state.LastNullPropertyAccessDescription != null
+                    ? $"'{state.LastNullPropertyAccessDescription}' is null (it has not been set) and cannot be used {usage}."
                     : $"This value cannot be used {usage} because it has not been set - check whether an attribute or variable has been assigned a value before using it.");
             }
 
@@ -89,18 +92,32 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
         return value is long l ? (int) l : value;
     }
 
+    // The state of one evaluation. Every call of a script line shares this evaluator, so a
+    // function that calls itself from an expression ("Fact(n - 1) * n") evaluates it again while
+    // the outer evaluation is still running. Each evaluation therefore keeps its own state rather
+    // than sharing instance fields, or the outer one reads the inner call's variables (#3218).
+    // An AsyncLocal rather than a save-and-restore around each evaluation, because evaluations need
+    // not finish in the order they started: a function can suspend on a wait or get input while
+    // another script evaluates the same line.
+    private sealed class EvaluationState(Context context)
+    {
+        public Context Context { get; } = context;
+
+        // Set to true while evaluating cast()'s type argument so EvaluateParameter
+        // returns the identifier name as a string rather than trying to resolve it as a variable.
+        public bool EvaluatingCastType { get; set; }
+
+        // Set by __Quest_PropertyAccess__ (see EvaluateAslFunctionAsync) whenever it resolves to null
+        // because the attribute has never been assigned, e.g. "object.unsetattribute". EvaluateBinaryAsync
+        // snapshots this right after evaluating each operand so a null-operand error can name the
+        // actual unset attribute instead of just saying "this value".
+        public string? LastNullPropertyAccessDescription { get; set; }
+    }
+
+    private readonly AsyncLocal<EvaluationState?> _state = new();
+
     // Set at the start of EvaluateAsync, before NCalc raises any of the evaluation events below
-    private Context _context = null!;
-
-    // Set to true while evaluating cast()'s type argument so EvaluateParameter
-    // returns the identifier name as a string rather than trying to resolve it as a variable.
-    private bool _evaluatingCastType;
-
-    // Set by __Quest_PropertyAccess__ (see EvaluateAslFunctionAsync) whenever it resolves to null
-    // because the attribute has never been assigned, e.g. "object.unsetattribute". EvaluateBinaryAsync
-    // snapshots this right after evaluating each operand so a null-operand error can name the
-    // actual unset attribute instead of just saying "this value".
-    private string? _lastNullPropertyAccessDescription;
+    private EvaluationState State => _state.Value!;
 
     private void EvaluateParameter(string name, ParameterEventArgs args)
     {
@@ -111,7 +128,7 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             return;
         }
 
-        if (_evaluatingCastType)
+        if (State.EvaluatingCastType)
         {
             args.Result = name.ToLowerInvariant();
             return;
@@ -124,8 +141,8 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
     {
         if (name.Equals("null", StringComparison.InvariantCultureIgnoreCase)) return null;
 
-        if (_context.Parameters?.ContainsKey(name) == true)
-            return _context.Parameters[name];
+        if (State.Context.Parameters?.ContainsKey(name) == true)
+            return State.Context.Parameters[name];
 
         if (_scriptContext.WorldModel.TryResolveExpressionElement(Utility.ResolveElementName(name), out var result))
             return result;
@@ -340,13 +357,14 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
 
         if (operatorName == null && !isEquality && !isInOperator) return;
 
-        _lastNullPropertyAccessDescription = null;
+        var state = State;
+        state.LastNullPropertyAccessDescription = null;
         var left = await args.LeftValueAsync();
-        var leftNullDescription = left is null ? _lastNullPropertyAccessDescription : null;
+        var leftNullDescription = left is null ? state.LastNullPropertyAccessDescription : null;
 
-        _lastNullPropertyAccessDescription = null;
+        state.LastNullPropertyAccessDescription = null;
         var right = await args.RightValueAsync();
-        var rightNullDescription = right is null ? _lastNullPropertyAccessDescription : null;
+        var rightNullDescription = right is null ? state.LastNullPropertyAccessDescription : null;
 
         // NCalc's built-in 'in' operator does a plain foreach over the right-hand IEnumerable,
         // which for IDictionary yields boxed KeyValuePairs rather than keys, so it can never
@@ -595,7 +613,7 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
                     // Record what produced this null, so a guard further up the evaluation (e.g.
                     // arithmetic on a null operand) can name the actual unset attribute in its
                     // error message instead of just saying "this value".
-                    _lastNullPropertyAccessDescription = $"{element.Name}.{propertyName}";
+                    State.LastNullPropertyAccessDescription = $"{element.Name}.{propertyName}";
                     return null;
                 }
 
@@ -626,10 +644,11 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             if (args.Parameters.Count != 2)
                 throw new Exception("cast() expects 2 parameters: value and type");
             var value = CoerceLong(await args.Parameters.EvaluateAsync(0));
-            _evaluatingCastType = true;
+            var state = State;
+            state.EvaluatingCastType = true;
             object? typeArg;
             try { typeArg = await args.Parameters.EvaluateAsync(1); }
-            finally { _evaluatingCastType = false; }
+            finally { state.EvaluatingCastType = false; }
             var typeName = typeArg as string
                 ?? throw new Exception("cast() second parameter must be a type name (int, double, string, bool)");
             return CastValue(value, typeName);
@@ -651,7 +670,7 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
                 throw new Exception("IsDefined function expects 1 parameter");
             if (await args.Parameters.EvaluateAsync(0) is not string variableName)
                 throw new Exception("IsDefined function expects a string parameter");
-            return _context.Parameters?.ContainsKey(variableName) == true;
+            return State.Context.Parameters?.ContainsKey(variableName) == true;
         }
 
         return await RunQuestProcedureAsync(name, args.Parameters.Count,
