@@ -238,6 +238,16 @@ jobs:
       - name: Test
         run: dotnet test --no-build --configuration Release --verbosity normal
 
+      # The docs site's example games, which its pages play (site/src/components/QuestDemo.astro)
+      # and offer to download, checked against this engine so they can't drift from it.
+      - name: Check the docs site's example games
+        run: |
+          for game in site/public/examples/*.aslx; do
+            echo "::group::$game"
+            dotnet src/Cli/bin/Release/net11.0/qv.dll check "$game"
+            echo "::endgroup::"
+          done
+
       # Player UI v2's own tests, such as the editor map's layout against the CoreGrid fixtures
       # the Test step checks. Node runs the TypeScript directly, so they need no npm install.
       - name: Set up Node.js

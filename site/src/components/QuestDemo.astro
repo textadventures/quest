@@ -1,0 +1,100 @@
+---
+// A playable example game (#2338). Shows a "Play this example" button, and plays the game in an
+// iframe of /demo/ (src/demo-page.mjs) only once it's clicked, since each player downloads about
+// 3 MB and starts its own .NET runtime. The player is in embedded mode (?embed=1): no branding, and
+// it doesn't take the focus from the page around it. It follows the page's light or dark setting
+// as it is when the game starts.
+//
+//   <QuestDemo src="/examples/cloak_of_darkness.aslx" title="Cloak of Darkness" />
+interface Props {
+    /** The game, on this site: /examples/<file>.aslx */
+    src: string;
+    /** The game's name, for the button and the frame's accessible name. */
+    title: string;
+}
+
+const { src, title } = Astro.props;
+const filename = src.split("/").pop();
+---
+
+<quest-demo class="quest-demo not-content" data-src={src} data-title={title}>
+    <div class="quest-demo-start">
+        <button type="button" class="quest-demo-play">Play this example</button>
+        <span class="quest-demo-caption">{title} · <a href={src} download>Download {filename}</a></span>
+    </div>
+</quest-demo>
+
+<script>
+    class QuestDemo extends HTMLElement {
+        connectedCallback() {
+            this.querySelector(".quest-demo-play")?.addEventListener("click", () => this.play(), { once: true });
+        }
+
+        play() {
+            const { src = "", title = "" } = this.dataset;
+            const params = new URLSearchParams({
+                // Absolute: the demo page's <base href> points at the player's CDN copy, and
+                // players released before 6.2.0-beta.3 resolve ?url= against it.
+                url: new URL(src, window.location.href).href,
+                embed: "1",
+            });
+            const theme = document.documentElement.dataset.theme;
+            if (theme === "light" || theme === "dark") params.set("scheme", theme);
+
+            const frame = document.createElement("iframe");
+            frame.className = "quest-demo-frame";
+            frame.title = `${title}: playable example`;
+            frame.src = `/demo/?${params}`;
+            this.querySelector(".quest-demo-start")?.replaceWith(frame);
+            // Clicking Play is asking to play: with the frame focused, the embedded player lets
+            // the game put the cursor in its command line.
+            frame.focus();
+        }
+    }
+    customElements.define("quest-demo", QuestDemo);
+</script>
+
+<style>
+    .quest-demo {
+        display: block;
+        margin-block: 1.5rem;
+    }
+
+    .quest-demo-start {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem 1rem;
+        padding: 1rem;
+        border: 1px solid var(--sl-color-gray-5);
+        border-radius: 0.5rem;
+    }
+
+    .quest-demo-play {
+        padding: 0.5rem 1.25rem;
+        border: 0;
+        border-radius: 999rem;
+        background: var(--sl-color-accent);
+        color: var(--sl-color-black);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .quest-demo-play:hover {
+        background: var(--sl-color-accent-high);
+    }
+
+    .quest-demo-caption {
+        color: var(--sl-color-gray-2);
+        font-size: var(--sl-text-sm);
+    }
+
+    .quest-demo :global(.quest-demo-frame) {
+        display: block;
+        width: 100%;
+        height: min(36rem, 80vh);
+        border: 1px solid var(--sl-color-gray-5);
+        border-radius: 0.5rem;
+    }
+</style>
