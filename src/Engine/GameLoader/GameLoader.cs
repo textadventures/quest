@@ -132,6 +132,7 @@ internal partial class GameLoader
 
                 if (!string.IsNullOrEmpty(originalFile))
                 {
+                    IsSavedGame = true;
                     FilenameUpdated?.Invoke(originalFile);
                 }
 
@@ -187,6 +188,9 @@ internal partial class GameLoader
 
         return Errors.Count == 0;
     }
+
+    // True when the file is a saved game (its <asl> element names the original game file)
+    private bool IsSavedGame { get; set; }
 
     private async Task<Stream> LoadCompiledFile(GameData gameData)
     {

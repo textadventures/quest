@@ -48,6 +48,20 @@ public class NullInCollectionsSaveTests
         AssertDictionaryWithNull(reloaded.Elements.Get("player"));
     }
 
+    [TestMethod]
+    public async Task GameFile_WithADictionaryItemMissingItsValue_StillReportsTheError()
+    {
+        // Only a saved game reads a missing <value> as null; in a game file it is still a mistake
+        var gameFile = Encoding.UTF8.GetString(File.ReadAllBytes("nullincollectionssavetest.aslx"))
+            .Replace("<inherit name=\"defaultplayer\" />",
+                "<inherit name=\"defaultplayer\" />\n      <broken type=\"dictionary\"><item><key>k</key></item></broken>");
+        var worldModel = Helpers.CreateWorldModel(
+            new GameData(Encoding.UTF8.GetBytes(gameFile), "nullincollectionssavetest.aslx"));
+
+        (await worldModel.Initialise(_player.Object)).ShouldBeFalse();
+        worldModel.Errors.ShouldContain(e => e.Contains("Missing value in dictionary"));
+    }
+
     private async Task<string> SaveGameWithNulls()
     {
         var gameData = new GameData(File.ReadAllBytes("nullincollectionssavetest.aslx"),

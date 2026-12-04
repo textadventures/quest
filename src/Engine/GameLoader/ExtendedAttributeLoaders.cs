@@ -243,7 +243,8 @@ internal partial class GameLoader
         }
 
         // True when an <item> with no <value> holds a null. Before #3213 was fixed, a null in a
-        // dictionary was saved that way, so this lets those saved games load.
+        // dictionary was saved that way, so this lets those saved games load. Only saved games:
+        // in a game file a missing <value> is still an error the author should see.
         protected virtual bool MissingValueIsNull => false;
 
         protected abstract void
@@ -299,7 +300,7 @@ internal partial class GameLoader
     {
         public override string AppliesTo => "dictionary";
 
-        protected override bool MissingValueIsNull => true;
+        protected override bool MissingValueIsNull => GameLoader.IsSavedGame;
 
         public object GetValue(XElement xml)
         {
