@@ -942,11 +942,12 @@ function portPreviewLink(port: MessagePort): PreviewLink {
 let _previewLink: PreviewLink | null = null;
 
 // The Preview pane, docked beside the properties (PreviewPane.svelte). Each Preview it opens has
-// a new key, which makes it load a fresh frame. canDebug comes from the player's 'state'.
+// a new key, which makes it load a fresh frame. canDebug, and what Replay to here can do (canReplay,
+// replaying, and steps, the number of inputs it would replay), come from the player's 'state'.
 // Electron keeps the Preview window until the pane can be served from a port of its own, out of
 // reach of the editor window's preload (step 5 of the plan).
 export const previewPaneAvailable = !isElectron();
-export interface PreviewPaneState { src: string; key: number; canDebug: boolean }
+export interface PreviewPaneState { src: string; key: number; canDebug: boolean; canReplay: boolean; replaying: boolean; steps: number }
 export const previewPane = writable<PreviewPaneState | null>(null);
 let _previewPaneKey = 0;
 // What the pane's next frame starts with, sent once it's connected
@@ -1048,7 +1049,7 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
     _previewPaneStart = start;
     _previewPaneWalkthrough = walkthrough != null;
     const dark = document.documentElement.classList.contains("dark");
-    previewPane.set({ src: `${wasmPlayerUrl}?source=editor&embed=1&scheme=${dark ? "dark" : "light"}`, key: ++_previewPaneKey, canDebug: false });
+    previewPane.set({ src: `${wasmPlayerUrl}?source=editor&embed=1&scheme=${dark ? "dark" : "light"}`, key: ++_previewPaneKey, canDebug: false, canReplay: false, replaying: false, steps: 0 });
     previewPaneFocusPending.set(true);
 }
 
@@ -1069,7 +1070,7 @@ export async function connectPreviewPane(port: MessagePort): Promise<void> {
     link.onMessage(async (data) => {
         if (data.type === "state") {
             if (_paneLink !== paneLink) return;
-            previewPane.update(p => p && { ...p, canDebug: !!data.canDebug });
+            previewPane.update(p => p && { ...p, canDebug: !!data.canDebug, canReplay: !!data.canReplay, replaying: !!data.replaying, steps: Number(data.steps) || 0 });
             if (!data.started) return;
             paneLink.running = true;
             if (paneLink.pendingRestart) {
@@ -1117,6 +1118,12 @@ export function previewPaneUnmounted(): void {
 export function restartPreview(): void {
     if (_paneLink && !_paneLink.running) _paneLink.pendingRestart = true;
     else _previewLink?.post({ type: "restart" });
+    previewPaneFocusPending.set(true);
+}
+
+// Replay to here: the player starts the game again as it is now and replays what was played
+export function replayPreview(): void {
+    _previewLink?.post({ type: "replay" });
     previewPaneFocusPending.set(true);
 }
 

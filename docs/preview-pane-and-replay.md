@@ -148,7 +148,7 @@ Each step is a PR.
    - Built as: `previewPane` and `connectPreviewPane` in `editor-store.ts`, `PreviewPane.svelte`, and the dock in `routes/edit/+page.svelte`. Preview with the pane open restarts it. A walkthrough's Record or Play loads a fresh frame, since the walkthrough and its seed are only taken at the start. Code View doesn't close the pane.
    - Left for later: the pane doesn't follow the editor's light or dark setting if it changes while the game runs (Restart doesn't either; a new Preview does). Moving between the wide and narrow layouts reloads the frame, which loses the game so far.
 5. **Electron**. The second port, the preload value, the colour scheme, the window-open rule.
-6. **Replay**. The record with timing, `RunSteps`, **Replay to here** in both places, the changed-turn marker. PR #3285 (the pane header's button, which posts `replay` and reads `state`, comes with step 4).
+6. **Replay**. The record with timing, `RunSteps`, **Replay to here** in both places, the changed-turn marker. PR #3285. The pane header's button, which posts `replay` and reads `state`, is in step 4's PR #3287.
 7. **Docs**. The Preview pages on the docs site, the `CLAUDE.md` architecture notes, and tier 1 of `docs/live-preview-world-changes.md` pointing here.
 
 Step 6 depends only on step 2, so it can be built alongside steps 3 to 5. Only its pane-header button waits for step 4.

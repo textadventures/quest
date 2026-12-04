@@ -1,10 +1,11 @@
 <script lang="ts">
     import { onDestroy } from "svelte";
-    import { previewPane, previewPaneFocusPending, connectPreviewPane, previewPaneUnmounted, restartPreview, openPreviewDebugger, closePreviewPane, startPreview } from "#lib/editor-store.js";
-    import { t } from "#lib/i18n/index.js";
+    import { previewPane, previewPaneFocusPending, connectPreviewPane, previewPaneUnmounted, restartPreview, replayPreview, openPreviewDebugger, closePreviewPane, startPreview } from "#lib/editor-store.js";
+    import { t, tPlural } from "#lib/i18n/index.js";
     import X from "@lucide/svelte/icons/x";
     import ChevronLeft from "@lucide/svelte/icons/chevron-left";
     import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
+    import FastForward from "@lucide/svelte/icons/fast-forward";
     import Bug from "@lucide/svelte/icons/bug";
     import ExternalLink from "@lucide/svelte/icons/external-link";
 
@@ -61,6 +62,15 @@
                 <button type="button" class="preview-pane-btn" onclick={onback} title={t("previewPane.back")} aria-label={t("previewPane.back")}><ChevronLeft size={16} /></button>
             {/if}
             <h2 class="flex-1 truncate text-sm font-semibold">{t("previewPane.title")}</h2>
+            <!-- Replay to here (docs/preview-pane-and-replay.md, decision 6): what it would replay, and
+                 whether it can, come from the player's 'state' -->
+            <button
+                type="button"
+                class="preview-pane-replay"
+                onclick={replayPreview}
+                disabled={!pane.canReplay}
+                title={pane.replaying ? t("previewPane.replaying") : pane.steps > 0 ? tPlural("previewPane.replayTitle", pane.steps) : t("previewPane.replayNothing")}
+            ><FastForward size={14} /> <span class="truncate">{pane.replaying ? t("previewPane.replaying") : t("previewPane.replay")}</span></button>
             <button type="button" class="preview-pane-btn" onclick={restartPreview} title={t("previewPane.restart")} aria-label={t("previewPane.restart")}><RotateCcw size={16} /></button>
             {#if pane.canDebug}
                 <button type="button" class="preview-pane-btn" onclick={openPreviewDebugger} title={t("previewPane.debugger")} aria-label={t("previewPane.debugger")}><Bug size={16} /></button>
@@ -95,5 +105,24 @@
     .preview-pane-btn:hover {
         background-color: var(--color-surface-200-800);
         color: var(--color-primary-500);
+    }
+    .preview-pane-replay {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        min-width: 0;
+        height: 1.75rem;
+        padding: 0 0.5rem;
+        border-radius: var(--radius-container);
+        font-size: 0.75rem;
+        color: var(--color-surface-700-300);
+    }
+    .preview-pane-replay:hover:not(:disabled) {
+        background-color: var(--color-surface-200-800);
+        color: var(--color-primary-500);
+    }
+    .preview-pane-replay:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
     }
 </style>

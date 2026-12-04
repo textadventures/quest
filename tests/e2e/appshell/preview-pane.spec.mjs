@@ -2,7 +2,8 @@
 //   1. Preview opens the game in a pane beside the properties, in the player's embedded mode,
 //      with the editor's light or dark setting.
 //   2. The pane's Restart, and Preview clicked again, play the game as it is now, in the same frame.
-//   3. Its Debugger button opens the player's Debugger.
+//   3. Its Debugger button opens the player's Debugger, and its Replay to here replays what was
+//      played on the edited game.
 //   4. With the map beside the properties, it moves above them while the pane is open.
 //   5. Open in new tab, from the pane's header or the Preview button's menu, closes the pane and
 //      plays the game in a tab of its own.
@@ -81,6 +82,37 @@ test('preview-pane', async ({ baseURL }) => {
         await waitForText(frame, 'The third description.', 'Preview, with the pane open, didn\'t play the edited game');
         if (!(await frame.evaluate(() => window.__paneMarker === true))) throw new Error('The pane\'s frame reloaded instead of restarting in place');
         console.log('PASS: Restart, and Preview again, play the edited game in the same frame');
+
+        // Replay to here, from the pane's header: off until something has been played, then it
+        // replays it on the edited game, and marks the first turn whose output changed
+        const replayButton = page.locator('.preview-pane .preview-pane-replay');
+        if (!(await replayButton.isDisabled())) throw new Error('Replay to here was on before anything was played');
+        const command = frame.locator('qv-command-bar input');
+        for (const [n, word] of [[1, 'look'], [2, 'look']]) {
+            await command.fill(word);
+            await command.press('Enter');
+            await frame.waitForFunction((n) => window.QuestVivaTest.replayState().steps.filter(s => !s.startsWith('tick:')).length >= n, n, { timeout: 10000 })
+                .catch(async () => { throw new Error(`"${word}" wasn't recorded: ${JSON.stringify(await frame.evaluate(() => window.QuestVivaTest.replayState()))}`); });
+            await frame.evaluate(() => window.WebPlayer.whenTurnOver());
+        }
+        await page.waitForFunction(() => !document.querySelector('.preview-pane .preview-pane-replay')?.disabled, null, { timeout: 10000 })
+            .catch(async () => { throw new Error(`Replay to here stayed off after playing two commands, though the player says ${JSON.stringify(await frame.evaluate(() => window.QuestVivaTest.replayState()))}`); });
+        const replayTitle = await replayButton.getAttribute('title');
+        if (!replayTitle?.includes('2 steps')) throw new Error(`Replay to here's title doesn't say it replays 2 steps: ${replayTitle}`);
+        await setDescription('The replayed description.');
+        await replayButton.click();
+        await waitForText(frame, 'The replayed description.', 'Replay to here didn\'t play the edited game');
+        await frame.waitForFunction(() => { const s = window.QuestVivaTest.replayState(); return !s.replaying && s.canReplay; }, null, { timeout: 60000 });
+        const replayed = await frame.evaluate(() => ({
+            output: document.querySelector('[data-qv-part="output"]')?.textContent ?? '',
+            notices: document.querySelectorAll('.qv-replay-notice').length,
+            changedStep: window.QuestVivaTest.replayState().changedStep,
+        }));
+        if (!replayed.output.includes('The replayed description.') || replayed.output.includes('The third description.')) throw new Error(`Replay to here didn't replay the edited game: ${JSON.stringify(replayed.output)}`);
+        if (replayed.changedStep === null || replayed.notices !== 1) throw new Error(`Replay to here didn't mark the changed turn: ${JSON.stringify(replayed)}`);
+        if (!(await frame.evaluate(() => window.__paneMarker === true))) throw new Error('Replay to here reloaded the pane\'s frame');
+        await setDescription('The third description.');
+        console.log('PASS: the pane\'s Replay to here replays what was played on the edited game, and marks what changed');
 
         // A Restart clicked while the game is still starting plays the game as it is then, once
         // it's running, rather than being dropped
