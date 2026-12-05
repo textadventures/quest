@@ -68,3 +68,13 @@ test("a new page claims again", () => {
     assert.equal(scopes.check(page, "b.quest"), "b.quest");
     assert.throws(() => scopes.check(page, "a.quest"));
 });
+
+test("a locked page can neither claim nor use any game's saves", () => {
+    const scopes = new SaveScopes<object>();
+    const page = {};
+    scopes.claim(page, ["a.quest"]);
+    scopes.reset(page);
+    scopes.lock(page);
+    assert.throws(() => scopes.claim(page, ["a.quest"]));
+    assert.throws(() => scopes.check(page, "a.quest"));
+});

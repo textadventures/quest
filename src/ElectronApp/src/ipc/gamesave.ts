@@ -16,16 +16,37 @@ function checkSlotIndex(slotIndex: unknown): number {
 const scopes = new SaveScopes<WebContents>();
 const tracked = new WeakSet<WebContents>();
 
-// Clears a window's claim whenever it loads a new page, so each page's own
-// boot code claims for itself. Called for every player window when it opens
-// (ipc/player.ts's attachTranscriptWindowHandling), and again for any window
-// that calls the bridge, in case one ever opens some other way.
-export function trackSaveScope(contents: WebContents): void {
+function sameUrl(a: string, b: string): boolean {
+    try {
+        return new URL(a).href === new URL(b).href;
+    } catch {
+        return false;
+    }
+}
+
+// Sets up a player window's saves before its first page loads. openedUrl is
+// the page main is about to load into it: that page, and only that page, may
+// claim saves. Every later page the window loads (a game can navigate its
+// window to other player pages, or history.replaceState and reload) is locked,
+// as is every page when openedUrl is null (an editor Preview, which never
+// saves). The player never reloads itself in Electron, and player windows
+// have no Reload menu item, so a real game never loses its saves this way.
+export function trackSaveScope(contents: WebContents, openedUrl: string | null): void {
     if (tracked.has(contents)) return;
     tracked.add(contents);
+    // A Preview's first page may already have loaded by the time it gets here.
+    if (openedUrl === null) scopes.lock(contents);
+    let opened = false;
     // A main-frame load of a new document (not a history.pushState, which
     // keeps the page and its claim).
-    contents.on("did-navigate", () => scopes.reset(contents));
+    contents.on("did-navigate", (_event, url) => {
+        scopes.reset(contents);
+        if (!opened && openedUrl !== null && sameUrl(url, openedUrl)) {
+            opened = true;
+        } else {
+            scopes.lock(contents);
+        }
+    });
 }
 
 // The window whose page sent this call. Refuses one from a frame inside the
@@ -34,7 +55,11 @@ export function trackSaveScope(contents: WebContents): void {
 // is null once the frame has navigated away.
 function pageOf(event: IpcMainInvokeEvent): WebContents {
     const contents = event.sender;
-    trackSaveScope(contents);
+    if (!tracked.has(contents)) {
+        // A window with the player preload that didn't open through
+        // trackSaveScope: nothing says which page is its own, so no saves.
+        trackSaveScope(contents, null);
+    }
     if (!event.senderFrame || event.senderFrame.parent !== null) {
         throw new Error("Saves are only available to the player's own page");
     }

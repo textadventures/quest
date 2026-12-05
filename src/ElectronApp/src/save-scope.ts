@@ -11,9 +11,12 @@
 // example claims nothing, since it never saves, so a game there can't claim
 // for itself.
 //
-// A claim belongs to one page: a navigation or reload loads a new page, whose
-// own boot code claims again (see ipc/gamesave.ts, which clears the claim
-// when the window navigates).
+// A claim belongs to one page, and only the page main loaded when it opened
+// the window may make one (see ipc/gamesave.ts). A game can send its window to
+// another player page, such as /player/?url= with a game it chose, named like
+// the game whose saves it wants, and that page's boot code would claim them;
+// so any later page in the window is locked, and so is every page of an
+// editor Preview.
 //
 // Kept free of any electron import so test/save-scope.test.ts can run it
 // under plain node. Keyed by an object (the window's WebContents in main), so
@@ -47,5 +50,11 @@ export class SaveScopes<K extends object> {
     // A new page is loading: the old page's claim no longer applies.
     reset(page: K): void {
         this.claims.delete(page);
+    }
+
+    // A page that may not save at all: claims no games, so its own claim and
+    // every save call are refused.
+    lock(page: K): void {
+        this.claims.set(page, new Set());
     }
 }

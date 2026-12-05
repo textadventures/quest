@@ -61,12 +61,10 @@ export interface PlayerWindowRequest {
 // undefined — it loads over plain HTTP same as any other static asset.
 //
 // Also guards the navigation of the window and of the TranscriptViewer
-// windows it opens (see guardPlayerNavigation), and clears the window's claim
-// on its game's saves each time it loads a new page (see save-scope.ts), so
-// every player window gets both from this one call.
+// windows it opens (see guardPlayerNavigation), so every player window gets
+// that from this one call.
 export function attachTranscriptWindowHandling(win: BrowserWindow, origin: string): void {
     guardPlayerNavigation(win.webContents, origin);
-    trackSaveScope(win.webContents);
     win.webContents.setWindowOpenHandler(({ url: targetUrl }) => {
         if (targetUrl.startsWith(`${origin}/player/TranscriptViewer/`)) {
             return {
@@ -174,6 +172,8 @@ export function registerPlayerHandlers(getOrigin: () => string | null): void {
             });
             if (choice === 1) event.preventDefault();
         });
+        // Only this first page may use saves (see save-scope.ts).
+        trackSaveScope(win.webContents, url);
         void win.loadURL(url);
         return true;
     });
