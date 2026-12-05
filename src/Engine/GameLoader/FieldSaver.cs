@@ -492,7 +492,7 @@ internal partial class FieldSaver
         public override void Save(GameXmlWriter writer, Element? element, string attribute, object value)
         {
             var number = (int) value;
-            WriteAttribute(writer, element, attribute, "int", number.ToString());
+            WriteAttribute(writer, element, attribute, "int", number.ToString(CultureInfo.InvariantCulture));
         }
     }
 
@@ -503,7 +503,9 @@ internal partial class FieldSaver
         public override void Save(GameXmlWriter writer, Element? element, string attribute, object value)
         {
             var number = (double) value;
-            WriteAttribute(writer, element, attribute, "double", number.ToString(CultureInfo.InvariantCulture));
+            // "R" is the shortest form that reads back as the same double. For a very small or large
+            // number it uses an exponent ("1E-07"), which DoubleLoader accepts.
+            WriteAttribute(writer, element, attribute, "double", number.ToString("R", CultureInfo.InvariantCulture));
         }
     }
 
