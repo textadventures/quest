@@ -1239,6 +1239,90 @@ public sealed class EditorController : IDisposable
         return newValue;
     }
 
+    /// <summary>
+    /// If the element gets this list from a type, copies it onto the element so it can be edited
+    /// there, and returns the copy. Otherwise returns the list as it is. Call it inside the same
+    /// transaction as the edit, so one Undo takes back both and the element inherits the type's
+    /// list again (#3257).
+    /// </summary>
+    public IEditableList<string> EnsureLocalList(IEditorData data, string attribute, IEditableList<string> list)
+    {
+        RequireTransaction();
+        if (!IsInheritedAttribute(data, attribute))
+        {
+            return list;
+        }
+
+        var copy = new QuestList<string>();
+        foreach (var item in list.ItemsList)
+        {
+            copy.Add(item.Value);
+        }
+
+        data.SetAttribute(attribute, copy);
+        return (IEditableList<string>)data.GetAttribute(attribute)!;
+    }
+
+    /// <summary>
+    /// <see cref="EnsureLocalList"/> for an edit to one item, given by its key in
+    /// <paramref name="list"/>. Returns that item's key in the list to edit, as a copy's items
+    /// have keys of their own.
+    /// </summary>
+    public (IEditableList<string> List, string Key) EnsureLocalList(IEditorData data, string attribute,
+        IEditableList<string> list, string key)
+    {
+        var index = list.ItemsList.Select(i => i.Key).ToList().IndexOf(key);
+        if (index < 0)
+        {
+            throw new ArgumentException($"Key '{key}' not found", nameof(key));
+        }
+
+        var local = EnsureLocalList(data, attribute, list);
+        return (local, local.ItemsList.ElementAt(index).Key);
+    }
+
+    /// <summary>
+    /// The dictionary version of <see cref="EnsureLocalList"/>.
+    /// </summary>
+    public IEditableDictionary<string> EnsureLocalDictionary(IEditorData data, string attribute,
+        IEditableDictionary<string> dictionary)
+    {
+        RequireTransaction();
+        if (!IsInheritedAttribute(data, attribute))
+        {
+            return dictionary;
+        }
+
+        var copy = new QuestDictionary<string>();
+        foreach (var kvp in dictionary.Items)
+        {
+            copy.Add(kvp.Key, kvp.Value.Value);
+        }
+
+        data.SetAttribute(attribute, copy);
+        return (IEditableDictionary<string>)data.GetAttribute(attribute)!;
+    }
+
+    // Without one, the copy onto the element isn't recorded, and Undo can't take it back (#3257)
+    private void RequireTransaction()
+    {
+        if (!WorldModel.UndoLogger.InTransaction)
+        {
+            throw new InvalidOperationException("Copying an inherited value onto an element needs a transaction");
+        }
+    }
+
+    private static bool IsInheritedAttribute(IEditorData data, string attribute)
+    {
+        if (data is not IEditorDataExtendedAttributeInfo extended)
+        {
+            return false;
+        }
+
+        var attrInfo = extended.GetAttributeData().FirstOrDefault(a => a.AttributeName == attribute);
+        return attrInfo is {IsInherited: true} or {IsDefaultType: true};
+    }
+
     public IEditableDictionary<string> CreateNewEditableStringDictionary(string? parent, string attribute, string? key,
         string item, bool useTransaction)
     {
