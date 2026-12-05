@@ -65,25 +65,10 @@ internal class GameXmlWriter
         }
     }
 
+    // Called after ReplaceInvalidChars, so the text has no character a CDATA section can't hold.
     private static bool UseCDATA(string input)
     {
-        // A CDATA section can't hold a character reference, so it would have a character XML
-        // can't hold written as it is. Escape the whole string instead.
-        return (input.Contains('>') || input.Contains('<') || input.Contains('&')) && !HasInvalidXmlChars(input);
-    }
-
-    // Called after ReplaceLoneSurrogates, so every surrogate is half of a pair, which XML can hold.
-    private static bool HasInvalidXmlChars(string input)
-    {
-        foreach (var c in input)
-        {
-            if (!XmlConvert.IsXmlChar(c) && !char.IsSurrogate(c))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return input.Contains('>') || input.Contains('<') || input.Contains('&');
     }
 
     // A string may hold a character XML 1.0 can't, such as Chr(1) or half of a surrogate pair,

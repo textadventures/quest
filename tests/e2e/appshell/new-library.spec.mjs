@@ -89,6 +89,10 @@ test('new-library', async ({ baseURL }) => {
         await filenameInput(page).fill('my-lib.aslx');
         await dialog(page).locator('text="my-lib.aslx" is already used by another Included Library.').waitFor({ timeout: 5000 });
         if (!(await addButton(page).isDisabled())) throw new Error('Expected "Add library" to be disabled for a filename already in use');
+        // In another case too: on a case-insensitive disk it's the same file.
+        await filenameInput(page).fill('MY-LIB.aslx');
+        await dialog(page).locator('text="MY-LIB.aslx" is already used by another Included Library.').waitFor({ timeout: 5000 });
+        if (!(await addButton(page).isDisabled())) throw new Error('Expected "Add library" to be disabled for a filename already in use in another case');
         await filenameInput(page).fill('sub/dir.aslx');
         await dialog(page).locator("text=A library filename can't contain / or \\.").waitFor({ timeout: 5000 });
         if (!(await addButton(page).isDisabled())) throw new Error('Expected "Add library" to be disabled for a filename containing a slash');
