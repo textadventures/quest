@@ -6,7 +6,7 @@
     import { fetchCatalog, type CatalogCategory } from "#lib/home-catalog.js";
     import { isElectron } from "#lib/runtime.js";
     import { listRecentGames, removeRecentGame, electronDroppedFilePath, FileNotFoundError, describeElectronError, type RecentGame } from "#lib/filesystem/electron-adapter.js";
-    import { playElectronFile, pickAndPlayElectronFile, closeLocalPlayChannel } from "#lib/filesystem/local-play.js";
+    import { playElectronFile, pickAndPlayElectronFile, closeLocalPlayChannel, localPlayChannelName } from "#lib/filesystem/local-play.js";
     import { pickFiles } from "#lib/filesystem/file-picker.js";
     import { splitPickedGameFiles } from "#lib/filesystem/picked-game-files.js";
     import { listRecentCatalogPlays, removeRecentCatalogPlay, type RecentCatalogPlay } from "#lib/recent-catalog-plays.svelte.js";
@@ -226,7 +226,10 @@
 
         browserPlayChannel?.close();
 
-        const popup = window.open(`${base}/player/?source=local`, "_blank");
+        // A token only the new tab learns, from its URL, names the channel: see
+        // localPlayChannelName.
+        const handoff = crypto.randomUUID();
+        const popup = window.open(`${base}/player/?source=local&handoff=${handoff}`, "_blank");
         if (!popup) {
             startError = t("playCatalog.popupBlockedError");
             return;
@@ -236,7 +239,7 @@
         const bytes = pickedBytes;
         const filename = pickedFile.name;
         const adjacentFiles = pickedAdjacentFiles;
-        const bc = new BroadcastChannel("quest-play-local");
+        const bc = new BroadcastChannel(localPlayChannelName(handoff));
         browserPlayChannel = bc;
         // Deliberately left open (not closed after the first message) — WasmPlayer
         // re-broadcasts 'ready' on every load of that tab, including a plain refresh,
