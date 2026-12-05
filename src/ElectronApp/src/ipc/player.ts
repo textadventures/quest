@@ -4,6 +4,7 @@ import { trackWindowState, windowBoundsFor } from "../window-state-store";
 import { isSafeExternalUrl } from "../external-url";
 import { isPlayerNavigationAllowed } from "../player-navigation";
 import { playerWindowUrl } from "../player-window-url";
+import { UserActivation } from "../user-activation";
 import { trackSaveScope } from "./gamesave";
 
 // Keeps a player window on the player's own pages (see player-navigation.ts):
@@ -53,9 +54,14 @@ export function guardPlayerNavigation(contents: WebContents, origin: string): vo
 // every player window gets that from this one call.
 export function attachTranscriptWindowHandling(win: BrowserWindow, origin: string): void {
     guardPlayerNavigation(win.webContents, origin);
+    // The window's real clicks, keys and taps (see user-activation.ts).
+    const activation = new UserActivation();
+    win.webContents.on("input-event", (_event, input) => activation.note(input.type, Date.now()));
     win.webContents.setWindowOpenHandler(({ url: targetUrl }) => {
         if (targetUrl.startsWith(`${origin}/player/TranscriptViewer/`)) {
-            openTranscriptViewer(origin);
+            // Only for a gesture of the player's, once each (#3366): a game's own timer can't
+            // keep opening the viewer, or bringing it forward, over the player's game.
+            if (activation.take(Date.now())) openTranscriptViewer(origin);
             // Denied, so window.open returns null: see openTranscriptViewer.
             return { action: "deny" };
         }
