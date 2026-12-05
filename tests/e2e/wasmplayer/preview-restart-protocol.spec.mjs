@@ -31,7 +31,8 @@ test('preview-restart-protocol', async ({ baseURL }) => {
         await editorPage.evaluate(async ({ url, filename }) => {
             const text = await (await fetch(url)).text();
             const bytesFor = (version) => new TextEncoder().encode(text.replace('Version one.', `Version ${version}.`));
-            const bc = new BroadcastChannel('quest-preview');
+            // Every Preview page here has the same handoff token in its URL (#3359).
+            const bc = new BroadcastChannel('quest-preview:0123456789abcdef0123456789abcdef');
             window.__bc = bc;
             window.__version = 'one';
             window.__answer = true;
@@ -61,7 +62,7 @@ test('preview-restart-protocol', async ({ baseURL }) => {
                 if (msg.type() === 'warning') warnings.push(msg.text());
             });
             const readyBefore = await editorPage.evaluate(() => window.__readyCount);
-            await page.goto(`${baseURL}/?source=editor`);
+            await page.goto(`${baseURL}/?source=editor&handoff=0123456789abcdef0123456789abcdef`);
             await editorPage.waitForFunction((n) => window.__readyCount > n, readyBefore, { timeout: 30000 })
                 .catch(() => { throw new Error("no 'ready' from the player"); });
             const output = () => page.evaluate(() => document.querySelector('[data-qv-part="output"]')?.textContent ?? '');
