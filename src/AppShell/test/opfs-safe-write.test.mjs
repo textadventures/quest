@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isOpfsTempFile, OPFS_TEMP_SUFFIX, writeFileSafely } from '../src/lib/filesystem/opfs-safe-write.ts';
+import { isOpfsTempFile, OPFS_TEMP_SUFFIX, readFileOrSaved, writeFileSafely } from '../src/lib/filesystem/opfs-safe-write.ts';
 
 const bytes = text => new TextEncoder().encode(text);
 const text = data => new TextDecoder().decode(data);
@@ -12,10 +12,12 @@ const text = data => new TextDecoder().decode(data);
 /**
  * A directory of files held in memory. A sync handle writes straight into the file, like OPFS's.
  * failWrite: the name of a file whose next write stops part-way, as a save cut off would.
+ * shortWrite: the name of a file whose writes say they wrote less than they were given, as on a
+ * full disk.
  * move: false for a browser with no move(), 'no-replace' for one whose move() won't replace a
- * file that's there.
+ * file that's there, 'cut-off' for one like that where the save stops after removing the old file.
  */
-function memoryDirectory({ failWrite, move = true } = {}) {
+function memoryDirectory({ failWrite, shortWrite, move = true } = {}) {
     const files = new Map();
     const dir = {
         files,
@@ -26,6 +28,7 @@ function memoryDirectory({ failWrite, move = true } = {}) {
             }
             let current = name;
             const handle = {
+                async getFile() { return new Blob([files.get(current)]); },
                 async createSyncAccessHandle() {
                     return {
                         truncate(size) { files.set(current, files.get(current).slice(0, size)); },
@@ -40,7 +43,7 @@ function memoryDirectory({ failWrite, move = true } = {}) {
                             }
                             out.set(data, at);
                             files.set(current, out);
-                            return data.length;
+                            return current === shortWrite ? data.length - 1 : data.length;
                         },
                         flush() {},
                         close() {},
@@ -50,7 +53,8 @@ function memoryDirectory({ failWrite, move = true } = {}) {
             if (move) {
                 handle.move = async (destination, newName) => {
                     assert.equal(destination, dir);
-                    if (move === 'no-replace' && files.has(newName)) throw new Error('InvalidModificationError');
+                    if ((move === 'no-replace' || move === 'cut-off') && files.has(newName)) throw new Error('InvalidModificationError');
+                    if (move === 'cut-off') throw new Error('cut off');
                     files.set(newName, files.get(current));
                     files.delete(current);
                     current = newName;
@@ -105,12 +109,35 @@ test('a browser with no move() writes in place', async () => {
     assert.deepEqual([...dir.files.keys()], ['game.aslx']);
 });
 
-test('a browser whose move() won\'t replace a file writes in place', async () => {
+test('a browser whose move() won\'t replace a file removes the old one first', async () => {
     const dir = memoryDirectory({ move: 'no-replace' });
     dir.files.set('game.aslx', bytes('old game, longer'));
     await writeFileSafely(dir, 'game.aslx', bytes('new game'));
     assert.equal(text(dir.files.get('game.aslx')), 'new game');
     assert.deepEqual([...dir.files.keys()], ['game.aslx']);
+});
+
+test('a save cut off after removing the old file is read from the temporary one', async () => {
+    const dir = memoryDirectory({ move: 'cut-off' });
+    dir.files.set('game.aslx', bytes('old game'));
+    await assert.rejects(writeFileSafely(dir, 'game.aslx', bytes('new game')), /cut off/);
+    assert.equal(dir.files.has('game.aslx'), false);
+    assert.equal(await (await readFileOrSaved(dir, 'game.aslx')).text(), 'new game');
+});
+
+test('a file is read as it is when it\'s there, and reading one that isn\'t fails', async () => {
+    const dir = memoryDirectory();
+    dir.files.set('game.aslx', bytes('game'));
+    dir.files.set(`game.aslx${OPFS_TEMP_SUFFIX}`, bytes('half a ga'));
+    assert.equal(await (await readFileOrSaved(dir, 'game.aslx')).text(), 'game');
+    await assert.rejects(readFileOrSaved(dir, 'other.aslx'), /NotFoundError: other.aslx$/);
+});
+
+test('a short write leaves the game file as it was', async () => {
+    const dir = memoryDirectory({ shortWrite: `game.aslx${OPFS_TEMP_SUFFIX}` });
+    dir.files.set('game.aslx', bytes('old game'));
+    await assert.rejects(writeFileSafely(dir, 'game.aslx', bytes('new game')), /Wrote 7 of 8 bytes/);
+    assert.equal(text(dir.files.get('game.aslx')), 'old game');
 });
 
 test('the temporary file isn\'t one of the draft\'s own', () => {
