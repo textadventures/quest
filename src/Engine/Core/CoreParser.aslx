@@ -385,6 +385,8 @@
           game.unresolvedcommand = null
           game.unresolvedcommandvarlist = null
           game.unresolvedcommandkey = null
+          game.unresolvedcommandtext = null
+          game.unresolvedcommandobjectname = null
         }
         if (DictionaryContains(game.pov.currentcommandresolvedelements, "object")) {
           game.text_processor_this = ObjectDictionaryItem(game.pov.currentcommandresolvedelements, "object")
@@ -930,6 +932,9 @@
     game.unresolvedcommand = game.pov.currentcommandpattern
     game.unresolvedcommandvarlist = game.pov.currentcommandvarlist
     game.unresolvedcommandkey = varname
+    game.unresolvedcommandobjectname = objectname
+    // Used by OOPS to make the corrected command text, for AGAIN
+    game.unresolvedcommandtext = game.pov.currentcommand
   </function>
 
   <!--

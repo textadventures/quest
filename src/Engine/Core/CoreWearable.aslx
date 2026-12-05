@@ -132,8 +132,11 @@
       SetVerbs
       SetBonuses(object, true)
 
+      // Worn clothes don't count towards the carry limit. 0 means no limit, so leave it alone.
       if (HasInt(game.pov, "maxobjects")) {
-        game.pov.maxobjects = game.pov.maxobjects + 1
+        if (game.pov.maxobjects > 0) {
+          game.pov.maxobjects = game.pov.maxobjects + 1
+        }
       }
 
       // Do error checking now so item can be put on even if multistate is going to fail
@@ -166,10 +169,13 @@
         }
         return (false)
       }
+      // Same check as TestTake: only what the player carries directly counts, and 0 means no limit
       if (HasInt(game.pov, "maxobjects")) {
-        if (ListCount(GetAllChildObjects(game.pov)) >= game.pov.maxobjects) {
-          msg (DynamicTemplate("MaxObjectsInInventory", object))
-          return (false)
+        if (game.pov.maxobjects > 0) {
+          if (ListCount(GetDirectChildren(game.pov)) >= game.pov.maxobjects) {
+            msg (DynamicTemplate("MaxObjectsInInventory", object))
+            return (false)
+          }
         }
       }
 
@@ -224,7 +230,9 @@
       }
       object.parent = game.pov
       if (HasInt(game.pov, "maxobjects")) {
-        game.pov.maxobjects = game.pov.maxobjects - 1
+        if (game.pov.maxobjects > 1) {
+          game.pov.maxobjects = game.pov.maxobjects - 1
+        }
       }
       SetVerbs
   ]]></function>
