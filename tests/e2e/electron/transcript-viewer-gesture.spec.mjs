@@ -10,11 +10,11 @@
 // (lib/electron-background.cjs), so focus itself can't be checked: main's
 // focus(), show() and moveTop() calls are counted instead.
 //
-// Uses Playwright's Electron launcher (through ../lib/electron.mjs) against the already-built
+// Uses Playwright's Electron launcher against the already-built
 // src/ElectronApp/dist — run electron.sh once first (or the build steps
 // inside it) so dist/ and resources/app-static exist.
 import { test } from '@playwright/test';
-import { electron } from '../lib/electron.mjs';
+import { _electron as electron } from 'playwright';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
