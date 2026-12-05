@@ -1,0 +1,18 @@
+<asl version="620">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="StalledScriptTest">
+    <start type="script">
+      msg ("The game has started.")
+    </start>
+  </game>
+  <!-- The spec holds these requests open and doesn't answer them in time (#3349). -->
+  <javascript src="https://stalled-script.invalid/first.js" />
+  <javascript src="https://stalled-script.invalid/second.js" />
+  <object name="room">
+    <isroom />
+    <object name="player">
+      <inherit name="editor_player" />
+    </object>
+  </object>
+</asl>
