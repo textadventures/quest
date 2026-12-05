@@ -18,7 +18,7 @@ import { contextBridge, ipcRenderer } from "electron";
 // updateTranscriptsButton) - a yes or no, which tells a game nothing of what
 // they hold.
 //
-// electronGameSaves: save/list/load/rename/delete, keyed by [gameId, slotIndex]
+// electronGameSaves: save/list/load/rename/delete/move, keyed by [gameId, slotIndex]
 // exactly like the IndexedDB store this replaces (see save-store.ts) — same
 // per-game path escaping, so a game can only ever touch its own save slots.
 //
@@ -61,6 +61,8 @@ contextBridge.exposeInMainWorld("electronGameSaves", {
     load: (gameId: string, slotIndex: number): Promise<Uint8Array | null> =>
         ipcRenderer.invoke("gamesave:load", gameId, slotIndex),
     delete: (gameId: string, slotIndex: number): Promise<void> => ipcRenderer.invoke("gamesave:delete", gameId, slotIndex),
+    move: (fromGameId: string, fromSlotIndex: number, toGameId: string, toSlotIndex: number): Promise<void> =>
+        ipcRenderer.invoke("gamesave:move", fromGameId, fromSlotIndex, toGameId, toSlotIndex),
 });
 
 contextBridge.exposeInMainWorld("electronPlayerSettings", {

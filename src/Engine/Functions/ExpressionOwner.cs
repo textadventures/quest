@@ -383,16 +383,63 @@ internal class ExpressionOwner(WorldModel worldModel)
             throw new Exception($"Object '{element.Name}' has no delegate implementation '{del}'");
         }
 
+        var paramNames = impl.Definition.Fields[FieldDefinitions.ParamNames];
+        CheckArgumentCount($"{element.Name}.{del}", parameters.Length, paramNames?.Count ?? 0);
+
         var paramValues = new Parameters();
 
         var cnt = 0;
         foreach (var p in parameters)
         {
-            paramValues.Add((string) impl.Definition.Fields[FieldDefinitions.ParamNames]![cnt]!, p);
+            paramValues.Add((string) paramNames![cnt]!, p);
             cnt++;
         }
 
         return await worldModel.RunDelegateScriptAsync(impl.Implementation.Fields[FieldDefinitions.Script]!, paramValues, element);
+    }
+
+    // Too many arguments to a function called from an expression used to fail with a bare "Index
+    // was out of range". Too few is allowed, unlike in the "call" script (FunctionCallScript): the
+    // missing parameters are undefined, and functions such as QuickParams check them with IsDefined
+    // to take optional arguments.
+    internal static void CheckArgumentCount(string function, int passed, int expected)
+    {
+        if (passed > expected)
+        {
+            throw new Exception(
+                $"Too many parameters passed to {function} function - {passed} passed, but only {expected} expected");
+        }
+    }
+
+    // A value as an error message shows it: its Quest type name, and the value itself.
+    internal static string DescribeValue(object? value)
+    {
+        if (value == null)
+        {
+            return "null";
+        }
+
+        string typeName;
+        try
+        {
+            typeName = WorldModel.ConvertTypeToTypeName(value.GetType());
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            typeName = value.GetType().Name;
+        }
+
+        var text = value switch
+        {
+            string s => $"\"{s}\"",
+            Element e => e.Name,
+            double d => d.ToString(CultureInfo.InvariantCulture),
+            int i => i.ToString(CultureInfo.InvariantCulture),
+            bool b => b ? "true" : "false",
+            // A list, dictionary or script has no short form worth showing
+            _ => null
+        };
+        return text == null ? $"a {typeName}" : $"{typeName} {text}";
     }
 
     // ReSharper disable once InconsistentNaming
@@ -543,7 +590,9 @@ internal class ExpressionOwner(WorldModel worldModel)
     {
         ArgumentNullException.ThrowIfNull(caption);
         ArgumentNullException.ThrowIfNull(options);
-        var optionsDict = options.ToDictionary(o => o);
+        // A list can have the same option twice (two objects with the same alias). Each is
+        // both the key and the text, so one entry is enough.
+        var optionsDict = options.Distinct().ToDictionary(o => o);
         return await ShowMenu(caption, [.. optionsDict], allowCancel);
     }
 
@@ -618,7 +667,7 @@ internal class ExpressionOwner(WorldModel worldModel)
     public bool IsInt(object? value) => value switch
     {
         int => true,
-        string number => int.TryParse(number, out _),
+        string number => int.TryParse(number, NumberStyles.Integer, CultureInfo.InvariantCulture, out _),
         _ => false
     };
 

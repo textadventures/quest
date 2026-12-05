@@ -1,0 +1,102 @@
+<asl version="610">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="corereviewfixestest">
+    <flag type="boolean">true</flag>
+  </game>
+  <object name="start">
+    <object name="player">
+      <inherit name="defaultplayer" />
+      <maxobjects type="int">0</maxobjects>
+    </object>
+    <object name="hat">
+      <inherit name="wearable" />
+      <take />
+    </object>
+    <object name="apple">
+      <take />
+    </object>
+    <object name="lamp">
+      <look>A brass lamp.</look>
+    </object>
+    <object name="redball">
+      <alias>red ball</alias>
+      <look>A red ball.</look>
+    </object>
+    <object name="blueball">
+      <alias>blue ball</alias>
+      <look>A blue ball.</look>
+    </object>
+    <object name="wardrobe">
+      <inherit name="surface" />
+      <wornclothinglocation />
+      <scenery />
+    </object>
+    <object name="bag">
+      <inherit name="container_open" />
+      <take />
+      <object name="coin1">
+        <alias>gold coin</alias>
+      </object>
+      <object name="coin2">
+        <alias>silver coin</alias>
+      </object>
+    </object>
+  </object>
+
+  <command name="cmd_setlimit">
+    <pattern>setlimit #text#</pattern>
+    <script>
+      player.maxobjects = ToInt(text)
+      msg ("limit: " + player.maxobjects)
+    </script>
+  </command>
+
+  <command name="cmd_usewardrobe">
+    <pattern>usewardrobe</pattern>
+    <script>
+      wardrobe.parent = player
+      msg ("wardrobe ready")
+    </script>
+  </command>
+
+  <command name="cmd_showlimit">
+    <pattern>showlimit</pattern>
+    <script>
+      msg ("limit: " + player.maxobjects)
+    </script>
+  </command>
+
+  <command name="cmd_either">
+    <pattern>eithertest #text#</pattern>
+    <script>
+      game.flag = (text = "on")
+      msg ("result: {either game.flag:{either game.flag:a|b}|c}")
+    </script>
+  </command>
+
+  <command name="cmd_commandlink">
+    <pattern>commandlinktest</pattern>
+    <script>
+      game.commandlinkhtml = ProcessText("{command:say \"a &amp; b\":Say it}")
+      msg ("done")
+    </script>
+  </command>
+
+  <command name="cmd_compact">
+    <pattern>compacttest</pattern>
+    <script>
+      l = NewObjectList()
+      list add (l, apple)
+      list add (l, lamp)
+      list add (l, apple)
+      list add (l, hat)
+      list add (l, lamp)
+      names = ""
+      foreach (o, ObjectListCompact(l)) {
+        names = names + o.name + ";"
+      }
+      msg ("compact: " + names)
+    </script>
+  </command>
+</asl>

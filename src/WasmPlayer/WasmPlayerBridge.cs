@@ -95,6 +95,18 @@ public partial class WasmPlayerBridge
     [JSExport]
     public static void SetEditorPlayTest() => _editorPlayTest = true;
 
+    // Set by wasm-player.js when the author is the one playing: the Editor's play-test, or an .aslx
+    // (their source file) played with Debug on. Such a session also shows, in the game's output,
+    // a <javascript> file that failed to load (see AddGameResourcesAsync).
+    private static bool _authorSession;
+
+    [JSExport]
+    public static void SetAuthorSession() => _authorSession = true;
+
+    // The <javascript> files this game session has already reported as failing to load, so a UI
+    // rebuilt for an Interface change in the Preview doesn't report them again.
+    private static readonly HashSet<string> ReportedScriptFailures = new(StringComparer.Ordinal);
+
     // "In talker › speak (for cindy), at: msg (x.alias) · Show in editor", the link carrying the
     // element and attribute for wasm-player.js to send to the Editor. Null when it isn't known.
     internal static string? ScriptErrorLocationHtml(RuntimeError error)
@@ -203,6 +215,7 @@ public partial class WasmPlayerBridge
 
         _game.PrintText += text => CaptureTranscript("text", text);
         SessionErrors.Clear();
+        ReportedScriptFailures.Clear();
         _game.LogError += ex =>
         {
             SessionErrors.Add(new RuntimeError(ex.Message));
@@ -262,7 +275,18 @@ public partial class WasmPlayerBridge
         if (scripts != null)
         {
             foreach (var script in scripts)
-                await JsAddExternalScript(await ui.GetUrlAsync(script));
+            {
+                try
+                {
+                    await JsAddExternalScript(await ui.GetUrlAsync(script));
+                }
+                catch (JSException)
+                {
+                    // A missing or broken file: the game starts without it, as it did in Quest 5,
+                    // rather than staying on "Loading…" (#3346).
+                    ReportScriptLoadFailure(script, ui);
+                }
+            }
         }
 
         var stylesheets = game.GetExternalStylesheets();
@@ -275,6 +299,23 @@ public partial class WasmPlayerBridge
         // Every Initialise, so a restart or a restored save gets it back, and a game without one
         // clears what the last game had.
         JsSetGameStylesheet(game.GetGameStylesheet() ?? "");
+    }
+
+    // Logs a <javascript> file that didn't load and lists it in the Debugger's Errors view. The
+    // author also sees it in the game's output; a player gets only the console, as in Quest 5, which
+    // went on without the script and said nothing.
+    private static void ReportScriptLoadFailure(string script, WasmPlayerUi ui)
+    {
+        if (!ReportedScriptFailures.Add(script)) return;
+        var message = $"Could not load the JavaScript file \"{script}\". The game is running without it.";
+        SessionErrors.Add(new RuntimeError(message));
+        // Not in the transcript: it's about the page the game runs in, not the game, and a
+        // headless session, which never loads <javascript> files, has no such entry to compare.
+        JsConsoleError(message);
+        if (_authorSession)
+        {
+            ui.OutputText($"<span class=\"qv-script-load-error\">{WebUtility.HtmlEncode(message)}</span><br/>");
+        }
     }
 
     // ── The editor's live Preview ────────────────────────────────────────────

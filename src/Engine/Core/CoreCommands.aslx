@@ -912,13 +912,51 @@
           msg (Template("DefaultOops"))
         }
         else {
+          corrected = _OopsCorrectedCommand(text)
           dictionary remove (game.unresolvedcommandvarlist, game.unresolvedcommandkey)
           dictionary add (game.unresolvedcommandvarlist, game.unresolvedcommandkey, text)
+          // The command runs with "" so that it doesn't start an undo transaction of its own:
+          // OOPS has already started one. Once the command is resolved and about to run, the parser
+          // makes the corrected text the current command, so that AGAIN repeats it.
+          if (LengthOf(corrected) > 0) {
+            game.oopscommandtext = corrected
+          }
+          else {
+            game.oopscommandtext = null
+          }
           HandleSingleCommandPattern ("", game.unresolvedcommand, game.unresolvedcommandvarlist)
         }
         game.suppressturnscripts = true
     ]]></script>
   </command>
+
+  <!--
+  For OOPS: the command that couldn't be understood, with the word that wasn't recognised replaced by newtext.
+  Returns "" if that isn't known.
+  -->
+  <function name="_OopsCorrectedCommand" parameters="newtext" type="string"><![CDATA[
+      if (not HasString(game, "unresolvedcommandtext")) {
+        return ("")
+      }
+      // The text that OOPS replaces: the whole value of the variable, as OOPS itself does
+      // (for TAKE APPLE AND LMAP, that is "apple and lmap")
+      oldtext = StringDictionaryItem(game.unresolvedcommandvarlist, game.unresolvedcommandkey)
+      if (LengthOf(game.unresolvedcommandtext) = 0 or LengthOf(oldtext) = 0) {
+        return ("")
+      }
+      command = " " + game.unresolvedcommandtext + " "
+      // Prefer the words on their own, so that "x a" with OOPS BOX doesn't change the "x". Search from
+      // the end: objects come after the verb, so in "light light" the second one is the object.
+      pos = InstrRev(LCase(command), " " + LCase(oldtext) + " ")
+      if (pos > 0) {
+        return (Trim(Left(command, pos) + newtext + Mid(command, pos + 1 + LengthOf(oldtext))))
+      }
+      pos = InstrRev(LCase(command), LCase(oldtext))
+      if (pos > 0) {
+        return (Trim(Left(command, pos - 1) + newtext + Mid(command, pos + LengthOf(oldtext))))
+      }
+      return ("")
+  ]]></function>
 
   <!-- The object name for a verb defaults to the same thing as its property, unless we explictly specify a name,
        as we do here e.g. to prevent a clash with the "sit" command -->

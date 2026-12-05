@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using Microsoft.VisualBasic;
 
 namespace QuestViva.Engine.Functions;
@@ -29,13 +30,13 @@ public static class StringFunctions
     public static string UCase(string? input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        return input.ToUpper();
+        return input.ToUpperInvariant();
     }
 
     public static string LCase(string? input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        return input.ToLower();
+        return input.ToLowerInvariant();
     }
 
     public static int LengthOf(string? input)
@@ -45,7 +46,7 @@ public static class StringFunctions
 
     public static string? CapFirst(string? input)
     {
-        return string.IsNullOrEmpty(input) ? input : input[..1].ToUpper() + input[1..];
+        return string.IsNullOrEmpty(input) ? input : input[..1].ToUpperInvariant() + input[1..];
     }
 
     public static int Instr(string? input, string? search)
@@ -72,14 +73,14 @@ public static class StringFunctions
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(search);
-        return input.StartsWith(search);
+        return input.StartsWith(search, StringComparison.Ordinal);
     }
 
     public static bool EndsWith(string? input, string? search)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(search);
-        return input.EndsWith(search);
+        return input.EndsWith(search, StringComparison.Ordinal);
     }
 
     public static QuestList<string> Split(string? input, string? splitChar)
@@ -101,9 +102,31 @@ public static class StringFunctions
         return string.Join(joinChar, input);
     }
 
+    // Close to what VB's IsNumeric accepts, but read in the invariant culture rather than the
+    // player's, so a game gives the same answer everywhere: "1.5" is a number in every locale,
+    // and "1,500" is one too (the comma is a thousands separator).
+    private const NumberStyles IsNumericStyles =
+        NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite |
+        NumberStyles.AllowLeadingSign | NumberStyles.AllowTrailingSign |
+        NumberStyles.AllowParentheses | NumberStyles.AllowDecimalPoint |
+        NumberStyles.AllowThousands | NumberStyles.AllowExponent;
+
     public static bool IsNumeric(string? input)
     {
-        return Information.IsNumeric(input);
+        if (input == null)
+        {
+            return false;
+        }
+
+        // Hex and octal ("&H1F", "&O17") don't depend on the culture.
+        if (input.TrimStart().StartsWith('&'))
+        {
+            return Information.IsNumeric(input);
+        }
+
+        // TryParse also takes "Infinity" and "NaN", which VB's IsNumeric didn't.
+        return double.TryParse(input, IsNumericStyles, CultureInfo.InvariantCulture, out var number) &&
+               double.IsFinite(number);
     }
 
     public static string Replace(string? input, string? oldString, string? newString)

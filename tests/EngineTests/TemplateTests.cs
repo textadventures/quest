@@ -32,6 +32,17 @@ public class TemplateTests
         Assert.AreEqual("my text is my other text", _worldModel.Template.ReplaceTemplateText("[Test1] is my [Test2]"));
     }
 
+    // A "$" in a template's text is plain text, not part of a regex replacement pattern.
+    [TestMethod]
+    [DataRow("It costs $0.50")]
+    [DataRow("$$ and $& and ${name} and $1")]
+    public void TestReplaceTemplateText_DollarInTemplateText(string templateText)
+    {
+        _worldModel.Template.AddTemplate("Price", templateText, false);
+        Assert.AreEqual($"<{templateText}> then my text",
+            _worldModel.Template.ReplaceTemplateText("<[Price]> then [Test1]"));
+    }
+
     [TestMethod]
     public void TestReplaceTemplateText_InvalidTemplateNames()
     {

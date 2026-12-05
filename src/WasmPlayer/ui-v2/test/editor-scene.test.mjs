@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { buildScene, findReturnExit, fitLabel, fitObjects, levelBounds, objectAt, roomAt } from '../src/map/editor-scene.ts';
+import { buildScene, findReturnExit, fitLabel, fitObjects, levelBounds, objectAt, roomAt, sameBox } from '../src/map/editor-scene.ts';
 
 const fixtures = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../tests/map-layout');
 const loadFixture = name => JSON.parse(readFileSync(path.join(fixtures, `${name}.json`), 'utf8')).mapData;
@@ -338,4 +338,40 @@ test('objectAt finds the object on the line under a point, and nothing for the m
     assert.equal(objectAt(lines, at, 0.5, 0.25, 1, 1.5), undefined);
     assert.equal(objectAt(lines, at, 0.5, 0.25, 1, 0.4), undefined);
     assert.equal(objectAt(lines, at, 0.5, 0.25, 3, 0.6), undefined);
+});
+
+// Rooms joined by in and out are in the same place, so a 1×1 room with an in exit to another
+// 1×1 room is drawn over it (#3249)
+const inAndOut = (extra = {}) => ({
+    startRoom: 'Street',
+    rooms: [room('Street'), room('Shop')],
+    exits: [exit('Street', 'in', 'Shop'), exit('Shop', 'out', 'Street')],
+    ...extra,
+});
+
+test('of two rooms in the same place, a click picks the one drawn on top', () => {
+    const scene = buildScene(inAndOut());
+    assert.deepEqual(scene.rooms.map(r => [r.name, r.x, r.y, r.z]), [['Street', 0, 0, 0], ['Shop', 0, 0, 0]]);
+    assert.equal(roomAt(scene, 0.5, 0.5, 0), 'Shop');
+});
+
+test('of two rooms in the same place, only the one on top is named, along the top in the start room\'s place', () => {
+    const scene = buildScene(inAndOut());
+    assert.deepEqual(scene.unlabelled.map(r => [r.name, r.top]), [['Shop', true]]);
+
+    const away = buildScene(inAndOut({ startRoom: undefined }));
+    assert.deepEqual(away.unlabelled.map(r => [r.name, r.top]), [['Shop', false]]);
+});
+
+test('of two rooms in the same place, only what\'s in the one on top is shown, and listed', () => {
+    const scene = buildScene(inAndOut({ objects: [object('lamp', 'Street'), object('till', 'Shop')] }));
+    assert.deepEqual(scene.contents.map(c => [c.room.name, c.listable]), [['Shop', true]]);
+});
+
+test('rooms are in the same place only when they\'re the same size on the same square and level', () => {
+    const a = { name: 'a', x: 1, y: 2, z: 0, width: 1, length: 1 };
+    assert.equal(sameBox(a, { ...a, name: 'b' }), true);
+    assert.equal(sameBox(a, { ...a, width: 2 }), false);
+    assert.equal(sameBox(a, { ...a, z: 1 }), false);
+    assert.equal(sameBox(a, { ...a, x: 0 }), false);
 });

@@ -72,9 +72,10 @@ const overlap = (a: { x: number; y: number; width: number; length: number }, b: 
     a.x < b.x + b.width - 1e-9 && b.x < a.x + a.width - 1e-9
     && a.y < b.y + b.length - 1e-9 && b.y < a.y + a.length - 1e-9;
 
-// The smallest of the rooms, so a room inside another is the one offered
+// The smallest of the rooms, so a room inside another is the one offered. Of two the same size,
+// the one drawn last, which is the one you see, as roomAt picks.
 const smallest = (rooms: SceneRoom[]) =>
-    rooms.reduce<SceneRoom | undefined>((best, r) => !best || r.width * r.length < best.width * best.length ? r : best, undefined);
+    rooms.reduce<SceneRoom | undefined>((best, r) => !best || r.width * r.length <= best.width * best.length ? r : best, undefined);
 
 /**
  * The ways out of a room on the map that have no exit yet, each with where its handle goes and

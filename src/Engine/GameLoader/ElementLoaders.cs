@@ -891,13 +891,17 @@ internal partial class GameLoader
 
         public override object? Load(XmlReader reader, ref Element? current)
         {
-            var jsRef = WorldModel.GetElementFactory(ElementType.Javascript).Create();
-            jsRef.Fields[FieldDefinitions.Anonymous] = true;
+            // Check src before creating the element: returning null skips AddedElement, so an
+            // element created here would be left in the world model without its Filename/Library
+            // meta fields, looking as if the game owned it.
             var file = GameLoader.GetTemplateAttribute(reader, "src");
             if (string.IsNullOrEmpty(file))
             {
                 return null;
             }
+
+            var jsRef = WorldModel.GetElementFactory(ElementType.Javascript).Create();
+            jsRef.Fields[FieldDefinitions.Anonymous] = true;
 
             if (WorldModel.Version == WorldModelVersion.v500)
             {
