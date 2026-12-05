@@ -341,11 +341,10 @@ const GameSaver = (() => {
         deleteSlot: async (slotIndex, gameId = WebPlayer.gameId) => {
             return await deleteSaveSlot(gameId, slotIndex);
         },
-        // Moves one save to toGameId, after that game's existing saves. Returns its new slot.
-        move: async (fromGameId, slotIndex, toGameId) => {
-            const toSlotIndex = await nextSlotIndex(toGameId);
+        nextSlotIndex,
+        // Moves one save to toGameId's toSlotIndex (a free one: see nextSlotIndex).
+        move: async (fromGameId, slotIndex, toGameId, toSlotIndex) => {
             await moveSaveSlot(fromGameId, slotIndex, toGameId, toSlotIndex);
-            return toSlotIndex;
         }
     }
 })();

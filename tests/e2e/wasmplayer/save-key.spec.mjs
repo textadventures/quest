@@ -155,6 +155,8 @@ test('save-key', async ({ page, baseURL }) => {
         check(saves.some(([id, , name]) => id === keyB && name === 'Save from game B')
             && saves.some(([id, , name]) => id === 'game.aslx' && name === 'Save from game A'),
             `game B's save moved to its IFID, game A's stayed (${JSON.stringify(saves)})`);
+        const notMine = await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '[]'), `questviva-saves-not-mine:${keyB}:game.aslx`);
+        check(notMine.length === 1 && notMine[0].startsWith('0@'), `game B remembers that game A's save isn't its own, so it isn't loaded again (${JSON.stringify(notMine)})`);
 
         const detailA = await open('/e2e-fixtures/save-key/a/game.aslx');
         check(detailA?.startsWith('Save from game A'), `game A finds its old save (got ${JSON.stringify(detailA)})`);

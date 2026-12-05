@@ -495,12 +495,22 @@ function computeGameId(filename) {
 // "Continue your game?" prompt lists the saves before the engine has loaded the game.
 
 // The <gameid> of an .aslx (a game file or a .quest-save, which carries its game's), or null.
-// A string attribute is saved as <gameid>…</gameid>; <attr name="gameid"> is the long form.
+// A string attribute is saved as <gameid>…</gameid>, which is looked for in the <game> element's
+// text first: this runs before the boot prompt, on the game and on every save being moved, and a
+// whole save can be megabytes. Only a <game> that names gameid some other way (the long form,
+// <attr name="gameid">) is parsed.
 function ifidFromAslxText(text) {
+    const start = text.search(/<game[\s>]/);
+    if (start < 0) return null;
+    const end = text.indexOf('</game>', start);
+    const game = text.slice(start, end < 0 ? undefined : end + '</game>'.length);
+    const match = /<gameid>\s*([^<]*?)\s*<\/gameid>/.exec(game);
+    if (match) return match[1] || null;
+    if (!game.includes('gameid')) return null;
     try {
         const xml = new DOMParser().parseFromString(text, 'application/xml');
-        const game = xml.querySelector('asl > game');
-        const field = game?.querySelector(':scope > gameid') ?? game?.querySelector(':scope > attr[name="gameid"]');
+        const element = xml.querySelector('asl > game');
+        const field = element?.querySelector(':scope > gameid') ?? element?.querySelector(':scope > attr[name="gameid"]');
         return field?.textContent?.trim() || null;
     } catch {
         return null;
@@ -564,18 +574,36 @@ function ifidSaveKey(ifid) {
 // save carries its game's <gameid>) to its IFID key, so a player who saved before keeps their
 // saves. Saves another game with the same file name made stay where they are, for that game to
 // take when it's next opened, and so do saves with no IFID, which belong to a game that still
-// uses its file name.
+// uses its file name. The saves left there are remembered (by slot and time, so one overwritten
+// since is looked at again), so opening this game doesn't load them every time.
 async function moveSavesToGameKey(fileNameKey, gameKey) {
     const saves = await GameSaver.listSaves(fileNameKey);
+    if (saves.length === 0) return;
+    const notMineKey = `questviva-saves-not-mine:${gameKey}:${fileNameKey}`;
+    const stamp = save => `${save.slotIndex}@${save.timestamp ? new Date(save.timestamp).getTime() : ''}`;
+    let notMine = new Set();
+    try { notMine = new Set(JSON.parse(localStorage.getItem(notMineKey) ?? '[]')); } catch { /* not remembered */ }
+    let nextSlot = null;
+    const left = [];
     // Oldest first, so the moved saves keep their order.
     for (const save of saves.reverse()) {
+        if (notMine.has(stamp(save))) {
+            left.push(stamp(save));
+            continue;
+        }
         const bytes = await GameSaver.load(save.slotIndex, fileNameKey);
-        if (!bytes) continue;
-        const ifid = ifidFromAslxText(new TextDecoder('utf-8').decode(bytes));
+        const ifid = bytes ? ifidFromAslxText(new TextDecoder('utf-8').decode(bytes)) : null;
         if (ifid && ifidSaveKey(ifid) === gameKey) {
-            await GameSaver.move(fileNameKey, save.slotIndex, gameKey);
+            nextSlot ??= await GameSaver.nextSlotIndex(gameKey);
+            await GameSaver.move(fileNameKey, save.slotIndex, gameKey, nextSlot++);
+        } else {
+            left.push(stamp(save));
         }
     }
+    try {
+        if (left.length) localStorage.setItem(notMineKey, JSON.stringify(left));
+        else localStorage.removeItem(notMineKey);
+    } catch { /* looked at again next time */ }
 }
 
 // Nothing guarantees a 'resource-response' ever arrives: a raw picked File in
