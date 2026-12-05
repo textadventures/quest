@@ -259,6 +259,14 @@ contextBridge.exposeInMainWorld("electronApp", {
         // into a player window, since the renderer needs to load the file's
         // bytes first (see AppShell's +layout.svelte onOpenPlayFile listener). Cold-start
         // opens don't use this channel at all — see main.ts's initialUrlPath.
+        // Fired when a local game's player window closes, with the handoff
+        // token it was opened with (see ipc/player.ts), so local-play.ts can
+        // close that window's channel.
+        onWindowClosed: (callback: (handoff: string) => void): (() => void) => {
+            const listener = (_event: Electron.IpcRendererEvent, handoff: string) => callback(handoff);
+            ipcRenderer.on("player:windowClosed", listener);
+            return () => ipcRenderer.removeListener("player:windowClosed", listener);
+        },
         onOpenPlayFile: (callback: (file: { dirPath: string; filename: string }) => void): (() => void) => {
             const listener = (_event: Electron.IpcRendererEvent, file: { dirPath: string; filename: string }) => callback(file);
             ipcRenderer.on("open-play-file", listener);

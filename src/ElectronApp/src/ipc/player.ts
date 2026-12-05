@@ -156,7 +156,7 @@ function keepOnPage(contents: WebContents, pageUrl: string): void {
 // messages over the same BroadcastChannel used to hand over the initial game
 // bytes, named after the window's handoff token.
 export function registerPlayerHandlers(getOrigin: () => string | null): void {
-    ipcMain.handle("player:openWindow", (_event, request: unknown) => {
+    ipcMain.handle("player:openWindow", (event, request: unknown) => {
         const origin = getOrigin();
         if (!origin) return false;
 
@@ -203,6 +203,16 @@ export function registerPlayerHandlers(getOrigin: () => string | null): void {
         });
         // Only this first page may use saves (see save-scope.ts).
         trackSaveScope(win.webContents, url);
+        // A local game's window: tell the page that opened it when it closes,
+        // so local-play.ts closes the window's handoff channel and lets go of
+        // the game's bytes, which nothing will ask for again.
+        const handoff = new URL(url).searchParams.get("handoff");
+        if (handoff) {
+            const opener = event.sender;
+            win.on("closed", () => {
+                if (!opener.isDestroyed()) opener.send("player:windowClosed", handoff);
+            });
+        }
         void win.loadURL(url);
         return true;
     });
