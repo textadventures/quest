@@ -1,32 +1,41 @@
 // The page a new player window opens (ipc/player.ts's player:openWindow).
 // Kept free of any electron import so test/player-window-url.test.ts can run
 // it under plain node.
+import path from "node:path";
 
-export interface PlayerWindowRequest {
-    // Catalog game (textadventures.co.uk id) vs. a locally-picked file whose
-    // bytes/resource-request handling local-play.ts hands over the
-    // BroadcastChannel once this window signals 'ready' — see wasm-player.js's
-    // `source=local` boot branch.
-    id?: string;
-    // A local game's handoff token: the BroadcastChannel the opener hands the
-    // game over is named after it, and only the new window learns it, from
-    // its URL (#3352). See wasm-player.js's `source=local` boot branch.
-    handoff?: string;
+export interface LocalGame {
+    dirPath: string;
+    filename: string;
 }
 
-// A random token (local-play.ts's newHandoffToken gives 32 hex digits), so it
-// can go in the URL as it is and no other window can guess it.
-const HANDOFF_TOKEN = /^[A-Za-z0-9-]{16,64}$/;
+// A request to play a local game, from the editor page (trusted): an absolute folder, and a file
+// name in it with no path of its own. Null for anything else.
+export function parseLocalGame(value: unknown): LocalGame | null {
+    const v = value as Partial<LocalGame> | null | undefined;
+    if (!v || typeof v.dirPath !== "string" || typeof v.filename !== "string") return null;
+    if (!path.isAbsolute(v.dirPath) || v.filename === "" || v.filename !== path.basename(v.filename)) return null;
+    if (v.filename === "." || v.filename === "..") return null;
+    return { dirPath: v.dirPath, filename: v.filename };
+}
 
-// Null for a request that names neither: a local game with no token (or a bad
-// one) would wait on a channel any window could answer, so it isn't opened.
+export interface PlayerWindowRequest {
+    // A catalog game (textadventures.co.uk id).
+    id?: string;
+    // A locally opened game: its folder and file name. Main hands the window
+    // the game and the files beside it itself (ipc/local-game.ts, #3368), so
+    // nothing else on the origin takes part. See wasm-player.js's
+    // `source=local` boot branch.
+    local?: { dirPath: string; filename: string };
+}
+
+// Null for a request that names neither.
 export function playerWindowUrl(origin: string, request: unknown): string | null {
     const req = (request ?? {}) as PlayerWindowRequest;
     if (typeof req.id === "string" && req.id !== "") {
         return `${origin}/player/?id=${encodeURIComponent(req.id)}`;
     }
-    if (typeof req.handoff === "string" && HANDOFF_TOKEN.test(req.handoff)) {
-        return `${origin}/player/?source=local&handoff=${req.handoff}`;
+    if (parseLocalGame(req.local)) {
+        return `${origin}/player/?source=local`;
     }
     return null;
 }

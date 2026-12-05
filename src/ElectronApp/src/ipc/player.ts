@@ -4,6 +4,8 @@ import { trackWindowState, windowBoundsFor } from "../window-state-store";
 import { isSafeExternalUrl } from "../external-url";
 import { isPlayerNavigationAllowed } from "../player-navigation";
 import { playerWindowUrl } from "../player-window-url";
+import { parseLocalGame } from "../player-window-url";
+import { setLocalGame } from "./local-game";
 import { trackSaveScope } from "./gamesave";
 
 // Keeps a player window on the player's own pages (see player-navigation.ts):
@@ -151,12 +153,11 @@ function keepOnPage(contents: WebContents, pageUrl: string): void {
 // arbitrary game content, including game-supplied <javascript> resources
 // executed via eval (see wasm-player.js's WebPlayer.runJs) — an untrusted
 // trust boundary that must never get window.electronApp's fs/dialog bridge.
-// A locally-picked game's sibling resources are instead resolved by
-// local-play.ts (which *does* have fs access) answering 'resource-request'
-// messages over the same BroadcastChannel used to hand over the initial game
-// bytes, named after the window's handoff token.
+// A locally opened game, and the files beside it, come from main through the
+// player preload's narrow electronLocalGame bridge (ipc/local-game.ts),
+// which reads only that game's folder.
 export function registerPlayerHandlers(getOrigin: () => string | null): void {
-    ipcMain.handle("player:openWindow", (event, request: unknown) => {
+    ipcMain.handle("player:openWindow", (_event, request: unknown) => {
         const origin = getOrigin();
         if (!origin) return false;
 
@@ -203,16 +204,10 @@ export function registerPlayerHandlers(getOrigin: () => string | null): void {
         });
         // Only this first page may use saves (see save-scope.ts).
         trackSaveScope(win.webContents, url);
-        // A local game's window: tell the page that opened it when it closes,
-        // so local-play.ts closes the window's handoff channel and lets go of
-        // the game's bytes, which nothing will ask for again.
-        const handoff = new URL(url).searchParams.get("handoff");
-        if (handoff) {
-            const opener = event.sender;
-            win.on("closed", () => {
-                if (!opener.isDestroyed()) opener.send("player:windowClosed", handoff);
-            });
-        }
+        // A local game: main hands the window its game and files itself
+        // (ipc/local-game.ts), only on this first page.
+        const localGame = parseLocalGame((request as { local?: unknown } | null)?.local);
+        if (localGame && !(request as { id?: unknown }).id) setLocalGame(win.webContents, localGame, url);
         void win.loadURL(url);
         return true;
     });

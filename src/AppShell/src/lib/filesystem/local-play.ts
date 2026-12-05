@@ -1,107 +1,32 @@
 import { loadElectronFile, openElectronPlayFile, listRecentGames } from "./electron-adapter";
-import type { FileAdapter } from "./types";
-import { withGuessedMimeType } from "./mime";
 import { resolveAndCacheCover } from "../local-cover";
-import { newHandoffToken } from "../handoff-token";
 
-function blobToDataUrl(blob: Blob): Promise<string> {
-    return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.readAsDataURL(blob);
-    });
-}
-
-// An unpublished .aslx on disk can contain <include ref="custom.aslx"/> for a custom Included
-// Library, whose content lives in a sibling file rather than the game bytes themselves — same
-// situation editor-store.ts's preloadAdjacentLibraryAssets resolves for the editor. The player
-// window here runs as its own separate WASM module with no filesystem access, so those bytes
-// have to be resolved here and handed over alongside the game bytes (see WorldModel.GetLibraryStream).
-async function resolveAdjacentLibraryFiles(adapter: FileAdapter): Promise<Record<string, Uint8Array>> {
-    const candidates = adapter.listLibraryCandidates
-        ? await adapter.listLibraryCandidates()
-        : [];
-    const files: Record<string, Uint8Array> = {};
-    for (const key of candidates) {
-        const blob = await adapter.getAsset(key);
-        if (!blob) continue;
-        files[key] = new Uint8Array(await blob.arrayBuffer());
-    }
-    return files;
-}
-
-// The channel a local game is handed to its player window over (#3352). Every player window
-// is on the same origin as this page, and a BroadcastChannel reaches every page of an origin,
-// so a fixed name would let a game in another player window answer the new window's 'ready'
-// with a game of its own, or send 'ready' itself and be handed this game and any file beside
-// it. The token is random and goes only into the new window's URL (?handoff=), so no other
-// window can find the channel. wasm-player.js's `source=local` branch names it the same way.
+// The channel the browser build's Play tab hands a picked game to its player tab over
+// (PlayCatalog.svelte's handleBrowserStart, #3352). Every player tab is on the same origin as
+// the Play tab, and a BroadcastChannel reaches every page of an origin, so a fixed name would let
+// a game in another tab answer the new tab's 'ready' with a game of its own, or send 'ready'
+// itself and be handed this game. The token is random and goes only into the new tab's URL
+// (?handoff=), so no other tab can find the channel. wasm-player.js's `source=local` branch
+// names it the same way. The desktop app doesn't use a channel: see playElectronFile.
 export function localPlayChannelName(handoff: string): string {
     return `quest-play-local:${handoff}`;
 }
 
-// One channel per launch, keyed by its handoff token, each answering its own window's resource
-// requests for as long as that window is open: opening another game, or leaving the Play tab,
-// leaves it open. Main says when the window closes (player:windowClosed), and only then is the
-// channel closed and the game's bytes let go. Shared by every call site (PlayCatalog.svelte's
-// toolbar click, Recently Played replay or file-association effect, or +layout.svelte's
-// file-association open from outside the Play tab), and kept in this module rather than a
-// component so that no component's unmount closes them.
-const playChannels = new Map<string, BroadcastChannel>();
-let listeningForClosedWindows = false;
-
-function closePlayChannel(handoff: string): void {
-    playChannels.get(handoff)?.close();
-    playChannels.delete(handoff);
-}
-
-function listenForClosedWindows(): void {
-    if (listeningForClosedWindows) return;
-    listeningForClosedWindows = true;
-    window.electronApp!.player.onWindowClosed(closePlayChannel);
-}
-
-// Loads dirPath/filename's bytes, opens a dedicated Electron player window (see
-// ipc/player.ts's player:openWindow), and answers that window's game/resource-request
-// handoff over BroadcastChannel(localPlayChannelName(token)) for as long as it stays open. Throws
+// Loads dirPath/filename (which records it in Recently Played, and throws FileNotFoundError if
+// it has gone) and opens a dedicated Electron player window for it (see ipc/player.ts's
+// player:openWindow). Main hands that window the game and the files beside it itself
+// (ipc/local-game.ts, #3368), so the window keeps them whatever happens to this page: closing or
+// reloading the editor used to cut an open game off from its pictures, sounds and scripts. Throws
 // on failure — the caller (PlayCatalog.svelte, or +layout.svelte's toast) owns its own
 // busy/error UI around this call.
 export async function playElectronFile(dirPath: string, filename: string, onPlayed?: () => void): Promise<void> {
-    const { bytes, adapter } = await loadElectronFile(dirPath, filename, "play");
+    await loadElectronFile(dirPath, filename, "play");
     onPlayed?.();
 
     void resolveCoverIfNeeded(dirPath, filename);
 
-    listenForClosedWindows();
-    const handoff = newHandoffToken();
-    const bc = new BroadcastChannel(localPlayChannelName(handoff));
-    playChannels.set(handoff, bc);
-    // The window may close while an answer is being read from disk, which closes the channel:
-    // then there's no one to answer, and posting to a closed channel throws.
-    const answer = (message: unknown) => {
-        if (playChannels.get(handoff) === bc) bc.postMessage(message);
-    };
-    bc.onmessage = async ({ data }) => {
-        if (data.type === "ready") {
-            const adjacentFiles = await resolveAdjacentLibraryFiles(adapter);
-            answer({ type: "game", bytes, filename, adjacentFiles });
-        } else if (data.type === "resource-request") {
-            const blob = await adapter.getAsset(data.name);
-            if (blob) {
-                const dataUrl = await blobToDataUrl(withGuessedMimeType(blob, data.name));
-                answer({ type: "resource-response", id: data.id, dataUrl });
-            } else {
-                // Not there: say so, so the player goes on now rather than when its wait runs out.
-                answer({ type: "resource-response", id: data.id, dataUrl: null });
-            }
-        }
-    };
-
-    const opened = await window.electronApp!.player.openWindow({ handoff });
-    if (!opened) {
-        closePlayChannel(handoff);
-        throw new Error("Couldn't open the player window.");
-    }
+    const opened = await window.electronApp!.player.openWindow({ local: { dirPath, filename } });
+    if (!opened) throw new Error("Couldn't open the player window.");
 }
 
 // Fire-and-forget, deliberately not awaited by playElectronFile — cover resolution boots the
