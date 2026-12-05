@@ -1,4 +1,4 @@
-<asl version="620">
+<asl version="610">
   <include ref="English.aslx" />
   <include ref="Core.aslx" />
   <game name="LoadErrorMarkupTest" />
