@@ -109,6 +109,16 @@ test('preview-handoff', async () => {
         if (reach.hasOpener || reach.bridge) throw new Error(`a game in the Preview can reach the editor window: ${JSON.stringify(reach)}`);
         console.log('PASS: a game in the Preview has no opener, so it can\'t reach the editor\'s electronApp');
 
+        // noopener mustn't cost the window its own bridges: main still opens it through the
+        // editor's window-open handler, with player-preload.js (saves, transcripts, settings).
+        const bridges = await previewWindow.evaluate(() => ({
+            transcripts: typeof window.electronTranscripts,
+            saves: typeof window.electronGameSaves,
+            settings: typeof window.electronPlayerSettings,
+        }));
+        if (Object.values(bridges).some(t => t !== 'object')) throw new Error(`the Preview window is missing a player bridge: ${JSON.stringify(bridges)}`);
+        console.log('PASS: the Preview window still has the player bridges (saves, transcripts, settings)');
+
         await attacker.waitForTimeout(500);
         const seen = await attacker.evaluate(() => { clearInterval(window.__asking); return window.__seen; });
         if (seen.some(m => m.type === 'ready')) throw new Error(`the other window saw the Preview's 'ready': ${JSON.stringify(seen)}`);
