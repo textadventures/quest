@@ -242,16 +242,23 @@ internal partial class GameLoader
         }
     }
 
+    // Numbers are saved in the invariant culture, but an int used to be saved in the author's
+    // culture, and some (sv-SE, nb-NO, fi-FI) write a minus sign as U+2212. Read that as "-" so
+    // those files still load.
+    private static string InvariantMinus(string s)
+    {
+        return s.Replace('\u2212', '-');
+    }
+
     private class DoubleLoader : BasicAttributeLoaderBase
     {
         public override string AppliesTo => "double";
 
         protected override AttributeLoadResult GetValueFromString(string s, string errorSource)
         {
-            if (double.TryParse(s,
-                    NumberStyles.AllowDecimalPoint |
-                    NumberStyles.AllowLeadingSign,
-                    CultureInfo.InvariantCulture, out var num))
+            // NumberStyles.Float takes the exponent form DoubleSaver writes for a very small or
+            // large number ("1E-07", "1E+20").
+            if (double.TryParse(InvariantMinus(s), NumberStyles.Float, CultureInfo.InvariantCulture, out var num))
             {
                 return new ValidAttributeLoadResult(num);
             }
@@ -267,7 +274,7 @@ internal partial class GameLoader
 
         protected override AttributeLoadResult GetValueFromString(string s, string errorSource)
         {
-            if (int.TryParse(s, out var num))
+            if (int.TryParse(InvariantMinus(s), NumberStyles.Integer, CultureInfo.InvariantCulture, out var num))
             {
                 return new ValidAttributeLoadResult(num);
             }
