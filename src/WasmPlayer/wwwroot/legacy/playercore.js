@@ -2239,33 +2239,12 @@ function getTimeAndDateForLog() {
 // **********************************
 // TRANSCRIPT FUNCTIONS
 
+// The host's text conversion (wasm-player.js's transcriptText), the same as v2's: it parses in a
+// <template>, so an <img onerror> in the output doesn't run a second time (#3371), and swaps each
+// picture for its alt text in the parsed output, not in the HTML as a string.
 function writeToTranscript(text) {
     if (!noTranscript && savingTranscript) {
-        var faker = document.createElement('div');
-        faker.innerHTML = text;
-        text = faker.innerHTML;
-        for (var key in Object.keys(faker.getElementsByTagName('img'))) {
-            var elem = faker.getElementsByTagName('img')[key];
-            if (elem != null) {
-                var altProp = $(faker.getElementsByTagName('img')[key]).attr('alt') || "";
-                text = text.replace(elem.outerHTML, altProp) || text;
-            }
-        }
-        for (var key in Object.keys(faker.getElementsByTagName('area'))) {
-            var elem = faker.getElementsByTagName('area')[key];
-            if (elem != null) {
-                var altProp = $(faker.getElementsByTagName('area')[key]).attr('alt') || "";
-                text = text.replace(elem.outerHTML, altProp) || text;
-            }
-        }
-        for (var key in Object.keys(faker.getElementsByTagName('input'))) {
-            var elem = faker.getElementsByTagName('input')[key];
-            if (elem != null) {
-                var altProp = $(faker.getElementsByTagName('input')[key]).attr('alt') || "";
-                text = text.replace(elem.outerHTML, altProp) || text;
-            }
-        }
-        WriteToTranscript(transcriptName + "___SCRIPTDATA___" + $("<div>" + text.replace(/<br\/>/g, "@@@NEW_LINE@@@").replace(/<br>/g, "@@@NEW_LINE@@@").replace(/<br \/>/g, "@@@NEW_LINE@@@").replace("&nbsp;", " ") + "</div>").text());
+        WriteToTranscript(transcriptName + "___SCRIPTDATA___" + WebPlayer.transcriptText(text));
     }
 }
 

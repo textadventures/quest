@@ -606,6 +606,15 @@ async function moveSavesToGameKey(fileNameKey, gameKey) {
     } catch { /* looked at again next time */ }
 }
 
+function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+    });
+}
+
 // Nothing guarantees a 'resource-response' ever arrives: a raw picked File in
 // the browser build's Play-tab flow has no responder for anything beyond the
 // game file itself (see the source=local boot branch's comment), and even a
@@ -970,8 +979,8 @@ function applyGameLanguage() {
 // (TranscriptViewer/index.html) lists by name. They belong to the host, so
 // both UIs write to the same store: v2 through WebPlayer.transcript, which
 // QuestUI.transcript.* forwards to, and legacy through its own
-// WriteToTranscript (legacy/player.js), which keeps its own on/off state and
-// text conversion and only uses appendToTranscript here.
+// writeToTranscript (legacy/playercore.js), which keeps its own on/off state and
+// uses transcriptText and appendToTranscript here.
 
 // Appends text to the named transcript: localStorage's "questtranscript-<name>",
 // or in Electron a file under userData, since the player window's origin (a
@@ -999,14 +1008,21 @@ function appendToTranscript(name, text) {
 // stored it: images, image map areas and inputs become their alt text, line
 // breaks become @@@NEW_LINE@@@ (which the viewer turns back into lines), and
 // the rest is its text.
+//
+// Parsed in a <template>, whose content is inert: an element made in the page's own document loads
+// its images even when it isn't in the page, so an <img onerror> in the output would run its
+// handler a second time while a transcript is recording (#3371).
+const transcriptTemplate = document.createElement('template');
 function transcriptText(html) {
-    const holder = document.createElement('div');
-    holder.innerHTML = html;
+    transcriptTemplate.innerHTML = html;
+    const holder = transcriptTemplate.content;
     for (const el of holder.querySelectorAll('img, area, input')) {
         el.replaceWith(el.getAttribute('alt') || '');
     }
     for (const br of holder.querySelectorAll('br')) br.replaceWith('@@@NEW_LINE@@@');
-    return (holder.textContent || '').replace(/ /g, ' ');
+    const text = holder.textContent || '';
+    transcriptTemplate.innerHTML = '';
+    return text.replace(/ /g, ' ');
 }
 
 let currentGameName = '';
@@ -1116,6 +1132,7 @@ window.WebPlayer = {
     saveFileName: null,
     chromeStrings: null,
     transcript,
+    transcriptText,
     appendToTranscript,
 
     initUI() { return playerUi.start(); },
@@ -3894,19 +3911,57 @@ async function fetchGameBytes(url) {
 
     // AppShell's Play tab (see PlayCatalog.svelte) — the user already picked
     // a file and clicked Start (browser build) or the window just got opened
-    // straight from the file picker (Electron, see ipc/player.ts), so the
-    // game bytes are sitting in that tab's memory. Same handoff as the editor
-    // preview above, including resource-request support: in the browser
-    // build a raw picked File has nothing to answer those with (so they just
-    // go unanswered — fine for a self-contained .quest package, which is all
+    // straight from the file picker (Electron, see ipc/player.ts). In the
+    // browser the game bytes are sitting in that tab's memory, and come over
+    // the same kind of handoff as the editor preview above; a raw picked File
+    // has nothing to answer resource requests with (so they just go
+    // unanswered — fine for a self-contained .quest package, which is all
     // the plain file-input path in wireStartScreen() below ever supported
-    // either), but Electron's local-play.ts backs the picked file with a
-    // real ElectronFileAdapter and answers them from disk, exactly like
-    // editor-store.ts's previewInWasmPlayer does for the live editor. A
-    // distinct channel name keeps this from cross-talking with a real
-    // editor-preview tab open at the same time.
+    // either). In Electron, main hands over the game and its files instead
+    // (see the electronLocalGame branch below).
     if (params.get('source') === 'local') {
         preloadRuntime();
+        // Desktop: main hands this window its game, and the files beside it, itself
+        // (player-preload.ts's electronLocalGame, #3368), so the window keeps them whatever
+        // happens to the editor page that opened it. startGame talks to a link: this one answers
+        // the player's resource requests from main, as the Play tab's channel does in a browser.
+        if (window.electronLocalGame) {
+            const local = window.electronLocalGame;
+            const link = {
+                onmessage: null,
+                postMessage(message) {
+                    if (message?.type !== 'resource-request') return;
+                    local.getResource(message.name)
+                        .then(file => file ? blobToDataUrl(new Blob([file.bytes], { type: file.type || 'application/octet-stream' })) : null, () => null)
+                        .then(dataUrl => link.onmessage?.({ data: { type: 'resource-response', id: message.id, dataUrl } }));
+                },
+                close() {},
+            };
+            (async () => {
+                let game = null;
+                let failure = null;
+                try {
+                    game = await local.get();
+                } catch (err) {
+                    // The file has gone, or can't be read: say why. (Electron prefixes the main
+                    // process's error with where it came from.)
+                    failure = String(err?.message ?? err).replace(/^Error invoking remote method '[^']*': (Error: )?/, '');
+                }
+                if (document.readyState === 'loading') {
+                    await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+                }
+                if (!game) {
+                    // Not the browser's "the Play tab went away": in the desktop app nothing else
+                    // hands this window a game, so ask the player to open it again.
+                    showGameLoadError([failure ?? 'This window has no game to play.',
+                        'Open the game again from the Play tab.'], false);
+                    return;
+                }
+                // A raw .aslx is the author's own source file: Debug is on for it, as below.
+                await startGame(game.bytes, game.filename, link, null, false, null, null, game.adjacentFiles ?? null, /\.aslx$/i.test(game.filename));
+            })();
+            return;
+        }
         // Named after the token the opener put in this page's URL (local-play.ts's
         // localPlayChannelName, #3352), so a game in another window of this origin can't answer
         // this 'ready' with a game of its own, or ask for this one.

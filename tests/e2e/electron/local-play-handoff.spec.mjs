@@ -1,11 +1,12 @@
-// A game opened from the Play tab reaches its player window over a
+// A game opened from the Play tab used to reach its player window over a
 // BroadcastChannel (local-play.ts, wasm-player.js's `source=local` branch).
 // Every player window is on the same origin, and the channel used to have a
 // fixed name, so a game in another player window could join it (#3352):
 // answer the new window's 'ready' with a game of its own, or send 'ready'
 // itself and be handed the player's game, and ask for any file beside it.
-// The channel is now named after a random token that only the new window
-// learns, from its URL.
+// The channel was then named after a random token that only the new window
+// learns, from its URL; since #3368 main hands the window its game and files
+// itself, and there's no channel at all.
 //
 // Uses Playwright's Electron launcher (through ../lib/electron.mjs) against the already-built
 // src/ElectronApp/dist — run electron.sh once first (or the build steps
@@ -84,37 +85,44 @@ test('local-play-handoff', async () => {
         ]);
         await playerWindow.waitForFunction(() => document.title === 'Simple' || document.title === 'Hijacked', null, { timeout: 30000 });
         if (await playerWindow.title() !== 'Simple') throw new Error(`the new window played "${await playerWindow.title()}", not the game the player opened`);
-        if (!new URL(playerWindow.url()).searchParams.get('handoff')) throw new Error(`the new window has no handoff token: ${playerWindow.url()}`);
         console.log('PASS: the new window plays the game the player opened');
 
-        // Its sibling file still comes over its own channel.
+        // Its sibling file still loads (from main, since #3368).
         await playerWindow.waitForSelector('.newwindow-test-pane', { timeout: 10000 });
-        console.log('PASS: the game\'s own resource requests are still answered');
+        console.log('PASS: the game\'s own files still load');
 
-        // Opening another game leaves this window's channel open, so its
-        // images, sounds and scripts still load.
+        // Opening another game leaves this window's files loading.
         const [secondWindow] = await Promise.all([
             app.waitForEvent('window'),
             win.click('button:has-text("Open a game file…")'),
         ]);
         await secondWindow.waitForFunction(() => document.title === 'Simple', null, { timeout: 30000 });
-        const stillAnswered = await playerWindow.evaluate(() => new Promise((resolve) => {
-            const bc = new BroadcastChannel(`quest-play-local:${new URLSearchParams(location.search).get('handoff')}`);
-            const timer = setTimeout(() => { bc.close(); resolve(false); }, 5000);
-            bc.onmessage = ({ data }) => {
-                if (data.type === 'resource-response' && data.id === 'after-second-launch') {
-                    clearTimeout(timer);
-                    bc.close();
-                    resolve(!!data.dataUrl);
-                }
-            };
-            bc.postMessage({ type: 'resource-request', id: 'after-second-launch', name: 'restart-test.js' });
-        }));
-        if (!stillAnswered) throw new Error('the first window\'s resource requests went unanswered after a second game was opened');
-        console.log('PASS: a second launch leaves the first window\'s handoff answering');
+        const stillLoads = await playerWindow.evaluate(async () => (await getResourceUrl('restart-test.js')).startsWith('data:'));
+        if (!stillLoads) throw new Error('the first window\'s files stopped loading after a second game was opened');
+        console.log('PASS: a second launch leaves the first window\'s files loading');
 
-        await attacker.waitForTimeout(500);
-        const seen = await attacker.evaluate(() => { clearInterval(window.__asking); return window.__seen; });
+        // The other window, opened for a catalog game, gets neither the game nor its files from main.
+        const fromMain = await attacker.evaluate(async () => ({
+            game: await window.electronLocalGame.get(),
+            file: await window.electronLocalGame.getResource('restart-test.js'),
+        }));
+        if (fromMain.game !== null || fromMain.file !== null) throw new Error(`another window was handed the game or its files by main: ${JSON.stringify(fromMain)}`);
+        console.log('PASS: another window gets nothing from electronLocalGame');
+
+        // A local-play page with no game of its own (here the other window, sent to one) says so,
+        // and to open the game again: not the browser's message about a Play tab going away.
+        await attacker.evaluate(() => { clearInterval(window.__asking); });
+        const seenBefore = await attacker.evaluate(() => window.__seen);
+        const localUrl = `${new URL(attacker.url()).origin}/player/?source=local`;
+        await attacker.evaluate(url => { location.href = url; }, localUrl);
+        await attacker.waitForSelector('#qv-error', { state: 'visible', timeout: 30000 });
+        const noGameText = await attacker.$eval('#qv-error', el => el.textContent);
+        if (!noGameText.includes('Open the game again from the Play tab') || noGameText.includes('Couldn\'t reconnect')) {
+            throw new Error(`a local-play page with no game shows: ${JSON.stringify(noGameText)}`);
+        }
+        console.log('PASS: a local-play page with no game asks the player to open it again');
+
+        const seen = seenBefore;
         // A BroadcastChannel never delivers a page's own messages back to it, so anything seen came from another page.
         const leaked = seen.filter(m => m.type === 'game' || m.type === 'resource-response');
         if (seen.some(m => m.type === 'ready')) throw new Error(`the other window saw the new window's 'ready': ${JSON.stringify(seen)}`);

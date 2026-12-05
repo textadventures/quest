@@ -6,8 +6,8 @@ import { contextBridge, ipcRenderer } from "electron";
 // window that runs untrusted, game-supplied <javascript> resources via eval
 // (see ipc/player.ts's existing comment on why these windows otherwise get
 // no preload at all). Electron only allows one preload script per window, so
-// both bridges this untrusted context needs — transcripts and game saves —
-// live in this single file rather than one each (and the player's settings).
+// every bridge this untrusted context needs — transcripts, game saves, a
+// local game's files and the player's settings — lives in this single file.
 //
 // electronTranscripts.append: writes a chunk of text to the game's own named
 // transcript. transcript-store.ts always escapes `name` into a single path
@@ -67,6 +67,17 @@ contextBridge.exposeInMainWorld("electronGameSaves", {
     delete: (gameId: string, slotIndex: number): Promise<void> => ipcRenderer.invoke("gamesave:delete", gameId, slotIndex),
     move: (fromGameId: string, fromSlotIndex: number, toGameId: string, toSlotIndex: number): Promise<void> =>
         ipcRenderer.invoke("gamesave:move", fromGameId, fromSlotIndex, toGameId, toSlotIndex),
+});
+
+// electronLocalGame: a locally opened game, and the files beside it, which
+// main reads from the game's own folder for the window it opened to play it
+// (ipc/local-game.ts, #3368). get gives null on any other window or page, and
+// getResource refuses a name that leaves the folder, so a game reaches only
+// the files it could already ask for: its own.
+contextBridge.exposeInMainWorld("electronLocalGame", {
+    get: (): Promise<{ bytes: Uint8Array; filename: string; adjacentFiles: Record<string, Uint8Array> } | null> =>
+        ipcRenderer.invoke("localgame:get"),
+    getResource: (name: string): Promise<{ bytes: Uint8Array; type: string } | null> => ipcRenderer.invoke("localgame:getResource", name),
 });
 
 contextBridge.exposeInMainWorld("electronPlayerSettings", {

@@ -9,6 +9,7 @@ import { registerRecentHandlers } from "./ipc/recent";
 import { registerPlayerHandlers, attachTranscriptWindowHandling } from "./ipc/player";
 import { registerTranscriptHandlers } from "./ipc/transcript";
 import { registerGameSaveHandlers, trackSaveScope } from "./ipc/gamesave";
+import { registerLocalGameHandlers } from "./ipc/local-game";
 import { registerCatalogPlaysHandlers } from "./ipc/catalog-plays";
 import { registerUpdateDismissHandlers } from "./ipc/update-dismiss";
 import { registerDefaultCodeViewHandlers } from "./ipc/default-code-view";
@@ -687,6 +688,7 @@ if (!gotLock) {
         registerPlayerHandlers(() => (staticServer ? `http://127.0.0.1:${staticServer.port}` : null));
         registerTranscriptHandlers();
         registerGameSaveHandlers();
+        registerLocalGameHandlers();
         registerCatalogPlaysHandlers();
         registerUpdateDismissHandlers();
         registerDefaultCodeViewHandlers();
