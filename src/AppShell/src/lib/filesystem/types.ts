@@ -6,12 +6,28 @@ export interface AssetInfo {
     size?: number;
 }
 
+export interface SaveAsResult {
+    filename: string;
+    // The file was saved as a copy, and the editor carries on editing the game where it was. File
+    // System Access can't give the folder of a file picked outside the game's own folder, so the
+    // editor can neither follow it there nor copy the game's other files to it.
+    copyOnly?: boolean;
+    // Files that weren't copied because the new folder already had a different file of that name.
+    notCarried?: string[];
+    // Files that couldn't be written to the new folder.
+    notCopied?: string[];
+}
+
 export interface FileAdapter {
     readonly filename: string;
     readonly canSaveAs: boolean;
     saveFile(data: Uint8Array | string): Promise<void>;
-    // Returns the filename that was saved to, or null if the user cancelled.
-    saveFileAs(data: Uint8Array | string, suggestedName?: string): Promise<string | null>;
+    // Returns what was saved, or null if the user cancelled. listCarryFiles gives the files next to
+    // the game that it uses (its assets and Included Libraries): an adapter over a real folder
+    // copies them along when the game is saved into a different folder, so the game still finds
+    // them. A callback, so it's only listed once a new folder has been picked: in the browser, the
+    // file picker has to open while the click that asked for it still counts.
+    saveFileAs(data: Uint8Array | string, listCarryFiles?: () => Promise<string[]>): Promise<SaveAsResult | null>;
     putAsset(key: string, data: Blob): Promise<void>;
     getAsset(key: string): Promise<Blob | null>;
     listAssets(): Promise<AssetInfo[]>;

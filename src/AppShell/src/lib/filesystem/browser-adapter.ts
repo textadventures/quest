@@ -1,4 +1,4 @@
-import { isJunkAssetName, isLibraryAslxContent, isLibraryFilename, type AssetInfo, type FileAdapter, type LoadedFile } from "./types";
+import { isJunkAssetName, isLibraryAslxContent, isLibraryFilename, type AssetInfo, type FileAdapter, type LoadedFile, type SaveAsResult } from "./types";
 import { toBlob, triggerDownload } from "./download";
 import { sameBytes, toBytes, type DiskState } from "./disk-state";
 
@@ -120,28 +120,37 @@ export class BrowserFileAdapter implements FileAdapter {
         this._lastModified = (await fh.getFile()).lastModified;
     }
 
-    async saveFileAs(data: Uint8Array | string, suggestedName?: string): Promise<string | null> {
+    // The editor follows the game to its new name only within its own folder: File System Access
+    // gives no way to get the folder of a file picked anywhere else, so assets and Included
+    // Libraries couldn't be read or copied there, and the disk check would look for the new name
+    // in the old folder (#3259). A file saved anywhere else is a copy, and editing carries on
+    // where the game was. Nothing to carry, so listCarryFiles goes unused.
+    async saveFileAs(data: Uint8Array | string): Promise<SaveAsResult | null> {
         if ("showSaveFilePicker" in window) {
+            let handle: FileSystemFileHandle;
             try {
-                const handle = await showSaveFilePicker({
-                    suggestedName: suggestedName ?? this._filename,
+                handle = await showSaveFilePicker({
+                    suggestedName: this._filename,
                     types: [ASLX_FILE_TYPE],
                     // Start in the game folder so the user doesn't have to navigate there
                     startIn: this._dir,
                 });
-                await writeToHandle(handle, data);
-                this._filename = handle.name;
-                this._lastKnown = toBytes(data);
-                this._lastModified = (await handle.getFile()).lastModified;
-                return handle.name;
             } catch (err: unknown) {
                 if (err instanceof Error && err.name === "AbortError") return null;
                 throw err;
             }
+            // [name] for a file directly in the game's folder, a longer path for one in a
+            // subfolder of it, null for one anywhere else.
+            const path = await this._dir.resolve(handle);
+            await writeToHandle(handle, data);
+            if (path?.length !== 1) return { filename: handle.name, copyOnly: true };
+            this._filename = handle.name;
+            this._lastKnown = toBytes(data);
+            this._lastModified = (await handle.getFile()).lastModified;
+            return { filename: handle.name };
         }
-        const name = suggestedName ?? this._filename;
-        triggerDownload(data, name);
-        return name;
+        triggerDownload(data, this._filename);
+        return { filename: this._filename, copyOnly: true };
     }
 
     async putAsset(key: string, data: Blob): Promise<void> {
