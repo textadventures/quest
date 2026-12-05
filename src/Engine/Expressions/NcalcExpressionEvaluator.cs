@@ -632,12 +632,17 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
         {
             if (args.Parameters.Count != 2)
                 throw new Exception("Subscript operator requires exactly 2 operands");
+            State.LastNullPropertyAccessDescription = null;
             var collection = await args.Parameters.EvaluateAsync(0);
+            if (collection == null)
+                throw new Exception(NullValueMessage("indexed"));
             State.LastNullPropertyAccessDescription = null;
             var key = CoerceLong(await args.Parameters.EvaluateAsync(1));
             if (collection is IQuestList)
                 return _expressionOwner.ListItem(collection, ListIndex(key));
-            return _expressionOwner.DictionaryItem(collection, key?.ToString());
+            if (key == null)
+                throw new Exception(NullValueMessage("used as a dictionary key"));
+            return _expressionOwner.DictionaryItem(collection, key.ToString());
         }
 
         if (name.Equals("cast", StringComparison.InvariantCultureIgnoreCase))
@@ -689,12 +694,18 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             case double d when d == Math.Floor(d) && d is >= int.MinValue and <= int.MaxValue:
                 return (int) d;
             case null:
-                throw new Exception(State.LastNullPropertyAccessDescription != null
-                    ? $"Cannot use '{State.LastNullPropertyAccessDescription}' as a list index, as it is null (it has not been set)."
-                    : "Cannot use null as a list index - check whether the index has been assigned a value.");
+                throw new Exception(NullValueMessage("used as a list index"));
             default:
                 throw new Exception($"A list index must be a whole number, but got {ExpressionOwner.DescribeValue(key)}.");
         }
+    }
+
+    // Names the unset attribute when the null came from one, as EvaluateAsync's message does
+    private string NullValueMessage(string usage)
+    {
+        return State.LastNullPropertyAccessDescription != null
+            ? $"'{State.LastNullPropertyAccessDescription}' is null (it has not been set) and cannot be {usage}."
+            : $"This value is null and cannot be {usage} - check whether it has been assigned a value.";
     }
 
     private async Task<object?> RunQuestProcedureAsync(string name, int argCount, Func<int, Task<object?>> evaluateArgAsync)

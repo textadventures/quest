@@ -433,10 +433,13 @@ internal class ExpressionOwner(WorldModel worldModel)
         {
             string s => $"\"{s}\"",
             Element e => e.Name,
-            double d => d.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            _ => value.ToString()
+            double d => d.ToString(CultureInfo.InvariantCulture),
+            int i => i.ToString(CultureInfo.InvariantCulture),
+            bool b => b ? "true" : "false",
+            // A list, dictionary or script has no short form worth showing
+            _ => null
         };
-        return $"{typeName} {text}";
+        return text == null ? $"a {typeName}" : $"{typeName} {text}";
     }
 
     // ReSharper disable once InconsistentNaming

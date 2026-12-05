@@ -78,7 +78,9 @@ public class ForEachScript : ScriptBase
         }
 
         // Loop over a copy, so the loop script can add to or remove from the list (or dictionary)
-        // it's looping over. Otherwise that fails with .NET's "Collection was modified".
+        // it's looping over. Otherwise that fails with .NET's "Collection was modified". The loop
+        // visits what was there when it started: an item the script removes is still visited if
+        // the loop hasn't reached it yet, and an item it adds isn't.
         foreach (var variable in resultList.Cast<object?>().ToList())
         {
             c.Parameters![_variable] = variable;

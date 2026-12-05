@@ -115,6 +115,13 @@ public class ScriptErrorMessageTests
             .ShouldBe("Cannot add key 'k' to dictionary 'd', as it already has that key");
     }
 
+    [TestMethod]
+    public async Task AddingAValueOfTheWrongTypeToATypedDictionary_SaysWhichTypes()
+    {
+        (await RunExpectingError("d = NewObjectDictionary()\ndictionary add (d, \"k\", 5)"))
+            .ShouldBe("Cannot add int 5 to a dictionary of type objectdictionary");
+    }
+
     // #3225
 
     [TestMethod]
@@ -143,7 +150,16 @@ public class ScriptErrorMessageTests
     public async Task IndexingAListWithAnUnsetAttribute_NamesTheAttribute()
     {
         (await RunExpectingError("l = Split(\"a;b;c\", \";\")\nx = l[object.index]"))
-            .ShouldContain("Cannot use 'object.index' as a list index, as it is null (it has not been set).");
+            .ShouldContain("'object.index' is null (it has not been set) and cannot be used as a list index.");
+    }
+
+    [TestMethod]
+    public async Task IndexingWithANullDictionaryKeyOrIntoANullCollection_NamesTheAttribute()
+    {
+        (await RunExpectingError("d = NewStringDictionary()\nx = d[object.key]"))
+            .ShouldContain("'object.key' is null (it has not been set) and cannot be used as a dictionary key.");
+        (await RunExpectingError("x = object.list[0]"))
+            .ShouldContain("'object.list' is null (it has not been set) and cannot be indexed.");
     }
 
     // #3229
@@ -152,9 +168,9 @@ public class ScriptErrorMessageTests
     public async Task AddingAValueOfTheWrongTypeToATypedList_SaysWhichTypes()
     {
         (await RunExpectingError("l = NewStringList()\nlist add (l, 5)"))
-            .ShouldContain("Cannot add int 5 to a stringlist");
+            .ShouldContain("Cannot add int 5 to a list of type stringlist");
         (await RunExpectingError("l = NewObjectList()\nlist add (l, \"kitchen\")"))
-            .ShouldContain("Cannot add string \"kitchen\" to a objectlist");
+            .ShouldContain("Cannot add string \"kitchen\" to a list of type objectlist");
     }
 
     [TestMethod]
@@ -173,6 +189,15 @@ public class ScriptErrorMessageTests
         var c = await Run("l = NewList()\nlist add (l, 5)\nlist add (l, \"a\")\nlist add (l, object)\ncount = ListCount(l)");
 
         c.Parameters!["count"].ShouldBe(3);
+    }
+
+    [TestMethod]
+    public async Task AddingAListToATypedList_NamesItsType()
+    {
+        (await RunExpectingError("l = NewStringList()\nlist add (l, NewStringList())"))
+            .ShouldContain("Cannot add a stringlist to a list of type stringlist");
+        (await RunExpectingError("l = NewStringList()\nlist add (l, true)"))
+            .ShouldContain("Cannot add boolean true to a list of type stringlist");
     }
 
     // #3230

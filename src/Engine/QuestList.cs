@@ -157,7 +157,7 @@ public sealed class QuestList<T> : IMutableField, IQuestList, IList<T>, ICollect
         if (!IsListType(item))
         {
             throw new Exception(
-                $"Cannot add {Functions.ExpressionOwner.DescribeValue(item)} to a {WorldModel.ConvertTypeToTypeName(typeof(QuestList<T>))}");
+                $"Cannot add {Functions.ExpressionOwner.DescribeValue(item)} to a list of type {WorldModel.ConvertTypeToTypeName(typeof(QuestList<T>))}");
         }
 
         return (T) item!;
