@@ -3417,7 +3417,13 @@ async function fetchGameBytes(url) {
 
     if (params.get('source') === 'editor') {
         preloadRuntime();
-        const bc = new BroadcastChannel('quest-preview');
+        // Named after the token the editor put in this page's URL (editor-store.ts's
+        // previewInWasmPlayer, #3359), so a game in another window of this origin can't ask for
+        // the game being edited, or answer this 'ready' with a game of its own. With no token it
+        // joins the old fixed channel, which no editor answers on any more: only e2e specs that
+        // hand a game over by hand (tests/e2e/lib/preview-handoff.mjs) use it.
+        const handoff = params.get('handoff');
+        const bc = new BroadcastChannel(handoff ? `quest-preview:${handoff}` : 'quest-preview');
         bc.postMessage({ type: 'ready' });
         bc.onmessage = async ({ data }) => {
             if (data.type === 'game') {
