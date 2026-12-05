@@ -243,6 +243,10 @@
   <function name="HandleSingleCommandPattern" parameters="command, thiscommand, varlist">
     // current command string
     game.pov.currentcommand = command
+    if (LengthOf(command) > 0) {
+      // A new command, not one run by OOPS
+      game.oopscommandtext = null
+    }
 
     // current command object
     game.pov.currentcommandpattern = thiscommand
@@ -385,6 +389,13 @@
           game.unresolvedcommand = null
           game.unresolvedcommandvarlist = null
           game.unresolvedcommandkey = null
+          game.unresolvedcommandtext = null
+          // A command run by OOPS: from now on its text is the corrected command, for AGAIN. This is
+          // after the undo transaction above, so it doesn't start a second one inside OOPS's own.
+          if (LengthOf(game.pov.currentcommand) = 0 and HasString(game, "oopscommandtext")) {
+            game.pov.currentcommand = game.oopscommandtext
+          }
+          game.oopscommandtext = null
         }
         if (DictionaryContains(game.pov.currentcommandresolvedelements, "object")) {
           game.text_processor_this = ObjectDictionaryItem(game.pov.currentcommandresolvedelements, "object")
@@ -930,6 +941,15 @@
     game.unresolvedcommand = game.pov.currentcommandpattern
     game.unresolvedcommandvarlist = game.pov.currentcommandvarlist
     game.unresolvedcommandkey = varname
+    // Used by OOPS to make the corrected command text, for AGAIN. A command run by OOPS has "" as its
+    // text, so use the corrected text that OOPS made, in case this is corrected with OOPS again.
+    if (LengthOf(game.pov.currentcommand) > 0) {
+      game.unresolvedcommandtext = game.pov.currentcommand
+    }
+    else {
+      game.unresolvedcommandtext = GetString(game, "oopscommandtext")
+    }
+    game.oopscommandtext = null
   </function>
 
   <!--
