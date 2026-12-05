@@ -102,14 +102,14 @@ public static class StringFunctions
         return string.Join(joinChar, input);
     }
 
-    // What VB's IsNumeric accepts, but read in the invariant culture rather than the player's,
-    // so a game gives the same answer everywhere ("1.5" is a number, "1,5" isn't).
+    // Close to what VB's IsNumeric accepts, but read in the invariant culture rather than the
+    // player's, so a game gives the same answer everywhere: "1.5" is a number in every locale,
+    // and "1,500" is one too (the comma is a thousands separator).
     private const NumberStyles IsNumericStyles =
         NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite |
         NumberStyles.AllowLeadingSign | NumberStyles.AllowTrailingSign |
         NumberStyles.AllowParentheses | NumberStyles.AllowDecimalPoint |
-        NumberStyles.AllowThousands | NumberStyles.AllowExponent |
-        NumberStyles.AllowCurrencySymbol;
+        NumberStyles.AllowThousands | NumberStyles.AllowExponent;
 
     public static bool IsNumeric(string? input)
     {
@@ -124,7 +124,9 @@ public static class StringFunctions
             return Information.IsNumeric(input);
         }
 
-        return double.TryParse(input, IsNumericStyles, CultureInfo.InvariantCulture, out _);
+        // TryParse also takes "Infinity" and "NaN", which VB's IsNumeric didn't.
+        return double.TryParse(input, IsNumericStyles, CultureInfo.InvariantCulture, out var number) &&
+               double.IsFinite(number);
     }
 
     public static string Replace(string? input, string? oldString, string? newString)
