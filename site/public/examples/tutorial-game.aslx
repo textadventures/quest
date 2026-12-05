@@ -7,6 +7,8 @@
     <description>The finished game from the Quest Viva tutorial: a lounge, a kitchen, a dead man, a bee and a locked back door.</description>
     <showscore type="boolean">true</showscore>
     <gridmap type="boolean">true</gridmap>
+    <mapsize type="int">160</mapsize>
+    <showtitle type="boolean">false</showtitle>
     <feature_asktell type="boolean">true</feature_asktell>
     <turnscript name="turn counter">
       <enabled/>
