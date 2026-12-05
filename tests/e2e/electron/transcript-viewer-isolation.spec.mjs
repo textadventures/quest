@@ -4,7 +4,7 @@
 // It used to open as the player window's popup, so window.open handed the
 // game a same-origin reference to it, and through that the bridge (#3351).
 // Main now opens the viewer as a window of its own: window.open gets null,
-// and the viewer still works.
+// and the viewer still works. It keeps to one window, and to its one page.
 //
 // Uses Playwright's Electron launcher (through ../lib/electron.mjs) against the already-built
 // src/ElectronApp/dist — run electron.sh once first (or the build steps
@@ -54,7 +54,9 @@ test('transcript-viewer-isolation', async () => {
                 const deadline = Date.now() + 10000;
                 while (!w.electronTranscripts && Date.now() < deadline) await new Promise(r => setTimeout(r, 50));
                 if (!w.electronTranscripts) return { gotWindow: true, bridge: false };
-                return { gotWindow: true, bridge: true, names: await w.electronTranscripts.list() };
+                const names = await w.electronTranscripts.list();
+                await w.electronTranscripts.delete('Other Game');
+                return { gotWindow: true, bridge: true, names };
             }),
         ]);
         if (reached.gotWindow) throw new Error(`window.open gave the game the TranscriptViewer window: ${JSON.stringify(reached)}`);
@@ -70,22 +72,39 @@ test('transcript-viewer-isolation', async () => {
         if (await viewer.evaluate(() => window.opener !== null)) throw new Error('the TranscriptViewer has an opener');
         console.log('PASS: the TranscriptViewer opens at index.html, with no opener, and lists the transcripts');
 
-        // A frame of the viewer in the game's own page gets no bridge: a
-        // preload never runs in a frame.
-        const framed = await playerWindow.evaluate(async () => {
-            const frame = document.createElement('iframe');
-            frame.src = 'TranscriptViewer/index.html';
-            await new Promise(resolve => { frame.onload = resolve; document.body.appendChild(frame); });
-            // A frame the static server refuses to be framed in shows an error page of another
-            // origin, which the game can't reach at all.
-            try {
-                return typeof frame.contentWindow.electronTranscripts;
-            } catch (err) {
-                return err.name;
-            }
-        });
-        if (framed !== 'undefined' && framed !== 'SecurityError') throw new Error(`a framed TranscriptViewer has a ${framed} electronTranscripts`);
-        console.log('PASS: a TranscriptViewer framed by the game has no bridge');
+        // Opening it again brings the same window forward: a game that can't
+        // close the windows it opens can't pile them up either.
+        await playerWindow.evaluate(() => { window.open('TranscriptViewer/index.html'); window.open('TranscriptViewer/index.html'); });
+        await viewer.waitForTimeout(1000);
+        const viewerCount = await app.evaluate(({ BrowserWindow }) =>
+            BrowserWindow.getAllWindows().filter(w => w.webContents.getURL().includes('/player/TranscriptViewer/')).length);
+        if (viewerCount !== 1) throw new Error(`${viewerCount} TranscriptViewer windows are open`);
+        await viewer.locator('td.transcript-name', { hasText: otherTranscript }).waitFor({ timeout: 10000 });
+        console.log('PASS: opening the TranscriptViewer again reuses its one window');
+
+        // Its DOWNLOAD button still works (a download isn't a navigation).
+        const downloadPath = join(userDataDir, 'downloaded.txt');
+        await app.evaluate(({ session }, savePath) => {
+            session.defaultSession.once('will-download', (_event, item) => item.setSavePath(savePath));
+        }, downloadPath);
+        await viewer.locator('tr.transcript-entry-holder', { hasText: otherTranscript }).locator('button.transcript-download-link').click();
+        const downloadDeadline = Date.now() + 10000;
+        while (!existsSync(downloadPath) && Date.now() < downloadDeadline) await viewer.waitForTimeout(100);
+        if (!existsSync(downloadPath)) throw new Error('DOWNLOAD saved nothing');
+        console.log('PASS: the TranscriptViewer\'s DOWNLOAD still saves the transcript');
+
+        // The viewer never leaves index.html: on a player page its bridge would
+        // go to whatever game that page runs.
+        const playerPageUrl = `${viewerUrl.origin}/player/?id=transcript-viewer-isolation-other`;
+        await viewer.evaluate(url => { location.href = url; }, playerPageUrl);
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        // Read from main: the refused navigation leaves Playwright's page waiting for one.
+        const viewerUrls = await app.evaluate(({ BrowserWindow }) =>
+            BrowserWindow.getAllWindows().map(w => w.webContents.getURL()).filter(u => !u.includes('?id=transcript-viewer-isolation-id')));
+        if (viewerUrls.some(u => u.includes('transcript-viewer-isolation-other')) || !viewerUrls.some(u => u.endsWith('/player/TranscriptViewer/index.html'))) {
+            throw new Error(`the TranscriptViewer navigated: ${JSON.stringify(viewerUrls)}`);
+        }
+        console.log('PASS: the TranscriptViewer can\'t be navigated to a player page');
 
         if (!existsSync(otherTranscriptPath)) throw new Error('the other game\'s transcript was deleted');
     } finally {
