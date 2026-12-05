@@ -18,11 +18,7 @@ internal class GameXmlWriter
         {
             Indent = true,
             IndentChars = IndentChars,
-            OmitXmlDeclaration = true,
-            // A string may hold a character XML 1.0 can't, such as Chr(1). With this off the writer
-            // writes it as a character reference (&#x1;) instead of failing the whole save, and
-            // GameLoader's XmlTextReader, which doesn't check character references, reads it back.
-            CheckCharacters = false
+            OmitXmlDeclaration = true
         };
         _writer = XmlWriter.Create(_output, settings);
     }
@@ -50,7 +46,7 @@ internal class GameXmlWriter
 
     public void WriteAttributeString(string localName, string? value)
     {
-        _writer.WriteAttributeString(localName, value == null ? null : ReplaceLoneSurrogates(value));
+        _writer.WriteAttributeString(localName, value == null ? null : ReplaceInvalidChars(value));
     }
 
     public void WriteString(string text)
@@ -58,7 +54,7 @@ internal class GameXmlWriter
         // Written exactly as it is. The XmlWriter doesn't indent the ending tag after a string
         // with newlines in it, but padding the string to line the tag up made the padding part of
         // the value when it was loaded again, so a multi-line string grew by an indent each save.
-        text = ReplaceLoneSurrogates(text);
+        text = ReplaceInvalidChars(text);
         if (UseCDATA(text))
         {
             _writer.WriteCData(text);
@@ -90,25 +86,41 @@ internal class GameXmlWriter
         return false;
     }
 
-    // Half of a surrogate pair can't be written to XML at all, even as a character reference, nor
-    // encoded in UTF-8, so it becomes U+FFFD, as a UTF-8 encoder would make it anyway.
-    private static string ReplaceLoneSurrogates(string input)
+    // A string may hold a character XML 1.0 can't, such as Chr(1) or half of a surrogate pair,
+    // which would make the XmlWriter fail the whole save. Even as a character reference (&#x1;)
+    // most XML parsers reject it, including the browser's, which the player and editor use to
+    // read a file's gameid. So it becomes U+FFFD, as a UTF-8 encoder makes half a surrogate pair.
+    private static string ReplaceInvalidChars(string input)
     {
         StringBuilder? result = null;
         for (var i = 0; i < input.Length; i++)
         {
             var c = input[i];
-            var lone = char.IsHighSurrogate(c)
-                ? i + 1 >= input.Length || !char.IsLowSurrogate(input[i + 1])
-                : char.IsLowSurrogate(c) && (i == 0 || !char.IsHighSurrogate(input[i - 1]));
-            if (lone)
+            bool valid;
+            if (char.IsHighSurrogate(c))
+            {
+                valid = i + 1 < input.Length && char.IsLowSurrogate(input[i + 1]);
+                if (valid)
+                {
+                    // Keep the pair together.
+                    result?.Append(c);
+                    i++;
+                    c = input[i];
+                }
+            }
+            else
+            {
+                valid = XmlConvert.IsXmlChar(c);
+            }
+
+            if (!valid)
             {
                 result ??= new StringBuilder(input, 0, i, input.Length);
                 result.Append('\uFFFD');
             }
-            else if (result != null)
+            else
             {
-                result.Append(c);
+                result?.Append(c);
             }
         }
 
@@ -117,7 +129,7 @@ internal class GameXmlWriter
 
     public void WriteElementString(string localName, string? value)
     {
-        _writer.WriteElementString(localName, value == null ? null : ReplaceLoneSurrogates(value));
+        _writer.WriteElementString(localName, value == null ? null : ReplaceInvalidChars(value));
     }
 
     public void Close()

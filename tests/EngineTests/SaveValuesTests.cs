@@ -52,15 +52,15 @@ public class SaveValuesTests
         fields.Set("negativedouble", -2.5);
         fields.Set("control", "a\u0001b");
         fields.Set("controlmarkup", "<b>\u0001\u001f</b>");
-        // Half a surrogate pair can't be saved at all, so it becomes U+FFFD.
         fields.Set("lonesurrogate", "x\uD800y");
+        fields.Set("surrogatepair", "x\uD83D\uDE00y");
 
         // Save as a Swedish author would: its culture writes a minus sign as U+2212.
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("sv-SE");
         var saveData = worldModel.Save(mode, html: null);
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 
-        Assert.DoesNotContain("−", saveData);
+        Assert.DoesNotContain("\u2212", saveData);
 
         var reloaded = Helpers.CreateWorldModel(new GameData(Encoding.UTF8.GetBytes(saveData), "savevaluestest.aslx"));
         reloaded.LogError += ex => throw ex;
@@ -72,18 +72,26 @@ public class SaveValuesTests
         Assert.AreEqual(1.0 / 3.0, reloadedFields.Get("third"));
         Assert.AreEqual(-5, reloadedFields.Get("negativeint"));
         Assert.AreEqual(-2.5, reloadedFields.Get("negativedouble"));
-        Assert.AreEqual("a\u0001b", reloadedFields.Get("control"));
-        Assert.AreEqual("<b>\u0001\u001f</b>", reloadedFields.Get("controlmarkup"));
+        // A character XML can't hold becomes U+FFFD, so that any XML parser can read the file.
+        Assert.AreEqual("a\uFFFDb", reloadedFields.Get("control"));
+        Assert.AreEqual("<b>\uFFFD\uFFFD</b>", reloadedFields.Get("controlmarkup"));
         Assert.AreEqual("x\uFFFDy", reloadedFields.Get("lonesurrogate"));
+        Assert.AreEqual("x\uD83D\uDE00y", reloadedFields.Get("surrogatepair"));
     }
 
-    // A file saved before the fix, with an int in a culture that writes U+2212, still loads.
+    // A file saved before the fix, with an int in a culture that writes U+2212 or puts a bidi mark
+    // before the minus sign, still loads.
     [TestMethod]
-    public async Task IntWithUnicodeMinusSignLoads()
+    [DataRow("\u22125")]
+    [DataRow("\u200E-5")]
+    [DataRow("\u200F-5")]
+    [DataRow("\u061C-5")]
+    [DataRow("\u200E\u22125")]
+    public async Task IntWithLocaleMinusSignLoads(string saved)
     {
         var game = File.ReadAllText("savevaluestest.aslx").Replace(
             "<inherit name=\"defaultplayer\" />",
-            "<inherit name=\"defaultplayer\" />\n      <negativeint type=\"int\">−5</negativeint>");
+            "<inherit name=\"defaultplayer\" />\n      <negativeint type=\"int\">" + saved + "</negativeint>");
         var worldModel = Helpers.CreateWorldModel(new GameData(Encoding.UTF8.GetBytes(game), "savevaluestest.aslx"));
         worldModel.LogError += ex => throw ex;
         Assert.IsTrue(await worldModel.Initialise(new Mock<IPlayer>().Object), "Initialisation failed");

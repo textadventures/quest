@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using QuestViva.Engine.Types;
@@ -243,11 +244,29 @@ internal partial class GameLoader
     }
 
     // Numbers are saved in the invariant culture, but an int used to be saved in the author's
-    // culture, and some (sv-SE, nb-NO, fi-FI) write a minus sign as U+2212. Read that as "-" so
-    // those files still load.
+    // culture. Some write a minus sign as U+2212 (sv-SE, nb-NO, fi-FI), and some put a bidi mark
+    // before it (ar, fa: U+200E, U+200F or U+061C). Read those as "-" so the files still load.
     private static string InvariantMinus(string s)
     {
-        return s.Replace('\u2212', '-');
+        if (s.All(char.IsAscii))
+        {
+            return s;
+        }
+
+        var result = new StringBuilder(s.Length);
+        foreach (var c in s)
+        {
+            if (c == '\u2212')
+            {
+                result.Append('-');
+            }
+            else if (char.GetUnicodeCategory(c) != UnicodeCategory.Format)
+            {
+                result.Append(c);
+            }
+        }
+
+        return result.ToString();
     }
 
     private class DoubleLoader : BasicAttributeLoaderBase
