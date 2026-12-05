@@ -15,6 +15,7 @@ import { showToast } from "./toast";
 import { t, tPlural, locale } from "./i18n";
 import type { MapData } from "./map";
 import { loadMapOpen, mapOpenByDefault, saveMapOpen } from "./map-open-store";
+import { newHandoffToken } from "./handoff-token";
 import type { TreeNode, EditorDataResponse, ScriptBlockData, ScriptCommandCategoriesData, ExpressionTemplateData, ExpressionTemplate, FullAttributeData, ExitsData, VerbInfo, ExpressionFunctionInfo, TextProcessorCommand, FeatureLeftover, CheckProblem, OrderedListItem } from "./types";
 
 export type AddElementModalState = { type: "room" | "object" | "page" | "function" | "timer" | "walkthrough" | "template" | "dynamictemplate" | "type"; parent: string | null; folder: string | null } | null;
@@ -910,12 +911,21 @@ interface PreviewLink {
     close(): void;
 }
 
-// Every Preview and every editor tab shares the channel, so each link has an id: the Preview
-// gets it in the 'game' message and names it in a 'game-request', and only this link answers.
-// Closing the link (a new Preview, another game opened, or the tab closed) tells the Preview, so
-// its Restart stops asking and plays the game it has.
-function broadcastPreviewLink(): PreviewLink {
-    const bc = new BroadcastChannel("quest-preview");
+// The channel a Preview in a new tab is linked over (#3359), named after a token that only that
+// tab gets, in its URL (see handoff-token.ts). In the desktop app every player window is on the
+// editor's origin, so on a fixed name a game in another window could ask for this game and the
+// files in its folder, or answer the new tab's 'ready' with a game of its own.
+// wasm-player.js's `source=editor` branch names it the same way.
+export function previewChannelName(handoff: string): string {
+    return `quest-preview:${handoff}`;
+}
+
+// Each link also has an id: the Preview gets it in the 'game' message and names it in a
+// 'game-request', and only this link answers. Closing the link (a new Preview, another game
+// opened, or the tab closed) tells the Preview, so its Restart stops asking and plays the game it
+// has.
+function broadcastPreviewLink(handoff: string): PreviewLink {
+    const bc = new BroadcastChannel(previewChannelName(handoff));
     const id = Math.random().toString(36).slice(2);
     let closed = false;
     const close = () => {
@@ -1054,8 +1064,9 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
         // In Electron the window is the editor's origin, so without noopener the game in it could
         // reach this window's electronApp through window.opener. The browser keeps the opener, so
         // Show in editor can bring this tab to the front.
-        window.open(wasmPlayerUrl + "?source=editor", "_blank", isElectron() ? "noopener" : undefined);
-        const link = broadcastPreviewLink();
+        const handoff = newHandoffToken();
+        window.open(`${wasmPlayerUrl}?source=editor&handoff=${handoff}`, "_blank", isElectron() ? "noopener" : undefined);
+        const link = broadcastPreviewLink(handoff);
         _previewLink = link;
         const adapter = _adapter;
         const sendGame = wirePreviewLink(link, adapter);

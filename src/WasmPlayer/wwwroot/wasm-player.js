@@ -3879,7 +3879,11 @@ async function fetchGameBytes(url) {
             });
             window.parent.postMessage({ type: 'ready' }, '*');
         } else {
-            const bc = new BroadcastChannel('quest-preview');
+            // Named after the token the editor put in this page's URL (editor-store.ts's
+            // previewChannelName, #3359), so a game in another window of this origin can't ask for
+            // the game being edited, or answer this 'ready' with a game of its own.
+            const handoff = params.get('handoff');
+            const bc = new BroadcastChannel(handoff ? `quest-preview:${handoff}` : 'quest-preview');
             bc.postMessage({ type: 'ready' });
             listenForGame(bc);
         }
