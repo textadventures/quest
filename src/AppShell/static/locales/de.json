@@ -41,6 +41,9 @@
     "toolbar.addVerbTo": "Neues Verb unter \"{name}\"",
     "toolbar.addTurnScriptTo": "Neues Turn-Skript unter \"{name}\"",
     "toolbar.saveAs": "Speichern als…",
+    "toolbar.saveAsCopy": "Eine Kopie wurde als \"{name}\" gespeichert. Sie liegt nicht neben deinem Spiel, hat also keine Bilder oder anderen Dateien, und du bearbeitest weiterhin \"{game}\".",
+    "toolbar.saveAsNotCarried": "Diese Dateien gab es im neuen Ordner schon, darum wurden sie nicht kopiert, und dein Spiel verwendet jetzt die dortigen: {files}",
+    "toolbar.saveAsNotCopied": "Diese Dateien konnten nicht in den neuen Ordner kopiert werden: {files}",
     "toolbar.backup": "Backup…",
     "toolbar.publish": "Veröffentlichen…",
     "toolbar.checkGame": "Spiel prüfen",
@@ -174,6 +177,9 @@
     "addLibraryModal.noFileChosen": "Keine Datei ausgewählt",
     "addLibraryModal.change": "Ändern…",
     "addLibraryModal.alreadyUsedError": "\"{name}\" wird bereits von einer anderen eingebundenen Bibliothek verwendet.",
+    "addLibraryModal.ownGameError": "\"{name}\" ist die Datei deines Spiels. Wähle einen anderen Namen.",
+    "addLibraryModal.replaceConfirm": "Neben deinem Spiel gibt es bereits eine Datei namens \"{name}\". Das kann ein anderes Spiel sein. Ersetzen?",
+    "addLibraryModal.replace": "Ersetzen",
 
     "addScriptModal.title": "Neues Script-Kommando",
     "addScriptModal.quickAdd": "Schnell einfügen:",
@@ -811,5 +817,6 @@
     "webFont.remove": "Nicht mehr verwenden",
     "webFont.help": "Von Google Fonts, wenn der Spieler online ist. Kopiere sie ins Spiel, damit es offline funktioniert und nichts bei Google angefragt wird.",
     "webFont.offline": "Zum Kopieren musst du online sein.",
-    "webFont.notFound": "{font} wurde bei Fontsource nicht gefunden. Prüfe, ob du online bist, oder füge mit „Schriftarten…“ eine Schriftart hinzu."
+    "webFont.notFound": "{font} wurde bei Fontsource nicht gefunden. Prüfe, ob du online bist, oder füge mit „Schriftarten…“ eine Schriftart hinzu.",
+    "editorStore.uploadOverGame": "\"{name}\" ist die Datei deines Spiels und kann darum nicht hochgeladen werden."
 }

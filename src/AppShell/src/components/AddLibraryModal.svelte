@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { treeNodes, uploadAsset } from "#lib/editor-store.js";
+    import { assets, treeNodes, uploadAsset, gameFilename, listSafeModeLibraryFiles } from "#lib/editor-store.js";
+    import { confirmDialog } from "#lib/confirm.js";
     import { t } from "#lib/i18n/index.js";
     import { trapFocus } from "#lib/actions/trapFocus.js";
     import FileIcon from "@lucide/svelte/icons/file";
@@ -23,6 +24,26 @@
     // filename (EditorController.GetDisplayName), so this needs no extra bridge call.
     let alreadyUsed = $derived(new Set($treeNodes.filter(n => n.nodeType === "include").map(n => n.text)));
 
+    // Files the game already has, compared case-insensitively, since the folder a game lives in
+    // may well be on a case-insensitive disk.
+    let existingAssets = $derived(new Set($assets.map(a => a.key.toLowerCase())));
+
+    // The .aslx files next to the game, which $assets leaves out in a folder: they may be other
+    // games (#3262). Lower case, like existingAssets.
+    let libraryFiles = $state<Set<string> | null>(null);
+    const libraryFilesLoaded = listSafeModeLibraryFiles().then(names => {
+        libraryFiles = new Set(names.map(n => n.toLowerCase()));
+    });
+
+    function isOwnGame(filename: string): boolean {
+        return !!$gameFilename && filename.toLowerCase() === $gameFilename.toLowerCase();
+    }
+
+    function isTaken(filename: string): boolean {
+        const lower = filename.toLowerCase();
+        return existingAssets.has(lower) || !!libraryFiles?.has(lower);
+    }
+
     let dialogEl = $state<HTMLDivElement>();
     $effect(() => { dialogEl?.focus(); });
 
@@ -31,12 +52,21 @@
         const file = target.files?.[0];
         target.value = "";
         if (!file) return;
+        await libraryFilesLoaded;
+        if (isOwnGame(file.name)) {
+            error = t("addLibraryModal.ownGameError", { name: file.name });
+            return;
+        }
         if (alreadyUsed.has(file.name)) {
             error = t("addLibraryModal.alreadyUsedError", { name: file.name });
             return;
         }
-        uploading = true;
         error = "";
+        if (isTaken(file.name) && !(await confirmDialog(
+            t("addLibraryModal.replaceConfirm", { name: file.name }),
+            { confirmLabel: t("addLibraryModal.replace"), danger: true },
+        ))) return;
+        uploading = true;
         try {
             await uploadAsset(file);
             filename = file.name;

@@ -3,7 +3,7 @@ import { zipSync } from "fflate";
 import { PUBLIC_WASM_PLAYER_URL, PUBLIC_APPSHELL_VERSION } from "$app/env/public";
 import { loadWasm } from "./wasm";
 import type { WasmBridge } from "./wasm";
-import { isLibraryFilename, type AssetInfo, type FileAdapter } from "./filesystem/types";
+import { isLibraryAslxContent, isLibraryFilename, type AssetInfo, type FileAdapter, type SaveAsResult } from "./filesystem/types";
 import { sameBytes } from "./filesystem/disk-state";
 import { isElectron } from "./runtime";
 import { LocalDraftAdapter, shouldShowBackupReminder, markBackupReminderResolved, isStoragePersisted, requestPersistentStorage } from "./filesystem/local-adapter";
@@ -309,7 +309,8 @@ async function resolveLibraryCandidateFiles(adapter: FileAdapter): Promise<Recor
     return files;
 }
 
-// SafeModeEditor's file-switcher list: the same candidate .aslx files every (re)load already
+// SafeModeEditor's file-switcher list, and the names Add Library mustn't write a new library over
+// (#3262): the same candidate .aslx files every (re)load already
 // stages via resolveLibraryCandidateFiles above, exposed without fetching their bytes. Unlike
 // CodeViewPanel's file list (derived from treeNodes' <include> elements), this works even when the
 // game has never successfully parsed — it only depends on the adapter's own asset storage.
@@ -1162,14 +1163,55 @@ export async function saveGameAs(): Promise<void> {
     if (!_bridge || !_adapter) return;
     (document.activeElement as HTMLElement | null)?.blur();
     cancelPendingAutosave();
-    const newName = await _adapter.saveFileAs(_bridge.Save()); // Save() clears _isDirty in the bridge
-    if (newName) {
-        gameFilename.set(newName);
-        // A new file now, so there's nothing on disk to overwrite.
-        resetDiskNotices();
+    const adapter = _adapter;
+    const bridge = _bridge;
+    // GetGameXml, not Save(): Save() clears the bridge's dirty flag, and if the author cancels, or
+    // only a copy is saved, the edits are still unsaved in the game's own file (#3260).
+    const xml = bridge.GetGameXml();
+    let result: SaveAsResult | null;
+    try {
+        result = await adapter.saveFileAs(xml, () => listFilesTheGameUses(adapter));
+    } finally {
+        // Edits the game's own file doesn't have yet still get saved, by autosave as usual.
+        if (_bridge === bridge && bridge.IsDirty()) scheduleAutosave();
     }
-    isDirty.set(false);
+    if (!result || _adapter !== adapter) return;
+    if (result.copyOnly) {
+        showToast(t("toolbar.saveAsCopy", { name: result.filename, game: adapter.filename }), "info", 12000);
+        return;
+    }
+    gameFilename.set(result.filename);
+    // A new file now, so there's nothing on disk to overwrite.
+    resetDiskNotices();
+    // The editor's edits are all in the new file, unless one came in while the dialog was open.
+    if (bridge.Save() === xml) {
+        cancelPendingAutosave();
+        isDirty.set(false);
+    } else {
+        isDirty.set(true);
+        scheduleAutosave();
+    }
     saveError.set(null);
+    if (result.notCarried?.length) {
+        showToast(t("toolbar.saveAsNotCarried", { files: result.notCarried.join(", ") }), "info", 12000);
+    }
+    if (result.notCopied?.length) {
+        showToast(t("toolbar.saveAsNotCopied", { files: result.notCopied.join(", ") }), "error", 12000);
+    }
+    // Pictures and the like may now come from a different folder.
+    clearAssetUrlCache();
+    await refreshAssets();
+}
+
+// The files next to the game that it uses, for Save As to copy into a new folder: every asset, as
+// Publish packs them, and every library next to it. All the libraries, not only the game's own
+// Included Libraries, because a library can include another one; but not other games.
+async function listFilesTheGameUses(adapter: FileAdapter): Promise<string[]> {
+    const decoder = new TextDecoder();
+    const libraries = Object.entries(await resolveLibraryCandidateFiles(adapter))
+        .filter(([, bytes]) => isLibraryAslxContent(decoder.decode(bytes)))
+        .map(([name]) => name);
+    return [...(await listPublishAssets(adapter)).map(a => a.key), ...libraries];
 }
 
 // Bundles the current game plus its assets into a downloadable .zip — the local
@@ -1554,6 +1596,10 @@ export async function refreshAssets(): Promise<void> {
 
 export async function uploadAsset(file: File): Promise<void> {
     if (!_adapter) return;
+    // Would write over the game itself (#3262).
+    if (file.name.toLowerCase() === _adapter.filename.toLowerCase()) {
+        throw new Error(t("editorStore.uploadOverGame", { name: file.name }));
+    }
     await _adapter.putAsset(file.name, file);
     releaseAssetUrl(file.name); // in case this overwrote an asset with a cached object URL
     await refreshAssets();

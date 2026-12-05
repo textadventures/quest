@@ -41,6 +41,9 @@
     "toolbar.addVerbTo": "Añadir verbo a \"{name}\"",
     "toolbar.addTurnScriptTo": "Añadir programa de turno a \"{name}\"",
     "toolbar.saveAs": "Guardar como…",
+    "toolbar.saveAsCopy": "Se ha guardado una copia como \"{name}\". No está junto a tu juego, así que no tiene imágenes ni otros archivos, y sigues editando \"{game}\".",
+    "toolbar.saveAsNotCarried": "Estos archivos ya estaban en la carpeta nueva, así que no se han copiado, y tu juego usa ahora los de allí: {files}",
+    "toolbar.saveAsNotCopied": "Estos archivos no se han podido copiar a la carpeta nueva: {files}",
     "toolbar.backup": "Backup…",
     "toolbar.publish": "Publicar…",
     "toolbar.checkGame": "Comprobar el juego",
@@ -174,6 +177,9 @@
     "addLibraryModal.noFileChosen": "Ningún archivo seleccionado",
     "addLibraryModal.change": "Cambiar…",
     "addLibraryModal.alreadyUsedError": "\"{name}\" ya está siendo usado por otra Biblioteca Incluida.",
+    "addLibraryModal.ownGameError": "\"{name}\" es el archivo de tu juego. Elige otro nombre.",
+    "addLibraryModal.replaceConfirm": "Ya hay un archivo llamado \"{name}\" junto a tu juego. Puede ser otro juego. ¿Reemplazarlo?",
+    "addLibraryModal.replace": "Reemplazar",
 
     "addScriptModal.title": "Añadir Comando de Programa",
     "addScriptModal.quickAdd": "Añadir rápido:",
@@ -811,5 +817,6 @@
     "webFont.remove": "Dejar de usarla",
     "webFont.help": "De Google Fonts, cuando el jugador tiene conexión. Cópiala en el juego para que funcione sin conexión y no se le pida nada a Google.",
     "webFont.offline": "Necesitas conexión para copiarla.",
-    "webFont.notFound": "No se encontró {font} en Fontsource. Comprueba que tienes conexión, o añade una fuente con Fuentes…."
+    "webFont.notFound": "No se encontró {font} en Fontsource. Comprueba que tienes conexión, o añade una fuente con Fuentes….",
+    "editorStore.uploadOverGame": "\"{name}\" es el archivo de tu juego, así que no se puede subir."
 }

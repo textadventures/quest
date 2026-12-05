@@ -41,6 +41,9 @@
     "toolbar.addVerbTo": "Add Verb to \"{name}\"",
     "toolbar.addTurnScriptTo": "Add Turn Script to \"{name}\"",
     "toolbar.saveAs": "Save As…",
+    "toolbar.saveAsCopy": "Saved a copy as \"{name}\". It isn't next to your game, so it has no pictures or other files, and you're still editing \"{game}\".",
+    "toolbar.saveAsNotCarried": "These files were already in the new folder, so they weren't copied, and your game now uses the ones there: {files}",
+    "toolbar.saveAsNotCopied": "These files couldn't be copied to the new folder: {files}",
     "toolbar.backup": "Backup…",
     "toolbar.publish": "Publish…",
     "toolbar.checkGame": "Check game",
@@ -174,6 +177,9 @@
     "addLibraryModal.noFileChosen": "No file chosen",
     "addLibraryModal.change": "Change…",
     "addLibraryModal.alreadyUsedError": "\"{name}\" is already used by another Included Library.",
+    "addLibraryModal.ownGameError": "\"{name}\" is your game's own file. Choose another name.",
+    "addLibraryModal.replaceConfirm": "There's already a file called \"{name}\" next to your game. It may be another game. Replace it?",
+    "addLibraryModal.replace": "Replace",
 
     "addScriptModal.title": "Add Script Command",
     "addScriptModal.quickAdd": "Quick add:",
@@ -811,5 +817,6 @@
     "webFont.remove": "Stop using it",
     "webFont.help": "From Google Fonts, when the player is online. Copy it into the game so it works offline and nothing is asked of Google.",
     "webFont.offline": "You need to be online to copy it.",
-    "webFont.notFound": "Couldn't find {font} on Fontsource. Check you're online, or add a font with Fonts…."
+    "webFont.notFound": "Couldn't find {font} on Fontsource. Check you're online, or add a font with Fonts….",
+    "editorStore.uploadOverGame": "\"{name}\" is your game's own file, so it can't be uploaded."
 }
