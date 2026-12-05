@@ -182,6 +182,9 @@
             <SubType>Designer</SubType>
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
+        <None Update="savevaluestest.aslx">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
         <None Update="spaceattributesavetest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>

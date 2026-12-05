@@ -3,7 +3,7 @@ import { zipSync } from "fflate";
 import { PUBLIC_WASM_PLAYER_URL, PUBLIC_APPSHELL_VERSION } from "$app/env/public";
 import { loadWasm } from "./wasm";
 import type { WasmBridge } from "./wasm";
-import { isLibraryFilename, type AssetInfo, type FileAdapter } from "./filesystem/types";
+import { isLibraryAslxContent, isLibraryFilename, type AssetInfo, type FileAdapter, type SaveAsResult } from "./filesystem/types";
 import { sameBytes } from "./filesystem/disk-state";
 import { isElectron } from "./runtime";
 import { LocalDraftAdapter, shouldShowBackupReminder, markBackupReminderResolved, isStoragePersisted, requestPersistentStorage } from "./filesystem/local-adapter";
@@ -309,7 +309,8 @@ async function resolveLibraryCandidateFiles(adapter: FileAdapter): Promise<Recor
     return files;
 }
 
-// SafeModeEditor's file-switcher list: the same candidate .aslx files every (re)load already
+// SafeModeEditor's file-switcher list, and the names Add Library mustn't write a new library over
+// (#3262): the same candidate .aslx files every (re)load already
 // stages via resolveLibraryCandidateFiles above, exposed without fetching their bytes. Unlike
 // CodeViewPanel's file list (derived from treeNodes' <include> elements), this works even when the
 // game has never successfully parsed — it only depends on the adapter's own asset storage.
@@ -470,6 +471,12 @@ export async function keepMyChanges(): Promise<void> {
 }
 
 let _checkingDisk = false;
+// Asked for while a check was running: run another once it's done, since that one may have read
+// the disk before what this caller needs it to see.
+let _recheckDisk = false;
+// Bumped by a Save As that moves the game. A check that started before it looked at the old file,
+// so it drops what it found.
+let _diskGeneration = 0;
 let _reloadingInPlace = false;
 // Set when only a library changed while a field was mid-edit: the game is saved and reloaded once
 // that edit has been saved (see doPersist).
@@ -482,13 +489,18 @@ let _libraryBaseline = new Map<string, Uint8Array>();
 export async function checkForExternalChanges(): Promise<void> {
     const adapter = _adapter;
     if (!adapter?.checkDisk || !_bridge || !get(isLoaded) || get(loadingStatus) !== null) return;
-    if (_checkingDisk || _reloadingInPlace || _saveInFlight) return;
+    if (_checkingDisk) {
+        _recheckDisk = true;
+        return;
+    }
+    if (_reloadingInPlace || _saveInFlight) return;
     // Already asking. A load error is the exception: a newer change may load.
     if (get(savesHeld) && !get(externalChangeError)) return;
     _checkingDisk = true;
+    const generation = _diskGeneration;
     try {
         const state = await adapter.checkDisk();
-        if (adapter !== _adapter) return;
+        if (adapter !== _adapter || generation !== _diskGeneration) return;
         if (state === "missing") {
             markGameFileMissing();
             return;
@@ -497,6 +509,7 @@ export async function checkForExternalChanges(): Promise<void> {
         if (get(gameFileMissing)) gameFileMissing.set(false);
         const gameChanged = state === "changed";
         if (!gameChanged && !(await librariesChanged(adapter))) return;
+        if (generation !== _diskGeneration) return;
         const editing = get(isEditingField) || get(codeViewPanelOpen);
         if (gameChanged && (editing || get(isDirty))) {
             holdSaves();
@@ -520,6 +533,10 @@ export async function checkForExternalChanges(): Promise<void> {
         // The next check tries again.
     } finally {
         _checkingDisk = false;
+        if (_recheckDisk) {
+            _recheckDisk = false;
+            void checkForExternalChanges();
+        }
     }
 }
 
@@ -1162,14 +1179,76 @@ export async function saveGameAs(): Promise<void> {
     if (!_bridge || !_adapter) return;
     (document.activeElement as HTMLElement | null)?.blur();
     cancelPendingAutosave();
-    const newName = await _adapter.saveFileAs(_bridge.Save()); // Save() clears _isDirty in the bridge
-    if (newName) {
-        gameFilename.set(newName);
-        // A new file now, so there's nothing on disk to overwrite.
-        resetDiskNotices();
+    const adapter = _adapter;
+    const bridge = _bridge;
+    // GetGameXml, not Save(): Save() clears the bridge's dirty flag, and if the author cancels, or
+    // only a copy is saved, the edits are still unsaved in the game's own file (#3260).
+    const xml = bridge.GetGameXml();
+    let result: SaveAsResult | null;
+    try {
+        result = await adapter.saveFileAs(xml, () => listFilesTheGameUses(adapter));
+    } finally {
+        // Edits the game's own file doesn't have yet still get saved, by autosave as usual.
+        if (_bridge === bridge && bridge.IsDirty()) scheduleAutosave();
     }
-    isDirty.set(false);
+    if (!result || _adapter !== adapter) return;
+    if (result.copyOnly) {
+        showToast(t("toolbar.saveAsCopy", { name: result.filename, game: adapter.filename }), "info", 12000);
+        return;
+    }
+    gameFilename.set(result.filename);
+    _diskGeneration++;
+    // A new file now, so there's nothing on disk to overwrite.
+    resetDiskNotices();
+    // The editor's edits are all in the new file, unless one came in while the dialog was open.
+    if (bridge.Save() === xml) {
+        cancelPendingAutosave();
+        isDirty.set(false);
+    } else {
+        isDirty.set(true);
+        scheduleAutosave();
+    }
     saveError.set(null);
+    // The libraries the editor loaded, written from its own copy when the new folder doesn't have
+    // them: when the old folder was deleted, there was nothing to copy them from, and without them
+    // the game won't load again.
+    const notCopied = [...(result.notCopied ?? [])];
+    const decoder = new TextDecoder();
+    for (const [name, bytes] of _libraryBaseline) {
+        if (!isLibraryAslxContent(decoder.decode(bytes)) || await adapter.getAsset(name)) continue;
+        try {
+            await adapter.putAsset(name, new Blob([bytes.slice()]));
+            const i = notCopied.indexOf(name);
+            if (i >= 0) notCopied.splice(i, 1);
+        } catch {
+            if (!notCopied.includes(name)) notCopied.push(name);
+        }
+    }
+    if (result.notCarried?.length) {
+        showToast(t("toolbar.saveAsNotCarried", { files: result.notCarried.join(", ") }), "info", 12000);
+    }
+    // A library the new folder already had isn't the one the editor loaded. The disk check sees
+    // it differs from what was loaded, saves any edits and reloads, as when a library changes on
+    // disk, so the editor uses the new folder's copy as the message above says.
+    const libraryNotCarried = result.notCarried?.some(name => isLibraryFilename(name));
+    if (notCopied.length) {
+        showToast(t("toolbar.saveAsNotCopied", { files: notCopied.join(", ") }), "error", 12000);
+    }
+    // Pictures and the like may now come from a different folder.
+    clearAssetUrlCache();
+    await refreshAssets();
+    if (libraryNotCarried) void checkForExternalChanges();
+}
+
+// The files next to the game that it uses, for Save As to copy into a new folder: every asset, as
+// Publish packs them, and every library next to it. All the libraries, not only the game's own
+// Included Libraries, because a library can include another one; but not other games.
+async function listFilesTheGameUses(adapter: FileAdapter): Promise<string[]> {
+    const decoder = new TextDecoder();
+    const libraries = Object.entries(await resolveLibraryCandidateFiles(adapter))
+        .filter(([, bytes]) => isLibraryAslxContent(decoder.decode(bytes)))
+        .map(([name]) => name);
+    return [...(await listPublishAssets(adapter)).map(a => a.key), ...libraries];
 }
 
 // Bundles the current game plus its assets into a downloadable .zip — the local
@@ -1554,6 +1633,10 @@ export async function refreshAssets(): Promise<void> {
 
 export async function uploadAsset(file: File): Promise<void> {
     if (!_adapter) return;
+    // Would write over the game itself (#3262).
+    if (file.name.toLowerCase() === _adapter.filename.toLowerCase()) {
+        throw new Error(t("editorStore.uploadOverGame", { name: file.name }));
+    }
     await _adapter.putAsset(file.name, file);
     releaseAssetUrl(file.name); // in case this overwrote an asset with a cached object URL
     await refreshAssets();

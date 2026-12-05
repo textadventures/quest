@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { treeNodes, uploadAsset } from "#lib/editor-store.js";
+    import { assets, treeNodes, uploadAsset, gameFilename, listSafeModeLibraryFiles } from "#lib/editor-store.js";
+    import { confirmDialog } from "#lib/confirm.js";
     import { t } from "#lib/i18n/index.js";
     import { trapFocus } from "#lib/actions/trapFocus.js";
     import FileIcon from "@lucide/svelte/icons/file";
@@ -14,6 +15,9 @@
     let filename = $state("");
     let uploading = $state(false);
     let error = $state("");
+    // Why the game's folder couldn't be listed. Kept apart from `error`, which an upload clears.
+    let listError = $state("");
+    const errorText = (err: unknown) => err instanceof Error ? err.message : String(err);
     let inputEl: HTMLInputElement;
 
     // .aslx files already pointed to by another Included Library — each library element needs
@@ -21,7 +25,32 @@
     // <lockedaftercreate/>), so uploading the same name here would silently overwrite that
     // element's content out from under it. An Included Library node's tree label is exactly its
     // filename (EditorController.GetDisplayName), so this needs no extra bridge call.
-    let alreadyUsed = $derived(new Set($treeNodes.filter(n => n.nodeType === "include").map(n => n.text)));
+    // Lower case, like existingAssets below: on a case-insensitive disk Helper.aslx is helper.aslx.
+    let alreadyUsed = $derived(new Set($treeNodes.filter(n => n.nodeType === "include").map(n => n.text.toLowerCase())));
+
+    // Files the game already has, compared case-insensitively, since the folder a game lives in
+    // may well be on a case-insensitive disk.
+    let existingAssets = $derived(new Set($assets.map(a => a.key.toLowerCase())));
+
+    // The .aslx files next to the game, which $assets leaves out in a folder: they may be other
+    // games (#3262). Lower case, like existingAssets.
+    // Nothing can be added if the folder can't be read, since then there's no telling what an
+    // upload would write over.
+    let libraryFiles = $state<Set<string> | null>(null);
+    const libraryFilesLoaded = listSafeModeLibraryFiles().then(names => {
+        libraryFiles = new Set(names.map(n => n.toLowerCase()));
+    }, err => {
+        listError = errorText(err);
+    });
+
+    function isOwnGame(filename: string): boolean {
+        return !!$gameFilename && filename.toLowerCase() === $gameFilename.toLowerCase();
+    }
+
+    function isTaken(filename: string): boolean {
+        const lower = filename.toLowerCase();
+        return existingAssets.has(lower) || !!libraryFiles?.has(lower);
+    }
 
     let dialogEl = $state<HTMLDivElement>();
     $effect(() => { dialogEl?.focus(); });
@@ -31,17 +60,27 @@
         const file = target.files?.[0];
         target.value = "";
         if (!file) return;
-        if (alreadyUsed.has(file.name)) {
+        await libraryFilesLoaded;
+        if (!libraryFiles) return; // The folder couldn't be read; listError says so.
+        if (isOwnGame(file.name)) {
+            error = t("addLibraryModal.ownGameError", { name: file.name });
+            return;
+        }
+        if (alreadyUsed.has(file.name.toLowerCase())) {
             error = t("addLibraryModal.alreadyUsedError", { name: file.name });
             return;
         }
-        uploading = true;
         error = "";
+        if (isTaken(file.name) && !(await confirmDialog(
+            t("addLibraryModal.replaceConfirm", { name: file.name }),
+            { confirmLabel: t("addLibraryModal.replace"), danger: true },
+        ))) return;
+        uploading = true;
         try {
             await uploadAsset(file);
             filename = file.name;
         } catch (err) {
-            error = String(err);
+            error = errorText(err);
         } finally {
             uploading = false;
         }
@@ -93,6 +132,7 @@
                 >{uploading ? t("assetManager.uploading") : filename ? t("addLibraryModal.change") : t("assetManager.upload")}</button>
                 <input bind:this={inputEl} type="file" accept=".aslx,.xml" class="hidden" onchange={handleUpload} />
             </div>
+            {#if listError}<p class="text-xs text-error-600-400">{listError}</p>{/if}
             {#if error}<p class="text-xs text-error-600-400">{error}</p>{/if}
         </div>
 
