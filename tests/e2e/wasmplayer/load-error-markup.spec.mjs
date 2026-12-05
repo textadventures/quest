@@ -63,3 +63,29 @@ test('load error markup: shown as text in the Editor play-test', async ({ baseUR
         await browser.close();
     }
 });
+
+// A file that isn't a game, picked after a game that failed to load, mustn't show that game's
+// errors (found in review): the bridge returned before clearing them.
+test('load error markup: a non-game picked next shows no earlier errors', async ({ baseURL }) => {
+    const browser = await chromium.launch();
+    try {
+        const page = await browser.newPage();
+        page.on('pageerror', err => console.log('[pageerror]', err.message));
+        await page.goto(`${baseURL}/?url=${FIXTURE}`);
+        await expectEscaped(page, 'first');
+        await page.locator('#qv-file-input').setInputFiles({
+            name: 'notes.txt',
+            mimeType: 'text/plain',
+            buffer: Buffer.from('Not a game.'),
+        });
+        await page.waitForFunction(() => !document.querySelector('#qv-error')?.textContent.includes('Element not found'),
+            null, { timeout: 30000 }).catch(async () => {
+            throw new Error(`Expected the earlier errors gone, got: ${await page.textContent('#qv-error')}`);
+        });
+        const shown = await page.textContent('#qv-error');
+        expect(/\S/.test(shown), 'Expected an error for the file that isn\'t a game');
+        console.log(`PASS: a non-game shows "${shown.trim()}"`);
+    } finally {
+        await browser.close();
+    }
+});

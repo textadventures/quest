@@ -203,6 +203,9 @@ public partial class WasmPlayerBridge
     private static async Task<bool> InitialiseCore(GameData gameData, Stream? saveData)
     {
         _game?.Finish();
+        // Cleared first: a file that isn't a game returns below without loading, and mustn't show
+        // the last failed game's errors.
+        _initialiseErrors = [];
 
         var launcher = new GameLauncher(new WorldModelFactory());
         _game = launcher.GetGame(gameData, saveData);
@@ -266,7 +269,6 @@ public partial class WasmPlayerBridge
             await _ui.FlushBufferAndYieldAsync();
             return false;
         }
-        _initialiseErrors = [];
         await AddGameResourcesAsync(_game, _ui);
         return true;
     }
