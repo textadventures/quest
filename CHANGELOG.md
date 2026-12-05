@@ -1,5 +1,21 @@
 # Changelog
 
+## [6.1.4](https://github.com/textadventures/quest/compare/v6.1.3...v6.1.4) (2026-12-05)
+
+
+### Bug Fixes
+
+* **Desktop:** a game can no longer reach the Transcript Viewer's bridge ([#3354](https://github.com/textadventures/quest/issues/3354)) ([ba5abb3](https://github.com/textadventures/quest/commit/ba5abb393eb3dfd10ac45976013dd672d0d0a5cf))
+* **Desktop:** a game can no longer take over another window's local-play handoff ([#3357](https://github.com/textadventures/quest/issues/3357)) ([ba5abb3](https://github.com/textadventures/quest/commit/ba5abb393eb3dfd10ac45976013dd672d0d0a5cf))
+* **Desktop:** a local game's channel now lives exactly as long as its window ([#3367](https://github.com/textadventures/quest/issues/3367)) ([ba5abb3](https://github.com/textadventures/quest/commit/ba5abb393eb3dfd10ac45976013dd672d0d0a5cf))
+* **Desktop:** keep player windows on the player's own pages ([#3325](https://github.com/textadventures/quest/issues/3325)) ([987e1b2](https://github.com/textadventures/quest/commit/987e1b21f58e35bc3b9a60a97b19c7554d6fc883))
+* **Desktop:** show the new-version banner on Create and game pages too ([#3344](https://github.com/textadventures/quest/issues/3344)) ([c7e8f43](https://github.com/textadventures/quest/commit/c7e8f433ed121b8ae4d23cb1234b817a36804f16))
+* **Editor:** Add Library and Save As follow-ups from the 6.1 backport review ([#3329](https://github.com/textadventures/quest/issues/3329)) ([987e1b2](https://github.com/textadventures/quest/commit/987e1b21f58e35bc3b9a60a97b19c7554d6fc883))
+* **Editor:** Save As and Add Library no longer lose or overwrite work ([#3326](https://github.com/textadventures/quest/issues/3326)) ([987e1b2](https://github.com/textadventures/quest/commit/987e1b21f58e35bc3b9a60a97b19c7554d6fc883))
+* **Player:** start the game when a &lt;javascript src&gt; download never finishes ([#3358](https://github.com/textadventures/quest/issues/3358)) ([ba5abb3](https://github.com/textadventures/quest/commit/ba5abb393eb3dfd10ac45976013dd672d0d0a5cf))
+* **Player:** start the game when a &lt;javascript src&gt; file is missing ([#3348](https://github.com/textadventures/quest/issues/3348)) ([ba5abb3](https://github.com/textadventures/quest/commit/ba5abb393eb3dfd10ac45976013dd672d0d0a5cf))
+* save numbers and control characters in a form that loads again ([#3324](https://github.com/textadventures/quest/issues/3324)) ([987e1b2](https://github.com/textadventures/quest/commit/987e1b21f58e35bc3b9a60a97b19c7554d6fc883))
+
 ## [6.1.3](https://github.com/textadventures/quest/compare/v6.1.2...v6.1.3) (2026-12-04)
 
 
