@@ -56,9 +56,10 @@ public static class GameChecker
         ["__Quest_MethodCall__", "__Quest_PropertyAccess__", "__Quest_Index__", "cast", "if", "IsDefined"];
 
     // The .NET methods expressions can call by name, which the evaluator tries before game functions.
+    // Math methods that Quest 5 didn't have come after game functions, so they aren't here.
     private static readonly HashSet<string> BuiltInFunctions = new(
         typeof(ExpressionOwner).GetMethods()
-            .Concat(typeof(Math).GetMethods())
+            .Concat(typeof(Math).GetMethods().Where(m => !Quest5Math.IsNewMethod(m.Name)))
             .Concat(typeof(StringFunctions).GetMethods())
             .Concat(typeof(DateTimeFunctions).GetMethods())
             .Select(m => m.Name),
@@ -308,12 +309,12 @@ public static class GameChecker
         {
             var name = function.Identifier.Name;
             var argCount = function.Parameters.Count;
-            if (IsEngineFunction(name))
+            var procedure = world.Procedure(name);
+            if (IsEngineFunction(name) || (procedure == null && Quest5Math.IsNewMethod(name)))
             {
                 continue;
             }
 
-            var procedure = world.Procedure(name);
             if (procedure == null)
             {
                 problems.Add(where.Saying(ProblemText.Of("unknownFunction", ("name", name), ("expression", expression))));

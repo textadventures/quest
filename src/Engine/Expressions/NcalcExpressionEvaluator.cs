@@ -122,7 +122,7 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
     private void EvaluateParameter(string name, ParameterEventArgs args)
     {
         var tryMath = EvaluateVariableFromType(typeof(Math), name);
-        if (tryMath.handled)
+        if (tryMath.handled && Quest5Math.IsQuest5Constant(name))
         {
             args.Result = tryMath.result;
             return;
@@ -134,20 +134,34 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             return;
         }
 
-        args.Result = ResolveVariable(name);
-    }
+        if (TryResolveVariable(name, out var result))
+        {
+            args.Result = result;
+            return;
+        }
 
-    private object? ResolveVariable(string name)
-    {
-        if (name.Equals("null", StringComparison.InvariantCultureIgnoreCase)) return null;
-
-        if (State.Context.Parameters?.ContainsKey(name) == true)
-            return State.Context.Parameters[name];
-
-        if (_scriptContext.WorldModel.TryResolveExpressionElement(Utility.ResolveElementName(name), out var result))
-            return result;
+        if (tryMath.handled)
+        {
+            args.Result = tryMath.result;
+            return;
+        }
 
         throw new Exception($"Unknown object or variable '{name}'");
+    }
+
+    private bool TryResolveVariable(string name, out object? result)
+    {
+        result = null;
+        if (name.Equals("null", StringComparison.InvariantCultureIgnoreCase)) return true;
+
+        if (State.Context.Parameters?.TryGetValue(name, out result) == true)
+            return true;
+
+        if (!_scriptContext.WorldModel.TryResolveExpressionElement(Utility.ResolveElementName(name), out var element))
+            return false;
+
+        result = element;
+        return true;
     }
 
     private async Task EvaluateFunctionAsync(string name, FunctionEventArgs args)
@@ -160,11 +174,16 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             return;
         }
 
-        var tryMath = await EvaluateFunctionFromTypeAsync(typeof(Math), null, name, args.Parameters);
-        if (tryMath.handled)
+        // A Math method that Quest 5 didn't have is only called when the game has no function of
+        // that name - see Quest5Math
+        if (!Quest5Math.IsNewMethod(name) || _scriptContext.WorldModel.Procedure(name) == null)
         {
-            args.Result = tryMath.result;
-            return;
+            var tryMath = await EvaluateFunctionFromTypeAsync(typeof(Math), null, name, args.Parameters);
+            if (tryMath.handled)
+            {
+                args.Result = tryMath.result;
+                return;
+            }
         }
 
         var tryStringFunctions = await EvaluateFunctionFromTypeAsync(typeof(StringFunctions), null, name, args.Parameters);
