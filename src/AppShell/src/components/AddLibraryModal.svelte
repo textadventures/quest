@@ -27,6 +27,9 @@
     let uploadedName = $state("");
     let busy = $state(false);
     let error = $state("");
+    // Why the game's folder couldn't be listed. Kept apart from `error`, which picking a mode clears.
+    let listError = $state("");
+    const errorText = (err: unknown) => err instanceof Error ? err.message : String(err);
     let inputEl: HTMLInputElement;
 
     // .aslx files already pointed to by another Included Library — each library element needs
@@ -51,7 +54,7 @@
         // The default name was picked before these were known.
         if (newName === defaultName && (isTaken(defaultName) || isOwnGame(defaultName))) newName = freeLibraryName();
     }, err => {
-        error = String(err);
+        listError = errorText(err);
     });
 
     function isOwnGame(filename: string): boolean {
@@ -98,7 +101,7 @@
         if (!file) return;
         mode = "upload";
         await libraryFilesLoaded;
-        if (!libraryFiles) return; // The folder couldn't be read; the error says so.
+        if (!libraryFiles) return; // The folder couldn't be read; listError says so.
         if (isOwnGame(file.name)) {
             error = t("addLibraryModal.ownGameError", { name: file.name });
             return;
@@ -117,7 +120,7 @@
             await uploadAsset(file);
             uploadedName = file.name;
         } catch (err) {
-            error = String(err);
+            error = errorText(err);
         } finally {
             busy = false;
         }
@@ -144,7 +147,7 @@
             await putAssetText(filename, NEW_LIBRARY_CONTENT, "application/xml");
             onconfirm(filename);
         } catch (err) {
-            error = String(err);
+            error = errorText(err);
         } finally {
             busy = false;
         }
@@ -219,6 +222,7 @@
             </div>
         </fieldset>
 
+        {#if listError}<p class="text-xs text-error-600-400">{listError}</p>{/if}
         {#if error}<p class="text-xs text-error-600-400">{error}</p>{/if}
 
         <div class="flex justify-end gap-2">

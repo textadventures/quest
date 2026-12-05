@@ -160,9 +160,16 @@ export class ElectronFileAdapter implements FileAdapter {
         const notCarried: string[] = [];
         const notCopied: string[] = [];
         if (newDir !== this.dirPath && listCarryFiles) {
-            // The old folder may be gone (the game file went missing with it): nothing to copy,
-            // and the game is already saved in the new one.
-            const carry = await listCarryFiles().catch(() => [] as string[]);
+            // The old folder may be gone (the game file went missing with it): then there's
+            // nothing to copy, and the game is already saved in the new one. The editor writes
+            // the libraries from its own copy. Any other failure to list them stops the move.
+            let carry: string[];
+            try {
+                carry = await listCarryFiles();
+            } catch (err) {
+                if (await electronApp().fs.exists(this.dirPath)) throw err;
+                carry = [];
+            }
             for (const name of carry) {
                 let bytes: Uint8Array;
                 try {
