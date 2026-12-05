@@ -73,10 +73,11 @@ public class EditableDictionary<T> : IEditableDictionary<T>, IDataWrapper
         }
 
         var value = _source[key];
-        var ownTransaction = StartTransaction(string.Format("Move '{0}'", key));
-        _source.Remove(key, UpdateSource.User);
-        _source.Add(key, value, UpdateSource.User, newIndex);
-        EndTransaction(ownTransaction);
+        InTransaction(string.Format("Move '{0}'", key), () =>
+        {
+            _source.Remove(key, UpdateSource.User);
+            _source.Add(key, value, UpdateSource.User, newIndex);
+        });
     }
 
     public void Add(string key, T value)
@@ -92,9 +93,10 @@ public class EditableDictionary<T> : IEditableDictionary<T>, IDataWrapper
             throw new InvalidOperationException("Unknown dictionary type");
         }
 
-        var ownTransaction = StartTransaction(undoEntry);
-        _source.Add(key, value, UpdateSource.User);
-        EndTransaction(ownTransaction);
+        InTransaction(undoEntry, () =>
+        {
+            _source.Add(key, value, UpdateSource.User);
+        });
     }
 
     public void Remove(params string[] keys)
@@ -110,13 +112,13 @@ public class EditableDictionary<T> : IEditableDictionary<T>, IDataWrapper
             throw new InvalidOperationException("Unknown list type");
         }
 
-        var ownTransaction = StartTransaction(undoEntry);
-        foreach (var key in keys)
+        InTransaction(undoEntry, () =>
         {
-            _source.Remove(key, UpdateSource.User);
-        }
-
-        EndTransaction(ownTransaction);
+            foreach (var key in keys)
+            {
+                _source.Remove(key, UpdateSource.User);
+            }
+        });
     }
 
     public ValidationResult CanAdd(string key)
@@ -190,25 +192,27 @@ public class EditableDictionary<T> : IEditableDictionary<T>, IDataWrapper
         RemoveWrappedItem(_wrappedItems[e.Key], (EditorUpdateSource) e.Source, e.Index);
     }
 
-    // Opens a transaction for this edit, unless the caller already has one open (for example to
-    // copy an inherited value onto the element first), in which case the edit joins it.
-    private bool StartTransaction(string description)
+    // Runs this edit in a transaction of its own, unless the caller already has one open (for
+    // example to copy an inherited value onto the element first), in which case the edit joins
+    // it. The transaction ends even if the edit throws, so a failed edit can't leave it open for
+    // every later edit to join.
+    private void InTransaction(string description, Action edit)
     {
         var logger = _controller.WorldModel.UndoLogger;
         if (logger.InTransaction)
         {
-            return false;
+            edit();
+            return;
         }
 
         logger.StartTransaction(description);
-        return true;
-    }
-
-    private void EndTransaction(bool ownTransaction)
-    {
-        if (ownTransaction)
+        try
         {
-            _controller.WorldModel.UndoLogger.EndTransaction();
+            edit();
+        }
+        finally
+        {
+            logger.EndTransaction();
         }
     }
 

@@ -130,12 +130,59 @@ public class InheritedListUndoTests
     {
         using var controller = await Load();
         var data = controller.GetEditorData("shop")!;
+        controller.StartTransaction("copy");
         var local = controller.EnsureLocalList(data, "stock", (IEditableList<string>)data.GetAttribute("stock")!);
+        controller.EndTransaction();
         var before = controller.WorldModel.UndoLogger.UndoList().Count();
 
         local.Add("plum");
 
         Assert.AreEqual(before + 1, controller.WorldModel.UndoLogger.UndoList().Count());
         CollectionAssert.AreEqual(new[] { "apple", "pear", "plum" }, ListValues(controller));
+    }
+
+    [TestMethod]
+    public async Task CopyingWithNoTransaction_IsRefused()
+    {
+        using var controller = await Load();
+        var data = controller.GetEditorData("shop")!;
+
+        Assert.ThrowsExactly<InvalidOperationException>(() =>
+            controller.EnsureLocalList(data, "stock", (IEditableList<string>)data.GetAttribute("stock")!));
+        Assert.IsTrue(IsInherited(controller, "stock"));
+    }
+
+    [TestMethod]
+    public async Task AFailedEdit_DoesNotLeaveItsTransactionOpen()
+    {
+        using var controller = await Load();
+        var data = controller.GetEditorData("shop")!;
+        var list = (IEditableList<string>)data.GetAttribute("stock")!;
+
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => list.Remove("no such key"));
+
+        Assert.IsFalse(controller.WorldModel.UndoLogger.InTransaction);
+    }
+
+    [TestMethod]
+    public async Task EditingAnItem_FindsItInTheCopy()
+    {
+        using var controller = await Load();
+        // Edits to the type's own list give its items keys the copy's won't have
+        var typeList = (IEditableList<string>)controller.GetEditorData("shoptype")!.GetAttribute("stock")!;
+        typeList.Remove(typeList.ItemsList.First().Key);
+        typeList.Add("plum");
+
+        var data = controller.GetEditorData("shop")!;
+        var inherited = (IEditableList<string>)data.GetAttribute("stock")!;
+        CollectionAssert.AreEqual(new[] { "pear", "plum" }, inherited.ItemsList.Select(i => i.Value).ToArray());
+        var pear = inherited.ItemsList.First().Key;
+
+        controller.StartTransaction("remove");
+        var (local, localKey) = controller.EnsureLocalList(data, "stock", inherited, pear);
+        local.Remove(localKey);
+        controller.EndTransaction();
+
+        CollectionAssert.AreEqual(new[] { "plum" }, ListValues(controller));
     }
 }

@@ -1216,17 +1216,17 @@ public partial class WasmEditorBridge
             {
                 // One transaction for the copy onto the element and the edit, so one Undo takes
                 // back both (#3257). The list's own Add joins it.
+                // Checked first, so a rejected edit doesn't copy the list onto the element
+                var validation = existing.CanAdd(value);
+                if (!validation.Valid)
+                {
+                    return validation.Message.ToString();
+                }
+
                 _controller.StartTransaction($"Add '{value}'");
                 try
                 {
-                    existing = _controller.EnsureLocalList(data, attribute, existing);
-                    var validation = existing.CanAdd(value);
-                    if (!validation.Valid)
-                    {
-                        return validation.Message.ToString();
-                    }
-
-                    existing.Add(value);
+                    _controller.EnsureLocalList(data, attribute, existing).Add(value);
                 }
                 finally
                 {
@@ -1256,7 +1256,8 @@ public partial class WasmEditorBridge
             return "error";
         }
 
-        if (data.GetAttribute(attribute) is not IEditableList<string> list)
+        // Checked first, so a bad key doesn't copy the list onto the element
+        if (data.GetAttribute(attribute) is not IEditableList<string> list || !list.Items.ContainsKey(key))
         {
             return "error";
         }
@@ -1266,8 +1267,9 @@ public partial class WasmEditorBridge
         _controller.StartTransaction("Remove items from list");
         try
         {
-            list = _controller.EnsureLocalList(data, attribute, list);
-            list.Remove(key);
+            // The copy's items have keys of their own
+            var (local, localKey) = _controller.EnsureLocalList(data, attribute, list, key);
+            local.Remove(localKey);
             return "ok";
         }
         catch (Exception ex)
@@ -1294,7 +1296,8 @@ public partial class WasmEditorBridge
             return "error";
         }
 
-        if (data.GetAttribute(attribute) is not IEditableList<string> list)
+        // Checked first, so a bad key doesn't copy the list onto the element
+        if (data.GetAttribute(attribute) is not IEditableList<string> list || !list.Items.ContainsKey(key))
         {
             return "error";
         }
@@ -1304,8 +1307,9 @@ public partial class WasmEditorBridge
         _controller.StartTransaction($"Update '{value}'");
         try
         {
-            list = _controller.EnsureLocalList(data, attribute, list);
-            list.Update(key, value);
+            // The copy's items have keys of their own
+            var (local, localKey) = _controller.EnsureLocalList(data, attribute, list, key);
+            local.Update(localKey, value);
             return "ok";
         }
         catch (Exception ex)
@@ -3926,17 +3930,17 @@ public partial class WasmEditorBridge
             {
                 // One transaction for the copy onto the element and the edit, so one Undo takes
                 // back both (#3257). The dictionary's own Add joins it.
+                // Checked first, so a rejected edit doesn't copy the dictionary onto the element
+                var validation = existing.CanAdd(key);
+                if (!validation.Valid)
+                {
+                    return validation.Message.ToString();
+                }
+
                 _controller.StartTransaction($"Add '{key}={value}'");
                 try
                 {
-                    existing = _controller.EnsureLocalDictionary(data, attribute, existing);
-                    var validation = existing.CanAdd(key);
-                    if (!validation.Valid)
-                    {
-                        return validation.Message.ToString();
-                    }
-
-                    existing.Add(key, value);
+                    _controller.EnsureLocalDictionary(data, attribute, existing).Add(key, value);
                 }
                 finally
                 {
@@ -3966,7 +3970,8 @@ public partial class WasmEditorBridge
             return "error";
         }
 
-        if (data.GetAttribute(attribute) is not IEditableDictionary<string> dict)
+        // Checked first, so a bad key doesn't copy the dictionary onto the element
+        if (data.GetAttribute(attribute) is not IEditableDictionary<string> dict || !dict.Items.ContainsKey(key))
         {
             return "error";
         }
@@ -4004,7 +4009,8 @@ public partial class WasmEditorBridge
             return "error";
         }
 
-        if (data.GetAttribute(attribute) is not IEditableDictionary<string> dict)
+        // Checked first, so a bad key doesn't copy the dictionary onto the element
+        if (data.GetAttribute(attribute) is not IEditableDictionary<string> dict || !dict.Items.ContainsKey(key))
         {
             return "error";
         }
@@ -4044,9 +4050,17 @@ public partial class WasmEditorBridge
             return "error";
         }
 
-        if (data.GetAttribute(attribute) is not IEditableDictionary<string> dict)
+        // Checked first, so a bad key, or a move to where it already is, doesn't copy the
+        // dictionary onto the element
+        if (data.GetAttribute(attribute) is not IEditableDictionary<string> dict || !dict.Items.ContainsKey(key)
+            || newIndex < 0 || newIndex >= dict.Items.Count)
         {
             return "error";
+        }
+
+        if (dict.Items.Keys.ToList().IndexOf(key) == newIndex)
+        {
+            return "ok";
         }
 
         // One transaction for the copy onto the element and the edit, so one Undo takes back both

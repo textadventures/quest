@@ -58,9 +58,10 @@ public class EditableList<T> : IEditableList<T>, IDataWrapper, INotifyCollection
             throw new InvalidOperationException("Unknown list type");
         }
 
-        var ownTransaction = StartTransaction(undoEntry);
-        AddInternal(item);
-        EndTransaction(ownTransaction);
+        InTransaction(undoEntry, () =>
+        {
+            AddInternal(item);
+        });
     }
 
     public void Remove(params string[] keys)
@@ -76,14 +77,13 @@ public class EditableList<T> : IEditableList<T>, IDataWrapper, INotifyCollection
             throw new InvalidOperationException("Unknown list type");
         }
 
-        var ownTransaction = StartTransaction(undoEntry);
-
-        foreach (var key in keys)
+        InTransaction(undoEntry, () =>
         {
-            _source.RemoveByIndex(_wrappedItemKeys.IndexOf(key), UpdateSource.User);
-        }
-
-        EndTransaction(ownTransaction);
+            foreach (var key in keys)
+            {
+                _source.RemoveByIndex(_wrappedItemKeys.IndexOf(key), UpdateSource.User);
+            }
+        });
     }
 
     public void Update(int index, T item)
@@ -99,10 +99,11 @@ public class EditableList<T> : IEditableList<T>, IDataWrapper, INotifyCollection
             throw new InvalidOperationException("Unknown list type");
         }
 
-        var ownTransaction = StartTransaction(undoEntry);
-        _source.Remove(_source[index], UpdateSource.User, index);
-        _source.Add(item, UpdateSource.User, index);
-        EndTransaction(ownTransaction);
+        InTransaction(undoEntry, () =>
+        {
+            _source.Remove(_source[index], UpdateSource.User, index);
+            _source.Add(item, UpdateSource.User, index);
+        });
     }
 
     public void Update(string key, T item)
@@ -185,25 +186,27 @@ public class EditableList<T> : IEditableList<T>, IDataWrapper, INotifyCollection
         RemoveWrappedItem(_wrappedItems[_wrappedItemKeys[e.Index]], (EditorUpdateSource) e.Source, e.Index);
     }
 
-    // Opens a transaction for this edit, unless the caller already has one open (for example to
-    // copy an inherited value onto the element first), in which case the edit joins it.
-    private bool StartTransaction(string description)
+    // Runs this edit in a transaction of its own, unless the caller already has one open (for
+    // example to copy an inherited value onto the element first), in which case the edit joins
+    // it. The transaction ends even if the edit throws, so a failed edit can't leave it open for
+    // every later edit to join.
+    private void InTransaction(string description, Action edit)
     {
         var logger = _controller.WorldModel.UndoLogger;
         if (logger.InTransaction)
         {
-            return false;
+            edit();
+            return;
         }
 
         logger.StartTransaction(description);
-        return true;
-    }
-
-    private void EndTransaction(bool ownTransaction)
-    {
-        if (ownTransaction)
+        try
         {
-            _controller.WorldModel.UndoLogger.EndTransaction();
+            edit();
+        }
+        finally
+        {
+            logger.EndTransaction();
         }
     }
 

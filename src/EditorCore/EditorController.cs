@@ -1247,6 +1247,7 @@ public sealed class EditorController : IDisposable
     /// </summary>
     public IEditableList<string> EnsureLocalList(IEditorData data, string attribute, IEditableList<string> list)
     {
+        RequireTransaction();
         if (!IsInheritedAttribute(data, attribute))
         {
             return list;
@@ -1263,11 +1264,30 @@ public sealed class EditorController : IDisposable
     }
 
     /// <summary>
+    /// <see cref="EnsureLocalList"/> for an edit to one item, given by its key in
+    /// <paramref name="list"/>. Returns that item's key in the list to edit, as a copy's items
+    /// have keys of their own.
+    /// </summary>
+    public (IEditableList<string> List, string Key) EnsureLocalList(IEditorData data, string attribute,
+        IEditableList<string> list, string key)
+    {
+        var index = list.ItemsList.Select(i => i.Key).ToList().IndexOf(key);
+        if (index < 0)
+        {
+            throw new ArgumentException($"Key '{key}' not found", nameof(key));
+        }
+
+        var local = EnsureLocalList(data, attribute, list);
+        return (local, local.ItemsList.ElementAt(index).Key);
+    }
+
+    /// <summary>
     /// The dictionary version of <see cref="EnsureLocalList"/>.
     /// </summary>
     public IEditableDictionary<string> EnsureLocalDictionary(IEditorData data, string attribute,
         IEditableDictionary<string> dictionary)
     {
+        RequireTransaction();
         if (!IsInheritedAttribute(data, attribute))
         {
             return dictionary;
@@ -1281,6 +1301,15 @@ public sealed class EditorController : IDisposable
 
         data.SetAttribute(attribute, copy);
         return (IEditableDictionary<string>)data.GetAttribute(attribute)!;
+    }
+
+    // Without one, the copy onto the element isn't recorded, and Undo can't take it back (#3257)
+    private void RequireTransaction()
+    {
+        if (!WorldModel.UndoLogger.InTransaction)
+        {
+            throw new InvalidOperationException("Copying an inherited value onto an element needs a transaction");
+        }
     }
 
     private static bool IsInheritedAttribute(IEditorData data, string attribute)
