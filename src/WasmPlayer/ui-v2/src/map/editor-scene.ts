@@ -201,10 +201,22 @@ export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
     const hiddenExits: SceneLine[] = [];
     const linesByExit = new Map<string, SceneLine>();
     const unlabelled: (SceneRoom & { top: boolean })[] = [];
+    const sameBox = (a: SceneRoom, b: SceneRoom) => a.z === b.z && a.x === b.x && a.y === b.y
+        && a.width === b.width && a.length === b.length;
+    // Not a room with the same box: CoreGrid puts rooms joined by in and out in the same place, and
+    // neither is inside the other (#3249)
     const encloses = (outer: SceneRoom, inner: SceneRoom) => outer !== inner && outer.z === inner.z
+        && !sameBox(outer, inner)
         && inner.x >= outer.x && inner.y >= outer.y
         && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.length <= outer.y + outer.length;
     const allRooms = [...sceneRooms.values()];
+    // A room with another drawn over it in the same box can't be seen, so the editor doesn't name
+    // it or show what's in it: the names would be drawn one over the other (#3249)
+    const covered = new Set<string>();
+    drawOrder.forEach((room, i) => {
+        const at = sceneRooms.get(room.name)!;
+        if (drawOrder.slice(i + 1).some(later => sameBox(at, sceneRooms.get(later.name)!))) covered.add(room.name);
+    });
 
     for (const room of drawOrder) {
         const at = sceneRooms.get(room.name)!;
@@ -216,8 +228,13 @@ export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
         if (room.label) {
             // Where Grid_DrawRoom puts it
             calls.push(['drawLabel', [at.x + room.width / 2, at.y + room.length / 2 - 0.5, at.z, room.label, room.labelColour ?? 'Black']]);
-        } else {
-            unlabelled.push({ ...at, top: room.name === data.startRoom || allRooms.some(r => encloses(at, r)) });
+        } else if (!covered.has(room.name)) {
+            // Along the top in the start room's box, too, clear of the player's dot
+            const startBox = data.startRoom ? sceneRooms.get(data.startRoom) : undefined;
+            unlabelled.push({
+                ...at,
+                top: room.name === data.startRoom || (!!startBox && sameBox(at, startBox)) || allRooms.some(r => encloses(at, r)),
+            });
         }
 
         // Its exits' lines, on its level. Grid_DrawRoom draws an exit only when it's visible and
@@ -297,7 +314,7 @@ export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
         list.push(object);
         objectsByRoom.set(object.room, list);
     }
-    const contents: SceneContents[] = ordered.filter(r => objectsByRoom.has(r.name)).map(r => ({
+    const contents: SceneContents[] = ordered.filter(r => objectsByRoom.has(r.name) && !covered.has(r.name)).map(r => ({
         room: r,
         objects: objectsByRoom.get(r.name)!,
         listable: !rooms.get(r.name)!.label && !allRooms.some(other => encloses(r, other)),
@@ -330,13 +347,14 @@ export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
 
 /**
  * The room at a point on a level, in grid squares: the smallest one there, so a room inside
- * another is picked over the one around it.
+ * another is picked over the one around it. Of two the same size, the one drawn last, which is
+ * the one you see (#3249).
  */
 export function roomAt(scene: Scene, x: number, y: number, z: number): string | undefined {
     let best: SceneRoom | undefined;
     for (const room of scene.rooms) {
         if (room.z !== z || x < room.x || y < room.y || x > room.x + room.width || y > room.y + room.length) continue;
-        if (!best || room.width * room.length < best.width * best.length) best = room;
+        if (!best || room.width * room.length <= best.width * best.length) best = room;
     }
     return best?.name;
 }
