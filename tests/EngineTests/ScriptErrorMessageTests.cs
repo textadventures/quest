@@ -19,6 +19,7 @@ public class ScriptErrorMessageTests
     public void Setup()
     {
         _worldModel = Helpers.CreateWorldModel();
+        _worldModel.Version = WorldModel.EditorSaveVersion;
         _scriptContext = new ScriptContext(_worldModel);
         _scriptFactory = new ScriptFactory(_worldModel);
 
