@@ -15,7 +15,11 @@
 //   failing fast. The options go third: waitForFunction(fn, null, { timeout: N });
 // - a script passes waitForFunction an async function. Playwright doesn't await the
 //   predicate, and a Promise is truthy, so the wait ends at the first poll with
-//   whatever the Promise resolves to. Poll an async check from the test instead.
+//   whatever the Promise resolves to. Poll an async check from the test instead;
+// - a script imports Playwright's `_electron` itself instead of `electron` from
+//   lib/electron.mjs, which starts the app in the background so a local run doesn't
+//   keep taking focus. Any import, require() or `x._electron` of it counts, in .mjs,
+//   .js or .cjs files.
 // Runs on every PR as the required check_e2e_manifest job, with no npm install, so it
 // reads the config as text rather than importing it.
 //
@@ -106,18 +110,32 @@ function callArgs(src, open) {
     return trimmed;
 }
 
-function scriptsUnder(dir) {
+function scriptsUnder(dir, pattern = /\.mjs$/) {
     return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
         if (entry.name === 'node_modules' || entry.name.startsWith('.')) return [];
         const path = join(dir, entry.name);
-        if (entry.isDirectory()) return scriptsUnder(path);
-        return entry.name.endsWith('.mjs') && path !== import.meta.filename ? [path] : [];
+        if (entry.isDirectory()) return scriptsUnder(path, pattern);
+        return pattern.test(entry.name) && path !== import.meta.filename ? [path] : [];
     });
 }
 
-const misplacedOptions = [], asyncPredicates = [];
-for (const path of scriptsUnder(here)) {
+const misplacedOptions = [], asyncPredicates = [], directElectron = [];
+const electronLauncher = join(here, 'lib', 'electron.mjs');
+// Any way of getting Playwright's _electron: a static import (named, or alongside a
+// default), destructuring a require() or dynamic import(), or a property read such as
+// `pw._electron` off a namespace import. Comments are left out first, since several
+// spec headers mention the launcher by name.
+function reachesPlaywrightElectron(src) {
+    const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+    return /\bimport\s[^;]*?\b_electron\b[^;]*?\bfrom\s*['"](@playwright\/test|playwright(-core)?)['"]/.test(code)
+        || /\{[^}]*\b_electron\b[^}]*\}\s*=\s*(await\s+import|require)\s*\(/.test(code)
+        || /\._electron\b/.test(code);
+}
+for (const path of scriptsUnder(here, /\.(mjs|js|cjs)$/)) {
     const src = readFileSync(path, 'utf8');
+    if (path !== electronLauncher && reachesPlaywrightElectron(src)) {
+        directElectron.push(relative(here, path).split(sep).join('/'));
+    }
     for (const m of src.matchAll(/\bwaitForFunction\s*\(/g)) {
         const args = callArgs(src, m.index + m[0].length - 1);
         const where = `${relative(here, path).split(sep).join('/')}:${src.slice(0, m.index).split('\n').length}`;
@@ -130,6 +148,10 @@ if (misplacedOptions.length) {
 }
 if (asyncPredicates.length) {
     problems.push(`waitForFunction doesn't await an async predicate, and a Promise is truthy, so it stops at the first poll; poll the async check from the test instead:\n  ${asyncPredicates.join('\n  ')}`);
+}
+
+if (directElectron.length) {
+    problems.push(`Import \`electron\` from lib/electron.mjs instead of Playwright's \`_electron\`, so the app starts in the background and doesn't take focus:\n  ${directElectron.join('\n  ')}`);
 }
 
 if (problems.length) {

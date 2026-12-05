@@ -13,11 +13,11 @@
 //  - no text field focused (tree/canvas) -> app-level "undo" menu-action
 //    still fires, preserving the original app-level undo behavior.
 //
-// Uses Playwright's _electron launcher against the already-built
+// Uses Playwright's Electron launcher (through ../lib/electron.mjs) against the already-built
 // src/ElectronApp/dist — run electron.sh once first (or the build steps
 // inside it) so dist/ and resources/app-static exist.
 import { test } from '@playwright/test';
-import { _electron as electron } from 'playwright';
+import { electron } from '../lib/electron.mjs';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';

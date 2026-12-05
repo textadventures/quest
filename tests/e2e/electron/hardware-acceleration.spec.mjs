@@ -10,7 +10,7 @@
 //   3. on again, but --disable-hardware-acceleration turns it off for the run
 //      without changing the saved setting.
 import { test } from '@playwright/test';
-import { _electron as electron } from 'playwright';
+import { electron } from '../lib/electron.mjs';
 import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

@@ -13,7 +13,7 @@
 // on and WAYLAND_DISPLAY set, starting the app has to start another copy with
 // --ozone-platform=x11 and exit.
 import { test } from '@playwright/test';
-import { _electron as electron } from 'playwright';
+import { electron } from '../lib/electron.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

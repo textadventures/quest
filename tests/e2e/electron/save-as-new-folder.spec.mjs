@@ -13,10 +13,10 @@
 //    are no files left to copy, but the game is saved, and so are the libraries, from the editor's
 //    own copy.
 //
-// Uses Playwright's _electron launcher against the already-built src/ElectronApp/dist — run the
+// Uses Playwright's Electron launcher (through ../lib/electron.mjs) against the already-built src/ElectronApp/dist — run the
 // build steps in electron.sh once first so dist/ and resources/app-static exist.
 import { test } from '@playwright/test';
-import { _electron as electron } from 'playwright';
+import { electron } from '../lib/electron.mjs';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

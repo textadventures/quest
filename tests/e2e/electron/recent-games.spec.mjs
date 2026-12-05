@@ -2,7 +2,7 @@
 // a game folder tracks it, it shows up on the /open page's Recent section and
 // in the native File > Open Recent submenu, clicking a recent entry loads it
 // directly (no picker), and Remove/Clear both work. Uses Playwright's
-// _electron launcher against the already-built src/ElectronApp/dist — run
+// Electron launcher (through ../lib/electron.mjs) against the already-built src/ElectronApp/dist — run
 // the build steps in electron.sh once first (dotnet build WasmEditor/WasmPlayer
 // Debug, npm run build in AppShell and ElectronApp) so dist/ and
 // resources/app-static exist.
@@ -19,7 +19,7 @@
 // this doesn't pollute or depend on whatever the user has actually opened
 // before.
 import { test } from '@playwright/test';
-import { _electron as electron } from 'playwright';
+import { electron } from '../lib/electron.mjs';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
