@@ -181,12 +181,12 @@ interface ElectronForceX11Api {
     set(forced: boolean): Promise<ElectronForceX11State>;
 }
 
-// id: catalog game (textadventures.co.uk id); omitted: a locally-picked
+// id: catalog game (textadventures.co.uk id). handoff: a locally-picked
 // file, whose bytes/resources the caller hands over separately via the
-// 'quest-play-local' BroadcastChannel — see ipc/player.ts and
-// components/PlayCatalog.svelte.
+// 'quest-play-local:<handoff>' BroadcastChannel — see ipc/player.ts and
+// lib/filesystem/local-play.ts. One or the other is required.
 interface ElectronPlayerApi {
-    openWindow(request?: { id?: string }): Promise<boolean>;
+    openWindow(request: { id?: string; handoff?: string }): Promise<boolean>;
     // Fired by a file-association open of a play-kind file (.quest/.asl/.cas)
     // while a window already exists — see ElectronApp's main.ts
     // (routeOpenedFile) and preload.ts. PlayCatalog.svelte's listener

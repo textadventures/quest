@@ -3,6 +3,7 @@ import path from "node:path";
 import { trackWindowState, windowBoundsFor } from "../window-state-store";
 import { isSafeExternalUrl } from "../external-url";
 import { isPlayerNavigationAllowed } from "../player-navigation";
+import { playerWindowUrl } from "../player-window-url";
 
 // Keeps a player window on the player's own pages (see player-navigation.ts):
 // a game can't take the window, and player-preload.ts's bridges, to another
@@ -27,14 +28,6 @@ export function guardPlayerNavigation(contents: WebContents, origin: string): vo
     contents.on("will-redirect", (event) => {
         if (event.isMainFrame && !isPlayerNavigationAllowed(event.url, origin)) event.preventDefault();
     });
-}
-
-export interface PlayerWindowRequest {
-    // Catalog game (textadventures.co.uk id) vs. a locally-picked file whose
-    // bytes/resource-request handling PlayCatalog.svelte hands over the
-    // BroadcastChannel once this window signals 'ready' — see wasm-player.js's
-    // `source=local` boot branch.
-    id?: string;
 }
 
 // Games can't open further windows of their own — same-origin player
@@ -158,17 +151,17 @@ function keepOnPage(contents: WebContents, pageUrl: string): void {
 // executed via eval (see wasm-player.js's WebPlayer.runJs) — an untrusted
 // trust boundary that must never get window.electronApp's fs/dialog bridge.
 // A locally-picked game's sibling resources are instead resolved by
-// PlayCatalog.svelte (which *does* have fs access) answering
-// 'resource-request' messages over the same BroadcastChannel used to hand
-// over the initial game bytes, exactly like the existing editor-preview path.
+// local-play.ts (which *does* have fs access) answering 'resource-request'
+// messages over the same BroadcastChannel used to hand over the initial game
+// bytes, named after the window's handoff token.
 export function registerPlayerHandlers(getOrigin: () => string | null): void {
-    ipcMain.handle("player:openWindow", (_event, request?: PlayerWindowRequest) => {
+    ipcMain.handle("player:openWindow", (_event, request: unknown) => {
         const origin = getOrigin();
         if (!origin) return false;
 
-        const url = request?.id
-            ? `${origin}/player/?id=${encodeURIComponent(request.id)}`
-            : `${origin}/player/?source=local`;
+        // Null for a local game with no handoff token: see playerWindowUrl.
+        const url = playerWindowUrl(origin, request);
+        if (!url) return false;
 
         const win = new BrowserWindow({
             ...windowBoundsFor("player", { width: 1000, height: 800 }),

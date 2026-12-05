@@ -227,7 +227,7 @@ contextBridge.exposeInMainWorld("electronApp", {
         // creation isn't subject to them), which is what lets Play launch
         // straight from a single file-picker click instead of needing a
         // second "Start" click to satisfy a fresh gesture.
-        openWindow: (request?: { id?: string }): Promise<boolean> => ipcRenderer.invoke("player:openWindow", request),
+        openWindow: (request?: { id?: string; handoff?: string }): Promise<boolean> => ipcRenderer.invoke("player:openWindow", request),
         // Fired when the OS launches or relaunches the app via a play-kind
         // file association (.quest/.asl/.cas) while a window already exists
         // — main.ts's routeOpenedFile sends this instead of focusing straight
