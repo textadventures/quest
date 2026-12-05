@@ -117,25 +117,27 @@ public sealed class QuestList<T> : IMutableField, IQuestList, IList<T>, ICollect
 
     public bool RequiresCloning => true;
 
-    // Untyped IQuestList access: a null item is passed straight through when T is a reference type
+    // Untyped IQuestList access: a null item is passed straight through when T is a reference type.
+    // An item of another type can't be in the list, so removing it does nothing and checking for it
+    // gives false, and adding it says which type of value can't go in which type of list.
     public void Add(object? item)
     {
-        AddInternal((T) item!, UpdateSource.System);
+        AddInternal(CastForAdd(item), UpdateSource.System);
     }
 
     public void Add(object? item, UpdateSource source)
     {
-        AddInternal((T) item!, source);
+        AddInternal(CastForAdd(item), source);
     }
 
     public void Add(object? item, UpdateSource source, int index)
     {
-        AddInternal((T) item!, source, index);
+        AddInternal(CastForAdd(item), source, index);
     }
 
     public bool Remove(object? item)
     {
-        return RemoveInternal((T) item!);
+        return IsListType(item) && RemoveInternal((T) item!);
     }
 
     public void Remove(object? item, UpdateSource source, int index)
@@ -145,7 +147,20 @@ public sealed class QuestList<T> : IMutableField, IQuestList, IList<T>, ICollect
 
     public bool Contains(object? item)
     {
-        return _list.Contains((T) item!);
+        return IsListType(item) && _list.Contains((T) item!);
+    }
+
+    private static bool IsListType(object? item) => item is T || (item == null && default(T) == null);
+
+    private static T CastForAdd(object? item)
+    {
+        if (!IsListType(item))
+        {
+            throw new Exception(
+                $"Cannot add {Functions.ExpressionOwner.DescribeValue(item)} to a {WorldModel.ConvertTypeToTypeName(typeof(QuestList<T>))}");
+        }
+
+        return (T) item!;
     }
 
     public object? this[int index] => _list[index];

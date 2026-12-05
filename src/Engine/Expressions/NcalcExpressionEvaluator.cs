@@ -633,9 +633,10 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             if (args.Parameters.Count != 2)
                 throw new Exception("Subscript operator requires exactly 2 operands");
             var collection = await args.Parameters.EvaluateAsync(0);
+            State.LastNullPropertyAccessDescription = null;
             var key = CoerceLong(await args.Parameters.EvaluateAsync(1));
             if (collection is IQuestList)
-                return _expressionOwner.ListItem(collection, (int) key!);
+                return _expressionOwner.ListItem(collection, ListIndex(key));
             return _expressionOwner.DictionaryItem(collection, key?.ToString());
         }
 
@@ -677,6 +678,25 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             i => args.Parameters.EvaluateAsync(i));
     }
 
+    // The index in "list[index]". An index worked out with a division ("list[count / 2.0]") is a
+    // double, so a whole-number double is accepted too.
+    private int ListIndex(object? key)
+    {
+        switch (key)
+        {
+            case int i:
+                return i;
+            case double d when d == Math.Floor(d) && d is >= int.MinValue and <= int.MaxValue:
+                return (int) d;
+            case null:
+                throw new Exception(State.LastNullPropertyAccessDescription != null
+                    ? $"Cannot use '{State.LastNullPropertyAccessDescription}' as a list index, as it is null (it has not been set)."
+                    : "Cannot use null as a list index - check whether the index has been assigned a value.");
+            default:
+                throw new Exception($"A list index must be a whole number, but got {ExpressionOwner.DescribeValue(key)}.");
+        }
+    }
+
     private async Task<object?> RunQuestProcedureAsync(string name, int argCount, Func<int, Task<object?>> evaluateArgAsync)
     {
         var proc = _scriptContext.WorldModel.Procedure(name);
@@ -686,11 +706,14 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             throw new Exception($"Unknown function '{name}'");
         }
 
+        var paramNames = proc.Fields[FieldDefinitions.ParamNames];
+        ExpressionOwner.CheckArgumentCount(name, argCount, paramNames?.Count ?? 0);
+
         var parameters = new Parameters();
 
         for (var cnt = 0; cnt < argCount; cnt++)
         {
-            parameters.Add((string) proc.Fields[FieldDefinitions.ParamNames]![cnt]!, await evaluateArgAsync(cnt));
+            parameters.Add((string) paramNames![cnt]!, await evaluateArgAsync(cnt));
         }
 
         return await _scriptContext.WorldModel.RunProcedureAsync(name, parameters, true);

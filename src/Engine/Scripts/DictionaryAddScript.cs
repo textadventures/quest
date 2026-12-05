@@ -47,7 +47,18 @@ public class DictionaryAddScript : ScriptBase
     {
         if (await _dictionary.ExecuteAsync(c) is IDictionary result)
         {
-            result.Add(await _key.ExecuteAsync(c), await _value.ExecuteAsync(c));
+            var key = await _key.ExecuteAsync(c);
+            if (key == null)
+            {
+                throw new Exception($"Cannot add a null key to dictionary '{_dictionary.Save()}'");
+            }
+
+            if (result.Contains(key))
+            {
+                throw new Exception($"Cannot add key '{key}' to dictionary '{_dictionary.Save()}', as it already has that key");
+            }
+
+            result.Add(key, await _value.ExecuteAsync(c));
         }
         else
         {
