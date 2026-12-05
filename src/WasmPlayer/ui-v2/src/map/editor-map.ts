@@ -32,7 +32,7 @@
 import { type ExitHandle, LEVEL_DIRECTIONS, exitHandles } from './editor-edits.ts';
 import {
     type FittedObject, type Scene, type SceneContents, type SceneLine, type SceneOptions, type SceneRoom,
-    PLAYER_BORDER, PLAYER_RADIUS, buildScene, exitAt, findReturnExit, fitLabel, fitObjects, levelBounds, objectAt, roomAt,
+    PLAYER_BORDER, PLAYER_RADIUS, buildScene, exitAt, findReturnExit, fitLabel, fitObjects, levelBounds, objectAt, roomAt, sameBox,
 } from './editor-scene.ts';
 import type { Direction, MapData, MapObject } from './layout.ts';
 import { createView } from './renderer.ts';
@@ -388,7 +388,8 @@ class EditorMapView implements EditorMap {
                 // In bold, as a heading
                 nameLines = name ? fitLabel(room.name, width, height, NAME_LINE_PX, measureObject, 2) : [];
                 if (nameLines.length > 0) linesTopPx += nameLines.length * NAME_LINE_PX + OBJECTS_GAP_PX;
-                if (room === scene.start) {
+                // Below the player's dot, in the start room or a room drawn over it
+                if (scene.start && sameBox(room, scene.start)) {
                     const belowDot = (room.length * s / 2 + PLAYER_RADIUS + PLAYER_BORDER / 2) * zoom + OBJECTS_GAP_PX;
                     linesTopPx = Math.max(linesTopPx, belowDot);
                 }

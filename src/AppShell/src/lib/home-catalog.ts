@@ -1,4 +1,5 @@
 import { PUBLIC_APPSHELL_VERSION } from "$app/env/public";
+import { writable } from "svelte/store";
 import { isElectron } from "./runtime";
 
 export interface CatalogGame {
@@ -94,13 +95,35 @@ function clientInfoParams(): URLSearchParams {
     return params;
 }
 
-export async function fetchCatalog(): Promise<{ categories: CatalogCategory[]; update: UpdateInfo | null }> {
+export interface CatalogResult {
+    categories: CatalogCategory[];
+    update: UpdateInfo | null;
+}
+
+// The newest release, when this desktop build is older (see UpdateInfo).
+// Every catalog fetch sets it, and the layout shows UpdateBanner from it, so
+// the banner is on Create and game pages too, not just on Play.
+export const availableUpdate = writable<UpdateInfo | null>(null);
+
+// A fetch already under way is shared, so the layout's update check and the
+// Play tab's catalog don't make two requests when the app starts on Play. It
+// isn't kept once it settles: the Play tab fetches afresh each time it opens.
+let catalogInFlight: Promise<CatalogResult> | null = null;
+
+export function fetchCatalog(): Promise<CatalogResult> {
+    catalogInFlight ??= fetchCatalogFromServer().finally(() => { catalogInFlight = null; });
+    return catalogInFlight;
+}
+
+async function fetchCatalogFromServer(): Promise<CatalogResult> {
     const params = clientInfoParams();
     params.set("maxAslVersion", String(MAX_ASL_VERSION));
     const response = await fetch(`${API_ROOT}/Catalog?${params}`);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json() as { categories: CatalogCategory[]; update: UpdateInfo | null };
-    return { categories: data.categories, update: data.update ?? null };
+    const update = data.update ?? null;
+    availableUpdate.set(update);
+    return { categories: data.categories, update };
 }
 
 export async function fetchGameDetails(id: string): Promise<GameDetails> {

@@ -931,7 +931,9 @@ function broadcastPreviewLink(): PreviewLink {
         post: (message) => { if (!closed) bc.postMessage({ ...message, editor: id }); },
         onMessage: (handler) => {
             bc.onmessage = ({ data }) => {
-                if (data?.type === "game-request" && data.editor !== id) return;
+                // Every editor tab hears every Preview tab: answer only our own Preview's requests,
+                // or a tab without the file would answer "not found" for the one that has it.
+                if ((data?.type === "game-request" || data?.type === "resource-request") && data.editor !== id) return;
                 handler(data as PreviewMessage);
             };
         },
@@ -1263,6 +1265,9 @@ async function handlePreviewMessage(link: PreviewLink, adapter: FileAdapter, sen
         if (blob) {
             const dataUrl = await blobToDataUrl(withGuessedMimeType(blob, data.name));
             link.post({ type: "resource-response", id: data.id, dataUrl });
+        } else {
+            // Not there: say so, so the player goes on now rather than when its wait runs out.
+            link.post({ type: "resource-response", id: data.id, dataUrl: null });
         }
     } else if (data.type === "show-in-editor") {
         // A script error's "Show in editor" link in the play-test

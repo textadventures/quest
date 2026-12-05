@@ -670,7 +670,9 @@
     l = NewObjectList()
     foreach (o, lst) {
       if (not Equal(o, null)) {
-        if (IndexOf(l, o) = -1) {
+        // ListContains, not IndexOf: IndexOf is a script loop, which made this slow for long lists such as
+        // a command's scope in a game with many objects (#3231)
+        if (not ListContains(l, o)) {
           list add (l, o)
         }
       }

@@ -1,0 +1,18 @@
+<asl version="620">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="MissingScriptTest">
+    <start type="script">
+      msg ("The game has started.")
+    </start>
+  </game>
+  <!-- No such file (#3346): the game starts without it, and the script after it still loads. -->
+  <javascript src="no-such-script.js" />
+  <javascript src="missing-script-test.js" />
+  <object name="room">
+    <isroom />
+    <object name="player">
+      <inherit name="editor_player" />
+    </object>
+  </object>
+</asl>

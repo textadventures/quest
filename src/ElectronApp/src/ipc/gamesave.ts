@@ -1,5 +1,5 @@
 import { ipcMain, type IpcMainInvokeEvent, type WebContents } from "electron";
-import { listSaves, saveGame, loadGame, deleteSaveSlot, renameSaveSlot, isValidSlotIndex } from "../save-store";
+import { listSaves, saveGame, loadGame, deleteSaveSlot, renameSaveSlot, moveSaveSlot, isValidSlotIndex } from "../save-store";
 import { SaveScopes } from "../save-scope";
 
 // The player window runs the game's own JavaScript, which can call the bridge
@@ -102,5 +102,13 @@ export function registerGameSaveHandlers(): void {
 
     ipcMain.handle("gamesave:delete", async (event, gameId: string, slotIndex: number) =>
         deleteSaveSlot(checkGameId(event, gameId), checkSlotIndex(slotIndex)),
+    );
+
+    // Both games must be ones the page claimed: the player moves saves from the
+    // file name it claimed to its game's own key.
+    ipcMain.handle(
+        "gamesave:move",
+        async (event, fromGameId: string, fromSlotIndex: number, toGameId: string, toSlotIndex: number) =>
+            moveSaveSlot(checkGameId(event, fromGameId), checkSlotIndex(fromSlotIndex), checkGameId(event, toGameId), checkSlotIndex(toSlotIndex)),
     );
 }

@@ -19,6 +19,8 @@
     import HomeHeader from "#components/HomeHeader.svelte";
     import HomeTabs from "#components/HomeTabs.svelte";
     import BetaBanner from "#components/BetaBanner.svelte";
+    import UpdateBanner from "#components/UpdateBanner.svelte";
+    import { availableUpdate, fetchCatalog } from "#lib/home-catalog.js";
     import ConfirmDialog from "#components/ConfirmDialog.svelte";
     import Toast from "#components/Toast.svelte";
     import SettingsModal from "#components/SettingsModal.svelte";
@@ -73,6 +75,20 @@
 
     onMount(() => {
         void initTheme();
+    });
+
+    // The desktop app's update check: the catalog response says whether a
+    // newer release is out (see UpdateInfo). Started here, not only by the
+    // Play tab, so the banner also shows when the app opens on Create, or
+    // once it leaves the editor it opened in (the editor has no tab bar, so
+    // no banner). Not in the Microsoft Store build: the Store
+    // updates the app itself, and the banner's link is the GitHub installer,
+    // a different install.
+    const checksForUpdates = isElectron() && !window.electronApp?.windowsStore;
+    onMount(() => {
+        if (!checksForUpdates) return;
+        // No banner is the right outcome when the check fails (offline, say).
+        fetchCatalog().catch(() => { /* ignored */ });
     });
 
     onMount(() => {
@@ -171,10 +187,18 @@
 
 {#if $localeReady}
     {#if showTabs}
-        <!-- The beta banner goes inside the measured bar, so /open's centering
-             allows for it. It isn't shown in the editor (/edit), which fills
+        <!-- The update and beta banners go inside the measured bar, so /open's
+             centering allows for them. It isn't shown in the editor (/edit), which fills
              the whole window. -->
         <div class={isPlayContext ? "bg-surface-950" : ""} bind:clientHeight={homeBarHeight}>
+            {#if checksForUpdates && $availableUpdate}
+                <!-- Keyed so a newer release (Play refetches the catalog)
+                     remounts it: a fresh banner rechecks its dismissal
+                     against the new version instead of staying hidden. -->
+                {#key $availableUpdate.latestVersion}
+                    <UpdateBanner update={$availableUpdate} />
+                {/key}
+            {/if}
             {#if isBetaSite}
                 <BetaBanner />
             {/if}

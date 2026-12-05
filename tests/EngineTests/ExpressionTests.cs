@@ -97,6 +97,38 @@ public class ExpressionTests
         }
     }
 
+    // The string functions and cast() give the same answer whatever the player's locale.
+    [TestMethod]
+    [DataRow("sv-SE", "cast(1.5, string)", "1.5")]
+    [DataRow("sv-SE", "cast(\"1.5\", double)", 1.5)]
+    [DataRow("sv-SE", "cast(\"1.5\", int)", 1)]
+    [DataRow("sv-SE", "IsNumeric(\"1.5\")", true)]
+    [DataRow("sv-SE", "IsNumeric(\"1,5\")", true)]
+    [DataRow("sv-SE", "IsNumeric(\"1.5.\")", false)]
+    [DataRow("sv-SE", "IsNumeric(\"&H1F\")", true)]
+    [DataRow("sv-SE", "IsNumeric(\"Infinity\")", false)]
+    [DataRow("sv-SE", "IsNumeric(\"NaN\")", false)]
+    [DataRow("sv-SE", "IsNumeric(\"\u00a45\")", false)]
+    [DataRow("sv-SE", "IsInt(\"\u22125\")", false)]
+    [DataRow("sv-SE", "IsInt(\"-5\")", true)]
+    [DataRow("tr-TR", "LCase(\"TITLE\")", "title")]
+    [DataRow("tr-TR", "UCase(\"title\")", "TITLE")]
+    [DataRow("tr-TR", "CapFirst(\"in\")", "In")]
+    [DataRow("tr-TR", "IsNumeric(\"1.5\")", true)]
+    public async Task StringFunctionsIgnoreThePlayersLocale(string culture, string expression, object expectedResult)
+    {
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo(culture);
+            (await RunExpressionGeneric(expression)).ShouldBe(expectedResult);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+    }
+
     [TestMethod]
     public void ExpressionResultFormatsDoublesInvariantly()
     {

@@ -202,7 +202,9 @@ public partial class Template
 
             var templateName = match.Groups["name"].Value;
             var templateValue = GetText(templateName, false) ?? "[" + templateName + "]";
-            text = regex.Replace(text, templateValue, 1, start);
+            // Spliced in rather than passed to Regex.Replace, which would read a "$" in the
+            // template's text as part of a replacement pattern ("$0", "$$").
+            text = string.Concat(text.AsSpan(0, match.Index), templateValue, text.AsSpan(match.Index + match.Length));
             start = match.Index + templateValue.Length;
             if (start >= text.Length)
             {

@@ -71,7 +71,8 @@ public class ShowMenuScript : ScriptBase
         if (options is IList<string> stringListOptions)
         {
             if (stringListOptions.Count == 0) throw new Exception("No menu options specified");
-            optionsDictionary = stringListOptions.ToDictionary(o => o);
+            // The same option twice (two objects with the same alias) needs only one entry.
+            optionsDictionary = stringListOptions.Distinct().ToDictionary(o => o);
         }
         else if (options is IDictionary<string, string> stringDictionaryOptions)
         {

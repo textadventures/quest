@@ -515,6 +515,24 @@ public class CallbackTests
         list.IndexOf("timer ran").ShouldBeLessThan(list.IndexOf("command ran"));
     }
 
+    // A timer that fell behind (a long gap between ticks) runs once and then waits a whole
+    // interval again. It used to move on by one interval per run, so the next delay came back
+    // negative, the host's clock stopped, and the timer ran once per command until it caught up.
+    [TestMethod]
+    public async Task Tick_TimerFarBehind_RunsOnceAndAsksForAPositiveDelay()
+    {
+        var driver = await GameDriver.LoadAsync("callbacktest.aslx");
+
+        var output = await driver.TickAsync(600);
+
+        output.Count(o => o == "timer ran").ShouldBe(1);
+        driver.RequestedTimerTicks.ShouldBe([5]);
+
+        (await driver.SendCommandAsync("testtimerrace")).ShouldNotContain("timer ran");
+        (await driver.TickAsync(4)).ShouldNotContain("timer ran");
+        (await driver.TickAsync(1)).ShouldContain("timer ran");
+    }
+
     // An 'on ready' encountered inside another 'on ready' callback should be queued
     // and run after the outer callback completes — not nested inside it.
     // Without the AddOnReady fix, the old code ran inner callbacks immediately (nested),

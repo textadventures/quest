@@ -36,6 +36,16 @@ _GetSlotArmour(char, slot)
 _GetWornClothingLocation()
 ```
 
+## _HtmlAttribute
+```quest
+_HtmlAttribute(text)
+```
+
+## _OopsCorrectedCommand
+```quest
+_OopsCorrectedCommand(newtext)
+```
+
 ## _SetGarmentAlias
 ```quest
 _SetGarmentAlias(object)
@@ -54,6 +64,11 @@ _SetVerbList(garment, list, s)
 ## _SetVerbsForGarment
 ```quest
 _SetVerbsForGarment(garment)
+```
+
+## _TopLevelInstr
+```quest
+_TopLevelInstr(text, separator)
 ```
 
 ## AddAccentToken

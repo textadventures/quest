@@ -89,6 +89,16 @@ test('save-slot-path', async () => {
         }
         console.log('PASS: rename with a bad slot index rejected');
 
+        // move takes two slot indexes, and checks both.
+        for (const [from, to] of [[escape('secret'), 0], [0, escape('evil')], [-1, 0], [0, '1']]) {
+            const result = await call('move', [gameId, from, gameId, to]);
+            if (!result.rejected) throw new Error(`move from slot ${String(from)} to slot ${String(to)} was accepted`);
+        }
+        if (readFileSync(secretPath, 'utf-8') !== 'secret' || existsSync(join(outsideDir, 'evil.bin'))) {
+            throw new Error('move read or wrote a file outside the saves folder');
+        }
+        console.log('PASS: move with a bad slot index rejected');
+
         // encodeURIComponent leaves "." and "..", so a game id of ".." used to
         // name userData itself as the game's save folder.
         for (const badId of ['..', '.', '']) {

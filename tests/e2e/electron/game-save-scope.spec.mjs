@@ -88,7 +88,9 @@ test('game-save-scope', async () => {
         await expectRejected('save', [otherGameId, 1, new TextEncoder().encode('added'), 'Added']);
         await expectRejected('rename', [otherGameId, 0, 'Renamed']);
         await expectRejected('delete', [otherGameId, 0]);
-        console.log('PASS: list, load, save, rename and delete of another game\'s saves rejected');
+        await expectRejected('move', [otherGameId, 0, ownGameId, 5]);
+        await expectRejected('move', [ownGameId, 0, otherGameId, 5]);
+        console.log('PASS: list, load, save, rename, delete and move of another game\'s saves rejected');
 
         // The game can't widen its page's claim.
         await expectRejected('claim', [[ownGameId, otherGameId]]);
@@ -128,6 +130,64 @@ test('game-save-scope', async () => {
         console.log('PASS: a reload at a replaced address can claim no saves either');
 
         if (readFileSync(join(otherSaveDir, '0.bin'), 'utf-8') !== 'other game\'s save') throw new Error('the other game\'s save changed');
+
+        // A game with an IFID keeps its saves under "ifid:<gameid>" (#3247), and the player moves
+        // the ones it kept under its file name before that over as it boots. The page claims both
+        // keys, so that move works, but still nothing else.
+        const ifid = 'cccccccc-3333-4333-8333-cccccccccccc';
+        const ifidGamePath = join(gameDir, 'ifid-game.aslx');
+        writeFileSync(ifidGamePath, `<asl version="580">
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+  <game name="Ifid game">
+    <gameid>${ifid}</gameid>
+  </game>
+  <object name="room">
+    <object name="player">
+    </object>
+  </object>
+</asl>
+`);
+        const fileNameSaveDir = join(userDataDir, 'saves', 'ifid-game.aslx');
+        mkdirSync(fileNameSaveDir, { recursive: true });
+        writeFileSync(join(fileNameSaveDir, 'manifest.json'), JSON.stringify([{ slotIndex: 0, name: 'Old save', timestamp: 2, chromeStrings: null, location: null }]));
+        // Only the game's <gameid> in it matters for the move.
+        writeFileSync(join(fileNameSaveDir, '0.bin'), `<asl version="580"><game name="Ifid game"><gameid>${ifid}</gameid></game></asl>`);
+
+        await app.evaluate(({ dialog }, fp) => {
+            dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [fp] });
+        }, ifidGamePath);
+        const [ifidWindow] = await Promise.all([
+            app.waitForEvent('window'),
+            win.click('button:has-text("Open a game file…")'),
+        ]);
+        ifidWindow.on('pageerror', err => console.log('[ifid player] [pageerror]', err.message));
+        // The moved save makes the player ask "Continue your game?".
+        await ifidWindow.waitForSelector('#qv-saves[open]', { timeout: 30000 });
+        const ifidSaveDir = join(userDataDir, 'saves', encodeURIComponent(`ifid:${ifid}`));
+        if (!existsSync(join(ifidSaveDir, '0.bin'))) throw new Error('the old save was not moved to the game\'s IFID key');
+        const leftUnderFileName = JSON.parse(readFileSync(join(fileNameSaveDir, 'manifest.json'), 'utf-8'));
+        if (leftUnderFileName.length !== 0) throw new Error(`saves left under the file name: ${JSON.stringify(leftUnderFileName)}`);
+        console.log('PASS: the player moved the game\'s old save to its IFID key under its claim');
+
+        const ifidCall = (method, args) => ifidWindow.evaluate(async ({ method, args }) => {
+            try {
+                await window.electronGameSaves[method](...args);
+                return { rejected: false };
+            } catch (err) {
+                return { rejected: true, message: String(err?.message ?? err) };
+            }
+        }, { method, args });
+        for (const id of [`ifid:${ifid}`, 'ifid-game.aslx']) {
+            const result = await ifidCall('list', [id]);
+            if (result.rejected) throw new Error(`listing claimed key ${id} failed: ${result.message}`);
+        }
+        for (const [method, args] of [['list', [otherGameId]], ['move', [otherGameId, 0, `ifid:${ifid}`, 9]], ['claim', [[otherGameId]]]]) {
+            const result = await ifidCall(method, args);
+            if (!result.rejected) throw new Error(`${method}(${JSON.stringify(args)}) was accepted in the IFID game's window`);
+        }
+        if (readFileSync(join(otherSaveDir, '0.bin'), 'utf-8') !== 'other game\'s save') throw new Error('the other game\'s save changed');
+        console.log('PASS: the IFID game\'s page reaches its two keys and nothing else');
     } finally {
         await app?.close();
         removeTempDirs(userDataDir, gameDir);
