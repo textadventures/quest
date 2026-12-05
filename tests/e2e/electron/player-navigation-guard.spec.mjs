@@ -21,6 +21,28 @@ import { removeTempDirs } from '../lib/electron-cleanup.mjs';
 
 const EXTERNAL = 'https://example.org/x';
 
+// Runs a link-opening action as the player's click would: a game's link goes to the OS only for
+// a real click (or now and then without one, #3379), so each one here is a button that is
+// clicked. The action is set up first, and the button only calls it.
+async function onClick(page, setUp, arg) {
+    await page.evaluate(setUp, arg);
+    await page.evaluate(() => {
+        const button = document.createElement('button');
+        button.id = 'run-on-click';
+        button.textContent = 'Run';
+        button.style.cssText = 'position:fixed;top:0;left:0;z-index:2147483647';
+        button.onclick = () => { button.remove(); window.__action(); };
+        document.body.appendChild(button);
+    });
+    // A click at the button's place, not page.click: after a refused navigation Playwright waits
+    // for one that never comes before it clicks an element.
+    const box = await page.evaluate(() => {
+        const r = document.getElementById('run-on-click').getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    });
+    await page.mouse.click(box.x, box.y);
+}
+
 test('player-navigation-guard', async () => {
     const electronAppDir = join(import.meta.dirname, '..', '..', '..', 'src', 'ElectronApp');
     const electronExecutablePath = createRequire(join(electronAppDir, 'package.json'))('electron');
@@ -53,15 +75,17 @@ test('player-navigation-guard', async () => {
         // An external web page, by location.href and by a link click: refused
         // in the window, opened in the OS browser instead.
         for (const how of ['location', 'anchor']) {
-            await playerWindow.evaluate(([how, url]) => {
-                if (how === 'location') {
-                    location.href = url;
-                } else {
-                    const link = document.createElement('a');
-                    link.href = url;
-                    document.body.appendChild(link);
-                    link.click();
-                }
+            await onClick(playerWindow, ([how, url]) => {
+                window.__action = () => {
+                    if (how === 'location') {
+                        location.href = url;
+                    } else {
+                        const link = document.createElement('a');
+                        link.href = url;
+                        document.body.appendChild(link);
+                        link.click();
+                    }
+                };
             }, [how, EXTERNAL]);
             await expectEventually(async () => (await app.evaluate(() => globalThis.__openedExternally.length)) >= 1);
             // Give a navigation that was let through time to commit.

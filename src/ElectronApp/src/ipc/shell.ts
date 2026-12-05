@@ -1,5 +1,6 @@
 import { ipcMain, session, shell } from "electron";
 import { isSafeExternalUrl } from "../external-url";
+import { openGameLink } from "./external-links";
 
 // Backs window.electronApp.shell in preload.ts.
 export function registerShellHandlers(): void {
@@ -10,11 +11,13 @@ export function registerShellHandlers(): void {
     // runs in the player windows, so deny it here and open only safe URLs,
     // the same as the window.open handlers. Every other permission keeps
     // Electron's default of granting it. All windows use the default session.
-    session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback, details) => {
+    session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
         if (permission === "openExternal") {
             callback(false);
             const url = "externalURL" in details ? details.externalURL : undefined;
-            if (isSafeExternalUrl(url)) void shell.openExternal(url);
+            // Only for a click in the window, or now and then (external-links.ts, #3379).
+            if (webContents) openGameLink(webContents, url);
+            else if (isSafeExternalUrl(url)) void shell.openExternal(url);
             return;
         }
         callback(true);

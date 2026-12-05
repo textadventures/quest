@@ -36,6 +36,28 @@ const UNSAFE = [
 const NAV_SAFE = ['mailto:someone@example.com?subject=Hi'];
 const NAV_UNSAFE = ['vscode://file/etc/passwd', 'smb://attacker.example/share', 'ms-settings:'];
 
+// Runs a link-opening action as the player's click would: a game's link goes to the OS only for
+// a real click (or now and then without one, #3379), so each one here is a button that is
+// clicked. The action is set up first, and the button only calls it.
+async function onClick(page, setUp, arg) {
+    await page.evaluate(setUp, arg);
+    await page.evaluate(() => {
+        const button = document.createElement('button');
+        button.id = 'run-on-click';
+        button.textContent = 'Run';
+        button.style.cssText = 'position:fixed;top:0;left:0;z-index:2147483647';
+        button.onclick = () => { button.remove(); window.__action(); };
+        document.body.appendChild(button);
+    });
+    // A click at the button's place, not page.click: after a refused navigation Playwright waits
+    // for one that never comes before it clicks an element.
+    const box = await page.evaluate(() => {
+        const r = document.getElementById('run-on-click').getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    });
+    await page.mouse.click(box.x, box.y);
+}
+
 test('open-external-schemes', async () => {
     const electronAppDir = join(import.meta.dirname, '..', '..', '..', 'src', 'ElectronApp');
     const electronExecutablePath = createRequire(join(electronAppDir, 'package.json'))('electron');
@@ -72,7 +94,9 @@ test('open-external-schemes', async () => {
             win.evaluate(() => window.electronApp.player.openWindow({ id: 'open-external-test' })),
         ]);
         await playerWindow.waitForLoadState('domcontentloaded');
-        await playerWindow.evaluate(urls => { for (const url of urls) window.open(url); }, [...UNSAFE, ...SAFE]);
+        for (const url of [...UNSAFE, ...SAFE]) {
+            await onClick(playerWindow, (url) => { window.__action = () => window.open(url); }, url);
+        }
         // setWindowOpenHandler runs in the main process after window.open
         // returns; wait until the safe links have arrived.
         await expectEventually(async () => (await app.evaluate(() => globalThis.__openedExternally.length)) >= SAFE.length);
@@ -82,19 +106,21 @@ test('open-external-schemes', async () => {
         // click and location.href, unsafe ones first.
         for (const how of ['iframe', 'anchor', 'location']) {
             for (const url of [...NAV_UNSAFE, ...NAV_SAFE]) {
-                await playerWindow.evaluate(([how, url]) => {
-                    if (how === 'iframe') {
-                        const frame = document.createElement('iframe');
-                        frame.src = url;
-                        document.body.appendChild(frame);
-                    } else if (how === 'anchor') {
-                        const link = document.createElement('a');
-                        link.href = url;
-                        document.body.appendChild(link);
-                        link.click();
-                    } else {
-                        location.href = url;
-                    }
+                await onClick(playerWindow, ([how, url]) => {
+                    window.__action = () => {
+                        if (how === 'iframe') {
+                            const frame = document.createElement('iframe');
+                            frame.src = url;
+                            document.body.appendChild(frame);
+                        } else if (how === 'anchor') {
+                            const link = document.createElement('a');
+                            link.href = url;
+                            document.body.appendChild(link);
+                            link.click();
+                        } else {
+                            location.href = url;
+                        }
+                    };
                 }, [how, url]);
             }
             await expectEventually(async () => (await app.evaluate(() => globalThis.__openedExternally.length)) >= NAV_SAFE.length);
@@ -105,7 +131,9 @@ test('open-external-schemes', async () => {
         await playerWindow.close();
 
         // The editor window's own window.open handler.
-        await win.evaluate(urls => { for (const url of urls) window.open(url); }, [...UNSAFE, ...SAFE]);
+        for (const url of [...UNSAFE, ...SAFE]) {
+            await onClick(win, (url) => { window.__action = () => window.open(url); }, url);
+        }
         await expectEventually(async () => (await app.evaluate(() => globalThis.__openedExternally.length)) >= SAFE.length);
         await check('editor window window.open', await takeOpened());
 

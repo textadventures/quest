@@ -5,6 +5,7 @@ import { isSafeExternalUrl } from "../external-url";
 import { isPlayerNavigationAllowed } from "../player-navigation";
 import { playerWindowUrl } from "../player-window-url";
 import { TranscriptViewerRequests } from "../transcript-viewer-requests";
+import { openGameLink, trackExternalLinks } from "./external-links";
 import { parseLocalGame } from "../player-window-url";
 import { setLocalGame } from "./local-game";
 import { trackSaveScope } from "./gamesave";
@@ -27,7 +28,8 @@ export function guardPlayerNavigation(contents: WebContents, origin: string): vo
     contents.on("will-navigate", (event) => {
         if (isPlayerNavigationAllowed(event.url, origin)) return;
         event.preventDefault();
-        if (isSafeExternalUrl(event.url) && new URL(event.url).origin !== origin) void shell.openExternal(event.url);
+        // As for window.open below, only for a click of the player's, or now and then (#3379).
+        if (isSafeExternalUrl(event.url) && new URL(event.url).origin !== origin) openGameLink(contents, event.url);
     });
     contents.on("will-redirect", (event) => {
         if (event.isMainFrame && !isPlayerNavigationAllowed(event.url, origin)) event.preventDefault();
@@ -55,14 +57,15 @@ export function guardPlayerNavigation(contents: WebContents, origin: string): vo
 // Also guards the navigation of the window (see guardPlayerNavigation), so
 // every player window gets that from this one call.
 export function attachTranscriptWindowHandling(win: BrowserWindow, origin: string): void {
+    trackExternalLinks(win.webContents);
     guardPlayerNavigation(win.webContents, origin);
     // What a request for the TranscriptViewer does depends on the window's real clicks
     // (transcript-viewer-requests.ts, #3366).
     const viewerRequests = new TranscriptViewerRequests();
     win.webContents.on("input-event", (_event, input) => viewerRequests.noteInput(input.type, performance.now()));
-    win.webContents.on("did-start-navigation", (details) => {
-        if (details.isMainFrame && !details.isSameDocument) viewerRequests.reset();
-    });
+    // Once a new page has loaded: a navigation main refuses (a link to another site) doesn't
+    // take the player's click away (see external-links.ts).
+    win.webContents.on("did-navigate", () => viewerRequests.reset());
     win.webContents.setWindowOpenHandler(({ url: targetUrl }) => {
         if (targetUrl.startsWith(`${origin}/player/TranscriptViewer/`)) {
             requestTranscriptViewer(origin, viewerRequests);
@@ -70,8 +73,10 @@ export function attachTranscriptWindowHandling(win: BrowserWindow, origin: strin
             return { action: "deny" };
         }
         // Game script can window.open anything; only web and mail links go
-        // to the OS (see external-url.ts).
-        if (isSafeExternalUrl(targetUrl)) void shell.openExternal(targetUrl);
+        // to the OS (see external-url.ts), and only for a click of the
+        // player's, or now and then, so a game's timer can't keep bringing
+        // the browser in front of it (external-link-requests.ts, #3379).
+        openGameLink(win.webContents, targetUrl);
         return { action: "deny" };
     });
 }
