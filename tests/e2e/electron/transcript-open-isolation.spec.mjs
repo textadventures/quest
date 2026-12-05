@@ -81,11 +81,23 @@ test('transcript-open-isolation', async () => {
             win.click('button:has-text("Open a game file…")'),
         ]);
         await playerWindow.waitForLoadState('domcontentloaded');
+        // Once the game has started, so the player's UI doesn't replace the link below.
+        await playerWindow.waitForFunction(() => document.title === 'Simple', null, { timeout: 30000 });
 
-        // The same relative link playercore.js's "view transcript" prints.
+        // The same relative link playercore.js's "view transcript" prints, clicked, as main opens
+        // the viewer only for a gesture (#3366).
+        await playerWindow.evaluate(() => {
+            const link = document.createElement('a');
+            link.id = 'view-transcript';
+            link.href = 'TranscriptViewer/index.html';
+            link.target = '_blank';
+            link.textContent = 'view transcript';
+            link.style.cssText = 'position:fixed;top:0;left:0;z-index:2147483647;background:white';
+            document.body.appendChild(link);
+        });
         const [viewer] = await Promise.all([
             app.waitForEvent('window'),
-            playerWindow.evaluate(() => { window.open('TranscriptViewer/index.html'); }),
+            playerWindow.click('#view-transcript'),
         ]);
         viewer.on('pageerror', err => console.log('[viewer] [pageerror]', err.message));
         await viewer.waitForLoadState('domcontentloaded');
