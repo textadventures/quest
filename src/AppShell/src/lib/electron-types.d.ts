@@ -187,6 +187,9 @@ interface ElectronForceX11Api {
 // lib/filesystem/local-play.ts. One or the other is required.
 interface ElectronPlayerApi {
     openWindow(request: { id?: string; handoff?: string }): Promise<boolean>;
+    // Fired when a local game's player window closes, with the handoff token
+    // it was opened with — see ElectronApp's ipc/player.ts and local-play.ts.
+    onWindowClosed(callback: (handoff: string) => void): () => void;
     // Fired by a file-association open of a play-kind file (.quest/.asl/.cas)
     // while a window already exists — see ElectronApp's main.ts
     // (routeOpenedFile) and preload.ts. PlayCatalog.svelte's listener
