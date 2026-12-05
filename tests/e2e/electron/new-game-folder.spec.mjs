@@ -85,12 +85,22 @@ test('new-game-folder', async () => {
         console.log('PASS: preview shows only the parent Documents/Quest Games dir, not a "Game A" child:', previewLooksRight);
         if (!previewLooksRight) throw new Error(`Unexpected preview text: ${previewText}`);
 
-        // 2. Create it — no dialog stub in place for this step, so if the code
-        // wrongly popped a real native picker, this would hang and time out
-        // rather than silently pass.
+        // 2. Create it. Creating at the default location must not open a folder
+        // picker: the stub counts any call, and the step fails if there was one.
+        // (lib/electron.mjs's hook would answer a real picker as cancelled, so
+        // this can't rely on one hanging the test.)
+        await app.evaluate(({ dialog }) => {
+            globalThis.__pickerCalls = 0;
+            dialog.showOpenDialog = async () => {
+                globalThis.__pickerCalls++;
+                return { canceled: true, filePaths: [] };
+            };
+        });
         await win.waitForSelector('text=Text adventure', { timeout: 10000 });
         await win.getByTestId('create-game').click();
         await win.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
+        const pickerCalls = await app.evaluate(() => globalThis.__pickerCalls);
+        if (pickerCalls !== 0) throw new Error(`Creating at the default location opened a folder picker ${pickerCalls} time(s)`);
 
         const questGamesDir = join(fakeDocumentsDir, 'Quest Games');
         const gameAAslx = join(questGamesDir, 'Game A', 'Game A.aslx');
