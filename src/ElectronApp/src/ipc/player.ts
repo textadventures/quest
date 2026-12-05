@@ -5,6 +5,7 @@ import { isSafeExternalUrl } from "../external-url";
 import { isPlayerNavigationAllowed } from "../player-navigation";
 import { playerWindowUrl } from "../player-window-url";
 import { TranscriptViewerRequests } from "../transcript-viewer-requests";
+import { openGameLink, trackExternalLinks, mayPromptToLeave, noteLeaveChosen } from "./external-links";
 import { parseLocalGame } from "../player-window-url";
 import { setLocalGame } from "./local-game";
 import { trackSaveScope } from "./gamesave";
@@ -27,7 +28,8 @@ export function guardPlayerNavigation(contents: WebContents, origin: string): vo
     contents.on("will-navigate", (event) => {
         if (isPlayerNavigationAllowed(event.url, origin)) return;
         event.preventDefault();
-        if (isSafeExternalUrl(event.url) && new URL(event.url).origin !== origin) void shell.openExternal(event.url);
+        // As for window.open below, only for a click of the player's, or now and then (#3379).
+        if (isSafeExternalUrl(event.url) && new URL(event.url).origin !== origin) openGameLink(contents, event.url);
     });
     contents.on("will-redirect", (event) => {
         if (event.isMainFrame && !isPlayerNavigationAllowed(event.url, origin)) event.preventDefault();
@@ -55,14 +57,16 @@ export function guardPlayerNavigation(contents: WebContents, origin: string): vo
 // Also guards the navigation of the window (see guardPlayerNavigation), so
 // every player window gets that from this one call.
 export function attachTranscriptWindowHandling(win: BrowserWindow, origin: string): void {
+    trackExternalLinks(win.webContents);
     guardPlayerNavigation(win.webContents, origin);
     // What a request for the TranscriptViewer does depends on the window's real clicks
     // (transcript-viewer-requests.ts, #3366).
     const viewerRequests = new TranscriptViewerRequests();
-    win.webContents.on("input-event", (_event, input) => viewerRequests.noteInput(input.type, performance.now()));
-    win.webContents.on("did-start-navigation", (details) => {
-        if (details.isMainFrame && !details.isSameDocument) viewerRequests.reset();
-    });
+    win.webContents.on("input-event", (_event, input) =>
+        viewerRequests.noteInput(input.type, performance.now(), (input as { button?: string }).button));
+    // Once a new page has loaded: a navigation main refuses (a link to another site) doesn't
+    // take the player's click away (see external-links.ts).
+    win.webContents.on("did-navigate", () => viewerRequests.reset());
     win.webContents.setWindowOpenHandler(({ url: targetUrl }) => {
         if (targetUrl.startsWith(`${origin}/player/TranscriptViewer/`)) {
             requestTranscriptViewer(origin, viewerRequests);
@@ -70,8 +74,10 @@ export function attachTranscriptWindowHandling(win: BrowserWindow, origin: strin
             return { action: "deny" };
         }
         // Game script can window.open anything; only web and mail links go
-        // to the OS (see external-url.ts).
-        if (isSafeExternalUrl(targetUrl)) void shell.openExternal(targetUrl);
+        // to the OS (see external-url.ts), and only for a click of the
+        // player's, or now and then, so a game's timer can't keep bringing
+        // the browser in front of it (external-link-requests.ts, #3379).
+        openGameLink(win.webContents, targetUrl);
         return { action: "deny" };
     });
 }
@@ -209,7 +215,19 @@ export function registerPlayerHandlers(getOrigin: () => string | null): void {
         // gives no UI of its own; will-prevent-unload is the hook it exposes
         // for main to provide one. Without this, the window silently refuses
         // to close (same gap as createEditorWindow's handler in main.ts).
+        //
+        // Closing the window always asks. A navigation away from the page (a
+        // link elsewhere, which main sends to the OS) asks only for a click of
+        // the player's, or now and then, as the link itself would go (#3379):
+        // a game's timer can't keep bringing the prompt back. Otherwise the
+        // page just stays. Choosing Leave counts as the player's click for the
+        // link that follows.
+        let closing = false;
+        win.on("close", () => { closing = true; });
         win.webContents.on("will-prevent-unload", (event) => {
+            const askedToClose = closing;
+            closing = false;
+            if (!askedToClose && !mayPromptToLeave(win.webContents)) return;
             const choice = dialog.showMessageBoxSync(win, {
                 type: "question",
                 buttons: ["Cancel", "Leave"],
@@ -218,7 +236,10 @@ export function registerPlayerHandlers(getOrigin: () => string | null): void {
                 message: "Leave without saving?",
                 detail: "You've made progress in this game that hasn't been saved. If you leave now, it'll be lost.",
             });
-            if (choice === 1) event.preventDefault();
+            if (choice === 1) {
+                event.preventDefault();
+                if (!askedToClose) noteLeaveChosen(win.webContents);
+            }
         });
         // Only this first page may use saves (see save-scope.ts).
         trackSaveScope(win.webContents, url);

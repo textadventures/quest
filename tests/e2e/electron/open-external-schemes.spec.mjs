@@ -21,6 +21,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { removeTempDirs } from '../lib/electron-cleanup.mjs';
+import { onClick } from '../lib/click-to-run.mjs';
 
 const SAFE = ['https://example.com/safe-https', 'http://example.com/safe-http', 'mailto:someone@example.com'];
 const UNSAFE = [
@@ -72,7 +73,9 @@ test('open-external-schemes', async () => {
             win.evaluate(() => window.electronApp.player.openWindow({ id: 'open-external-test' })),
         ]);
         await playerWindow.waitForLoadState('domcontentloaded');
-        await playerWindow.evaluate(urls => { for (const url of urls) window.open(url); }, [...UNSAFE, ...SAFE]);
+        for (const url of [...UNSAFE, ...SAFE]) {
+            await onClick(playerWindow, (url) => { window.__action = () => window.open(url); }, url);
+        }
         // setWindowOpenHandler runs in the main process after window.open
         // returns; wait until the safe links have arrived.
         await expectEventually(async () => (await app.evaluate(() => globalThis.__openedExternally.length)) >= SAFE.length);
@@ -82,19 +85,21 @@ test('open-external-schemes', async () => {
         // click and location.href, unsafe ones first.
         for (const how of ['iframe', 'anchor', 'location']) {
             for (const url of [...NAV_UNSAFE, ...NAV_SAFE]) {
-                await playerWindow.evaluate(([how, url]) => {
-                    if (how === 'iframe') {
-                        const frame = document.createElement('iframe');
-                        frame.src = url;
-                        document.body.appendChild(frame);
-                    } else if (how === 'anchor') {
-                        const link = document.createElement('a');
-                        link.href = url;
-                        document.body.appendChild(link);
-                        link.click();
-                    } else {
-                        location.href = url;
-                    }
+                await onClick(playerWindow, ([how, url]) => {
+                    window.__action = () => {
+                        if (how === 'iframe') {
+                            const frame = document.createElement('iframe');
+                            frame.src = url;
+                            document.body.appendChild(frame);
+                        } else if (how === 'anchor') {
+                            const link = document.createElement('a');
+                            link.href = url;
+                            document.body.appendChild(link);
+                            link.click();
+                        } else {
+                            location.href = url;
+                        }
+                    };
                 }, [how, url]);
             }
             await expectEventually(async () => (await app.evaluate(() => globalThis.__openedExternally.length)) >= NAV_SAFE.length);
@@ -105,7 +110,9 @@ test('open-external-schemes', async () => {
         await playerWindow.close();
 
         // The editor window's own window.open handler.
-        await win.evaluate(urls => { for (const url of urls) window.open(url); }, [...UNSAFE, ...SAFE]);
+        for (const url of [...UNSAFE, ...SAFE]) {
+            await onClick(win, (url) => { window.__action = () => window.open(url); }, url);
+        }
         await expectEventually(async () => (await app.evaluate(() => globalThis.__openedExternally.length)) >= SAFE.length);
         await check('editor window window.open', await takeOpened());
 
