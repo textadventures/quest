@@ -6,11 +6,11 @@
 // Main now opens the viewer as a window of its own: window.open gets null,
 // and the viewer still works. It keeps to one window, and to its one page.
 //
-// Uses Playwright's Electron launcher (through ../lib/electron.mjs) against the already-built
+// Uses Playwright's Electron launcher against the already-built
 // src/ElectronApp/dist — run electron.sh once first (or the build steps
 // inside it) so dist/ and resources/app-static exist.
 import { test } from '@playwright/test';
-import { electron } from '../lib/electron.mjs';
+import { _electron as electron } from 'playwright';
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
