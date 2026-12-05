@@ -59,6 +59,43 @@ public class PackagerTests
         Assert.AreEqual("Verification", reloadedFunction.Fields[FieldDefinitions.EditorFolder]);
     }
 
+    // Regression test for issue #3216: LoadPackage used to leave the archive open, handing back
+    // game.aslx as a stream that still read from it. Everything should be copied out, so the
+    // package's stream can go away as soon as LoadPackage returns.
+    [TestMethod]
+    public async Task LoadPackage_HoldsNothingOpenOnThePackage()
+    {
+        using var packageStream = new MemoryStream();
+        using (var zip = new ZipArchive(packageStream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            await using (var writer = new StreamWriter(zip.CreateEntry("game.aslx").Open()))
+            {
+                await writer.WriteAsync("<asl version=\"580\" />");
+            }
+
+            await using (var writer = new StreamWriter(zip.CreateEntry("asset.txt").Open()))
+            {
+                await writer.WriteAsync("asset contents");
+            }
+        }
+
+        var gameData = new GameData(packageStream.ToArray(), "game.quest");
+        var result = await PackageReader.LoadPackage(gameData);
+        gameData.Data.Dispose();
+
+        using (var reader = new StreamReader(result.GameFile))
+        {
+            Assert.AreEqual("<asl version=\"580\" />", await reader.ReadToEndAsync());
+        }
+
+        using var asset = result.GetFile("asset.txt");
+        Assert.IsNotNull(asset);
+        using (var reader = new StreamReader(asset))
+        {
+            Assert.AreEqual("asset contents", await reader.ReadToEndAsync());
+        }
+    }
+
     [TestMethod]
     public async Task CreatePackage_EmbedsIfidAsZipArchiveComment()
     {
