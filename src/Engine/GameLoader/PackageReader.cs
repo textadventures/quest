@@ -3,14 +3,14 @@ using QuestViva.Common;
 
 namespace QuestViva.Engine.GameLoader;
 
-internal class PackageReader
+internal static class PackageReader
 {
-    // Reads everything out of the package up front, then closes the archive: game.aslx and every
-    // resource are copied into memory, so nothing returned here keeps the archive open. The caller
-    // still owns gameData.Data.
+    // Reads everything out of the package up front, then closes the archive, and gameData.Data
+    // with it (see GameData.Reopen): game.aslx and every resource are copied into memory, so
+    // nothing returned here keeps the archive open.
     public static Task<ReadResult> LoadPackage(GameData gameData)
     {
-        using var zip = new ZipArchive(gameData.Data, ZipArchiveMode.Read, leaveOpen: true);
+        using var zip = new ZipArchive(gameData.Data, ZipArchiveMode.Read);
 
         var gameFile = zip.GetEntry("game.aslx");
 

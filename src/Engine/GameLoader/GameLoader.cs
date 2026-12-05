@@ -80,7 +80,17 @@ internal partial class GameLoader
         {
             if (Path.GetExtension(gameData.Filename) == ".quest")
             {
-                dataStream = await LoadCompiledFile(gameData);
+                try
+                {
+                    dataStream = await LoadCompiledFile(gameData);
+                }
+                catch (InvalidDataException e)
+                {
+                    // Not a zip, or a zip with no game.aslx: a load error, like a bad .aslx.
+                    AddError($"Invalid game file: {e.Message}");
+                    return false;
+                }
+
                 gameDataScanStream = gameData.Data;
             }
             else
@@ -194,7 +204,6 @@ internal partial class GameLoader
 
     private async Task<Stream> LoadCompiledFile(GameData gameData)
     {
-        var packageReader = new PackageReader();
         var result = await PackageReader.LoadPackage(gameData);
         WorldModel.ResourceGetter = result.GetFile;
         WorldModel.GetResourceNames = result.GetFileNames;

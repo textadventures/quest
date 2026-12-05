@@ -81,7 +81,7 @@ public class PackagerTests
 
         var gameData = new GameData(packageStream.ToArray(), "game.quest");
         var result = await PackageReader.LoadPackage(gameData);
-        gameData.Data.Dispose();
+        Assert.IsFalse(gameData.Data.CanRead, "LoadPackage should close the package's stream");
 
         using (var reader = new StreamReader(result.GameFile))
         {
@@ -94,6 +94,36 @@ public class PackagerTests
         {
             Assert.AreEqual("asset contents", await reader.ReadToEndAsync());
         }
+    }
+
+    // A .quest that isn't a zip, or has no game.aslx, is a load error, not an exception.
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task LoadPackage_InvalidPackageIsALoadError(bool isZip)
+    {
+        byte[] bytes;
+        if (isZip)
+        {
+            using var packageStream = new MemoryStream();
+            using (var zip = new ZipArchive(packageStream, ZipArchiveMode.Create, leaveOpen: true))
+            {
+                zip.CreateEntry("other.txt");
+            }
+
+            bytes = packageStream.ToArray();
+        }
+        else
+        {
+            bytes = "not a zip"u8.ToArray();
+        }
+
+        var worldModel = Helpers.CreateWorldModel(new GameData(bytes, "game.quest"));
+        var player = new Mock<IPlayer>();
+
+        Assert.IsFalse(await worldModel.Initialise(player.Object));
+        Assert.IsTrue(worldModel.Errors.Any(e => e.StartsWith("Invalid game file")),
+            string.Join("; ", worldModel.Errors));
     }
 
     [TestMethod]
