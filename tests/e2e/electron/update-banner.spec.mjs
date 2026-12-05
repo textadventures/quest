@@ -108,6 +108,18 @@ test('update-banner', async () => {
             const stillHidden = await win.locator('text=is available').count();
             if (stillHidden !== 0) throw new Error('banner reappeared after reload despite dismissal');
             console.log('PASS: dismissal persists across reload');
+
+            // A newer release while the app stays open: the banner lives in the
+            // layout and doesn't remount with the Play tab, so it must still
+            // come back for the new version once Play fetches the catalog again.
+            const newer = { ...update, latestVersion: 'v6.0.0-beta.100' };
+            await app.context().unroute('**/api/Catalog**');
+            await app.context().route('**/api/Catalog**', route => route.fulfill(catalogResponse(newer)));
+            await win.locator('a[href$="/open"]').first().click();
+            await win.waitForURL(/\/open/, { timeout: 10000 });
+            await win.locator('a:has-text("Play")').first().click();
+            await win.locator('text=Quest Viva v6.0.0-beta.100 is available.').waitFor({ timeout: 10000 });
+            console.log('PASS: a newer release shows the banner again after an earlier one was dismissed');
         } catch (err) {
             console.error('FAIL (run 2):', err.message);
             failed = true;

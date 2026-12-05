@@ -209,8 +209,8 @@ input.input:not([type='color']):not([type='range']):active {
    their roots with this class), so their form controls must stay dark too.
    The input/select rules above and Skeleton's .input ring otherwise force the
    theme-adaptive paired tokens (surface-200-800) on them, which would show a
-   light-mode edge around the dark controls. Same fixed-shade rationale as
-   UpdateBanner's own comment: the Play tab never switches themes. */
+   light-mode edge around the dark controls. Fixed shades, since the Play tab
+   never switches themes. */
 .play-dark input.input:not([type='color']):not([type='range']),
 .play-dark select.input,
 .play-dark select.select {

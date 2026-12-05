@@ -79,8 +79,9 @@
 
     // The desktop app's update check: the catalog response says whether a
     // newer release is out (see UpdateInfo). Started here, not only by the
-    // Play tab, so the banner also shows when the app opens on Create or
-    // straight into the editor. Not in the Microsoft Store build: the Store
+    // Play tab, so the banner also shows when the app opens on Create, or
+    // once it leaves the editor it opened in (the editor has no tab bar, so
+    // no banner). Not in the Microsoft Store build: the Store
     // updates the app itself, and the banner's link is the GitHub installer,
     // a different install.
     const checksForUpdates = isElectron() && !window.electronApp?.windowsStore;
@@ -191,7 +192,12 @@
              the whole window. -->
         <div class={isPlayContext ? "bg-surface-950" : ""} bind:clientHeight={homeBarHeight}>
             {#if checksForUpdates && $availableUpdate}
-                <UpdateBanner update={$availableUpdate} />
+                <!-- Keyed so a newer release (Play refetches the catalog)
+                     remounts it: a fresh banner rechecks its dismissal
+                     against the new version instead of staying hidden. -->
+                {#key $availableUpdate.latestVersion}
+                    <UpdateBanner update={$availableUpdate} />
+                {/key}
             {/if}
             {#if isBetaSite}
                 <BetaBanner />
