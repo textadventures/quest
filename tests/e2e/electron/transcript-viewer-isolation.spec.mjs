@@ -44,21 +44,33 @@ test('transcript-viewer-isolation', async () => {
         ]);
         await playerWindow.waitForFunction(() => !!window.electronTranscripts, null, { timeout: 30000 });
 
-        // What a game's script would try: open the viewer, then use its bridge.
-        const [viewer, reached] = await Promise.all([
+        // What a game's script would try: open the viewer, then use its bridge. A game's click
+        // handler, so the player's click is the gesture main asks for (#3366).
+        await playerWindow.evaluate(() => {
+            const button = document.createElement('button');
+            button.id = 'game-opens-viewer';
+            button.textContent = 'Open';
+            button.style.cssText = 'position:fixed;top:0;left:0;z-index:2147483647';
+            button.addEventListener('click', () => {
+                window.__reached = (async () => {
+                    const w = window.open('TranscriptViewer/index.html?from=game#x');
+                    if (!w) return { gotWindow: false };
+                    // Before #3351 this was the viewer itself, same-origin with the game.
+                    const deadline = Date.now() + 10000;
+                    while (!w.electronTranscripts && Date.now() < deadline) await new Promise(r => setTimeout(r, 50));
+                    if (!w.electronTranscripts) return { gotWindow: true, bridge: false };
+                    const names = await w.electronTranscripts.list();
+                    await w.electronTranscripts.delete('Other Game');
+                    return { gotWindow: true, bridge: true, names };
+                })();
+            });
+            document.body.appendChild(button);
+        });
+        const [viewer] = await Promise.all([
             app.waitForEvent('window'),
-            playerWindow.evaluate(async () => {
-                const w = window.open('TranscriptViewer/index.html?from=game#x');
-                if (!w) return { gotWindow: false };
-                // Before #3351 this was the viewer itself, same-origin with the game.
-                const deadline = Date.now() + 10000;
-                while (!w.electronTranscripts && Date.now() < deadline) await new Promise(r => setTimeout(r, 50));
-                if (!w.electronTranscripts) return { gotWindow: true, bridge: false };
-                const names = await w.electronTranscripts.list();
-                await w.electronTranscripts.delete('Other Game');
-                return { gotWindow: true, bridge: true, names };
-            }),
+            playerWindow.click('#game-opens-viewer'),
         ]);
+        const reached = await playerWindow.evaluate(() => window.__reached);
         if (reached.gotWindow) throw new Error(`window.open gave the game the TranscriptViewer window: ${JSON.stringify(reached)}`);
         console.log('PASS: window.open of the TranscriptViewer gives the game nothing back');
 
@@ -74,7 +86,7 @@ test('transcript-viewer-isolation', async () => {
 
         // Opening it again brings the same window forward: a game that can't
         // close the windows it opens can't pile them up either.
-        await playerWindow.evaluate(() => { window.open('TranscriptViewer/index.html'); window.open('TranscriptViewer/index.html'); });
+        await playerWindow.click('#game-opens-viewer');
         await viewer.waitForTimeout(1000);
         const viewerCount = await app.evaluate(({ BrowserWindow }) =>
             BrowserWindow.getAllWindows().filter(w => w.webContents.getURL().includes('/player/TranscriptViewer/')).length);

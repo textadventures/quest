@@ -4,6 +4,7 @@ import { trackWindowState, windowBoundsFor } from "../window-state-store";
 import { isSafeExternalUrl } from "../external-url";
 import { isPlayerNavigationAllowed } from "../player-navigation";
 import { playerWindowUrl } from "../player-window-url";
+import { TranscriptViewerRequests } from "../transcript-viewer-requests";
 import { parseLocalGame } from "../player-window-url";
 import { setLocalGame } from "./local-game";
 import { trackSaveScope } from "./gamesave";
@@ -55,9 +56,16 @@ export function guardPlayerNavigation(contents: WebContents, origin: string): vo
 // every player window gets that from this one call.
 export function attachTranscriptWindowHandling(win: BrowserWindow, origin: string): void {
     guardPlayerNavigation(win.webContents, origin);
+    // What a request for the TranscriptViewer does depends on the window's real clicks
+    // (transcript-viewer-requests.ts, #3366).
+    const viewerRequests = new TranscriptViewerRequests();
+    win.webContents.on("input-event", (_event, input) => viewerRequests.noteInput(input.type, performance.now()));
+    win.webContents.on("did-start-navigation", (details) => {
+        if (details.isMainFrame && !details.isSameDocument) viewerRequests.reset();
+    });
     win.webContents.setWindowOpenHandler(({ url: targetUrl }) => {
         if (targetUrl.startsWith(`${origin}/player/TranscriptViewer/`)) {
-            openTranscriptViewer(origin);
+            requestTranscriptViewer(origin, viewerRequests);
             // Denied, so window.open returns null: see openTranscriptViewer.
             return { action: "deny" };
         }
@@ -80,22 +88,28 @@ export function attachTranscriptWindowHandling(win: BrowserWindow, origin: strin
 // viewer: the static server sends frame-ancestors 'none', and a preload never
 // runs in a frame anyway.
 //
-// One viewer per origin: opening it again brings that window forward and
-// reloads its list, so a game can't pile up windows it has no way to close.
+// One viewer per origin: asking for it again reloads its list, so a game
+// can't pile up windows it has no way to close. It never takes focus from the
+// player (see transcript-viewer-requests.ts).
 const transcriptViewers = new Map<string, BrowserWindow>();
+
+function requestTranscriptViewer(origin: string, requests: TranscriptViewerRequests): void {
+    const existing = transcriptViewers.get(origin);
+    const open = !!existing && !existing.isDestroyed();
+    const action = requests.decide(open, performance.now());
+    if (action === "reload") existing!.webContents.reload();
+    else if (action === "open") openTranscriptViewer(origin);
+}
 
 function openTranscriptViewer(origin: string): void {
     const viewerUrl = `${origin}/player/TranscriptViewer/index.html`;
-    const existing = transcriptViewers.get(origin);
-    if (existing && !existing.isDestroyed()) {
-        existing.webContents.reload();
-        existing.show();
-        existing.focus();
-        return;
-    }
     const viewer = new BrowserWindow({
         width: 640,
         height: 480,
+        // Shown without focus once it has loaded, so the player keeps typing in
+        // the game; acceptFirstMouse lets its buttons work on the first click.
+        show: false,
+        acceptFirstMouse: true,
         webPreferences: {
             contextIsolation: true,
             nodeIntegration: false,
@@ -129,6 +143,10 @@ function openTranscriptViewer(origin: string): void {
             return { action: "deny" };
         });
     });
+    // Even if the page fails to load, so the window isn't left hidden.
+    const showOnce = () => { if (!viewer.isDestroyed() && !viewer.isVisible()) viewer.showInactive(); };
+    viewer.once("ready-to-show", showOnce);
+    viewer.webContents.once("did-fail-load", showOnce);
     void viewer.loadURL(viewerUrl);
 }
 
