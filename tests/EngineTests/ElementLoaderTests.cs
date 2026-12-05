@@ -50,6 +50,22 @@ public class ElementLoaderTests
         Assert.IsTrue(ok, "A malformed <javascript> with no src should be skipped, not crash the load");
     }
 
+    // Regression test for issue #3215: a <javascript> with an empty (or missing) src used to
+    // leave a stray, game-owned-looking Javascript element in the world model.
+    [TestMethod]
+    [DataRow("<javascript src=\"\" />")]
+    [DataRow("<javascript />")]
+    public async Task TestJavascriptWithEmptySrcAddsNoElement(string javascriptXml)
+    {
+        var (worldModel, ok) = await LoadGame(javascriptXml);
+
+        Assert.IsTrue(ok, string.Join("; ", worldModel.Errors));
+        var strays = worldModel.Elements.GetElements(ElementType.Javascript)
+            .Where(js => string.IsNullOrEmpty(js.Fields[FieldDefinitions.Src]))
+            .ToList();
+        Assert.AreEqual(0, strays.Count, "An empty <javascript> should not create an element");
+    }
+
     // Regression test for issue #2665: Quest 5.9 writes an attribute literally called "attr" as a
     // bare <attr type="..."> with no name, which used to fail the load with "Invalid attribute".
     [TestMethod]

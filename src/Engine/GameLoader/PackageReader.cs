@@ -3,12 +3,14 @@ using QuestViva.Common;
 
 namespace QuestViva.Engine.GameLoader;
 
-internal class PackageReader
+internal static class PackageReader
 {
+    // Reads everything out of the package up front, then closes the archive, and gameData.Data
+    // with it (see GameData.Reopen): game.aslx and every resource are copied into memory, so
+    // nothing returned here keeps the archive open.
     public static Task<ReadResult> LoadPackage(GameData gameData)
     {
-        var packageStream = gameData.Data;
-        var zip = new ZipArchive(packageStream, ZipArchiveMode.Read);
+        using var zip = new ZipArchive(gameData.Data, ZipArchiveMode.Read);
 
         var gameFile = zip.GetEntry("game.aslx");
 
@@ -17,7 +19,7 @@ internal class PackageReader
             throw new InvalidDataException("Invalid game file");
         }
 
-        return Task.FromResult(new ReadResult(zip, gameFile.Open()));
+        return Task.FromResult(new ReadResult(zip, gameFile));
     }
 
     public class ReadResult
@@ -26,8 +28,10 @@ internal class PackageReader
 
         public readonly Stream GameFile;
 
-        public ReadResult(ZipArchive zip, Stream gameFile)
+        public ReadResult(ZipArchive zip, ZipArchiveEntry gameFile)
         {
+            byte[]? gameFileBytes = null;
+
             foreach (var entry in zip.Entries)
             {
                 var entryName = entry.FullName;
@@ -37,12 +41,24 @@ internal class PackageReader
                     continue;
                 }
 
-                var memoryStream = new MemoryStream();
-                entry.Open().CopyTo(memoryStream);
-                _files.TryAdd(entryName, memoryStream.ToArray());
+                var bytes = ReadEntry(entry);
+                if (entry == gameFile)
+                {
+                    gameFileBytes = bytes;
+                }
+
+                _files.TryAdd(entryName, bytes);
             }
 
-            GameFile = gameFile;
+            GameFile = new MemoryStream(gameFileBytes ?? ReadEntry(gameFile), writable: false);
+        }
+
+        private static byte[] ReadEntry(ZipArchiveEntry entry)
+        {
+            using var entryStream = entry.Open();
+            using var memoryStream = new MemoryStream();
+            entryStream.CopyTo(memoryStream);
+            return memoryStream.ToArray();
         }
 
         public Stream? GetFile(string filename)
