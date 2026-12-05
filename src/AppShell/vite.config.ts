@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { join, extname } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
+import { allowStale, checkBundle, describeProblems } from '../../tools/build-freshness.mjs'
 
 // Set WASM_CONFIG=Release to serve the trimmed Release AppBundle that ships (built with
 // `dotnet publish -c Release src/WasmEditor`) instead of the Debug one. For profiling with
@@ -69,6 +70,14 @@ export default defineConfig({
     {
       name: 'wasm-appbundle',
       configureServer(server) {
+        // The editor's own code is compiled from source, but the WasmEditor AppBundle is
+        // served as it was last built: refuse one that is older than its source, as after a
+        // branch switch or in a reused worktree it would be running old code.
+        const stale = describeProblems([checkBundle('wasmeditor', { config: wasmConfig })])
+        if (stale) {
+          if (!allowStale()) throw new Error(stale)
+          server.config.logger.warn(stale)
+        }
         server.middlewares.use('/AppBundle', async (req, res, next) => {
           try {
             const filePath = join(appBundleDir, req.url?.split('?')[0] ?? '')

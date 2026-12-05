@@ -5,7 +5,7 @@
 // with no step, would pass every check by never running at all. So this fails if:
 // - a *.spec.mjs file isn't in a project's testDir;
 // - a project in the config has no `--project=<name>` step in e2e.yml (or a step names
-//   a project the config doesn't have);
+//   a project the config doesn't have), unless another project depends on it;
 // - a standalone verify-*.mjs script is left in tests/e2e (the old format, which
 //   nothing runs any more);
 // - a script under tests/e2e passes waitForFunction's options as its second argument.
@@ -49,7 +49,13 @@ if (outside.length) {
     problems.push(`Not in any project's directory, so Playwright never runs them (move each into one of ${projects.map(p => `${p.dir}/`).join(', ')}):\n  ${outside.join('\n  ')}`);
 }
 
-const notInCi = projects.filter(p => !ciProjects.has(p.name)).map(p => p.name);
+// A project that another project lists in its `dependencies` runs whenever that one does,
+// so it needs no step of its own (the electron-build setup check is one), as long as the
+// project that depends on it has a step.
+const dependencies = new Set([...config.matchAll(/name:\s*'([^']+)'[^}]*?dependencies:\s*\[([^\]]*)\]/g)]
+    .filter(([, name]) => ciProjects.has(name))
+    .flatMap(([, , list]) => [...list.matchAll(/'([^']+)'/g)].map(m => m[1])));
+const notInCi = projects.filter(p => !ciProjects.has(p.name) && !dependencies.has(p.name)).map(p => p.name);
 if (notInCi.length) {
     problems.push(`No \`npx playwright test --project=<name>\` step in e2e.yml for:\n  ${notInCi.join('\n  ')}`);
 }
