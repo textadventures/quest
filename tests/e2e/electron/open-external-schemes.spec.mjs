@@ -30,8 +30,9 @@ const UNSAFE = [
     'ms-settings:',
     'mailto:someone@example.com?attach=/etc/passwd',
 ];
-// Navigations that Chromium hands to the OS: http(s) would just load in the
-// window, so only mail links are safe ones here.
+// Navigations that Chromium hands to the OS. An http(s) navigation is the
+// player window's navigation guard's to send out (player-navigation-guard.spec.mjs),
+// so only mail links are safe ones here.
 const NAV_SAFE = ['mailto:someone@example.com?subject=Hi'];
 const NAV_UNSAFE = ['vscode://file/etc/passwd', 'smb://attacker.example/share', 'ms-settings:'];
 

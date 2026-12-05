@@ -10,6 +10,14 @@ import { isPlayerNavigationAllowed } from "../player-navigation";
 // like one it window.open()s; anything else is dropped, including the static
 // server's own non-player pages (the editor), which mean nothing in a browser.
 // Redirects are checked too, so an allowed URL can't redirect elsewhere.
+// Only the window's own page matters: the preload doesn't run in frames, and
+// will-redirect also fires for them, so a game's embedded video (or the
+// transcript viewer's frame) may still redirect wherever it likes.
+//
+// A game that has taken a turn shows "Leave without saving?" (see
+// will-prevent-unload below) before a link elsewhere gets here: the page's
+// beforeunload runs first. Leave then opens the link in the browser and the
+// game stays; Cancel opens nothing.
 export function guardPlayerNavigation(contents: WebContents, origin: string): void {
     contents.on("will-navigate", (event) => {
         if (isPlayerNavigationAllowed(event.url, origin)) return;
@@ -17,7 +25,7 @@ export function guardPlayerNavigation(contents: WebContents, origin: string): vo
         if (isSafeExternalUrl(event.url) && new URL(event.url).origin !== origin) void shell.openExternal(event.url);
     });
     contents.on("will-redirect", (event) => {
-        if (!isPlayerNavigationAllowed(event.url, origin)) event.preventDefault();
+        if (event.isMainFrame && !isPlayerNavigationAllowed(event.url, origin)) event.preventDefault();
     });
 }
 
