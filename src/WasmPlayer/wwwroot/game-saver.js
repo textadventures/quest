@@ -174,6 +174,31 @@ const GameSaver = (() => {
         });
     }
 
+    // Moves a save to another game id and slot, keeping its name, time, location and chrome
+    // strings: how saves kept under a game's file name move to its IFID (moveSavesToGameKey in
+    // wasm-player.js, #3247).
+    async function moveSaveSlot(fromGameId, fromSlotIndex, toGameId, toSlotIndex) {
+        if (useElectronGameSaves()) {
+            await window.electronGameSaves.move(fromGameId, fromSlotIndex, toGameId, toSlotIndex);
+            return;
+        }
+        const db = await openDatabase();
+        const tx = db.transaction('saves', 'readwrite');
+        const store = tx.objectStore('saves');
+        const request = store.get([fromGameId, fromSlotIndex]);
+        request.onsuccess = () => {
+            if (!request.result) return;
+            store.put({...request.result, gameId: toGameId, slotIndex: toSlotIndex});
+            store.delete([fromGameId, fromSlotIndex]);
+        };
+
+        return new Promise((res, rej) => {
+            tx.oncomplete = res;
+            tx.onerror = () => rej(tx.error);
+            tx.onabort = () => rej(tx.error ?? new DOMException('The transaction was aborted.', 'AbortError'));
+        });
+    }
+
     async function nextSlotIndex(gameId) {
         const existing = await listSaves(gameId);
         return existing.length ? Math.max(...existing.map(s => s.slotIndex)) + 1 : 0;
@@ -315,6 +340,12 @@ const GameSaver = (() => {
         },
         deleteSlot: async (slotIndex, gameId = WebPlayer.gameId) => {
             return await deleteSaveSlot(gameId, slotIndex);
+        },
+        // Moves one save to toGameId, after that game's existing saves. Returns its new slot.
+        move: async (fromGameId, slotIndex, toGameId) => {
+            const toSlotIndex = await nextSlotIndex(toGameId);
+            await moveSaveSlot(fromGameId, slotIndex, toGameId, toSlotIndex);
+            return toSlotIndex;
         }
     }
 })();

@@ -487,6 +487,97 @@ function computeGameId(filename) {
     return filename.split('/').pop();
 }
 
+// ── Save key (#3247) ──────────────────────────────────────────────────────────
+// Saves are kept under the game's IFID (its <gameid>), as "ifid:<gameid>", so two games with the
+// same file name (every textadventures.co.uk game's original is game.aslx) don't share them. A
+// game with no IFID (a Quest 1–4 .asl/.cas, or an .aslx that never got one) keeps the file name,
+// as every game did before. The IFID is read from the game's own bytes, since the boot-time
+// "Continue your game?" prompt lists the saves before the engine has loaded the game.
+
+// The <gameid> of an .aslx (a game file or a .quest-save, which carries its game's), or null.
+// A string attribute is saved as <gameid>…</gameid>; <attr name="gameid"> is the long form.
+function ifidFromAslxText(text) {
+    try {
+        const xml = new DOMParser().parseFromString(text, 'application/xml');
+        const game = xml.querySelector('asl > game');
+        const field = game?.querySelector(':scope > gameid') ?? game?.querySelector(':scope > attr[name="gameid"]');
+        return field?.textContent?.trim() || null;
+    } catch {
+        return null;
+    }
+}
+
+// The bytes of one file in a .zip (a .quest package's game.aslx), or null. Reads the central
+// directory, which a .quest written by Packager (System.IO.Compression) always has, and inflates
+// with the browser's own DecompressionStream.
+async function readZipEntry(bytes, entryName) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    // End of central directory: 22 bytes plus a comment of up to 64 KB, at the end.
+    let eocd = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 0xffff); i--) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) return null;
+    const count = view.getUint16(eocd + 10, true);
+    let p = view.getUint32(eocd + 16, true);
+    const decoder = new TextDecoder();
+    for (let n = 0; n < count && p + 46 <= bytes.length; n++) {
+        if (view.getUint32(p, true) !== 0x02014b50) return null;
+        const method = view.getUint16(p + 10, true);
+        const compressedSize = view.getUint32(p + 20, true);
+        const nameLength = view.getUint16(p + 28, true);
+        const extraLength = view.getUint16(p + 30, true);
+        const commentLength = view.getUint16(p + 32, true);
+        const localHeader = view.getUint32(p + 42, true);
+        const name = decoder.decode(bytes.subarray(p + 46, p + 46 + nameLength));
+        if (name === entryName) {
+            if (view.getUint32(localHeader, true) !== 0x04034b50) return null;
+            const start = localHeader + 30 + view.getUint16(localHeader + 26, true) + view.getUint16(localHeader + 28, true);
+            const data = bytes.subarray(start, start + compressedSize);
+            if (method === 0) return data;
+            if (method !== 8 || typeof DecompressionStream === 'undefined') return null;
+            const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+            return new Uint8Array(await new Response(stream).arrayBuffer());
+        }
+        p += 46 + nameLength + extraLength + commentLength;
+    }
+    return null;
+}
+
+// The IFID of the game in these bytes (an .aslx, or a .quest package), or null.
+async function readGameIfid(bytes, filename) {
+    try {
+        let aslx = null;
+        if (/\.aslx$/i.test(filename)) aslx = bytes;
+        else if (/\.quest$/i.test(filename)) aslx = await readZipEntry(bytes, 'game.aslx');
+        return aslx ? ifidFromAslxText(new TextDecoder('utf-8').decode(aslx)) : null;
+    } catch {
+        return null;
+    }
+}
+
+function ifidSaveKey(ifid) {
+    return 'ifid:' + ifid.toLowerCase();
+}
+
+// Before #3247 every save was kept under the game's file name. Moves the ones this game made (a
+// save carries its game's <gameid>) to its IFID key, so a player who saved before keeps their
+// saves. Saves another game with the same file name made stay where they are, for that game to
+// take when it's next opened, and so do saves with no IFID, which belong to a game that still
+// uses its file name.
+async function moveSavesToGameKey(fileNameKey, gameKey) {
+    const saves = await GameSaver.listSaves(fileNameKey);
+    // Oldest first, so the moved saves keep their order.
+    for (const save of saves.reverse()) {
+        const bytes = await GameSaver.load(save.slotIndex, fileNameKey);
+        if (!bytes) continue;
+        const ifid = ifidFromAslxText(new TextDecoder('utf-8').decode(bytes));
+        if (ifid && ifidSaveKey(ifid) === gameKey) {
+            await GameSaver.move(fileNameKey, save.slotIndex, gameKey);
+        }
+    }
+}
+
 // Nothing guarantees a 'resource-response' ever arrives: a raw picked File in
 // the browser build's Play-tab flow has no responder for anything beyond the
 // game file itself (see the source=local boot branch's comment), and even a
@@ -990,6 +1081,9 @@ function wireTranscriptsButton() {
 window.WebPlayer = {
     whenTurnOver,
     gameId: null,
+    // The name a downloaded .quest-save is given: the game's file name (or ?id=), whatever
+    // gameId is.
+    saveFileName: null,
     chromeStrings: null,
     transcript,
     appendToTranscript,
@@ -2083,9 +2177,13 @@ async function startGame(bytes, filename, bc = null, gameIdOverride = null, isPr
     originalGameFilename = filename;
     originalAdjacentFiles = adjacentFiles;
     // gameIdOverride lets callers with a stronger identity than the filename
-    // (e.g. the Text Adventures API's stable game id) use it instead.
-    const gameId = gameIdOverride || computeGameId(filename);
+    // (e.g. the Text Adventures API's stable game id) use it instead. Otherwise
+    // the game's IFID, if it has one (see "Save key" above).
+    const fileNameKey = computeGameId(filename);
+    const ifid = (gameIdOverride || isPreview || demo) ? null : await readGameIfid(bytes, filename);
+    const gameId = gameIdOverride || (ifid ? ifidSaveKey(ifid) : fileNameKey);
     WebPlayer.gameId = gameId;
+    WebPlayer.saveFileName = gameIdOverride || fileNameKey;
 
     let saveBytes = null;
     // Editor-preview sessions (isPreview) are excluded, same rationale as
@@ -2094,6 +2192,13 @@ async function startGame(bytes, filename, bc = null, gameIdOverride = null, isPr
     // either. A source=local play session goes through this same code path
     // as a real play session and should get the boot prompt.
     if (!isPreview && !demo) {
+        if (gameId !== fileNameKey && !gameIdOverride) {
+            try {
+                await moveSavesToGameKey(fileNameKey, gameId);
+            } catch (err) {
+                console.warn('Could not move saves kept under the file name:', err);
+            }
+        }
         let saves = [];
         try { saves = await GameSaver.listSaves(gameId); } catch { saves = []; }
         if (saves.length > 0) {
@@ -2478,7 +2583,7 @@ function downloadSaveBytes(bytes) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = WebPlayer.gameId.replace(/\.[^.]+$/, '') + '.quest-save';
+    a.download = WebPlayer.saveFileName.replace(/\.[^.]+$/, '') + '.quest-save';
     a.click();
     URL.revokeObjectURL(url);
 }

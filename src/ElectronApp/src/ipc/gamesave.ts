@@ -1,5 +1,5 @@
 import { ipcMain } from "electron";
-import { listSaves, saveGame, loadGame, deleteSaveSlot, renameSaveSlot, isValidSlotIndex } from "../save-store";
+import { listSaves, saveGame, loadGame, deleteSaveSlot, renameSaveSlot, moveSaveSlot, isValidSlotIndex } from "../save-store";
 
 // The player window runs the game's own JavaScript, which can call the bridge
 // with any value, so check the slot index before it gets near a file path
@@ -38,4 +38,10 @@ export function registerGameSaveHandlers(): void {
     ipcMain.handle("gamesave:load", async (_event, gameId: string, slotIndex: number) => loadGame(gameId, checkSlotIndex(slotIndex)));
 
     ipcMain.handle("gamesave:delete", async (_event, gameId: string, slotIndex: number) => deleteSaveSlot(gameId, checkSlotIndex(slotIndex)));
+
+    ipcMain.handle(
+        "gamesave:move",
+        async (_event, fromGameId: string, fromSlotIndex: number, toGameId: string, toSlotIndex: number) =>
+            moveSaveSlot(fromGameId, checkSlotIndex(fromSlotIndex), toGameId, checkSlotIndex(toSlotIndex)),
+    );
 }
