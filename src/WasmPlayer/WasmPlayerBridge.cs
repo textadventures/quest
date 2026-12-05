@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
@@ -268,23 +269,37 @@ public partial class WasmPlayerBridge
         return true;
     }
 
+    // How long the game's <javascript> files may take to load, all together, before the game starts
+    // without the ones still loading (#3349): a server that takes the request and then stalls fires
+    // neither load nor error. A game's scripts are small (tens of KB; a big library is a few
+    // hundred), and they load after the game file, which came over the same connection and is
+    // usually bigger, so a connection that delivered the game delivers its scripts well inside
+    // this. Each still gets ScriptLoadMinimum, so a script after a stalled one isn't given up on
+    // before it has had a chance; a stalled host then costs ScriptLoadMinimum more for each script.
+    private static readonly TimeSpan ScriptLoadBudget = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan ScriptLoadMinimum = TimeSpan.FromSeconds(5);
+
     // The game's own scripts and stylesheets, added to a UI that has just been swapped in.
     private static async Task AddGameResourcesAsync(IGame game, WasmPlayerUi ui)
     {
         var scripts = game.GetExternalScripts();
         if (scripts != null)
         {
+            var loading = Stopwatch.StartNew();
             foreach (var script in scripts)
             {
+                var timeout = ScriptLoadBudget - loading.Elapsed;
+                if (timeout < ScriptLoadMinimum) timeout = ScriptLoadMinimum;
                 try
                 {
-                    await JsAddExternalScript(await ui.GetUrlAsync(script));
+                    await JsAddExternalScript(await ui.GetUrlAsync(script), (int)timeout.TotalMilliseconds);
                 }
-                catch (JSException)
+                catch (JSException ex)
                 {
-                    // A missing or broken file: the game starts without it, as it did in Quest 5,
-                    // rather than staying on "Loading…" (#3346).
-                    ReportScriptLoadFailure(script, ui);
+                    // A missing, broken or stalled file: the game starts without it, as it did in
+                    // Quest 5, rather than staying on "Loading…" (#3346, #3349). wasm-player.js's
+                    // addExternalScript says which.
+                    ReportScriptLoadFailure(script, ui, timedOut: ex.Message.Contains("Timed out loading script"));
                 }
             }
         }
@@ -304,10 +319,13 @@ public partial class WasmPlayerBridge
     // Logs a <javascript> file that didn't load and lists it in the Debugger's Errors view. The
     // author also sees it in the game's output; a player gets only the console, as in Quest 5, which
     // went on without the script and said nothing.
-    private static void ReportScriptLoadFailure(string script, WasmPlayerUi ui)
+    private static void ReportScriptLoadFailure(string script, WasmPlayerUi ui, bool timedOut)
     {
         if (!ReportedScriptFailures.Add(script)) return;
-        var message = $"Could not load the JavaScript file \"{script}\". The game is running without it.";
+        // A file that timed out may still arrive, and then runs (see addExternalScript).
+        var message = timedOut
+            ? $"The JavaScript file \"{script}\" is taking too long to load. The game is running without it, and runs it if it arrives later."
+            : $"Could not load the JavaScript file \"{script}\". The game is running without it.";
         SessionErrors.Add(new RuntimeError(message));
         // Not in the transcript: it's about the page the game runs in, not the game, and a
         // headless session, which never loads <javascript> files, has no such entry to compare.
@@ -775,7 +793,7 @@ public partial class WasmPlayerBridge
     internal static partial Task JsPreparePlayerUi(string ui);
 
     [JSImport("addExternalScript", "wasm-player")]
-    internal static partial Task JsAddExternalScript(string url);
+    internal static partial Task JsAddExternalScript(string url, int timeoutMs);
 
     [JSImport("setGameStylesheet", "wasm-player")]
     internal static partial void JsSetGameStylesheet(string css);

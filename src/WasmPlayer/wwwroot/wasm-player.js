@@ -1353,40 +1353,47 @@ function addPaperScript() {
 // so a restart's re-registration is treated as a genuinely fresh page load.
 var _loadedExternalScripts = new Set();
 
-// How long a game's <javascript> file may take to load before the game starts without it (#3349),
-// for a server that takes the request and then never answers, which fires neither load nor error.
-// A game's scripts are small (tens of KB; a big library is a few hundred), and they load after the
-// game file, which came over the same connection and is usually bigger, so a connection that could
-// deliver the game delivers its scripts well inside this. It only holds up the start for a script
-// that is really stuck.
-const EXTERNAL_SCRIPT_TIMEOUT_MS = 30000;
+// The scripts whose load timed out (#3349) and may still be on the way: their <script> element is
+// still waiting in <head>, and runs if the file arrives. Unlike _loadedExternalScripts, this
+// outlives a new chrome, so a restart, a Load or a UI rebuilt for the Preview doesn't ask again and
+// wait again, or run the script twice if both requests finish. Each one rejects at once instead,
+// until its first request settles.
+var _stalledExternalScripts = new Set();
 
-function addExternalScript(url) {
+// timeoutMs: how long it may take before it rejects, and the game starts without it. The bridge
+// works it out (WasmPlayerBridge.AddGameResourcesAsync), for a server that takes the request and
+// then never answers, which fires neither load nor error.
+function addExternalScript(url, timeoutMs) {
     if (_loadedExternalScripts.has(url)) return Promise.resolve();
+    if (_stalledExternalScripts.has(url)) return Promise.reject(new Error(`Timed out loading script: ${url}`));
     _loadedExternalScripts.add(url);
 
     return new Promise((resolve, reject) => {
         const script = document.createElement("script");
         let timedOut = false;
         const timeoutId = window.setTimeout(() => {
-            // Left in _loadedExternalScripts, so a UI rebuilt for the Preview doesn't ask for it
-            // again while this request may still finish.
             timedOut = true;
+            _loadedExternalScripts.delete(url);
+            _stalledExternalScripts.add(url);
             reject(new Error(`Timed out loading script: ${url}`));
-        }, EXTERNAL_SCRIPT_TIMEOUT_MS);
+        }, timeoutMs);
         script.src = url;
         script.onload = () => {
             window.clearTimeout(timeoutId);
-            // A script that arrives after the game went on without it still runs. Removing the
-            // element wouldn't stop that (the browser runs a script whose fetch has started), and
-            // what it defines is then there for the game's later JS calls. Say so, next to the
-            // error the timeout reported.
-            if (timedOut) console.warn(`[Quest] The script ${url} finished loading late, after the game started, and has now run.`);
+            if (timedOut) {
+                // It arrived after the game went on without it, and it runs anyway. Removing the
+                // element wouldn't stop that (the browser runs a script whose fetch has started),
+                // and what it defines is then there for the game's later JS calls. The error the
+                // timeout reported said it might; say that it has.
+                _stalledExternalScripts.delete(url);
+                console.warn(`[Quest] The script ${url} finished loading late, after the game started, and has now run.`);
+            }
             resolve();
         };
         script.onerror = () => {
             window.clearTimeout(timeoutId);
-            if (!timedOut) _loadedExternalScripts.delete(url);
+            if (timedOut) _stalledExternalScripts.delete(url);
+            else _loadedExternalScripts.delete(url);
             reject(new Error(`Failed to load script: ${url}`));
         };
         document.head.appendChild(script);
@@ -1727,7 +1734,7 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
         requestNextTimerTick: (seconds) => whenClockRuns(() => playerUi.requestNextTimerTick(seconds)),
         uiShow: (element) => playerUi.uiShow(element),
         uiHide: (element) => playerUi.uiHide(element),
-        addExternalScript: (url) => addExternalScript(url),
+        addExternalScript: (url, timeoutMs) => addExternalScript(url, timeoutMs),
         addExternalStylesheet: (url) => addExternalStylesheet(url),
         setGameStylesheet: (css) => setGameStylesheet(css),
         preparePlayerUi: (choice) => preparePlayerUi(choice),
