@@ -12,6 +12,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { allowStale, checkBundle, describeProblems } from '../../tools/build-freshness.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isRelease = process.argv.includes('--release');
@@ -177,6 +178,14 @@ const server = http.createServer(async (req, res) => {
   if (!filePath.startsWith(appBundleDir)) { res.writeHead(403); res.end(); return; }
   serveFile(res, filePath);
 });
+
+// This serves the AppBundle as it was last built, so refuse one that is older than its
+// source: after a branch switch, or in a reused worktree, it would be running old code.
+const stale = describeProblems([checkBundle('wasmplayer', { config })]);
+if (stale) {
+  console.error(stale);
+  if (!allowStale()) process.exit(1);
+}
 
 server.listen(port, () => {
   console.log(`WasmPlayer dev server (${config}) running at http://localhost:${port}/`);
