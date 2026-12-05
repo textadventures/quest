@@ -19,6 +19,19 @@
     <object name="lamp">
       <look>A brass lamp.</look>
     </object>
+    <object name="redball">
+      <alias>red ball</alias>
+      <look>A red ball.</look>
+    </object>
+    <object name="blueball">
+      <alias>blue ball</alias>
+      <look>A blue ball.</look>
+    </object>
+    <object name="wardrobe">
+      <inherit name="surface" />
+      <wornclothinglocation />
+      <scenery />
+    </object>
     <object name="bag">
       <inherit name="container_open" />
       <take />
@@ -36,6 +49,14 @@
     <script>
       player.maxobjects = ToInt(text)
       msg ("limit: " + player.maxobjects)
+    </script>
+  </command>
+
+  <command name="cmd_usewardrobe">
+    <pattern>usewardrobe</pattern>
+    <script>
+      wardrobe.parent = player
+      msg ("wardrobe ready")
     </script>
   </command>
 

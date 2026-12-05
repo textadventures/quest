@@ -878,9 +878,11 @@
 
   <!--
   Escapes text to go inside a double-quoted HTML attribute, such as a link's data-command.
+  Only " needs escaping there. & is left alone, so that a link written with an entity
+  such as {command:look at fish &amp; chips} still sends "look at fish & chips".
   -->
   <function name="_HtmlAttribute" type="string" parameters="text"><![CDATA[
-    return (Replace(SafeXML(text), "\"", "&quot;"))
+    return (Replace(text, "\"", "&quot;"))
   ]]></function>
 
   <function name="ProcessTextCommand_Exit" type="string" parameters="section, data">

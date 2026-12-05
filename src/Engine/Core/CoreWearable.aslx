@@ -169,10 +169,15 @@
         }
         return (false)
       }
-      // Same check as TestTake: only what the player carries directly counts, and 0 means no limit
+      // Same check as TestTake: only what the player carries directly counts, and 0 means no limit.
+      // If worn clothes go in a "wornclothinglocation" object, this garment isn't counted yet, but will be.
       if (HasInt(game.pov, "maxobjects")) {
         if (game.pov.maxobjects > 0) {
-          if (ListCount(GetDirectChildren(game.pov)) >= game.pov.maxobjects) {
+          carried = ListCount(GetDirectChildren(game.pov))
+          if (not object.parent = game.pov) {
+            carried = carried + 1
+          }
+          if (carried >= game.pov.maxobjects) {
             msg (DynamicTemplate("MaxObjectsInInventory", object))
             return (false)
           }
