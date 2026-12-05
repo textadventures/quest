@@ -2239,21 +2239,12 @@ function getTimeAndDateForLog() {
 // **********************************
 // TRANSCRIPT FUNCTIONS
 
-// Both parses are in a <template>, whose content is inert: an element made in the page's own
-// document (a detached <div>, or jQuery's $("<div>...")) loads its images even when it isn't in
-// the page, so an <img onerror> in the output would run its handler a second time (#3371).
+// The host's text conversion (wasm-player.js's transcriptText), the same as v2's: it parses in a
+// <template>, so an <img onerror> in the output doesn't run a second time (#3371), and swaps each
+// picture for its alt text in the parsed output, not in the HTML as a string.
 function writeToTranscript(text) {
     if (!noTranscript && savingTranscript) {
-        var faker = document.createElement('template');
-        faker.innerHTML = text;
-        text = faker.innerHTML;
-        ['img', 'area', 'input'].forEach(function (tag) {
-            faker.content.querySelectorAll(tag).forEach(function (elem) {
-                text = text.replace(elem.outerHTML, elem.getAttribute('alt') || "") || text;
-            });
-        });
-        faker.innerHTML = "<div>" + text.replace(/<br\/>/g, "@@@NEW_LINE@@@").replace(/<br>/g, "@@@NEW_LINE@@@").replace(/<br \/>/g, "@@@NEW_LINE@@@").replace("&nbsp;", " ") + "</div>";
-        WriteToTranscript(transcriptName + "___SCRIPTDATA___" + faker.content.textContent);
+        WriteToTranscript(transcriptName + "___SCRIPTDATA___" + WebPlayer.transcriptText(text));
     }
 }
 

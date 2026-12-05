@@ -21,4 +21,13 @@
       msg ("<img src='missing-picture.png' alt='a missing picture' onerror='window.__imageErrors=(window.__imageErrors||0)+1'> Shown here.")
     ]]></script>
   </command>
+
+  <!-- Review of #3371: legacy swapped pictures for their alt text with a string replace, which
+       expanded "$&" in the alt text, and turned only the first &nbsp; into a space. -->
+  <command name="tricky">
+    <pattern>tricky</pattern>
+    <script><![CDATA[
+      msg ("<img src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' alt='costs $& more'> then a&nbsp;b&nbsp;c.")
+    ]]></script>
+  </command>
 </asl>

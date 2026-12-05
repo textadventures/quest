@@ -48,16 +48,20 @@ test('transcript image handler: an <img onerror> in the output runs once while r
                 sel.output, { timeout: 15000 });
 
             await send(page, sel, 'picture', 'Shown here.');
-            // The picture is missing, so its onerror runs as soon as it's tried; wait for it, then
-            // long enough for a second run to show.
+            // The picture is missing, so its onerror runs as soon as it's tried. Chrome makes one
+            // request for both copies of a picture (counting requests sees 1 even with the bug),
+            // and fails both from its answer, so a second run comes straight after the first.
             await page.waitForFunction(() => window.__imageErrors >= 1, null, { timeout: 10000 });
             await page.waitForTimeout(1000);
             const runs = await page.evaluate(() => window.__imageErrors);
             expect(runs === 1, `[${ui}] Expected the picture's onerror to run once, got ${runs}`);
 
+            await send(page, sel, 'tricky', 'then a');
             const stored = await page.evaluate((n) => localStorage.getItem(`questtranscript-${n}`) ?? '', NAME);
             expect(stored.includes('a missing picture Shown here.') && !stored.includes('<img'),
-                `[${ui}] Expected the picture as its alt text in the transcript, got ${JSON.stringify(stored.slice(-200))}`);
+                `[${ui}] Expected the picture as its alt text in the transcript, got ${JSON.stringify(stored.slice(-300))}`);
+            expect(stored.includes('costs $& more then a b c.'),
+                `[${ui}] Expected the alt text as written and every &nbsp; as a space, got ${JSON.stringify(stored.slice(-300))}`);
             await page.close();
         }
     } finally {

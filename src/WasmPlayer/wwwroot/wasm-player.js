@@ -970,8 +970,8 @@ function applyGameLanguage() {
 // (TranscriptViewer/index.html) lists by name. They belong to the host, so
 // both UIs write to the same store: v2 through WebPlayer.transcript, which
 // QuestUI.transcript.* forwards to, and legacy through its own
-// WriteToTranscript (legacy/player.js), which keeps its own on/off state and
-// text conversion and only uses appendToTranscript here.
+// writeToTranscript (legacy/playercore.js), which keeps its own on/off state and
+// uses transcriptText and appendToTranscript here.
 
 // Appends text to the named transcript: localStorage's "questtranscript-<name>",
 // or in Electron a file under userData, since the player window's origin (a
@@ -1123,6 +1123,7 @@ window.WebPlayer = {
     saveFileName: null,
     chromeStrings: null,
     transcript,
+    transcriptText,
     appendToTranscript,
 
     initUI() { return playerUi.start(); },
