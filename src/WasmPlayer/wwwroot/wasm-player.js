@@ -1129,7 +1129,7 @@ window.WebPlayer = {
     },
 
     setCanSave(value) {
-        value = value && !demo;
+        value = value && !demo && !GameSaver.claimRefused?.();
         currentCanSave = value;
         const cmdSave = document.getElementById("cmdSave");
         if (cmdSave) cmdSave.style.display = value ? "initial" : "none";
@@ -2218,9 +2218,11 @@ async function startGame(bytes, filename, bc = null, gameIdOverride = null, isPr
     // Electron: the saves this page may use, claimed before the game is loaded, so before any of
     // its scripts can claim others (game-saver.js). That is the game's own key, and the file name
     // its older saves may be kept under, which moveSavesToGameKey below reads and moves. A Preview
-    // or a docs example never saves, so it claims none. A claim fails only if this page has made
-    // one already (a second game picked after the first failed to load), which leaves that game
-    // unable to save.
+    // or a docs example never saves, so it claims none. Main refuses a claim on a page that has
+    // made one already, or that it has locked (a page a game sent its window to); Save is then
+    // off for this game (setCanSave). After a failed load, a page that has claimed offers the
+    // Play tab instead of the start screen's pickers (savesClaimedHere), so the second case is
+    // the usual one.
     try {
         await GameSaver.claim(isPreview || demo ? [] : [...new Set([gameId, fileNameKey])]);
     } catch (err) {
@@ -3538,11 +3540,31 @@ function _describeHttpStatus(status) {
     return `the server responded with HTTP ${status}`;
 }
 
+// Desktop: whether this page has claimed a game's saves. Main then refuses any other game's
+// (#3268), so a game picked on this page would play but could never save (#3353). It can't let
+// the page claim again either: a failed load can still run the game's markup (#3361), so a
+// "the load failed" from the page could come from the game. So every start-screen error on
+// such a page hides the pickers and sends the player to the Play tab, which opens a game in a
+// new window.
+const PLAY_TAB_HINT = 'To play a different game, open it from the Play tab.';
+function savesClaimedHere() {
+    return GameSaver.hasClaimed?.() ?? false;
+}
+
 function showError(downloadUrl, isLocalFile, error) {
     const pickers = document.getElementById('qv-pickers');
     const msg = document.getElementById('qv-loading-msg');
     const errorEl = document.getElementById('qv-error');
     if (msg) msg.style.display = 'none';
+    if (savesClaimedHere()) {
+        // Every message below offers the file picker, which this page can't (see above).
+        if (pickers) pickers.style.display = 'none';
+        if (!errorEl) return;
+        errorEl.innerHTML = '<strong>Couldn\'t start the game.</strong> '
+            + (error?.message ? _esc(error.message) + ' ' : '') + _esc(PLAY_TAB_HINT);
+        errorEl.style.display = 'block';
+        return;
+    }
     // Explicit 'block' (not '') so this wins over the html.qv-booting CSS that
     // hides #qv-pickers by default when a game was specified on the URL — an
     // inline style always beats an external stylesheet rule, cleared or not.
@@ -3610,11 +3632,8 @@ function showError(downloadUrl, isLocalFile, error) {
 // with a blank line between the header and the error message.
 function showGameLoadError(errors, showPickers = true, fromPickedFiles = false) {
     document.documentElement.classList.remove('qv-booting');
-    // Desktop: this page has claimed its game's saves, and main refuses another game's (#3268),
-    // so a game picked here would play but could never save (#3353). It can't let this page
-    // claim again either: the failed game's text is on the page, and a game script could ask
-    // just as well. So send the player to the Play tab, which opens a game in a new window.
-    const playTabHint = GameSaver.hasClaimed?.() ? 'To play a different game, open it from the Play tab.' : null;
+    // Desktop: no pickers on a page that has claimed its saves (savesClaimedHere).
+    const playTabHint = savesClaimedHere() ? PLAY_TAB_HINT : null;
     if (playTabHint) showPickers = false;
     const pickers = document.getElementById('qv-pickers');
     const msg = document.getElementById('qv-loading-msg');
@@ -3625,7 +3644,8 @@ function showGameLoadError(errors, showPickers = true, fromPickedFiles = false) 
     const list = errors.length ? errors : ['Unknown error'];
     // A game picked from disk only brings the files the player chose, so a library it includes
     // from its own folder is missing unless it was chosen too. Say how to fix that.
-    const missingLibraries = fromPickedFiles
+    // Not on a page that sends the player to the Play tab: it says to pick the files here.
+    const missingLibraries = fromPickedFiles && !playTabHint
         ? list.map(e => /Library file not found: (.+)$/.exec(e)?.[1]).filter(Boolean)
         : [];
     const libraryHint = missingLibraries.length
