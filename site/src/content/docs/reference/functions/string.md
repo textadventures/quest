@@ -11,9 +11,11 @@ Asc (string input)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-The Asc function returns the character code of the input.
+The Asc function returns the character code of the first character of the input. The input must not be empty.
 
-Maps to the VB.net [Asc function](https://learn.microsoft.com/en-us/dotnet/api/microsoft.visualbasic.strings.asc).
+For a character in the Windows-1252 character set, the code is its Windows-1252 code, as in Quest 5. For example, `Asc("é")` returns 233 and `Asc("–")` (an en dash) returns 150. For any other character, the code is its Unicode (UTF-16) value. The result is the same in every language and region.
+
+A character outside the Basic Multilingual Plane, such as an emoji, is two UTF-16 values (a surrogate pair). For that character, Asc returns only the first value, and Chr gives an error for that value.
 
 ## CapFirst
 ```quest
@@ -31,9 +33,9 @@ Chr (int input)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-The Chr function returns the character with the character code of the input.
+The Chr function returns the character with the character code of the input. For most characters, it is the opposite of [Asc](#asc). The Windows-1252 characters are an exception: `Chr(338)` returns "Œ", but `Asc("Œ")` returns its Windows-1252 code, 140.
 
-Maps to the VB.net [Chr function](https://learn.microsoft.com/en-us/dotnet/api/microsoft.visualbasic.strings.chr).
+Codes 128 to 159 give the Windows-1252 characters, as in Quest 5. For example, `Chr(150)` returns an en dash. Windows-1252 has no character for 129, 141, 143, 144 and 157. These codes give the Unicode control character with that value, which is not visible. Other codes from 0 to 65535 give the Unicode character with that value. Codes 55296 to 57343 are half of a surrogate pair, and give an error.
 
 ## Conjugate
 ```quest
