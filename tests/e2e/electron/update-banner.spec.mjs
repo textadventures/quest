@@ -1,5 +1,5 @@
 // Ad-hoc manual verification: the desktop app's update-check banner
-// (UpdateBanner.svelte, PlayCatalog.svelte, home-catalog.ts's fetchCatalog).
+// (UpdateBanner.svelte, routes/+layout.svelte, home-catalog.ts's fetchCatalog).
 // Requires a fresh build:
 //   npm run build --prefix src/AppShell
 //   dotnet build src/WasmEditor/WasmEditor.csproj
@@ -79,9 +79,28 @@ test('update-banner', async () => {
             if (href !== update.url) throw new Error(`expected Download link href ${update.url}, got ${href}`);
             console.log('PASS: Download link points at', href);
 
+            // The banner belongs to the layout, not the Play tab (#3319).
+            await win.locator('a[href$="/open"]').first().click();
+            await win.waitForURL(/\/open/, { timeout: 10000 });
+            await banner.waitFor({ timeout: 5000 });
+            console.log('PASS: banner also shown on the Create tab');
+
+            // Opened straight on Create, before the Play tab has fetched the
+            // catalog: the layout's own update check still shows it.
+            await win.reload();
+            await banner.waitFor({ timeout: 30000 });
+            console.log('PASS: banner shown when the app opens on the Create tab');
+
             await win.locator('button:has-text("Later")').click();
             await banner.waitFor({ state: 'detached', timeout: 5000 });
             console.log('PASS: banner dismissed on "Later" click');
+
+            // Back to Play, which fetches the catalog again: still dismissed.
+            await win.locator('a:has-text("Play")').first().click();
+            await win.waitForSelector('button:has-text("Open a game file…")', { timeout: 30000 });
+            await win.waitForTimeout(1000);
+            if (await win.locator('text=is available').count() !== 0) throw new Error('banner reappeared on the Play tab despite dismissal');
+            console.log('PASS: dismissal holds on the Play tab');
 
             await win.reload();
             await win.waitForSelector('button:has-text("Open a game file…")', { timeout: 30000 });
@@ -89,6 +108,18 @@ test('update-banner', async () => {
             const stillHidden = await win.locator('text=is available').count();
             if (stillHidden !== 0) throw new Error('banner reappeared after reload despite dismissal');
             console.log('PASS: dismissal persists across reload');
+
+            // A newer release while the app stays open: the banner lives in the
+            // layout and doesn't remount with the Play tab, so it must still
+            // come back for the new version once Play fetches the catalog again.
+            const newer = { ...update, latestVersion: 'v6.0.0-beta.100' };
+            await app.context().unroute('**/api/Catalog**');
+            await app.context().route('**/api/Catalog**', route => route.fulfill(catalogResponse(newer)));
+            await win.locator('a[href$="/open"]').first().click();
+            await win.waitForURL(/\/open/, { timeout: 10000 });
+            await win.locator('a:has-text("Play")').first().click();
+            await win.locator('text=Quest Viva v6.0.0-beta.100 is available.').waitFor({ timeout: 10000 });
+            console.log('PASS: a newer release shows the banner again after an earlier one was dismissed');
         } catch (err) {
             console.error('FAIL (run 2):', err.message);
             failed = true;
