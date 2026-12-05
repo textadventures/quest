@@ -732,23 +732,25 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
         return method.Invoke(receiver, methodArgs);
     }
 
+    // In the invariant culture, like the rest of the evaluator, so that cast(1.5, "string") is
+    // "1.5" whatever the player's locale.
     private static object? CastValue(object? value, string typeName) => typeName switch
     {
-        "boolean" => Convert.ToBoolean(value),
-        "byte" => Convert.ToByte(value),
-        "sbyte" => Convert.ToSByte(value),
-        "short" => Convert.ToInt16(value),
-        "ushort" => Convert.ToUInt16(value),
-        "int" => (int) Convert.ToDouble(value),
-        "uint" => Convert.ToUInt32(value),
-        "long" => Convert.ToInt64(value),
-        "ulong" => Convert.ToUInt64(value),
-        "single" => Convert.ToSingle(value),
-        "double" => Convert.ToDouble(value),
-        "decimal" => Convert.ToDecimal(value),
-        "char" => Convert.ToChar(value),
+        "boolean" => Convert.ToBoolean(value, CultureInfo.InvariantCulture),
+        "byte" => Convert.ToByte(value, CultureInfo.InvariantCulture),
+        "sbyte" => Convert.ToSByte(value, CultureInfo.InvariantCulture),
+        "short" => Convert.ToInt16(value, CultureInfo.InvariantCulture),
+        "ushort" => Convert.ToUInt16(value, CultureInfo.InvariantCulture),
+        "int" => (int) Convert.ToDouble(value, CultureInfo.InvariantCulture),
+        "uint" => Convert.ToUInt32(value, CultureInfo.InvariantCulture),
+        "long" => Convert.ToInt64(value, CultureInfo.InvariantCulture),
+        "ulong" => Convert.ToUInt64(value, CultureInfo.InvariantCulture),
+        "single" => Convert.ToSingle(value, CultureInfo.InvariantCulture),
+        "double" => Convert.ToDouble(value, CultureInfo.InvariantCulture),
+        "decimal" => Convert.ToDecimal(value, CultureInfo.InvariantCulture),
+        "char" => Convert.ToChar(value, CultureInfo.InvariantCulture),
         "object" => value,
-        "string" => Convert.ToString(value),
+        "string" => Convert.ToString(value, CultureInfo.InvariantCulture),
         _ => throw new Exception($"cast(): unknown type '{typeName}'")
     };
 }
