@@ -26,7 +26,8 @@ export interface SaveSlot {
 const MANIFEST_FILE = "manifest.json";
 
 // Same single-path-segment escaping as transcript-store.ts's filenameFor —
-// a game's id (its filename or textadventures.co.uk ifid) is untrusted
+// a game's id (its "ifid:<gameid>", its file name, or its textadventures.co.uk
+// id — see "Save key" in wasm-player.js) is untrusted
 // input, and this keeps it from ever landing outside userData/saves.
 function gameDirName(gameId: string): string {
     return encodeURIComponent(gameId);
@@ -158,4 +159,27 @@ export function deleteSaveSlot(gameId: string, slotIndex: number): Promise<void>
         const slots = (await readManifest(gameId)).filter((s) => s.slotIndex !== slotIndex);
         await writeManifest(gameId, slots);
     });
+}
+
+// Moves a save to another game id and slot, keeping its name, time, location
+// and chrome strings: how WasmPlayer moves saves kept under a game's file name
+// to its IFID (#3247). Queued on the destination's queue; the source's slot is
+// removed through its own queue afterwards, by deleteSaveSlot.
+export async function moveSaveSlot(
+    fromGameId: string,
+    fromSlotIndex: number,
+    toGameId: string,
+    toSlotIndex: number,
+): Promise<void> {
+    const slot = (await listSaves(fromGameId)).find((s) => s.slotIndex === fromSlotIndex);
+    const data = await loadGame(fromGameId, fromSlotIndex);
+    if (!slot || !data) return;
+    await enqueue(gameDirName(toGameId), async () => {
+        await fs.mkdir(gameDir(toGameId), { recursive: true });
+        await fs.writeFile(blobPath(toGameId, toSlotIndex), data);
+        const slots = (await readManifest(toGameId)).filter((s) => s.slotIndex !== toSlotIndex);
+        slots.push({ ...slot, slotIndex: toSlotIndex });
+        await writeManifest(toGameId, slots);
+    });
+    await deleteSaveSlot(fromGameId, fromSlotIndex);
 }
