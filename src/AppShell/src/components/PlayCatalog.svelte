@@ -3,14 +3,13 @@
     import { base } from "#lib/base-path.js";
     import { goto } from "$app/navigation";
     import { page } from "$app/state";
-    import { fetchCatalog, type CatalogCategory, type UpdateInfo } from "#lib/home-catalog.js";
+    import { fetchCatalog, type CatalogCategory } from "#lib/home-catalog.js";
     import { isElectron } from "#lib/runtime.js";
     import { listRecentGames, removeRecentGame, electronDroppedFilePath, FileNotFoundError, describeElectronError, type RecentGame } from "#lib/filesystem/electron-adapter.js";
     import { playElectronFile, pickAndPlayElectronFile, closeLocalPlayChannel } from "#lib/filesystem/local-play.js";
     import { pickFiles } from "#lib/filesystem/file-picker.js";
     import { splitPickedGameFiles } from "#lib/filesystem/picked-game-files.js";
     import { listRecentCatalogPlays, removeRecentCatalogPlay, type RecentCatalogPlay } from "#lib/recent-catalog-plays.svelte.js";
-    import UpdateBanner from "#components/UpdateBanner.svelte";
     import GameCard from "#components/GameCard.svelte";
     import RecentGameCard from "#components/RecentGameCard.svelte";
     import LocalFileRecentCard from "#components/LocalFileRecentCard.svelte";
@@ -21,7 +20,6 @@
     const isElectronApp = isElectron();
 
     let categories = $state<CatalogCategory[] | null>(null);
-    let update = $state<UpdateInfo | null>(null);
     let error = $state(false);
     let loading = $state(true);
 
@@ -31,7 +29,6 @@
         try {
             const result = await fetchCatalog();
             categories = result.categories;
-            update = result.update;
         } catch {
             error = true;
         } finally {
@@ -376,13 +373,6 @@
     ondragleave={handleDragLeave}
     ondrop={handleDrop}
 >
-    <!-- Not in the Microsoft Store or Flathub builds: they update the app
-         themselves, and the banner's link is the GitHub installer, a
-         different install. -->
-    {#if isElectronApp && update && !window.electronApp?.windowsStore && !window.electronApp?.flatpak}
-        <UpdateBanner {update} />
-    {/if}
-
     {#if dragActive}
         <div class="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-2xl border-2 border-dashed border-primary-500 bg-surface-950/85">
             <div class="flex flex-col items-center gap-3 text-surface-100">
