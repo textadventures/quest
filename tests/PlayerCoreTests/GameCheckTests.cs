@@ -129,6 +129,17 @@ public class GameCheckTests
     }
 
     [TestMethod]
+    public async Task AFunctionNamedAfterAMathMethodQuest5DidntHaveIsCalled()
+    {
+        // An expression calls the game's Clamp rather than Math.Clamp (#3220), so it isn't hidden,
+        // and its parameters are checked. CopySign, which the game doesn't define, is still Math's.
+        var problems = await ProblemsAsync();
+        Assert.IsFalse(problems.Any(p => p.Element == "Clamp"));
+        Single(problems, "'Clamp' takes 1 parameter");
+        Assert.IsFalse(problems.Any(p => p.Message.Contains("CopySign")));
+    }
+
+    [TestMethod]
     public async Task NoCoreFunctionIsHiddenByAnEngineFunction()
     {
         // A published game has Core inlined, where it's checked like the game's own functions, so a
@@ -151,7 +162,7 @@ public class GameCheckTests
     [TestMethod]
     public async Task ExactlyTheExpectedProblems()
     {
-        Assert.HasCount(13, await ProblemsAsync());
+        Assert.HasCount(14, await ProblemsAsync());
     }
 
     [TestMethod]
