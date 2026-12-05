@@ -24,6 +24,11 @@
 //   A spec that needs another answer stubs it, as several do with
 //   `app.evaluate(({ dialog }) => { dialog.showOpenDialog = ... })`, which replaces
 //   these.
+// - shell.openExternal opens nothing. The app hands web links to the OS browser, and
+//   a spec that checks a link is refused (a player page's, the TranscriptViewer's)
+//   would otherwise open a tab in the person's own browser. A line on stderr names
+//   the URL. A spec that checks what was opened stubs it, as
+//   player-navigation-guard.spec.mjs does, which replaces this.
 //
 // QV_E2E_FOREGROUND=1 skips all this (lib/electron.mjs doesn't load the file), to
 // watch a run.
@@ -75,6 +80,10 @@ Object.assign(dialog, {
     showErrorBox: (title, content) => reportDialog('showErrorBox', `${title}: ${content}`),
     showCertificateTrustDialog: async () => reportDialog('showCertificateTrustDialog'),
 });
+
+electron.shell.openExternal = async (url) => {
+    process.stderr.write(`[e2e] shell.openExternal not opened: ${JSON.stringify(url)}. Stub shell.openExternal in the spec to check it.\n`);
+};
 
 function hide(win) {
     win.setOpacity(0);
