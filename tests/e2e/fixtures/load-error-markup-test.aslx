@@ -1,0 +1,15 @@
+<asl version="620">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="LoadErrorMarkupTest" />
+  <object name="room">
+    <isroom />
+    <object name="player">
+      <inherit name="editor_player" />
+    </object>
+  </object>
+  <!-- #3361: the load fails with "Element not found: '<img ...>'", and the markup mustn't run. -->
+  <object name="person">
+    <friend type="object">&lt;img src=x onerror="window.__pwn=1"&gt;</friend>
+  </object>
+</asl>
