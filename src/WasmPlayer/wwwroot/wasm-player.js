@@ -999,14 +999,21 @@ function appendToTranscript(name, text) {
 // stored it: images, image map areas and inputs become their alt text, line
 // breaks become @@@NEW_LINE@@@ (which the viewer turns back into lines), and
 // the rest is its text.
+//
+// Parsed in a <template>, whose content is inert: an element made in the page's own document loads
+// its images even when it isn't in the page, so an <img onerror> in the output would run its
+// handler a second time while a transcript is recording (#3371).
+const transcriptTemplate = document.createElement('template');
 function transcriptText(html) {
-    const holder = document.createElement('div');
-    holder.innerHTML = html;
+    transcriptTemplate.innerHTML = html;
+    const holder = transcriptTemplate.content;
     for (const el of holder.querySelectorAll('img, area, input')) {
         el.replaceWith(el.getAttribute('alt') || '');
     }
     for (const br of holder.querySelectorAll('br')) br.replaceWith('@@@NEW_LINE@@@');
-    return (holder.textContent || '').replace(/ /g, ' ');
+    const text = holder.textContent || '';
+    transcriptTemplate.innerHTML = '';
+    return text.replace(/ /g, ' ');
 }
 
 let currentGameName = '';

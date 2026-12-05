@@ -2239,33 +2239,21 @@ function getTimeAndDateForLog() {
 // **********************************
 // TRANSCRIPT FUNCTIONS
 
+// Both parses are in a <template>, whose content is inert: an element made in the page's own
+// document (a detached <div>, or jQuery's $("<div>...")) loads its images even when it isn't in
+// the page, so an <img onerror> in the output would run its handler a second time (#3371).
 function writeToTranscript(text) {
     if (!noTranscript && savingTranscript) {
-        var faker = document.createElement('div');
+        var faker = document.createElement('template');
         faker.innerHTML = text;
         text = faker.innerHTML;
-        for (var key in Object.keys(faker.getElementsByTagName('img'))) {
-            var elem = faker.getElementsByTagName('img')[key];
-            if (elem != null) {
-                var altProp = $(faker.getElementsByTagName('img')[key]).attr('alt') || "";
-                text = text.replace(elem.outerHTML, altProp) || text;
-            }
-        }
-        for (var key in Object.keys(faker.getElementsByTagName('area'))) {
-            var elem = faker.getElementsByTagName('area')[key];
-            if (elem != null) {
-                var altProp = $(faker.getElementsByTagName('area')[key]).attr('alt') || "";
-                text = text.replace(elem.outerHTML, altProp) || text;
-            }
-        }
-        for (var key in Object.keys(faker.getElementsByTagName('input'))) {
-            var elem = faker.getElementsByTagName('input')[key];
-            if (elem != null) {
-                var altProp = $(faker.getElementsByTagName('input')[key]).attr('alt') || "";
-                text = text.replace(elem.outerHTML, altProp) || text;
-            }
-        }
-        WriteToTranscript(transcriptName + "___SCRIPTDATA___" + $("<div>" + text.replace(/<br\/>/g, "@@@NEW_LINE@@@").replace(/<br>/g, "@@@NEW_LINE@@@").replace(/<br \/>/g, "@@@NEW_LINE@@@").replace("&nbsp;", " ") + "</div>").text());
+        ['img', 'area', 'input'].forEach(function (tag) {
+            faker.content.querySelectorAll(tag).forEach(function (elem) {
+                text = text.replace(elem.outerHTML, elem.getAttribute('alt') || "") || text;
+            });
+        });
+        faker.innerHTML = "<div>" + text.replace(/<br\/>/g, "@@@NEW_LINE@@@").replace(/<br>/g, "@@@NEW_LINE@@@").replace(/<br \/>/g, "@@@NEW_LINE@@@").replace("&nbsp;", " ") + "</div>";
+        WriteToTranscript(transcriptName + "___SCRIPTDATA___" + faker.content.textContent);
     }
 }
 

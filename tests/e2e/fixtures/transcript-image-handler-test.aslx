@@ -1,0 +1,24 @@
+<asl version="610">
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- #3371 (wasmplayer/transcript-image-handler.spec.mjs): a picture whose onerror counts how
+       often it runs, printed while a transcript records. -->
+  <game name="TranscriptImageHandlerTest">
+  </game>
+
+  <object name="room">
+    <inherit name="editor_room" />
+    <description>A recording room.</description>
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+  </object>
+
+  <command name="picture">
+    <pattern>picture</pattern>
+    <script><![CDATA[
+      msg ("<img src='missing-picture.png' alt='a missing picture' onerror='window.__imageErrors=(window.__imageErrors||0)+1'> Shown here.")
+    ]]></script>
+  </command>
+</asl>
