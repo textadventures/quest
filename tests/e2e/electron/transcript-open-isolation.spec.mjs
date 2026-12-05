@@ -13,7 +13,7 @@
 // transcript whose name (which the game picks too) is markup, and checks the
 // list shows it as text.
 //
-// Uses Playwright's _electron launcher against the already-built
+// Uses Playwright's Electron launcher (through ../lib/electron.mjs) against the already-built
 // src/ElectronApp/dist - run electron.sh once first (or the build steps
 // inside it) so dist/ and resources/app-static exist.
 import { test } from '@playwright/test';

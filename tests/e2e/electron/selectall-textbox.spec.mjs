@@ -13,7 +13,7 @@
 // Electron itself would invoke, directly, and checks the resulting native
 // text-field selection.
 //
-// Uses Playwright's _electron launcher against the already-built
+// Uses Playwright's Electron launcher (through ../lib/electron.mjs) against the already-built
 // src/ElectronApp/dist — run electron.sh once first (or the build steps
 // inside it) so dist/ and resources/app-static exist.
 import { test } from '@playwright/test';

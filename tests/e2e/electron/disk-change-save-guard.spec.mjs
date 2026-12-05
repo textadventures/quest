@@ -9,7 +9,7 @@
 // 3. Same again: "Keep my changes" saves over the file.
 // 4. Delete the file: the watcher reports it, and "Save it again" puts it back.
 //
-// Uses Playwright's _electron launcher against the already-built src/ElectronApp/dist — run the
+// Uses Playwright's Electron launcher (through ../lib/electron.mjs) against the already-built src/ElectronApp/dist — run the
 // build steps in electron.sh once first so dist/ and resources/app-static exist.
 import { test } from '@playwright/test';
 import { electron } from '../lib/electron.mjs';

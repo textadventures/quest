@@ -12,7 +12,9 @@
 //   focused. Transparency works on macOS and Windows; on Linux (CI runs under xvfb)
 //   only the focus part applies.
 // - show() and focus() don't activate the app, so the app's own focusEditorWindow
-//   (main.ts) can't bring a window forward either.
+//   (main.ts) can't bring a window forward either. On Windows, maximize() (which the
+//   app calls to restore a maximized window) can still activate one, but it stays
+//   transparent and click-through.
 //
 // QV_E2E_FOREGROUND=1 skips all this (lib/electron.mjs doesn't load the file), to
 // watch a run.
@@ -32,18 +34,18 @@ function hide(win) {
     win.setIgnoreMouseEvents(true);
 }
 
-let constructing = false;
 class BackgroundWindow extends BrowserWindow {
     constructor(options = {}) {
         const show = options.show !== false;
-        constructing = true;
-        try {
-            super(withBackgroundOptions(options));
-        } finally {
-            constructing = false;
-        }
+        super(withBackgroundOptions(options));
         hide(this);
         if (show) this.showInactive();
+    }
+
+    // The app's `instanceof BrowserWindow` checks see this class, and have to stay true
+    // for the windows Electron makes itself (window.open), which are plain BrowserWindows.
+    static [Symbol.hasInstance](value) {
+        return value instanceof BrowserWindow;
     }
 }
 // BrowserWindow.getAllWindows() and friends only count a window whose
@@ -61,36 +63,35 @@ function withBackgroundOptions(options) {
 
 // Windows a page opens with window.open() are made inside Electron, which doesn't go
 // through require('electron'). So every "allow" answer from a window-open handler gets
-// the same options, which opens the window hidden, and browser-window-created then
-// makes it transparent and shows it without activating it. Electron makes the window
-// right after the handler answers, so a count of pending shows pairs them up.
-let pendingShows = 0;
+// the same options, which open the window hidden, and the opener's did-create-window
+// (which Electron emits right after making that window) makes it transparent and shows
+// it without activating it, unless the handler or the page asked for it hidden.
+const wantsShow = new WeakMap(); // opener webContents -> its last allowed window's show
 function patchWindowOpenHandler(proto) {
     const original = proto.setWindowOpenHandler;
     proto.setWindowOpenHandler = function (handler) {
+        if (typeof handler !== 'function') return original.call(this, handler);
         return original.call(this, (details) => {
             const result = handler(details);
             if (result?.action !== 'allow') return result;
             const options = result.overrideBrowserWindowOptions ?? {};
-            if (options.show !== false) pendingShows++;
+            const featureHidden = /(^|,)\s*show\s*=\s*(no|0|false)\s*(,|$)/i.test(details.features ?? '');
+            wantsShow.set(this, options.show ?? !featureHidden);
             return { ...result, overrideBrowserWindowOptions: withBackgroundOptions(options) };
         });
     };
 }
 app.on('web-contents-created', (_event, contents) => {
     const proto = Object.getPrototypeOf(contents);
-    if (!proto.__qvBackgroundPatched) {
+    if (!Object.hasOwn(proto, '__qvBackgroundPatched')) {
         proto.__qvBackgroundPatched = true;
         patchWindowOpenHandler(proto);
     }
-});
-app.on('browser-window-created', (_event, win) => {
-    if (constructing) return; // a BackgroundWindow, which hides itself
-    hide(win);
-    if (pendingShows > 0) {
-        pendingShows--;
-        win.showInactive();
-    }
+    contents.on('did-create-window', (win) => {
+        hide(win);
+        if (wantsShow.get(contents) !== false) win.showInactive();
+        wantsShow.delete(contents);
+    });
 });
 
 // The app reads BrowserWindow off require('electron') where it uses it, so handing it

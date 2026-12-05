@@ -13,7 +13,7 @@
 // whole run — otherwise the "default location" cases would actually write
 // into the real user's ~/Documents/Quest Games on whatever machine runs this.
 //
-// Uses Playwright's _electron launcher against the already-built
+// Uses Playwright's Electron launcher (through ../lib/electron.mjs) against the already-built
 // src/ElectronApp/dist — run the build steps in electron.sh once first
 // (dotnet build WasmEditor/WasmPlayer Debug, npm run build in AppShell and
 // ElectronApp) so dist/ and resources/app-static exist.

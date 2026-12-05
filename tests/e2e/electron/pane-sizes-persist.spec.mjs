@@ -4,7 +4,7 @@
 // (pane-sizes-store.ts) through window.electronApp.paneSizes. Checks that a size dragged to is
 // written there, and that the next launch starts the panes at it.
 //
-// Uses Playwright's _electron launcher against the already-built src/ElectronApp/dist - run
+// Uses Playwright's Electron launcher (through ../lib/electron.mjs) against the already-built src/ElectronApp/dist - run
 // electron.sh once first (or the build steps inside it) so dist/ and resources/app-static exist.
 import { test } from '@playwright/test';
 import { electron } from '../lib/electron.mjs';

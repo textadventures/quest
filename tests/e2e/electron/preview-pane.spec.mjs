@@ -10,7 +10,7 @@
 //   3. The pane's Open in new window opens the usual Preview window, with the player windows'
 //      preload, and no opener, which would be the editor window.
 //
-// Uses Playwright's _electron launcher against the already-built src/ElectronApp/dist - run
+// Uses Playwright's Electron launcher (through ../lib/electron.mjs) against the already-built src/ElectronApp/dist - run
 // electron.sh once first (or the build steps inside it) so dist/ and resources/app-static exist.
 import { test } from '@playwright/test';
 import { electron } from '../lib/electron.mjs';

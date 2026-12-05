@@ -6,7 +6,8 @@
 // It puts `-r electron-background.cjs` before the spec's own arguments, so Electron's
 // main process loads that file before the app (see there for what it changes). Playwright
 // drops NODE_OPTIONS from the environment it launches Electron with, so the file can't
-// be preloaded that way. QV_E2E_FOREGROUND=1 shows the windows as before, to watch a run.
+// be preloaded that way. `-r` is read by the electron npm package's binary (what every
+// spec passes as executablePath); a packaged app's binary would ignore the hook. QV_E2E_FOREGROUND=1 shows the windows as before, to watch a run.
 import { _electron } from 'playwright';
 import { join } from 'node:path';
 

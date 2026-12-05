@@ -11,7 +11,7 @@
 // really opens. The player window is a catalog one: the window.open handler
 // is attached when the window is created, so the game itself needn't boot.
 //
-// Uses Playwright's _electron launcher against the already-built
+// Uses Playwright's Electron launcher (through ../lib/electron.mjs) against the already-built
 // src/ElectronApp/dist - run electron.sh once first (or the build steps
 // inside it) so dist/ and resources/app-static exist.
 import { test } from '@playwright/test';
