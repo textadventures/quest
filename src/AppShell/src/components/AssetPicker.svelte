@@ -3,6 +3,7 @@
     import Combobox from "./Combobox.svelte";
     import FileIcon from "@lucide/svelte/icons/file";
     import { t } from "#lib/i18n/index.js";
+    import { showToast } from "#lib/toast.js";
 
     let { value, source = null, creatable = false, readonly = false, exclude = [], onchange, onEnter, class: className = "input text-xs py-0.5 px-1.5 w-full min-w-0", containerClass = "" }: {
         value: string;
@@ -60,6 +61,9 @@
         try {
             await uploadAsset(file);
             onchange(file.name);
+        } catch (err) {
+            // Such as picking the game's own file, which uploadAsset refuses (#3262).
+            showToast(err instanceof Error ? err.message : String(err));
         } finally {
             uploading = false;
         }

@@ -34,7 +34,8 @@
     // <lockedaftercreate/>), so uploading the same name here would silently overwrite that
     // element's content out from under it. An Included Library node's tree label is exactly its
     // filename (EditorController.GetDisplayName), so this needs no extra bridge call.
-    let alreadyUsed = $derived(new Set($treeNodes.filter(n => n.nodeType === "include").map(n => n.text)));
+    // Lower case, like existingAssets below: on a case-insensitive disk Helper.aslx is helper.aslx.
+    let alreadyUsed = $derived(new Set($treeNodes.filter(n => n.nodeType === "include").map(n => n.text.toLowerCase())));
 
     // A new library must not overwrite any file the game already has, library or not. Compared
     // case-insensitively, since the folder a game lives in may well be on a case-insensitive disk.
@@ -42,12 +43,15 @@
 
     // The .aslx files next to the game, which $assets leaves out in a folder: they may be other
     // games (#3262). Lower case, like existingAssets.
-    // Nothing can be added until they're known.
+    // Nothing can be added until they're known, and nothing at all if the folder can't be read,
+    // since then there's no telling what a new file would write over.
     let libraryFiles = $state<Set<string> | null>(null);
     const libraryFilesLoaded = listSafeModeLibraryFiles().then(names => {
         libraryFiles = new Set(names.map(n => n.toLowerCase()));
         // The default name was picked before these were known.
         if (newName === defaultName && (isTaken(defaultName) || isOwnGame(defaultName))) newName = freeLibraryName();
+    }, err => {
+        error = String(err);
     });
 
     function isOwnGame(filename: string): boolean {
@@ -77,7 +81,7 @@
         if (!newFilename) return "";
         if (/[/\\]/.test(newFilename)) return t("addLibraryModal.invalidNameError");
         if (isOwnGame(newFilename)) return t("addLibraryModal.ownGameError", { name: newFilename });
-        if (alreadyUsed.has(newFilename)) return t("addLibraryModal.alreadyUsedError", { name: newFilename });
+        if (alreadyUsed.has(newFilename.toLowerCase())) return t("addLibraryModal.alreadyUsedError", { name: newFilename });
         if (isTaken(newFilename)) return t("addLibraryModal.fileExistsError", { name: newFilename });
         return "";
     });
@@ -94,11 +98,12 @@
         if (!file) return;
         mode = "upload";
         await libraryFilesLoaded;
+        if (!libraryFiles) return; // The folder couldn't be read; the error says so.
         if (isOwnGame(file.name)) {
             error = t("addLibraryModal.ownGameError", { name: file.name });
             return;
         }
-        if (alreadyUsed.has(file.name)) {
+        if (alreadyUsed.has(file.name.toLowerCase())) {
             error = t("addLibraryModal.alreadyUsedError", { name: file.name });
             return;
         }

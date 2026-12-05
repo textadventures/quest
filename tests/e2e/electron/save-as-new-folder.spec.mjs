@@ -7,12 +7,14 @@
 //    included by another one, so every library goes), and the other game isn't.
 // 3. A later edit is saved to the new file, not to a file of that name in the old folder, and the
 //    disk check doesn't call the new file missing.
+// 4. With the game's folder deleted, Save As into a third folder still moves the game there: there
+//    are no files left to copy, but the game itself is saved.
 //
 // Uses Playwright's _electron launcher against the already-built src/ElectronApp/dist — run the
 // build steps in electron.sh once first so dist/ and resources/app-static exist.
 import { test } from '@playwright/test';
 import { _electron as electron } from 'playwright';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
@@ -93,6 +95,23 @@ test('save-as-new-folder', async () => {
         await win.waitForTimeout(2500);
         if (await win.getByTestId('file-changed-banner').isVisible()) throw new Error('The file banner showed after Save As into another folder');
         console.log('PASS: after Save As into another folder, edits are saved there');
+
+        // --- 4. Save As after the game's folder was deleted ---
+        rmSync(newDir, { recursive: true, force: true });
+        const thirdDir = join(gamesRoot, 'Rescued');
+        mkdirSync(thirdDir);
+        await app.evaluate(({ dialog }, path) => {
+            dialog.showSaveDialog = async () => ({ canceled: false, filePath: path });
+        }, join(thirdDir, 'Rescued.aslx'));
+        await win.locator('button[title="File"]').click();
+        await win.getByRole('menuitem', { name: 'Save As…' }).click();
+        for (let i = 0; i < 50 && !existsSync(join(thirdDir, 'Rescued.aslx')); i++) await win.waitForTimeout(200);
+        if (!existsSync(join(thirdDir, 'Rescued.aslx'))) throw new Error('Save As did not write the new file after the old folder was deleted');
+        const rescued = `Rescued ${Date.now()}`;
+        await editDescription(rescued);
+        for (let i = 0; i < 50 && !readFileSync(join(thirdDir, 'Rescued.aslx'), 'utf8').includes(rescued); i++) await win.waitForTimeout(200);
+        if (!readFileSync(join(thirdDir, 'Rescued.aslx'), 'utf8').includes(rescued)) throw new Error('After Save As from a deleted folder, a later edit was not saved to the new file');
+        console.log('PASS: Save As from a deleted folder moves the game to the new one');
     } catch (err) {
         await win?.screenshot({ path: '/tmp/electron-save-as-new-folder-failure.png' });
         throw err;

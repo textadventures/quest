@@ -1498,12 +1498,17 @@ export async function saveGameAs(): Promise<void> {
     if (result.notCarried?.length) {
         showToast(t("toolbar.saveAsNotCarried", { files: result.notCarried.join(", ") }), "info", 12000);
     }
+    // A library the new folder already had isn't the one the editor loaded. The disk check sees
+    // it differs from what was loaded, saves any edits and reloads, as when a library changes on
+    // disk, so the editor uses the new folder's copy as the message above says.
+    const libraryNotCarried = result.notCarried?.some(name => isLibraryFilename(name));
     if (result.notCopied?.length) {
         showToast(t("toolbar.saveAsNotCopied", { files: result.notCopied.join(", ") }), "error", 12000);
     }
     // Pictures and the like may now come from a different folder.
     clearAssetUrlCache();
     await refreshAssets();
+    if (libraryNotCarried) void checkForExternalChanges();
 }
 
 // The files next to the game that it uses, for Save As to copy into a new folder: every asset, as
