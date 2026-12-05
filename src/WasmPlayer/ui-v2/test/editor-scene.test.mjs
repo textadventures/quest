@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { buildScene, findReturnExit, fitLabel, fitObjects, levelBounds, objectAt, roomAt } from '../src/map/editor-scene.ts';
+import { buildScene, findReturnExit, fitLabel, fitObjects, levelBounds, objectAt, roomAt, sameBox } from '../src/map/editor-scene.ts';
 
 const fixtures = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../tests/map-layout');
 const loadFixture = name => JSON.parse(readFileSync(path.join(fixtures, `${name}.json`), 'utf8')).mapData;
@@ -366,4 +366,12 @@ test('of two rooms in the same place, only the one on top is named, along the to
 test('of two rooms in the same place, only what\'s in the one on top is shown, and listed', () => {
     const scene = buildScene(inAndOut({ objects: [object('lamp', 'Street'), object('till', 'Shop')] }));
     assert.deepEqual(scene.contents.map(c => [c.room.name, c.listable]), [['Shop', true]]);
+});
+
+test('rooms are in the same place only when they\'re the same size on the same square and level', () => {
+    const a = { name: 'a', x: 1, y: 2, z: 0, width: 1, length: 1 };
+    assert.equal(sameBox(a, { ...a, name: 'b' }), true);
+    assert.equal(sameBox(a, { ...a, width: 2 }), false);
+    assert.equal(sameBox(a, { ...a, z: 1 }), false);
+    assert.equal(sameBox(a, { ...a, x: 0 }), false);
 });

@@ -135,3 +135,12 @@ test('exitAt finds the nearest exit line on the level, within the tolerance', ()
     assert.equal(exitAt(scene, 0.45, 1.5, 0, 0.2), 'ac');
     assert.equal(exitAt(scene, 2, 0.5, 1, 0.2), undefined);
 });
+
+test('a handle onto two rooms in the same place names the one drawn on top, as a click would pick (#3249)', () => {
+    const data = {
+        startRoom: 'Street',
+        rooms: [room('Street'), room('Shop'), room('Lane')],
+        exits: [exit('Street', 'in', 'Shop'), exit('Shop', 'out', 'Street'), exit('Street', 'west', 'Lane')],
+    };
+    assert.equal(handlesFor(data, 'Lane').find(h => h.direction === 'east').occupant, 'Shop');
+});
