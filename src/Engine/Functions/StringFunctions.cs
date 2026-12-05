@@ -153,9 +153,10 @@ public static class StringFunctions
     }
 
     // Asc and Chr give the Windows-1252 code for a character that has one, as Quest 5 did on a Western
-    // Windows, so Chr(150) is still an en dash. Any other character uses its UTF-16 code unit. Both use a
-    // fixed table, not the player's ANSI code page: VB's Strings.Asc/Chr follow the current culture, and
-    // on .NET they throw above 127 unless a code pages provider is registered.
+    // Windows, so Chr(150) is still an en dash. Any other character uses its Unicode code point, so a
+    // character made of a surrogate pair, such as an emoji, is one code. Both use a fixed table, not the
+    // player's ANSI code page: VB's Strings.Asc/Chr follow the current culture, and on .NET they throw
+    // above 127 unless a code pages provider is registered.
     public static int Asc(string? input)
     {
         if (string.IsNullOrEmpty(input))
@@ -164,14 +165,20 @@ public static class StringFunctions
         }
 
         var c = input[0];
+        if (input.Length > 1 && char.IsSurrogatePair(c, input[1]))
+        {
+            return char.ConvertToUtf32(c, input[1]);
+        }
+
+        // A lone half of a surrogate pair gives its own code, which Chr refuses
         return Windows1252FromUnicode.TryGetValue(c, out var code) ? code : c;
     }
 
     public static string Chr(int input)
     {
-        if (input is < 0 or > char.MaxValue)
+        if (input is < 0 or > 0x10FFFF)
         {
-            throw new ArgumentOutOfRangeException(nameof(input), input, "Chr needs a number from 0 to 65535");
+            throw new ArgumentOutOfRangeException(nameof(input), input, "Chr needs a number from 0 to 1114111");
         }
 
         if (input is >= 0xD800 and <= 0xDFFF)
@@ -182,7 +189,7 @@ public static class StringFunctions
 
         return input is >= 0x80 and <= 0x9F
             ? Windows1252Specials[input - 0x80].ToString()
-            : ((char)input).ToString();
+            : char.ConvertFromUtf32(input);
     }
 
     // Windows-1252 bytes 0x80-0x9F. The other bytes are the same as Unicode. The five bytes 1252 leaves
