@@ -3610,6 +3610,12 @@ function showError(downloadUrl, isLocalFile, error) {
 // with a blank line between the header and the error message.
 function showGameLoadError(errors, showPickers = true, fromPickedFiles = false) {
     document.documentElement.classList.remove('qv-booting');
+    // Desktop: this page has claimed its game's saves, and main refuses another game's (#3268),
+    // so a game picked here would play but could never save (#3353). It can't let this page
+    // claim again either: the failed game's text is on the page, and a game script could ask
+    // just as well. So send the player to the Play tab, which opens a game in a new window.
+    const playTabHint = GameSaver.hasClaimed?.() ? 'To play a different game, open it from the Play tab.' : null;
+    if (playTabHint) showPickers = false;
     const pickers = document.getElementById('qv-pickers');
     const msg = document.getElementById('qv-loading-msg');
     const errorEl = document.getElementById('qv-error');
@@ -3635,7 +3641,8 @@ function showGameLoadError(errors, showPickers = true, fromPickedFiles = false) 
     } else {
         errorEl.innerHTML = _esc('Failed to load game due to the following errors:\n\n'
             + list.map(e => '* ' + e).join('\n')
-            + (libraryHint ? '\n\n' + libraryHint : ''));
+            + (libraryHint ? '\n\n' + libraryHint : '')
+            + (playTabHint ? '\n\n' + playTabHint : ''));
     }
     errorEl.style.display = 'block';
     wireStartScreen();

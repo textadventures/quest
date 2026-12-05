@@ -2,6 +2,9 @@
 // them before any UI is loaded, and every UI saves the same way. The UI only supplies the
 // transcript HTML to save and its own "Game saved." feedback (see playerUi in wasm-player.js).
 const GameSaver = (() => {
+    // Set by claim: see hasClaimed.
+    let claimed = false;
+
     // Electron: file storage under userData rather than IndexedDB, since
     // this window's origin (a local loopback port) isn't guaranteed to stay
     // the same across restarts — see save-store.ts. window.electronGameSaves
@@ -351,7 +354,13 @@ const GameSaver = (() => {
         // JavaScript can't reach another game's saves through the bridge (#3268). The browser's
         // IndexedDB store has no such check: it is shared by every game on the origin.
         claim: async (gameIds) => {
-            if (useElectronGameSaves()) await window.electronGameSaves.claim(gameIds);
-        }
+            if (!useElectronGameSaves()) return;
+            // A Preview or a docs example claims none: it never saves, so nothing is lost there.
+            if (gameIds.length) claimed = true;
+            await window.electronGameSaves.claim(gameIds);
+        },
+        // Whether this page has claimed a game's saves (Electron only), after which main refuses
+        // a claim for any other game, so another game started on this page couldn't save (#3353).
+        hasClaimed: () => claimed,
     }
 })();
