@@ -15,7 +15,7 @@ The Asc function returns the character code of the first character of the input.
 
 For a character in the Windows-1252 character set, the code is its Windows-1252 code, as in Quest 5. For example, `Asc("é")` returns 233 and `Asc("–")` (an en dash) returns 150. For any other character, the code is its Unicode code point. The result is the same in every language and region.
 
-This includes a character such as an emoji, which a string stores as two halves (a surrogate pair). For example, `Asc("😀")` returns 128512. If the input starts with only one half of a pair, Asc returns the code of that half, and Chr gives an error for it.
+This includes a character such as an emoji, which a string stores as two halves (a surrogate pair). For example, `Asc("😀")` returns 128512. If the input starts with only one half of a pair, Asc returns the code of that half, and Chr gives an error for it. Other string functions, such as [LengthOf](#lengthof) and [Mid](#mid), count each half as one character. For example, `LengthOf(Chr(128512))` returns 2.
 
 ## CapFirst
 ```quest

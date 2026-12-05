@@ -202,8 +202,8 @@ public class ExpressionTests
         (await RunExpression<string>($"Chr({codePoint})")).ShouldBe(character[..2]);
     }
 
-    // Only half of a pair: Asc gives that half's own code, and Chr refuses it, as it can't make half a pair
-    // given as code units: MSTest turns a lone surrogate in a DataRow string into U+FFFD
+    // Only half of a pair: Asc gives that half's own code, and Chr refuses it, as it can't make half a pair.
+    // The input is given as code units, because MSTest turns a lone surrogate in a DataRow string into U+FFFD.
     [TestMethod]
     [DataRow(new[] { 0xD83D })]
     [DataRow(new[] { 0xD83D, 'x' })]

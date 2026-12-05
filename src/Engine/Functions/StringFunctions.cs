@@ -154,8 +154,9 @@ public static class StringFunctions
 
     // Asc and Chr give the Windows-1252 code for a character that has one, as Quest 5 did on a Western
     // Windows, so Chr(150) is still an en dash. Any other character uses its Unicode code point, so a
-    // character made of a surrogate pair, such as an emoji, is one code. Both use a fixed table, not the player's ANSI code page: VB's Strings.Asc/Chr follow the current culture, and
-    // on .NET they throw above 127 unless a code pages provider is registered.
+    // character made of a surrogate pair, such as an emoji, is one code. Both use a fixed table, not the
+    // player's ANSI code page: VB's Strings.Asc/Chr follow the current culture, and on .NET they throw
+    // above 127 unless a code pages provider is registered.
     public static int Asc(string? input)
     {
         if (string.IsNullOrEmpty(input))
