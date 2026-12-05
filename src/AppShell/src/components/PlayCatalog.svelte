@@ -6,7 +6,8 @@
     import { fetchCatalog, type CatalogCategory } from "#lib/home-catalog.js";
     import { isElectron } from "#lib/runtime.js";
     import { listRecentGames, removeRecentGame, electronDroppedFilePath, FileNotFoundError, describeElectronError, type RecentGame } from "#lib/filesystem/electron-adapter.js";
-    import { playElectronFile, pickAndPlayElectronFile, localPlayChannelName, newHandoffToken } from "#lib/filesystem/local-play.js";
+    import { playElectronFile, pickAndPlayElectronFile, localPlayChannelName } from "#lib/filesystem/local-play.js";
+    import { newHandoffToken } from "#lib/handoff-token.js";
     import { pickFiles } from "#lib/filesystem/file-picker.js";
     import { splitPickedGameFiles } from "#lib/filesystem/picked-game-files.js";
     import { listRecentCatalogPlays, removeRecentCatalogPlay, type RecentCatalogPlay } from "#lib/recent-catalog-plays.svelte.js";

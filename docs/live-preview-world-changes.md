@@ -2,7 +2,7 @@
 
 Status: tier 1 (replay) is built, as **Replay to here** in 6.2 (`docs/preview-pane-and-replay.md`). Tiers 2 and up are still a proposal.
 
-The editor's Preview already picks up Display and Interface tab changes without restarting: `editor-store.ts`'s `syncPreviewInterface` sends the changed attributes over the `quest-preview` BroadcastChannel, and `wasm-player.js`'s `applyInterfaceChanges` copies them onto the running game (`WasmPlayerBridge.SetGameAttributes`) and rebuilds the UI around the output so far. This plan extends that to the game world: a new room, exit or object, a changed description or script, shows up in a Preview that's already running, where the author is.
+The editor's Preview already picks up Display and Interface tab changes without restarting: `editor-store.ts`'s `syncPreviewInterface` sends the changed attributes over the Preview's link (its own `quest-preview:<handoff>` BroadcastChannel, or the Preview pane's MessagePort), and `wasm-player.js`'s `applyInterfaceChanges` copies them onto the running game (`WasmPlayerBridge.SetGameAttributes`) and rebuilds the UI around the output so far. This plan extends that to the game world: a new room, exit or object, a changed description or script, shows up in a Preview that's already running, where the author is.
 
 The hard part is that the running game has its own state. The player has moved, taken things and set flags, so the editor's version of an object and the running game's can differ for good reasons. This plan applies a change only where the running game hasn't moved away from what the editor had, says so plainly when it can't, and offers a replay from the start as the fallback that's always correct.
 

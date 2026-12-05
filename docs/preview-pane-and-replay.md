@@ -61,7 +61,7 @@ Found along the way, not part of this plan: a game whose `<javascript src>` file
 
 `editor-store.ts` gets a `PreviewLink` (`post`, `onMessage`, `close`) with two implementations:
 
-- **New tab**: `BroadcastChannel("quest-preview")`, as now.
+- **New tab**: a `BroadcastChannel` named `quest-preview:<handoff>`, after a random token the editor puts only in the tab's URL (`?source=editor&handoff=<token>`), so no other page on the origin can join it (#3359).
 - **Pane**: a `MessagePort`. The framed player posts `ready` to `window.parent`. The editor checks the message came from its own iframe (`event.source`), then transfers one end of a `MessageChannel` to it. Everything after that goes over the port. The pane uses this in the browser and in Electron, so there's one pane code path.
 
 The player's `source=editor` branch picks by whether it's framed. `startGame` already takes the channel as a parameter and only calls `postMessage` and `onmessage` on it, so a port drops in.

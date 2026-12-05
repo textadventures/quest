@@ -2,6 +2,7 @@ import { loadElectronFile, openElectronPlayFile, listRecentGames } from "./elect
 import type { FileAdapter } from "./types";
 import { withGuessedMimeType } from "./mime";
 import { resolveAndCacheCover } from "../local-cover";
+import { newHandoffToken } from "../handoff-token";
 
 function blobToDataUrl(blob: Blob): Promise<string> {
     return new Promise((resolve) => {
@@ -37,13 +38,6 @@ async function resolveAdjacentLibraryFiles(adapter: FileAdapter): Promise<Record
 // window can find the channel. wasm-player.js's `source=local` branch names it the same way.
 export function localPlayChannelName(handoff: string): string {
     return `quest-play-local:${handoff}`;
-}
-
-// A new handoff token: 128 random bits as hex. getRandomValues rather than randomUUID, which
-// only exists in a secure context, and a self-hosted player may be served over plain http.
-export function newHandoffToken(): string {
-    const bytes = crypto.getRandomValues(new Uint8Array(16));
-    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 // One channel per launch, keyed by its handoff token, each answering its own window's resource
