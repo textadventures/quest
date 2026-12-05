@@ -6,7 +6,7 @@
     import { fetchCatalog, type CatalogCategory } from "#lib/home-catalog.js";
     import { isElectron } from "#lib/runtime.js";
     import { listRecentGames, removeRecentGame, electronDroppedFilePath, FileNotFoundError, describeElectronError, type RecentGame } from "#lib/filesystem/electron-adapter.js";
-    import { playElectronFile, pickAndPlayElectronFile, closeLocalPlayChannel, localPlayChannelName, newHandoffToken } from "#lib/filesystem/local-play.js";
+    import { playElectronFile, pickAndPlayElectronFile, localPlayChannelName, newHandoffToken } from "#lib/filesystem/local-play.js";
     import { pickFiles } from "#lib/filesystem/file-picker.js";
     import { splitPickedGameFiles } from "#lib/filesystem/picked-game-files.js";
     import { listRecentCatalogPlays, removeRecentCatalogPlay, type RecentCatalogPlay } from "#lib/recent-catalog-plays.svelte.js";
@@ -266,10 +266,11 @@
 
     // PlayCatalog.svelte unmounts on every navigation away from "/" (e.g. to a game's
     // /play/{id} details page, or to the Create tab), unlike the always-mounted root
-    // layout, so channel cleanup here is load-bearing, not just defensive.
+    // layout, so channel cleanup here is load-bearing, not just defensive. Only the browser
+    // build's channel: Electron's belong to their player windows, which stay open, and
+    // local-play.ts closes each when its window does.
     onDestroy(() => {
         browserPlayChannel?.close();
-        closeLocalPlayChannel();
     });
 
     // ── Drag and drop (both builds) ─────────────────────────────────────────

@@ -253,6 +253,14 @@ contextBridge.exposeInMainWorld("electronApp", {
         // straight from a single file-picker click instead of needing a
         // second "Start" click to satisfy a fresh gesture.
         openWindow: (request?: { id?: string; handoff?: string }): Promise<boolean> => ipcRenderer.invoke("player:openWindow", request),
+        // Fired when a local game's player window closes, with the handoff
+        // token it was opened with (see ipc/player.ts), so local-play.ts can
+        // close that window's channel.
+        onWindowClosed: (callback: (handoff: string) => void): (() => void) => {
+            const listener = (_event: Electron.IpcRendererEvent, handoff: string) => callback(handoff);
+            ipcRenderer.on("player:windowClosed", listener);
+            return () => ipcRenderer.removeListener("player:windowClosed", listener);
+        },
         // Fired when the OS launches or relaunches the app via a play-kind
         // file association (.quest/.asl/.cas) while a window already exists
         // — main.ts's routeOpenedFile sends this instead of focusing straight
