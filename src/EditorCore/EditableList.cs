@@ -58,9 +58,9 @@ public class EditableList<T> : IEditableList<T>, IDataWrapper, INotifyCollection
             throw new InvalidOperationException("Unknown list type");
         }
 
-        _controller.WorldModel.UndoLogger.StartTransaction(undoEntry);
+        var ownTransaction = StartTransaction(undoEntry);
         AddInternal(item);
-        _controller.WorldModel.UndoLogger.EndTransaction();
+        EndTransaction(ownTransaction);
     }
 
     public void Remove(params string[] keys)
@@ -76,14 +76,14 @@ public class EditableList<T> : IEditableList<T>, IDataWrapper, INotifyCollection
             throw new InvalidOperationException("Unknown list type");
         }
 
-        _controller.WorldModel.UndoLogger.StartTransaction(undoEntry);
+        var ownTransaction = StartTransaction(undoEntry);
 
         foreach (var key in keys)
         {
             _source.RemoveByIndex(_wrappedItemKeys.IndexOf(key), UpdateSource.User);
         }
 
-        _controller.WorldModel.UndoLogger.EndTransaction();
+        EndTransaction(ownTransaction);
     }
 
     public void Update(int index, T item)
@@ -99,10 +99,10 @@ public class EditableList<T> : IEditableList<T>, IDataWrapper, INotifyCollection
             throw new InvalidOperationException("Unknown list type");
         }
 
-        _controller.WorldModel.UndoLogger.StartTransaction(undoEntry);
+        var ownTransaction = StartTransaction(undoEntry);
         _source.Remove(_source[index], UpdateSource.User, index);
         _source.Add(item, UpdateSource.User, index);
-        _controller.WorldModel.UndoLogger.EndTransaction();
+        EndTransaction(ownTransaction);
     }
 
     public void Update(string key, T item)
@@ -183,6 +183,28 @@ public class EditableList<T> : IEditableList<T>, IDataWrapper, INotifyCollection
     private void OnSourceRemoved(object? sender, QuestListUpdatedEventArgs<T> e)
     {
         RemoveWrappedItem(_wrappedItems[_wrappedItemKeys[e.Index]], (EditorUpdateSource) e.Source, e.Index);
+    }
+
+    // Opens a transaction for this edit, unless the caller already has one open (for example to
+    // copy an inherited value onto the element first), in which case the edit joins it.
+    private bool StartTransaction(string description)
+    {
+        var logger = _controller.WorldModel.UndoLogger;
+        if (logger.InTransaction)
+        {
+            return false;
+        }
+
+        logger.StartTransaction(description);
+        return true;
+    }
+
+    private void EndTransaction(bool ownTransaction)
+    {
+        if (ownTransaction)
+        {
+            _controller.WorldModel.UndoLogger.EndTransaction();
+        }
     }
 
     #region Static DataWrapper

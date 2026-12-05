@@ -1239,6 +1239,61 @@ public sealed class EditorController : IDisposable
         return newValue;
     }
 
+    /// <summary>
+    /// If the element gets this list from a type, copies it onto the element so it can be edited
+    /// there, and returns the copy. Otherwise returns the list as it is. Call it inside the same
+    /// transaction as the edit, so one Undo takes back both and the element inherits the type's
+    /// list again (#3257).
+    /// </summary>
+    public IEditableList<string> EnsureLocalList(IEditorData data, string attribute, IEditableList<string> list)
+    {
+        if (!IsInheritedAttribute(data, attribute))
+        {
+            return list;
+        }
+
+        var copy = new QuestList<string>();
+        foreach (var item in list.ItemsList)
+        {
+            copy.Add(item.Value);
+        }
+
+        data.SetAttribute(attribute, copy);
+        return (IEditableList<string>)data.GetAttribute(attribute)!;
+    }
+
+    /// <summary>
+    /// The dictionary version of <see cref="EnsureLocalList"/>.
+    /// </summary>
+    public IEditableDictionary<string> EnsureLocalDictionary(IEditorData data, string attribute,
+        IEditableDictionary<string> dictionary)
+    {
+        if (!IsInheritedAttribute(data, attribute))
+        {
+            return dictionary;
+        }
+
+        var copy = new QuestDictionary<string>();
+        foreach (var kvp in dictionary.Items)
+        {
+            copy.Add(kvp.Key, kvp.Value.Value);
+        }
+
+        data.SetAttribute(attribute, copy);
+        return (IEditableDictionary<string>)data.GetAttribute(attribute)!;
+    }
+
+    private static bool IsInheritedAttribute(IEditorData data, string attribute)
+    {
+        if (data is not IEditorDataExtendedAttributeInfo extended)
+        {
+            return false;
+        }
+
+        var attrInfo = extended.GetAttributeData().FirstOrDefault(a => a.AttributeName == attribute);
+        return attrInfo is {IsInherited: true} or {IsDefaultType: true};
+    }
+
     public IEditableDictionary<string> CreateNewEditableStringDictionary(string? parent, string attribute, string? key,
         string item, bool useTransaction)
     {

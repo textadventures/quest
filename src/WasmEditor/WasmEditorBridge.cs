@@ -1214,14 +1214,24 @@ public partial class WasmEditorBridge
             }
             else
             {
-                existing = EnsureLocalList(data, attribute, existing);
-                var validation = existing.CanAdd(value);
-                if (!validation.Valid)
+                // One transaction for the copy onto the element and the edit, so one Undo takes
+                // back both (#3257). The list's own Add joins it.
+                _controller.StartTransaction($"Add '{value}'");
+                try
                 {
-                    return validation.Message.ToString();
-                }
+                    existing = _controller.EnsureLocalList(data, attribute, existing);
+                    var validation = existing.CanAdd(value);
+                    if (!validation.Valid)
+                    {
+                        return validation.Message.ToString();
+                    }
 
-                existing.Add(value);
+                    existing.Add(value);
+                }
+                finally
+                {
+                    _controller.EndTransaction();
+                }
             }
 
             return "ok";
@@ -1251,15 +1261,22 @@ public partial class WasmEditorBridge
             return "error";
         }
 
+        // One transaction for the copy onto the element and the edit, so one Undo takes back both
+        // (#3257)
+        _controller.StartTransaction("Remove items from list");
         try
         {
-            list = EnsureLocalList(data, attribute, list);
+            list = _controller.EnsureLocalList(data, attribute, list);
             list.Remove(key);
             return "ok";
         }
         catch (Exception ex)
         {
             return ex.Message;
+        }
+        finally
+        {
+            _controller.EndTransaction();
         }
     }
 
@@ -1282,15 +1299,22 @@ public partial class WasmEditorBridge
             return "error";
         }
 
+        // One transaction for the copy onto the element and the edit, so one Undo takes back both
+        // (#3257)
+        _controller.StartTransaction($"Update '{value}'");
         try
         {
-            list = EnsureLocalList(data, attribute, list);
+            list = _controller.EnsureLocalList(data, attribute, list);
             list.Update(key, value);
             return "ok";
         }
         catch (Exception ex)
         {
             return ex.Message;
+        }
+        finally
+        {
+            _controller.EndTransaction();
         }
     }
 
@@ -1337,8 +1361,8 @@ public partial class WasmEditorBridge
             return "error";
         }
 
-        // No StartTransaction/EndTransaction here — EditableList<T>.Add already opens its own
-        // UndoLogger transaction, and nesting one throws ("previous transaction not finished").
+        // No StartTransaction/EndTransaction here: EditableList<T>.Add opens its own transaction
+        // when none is open.
         try
         {
             list.Add(value);
@@ -1596,53 +1620,6 @@ public partial class WasmEditorBridge
             }
         }
         return result;
-    }
-
-    private static IEditableList<string> EnsureLocalList(IEditorData data, string attribute, IEditableList<string> list)
-    {
-        if (data is not IEditorDataExtendedAttributeInfo extended)
-        {
-            return list;
-        }
-
-        var attrInfo = extended.GetAttributeData().FirstOrDefault(a => a.AttributeName == attribute);
-        if (attrInfo is not {IsInherited: true} and not {IsDefaultType: true})
-        {
-            return list;
-        }
-
-        var copy = new QuestList<string>();
-        foreach (var item in list.ItemsList)
-        {
-            copy.Add(item.Value);
-        }
-
-        data.SetAttribute(attribute, copy);
-        return (data.GetAttribute(attribute) as IEditableList<string>)!;
-    }
-
-    private static IEditableDictionary<string> EnsureLocalDict(IEditorData data, string attribute,
-        IEditableDictionary<string> dict)
-    {
-        if (data is not IEditorDataExtendedAttributeInfo extended)
-        {
-            return dict;
-        }
-
-        var attrInfo = extended.GetAttributeData().FirstOrDefault(a => a.AttributeName == attribute);
-        if (attrInfo is not {IsInherited: true} and not {IsDefaultType: true})
-        {
-            return dict;
-        }
-
-        var copy = new QuestDictionary<string>();
-        foreach (var kvp in dict.Items)
-        {
-            copy.Add(kvp.Key, kvp.Value.Value);
-        }
-
-        data.SetAttribute(attribute, copy);
-        return (data.GetAttribute(attribute) as IEditableDictionary<string>)!;
     }
 
     private static void AddDropdownTypeValues(Dictionary<string, string?> attrs, List<IEditorControl> controls,
@@ -3947,14 +3924,24 @@ public partial class WasmEditorBridge
             }
             else
             {
-                existing = EnsureLocalDict(data, attribute, existing);
-                var validation = existing.CanAdd(key);
-                if (!validation.Valid)
+                // One transaction for the copy onto the element and the edit, so one Undo takes
+                // back both (#3257). The dictionary's own Add joins it.
+                _controller.StartTransaction($"Add '{key}={value}'");
+                try
                 {
-                    return validation.Message.ToString();
-                }
+                    existing = _controller.EnsureLocalDictionary(data, attribute, existing);
+                    var validation = existing.CanAdd(key);
+                    if (!validation.Valid)
+                    {
+                        return validation.Message.ToString();
+                    }
 
-                existing.Add(key, value);
+                    existing.Add(key, value);
+                }
+                finally
+                {
+                    _controller.EndTransaction();
+                }
             }
 
             return "ok";
@@ -3984,15 +3971,22 @@ public partial class WasmEditorBridge
             return "error";
         }
 
+        // One transaction for the copy onto the element and the edit, so one Undo takes back both
+        // (#3257)
+        _controller.StartTransaction($"Remove '{key}'");
         try
         {
-            dict = EnsureLocalDict(data, attribute, dict);
+            dict = _controller.EnsureLocalDictionary(data, attribute, dict);
             dict.Remove(key);
             return "ok";
         }
         catch (Exception ex)
         {
             return ex.Message;
+        }
+        finally
+        {
+            _controller.EndTransaction();
         }
     }
 
@@ -4015,15 +4009,22 @@ public partial class WasmEditorBridge
             return "error";
         }
 
+        // One transaction for the copy onto the element and the edit, so one Undo takes back both
+        // (#3257)
+        _controller.StartTransaction($"Update '{key}={value}'");
         try
         {
-            dict = EnsureLocalDict(data, attribute, dict);
+            dict = _controller.EnsureLocalDictionary(data, attribute, dict);
             dict.Update(key, value);
             return "ok";
         }
         catch (Exception ex)
         {
             return ex.Message;
+        }
+        finally
+        {
+            _controller.EndTransaction();
         }
     }
 
@@ -4048,15 +4049,22 @@ public partial class WasmEditorBridge
             return "error";
         }
 
+        // One transaction for the copy onto the element and the edit, so one Undo takes back both
+        // (#3257)
+        _controller.StartTransaction($"Move '{key}'");
         try
         {
-            dict = EnsureLocalDict(data, attribute, dict);
+            dict = _controller.EnsureLocalDictionary(data, attribute, dict);
             dict.Move(key, newIndex);
             return "ok";
         }
         catch (Exception ex)
         {
             return ex.Message;
+        }
+        finally
+        {
+            _controller.EndTransaction();
         }
     }
 

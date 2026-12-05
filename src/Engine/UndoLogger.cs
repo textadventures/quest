@@ -14,6 +14,10 @@ public class UndoLogger
         _worldModel = worldModel;
     }
 
+    // True between StartTransaction and EndTransaction. An edit that opens its own transaction can
+    // check this to join one its caller already opened, so both undo as one step.
+    public bool InTransaction => _logging;
+
     public event EventHandler? TransactionsUpdated;
     public event EventHandler? TransactionCommitted;
 
