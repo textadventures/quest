@@ -942,8 +942,7 @@ function broadcastPreviewLink(handoff: string): PreviewLink {
         onMessage: (handler) => {
             bc.onmessage = ({ data }) => {
                 // The channel is this Preview's own (previewChannelName); as a second guard, answer
-                // only requests naming this link, as a Preview reloaded into an older link's tab
-                // would otherwise be answered "not found" by a link without its file.
+                // only requests that name this link.
                 if ((data?.type === "game-request" || data?.type === "resource-request") && data.editor !== id) return;
                 handler(data as PreviewMessage);
             };
