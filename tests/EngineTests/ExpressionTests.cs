@@ -164,14 +164,14 @@ public class ExpressionTests
     [TestMethod]
     public void ChrOfAscRoundTrips()
     {
-        for (var i = 0; i <= char.MaxValue; i++)
+        for (var i = 0; i <= 0x10FFFF; i++)
         {
-            var c = ((char)i).ToString();
-            if (char.IsSurrogate(c[0]) || i is >= 0x80 and <= 0x9F)
+            if (i is >= 0xD800 and <= 0xDFFF or >= 0x80 and <= 0x9F)
             {
                 continue;
             }
 
+            var c = char.ConvertFromUtf32(i);
             StringFunctions.Chr(StringFunctions.Asc(c)).ShouldBe(c);
         }
 
@@ -183,10 +183,38 @@ public class ExpressionTests
 
     [TestMethod]
     [DataRow(-1)]
-    [DataRow(65536)]
+    [DataRow(0x110000)]
     [DataRow(0xD800)]
+    [DataRow(0xDFFF)]
     public void ChrRejectsCodesWithNoCharacter(int code)
     {
+        Should.Throw<ArgumentOutOfRangeException>(() => StringFunctions.Chr(code));
+    }
+
+    [TestMethod]
+    [DataRow("😀", 0x1F600)]
+    [DataRow("😀 and more", 0x1F600)]
+    [DataRow("𝄞", 0x1D11E)]
+    [DataRow("\U0010FFFF", 0x10FFFF)]
+    public async Task AscAndChrUseTheCodePointOfASurrogatePair(string character, int codePoint)
+    {
+        (await RunExpression<int>($"Asc(\"{character}\")")).ShouldBe(codePoint);
+        (await RunExpression<string>($"Chr({codePoint})")).ShouldBe(character[..2]);
+    }
+
+    // Only half of a pair: Asc gives that half's own code, and Chr refuses it, as it can't make half a pair
+    // given as code units: MSTest turns a lone surrogate in a DataRow string into U+FFFD
+    [TestMethod]
+    [DataRow(new[] { 0xD83D })]
+    [DataRow(new[] { 0xD83D, 'x' })]
+    [DataRow(new[] { 0xDE00 })]
+    [DataRow(new[] { 0xDE00, 0xD83D })]
+    public void AscOfALoneSurrogateGivesItsCodeUnit(int[] codeUnits)
+    {
+        var input = new string(codeUnits.Select(u => (char)u).ToArray());
+        char.IsSurrogate(input[0]).ShouldBeTrue();
+        var code = StringFunctions.Asc(input);
+        code.ShouldBe(codeUnits[0]);
         Should.Throw<ArgumentOutOfRangeException>(() => StringFunctions.Chr(code));
     }
 
