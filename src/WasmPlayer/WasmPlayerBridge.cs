@@ -203,6 +203,9 @@ public partial class WasmPlayerBridge
     private static async Task<bool> InitialiseCore(GameData gameData, Stream? saveData)
     {
         _game?.Finish();
+        // Cleared first: a file that isn't a game returns below without loading, and mustn't show
+        // the last failed game's errors.
+        _initialiseErrors = [];
 
         var launcher = new GameLauncher(new WorldModelFactory());
         _game = launcher.GetGame(gameData, saveData);
@@ -260,11 +263,12 @@ public partial class WasmPlayerBridge
             // alone leaves them hidden under the #qv-start overlay while the JS side
             // still thinks the game is loading.
             _initialiseErrors = errors.ToArray();
-            _ui.OutputText(string.Join("<br/>", errors) + "<br/>");
+            // Encoded: they quote names and values from the game file, and the game hasn't been
+            // let run anything, so markup in them mustn't (#3361).
+            _ui.OutputText(string.Join("<br/>", errors.Select(WebUtility.HtmlEncode)) + "<br/>");
             await _ui.FlushBufferAndYieldAsync();
             return false;
         }
-        _initialiseErrors = [];
         await AddGameResourcesAsync(_game, _ui);
         return true;
     }

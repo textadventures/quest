@@ -24,6 +24,12 @@
 //   A spec that needs another answer stubs it, as several do with
 //   `app.evaluate(({ dialog }) => { dialog.showOpenDialog = ... })`, which replaces
 //   these.
+// - shell.openExternal, openPath and showItemInFolder open nothing. The app hands web
+//   links to the OS browser, and a spec that checks a link is refused (a player
+//   page's, the TranscriptViewer's) would otherwise open a tab in the person's own
+//   browser; the Recent list's "Show in folder" would open a Finder or Explorer
+//   window. A line on stderr names the URL or path. A spec that checks what was
+//   opened stubs it, as player-navigation-guard.spec.mjs does, which replaces this.
 //
 // QV_E2E_FOREGROUND=1 skips all this (lib/electron.mjs doesn't load the file), to
 // watch a run.
@@ -74,6 +80,15 @@ Object.assign(dialog, {
     showSaveDialogSync: (...args) => (pickerOptions('showSaveDialogSync', args), ''),
     showErrorBox: (title, content) => reportDialog('showErrorBox', `${title}: ${content}`),
     showCertificateTrustDialog: async () => reportDialog('showCertificateTrustDialog'),
+});
+
+function reportShell(name, what) {
+    process.stderr.write(`[e2e] shell.${name} not opened: ${JSON.stringify(what ?? '')}. Stub shell.${name} in the spec to check it.\n`);
+}
+Object.assign(electron.shell, {
+    openExternal: async (url) => reportShell('openExternal', url),
+    openPath: async (path) => (reportShell('openPath', path), ''),
+    showItemInFolder: (path) => reportShell('showItemInFolder', path),
 });
 
 function hide(win) {
