@@ -7,7 +7,7 @@
 //   2. check the bounds came back and the app opened on /open, then maximize;
 //   3. check it reopened maximized, still remembering its normal size.
 import { test, expect } from '@playwright/test';
-import { _electron as electron } from 'playwright';
+import { electron } from '../lib/electron.mjs';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

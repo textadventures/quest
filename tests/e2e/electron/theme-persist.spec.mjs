@@ -16,7 +16,7 @@
 // getter AND the synchronous pre-paint getSync (the one app.html's inline
 // script uses, which must agree or there'd be a flash of the wrong theme).
 import { test, expect } from '@playwright/test';
-import { _electron as electron } from 'playwright';
+import { electron } from '../lib/electron.mjs';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

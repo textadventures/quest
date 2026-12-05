@@ -15,7 +15,10 @@
 //   failing fast. The options go third: waitForFunction(fn, null, { timeout: N });
 // - a script passes waitForFunction an async function. Playwright doesn't await the
 //   predicate, and a Promise is truthy, so the wait ends at the first poll with
-//   whatever the Promise resolves to. Poll an async check from the test instead.
+//   whatever the Promise resolves to. Poll an async check from the test instead;
+// - a script imports Playwright's `_electron` itself instead of `electron` from
+//   lib/electron.mjs, which starts the app in the background so a local run doesn't
+//   keep taking focus.
 // Runs on every PR as the required check_e2e_manifest job, with no npm install, so it
 // reads the config as text rather than importing it.
 //
@@ -115,9 +118,13 @@ function scriptsUnder(dir) {
     });
 }
 
-const misplacedOptions = [], asyncPredicates = [];
+const misplacedOptions = [], asyncPredicates = [], directElectron = [];
+const electronLauncher = join(here, 'lib', 'electron.mjs');
 for (const path of scriptsUnder(here)) {
     const src = readFileSync(path, 'utf8');
+    if (path !== electronLauncher && /\bimport\s*\{[^}]*\b_electron\b[^}]*\}\s*from\s*['"](@playwright\/test|playwright(-core)?)['"]/.test(src)) {
+        directElectron.push(relative(here, path).split(sep).join('/'));
+    }
     for (const m of src.matchAll(/\bwaitForFunction\s*\(/g)) {
         const args = callArgs(src, m.index + m[0].length - 1);
         const where = `${relative(here, path).split(sep).join('/')}:${src.slice(0, m.index).split('\n').length}`;
@@ -130,6 +137,10 @@ if (misplacedOptions.length) {
 }
 if (asyncPredicates.length) {
     problems.push(`waitForFunction doesn't await an async predicate, and a Promise is truthy, so it stops at the first poll; poll the async check from the test instead:\n  ${asyncPredicates.join('\n  ')}`);
+}
+
+if (directElectron.length) {
+    problems.push(`Import \`electron\` from lib/electron.mjs instead of Playwright's \`_electron\`, so the app starts in the background and doesn't take focus:\n  ${directElectron.join('\n  ')}`);
 }
 
 if (problems.length) {

@@ -12,7 +12,7 @@
 // Uses Playwright's _electron launcher against the already-built src/ElectronApp/dist — run the
 // build steps in electron.sh once first so dist/ and resources/app-static exist.
 import { test } from '@playwright/test';
-import { _electron as electron } from 'playwright';
+import { electron } from '../lib/electron.mjs';
 import { existsSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

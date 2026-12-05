@@ -17,7 +17,7 @@
 // (dotnet build WasmEditor/WasmPlayer Debug, npm run build in AppShell and
 // ElectronApp) so dist/ and resources/app-static exist.
 import { test } from '@playwright/test';
-import { _electron as electron } from 'playwright';
+import { electron } from '../lib/electron.mjs';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

@@ -19,7 +19,7 @@
 // this doesn't pollute or depend on whatever the user has actually opened
 // before.
 import { test } from '@playwright/test';
-import { _electron as electron } from 'playwright';
+import { electron } from '../lib/electron.mjs';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
