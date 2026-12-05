@@ -2215,6 +2215,17 @@ async function startGame(bytes, filename, bc = null, gameIdOverride = null, isPr
     const gameId = gameIdOverride || (ifid ? ifidSaveKey(ifid) : fileNameKey);
     WebPlayer.gameId = gameId;
     WebPlayer.saveFileName = gameIdOverride || fileNameKey;
+    // Electron: the saves this page may use, claimed before the game is loaded, so before any of
+    // its scripts can claim others (game-saver.js). That is the game's own key, and the file name
+    // its older saves may be kept under, which moveSavesToGameKey below reads and moves. A Preview
+    // or a docs example never saves, so it claims none. A claim fails only if this page has made
+    // one already (a second game picked after the first failed to load), which leaves that game
+    // unable to save.
+    try {
+        await GameSaver.claim(isPreview || demo ? [] : [...new Set([gameId, fileNameKey])]);
+    } catch (err) {
+        console.warn('Could not claim this game\'s saves:', err);
+    }
 
     let saveBytes = null;
     // Editor-preview sessions (isPreview) are excluded, same rationale as

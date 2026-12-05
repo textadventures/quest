@@ -3,6 +3,7 @@ import path from "node:path";
 import { trackWindowState, windowBoundsFor } from "../window-state-store";
 import { isSafeExternalUrl } from "../external-url";
 import { isPlayerNavigationAllowed } from "../player-navigation";
+import { trackSaveScope } from "./gamesave";
 
 // Keeps a player window on the player's own pages (see player-navigation.ts):
 // a game can't take the window, and player-preload.ts's bridges, to another
@@ -171,6 +172,8 @@ export function registerPlayerHandlers(getOrigin: () => string | null): void {
             });
             if (choice === 1) event.preventDefault();
         });
+        // Only this first page may use saves (see save-scope.ts).
+        trackSaveScope(win.webContents, url);
         void win.loadURL(url);
         return true;
     });

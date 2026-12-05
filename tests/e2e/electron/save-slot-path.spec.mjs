@@ -47,6 +47,10 @@ test('save-slot-path', async () => {
             win.evaluate(() => window.electronApp.player.openWindow({ id: 'slot-path-test-id' })),
         ]);
         await playerWindow.waitForFunction(() => !!window.electronGameSaves, null, { timeout: 30000 });
+        // No game loads, so nothing on the page claims its saves (#3268): claim
+        // for it, including the bad game ids checked below, so that their
+        // refusal is save-store.ts's own and not the claim's.
+        await playerWindow.evaluate(ids => window.electronGameSaves.claim(ids), [gameId, '..', '.', '']);
 
         // Calls one bridge method and reports whether it rejected, and the value if not.
         const call = (method, args) => playerWindow.evaluate(async ({ method, args }) => {

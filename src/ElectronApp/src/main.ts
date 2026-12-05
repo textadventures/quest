@@ -8,7 +8,7 @@ import { registerPathsHandlers } from "./ipc/paths";
 import { registerRecentHandlers } from "./ipc/recent";
 import { registerPlayerHandlers, attachTranscriptWindowHandling } from "./ipc/player";
 import { registerTranscriptHandlers } from "./ipc/transcript";
-import { registerGameSaveHandlers } from "./ipc/gamesave";
+import { registerGameSaveHandlers, trackSaveScope } from "./ipc/gamesave";
 import { registerCatalogPlaysHandlers } from "./ipc/catalog-plays";
 import { registerUpdateDismissHandlers } from "./ipc/update-dismiss";
 import { registerDefaultCodeViewHandlers } from "./ipc/default-code-view";
@@ -628,6 +628,8 @@ function createEditorWindow(server: StaticServerHandle, initialPath?: string | n
         if (details.url.startsWith(`${editorOrigin}/player/`)) {
             trackWindowState(childWindow, "player");
             attachTranscriptWindowHandling(childWindow, editorOrigin);
+            // A Preview never saves, so none of its pages may (save-scope.ts).
+            trackSaveScope(childWindow.webContents, null);
         }
     });
 

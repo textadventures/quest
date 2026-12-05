@@ -345,6 +345,13 @@ const GameSaver = (() => {
         // Moves one save to toGameId's toSlotIndex (a free one: see nextSlotIndex).
         move: async (fromGameId, slotIndex, toGameId, toSlotIndex) => {
             await moveSaveSlot(fromGameId, slotIndex, toGameId, toSlotIndex);
+        },
+        // Electron: tells main which games' saves this page uses, before any game script can run
+        // (startGame). Main refuses every other game's, and a second claim, so a game's own
+        // JavaScript can't reach another game's saves through the bridge (#3268). The browser's
+        // IndexedDB store has no such check: it is shared by every game on the origin.
+        claim: async (gameIds) => {
+            if (useElectronGameSaves()) await window.electronGameSaves.claim(gameIds);
         }
     }
 })();
