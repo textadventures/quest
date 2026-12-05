@@ -19,8 +19,11 @@ import { contextBridge, ipcRenderer } from "electron";
 // they hold.
 //
 // electronGameSaves: save/list/load/rename/delete, keyed by [gameId, slotIndex]
-// exactly like the IndexedDB store this replaces (see save-store.ts) — same
-// per-game path escaping, so a game can only ever touch its own save slots.
+// exactly like the IndexedDB store this replaces (see save-store.ts). claim
+// says which games' saves the page uses: the player's own startGame calls it
+// once, before any game script can run, and main refuses a second claim and
+// any call for a game the claim doesn't name (save-scope.ts). So a game can
+// only touch its own save slots, not another game's (#3268).
 //
 // electronPlayerSettings: the player's light or dark choice, shared by every game, which a
 // browser keeps in localStorage (v2's scheme.ts). Main only stores or returns one of its three
@@ -36,6 +39,7 @@ contextBridge.exposeInMainWorld("electronTranscripts", {
 });
 
 contextBridge.exposeInMainWorld("electronGameSaves", {
+    claim: (gameIds: string[]): Promise<void> => ipcRenderer.invoke("gamesave:claim", gameIds),
     list: (
         gameId: string,
     ): Promise<

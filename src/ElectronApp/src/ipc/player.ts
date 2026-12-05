@@ -3,6 +3,7 @@ import path from "node:path";
 import { trackWindowState, windowBoundsFor } from "../window-state-store";
 import { isSafeExternalUrl } from "../external-url";
 import { isPlayerNavigationAllowed } from "../player-navigation";
+import { trackSaveScope } from "./gamesave";
 
 // Keeps a player window on the player's own pages (see player-navigation.ts):
 // a game can't take the window, and player-preload.ts's bridges, to another
@@ -60,10 +61,12 @@ export interface PlayerWindowRequest {
 // undefined — it loads over plain HTTP same as any other static asset.
 //
 // Also guards the navigation of the window and of the TranscriptViewer
-// windows it opens (see guardPlayerNavigation), so every player window gets
-// that from this one call.
+// windows it opens (see guardPlayerNavigation), and clears the window's claim
+// on its game's saves each time it loads a new page (see save-scope.ts), so
+// every player window gets both from this one call.
 export function attachTranscriptWindowHandling(win: BrowserWindow, origin: string): void {
     guardPlayerNavigation(win.webContents, origin);
+    trackSaveScope(win.webContents);
     win.webContents.setWindowOpenHandler(({ url: targetUrl }) => {
         if (targetUrl.startsWith(`${origin}/player/TranscriptViewer/`)) {
             return {
