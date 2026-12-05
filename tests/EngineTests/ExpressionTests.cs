@@ -97,6 +97,73 @@ public class ExpressionTests
         }
     }
 
+    // ru-RU and el-GR have ANSI code pages other than 1252, so VB's Asc/Chr would give other answers there
+    [TestMethod]
+    [DataRow("en-US")]
+    [DataRow("sv-SE")]
+    [DataRow("ru-RU")]
+    [DataRow("el-GR")]
+    public async Task AscAndChrUseWindows1252InEveryCulture(string culture)
+    {
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo(culture);
+            (await RunExpression<int>("Asc(\"A\")")).ShouldBe(65);
+            (await RunExpression<int>("Asc(\"abc\")")).ShouldBe(97);
+            (await RunExpression<int>("Asc(\"é\")")).ShouldBe(233);
+            (await RunExpression<int>("Asc(\"–\")")).ShouldBe(150);
+            (await RunExpression<int>("Asc(\"€\")")).ShouldBe(128);
+            (await RunExpression<int>("Asc(\"Ω\")")).ShouldBe(0x3A9);
+            (await RunExpression<string>("Chr(65)")).ShouldBe("A");
+            (await RunExpression<string>("Chr(233)")).ShouldBe("é");
+            (await RunExpression<string>("Chr(150)")).ShouldBe("–");
+            (await RunExpression<string>("Chr(937)")).ShouldBe("Ω");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+    }
+
+    // Not for every code the other way round: Chr(338) is "Œ", whose Asc is its Windows-1252 code, 140. And
+    // most C1 controls (U+0080 to U+009F) share their code with a Windows-1252 character, so they don't
+    // round-trip either: Asc of U+0096 is 150, and Chr(150) is an en dash.
+    [TestMethod]
+    public void ChrOfAscRoundTrips()
+    {
+        for (var i = 0; i <= char.MaxValue; i++)
+        {
+            var c = ((char)i).ToString();
+            if (char.IsSurrogate(c[0]) || i is >= 0x80 and <= 0x9F)
+            {
+                continue;
+            }
+
+            StringFunctions.Chr(StringFunctions.Asc(c)).ShouldBe(c);
+        }
+
+        for (var i = 0; i <= 255; i++)
+        {
+            StringFunctions.Asc(StringFunctions.Chr(i)).ShouldBe(i);
+        }
+    }
+
+    [TestMethod]
+    [DataRow(-1)]
+    [DataRow(65536)]
+    [DataRow(0xD800)]
+    public void ChrRejectsCodesWithNoCharacter(int code)
+    {
+        Should.Throw<ArgumentOutOfRangeException>(() => StringFunctions.Chr(code));
+    }
+
+    [TestMethod]
+    public void AscRejectsEmptyString()
+    {
+        Should.Throw<ArgumentException>(() => StringFunctions.Asc(""));
+    }
+
     [TestMethod]
     public void ExpressionResultFormatsDoublesInvariantly()
     {
