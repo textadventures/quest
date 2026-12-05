@@ -354,7 +354,7 @@ export async function openGame(bytes: Uint8Array, filename: string, adapter: Fil
     // A Preview that's still open is playing the game being closed, so it gets no more of
     // this one's interface changes (syncPreviewInterface). When it's another game, not this one
     // reloaded, the Preview's Restart plays the game it has, not the one opened now.
-    _previewInterface = null;
+    _previewInterfaces.clear();
     if (adapter !== _adapter) {
         closePreviewTabLinks();
         _previewLink?.close();
@@ -922,8 +922,8 @@ export function previewChannelName(handoff: string): string {
 }
 
 // Each link also has an id: the Preview gets it in the 'game' message and names it in a
-// 'game-request', and only this link answers. Closing the link (a new Preview, another game
-// opened, or the tab closed) tells the Preview, so its Restart stops asking and plays the game it
+// 'game-request', and only this link answers. Closing the link (its tab closed, another game
+// opened, or this page gone) tells the Preview, so its Restart stops asking and plays the game it
 // has.
 function broadcastPreviewLink(handoff: string): PreviewLink {
     const bc = new BroadcastChannel(previewChannelName(handoff));
@@ -1000,7 +1000,10 @@ export const previewPaneFocusPending = writable(false);
 
 // The Display and Interface tab attributes the open Preview last got, so an edit sends only what
 // changed (see syncPreviewInterface).
-let _previewInterface: Record<string, unknown> | null = null;
+// What each link's Preview last got, so an edit sends only what changed. Each has its own: a
+// Preview gets the game, and with it these attributes, whenever it starts, refreshes or restarts,
+// whether or not it's the one that gets the edits.
+const _previewInterfaces = new Map<PreviewLink, Record<string, unknown>>();
 let _previewInterfaceTimer: ReturnType<typeof setTimeout> | null = null;
 const PREVIEW_INTERFACE_DEBOUNCE_MS = 200;
 
@@ -1009,7 +1012,7 @@ function readLiveInterfaceAttributes(): Record<string, unknown> | null {
 }
 
 function schedulePreviewInterfaceSync(): void {
-    if (!_previewLink || !_previewInterface) return;
+    if (!_previewLink || !_previewInterfaces.has(_previewLink)) return;
     if (_previewInterfaceTimer) clearTimeout(_previewInterfaceTimer);
     _previewInterfaceTimer = setTimeout(syncPreviewInterface, PREVIEW_INTERFACE_DEBOUNCE_MS);
 }
@@ -1019,17 +1022,18 @@ function schedulePreviewInterfaceSync(): void {
 // applyInterfaceChanges). Runs after every edit, undo and redo.
 function syncPreviewInterface(): void {
     _previewInterfaceTimer = null;
-    if (!_previewLink || !_previewInterface) return;
+    const baseline = _previewLink && _previewInterfaces.get(_previewLink);
+    if (!_previewLink || !baseline) return;
     const current = readLiveInterfaceAttributes();
     if (!current) return;
     const changed: Record<string, unknown> = {};
     for (const [name, value] of Object.entries(current)) {
         // A list (the game's font files) is a new array each time, so it's compared by its JSON
-        const old = _previewInterface[name];
+        const old = baseline[name];
         if (Array.isArray(value) ? JSON.stringify(old) !== JSON.stringify(value) : old !== value) changed[name] = value;
     }
     if (Object.keys(changed).length === 0) return;
-    _previewInterface = current;
+    _previewInterfaces.set(_previewLink, current);
     _previewLink.post({ type: "interface", attributes: changed });
 }
 
@@ -1050,7 +1054,9 @@ function closePreviewTabLink(handoff: string): void {
     const link = _previewTabLinks.get(handoff);
     if (!link) return;
     _previewTabLinks.delete(handoff);
-    if (_previewLink === link) _previewLink = null;
+    _previewInterfaces.delete(link);
+    // The newest tab still open takes over the Display and Interface edits.
+    if (_previewLink === link) _previewLink = [..._previewTabLinks.values()].at(-1) ?? null;
     link.close();
 }
 
@@ -1065,11 +1071,17 @@ function watchPreviewTab(handoff: string, tab: Window | null): void {
     if (isElectron()) {
         if (!_listeningForClosedPreviewWindows && window.electronApp?.onPreviewWindowClosed) {
             _listeningForClosedPreviewWindows = true;
-            window.electronApp.onPreviewWindowClosed(closePreviewTabLink);
+            // A moment later: the window's last messages (the walkthrough steps it was recording)
+            // come over its channel, and may arrive after main's word that it closed.
+            window.electronApp.onPreviewWindowClosed((closed) => setTimeout(() => closePreviewTabLink(closed), 1000));
         }
         return;
     }
-    if (!tab) return;
+    // The browser refused the tab (a popup blocker): nothing will use the link.
+    if (!tab) {
+        closePreviewTabLink(handoff);
+        return;
+    }
     const timer = setInterval(() => {
         if (!_previewTabLinks.has(handoff)) clearInterval(timer);
         else if (tab.closed) {
@@ -1182,7 +1194,9 @@ export async function connectPreviewPane(port: MessagePort): Promise<void> {
 function detachPaneLink(): void {
     if (!_paneLink) return;
     const { link, recording } = _paneLink;
-    if (_previewLink === link) _previewLink = null;
+    _previewInterfaces.delete(link);
+    // A Preview tab still open takes over the Display and Interface edits.
+    if (_previewLink === link) _previewLink = [..._previewTabLinks.values()].at(-1) ?? null;
     _paneLink = null;
     link.close();
     // Its answers won't come now
@@ -1298,7 +1312,8 @@ function wirePreviewLink(link: PreviewLink, adapter: FileAdapter): (start: { req
     return async (start) => {
         if (!_bridge) return;
         const bytes = new TextEncoder().encode(_bridge.Save());
-        _previewInterface = readLiveInterfaceAttributes();
+        const attributes = readLiveInterfaceAttributes();
+        if (attributes) _previewInterfaces.set(link, attributes);
         // The Editor's own save (SaveMode.Editor) excludes unmodified library-origin
         // elements, leaving only <include ref="..."/> behind (see preloadAdjacentLibraryAssets)
         // — WasmPlayer runs in its own separate WASM module with no adapter of its own, so

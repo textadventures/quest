@@ -145,10 +145,11 @@ if (embedded) {
 // answers 'ready' (editor-store.ts's previewInWasmPlayer). Each Preview tab has a channel of its
 // own (named after the handoff token in its URL, #3359); as a second guard the request names the
 // editor link that started this Preview (editorLinkId, from its first 'game' message), and only
-// that one answers, and the request's own id keeps two Previews from taking each other's answer. When the editor has let go of this Preview
-// (it posts 'closed': the tab was closed, or a new Preview or game was opened), or doesn't answer
-// in time, the restart goes ahead with the bytes the player already has, and later ones don't
-// ask again.
+// that one answers, and the request's own id keeps two Previews from taking each other's answer.
+// When the editor has let go of this Preview (it posts 'closed': another game was opened, or the
+// editor's tab closed), or doesn't answer in time, the restart goes ahead with the bytes the
+// player already has, and later ones don't ask again. Opening another Preview doesn't let go of
+// this one: each keeps its link while it's open (editor-store.ts's _previewTabLinks).
 const GAME_REQUEST_TIMEOUT_MS = 5000;
 const previewInstanceId = Math.random().toString(36).slice(2);
 let gameRequestCount = 0;
@@ -3547,13 +3548,6 @@ function showUnsupportedBrowserError() {
     errorEl.style.display = 'block';
 }
 
-// The AppShell tab that was going to hand over game bytes (see the
-// `source=local` boot branch below) turned out not to be there to answer —
-// closed, navigated away, or superseded by a newer Start click in that same
-// tab (see PlayCatalog.svelte's handleBrowserStart, which closes its previous
-// channel before opening a new one). Without this, that's a silent infinite
-// loading spinner with no way out; this at least gets the user back to a
-// working picker in the same tab.
 // A Preview or Play-tab page opened without the token that names its handoff channel (an old
 // link, or a page a game sent its window to): nothing will hand it a game, so say so rather than
 // wait on a channel anyone could answer.
@@ -3563,6 +3557,13 @@ function showMissingHandoffError(lines) {
     else show();
 }
 
+// The AppShell tab that was going to hand over game bytes (see the
+// `source=local` boot branch below) turned out not to be there to answer —
+// closed, navigated away, or superseded by a newer Start click in that same
+// tab (see PlayCatalog.svelte's handleBrowserStart, which closes its previous
+// channel before opening a new one). Without this, that's a silent infinite
+// loading spinner with no way out; this at least gets the user back to a
+// working picker in the same tab.
 function showLocalHandoffTimeoutError() {
     document.documentElement.classList.remove('qv-booting');
     const pickers = document.getElementById('qv-pickers');
