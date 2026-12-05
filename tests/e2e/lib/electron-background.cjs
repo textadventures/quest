@@ -38,18 +38,24 @@ if (process.platform === 'darwin') {
 BrowserWindow.prototype.show = BrowserWindow.prototype.showInactive;
 BrowserWindow.prototype.focus = function focus() {};
 
-// Every dialog function takes an optional parent window first, then its options.
+// Every dialog function takes an optional parent window (a BrowserWindow or any other
+// BaseWindow) first, then its options.
 function dialogOptions(args) {
-    const options = args.find((arg) => arg && typeof arg === 'object' && !(arg instanceof BrowserWindow));
+    const options = args.find((arg) => arg && typeof arg === 'object' && !(arg instanceof electron.BaseWindow));
     return options ?? {};
 }
+// lib/electron.mjs passes lines starting with this prefix on to the test's own stderr.
 function reportDialog(name, what) {
     process.stderr.write(`[e2e] dialog.${name} not shown, answered as cancelled: ${JSON.stringify(what ?? '')}. Stub dialog.${name} in the spec to give another answer.\n`);
 }
+// The button a real message box answers with when it is cancelled: cancelId, else the
+// first button labelled Cancel or No, else the first button (Electron's own rule).
 function messageBoxAnswer(name, args) {
     const options = dialogOptions(args);
     reportDialog(name, options.message ?? options.title);
-    return options.cancelId ?? 0;
+    if (options.cancelId !== undefined) return options.cancelId;
+    const cancel = (options.buttons ?? []).findIndex((label) => /^(cancel|no)$/i.test(String(label).replace(/&/g, '')));
+    return cancel === -1 ? 0 : cancel;
 }
 function pickerOptions(name, args) {
     const options = dialogOptions(args);
@@ -57,7 +63,10 @@ function pickerOptions(name, args) {
 }
 const { dialog } = electron;
 Object.assign(dialog, {
-    showMessageBox: async (...args) => ({ response: messageBoxAnswer('showMessageBox', args), checkboxChecked: false }),
+    showMessageBox: async (...args) => ({
+        response: messageBoxAnswer('showMessageBox', args),
+        checkboxChecked: dialogOptions(args).checkboxChecked ?? false,
+    }),
     showMessageBoxSync: (...args) => messageBoxAnswer('showMessageBoxSync', args),
     showOpenDialog: async (...args) => (pickerOptions('showOpenDialog', args), { canceled: true, filePaths: [] }),
     showOpenDialogSync: (...args) => (pickerOptions('showOpenDialogSync', args), undefined),
