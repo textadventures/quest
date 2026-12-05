@@ -15,6 +15,15 @@
 //   (main.ts) can't bring a window forward either. On Windows, maximize() (which the
 //   app calls to restore a maximized window) can still activate one, but it stays
 //   transparent and click-through.
+// - Native dialogs (message boxes, open/save pickers, error boxes) are never shown.
+//   They are real OS windows that none of the above reaches: a message box shows at
+//   full opacity, as a sheet on its transparent parent or on its own, and activates
+//   the app. Nobody can answer one in a test run either (Playwright can't click it,
+//   and showMessageBoxSync blocks the main process until someone does). Each one is
+//   answered straight away as if it were cancelled, and a line on stderr names it.
+//   A spec that needs another answer stubs it, as several do with
+//   `app.evaluate(({ dialog }) => { dialog.showOpenDialog = ... })`, which replaces
+//   these.
 //
 // QV_E2E_FOREGROUND=1 skips all this (lib/electron.mjs doesn't load the file), to
 // watch a run.
@@ -28,6 +37,35 @@ if (process.platform === 'darwin') {
 
 BrowserWindow.prototype.show = BrowserWindow.prototype.showInactive;
 BrowserWindow.prototype.focus = function focus() {};
+
+// Every dialog function takes an optional parent window first, then its options.
+function dialogOptions(args) {
+    const options = args.find((arg) => arg && typeof arg === 'object' && !(arg instanceof BrowserWindow));
+    return options ?? {};
+}
+function reportDialog(name, what) {
+    process.stderr.write(`[e2e] dialog.${name} not shown, answered as cancelled: ${JSON.stringify(what ?? '')}. Stub dialog.${name} in the spec to give another answer.\n`);
+}
+function messageBoxAnswer(name, args) {
+    const options = dialogOptions(args);
+    reportDialog(name, options.message ?? options.title);
+    return options.cancelId ?? 0;
+}
+function pickerOptions(name, args) {
+    const options = dialogOptions(args);
+    reportDialog(name, options.title ?? options.defaultPath);
+}
+const { dialog } = electron;
+Object.assign(dialog, {
+    showMessageBox: async (...args) => ({ response: messageBoxAnswer('showMessageBox', args), checkboxChecked: false }),
+    showMessageBoxSync: (...args) => messageBoxAnswer('showMessageBoxSync', args),
+    showOpenDialog: async (...args) => (pickerOptions('showOpenDialog', args), { canceled: true, filePaths: [] }),
+    showOpenDialogSync: (...args) => (pickerOptions('showOpenDialogSync', args), undefined),
+    showSaveDialog: async (...args) => (pickerOptions('showSaveDialog', args), { canceled: true, filePath: '' }),
+    showSaveDialogSync: (...args) => (pickerOptions('showSaveDialogSync', args), ''),
+    showErrorBox: (title, content) => reportDialog('showErrorBox', `${title}: ${content}`),
+    showCertificateTrustDialog: async () => reportDialog('showCertificateTrustDialog'),
+});
 
 function hide(win) {
     win.setOpacity(0);
