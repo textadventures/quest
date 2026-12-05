@@ -50,9 +50,11 @@ if (outside.length) {
 }
 
 // A project that another project lists in its `dependencies` runs whenever that one does,
-// so it needs no step of its own (the electron-build setup check is one).
-const dependencies = new Set([...config.matchAll(/dependencies:\s*\[([^\]]*)\]/g)]
-    .flatMap(([, list]) => [...list.matchAll(/'([^']+)'/g)].map(m => m[1])));
+// so it needs no step of its own (the electron-build setup check is one), as long as the
+// project that depends on it has a step.
+const dependencies = new Set([...config.matchAll(/name:\s*'([^']+)'[^}]*?dependencies:\s*\[([^\]]*)\]/g)]
+    .filter(([, name]) => ciProjects.has(name))
+    .flatMap(([, , list]) => [...list.matchAll(/'([^']+)'/g)].map(m => m[1])));
 const notInCi = projects.filter(p => !ciProjects.has(p.name) && !dependencies.has(p.name)).map(p => p.name);
 if (notInCi.length) {
     problems.push(`No \`npx playwright test --project=<name>\` step in e2e.yml for:\n  ${notInCi.join('\n  ')}`);

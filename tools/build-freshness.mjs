@@ -12,7 +12,9 @@
 // the newest file it wrote. A checkout gives every file it changes the current time, so
 // a branch switch makes the build stale until it is rebuilt. The sources are the files
 // git tracks (plus new files it doesn't ignore), so other build output is never counted
-// as a source. Set QV_ALLOW_STALE_BUILD=1 to turn a refusal into a warning.
+// as a source. A change that only deletes source files leaves nothing newer, so it isn't
+// seen; that is rare enough to accept. Set QV_ALLOW_STALE_BUILD=1 to turn a refusal into
+// a warning.
 
 import { execFileSync } from 'node:child_process';
 import { readdirSync, statSync, existsSync } from 'node:fs';
@@ -42,6 +44,7 @@ export function bundles(config = 'Debug') {
         wasmplayer: {
             label: `WasmPlayer ${config} AppBundle`,
             output: `src/WasmPlayer/bin/${config}/net11.0/browser-wasm/AppBundle`,
+            stamp: `src/WasmPlayer/bin/${config}/net11.0/browser-wasm/AppBundle.stamp`,
             sources: ['src/WasmPlayer', 'src/PlayerCore', 'src/Legacy', ...dotnetShared],
             rebuild: config === 'Release'
                 ? 'dotnet publish -c Release src/WasmPlayer/WasmPlayer.csproj'
@@ -50,6 +53,7 @@ export function bundles(config = 'Debug') {
         wasmeditor: {
             label: `WasmEditor ${config} AppBundle`,
             output: `src/WasmEditor/bin/${config}/net11.0/browser-wasm/AppBundle`,
+            stamp: `src/WasmEditor/bin/${config}/net11.0/browser-wasm/AppBundle.stamp`,
             sources: ['src/WasmEditor', 'src/EditorCore', ...dotnetShared],
             rebuild: config === 'Release'
                 ? 'dotnet publish -c Release src/WasmEditor/WasmEditor.csproj'
@@ -107,17 +111,20 @@ function newestSource(sources) {
 
 /**
  * Checks one bundle. Returns { name, label, output, missing, stale, builtAt, newestSource, rebuild }.
- * `output` optionally overrides where the bundle's output is (e.g. a copy of it).
  * Without git (a source tarball) nothing is ever stale.
  */
-export function checkBundle(name, { config = 'Debug', output } = {}) {
+export function checkBundle(name, { config = 'Debug' } = {}) {
     const bundle = bundles(config)[name];
     if (!bundle) throw new Error(`Unknown bundle "${name}"`);
-    const outDir = join(repoRoot, output ?? bundle.output);
-    const result = { name, ...bundle, output: output ?? bundle.output, missing: false, stale: false };
+    const outDir = join(repoRoot, bundle.output);
+    const result = { name, ...bundle, missing: false, stale: false };
     if (!existsSync(outDir)) return { ...result, missing: true };
     const built = newestFile(outDir);
     if (!built) return { ...result, missing: true };
+    // The AppBundles copy files with their own dates, so a build that compiled nothing new
+    // writes nothing newer into them. src/WasmAppBundle.targets touches a stamp instead.
+    const stamp = bundle.stamp && join(repoRoot, bundle.stamp);
+    if (stamp && existsSync(stamp)) built.mtime = Math.max(built.mtime, statSync(stamp).mtimeMs);
     let source;
     try {
         source = newestSource(bundle.sources);
@@ -139,8 +146,9 @@ export function describeProblems(results) {
     const lines = bad.map(r => r.missing
         ? `- ${r.label} is missing (${r.output}).\n    Build it: ${r.rebuild}`
         : `- ${r.label} was built at ${when(r.builtAt)}, but ${r.newestSource.path} changed at ${when(r.newestSource.mtime)}.\n    Rebuild it: ${r.rebuild}`);
-    return `These builds are older than their source, so they don't show the code in this checkout:\n${lines.join('\n')}\n` +
-        'This happens after switching branches, or in a reused worktree, because build output is gitignored and a checkout leaves it alone.\n' +
+    const stale = bad.some(r => r.stale);
+    return `These builds are missing or older than their source, so they don't show the code in this checkout:\n${lines.join('\n')}\n` +
+        (stale ? 'A build goes stale after switching branches, or in a reused worktree, because build output is gitignored and a checkout leaves it alone.\n' : '') +
         'Set QV_ALLOW_STALE_BUILD=1 to go on anyway.';
 }
 

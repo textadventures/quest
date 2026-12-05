@@ -20,8 +20,10 @@ test('the Electron app is built from the current source', () => {
     const all = bundles(config);
     const copies = { appshell: 'editor', wasmeditor: 'AppBundle', wasmplayer: 'player' };
     const notCopied = Object.entries(copies).flatMap(([name, dir]) => {
+        const output = join(repoRoot, all[name].output);
+        if (!existsSync(output)) return []; // reported as missing above
         const copy = join(repoRoot, 'src/ElectronApp/resources/app-static', dir);
-        const built = newestFile(join(repoRoot, all[name].output));
+        const built = newestFile(output);
         const copied = existsSync(copy) ? newestFile(copy) : null;
         return built && (!copied || copied.mtime < built.mtime) ? [`- ${all[name].label} was rebuilt after it was copied to src/ElectronApp/resources/app-static/${dir}.`] : [];
     });
