@@ -200,6 +200,21 @@ public abstract class SetScriptBase : ScriptBase
         return base.GetDefinedVariables();
     }
 
+    // The object in "obj.property = value". Without this check, setting an attribute on null gives
+    // the author a bare "Object reference not set to an instance of an object".
+    protected async Task<Element> GetObjectAsync(IFunction<Element> appliesTo, Context c)
+    {
+        var obj = await appliesTo.ExecuteAsync(c);
+        if (obj == null)
+        {
+            var objectExpression = appliesTo.Save();
+            throw new Exception(
+                $"Cannot set '{objectExpression}.{Property}', as '{objectExpression}' is null");
+        }
+
+        return obj;
+    }
+
     protected abstract string GetSaveString();
     protected abstract object GetValue();
     protected abstract void SetValue(string newValue);
@@ -232,7 +247,7 @@ public class SetExpressionScript : SetScriptBase
         if (AppliesTo != null)
         {
             // we're setting an object property
-            var obj = await AppliesTo.ExecuteAsync(c);
+            var obj = await GetObjectAsync(AppliesTo, c);
             await obj.SetFieldAsync(Property, result);
         }
         else
@@ -290,7 +305,7 @@ public class SetScriptScript : SetScriptBase
         if (AppliesTo != null)
         {
             // we're setting an object property
-            var obj = await AppliesTo.ExecuteAsync(c);
+            var obj = await GetObjectAsync(AppliesTo, c);
             await obj.SetFieldAsync(Property, script);
         }
         else
