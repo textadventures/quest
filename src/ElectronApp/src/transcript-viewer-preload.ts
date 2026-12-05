@@ -1,8 +1,8 @@
 import { contextBridge, ipcRenderer } from "electron";
 
-// Scoped bridge for the TranscriptViewer child window only (see
-// ipc/player.ts's did-create-window handler, which points its
-// overrideBrowserWindowOptions.webPreferences.preload here) — separate from
+// Scoped bridge for the TranscriptViewer window only (see ipc/player.ts's
+// openTranscriptViewer, which opens that window with this preload, out of any
+// game's reach: #3351) — separate from
 // preload.ts's window.electronApp (the editor window's full fs/dialog
 // bridge) and from player-preload.ts (the player window's much narrower
 // append-only transcript bridge, see that file's comment for why the two must
