@@ -12,14 +12,29 @@ export type { LocalGame };
 
 // The file a game names, inside its folder, or null if the name would leave it. Names come from
 // the game's own <javascript>, picture and sound references, which the game's script can make
-// up, so they are untrusted: an absolute path, or one that climbs out with "..", is refused.
-export function resolveInGameFolder(dirPath: string, name: unknown): string | null {
-    if (typeof name !== "string" || name === "" || name.includes("\0")) return null;
-    const normalised = name.replace(/\\/g, "/");
-    if (normalised.startsWith("/") || /^[A-Za-z]:/.test(normalised)) return null;
-    const root = path.resolve(dirPath);
-    const resolved = path.resolve(root, normalised);
-    if (resolved === root || !resolved.startsWith(root + path.sep)) return null;
+// up, so they are untrusted. As the editor's ElectronFileAdapter.resolve does, a name is always
+// read from the game's folder (so "/images/pic.png" is images/pic.png there), and one that climbs
+// out of it with ".." is refused; so is one with a drive letter, which Windows would read from
+// that drive. pathModule is for the tests, which check Windows paths on any machine.
+export function resolveInGameFolder(dirPath: string, name: unknown, pathModule: path.PlatformPath = path): string | null {
+    if (typeof name !== "string" || name.includes("\0")) return null;
+    const segments: string[] = [];
+    for (const part of name.replace(/\\/g, "/").split("/")) {
+        if (part === "" || part === ".") continue;
+        if (part === "..") {
+            // Climbing above the game's folder, even at a drive's root where Windows would stop.
+            if (segments.length === 0) return null;
+            segments.pop();
+            continue;
+        }
+        segments.push(part);
+    }
+    if (segments.length === 0 || /^[A-Za-z]:/.test(segments[0])) return null;
+    const root = pathModule.resolve(dirPath);
+    const resolved = pathModule.join(root, ...segments);
+    // A drive or filesystem root already ends in the separator.
+    const prefix = root.endsWith(pathModule.sep) ? root : root + pathModule.sep;
+    if (!resolved.startsWith(prefix)) return null;
     return resolved;
 }
 
@@ -60,7 +75,12 @@ export async function readLocalGame(game: LocalGame): Promise<{ bytes: Uint8Arra
     const adjacentFiles: Record<string, Uint8Array> = {};
     for (const entry of await fs.readdir(game.dirPath, { withFileTypes: true })) {
         if (!entry.isFile() || !isLibraryFilename(entry.name) || entry.name === game.filename) continue;
-        adjacentFiles[entry.name] = await fs.readFile(path.join(game.dirPath, entry.name));
+        try {
+            adjacentFiles[entry.name] = await fs.readFile(path.join(game.dirPath, entry.name));
+        } catch {
+            // One that can't be read is left out, as the editor's adapter leaves it: the game
+            // only fails if it includes that file.
+        }
     }
     return { bytes, filename: game.filename, adjacentFiles };
 }

@@ -3931,12 +3931,22 @@ async function fetchGameBytes(url) {
             };
             (async () => {
                 let game = null;
-                try { game = await local.get(); } catch { /* shown below */ }
+                let failure = null;
+                try {
+                    game = await local.get();
+                } catch (err) {
+                    // The file has gone, or can't be read: say why. (Electron prefixes the main
+                    // process's error with where it came from.)
+                    failure = String(err?.message ?? err).replace(/^Error invoking remote method '[^']*': (Error: )?/, '');
+                }
                 if (document.readyState === 'loading') {
                     await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
                 }
                 if (!game) {
-                    showLocalHandoffTimeoutError();
+                    // Not the browser's "the Play tab went away": in the desktop app nothing else
+                    // hands this window a game, so ask the player to open it again.
+                    showGameLoadError([failure ?? 'This window has no game to play.',
+                        'Open the game again from the Play tab.'], false);
                     return;
                 }
                 // A raw .aslx is the author's own source file: Debug is on for it, as below.

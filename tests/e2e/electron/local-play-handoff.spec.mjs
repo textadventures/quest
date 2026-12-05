@@ -109,8 +109,20 @@ test('local-play-handoff', async () => {
         if (fromMain.game !== null || fromMain.file !== null) throw new Error(`another window was handed the game or its files by main: ${JSON.stringify(fromMain)}`);
         console.log('PASS: another window gets nothing from electronLocalGame');
 
-        await attacker.waitForTimeout(500);
-        const seen = await attacker.evaluate(() => { clearInterval(window.__asking); return window.__seen; });
+        // A local-play page with no game of its own (here the other window, sent to one) says so,
+        // and to open the game again: not the browser's message about a Play tab going away.
+        await attacker.evaluate(() => { clearInterval(window.__asking); });
+        const seenBefore = await attacker.evaluate(() => window.__seen);
+        const localUrl = `${new URL(attacker.url()).origin}/player/?source=local`;
+        await attacker.evaluate(url => { location.href = url; }, localUrl);
+        await attacker.waitForSelector('#qv-error', { state: 'visible', timeout: 30000 });
+        const noGameText = await attacker.$eval('#qv-error', el => el.textContent);
+        if (!noGameText.includes('Open the game again from the Play tab') || noGameText.includes('Couldn\'t reconnect')) {
+            throw new Error(`a local-play page with no game shows: ${JSON.stringify(noGameText)}`);
+        }
+        console.log('PASS: a local-play page with no game asks the player to open it again');
+
+        const seen = seenBefore;
         // A BroadcastChannel never delivers a page's own messages back to it, so anything seen came from another page.
         const leaked = seen.filter(m => m.type === 'game' || m.type === 'resource-response');
         if (seen.some(m => m.type === 'ready')) throw new Error(`the other window saw the new window's 'ready': ${JSON.stringify(seen)}`);

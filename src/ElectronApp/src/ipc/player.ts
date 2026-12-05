@@ -161,7 +161,7 @@ export function registerPlayerHandlers(getOrigin: () => string | null): void {
         const origin = getOrigin();
         if (!origin) return false;
 
-        // Null for a local game with no handoff token: see playerWindowUrl.
+        // Null for a request that names no game, or a bad local one: see playerWindowUrl.
         const url = playerWindowUrl(origin, request);
         if (!url) return false;
 
@@ -206,8 +206,11 @@ export function registerPlayerHandlers(getOrigin: () => string | null): void {
         trackSaveScope(win.webContents, url);
         // A local game: main hands the window its game and files itself
         // (ipc/local-game.ts), only on this first page.
-        const localGame = parseLocalGame((request as { local?: unknown } | null)?.local);
-        if (localGame && !(request as { id?: unknown }).id) setLocalGame(win.webContents, localGame, url);
+        // Decided by the URL playerWindowUrl chose, so the two never disagree.
+        const localGame = new URL(url).searchParams.get("source") === "local"
+            ? parseLocalGame((request as { local?: unknown } | null)?.local)
+            : null;
+        if (localGame) setLocalGame(win.webContents, localGame, url);
         void win.loadURL(url);
         return true;
     });

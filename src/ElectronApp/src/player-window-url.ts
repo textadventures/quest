@@ -9,13 +9,17 @@ export interface LocalGame {
 }
 
 // A request to play a local game, from the editor page (trusted): an absolute folder, and a file
-// name in it with no path of its own. Null for anything else.
-export function parseLocalGame(value: unknown): LocalGame | null {
+// name in it with no path of its own. Null for anything else. A game at the root of a Windows
+// drive comes with the folder "E:" (the editor's dirname), which is the drive's current folder
+// rather than its root, so it becomes "E:\\". pathModule is for the tests, which check Windows
+// paths on any machine.
+export function parseLocalGame(value: unknown, pathModule: path.PlatformPath = path): LocalGame | null {
     const v = value as Partial<LocalGame> | null | undefined;
     if (!v || typeof v.dirPath !== "string" || typeof v.filename !== "string") return null;
-    if (!path.isAbsolute(v.dirPath) || v.filename === "" || v.filename !== path.basename(v.filename)) return null;
+    const dirPath = pathModule.sep === "\\" && /^[A-Za-z]:$/.test(v.dirPath) ? v.dirPath + "\\" : v.dirPath;
+    if (!pathModule.isAbsolute(dirPath) || v.filename === "" || v.filename !== pathModule.basename(v.filename)) return null;
     if (v.filename === "." || v.filename === "..") return null;
-    return { dirPath: v.dirPath, filename: v.filename };
+    return { dirPath, filename: v.filename };
 }
 
 export interface PlayerWindowRequest {
