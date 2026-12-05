@@ -42,13 +42,12 @@
 
     // The .aslx files next to the game, which $assets leaves out in a folder: they may be other
     // games (#3262). Lower case, like existingAssets.
-    let libraryFiles = $state(new Set<string>());
-    $effect(() => {
-        void listSafeModeLibraryFiles().then(names => {
-            libraryFiles = new Set(names.map(n => n.toLowerCase()));
-            // The default name was picked before these were known.
-            if (newName === defaultName && isTaken(defaultName)) newName = freeLibraryName();
-        });
+    // Nothing can be added until they're known.
+    let libraryFiles = $state<Set<string> | null>(null);
+    const libraryFilesLoaded = listSafeModeLibraryFiles().then(names => {
+        libraryFiles = new Set(names.map(n => n.toLowerCase()));
+        // The default name was picked before these were known.
+        if (newName === defaultName && (isTaken(defaultName) || isOwnGame(defaultName))) newName = freeLibraryName();
     });
 
     function isOwnGame(filename: string): boolean {
@@ -57,7 +56,7 @@
 
     function isTaken(filename: string): boolean {
         const lower = filename.toLowerCase();
-        return existingAssets.has(lower) || libraryFiles.has(lower);
+        return existingAssets.has(lower) || !!libraryFiles?.has(lower);
     }
 
     function freeLibraryName(): string {
@@ -83,7 +82,7 @@
         return "";
     });
 
-    let canConfirm = $derived(!busy && (mode === "new" ? !!newFilename && !newNameError : !!uploadedName));
+    let canConfirm = $derived(!busy && (mode === "new" ? !!libraryFiles && !!newFilename && !newNameError : !!uploadedName));
 
     let dialogEl = $state<HTMLDivElement>();
     $effect(() => { dialogEl?.focus(); });
@@ -94,6 +93,7 @@
         target.value = "";
         if (!file) return;
         mode = "upload";
+        await libraryFilesLoaded;
         if (isOwnGame(file.name)) {
             error = t("addLibraryModal.ownGameError", { name: file.name });
             return;

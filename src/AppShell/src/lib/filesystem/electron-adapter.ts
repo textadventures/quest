@@ -156,29 +156,38 @@ export class ElectronFileAdapter implements FileAdapter {
         // Into another folder, the game moves there: its disk checks, saves, assets and Included
         // Libraries all go to the new folder from now on, so the files it uses are copied along.
         // A file of the same name that's already there is kept, never overwritten.
+        // A file that can't be copied doesn't stop the move: the game file is already there.
         const notCarried: string[] = [];
+        const notCopied: string[] = [];
         if (newDir !== this.dirPath && listCarryFiles) {
             for (const name of await listCarryFiles()) {
-                const target = this.resolve(name, newDir);
-                if (await electronApp().fs.exists(target)) {
-                    notCarried.push(name);
-                    continue;
-                }
                 let bytes: Uint8Array;
                 try {
                     bytes = await electronApp().fs.readFile(this.resolve(name));
                 } catch {
                     continue; // Gone from the old folder since it was listed: nothing to copy.
                 }
-                await electronApp().fs.writeFile(target, bytes);
+                const target = this.resolve(name, newDir);
+                if (await electronApp().fs.exists(target)) {
+                    // The same bytes, as when the "new" folder is the old one by another path (a
+                    // symlink, say), are nothing to tell the author about.
+                    const there = await electronApp().fs.readFile(target).catch(() => null);
+                    if (!there || !sameBytes(there, bytes)) notCarried.push(name);
+                    continue;
+                }
+                try {
+                    await electronApp().fs.writeFile(target, bytes);
+                } catch {
+                    notCopied.push(name);
+                }
             }
-            this.dirPath = newDir;
         }
+        this.dirPath = newDir;
         this._filename = basename(path);
         this._lastKnown = toBytes(data);
         await trackRecent(this.dirPath, this._filename);
         await armFileWatch(this.dirPath, this._filename);
-        return { filename: this._filename, notCarried };
+        return { filename: this._filename, notCarried, notCopied };
     }
 
     async putAsset(key: string, data: Blob): Promise<void> {

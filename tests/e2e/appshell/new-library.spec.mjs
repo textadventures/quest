@@ -59,7 +59,11 @@ test('new-library', async ({ baseURL }) => {
         if (!(await newRadio.isChecked())) throw new Error('Expected "Create a new library" to be chosen when the dialog opens');
         const defaultName = await filenameInput(page).inputValue();
         if (defaultName !== 'library.aslx') throw new Error(`Expected the filename to default to "library.aslx", got "${defaultName}"`);
-        if (await addButton(page).isDisabled()) throw new Error('Expected "Add library" to be enabled with the default filename');
+        // Enabled once the dialog knows which .aslx files are already next to the game (#3262).
+        await page.waitForFunction(
+            () => [...document.querySelectorAll('[role="dialog"] button')].some(b => b.textContent.trim().toLowerCase() === 'add library' && !b.disabled),
+            null, { timeout: 5000 },
+        ).catch(() => { throw new Error('Expected "Add library" to be enabled with the default filename'); });
         console.log('PASS: the dialog defaults to creating a new library called library.aslx');
 
         // --- A name without an extension gets .aslx added ---

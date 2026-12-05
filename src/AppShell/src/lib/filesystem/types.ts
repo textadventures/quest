@@ -12,8 +12,10 @@ export interface SaveAsResult {
     // System Access can't give the folder of a file picked outside the game's own folder, so the
     // editor can neither follow it there nor copy the game's other files to it.
     copyOnly?: boolean;
-    // carryFiles that weren't copied because the new folder already had a file of that name.
+    // Files that weren't copied because the new folder already had a different file of that name.
     notCarried?: string[];
+    // Files that couldn't be written to the new folder.
+    notCopied?: string[];
 }
 
 export interface FileAdapter {

@@ -1,9 +1,10 @@
 // Save As into another folder on desktop (#3259): the editor moves to the new folder, copies the
 // files the game uses into it, and keeps any file of the same name that's already there.
 //
-// 1. Create a game, and put two pictures next to it.
+// 1. Create a game, and put two pictures, a library and another game next to it.
 // 2. Save As into another folder that already has one of those pictures. The other is copied, the
-//    one already there is kept, and the editor says so.
+//    one already there is kept, and the editor says so. The library is copied (a library can be
+//    included by another one, so every library goes), and the other game isn't.
 // 3. A later edit is saved to the new file, not to a file of that name in the old folder, and the
 //    disk check doesn't call the new file missing.
 //
@@ -64,6 +65,8 @@ test('save-as-new-folder', async () => {
         if (!existsSync(join(oldDir, 'Mover.aslx'))) throw new Error(`Expected the new game at ${oldDir}`);
         writeFileSync(join(oldDir, 'picture.png'), 'old folder picture');
         writeFileSync(join(oldDir, 'shared.png'), 'old folder shared');
+        writeFileSync(join(oldDir, 'helper.aslx'), '<?xml version="1.0"?>\n<library>\n</library>\n');
+        writeFileSync(join(oldDir, 'other.aslx'), '<?xml version="1.0"?>\n<asl version="580">\n</asl>\n');
 
         // --- 2. Save As into a folder that already has shared.png ---
         mkdirSync(newDir);
@@ -77,6 +80,8 @@ test('save-as-new-folder', async () => {
         if (!existsSync(join(newDir, 'Moved.aslx'))) throw new Error('Save As did not write the new file');
         if (readFileSync(join(newDir, 'picture.png'), 'utf8') !== 'old folder picture') throw new Error('picture.png was not copied to the new folder');
         if (readFileSync(join(newDir, 'shared.png'), 'utf8') !== 'new folder shared') throw new Error('shared.png in the new folder was overwritten');
+        if (!existsSync(join(newDir, 'helper.aslx'))) throw new Error('The library was not copied to the new folder');
+        if (existsSync(join(newDir, 'other.aslx'))) throw new Error('Another game was copied to the new folder');
         console.log('PASS: Save As copies the game\'s files to the new folder and keeps the one already there');
 
         // --- 3. Later edits go to the new file ---

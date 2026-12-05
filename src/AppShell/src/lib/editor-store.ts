@@ -3,7 +3,7 @@ import { zipSync } from "fflate";
 import { PUBLIC_WASM_PLAYER_URL, PUBLIC_APPSHELL_VERSION } from "$app/env/public";
 import { loadWasm } from "./wasm";
 import type { WasmBridge } from "./wasm";
-import { isLibraryFilename, type AssetInfo, type FileAdapter, type SaveAsResult } from "./filesystem/types";
+import { isLibraryAslxContent, isLibraryFilename, type AssetInfo, type FileAdapter, type SaveAsResult } from "./filesystem/types";
 import { sameBytes } from "./filesystem/disk-state";
 import { isElectron } from "./runtime";
 import { LocalDraftAdapter, shouldShowBackupReminder, markBackupReminderResolved, isStoragePersisted, requestPersistentStorage } from "./filesystem/local-adapter";
@@ -1498,15 +1498,23 @@ export async function saveGameAs(): Promise<void> {
     if (result.notCarried?.length) {
         showToast(t("toolbar.saveAsNotCarried", { files: result.notCarried.join(", ") }), "info", 12000);
     }
+    if (result.notCopied?.length) {
+        showToast(t("toolbar.saveAsNotCopied", { files: result.notCopied.join(", ") }), "error", 12000);
+    }
+    // Pictures and the like may now come from a different folder.
+    clearAssetUrlCache();
     await refreshAssets();
 }
 
-// The files next to the game that it uses, for Save As to copy into a new folder: every asset
-// (as Publish packs them) and its Included Libraries that aren't built in.
+// The files next to the game that it uses, for Save As to copy into a new folder: every asset, as
+// Publish packs them, and every library next to it. All the libraries, not only the game's own
+// Included Libraries, because a library can include another one; but not other games.
 async function listFilesTheGameUses(adapter: FileAdapter): Promise<string[]> {
-    const libraries = new Set(await listLibraryCandidateFilenames(adapter));
-    const included = get(treeNodes).filter(n => n.nodeType === "include" && libraries.has(n.text)).map(n => n.text);
-    return [...(await listPublishAssets(adapter)).map(a => a.key), ...included];
+    const decoder = new TextDecoder();
+    const libraries = Object.entries(await resolveLibraryCandidateFiles(adapter))
+        .filter(([, bytes]) => isLibraryAslxContent(decoder.decode(bytes)))
+        .map(([name]) => name);
+    return [...(await listPublishAssets(adapter)).map(a => a.key), ...libraries];
 }
 
 // Bundles the current game plus its assets into a downloadable .zip — the local
