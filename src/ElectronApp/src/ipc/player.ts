@@ -1,7 +1,33 @@
-import { ipcMain, BrowserWindow, dialog, shell } from "electron";
+import { ipcMain, BrowserWindow, dialog, shell, type WebContents } from "electron";
 import path from "node:path";
 import { trackWindowState, windowBoundsFor } from "../window-state-store";
 import { isSafeExternalUrl } from "../external-url";
+import { isPlayerNavigationAllowed } from "../player-navigation";
+
+// Keeps a player window on the player's own pages (see player-navigation.ts):
+// a game can't take the window, and player-preload.ts's bridges, to another
+// site. A web link the game navigates to opens in the OS browser instead,
+// like one it window.open()s; anything else is dropped, including the static
+// server's own non-player pages (the editor), which mean nothing in a browser.
+// Redirects are checked too, so an allowed URL can't redirect elsewhere.
+// Only the window's own page matters: the preload doesn't run in frames, and
+// will-redirect also fires for them, so a game's embedded video (or the
+// transcript viewer's frame) may still redirect wherever it likes.
+//
+// A game that has taken a turn shows "Leave without saving?" (see
+// will-prevent-unload below) before a link elsewhere gets here: the page's
+// beforeunload runs first. Leave then opens the link in the browser and the
+// game stays; Cancel opens nothing.
+export function guardPlayerNavigation(contents: WebContents, origin: string): void {
+    contents.on("will-navigate", (event) => {
+        if (isPlayerNavigationAllowed(event.url, origin)) return;
+        event.preventDefault();
+        if (isSafeExternalUrl(event.url) && new URL(event.url).origin !== origin) void shell.openExternal(event.url);
+    });
+    contents.on("will-redirect", (event) => {
+        if (event.isMainFrame && !isPlayerNavigationAllowed(event.url, origin)) event.preventDefault();
+    });
+}
 
 export interface PlayerWindowRequest {
     // Catalog game (textadventures.co.uk id) vs. a locally-picked file whose
@@ -32,7 +58,12 @@ export interface PlayerWindowRequest {
 // through some other path with its own setWindowOpenHandler) will still show
 // the TranscriptViewer page, just with window.electronTranscripts left
 // undefined — it loads over plain HTTP same as any other static asset.
+//
+// Also guards the navigation of the window and of the TranscriptViewer
+// windows it opens (see guardPlayerNavigation), so every player window gets
+// that from this one call.
 export function attachTranscriptWindowHandling(win: BrowserWindow, origin: string): void {
+    guardPlayerNavigation(win.webContents, origin);
     win.webContents.setWindowOpenHandler(({ url: targetUrl }) => {
         if (targetUrl.startsWith(`${origin}/player/TranscriptViewer/`)) {
             return {
@@ -66,11 +97,13 @@ export function attachTranscriptWindowHandling(win: BrowserWindow, origin: strin
     // pattern-matching about:blank.
     win.webContents.on("did-create-window", (childWindow, details) => {
         if (details.url.startsWith(`${origin}/player/TranscriptViewer/`)) {
+            guardPlayerNavigation(childWindow.webContents, origin);
             childWindow.webContents.setWindowOpenHandler(() => ({ action: "allow" }));
             // That about:blank window shows the transcript's HTML, which the
             // game wrote, so a window.open from it is the game's: treat it
             // like one from the player window (see external-url.ts).
             childWindow.webContents.on("did-create-window", transcriptWindow => {
+                guardPlayerNavigation(transcriptWindow.webContents, origin);
                 transcriptWindow.webContents.setWindowOpenHandler(({ url }) => {
                     if (isSafeExternalUrl(url)) void shell.openExternal(url);
                     return { action: "deny" };
