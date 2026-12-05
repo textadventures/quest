@@ -59,6 +59,12 @@ test('play-open-file', async ({ baseURL }) => {
         await popup.waitForFunction(() => document.title === 'Simple', null, { timeout: BOOT_TIMEOUT });
         console.log('[player] game booted, document.title:', await popup.title());
 
+        // The game's own handoff channel, named in its URL (#3352), and no way back to this page,
+        // where it could watch the tokens of games started after it.
+        if (!new URL(popup.url()).searchParams.get('handoff')) throw new Error(`the player tab has no handoff token: ${popup.url()}`);
+        if (await popup.evaluate(() => window.opener !== null)) throw new Error('the player tab can reach the Play tab through window.opener');
+        console.log('PASS: the player tab has its own handoff token and no opener');
+
         // A raw .aslx played straight from the Play tab (unlike a packaged .quest)
         // should offer the same Debug options as the editor's own preview — see
         // wasm-player.js's source=local boot branch.

@@ -3843,7 +3843,11 @@ async function fetchGameBytes(url) {
     // editor-preview tab open at the same time.
     if (params.get('source') === 'local') {
         preloadRuntime();
-        const bc = new BroadcastChannel('quest-play-local');
+        // Named after the token the opener put in this page's URL (local-play.ts's
+        // localPlayChannelName, #3352), so a game in another window of this origin can't answer
+        // this 'ready' with a game of its own, or ask for this one.
+        const handoff = params.get('handoff');
+        const bc = new BroadcastChannel(handoff ? `quest-play-local:${handoff}` : 'quest-play-local');
         bc.postMessage({ type: 'ready' });
         // Covers the case where nothing ever answers — see
         // showLocalHandoffTimeoutError. 8s comfortably covers a normal
