@@ -674,9 +674,11 @@ async function getResourceUrl(name) {
         }, RESOURCE_REQUEST_TIMEOUT_MS);
         pendingResources.set(id, dataUrl => {
             window.clearTimeout(timeoutId);
-            resolve(dataUrl);
+            // null: the host doesn't have the file. The bare name fails to load as it would after
+            // the timeout, and whatever asked for it reports that (a <javascript> file, #3346).
+            resolve(dataUrl ?? name);
         });
-        editorChannel.postMessage({ type: 'resource-request', name, id });
+        editorChannel.postMessage({ type: 'resource-request', name, id, editor: editorLinkId });
     });
 }
 
@@ -1743,6 +1745,7 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
     applyGameSeed(seed);
     if (testParams.has('transcript')) Bridge.StartTranscriptCapture();
     if (isPreview) Bridge.SetEditorPlayTest();
+    if (isPreview || allowDebug) Bridge.SetAuthorSession();
     manualClock = testParams.get('clock') === 'manual';
     window.QuestVivaTest = {
         takeTranscript: () => JSON.parse(Bridge.TakeTranscriptJson()),

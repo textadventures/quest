@@ -18,13 +18,15 @@
 //
 // It keeps answering the player's 'game-request' (sent when the Preview
 // restarts) with the same game, as the editor does with the game as it is then.
+// With `resourceBaseUrl`, it also answers 'resource-request' as the editor does: with
+// the file from beside the game as a data URL, or null when there's no such file.
 
 /**
  * Hand the game at `fixtureUrl` to the player loaded at `previewUrl`.
  * `senderPage` must already be on a same-origin page (any page of the dev server).
  */
-export async function handOffPreviewGame(senderPage, previewPage, { previewUrl, fixtureUrl, filename, timeout = 30000 }) {
-    await senderPage.evaluate(({ url, filename }) => {
+export async function handOffPreviewGame(senderPage, previewPage, { previewUrl, fixtureUrl, filename, resourceBaseUrl = null, timeout = 30000 }) {
+    await senderPage.evaluate(({ url, filename, resourceBaseUrl }) => {
         const bc = new BroadcastChannel('quest-preview');
         const ready = new Promise((resolve) => {
             bc.onmessage = ({ data }) => {
@@ -34,12 +36,30 @@ export async function handOffPreviewGame(senderPage, previewPage, { previewUrl, 
         window.__questPreviewHandoff = (async () => {
             const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
             await ready;
-            bc.onmessage = ({ data }) => {
-                if (data.type === 'game-request') bc.postMessage({ type: 'game', requestId: data.id, bytes, filename });
+            bc.onmessage = async ({ data }) => {
+                if (data.type === 'game-request') {
+                    bc.postMessage({ type: 'game', requestId: data.id, bytes, filename });
+                } else if (data.type === 'resource-request' && resourceBaseUrl) {
+                    // Any failure is "not found", so the player never waits out its timeout.
+                    let dataUrl = null;
+                    try {
+                        const response = await fetch(resourceBaseUrl + encodeURIComponent(data.name));
+                        if (response.ok) {
+                            const blob = await response.blob();
+                            dataUrl = await new Promise((resolve, reject) => {
+                                const reader = new FileReader();
+                                reader.onload = () => resolve(reader.result);
+                                reader.onerror = () => reject(reader.error);
+                                reader.readAsDataURL(blob);
+                            });
+                        }
+                    } catch { /* null */ }
+                    bc.postMessage({ type: 'resource-response', id: data.id, dataUrl });
+                }
             };
             bc.postMessage({ type: 'game', bytes, filename });
         })();
-    }, { url: fixtureUrl, filename });
+    }, { url: fixtureUrl, filename, resourceBaseUrl });
 
     await previewPage.goto(previewUrl);
 
