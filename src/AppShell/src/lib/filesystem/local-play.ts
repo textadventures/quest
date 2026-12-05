@@ -64,6 +64,9 @@ export async function playElectronFile(dirPath: string, filename: string, onPlay
             if (blob) {
                 const dataUrl = await blobToDataUrl(withGuessedMimeType(blob, data.name));
                 bc.postMessage({ type: "resource-response", id: data.id, dataUrl });
+            } else {
+                // Not there: say so, so the player goes on now rather than when its wait runs out.
+                bc.postMessage({ type: "resource-response", id: data.id, dataUrl: null });
             }
         }
     };

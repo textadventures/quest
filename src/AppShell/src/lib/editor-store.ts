@@ -1263,6 +1263,9 @@ async function handlePreviewMessage(link: PreviewLink, adapter: FileAdapter, sen
         if (blob) {
             const dataUrl = await blobToDataUrl(withGuessedMimeType(blob, data.name));
             link.post({ type: "resource-response", id: data.id, dataUrl });
+        } else {
+            // Not there: say so, so the player goes on now rather than when its wait runs out.
+            link.post({ type: "resource-response", id: data.id, dataUrl: null });
         }
     } else if (data.type === "show-in-editor") {
         // A script error's "Show in editor" link in the play-test
