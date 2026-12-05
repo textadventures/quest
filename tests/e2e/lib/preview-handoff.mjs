@@ -40,16 +40,20 @@ export async function handOffPreviewGame(senderPage, previewPage, { previewUrl, 
                 if (data.type === 'game-request') {
                     bc.postMessage({ type: 'game', requestId: data.id, bytes, filename });
                 } else if (data.type === 'resource-request' && resourceBaseUrl) {
-                    const response = await fetch(resourceBaseUrl + encodeURIComponent(data.name));
+                    // Any failure is "not found", so the player never waits out its timeout.
                     let dataUrl = null;
-                    if (response.ok) {
-                        const blob = await response.blob();
-                        dataUrl = await new Promise((resolve) => {
-                            const reader = new FileReader();
-                            reader.onload = () => resolve(reader.result);
-                            reader.readAsDataURL(blob);
-                        });
-                    }
+                    try {
+                        const response = await fetch(resourceBaseUrl + encodeURIComponent(data.name));
+                        if (response.ok) {
+                            const blob = await response.blob();
+                            dataUrl = await new Promise((resolve, reject) => {
+                                const reader = new FileReader();
+                                reader.onload = () => resolve(reader.result);
+                                reader.onerror = () => reject(reader.error);
+                                reader.readAsDataURL(blob);
+                            });
+                        }
+                    } catch { /* null */ }
                     bc.postMessage({ type: 'resource-response', id: data.id, dataUrl });
                 }
             };

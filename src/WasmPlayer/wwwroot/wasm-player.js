@@ -559,7 +559,7 @@ async function getResourceUrl(name) {
             // the timeout, and whatever asked for it reports that (a <javascript> file, #3346).
             resolve(dataUrl ?? name);
         });
-        editorChannel.postMessage({ type: 'resource-request', name, id });
+        editorChannel.postMessage({ type: 'resource-request', name, id, editor: editorLinkId });
     });
 }
 

@@ -309,7 +309,8 @@ public partial class WasmPlayerBridge
         if (!ReportedScriptFailures.Add(script)) return;
         var message = $"Could not load the JavaScript file \"{script}\". The game is running without it.";
         SessionErrors.Add(new RuntimeError(message));
-        CaptureTranscript("error", message);
+        // Not in the transcript: it's about the page the game runs in, not the game, and a
+        // headless session, which never loads <javascript> files, has no such entry to compare.
         JsConsoleError(message);
         if (_authorSession)
         {
