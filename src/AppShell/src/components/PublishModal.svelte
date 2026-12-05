@@ -122,26 +122,26 @@
     }
 
     // Opens the page where the author finishes publishing, and says whether it did.
-    async function openClaimPage(url: string): Promise<boolean> {
+    function openClaimPage(upload: Upload): boolean {
         // The desktop app sends it to the author's own browser, where they're signed in to
         // textadventures.co.uk. window.open would get there too, but returns null either way.
+        // Not waited for: on Linux, xdg-open can run until the browser it started closes.
         if (isElectron()) {
-            try {
-                await window.electronApp!.shell.openExternal(url);
-                return true;
-            } catch {
-                return false;
-            }
+            window.electronApp!.shell.openExternal(upload.claimUrl).catch(() => {
+                if (online?.name === "uploaded" && online.upload.id === upload.id) online = { ...online, opened: false };
+            });
+            return true;
         }
         // A browser only lets a page open a tab in answer to a click, and for a few seconds
         // after it, so after a long upload the author clicks the link instead.
         if (!navigator.userActivation?.isActive) return false;
         // Not the "noopener" feature: with it, window.open returns null even when the tab
-        // opens, so there would be no telling whether it did. Cutting the link by hand keeps
-        // the new tab from reaching this page all the same.
-        const win = window.open(url, "_blank");
+        // opens, so there would be no telling whether it did. Instead the tab opens blank, its
+        // link back to this page is cut, and only then does it go to the claim page.
+        const win = window.open("", "_blank");
         if (!win) return false;
         win.opener = null;
+        win.location.href = upload.claimUrl;
         return true;
     }
 
@@ -157,9 +157,7 @@
                 },
             });
             rememberPublishTarget("online");
-            const opened = await openClaimPage(upload.claimUrl);
-            signal.throwIfAborted();
-            online = { name: "uploaded", upload, opened };
+            online = { name: "uploaded", upload, opened: openClaimPage(upload) };
         } catch (err) {
             if (signal.aborted) throw err;
             online = { name: "failed", message: uploadErrorMessage(err) };

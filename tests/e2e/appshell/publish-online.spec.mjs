@@ -74,8 +74,11 @@ test('publish-online', async ({ baseURL }) => {
             ctx.waitForEvent('page', { timeout: 120000 }),
             dialog.locator('button', { hasText: 'Publish' }).click(),
         ]);
-        await claimPage.waitForLoadState();
-        if (claimPage.url() !== CLAIM_URL) throw new Error(`expected the claim page to open, got ${claimPage.url()}`);
+        // The tab opens blank and then goes to the claim page
+        await claimPage.waitForURL(CLAIM_URL, { timeout: 10000 })
+            .catch(() => { throw new Error(`expected the claim page to open, got ${claimPage.url()}`); });
+        // ...with no link back to the editor
+        if (await claimPage.evaluate(() => window.opener !== null)) throw new Error('the claim page should not reach the editor through window.opener');
         await claimPage.close();
 
         if (site.uploads.length !== 1) throw new Error(`expected one upload, got ${site.uploads.length}`);
