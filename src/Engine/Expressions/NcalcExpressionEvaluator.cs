@@ -119,10 +119,28 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
     // Set at the start of EvaluateAsync, before NCalc raises any of the evaluation events below
     private EvaluationState State => _state.Value!;
 
+    // Quest 5 (FLEE) imported System.Math and resolved its members before the game's variables,
+    // objects and functions, case-insensitively: "e" read as Math.E and "Max(1, 2)" called
+    // Math.Max even when the game had its own. Old games may rely on that, so the members .NET
+    // Framework's Math had keep that precedence. The members Math has gained since (Tau, Clamp,
+    // Cbrt, Log2 and so on) were free names in Quest 5, so a game's own variable, object or
+    // function with that name wins over them (#3219, #3220).
+    private static readonly HashSet<string> Quest5MathConstants =
+        new(StringComparer.InvariantCultureIgnoreCase) { "E", "PI" };
+
+    private static readonly HashSet<string> Quest5MathMethods = new(StringComparer.InvariantCultureIgnoreCase)
+    {
+        "Abs", "Acos", "Asin", "Atan", "Atan2", "BigMul", "Ceiling", "Cos", "Cosh", "DivRem", "Exp",
+        "Floor", "IEEERemainder", "Log", "Log10", "Max", "Min", "Pow", "Round", "Sign", "Sin", "Sinh",
+        "Sqrt", "Tan", "Tanh", "Truncate",
+        // Inherited from object, which Math had then too
+        "Equals", "GetHashCode", "GetType", "ToString"
+    };
+
     private void EvaluateParameter(string name, ParameterEventArgs args)
     {
         var tryMath = EvaluateVariableFromType(typeof(Math), name);
-        if (tryMath.handled)
+        if (tryMath.handled && Quest5MathConstants.Contains(name))
         {
             args.Result = tryMath.result;
             return;
@@ -134,20 +152,34 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             return;
         }
 
-        args.Result = ResolveVariable(name);
-    }
+        if (TryResolveVariable(name, out var result))
+        {
+            args.Result = result;
+            return;
+        }
 
-    private object? ResolveVariable(string name)
-    {
-        if (name.Equals("null", StringComparison.InvariantCultureIgnoreCase)) return null;
-
-        if (State.Context.Parameters?.ContainsKey(name) == true)
-            return State.Context.Parameters[name];
-
-        if (_scriptContext.WorldModel.TryResolveExpressionElement(Utility.ResolveElementName(name), out var result))
-            return result;
+        if (tryMath.handled)
+        {
+            args.Result = tryMath.result;
+            return;
+        }
 
         throw new Exception($"Unknown object or variable '{name}'");
+    }
+
+    private bool TryResolveVariable(string name, out object? result)
+    {
+        result = null;
+        if (name.Equals("null", StringComparison.InvariantCultureIgnoreCase)) return true;
+
+        if (State.Context.Parameters?.TryGetValue(name, out result) == true)
+            return true;
+
+        if (!_scriptContext.WorldModel.TryResolveExpressionElement(Utility.ResolveElementName(name), out var element))
+            return false;
+
+        result = element;
+        return true;
     }
 
     private async Task EvaluateFunctionAsync(string name, FunctionEventArgs args)
@@ -160,11 +192,16 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             return;
         }
 
-        var tryMath = await EvaluateFunctionFromTypeAsync(typeof(Math), null, name, args.Parameters);
-        if (tryMath.handled)
+        // A Math method that Quest 5 didn't have is only called when the game has no function of
+        // that name - see Quest5MathMethods
+        if (Quest5MathMethods.Contains(name) || _scriptContext.WorldModel.Procedure(name) == null)
         {
-            args.Result = tryMath.result;
-            return;
+            var tryMath = await EvaluateFunctionFromTypeAsync(typeof(Math), null, name, args.Parameters);
+            if (tryMath.handled)
+            {
+                args.Result = tryMath.result;
+                return;
+            }
         }
 
         var tryStringFunctions = await EvaluateFunctionFromTypeAsync(typeof(StringFunctions), null, name, args.Parameters);
