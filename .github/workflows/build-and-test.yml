@@ -110,6 +110,12 @@ jobs:
         run: npm run check
         working-directory: src/AppShell
 
+      # Unit tests for AppShell's own TypeScript, such as the Safari draft-save path. Node runs
+      # the TypeScript directly.
+      - name: Test
+        run: npm test
+        working-directory: src/AppShell
+
   build_electron:
     runs-on: ubuntu-latest
 

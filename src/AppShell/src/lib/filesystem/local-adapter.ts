@@ -1,6 +1,7 @@
 import { unzipSync } from "fflate";
 import { isJunkAssetName, isLibraryAslxContent, type AssetInfo, type FileAdapter, type SaveAsResult } from "./types";
 import { resolveOpfsDir, removeOpfsFile, removeOpfsDir, writeOpfsFile } from "./opfs-writer";
+import { isOpfsTempFile, OPFS_TEMP_SUFFIX, readFileOrSaved } from "./opfs-safe-write";
 
 // Local drafts live in OPFS under games/<gameId>/, alongside the game's own asset
 // files and a small meta.json used by the drafts list so it doesn't need to load
@@ -33,12 +34,28 @@ function dirPath(gameId: string): string[] {
     return [...ROOT, gameId];
 }
 
+// The files in a draft's folder, by name. A save's temporary file (opfs-safe-write.ts) is left
+// out, unless the file it was saving isn't there, when it stands in for it: the save was cut off
+// after removing the old file, and the temporary one has all of the new one.
+async function draftFiles(dir: FileSystemDirectoryHandle): Promise<Map<string, FileSystemFileHandle>> {
+    const files = new Map<string, FileSystemFileHandle>();
+    const saving = new Map<string, FileSystemFileHandle>();
+    for await (const [name, handle] of dir as unknown as AsyncIterable<[string, FileSystemHandle]>) {
+        if (handle.kind !== "file") continue;
+        if (isOpfsTempFile(name)) saving.set(name.slice(0, -OPFS_TEMP_SUFFIX.length), handle as FileSystemFileHandle);
+        else files.set(name, handle as FileSystemFileHandle);
+    }
+    for (const [name, handle] of saving) {
+        if (!files.has(name)) files.set(name, handle);
+    }
+    return files;
+}
+
 async function readMeta(gameId: string): Promise<DraftMeta | null> {
     try {
         const dir = await resolveOpfsDir(dirPath(gameId), false);
         if (!dir) return null;
-        const fh = await dir.getFileHandle("meta.json");
-        const text = await (await fh.getFile()).text();
+        const text = await (await readFileOrSaved(dir, "meta.json")).text();
         return JSON.parse(text) as DraftMeta;
     } catch {
         return null;
@@ -133,8 +150,7 @@ export async function loadLocalDraft(gameId: string): Promise<{ bytes: Uint8Arra
     if (!meta) return null;
     const dir = await resolveOpfsDir(dirPath(gameId), false);
     if (!dir) return null;
-    const fh = await dir.getFileHandle(meta.filename);
-    const bytes = new Uint8Array(await (await fh.getFile()).arrayBuffer());
+    const bytes = new Uint8Array(await (await readFileOrSaved(dir, meta.filename)).arrayBuffer());
     return { bytes, adapter: new LocalDraftAdapter(gameId, meta.filename) };
 }
 
@@ -161,7 +177,10 @@ export async function createLocalDraft(
         const data = typeof bytes === "string" ? new TextEncoder().encode(bytes) : bytes;
         await writeOpfsFile(dirPath(gameId), filename, data);
         await writeMeta(gameId, { filename, lastModified: Date.now(), saveCount: 1 });
-        if (existing.filename !== filename) await removeOpfsFile(dirPath(gameId), existing.filename);
+        if (existing.filename !== filename) {
+            await removeOpfsFile(dirPath(gameId), existing.filename);
+            await removeOpfsFile(dirPath(gameId), existing.filename + OPFS_TEMP_SUFFIX);
+        }
         return new LocalDraftAdapter(gameId, filename);
     }
     const adapter = new LocalDraftAdapter(gameId, filename);
@@ -402,7 +421,7 @@ export class LocalDraftAdapter implements FileAdapter {
         const dir = await resolveOpfsDir(dirPath(this._gameId), false);
         if (!dir) return null;
         try {
-            return await (await dir.getFileHandle(key)).getFile();
+            return await readFileOrSaved(dir, key);
         } catch {
             return null;
         }
@@ -412,28 +431,28 @@ export class LocalDraftAdapter implements FileAdapter {
         const dir = await resolveOpfsDir(dirPath(this._gameId), false);
         if (!dir) return [];
         const assets: AssetInfo[] = [];
-        for await (const [name, handle] of dir as unknown as AsyncIterable<[string, FileSystemHandle]>) {
+        for (const [name, handle] of await draftFiles(dir)) {
             // Unlike BrowserFileAdapter/ElectronAdapter (arbitrary real folders that could contain
             // other, unrelated .aslx files a blanket filter is right to hide), this OPFS directory
             // is exclusively owned by this one draft — the only .aslx that can ever be in here
             // besides an uploaded Included Library file is the draft's own main file, so exclude
             // just that by name rather than every .aslx (which used to hide library files too,
             // leaving them untracked and un-cleanable — see AddLibraryModal/deleteElement).
-            if (handle.kind !== "file" || name === "meta.json" || name === this._filename) continue;
-            assets.push({ key: name, size: (await (handle as FileSystemFileHandle).getFile()).size });
+            if (name === "meta.json" || name === this._filename) continue;
+            assets.push({ key: name, size: (await handle.getFile()).size });
         }
         return assets;
     }
 
     async deleteAsset(key: string): Promise<void> {
         await removeOpfsFile(dirPath(this._gameId), key);
+        await removeOpfsFile(dirPath(this._gameId), key + OPFS_TEMP_SUFFIX);
     }
 
     async reload(): Promise<Uint8Array> {
         const dir = await resolveOpfsDir(dirPath(this._gameId), false);
         if (!dir) throw new Error(`Draft folder for ${this._gameId} is gone.`);
-        const fh = await dir.getFileHandle(this._filename);
-        return new Uint8Array(await (await fh.getFile()).arrayBuffer());
+        return new Uint8Array(await (await readFileOrSaved(dir, this._filename)).arrayBuffer());
     }
 
     // Moves this draft to a new OPFS directory keyed by a new GameId — needed when
@@ -448,9 +467,8 @@ export class LocalDraftAdapter implements FileAdapter {
         if (await readMeta(newGameId)) throw new DraftExistsError(newGameId);
         const oldDir = await resolveOpfsDir(dirPath(this._gameId), false);
         if (oldDir) {
-            for await (const [name, handle] of oldDir as unknown as AsyncIterable<[string, FileSystemHandle]>) {
-                if (handle.kind !== "file") continue;
-                const file = await (handle as FileSystemFileHandle).getFile();
+            for (const [name, handle] of await draftFiles(oldDir)) {
+                const file = await handle.getFile();
                 const bytes = new Uint8Array(await file.arrayBuffer());
                 await writeOpfsFile(dirPath(newGameId), name, bytes);
             }
