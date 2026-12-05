@@ -6,6 +6,7 @@ import type { WasmBridge } from "./wasm";
 import { isLibraryAslxContent, isLibraryFilename, type AssetInfo, type FileAdapter, type SaveAsResult } from "./filesystem/types";
 import { sameBytes } from "./filesystem/disk-state";
 import { isElectron } from "./runtime";
+import { newHandoffToken } from "./filesystem/local-play";
 import { LocalDraftAdapter, shouldShowBackupReminder, markBackupReminderResolved, isStoragePersisted, requestPersistentStorage } from "./filesystem/local-adapter";
 import { triggerDownload } from "./filesystem/download";
 import { withGuessedMimeType } from "./filesystem/mime";
@@ -936,8 +937,19 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
     const walkthrough = opts?.recordWalkthrough ?? opts?.runWalkthrough ?? null;
     const ownSeed = walkthrough != null ? _bridge.GetWalkthroughSeed(walkthrough) : -1;
     const seed = walkthrough == null ? null : ownSeed >= 0 ? ownSeed : WALKTHROUGH_SEED;
-    window.open(wasmPlayerUrl + "?source=editor" + (seed != null ? `&seed=${seed}` : ""), "_blank");
-    const bc = new BroadcastChannel("quest-preview");
+    // The channel is named after a token that only the new window gets, in its URL (#3359). In the
+    // desktop app every player window is on the editor's origin, so on a fixed name a game in
+    // another window could ask for the game being edited and the files in its folder, or answer the
+    // new window's 'ready' with a game of its own. wasm-player.js's `source=editor` branch names it
+    // the same way. In the desktop app the window also gets no opener: it's on the editor's origin,
+    // so through window.opener a game in it could reach this window's electronApp.
+    const handoff = newHandoffToken();
+    window.open(
+        `${wasmPlayerUrl}?source=editor&handoff=${handoff}` + (seed != null ? `&seed=${seed}` : ""),
+        "_blank",
+        isElectron() ? "noopener" : undefined,
+    );
+    const bc = new BroadcastChannel(`quest-preview:${handoff}`);
     _previewChannel = bc;
 
     bc.onmessage = async ({ data }) => {

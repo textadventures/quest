@@ -642,8 +642,8 @@ function applyGameLanguage() {
 // (TranscriptViewer/index.html) lists by name. They belong to the host, so
 // both UIs write to the same store: v2 through WebPlayer.transcript, which
 // QuestUI.transcript.* forwards to, and legacy through its own
-// WriteToTranscript (legacy/player.js), which keeps its own on/off state and
-// text conversion and only uses appendToTranscript here.
+// writeToTranscript (legacy/playercore.js), which keeps its own on/off state and
+// uses transcriptText and appendToTranscript here.
 
 // Appends text to the named transcript: localStorage's "questtranscript-<name>",
 // or in Electron a file under userData, since the player window's origin (a
@@ -668,14 +668,21 @@ function appendToTranscript(name, text) {
 // stored it: images, image map areas and inputs become their alt text, line
 // breaks become @@@NEW_LINE@@@ (which the viewer turns back into lines), and
 // the rest is its text.
+//
+// Parsed in a <template>, whose content is inert: an element made in the page's own document loads
+// its images even when it isn't in the page, so an <img onerror> in the output would run its
+// handler a second time while a transcript is recording (#3371).
+const transcriptTemplate = document.createElement('template');
 function transcriptText(html) {
-    const holder = document.createElement('div');
-    holder.innerHTML = html;
+    transcriptTemplate.innerHTML = html;
+    const holder = transcriptTemplate.content;
     for (const el of holder.querySelectorAll('img, area, input')) {
         el.replaceWith(el.getAttribute('alt') || '');
     }
     for (const br of holder.querySelectorAll('br')) br.replaceWith('@@@NEW_LINE@@@');
-    return (holder.textContent || '').replace(/ /g, ' ');
+    const text = holder.textContent || '';
+    transcriptTemplate.innerHTML = '';
+    return text.replace(/ /g, ' ');
 }
 
 let currentGameName = '';
@@ -782,6 +789,7 @@ window.WebPlayer = {
     gameId: null,
     chromeStrings: null,
     transcript,
+    transcriptText,
     appendToTranscript,
 
     initUI() { return playerUi.start(); },
@@ -3417,7 +3425,13 @@ async function fetchGameBytes(url) {
 
     if (params.get('source') === 'editor') {
         preloadRuntime();
-        const bc = new BroadcastChannel('quest-preview');
+        // Named after the token the editor put in this page's URL (editor-store.ts's
+        // previewInWasmPlayer, #3359), so a game in another window of this origin can't ask for
+        // the game being edited, or answer this 'ready' with a game of its own. With no token it
+        // joins the old fixed channel, which no editor answers on any more: only e2e specs that
+        // hand a game over by hand (tests/e2e/lib/preview-handoff.mjs) use it.
+        const handoff = params.get('handoff');
+        const bc = new BroadcastChannel(handoff ? `quest-preview:${handoff}` : 'quest-preview');
         bc.postMessage({ type: 'ready' });
         bc.onmessage = async ({ data }) => {
             if (data.type === 'game') {
