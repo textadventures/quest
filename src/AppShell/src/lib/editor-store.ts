@@ -483,6 +483,12 @@ export async function keepMyChanges(): Promise<void> {
 }
 
 let _checkingDisk = false;
+// Asked for while a check was running: run another once it's done, since that one may have read
+// the disk before what this caller needs it to see.
+let _recheckDisk = false;
+// Bumped by a Save As that moves the game. A check that started before it looked at the old file,
+// so it drops what it found.
+let _diskGeneration = 0;
 let _reloadingInPlace = false;
 // Set when only a library changed while a field was mid-edit: the game is saved and reloaded once
 // that edit has been saved (see doPersist).
@@ -495,13 +501,18 @@ let _libraryBaseline = new Map<string, Uint8Array>();
 export async function checkForExternalChanges(): Promise<void> {
     const adapter = _adapter;
     if (!adapter?.checkDisk || !_bridge || !get(isLoaded) || get(loadingStatus) !== null) return;
-    if (_checkingDisk || _reloadingInPlace || _saveInFlight) return;
+    if (_checkingDisk) {
+        _recheckDisk = true;
+        return;
+    }
+    if (_reloadingInPlace || _saveInFlight) return;
     // Already asking. A load error is the exception: a newer change may load.
     if (get(savesHeld) && !get(externalChangeError)) return;
     _checkingDisk = true;
+    const generation = _diskGeneration;
     try {
         const state = await adapter.checkDisk();
-        if (adapter !== _adapter) return;
+        if (adapter !== _adapter || generation !== _diskGeneration) return;
         if (state === "missing") {
             markGameFileMissing();
             return;
@@ -510,6 +521,7 @@ export async function checkForExternalChanges(): Promise<void> {
         if (get(gameFileMissing)) gameFileMissing.set(false);
         const gameChanged = state === "changed";
         if (!gameChanged && !(await librariesChanged(adapter))) return;
+        if (generation !== _diskGeneration) return;
         const editing = get(isEditingField) || get(codeViewPanelOpen);
         if (gameChanged && (editing || get(isDirty))) {
             holdSaves();
@@ -533,6 +545,10 @@ export async function checkForExternalChanges(): Promise<void> {
         // The next check tries again.
     } finally {
         _checkingDisk = false;
+        if (_recheckDisk) {
+            _recheckDisk = false;
+            void checkForExternalChanges();
+        }
     }
 }
 
@@ -1484,6 +1500,7 @@ export async function saveGameAs(): Promise<void> {
         return;
     }
     gameFilename.set(result.filename);
+    _diskGeneration++;
     // A new file now, so there's nothing on disk to overwrite.
     resetDiskNotices();
     // The editor's edits are all in the new file, unless one came in while the dialog was open.
@@ -1495,15 +1512,35 @@ export async function saveGameAs(): Promise<void> {
         scheduleAutosave();
     }
     saveError.set(null);
+    // The libraries the editor loaded, written from its own copy when the new folder doesn't have
+    // them: when the old folder was deleted, there was nothing to copy them from, and without them
+    // the game won't load again.
+    const notCopied = [...(result.notCopied ?? [])];
+    const decoder = new TextDecoder();
+    for (const [name, bytes] of _libraryBaseline) {
+        if (!isLibraryAslxContent(decoder.decode(bytes)) || await adapter.getAsset(name)) continue;
+        try {
+            await adapter.putAsset(name, new Blob([bytes.slice()]));
+            const i = notCopied.indexOf(name);
+            if (i >= 0) notCopied.splice(i, 1);
+        } catch {
+            if (!notCopied.includes(name)) notCopied.push(name);
+        }
+    }
     if (result.notCarried?.length) {
         showToast(t("toolbar.saveAsNotCarried", { files: result.notCarried.join(", ") }), "info", 12000);
     }
-    if (result.notCopied?.length) {
-        showToast(t("toolbar.saveAsNotCopied", { files: result.notCopied.join(", ") }), "error", 12000);
+    // A library the new folder already had isn't the one the editor loaded. The disk check sees
+    // it differs from what was loaded, saves any edits and reloads, as when a library changes on
+    // disk, so the editor uses the new folder's copy as the message above says.
+    const libraryNotCarried = result.notCarried?.some(name => isLibraryFilename(name));
+    if (notCopied.length) {
+        showToast(t("toolbar.saveAsNotCopied", { files: notCopied.join(", ") }), "error", 12000);
     }
     // Pictures and the like may now come from a different folder.
     clearAssetUrlCache();
     await refreshAssets();
+    if (libraryNotCarried) void checkForExternalChanges();
 }
 
 // The files next to the game that it uses, for Save As to copy into a new folder: every asset, as
