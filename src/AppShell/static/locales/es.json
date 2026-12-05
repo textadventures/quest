@@ -60,6 +60,8 @@
     "toolbar.addVerbTo": "Añadir verbo a \"{name}\"",
     "toolbar.addTurnScriptTo": "Añadir programa de turno a \"{name}\"",
     "toolbar.saveAs": "Guardar como…",
+    "toolbar.saveAsCopy": "Se ha guardado una copia como \"{name}\". Está fuera de la carpeta de tu juego, así que no tiene imágenes ni otros archivos, y sigues editando \"{game}\".",
+    "toolbar.saveAsNotCarried": "Estos archivos ya estaban en la carpeta nueva, así que no se han copiado, y tu juego usa ahora los de allí: {files}",
     "toolbar.backup": "Backup…",
     "toolbar.publish": "Publicar…",
     "toolbar.checkGame": "Comprobar el juego",
@@ -205,6 +207,9 @@
     "addLibraryModal.uploadOption": "Subir un archivo de biblioteca",
     "addLibraryModal.invalidNameError": "El nombre de archivo de una biblioteca no puede contener / ni \\.",
     "addLibraryModal.fileExistsError": "Tu juego ya tiene un archivo llamado \"{name}\".",
+    "addLibraryModal.ownGameError": "\"{name}\" es el archivo de tu juego. Elige otro nombre.",
+    "addLibraryModal.replaceConfirm": "Ya hay un archivo llamado \"{name}\" junto a tu juego. Puede ser otro juego. ¿Reemplazarlo?",
+    "addLibraryModal.replace": "Reemplazar",
 
     "addScriptModal.title": "Añadir Comando de Programa",
     "addScriptModal.quickAdd": "Añadir rápido:",
@@ -897,6 +902,7 @@
     "mapPanel.insideConflictTooltip": "{child} está dentro de {room}, lo que pondría {room} aquí",
 
     "editorStore.returnExitKept": "Se ha cambiado la salida de regreso desde {room} para que coincida.",
+    "editorStore.uploadOverGame": "\"{name}\" es el archivo de tu juego, así que no se puede subir.",
     "editorStore.deleteReturnExitConfirm": "«{room}» tiene una salida de regreso correspondiente. ¿Eliminar esa también?",
     "mapPanel.pairTooltip": "La salida {direction} desde {from} y la salida de regreso {backDirection} desde {backFrom} no coinciden",
     "mapPanel.pairLengths": "{from} → {direction} y la salida de regreso, {backFrom} → {backDirection}, tienen longitudes distintas ({length} y {backLength})",

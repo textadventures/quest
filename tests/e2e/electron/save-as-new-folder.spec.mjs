@@ -1,0 +1,98 @@
+// Save As into another folder on desktop (#3259): the editor moves to the new folder, copies the
+// files the game uses into it, and keeps any file of the same name that's already there.
+//
+// 1. Create a game, and put two pictures next to it.
+// 2. Save As into another folder that already has one of those pictures. The other is copied, the
+//    one already there is kept, and the editor says so.
+// 3. A later edit is saved to the new file, not to a file of that name in the old folder, and the
+//    disk check doesn't call the new file missing.
+//
+// Uses Playwright's _electron launcher against the already-built src/ElectronApp/dist — run the
+// build steps in electron.sh once first so dist/ and resources/app-static exist.
+import { test } from '@playwright/test';
+import { _electron as electron } from 'playwright';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { killElectronApp, removeTempDirs } from '../lib/electron-cleanup.mjs';
+
+test('save-as-new-folder', async () => {
+    const electronAppDir = join(import.meta.dirname, '..', '..', '..', 'src', 'ElectronApp');
+    const electronExecutablePath = createRequire(join(electronAppDir, 'package.json'))('electron');
+
+    const userDataDir = mkdtempSync(join(tmpdir(), 'quest-electron-userdata-'));
+    const gamesRoot = mkdtempSync(join(tmpdir(), 'quest-electron-games-'));
+    const oldDir = join(gamesRoot, 'Mover');
+    const newDir = join(gamesRoot, 'Elsewhere');
+
+    let app;
+    let win;
+    try {
+        app = await electron.launch({
+            executablePath: electronExecutablePath,
+            args: [electronAppDir, `--user-data-dir=${userDataDir}`],
+        });
+        win = await app.firstWindow();
+        win.on('pageerror', err => console.log('[pageerror]', err.message));
+        win.on('console', msg => { if (msg.type() === 'error') console.log('[console.error]', msg.text()); });
+
+        // See appshell/autosave.spec.mjs for why the Filter box is excluded and the events
+        // dispatched by hand.
+        async function editDescription(text) {
+            const box = win.locator('textarea, input[type="text"]:not([placeholder="Filter..."])').first();
+            await box.waitFor({ timeout: 10000 });
+            await box.fill(text);
+            await box.dispatchEvent('input');
+            await box.dispatchEvent('change');
+            await win.click('.toolbar-divider');
+        }
+
+        // --- 1. A game with two pictures next to it ---
+        await app.evaluate(({ dialog }, dir) => {
+            dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] });
+        }, gamesRoot);
+        await win.waitForSelector('a:has-text("Create")', { timeout: 30000 });
+        await win.click('a:has-text("Create")');
+        await win.getByTestId('new-game').click({ timeout: 30000 });
+        await win.fill('input[placeholder="Game name"]', 'Mover');
+        await win.waitForSelector('text=Text adventure', { timeout: 10000 });
+        await win.click('button:has-text("Change location…")');
+        await win.waitForFunction((dir) => document.body.innerText.includes(dir), gamesRoot, { timeout: 10000 });
+        await win.getByTestId('create-game').click();
+        await win.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
+        if (!existsSync(join(oldDir, 'Mover.aslx'))) throw new Error(`Expected the new game at ${oldDir}`);
+        writeFileSync(join(oldDir, 'picture.png'), 'old folder picture');
+        writeFileSync(join(oldDir, 'shared.png'), 'old folder shared');
+
+        // --- 2. Save As into a folder that already has shared.png ---
+        mkdirSync(newDir);
+        writeFileSync(join(newDir, 'shared.png'), 'new folder shared');
+        await app.evaluate(({ dialog }, path) => {
+            dialog.showSaveDialog = async () => ({ canceled: false, filePath: path });
+        }, join(newDir, 'Moved.aslx'));
+        await win.locator('button[title="File"]').click();
+        await win.getByRole('menuitem', { name: 'Save As…' }).click();
+        await win.getByText('These files were already in the new folder').waitFor({ timeout: 10000 });
+        if (!existsSync(join(newDir, 'Moved.aslx'))) throw new Error('Save As did not write the new file');
+        if (readFileSync(join(newDir, 'picture.png'), 'utf8') !== 'old folder picture') throw new Error('picture.png was not copied to the new folder');
+        if (readFileSync(join(newDir, 'shared.png'), 'utf8') !== 'new folder shared') throw new Error('shared.png in the new folder was overwritten');
+        console.log('PASS: Save As copies the game\'s files to the new folder and keeps the one already there');
+
+        // --- 3. Later edits go to the new file ---
+        const marker = `Moved ${Date.now()}`;
+        await editDescription(marker);
+        await win.locator('.save-chip-saved').waitFor({ state: 'visible', timeout: 10000 });
+        if (!readFileSync(join(newDir, 'Moved.aslx'), 'utf8').includes(marker)) throw new Error('A later edit was not saved to the new file');
+        if (existsSync(join(oldDir, 'Moved.aslx'))) throw new Error('A later edit was saved to the old folder');
+        await win.waitForTimeout(2500);
+        if (await win.getByTestId('file-changed-banner').isVisible()) throw new Error('The file banner showed after Save As into another folder');
+        console.log('PASS: after Save As into another folder, edits are saved there');
+    } catch (err) {
+        await win?.screenshot({ path: '/tmp/electron-save-as-new-folder-failure.png' });
+        throw err;
+    } finally {
+        await killElectronApp(app);
+        removeTempDirs(userDataDir, gamesRoot);
+    }
+});

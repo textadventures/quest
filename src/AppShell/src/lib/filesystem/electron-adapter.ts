@@ -1,4 +1,4 @@
-import { isJunkAssetName, isLibraryFilename, type AssetInfo, type FileAdapter } from "./types";
+import { isJunkAssetName, isLibraryFilename, type AssetInfo, type FileAdapter, type SaveAsResult } from "./types";
 import { guessMimeType } from "./mime";
 import { sameBytes, toBytes, type DiskState } from "./disk-state";
 
@@ -104,7 +104,8 @@ export class ElectronFileAdapter implements FileAdapter {
     // the disk with before each save. The main process's watcher (armFileWatch) only raises a
     // notice; this is what stops a save going over a change it reported, or one it missed.
     constructor(
-        private readonly dirPath: string,
+        // Not readonly: Save As into another folder moves the game there (#3259).
+        private dirPath: string,
         private _filename: string,
         private _lastKnown: Uint8Array | null = null,
     ) {}
@@ -123,8 +124,8 @@ export class ElectronFileAdapter implements FileAdapter {
     // would happily read it. Collapses "." / ".." segments ourselves and
     // rejects anything that would climb above dirPath, rather than trusting
     // the joined path.
-    private resolve(name: string): string {
-        const sep = this.dirPath.includes("\\") && !this.dirPath.includes("/") ? "\\" : "/";
+    private resolve(name: string, dirPath = this.dirPath): string {
+        const sep = dirPath.includes("\\") && !dirPath.includes("/") ? "\\" : "/";
         const segments: string[] = [];
         for (const part of name.replace(/\\/g, "/").split("/")) {
             if (part === "" || part === ".") continue;
@@ -135,7 +136,7 @@ export class ElectronFileAdapter implements FileAdapter {
             }
             segments.push(part);
         }
-        return electronApp().path.join(this.dirPath, segments.join(sep));
+        return electronApp().path.join(dirPath, segments.join(sep));
     }
 
     async saveFile(data: Uint8Array | string): Promise<void> {
@@ -144,18 +145,40 @@ export class ElectronFileAdapter implements FileAdapter {
         await armFileWatch(this.dirPath, this._filename);
     }
 
-    async saveFileAs(data: Uint8Array | string, suggestedName?: string): Promise<string | null> {
+    async saveFileAs(data: Uint8Array | string, listCarryFiles?: () => Promise<string[]>): Promise<SaveAsResult | null> {
         const path = await electronApp().dialog.saveFile({
-            defaultPath: this.resolve(suggestedName ?? this._filename),
+            defaultPath: this.resolve(this._filename),
             filters: ASLX_FILTER,
         });
         if (!path) return null;
+        const newDir = dirname(path);
         await electronApp().fs.writeFile(path, data);
+        // Into another folder, the game moves there: its disk checks, saves, assets and Included
+        // Libraries all go to the new folder from now on, so the files it uses are copied along.
+        // A file of the same name that's already there is kept, never overwritten.
+        const notCarried: string[] = [];
+        if (newDir !== this.dirPath && listCarryFiles) {
+            for (const name of await listCarryFiles()) {
+                const target = this.resolve(name, newDir);
+                if (await electronApp().fs.exists(target)) {
+                    notCarried.push(name);
+                    continue;
+                }
+                let bytes: Uint8Array;
+                try {
+                    bytes = await electronApp().fs.readFile(this.resolve(name));
+                } catch {
+                    continue; // Gone from the old folder since it was listed: nothing to copy.
+                }
+                await electronApp().fs.writeFile(target, bytes);
+            }
+            this.dirPath = newDir;
+        }
         this._filename = basename(path);
         this._lastKnown = toBytes(data);
-        await trackRecent(dirname(path), this._filename);
-        await armFileWatch(dirname(path), this._filename);
-        return this._filename;
+        await trackRecent(this.dirPath, this._filename);
+        await armFileWatch(this.dirPath, this._filename);
+        return { filename: this._filename, notCarried };
     }
 
     async putAsset(key: string, data: Blob): Promise<void> {

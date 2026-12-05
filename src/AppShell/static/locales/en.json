@@ -60,6 +60,8 @@
     "toolbar.addVerbTo": "Add Verb to \"{name}\"",
     "toolbar.addTurnScriptTo": "Add Turn Script to \"{name}\"",
     "toolbar.saveAs": "Save As…",
+    "toolbar.saveAsCopy": "Saved a copy as \"{name}\". It's outside your game's folder, so it has no pictures or other files, and you're still editing \"{game}\".",
+    "toolbar.saveAsNotCarried": "These files were already in the new folder, so they weren't copied, and your game now uses the ones there: {files}",
     "toolbar.backup": "Backup…",
     "toolbar.publish": "Publish…",
     "toolbar.checkGame": "Check game",
@@ -205,6 +207,9 @@
     "addLibraryModal.uploadOption": "Upload a library file",
     "addLibraryModal.invalidNameError": "A library filename can't contain / or \\.",
     "addLibraryModal.fileExistsError": "Your game already has a file called \"{name}\".",
+    "addLibraryModal.ownGameError": "\"{name}\" is your game's own file. Choose another name.",
+    "addLibraryModal.replaceConfirm": "There's already a file called \"{name}\" next to your game. It may be another game. Replace it?",
+    "addLibraryModal.replace": "Replace",
 
     "addScriptModal.title": "Add Script Command",
     "addScriptModal.quickAdd": "Quick add:",
@@ -897,6 +902,7 @@
     "mapPanel.insideConflictTooltip": "{child} is inside {room}, which would put {room} here",
 
     "editorStore.returnExitKept": "Changed the exit back from {room} to match.",
+    "editorStore.uploadOverGame": "\"{name}\" is your game's own file, so it can't be uploaded.",
     "editorStore.deleteReturnExitConfirm": "There's a matching exit back from \"{room}\". Delete that one too?",
     "mapPanel.pairTooltip": "The exit {direction} from {from} and the exit {backDirection} back from {backFrom} don't match",
     "mapPanel.pairLengths": "{from} → {direction} and the way back, {backFrom} → {backDirection}, are different lengths ({length} and {backLength})",

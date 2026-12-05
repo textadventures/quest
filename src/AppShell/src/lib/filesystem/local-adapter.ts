@@ -1,5 +1,5 @@
 import { unzipSync } from "fflate";
-import { isJunkAssetName, isLibraryAslxContent, type AssetInfo, type FileAdapter } from "./types";
+import { isJunkAssetName, isLibraryAslxContent, type AssetInfo, type FileAdapter, type SaveAsResult } from "./types";
 import { resolveOpfsDir, removeOpfsFile, removeOpfsDir, writeOpfsFile } from "./opfs-writer";
 
 // Local drafts live in OPFS under games/<gameId>/, alongside the game's own asset
@@ -388,9 +388,9 @@ export class LocalDraftAdapter implements FileAdapter {
         });
     }
 
-    async saveFileAs(data: Uint8Array | string): Promise<string | null> {
+    async saveFileAs(data: Uint8Array | string): Promise<SaveAsResult | null> {
         await this.saveFile(data);
-        return this._filename;
+        return { filename: this._filename };
     }
 
     async putAsset(key: string, data: Blob): Promise<void> {

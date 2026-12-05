@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { assets, treeNodes, uploadAsset, uniqueAssetName, putAssetText } from "#lib/editor-store.js";
+    import { assets, treeNodes, uploadAsset, uniqueAssetName, putAssetText, gameFilename, listSafeModeLibraryFiles } from "#lib/editor-store.js";
+    import { confirmDialog } from "#lib/confirm.js";
     import { isLibraryFilename } from "#lib/filesystem/types.js";
     import { t } from "#lib/i18n/index.js";
     import { trapFocus } from "#lib/actions/trapFocus.js";
@@ -20,7 +21,8 @@
     let mode = $state<"new" | "upload">("new");
 
     // Pre-filled with a free filename so accepting the default just works.
-    let newName = $state(uniqueAssetName("library.aslx"));
+    const defaultName = uniqueAssetName("library.aslx");
+    let newName = $state(defaultName);
 
     let uploadedName = $state("");
     let busy = $state(false);
@@ -38,6 +40,32 @@
     // case-insensitively, since the folder a game lives in may well be on a case-insensitive disk.
     let existingAssets = $derived(new Set($assets.map(a => a.key.toLowerCase())));
 
+    // The .aslx files next to the game, which $assets leaves out in a folder: they may be other
+    // games (#3262). Lower case, like existingAssets.
+    let libraryFiles = $state(new Set<string>());
+    $effect(() => {
+        void listSafeModeLibraryFiles().then(names => {
+            libraryFiles = new Set(names.map(n => n.toLowerCase()));
+            // The default name was picked before these were known.
+            if (newName === defaultName && isTaken(defaultName)) newName = freeLibraryName();
+        });
+    });
+
+    function isOwnGame(filename: string): boolean {
+        return !!$gameFilename && filename.toLowerCase() === $gameFilename.toLowerCase();
+    }
+
+    function isTaken(filename: string): boolean {
+        const lower = filename.toLowerCase();
+        return existingAssets.has(lower) || libraryFiles.has(lower);
+    }
+
+    function freeLibraryName(): string {
+        let i = 1;
+        while (isTaken(`library${i}.aslx`) || isOwnGame(`library${i}.aslx`)) i++;
+        return `library${i}.aslx`;
+    }
+
     // The filename a new library will get: what was typed, with ".aslx" added if it has no
     // library extension of its own.
     let newFilename = $derived.by(() => {
@@ -49,8 +77,9 @@
     let newNameError = $derived.by(() => {
         if (!newFilename) return "";
         if (/[/\\]/.test(newFilename)) return t("addLibraryModal.invalidNameError");
+        if (isOwnGame(newFilename)) return t("addLibraryModal.ownGameError", { name: newFilename });
         if (alreadyUsed.has(newFilename)) return t("addLibraryModal.alreadyUsedError", { name: newFilename });
-        if (existingAssets.has(newFilename.toLowerCase())) return t("addLibraryModal.fileExistsError", { name: newFilename });
+        if (isTaken(newFilename)) return t("addLibraryModal.fileExistsError", { name: newFilename });
         return "";
     });
 
@@ -65,12 +94,20 @@
         target.value = "";
         if (!file) return;
         mode = "upload";
+        if (isOwnGame(file.name)) {
+            error = t("addLibraryModal.ownGameError", { name: file.name });
+            return;
+        }
         if (alreadyUsed.has(file.name)) {
             error = t("addLibraryModal.alreadyUsedError", { name: file.name });
             return;
         }
-        busy = true;
         error = "";
+        if (isTaken(file.name) && !(await confirmDialog(
+            t("addLibraryModal.replaceConfirm", { name: file.name }),
+            { confirmLabel: t("addLibraryModal.replace"), danger: true },
+        ))) return;
+        busy = true;
         try {
             await uploadAsset(file);
             uploadedName = file.name;
