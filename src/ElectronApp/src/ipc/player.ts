@@ -3,6 +3,7 @@ import path from "node:path";
 import { trackWindowState, windowBoundsFor } from "../window-state-store";
 import { isSafeExternalUrl } from "../external-url";
 import { isPlayerNavigationAllowed } from "../player-navigation";
+import { playerWindowUrl } from "../player-window-url";
 
 // Keeps a player window on the player's own pages (see player-navigation.ts):
 // a game can't take the window, and player-preload.ts's bridges, to another
@@ -29,14 +30,6 @@ export function guardPlayerNavigation(contents: WebContents, origin: string): vo
     });
 }
 
-export interface PlayerWindowRequest {
-    // Catalog game (textadventures.co.uk id) vs. a locally-picked file whose
-    // bytes/resource-request handling PlayCatalog.svelte hands over the
-    // BroadcastChannel once this window signals 'ready' — see wasm-player.js's
-    // `source=local` boot branch.
-    id?: string;
-}
-
 // Games can't open further windows of their own — same-origin player
 // navigation isn't a thing a game needs, and anything else (a game script's
 // window.open to some external URL) goes to the OS browser instead of
@@ -48,68 +41,104 @@ export interface PlayerWindowRequest {
 // browser would land on a *different* browser's storage jar (or, if that
 // browser happens to be Chromium-based and somehow shared, still the wrong
 // origin, since static-server.ts binds a fresh random port every launch) and
-// always show "no transcripts".
+// always show "no transcripts". Main opens it as a window of its own, not as
+// the player window's popup: see openTranscriptViewer.
 //
 // Shared by every surface that can host a player window — ipc/player.ts's
-// own "Play" flow below, and main.ts's editor Preview popup — so both give
-// the TranscriptViewer child window the same transcript-viewer-preload.ts
-// bridge. A window that gets this call but never has it applied to the
-// window a game's transcript link actually opens in (e.g. a popup created
-// through some other path with its own setWindowOpenHandler) will still show
-// the TranscriptViewer page, just with window.electronTranscripts left
-// undefined — it loads over plain HTTP same as any other static asset.
+// own "Play" flow below, and main.ts's editor Preview popup — so both open
+// the same TranscriptViewer, with transcript-viewer-preload.ts's bridge.
 //
-// Also guards the navigation of the window and of the TranscriptViewer
-// windows it opens (see guardPlayerNavigation), so every player window gets
-// that from this one call.
+// Also guards the navigation of the window (see guardPlayerNavigation), so
+// every player window gets that from this one call.
 export function attachTranscriptWindowHandling(win: BrowserWindow, origin: string): void {
     guardPlayerNavigation(win.webContents, origin);
     win.webContents.setWindowOpenHandler(({ url: targetUrl }) => {
         if (targetUrl.startsWith(`${origin}/player/TranscriptViewer/`)) {
-            return {
-                action: "allow",
-                overrideBrowserWindowOptions: {
-                    width: 640,
-                    height: 480,
-                    webPreferences: {
-                        contextIsolation: true,
-                        nodeIntegration: false,
-                        // First-party content (not game-supplied) — gets the
-                        // fuller list/read/delete transcript bridge, not the
-                        // player window's append-only one. See
-                        // transcript-viewer-preload.ts.
-                        preload: path.join(__dirname, "..", "transcript-viewer-preload.js"),
-                    },
-                },
-            };
+            openTranscriptViewer(origin);
+            // Denied, so window.open returns null: see openTranscriptViewer.
+            return { action: "deny" };
         }
         // Game script can window.open anything; only web and mail links go
         // to the OS (see external-url.ts).
         if (isSafeExternalUrl(targetUrl)) void shell.openExternal(targetUrl);
         return { action: "deny" };
     });
+}
+
+// Opens the TranscriptViewer in a window of main's own, not as the player
+// window's popup (#3351). The viewer gets transcript-viewer-preload.ts, which
+// lists, reads and deletes every game's transcripts. A popup of the player
+// window is same-origin with it and keeps it as its opener, so the game's own
+// script, which can window.open the viewer as well as the player can, would
+// get the popup back from window.open and could call its bridge. A window
+// main opens isn't in the player's browsing context group: window.open gets
+// null, and the game has no other way to reach it (the viewer listens on no
+// channel and reads no storage the game writes). Nor can a game frame the
+// viewer: the static server sends frame-ancestors 'none', and a preload never
+// runs in a frame anyway.
+//
+// One viewer per origin: opening it again brings that window forward and
+// reloads its list, so a game can't pile up windows it has no way to close.
+const transcriptViewers = new Map<string, BrowserWindow>();
+
+function openTranscriptViewer(origin: string): void {
+    const viewerUrl = `${origin}/player/TranscriptViewer/index.html`;
+    const existing = transcriptViewers.get(origin);
+    if (existing && !existing.isDestroyed()) {
+        existing.webContents.reload();
+        existing.show();
+        existing.focus();
+        return;
+    }
+    const viewer = new BrowserWindow({
+        width: 640,
+        height: 480,
+        webPreferences: {
+            contextIsolation: true,
+            nodeIntegration: false,
+            // First-party content (not game-supplied) — gets the fuller
+            // list/read/delete transcript bridge, not the player window's
+            // append-only one. See transcript-viewer-preload.ts.
+            preload: path.join(__dirname, "..", "transcript-viewer-preload.js"),
+        },
+    });
+    transcriptViewers.set(origin, viewer);
+    viewer.on("closed", () => {
+        if (transcriptViewers.get(origin) === viewer) transcriptViewers.delete(origin);
+    });
+    // Always index.html, whatever path or query the link had, and it never
+    // leaves it: on any other page, even a player page, the bridge would go
+    // to whatever that page runs.
+    keepOnPage(viewer.webContents, viewerUrl);
     // TranscriptViewer/index.html's own OPEN button does
-    // window.open("about:blank", ...) + document.write(...) to display a
-    // transcript's contents — that's a *second* window.open, from the
-    // TranscriptViewer window's webContents rather than this one, so it
-    // needs its own handler. Trusted first-party content (shipped by us, not
-    // game- or web-supplied), so allow it unconditionally rather than
-    // pattern-matching about:blank.
-    win.webContents.on("did-create-window", (childWindow, details) => {
-        if (details.url.startsWith(`${origin}/player/TranscriptViewer/`)) {
-            guardPlayerNavigation(childWindow.webContents, origin);
-            childWindow.webContents.setWindowOpenHandler(() => ({ action: "allow" }));
-            // That about:blank window shows the transcript's HTML, which the
-            // game wrote, so a window.open from it is the game's: treat it
-            // like one from the player window (see external-url.ts).
-            childWindow.webContents.on("did-create-window", transcriptWindow => {
-                guardPlayerNavigation(transcriptWindow.webContents, origin);
-                transcriptWindow.webContents.setWindowOpenHandler(({ url }) => {
-                    if (isSafeExternalUrl(url)) void shell.openExternal(url);
-                    return { action: "deny" };
-                });
-            });
-        }
+    // window.open("about:blank", ...) and writes the transcript into it,
+    // which needs its own handler. Trusted first-party content (shipped by
+    // us, not game- or web-supplied), so allow it.
+    viewer.webContents.setWindowOpenHandler(() => ({ action: "allow" }));
+    // That about:blank window shows the transcript's HTML, which the game
+    // wrote, so a window.open from it is the game's: treat it like one from
+    // the player window (see external-url.ts). It gets the viewer's preload
+    // too (a popup inherits its opener's), so it stays on about:blank.
+    viewer.webContents.on("did-create-window", (transcriptWindow) => {
+        keepOnPage(transcriptWindow.webContents, "about:blank");
+        transcriptWindow.webContents.setWindowOpenHandler(({ url }) => {
+            if (isSafeExternalUrl(url)) void shell.openExternal(url);
+            return { action: "deny" };
+        });
+    });
+    void viewer.loadURL(viewerUrl);
+}
+
+// Keeps a window on the one page it was opened for. A web or mail link goes
+// to the OS browser instead (see external-url.ts); anything else is dropped.
+function keepOnPage(contents: WebContents, pageUrl: string): void {
+    contents.on("will-navigate", (event) => {
+        if (event.url === pageUrl) return;
+        event.preventDefault();
+        if (isSafeExternalUrl(event.url)) void shell.openExternal(event.url);
+    });
+    contents.on("will-redirect", (event) => {
+        if (event.isMainFrame && event.url !== pageUrl) event.preventDefault();
     });
 }
 
@@ -122,17 +151,17 @@ export function attachTranscriptWindowHandling(win: BrowserWindow, origin: strin
 // executed via eval (see wasm-player.js's WebPlayer.runJs) — an untrusted
 // trust boundary that must never get window.electronApp's fs/dialog bridge.
 // A locally-picked game's sibling resources are instead resolved by
-// PlayCatalog.svelte (which *does* have fs access) answering
-// 'resource-request' messages over the same BroadcastChannel used to hand
-// over the initial game bytes, exactly like the existing editor-preview path.
+// local-play.ts (which *does* have fs access) answering 'resource-request'
+// messages over the same BroadcastChannel used to hand over the initial game
+// bytes, named after the window's handoff token.
 export function registerPlayerHandlers(getOrigin: () => string | null): void {
-    ipcMain.handle("player:openWindow", (_event, request?: PlayerWindowRequest) => {
+    ipcMain.handle("player:openWindow", (event, request: unknown) => {
         const origin = getOrigin();
         if (!origin) return false;
 
-        const url = request?.id
-            ? `${origin}/player/?id=${encodeURIComponent(request.id)}`
-            : `${origin}/player/?source=local`;
+        // Null for a local game with no handoff token: see playerWindowUrl.
+        const url = playerWindowUrl(origin, request);
+        if (!url) return false;
 
         const win = new BrowserWindow({
             ...windowBoundsFor("player", { width: 1000, height: 800 }),
@@ -171,6 +200,16 @@ export function registerPlayerHandlers(getOrigin: () => string | null): void {
             });
             if (choice === 1) event.preventDefault();
         });
+        // A local game's window: tell the page that opened it when it closes,
+        // so local-play.ts closes the window's handoff channel and lets go of
+        // the game's bytes, which nothing will ask for again.
+        const handoff = new URL(url).searchParams.get("handoff");
+        if (handoff) {
+            const opener = event.sender;
+            win.on("closed", () => {
+                if (!opener.isDestroyed()) opener.send("player:windowClosed", handoff);
+            });
+        }
         void win.loadURL(url);
         return true;
     });

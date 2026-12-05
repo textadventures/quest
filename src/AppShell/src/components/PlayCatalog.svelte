@@ -6,7 +6,7 @@
     import { fetchCatalog, type CatalogCategory } from "#lib/home-catalog.js";
     import { isElectron } from "#lib/runtime.js";
     import { listRecentGames, removeRecentGame, electronDroppedFilePath, FileNotFoundError, describeElectronError, type RecentGame } from "#lib/filesystem/electron-adapter.js";
-    import { playElectronFile, pickAndPlayElectronFile, closeLocalPlayChannel } from "#lib/filesystem/local-play.js";
+    import { playElectronFile, pickAndPlayElectronFile, localPlayChannelName, newHandoffToken } from "#lib/filesystem/local-play.js";
     import { pickFiles } from "#lib/filesystem/file-picker.js";
     import { splitPickedGameFiles } from "#lib/filesystem/picked-game-files.js";
     import { listRecentCatalogPlays, removeRecentCatalogPlay, type RecentCatalogPlay } from "#lib/recent-catalog-plays.svelte.js";
@@ -226,17 +226,24 @@
 
         browserPlayChannel?.close();
 
-        const popup = window.open(`${base}/player/?source=local`, "_blank");
+        // A token only the new tab learns, from its URL, names the channel: see
+        // localPlayChannelName.
+        const handoff = newHandoffToken();
+        const popup = window.open(`${base}/player/?source=local&handoff=${handoff}`, "_blank");
         if (!popup) {
             startError = t("playCatalog.popupBlockedError");
             return;
         }
+        // The game in that tab mustn't reach this page through opener: it could watch the
+        // tokens of games started after it. (Not noopener in window.open, which would make it
+        // return null and look like a blocked popup.)
+        popup.opener = null;
 
         starting = true;
         const bytes = pickedBytes;
         const filename = pickedFile.name;
         const adjacentFiles = pickedAdjacentFiles;
-        const bc = new BroadcastChannel("quest-play-local");
+        const bc = new BroadcastChannel(localPlayChannelName(handoff));
         browserPlayChannel = bc;
         // Deliberately left open (not closed after the first message) — WasmPlayer
         // re-broadcasts 'ready' on every load of that tab, including a plain refresh,
@@ -259,10 +266,11 @@
 
     // PlayCatalog.svelte unmounts on every navigation away from "/" (e.g. to a game's
     // /play/{id} details page, or to the Create tab), unlike the always-mounted root
-    // layout, so channel cleanup here is load-bearing, not just defensive.
+    // layout, so channel cleanup here is load-bearing, not just defensive. Only the browser
+    // build's channel: Electron's belong to their player windows, which stay open, and
+    // local-play.ts closes each when its window does.
     onDestroy(() => {
         browserPlayChannel?.close();
-        closeLocalPlayChannel();
     });
 
     // ── Drag and drop (both builds) ─────────────────────────────────────────

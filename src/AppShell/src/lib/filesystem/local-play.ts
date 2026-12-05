@@ -29,21 +29,47 @@ async function resolveAdjacentLibraryFiles(adapter: FileAdapter): Promise<Record
     return files;
 }
 
-// Singleton, not per-caller — only one channel is ever "the current answerer" at a time
-// regardless of which call site (PlayCatalog.svelte's toolbar click, Recently Played replay
-// or file-association effect, or +layout.svelte's file-association open from outside the
-// Play tab) most recently launched a game,
-// so "close the previous one before opening a new one" only needs one shared slot.
-let playChannel: BroadcastChannel | null = null;
+// The channel a local game is handed to its player window over (#3352). Every player window
+// is on the same origin as this page, and a BroadcastChannel reaches every page of an origin,
+// so a fixed name would let a game in another player window answer the new window's 'ready'
+// with a game of its own, or send 'ready' itself and be handed this game and any file beside
+// it. The token is random and goes only into the new window's URL (?handoff=), so no other
+// window can find the channel. wasm-player.js's `source=local` branch names it the same way.
+export function localPlayChannelName(handoff: string): string {
+    return `quest-play-local:${handoff}`;
+}
 
-export function closeLocalPlayChannel(): void {
-    playChannel?.close();
-    playChannel = null;
+// A new handoff token: 128 random bits as hex. getRandomValues rather than randomUUID, which
+// only exists in a secure context, and a self-hosted player may be served over plain http.
+export function newHandoffToken(): string {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// One channel per launch, keyed by its handoff token, each answering its own window's resource
+// requests for as long as that window is open: opening another game, or leaving the Play tab,
+// leaves it open. Main says when the window closes (player:windowClosed), and only then is the
+// channel closed and the game's bytes let go. Shared by every call site (PlayCatalog.svelte's
+// toolbar click, Recently Played replay or file-association effect, or +layout.svelte's
+// file-association open from outside the Play tab), and kept in this module rather than a
+// component so that no component's unmount closes them.
+const playChannels = new Map<string, BroadcastChannel>();
+let listeningForClosedWindows = false;
+
+function closePlayChannel(handoff: string): void {
+    playChannels.get(handoff)?.close();
+    playChannels.delete(handoff);
+}
+
+function listenForClosedWindows(): void {
+    if (listeningForClosedWindows) return;
+    listeningForClosedWindows = true;
+    window.electronApp!.player.onWindowClosed(closePlayChannel);
 }
 
 // Loads dirPath/filename's bytes, opens a dedicated Electron player window (see
 // ipc/player.ts's player:openWindow), and answers that window's game/resource-request
-// handoff over BroadcastChannel("quest-play-local") for as long as it stays open. Throws
+// handoff over BroadcastChannel(localPlayChannelName(token)) for as long as it stays open. Throws
 // on failure — the caller (PlayCatalog.svelte, or +layout.svelte's toast) owns its own
 // busy/error UI around this call.
 export async function playElectronFile(dirPath: string, filename: string, onPlayed?: () => void): Promise<void> {
@@ -52,26 +78,34 @@ export async function playElectronFile(dirPath: string, filename: string, onPlay
 
     void resolveCoverIfNeeded(dirPath, filename);
 
-    closeLocalPlayChannel();
-    const bc = new BroadcastChannel("quest-play-local");
-    playChannel = bc;
+    listenForClosedWindows();
+    const handoff = newHandoffToken();
+    const bc = new BroadcastChannel(localPlayChannelName(handoff));
+    playChannels.set(handoff, bc);
+    // The window may close while an answer is being read from disk, which closes the channel:
+    // then there's no one to answer, and posting to a closed channel throws.
+    const answer = (message: unknown) => {
+        if (playChannels.get(handoff) === bc) bc.postMessage(message);
+    };
     bc.onmessage = async ({ data }) => {
         if (data.type === "ready") {
             const adjacentFiles = await resolveAdjacentLibraryFiles(adapter);
-            bc.postMessage({ type: "game", bytes, filename, adjacentFiles });
+            answer({ type: "game", bytes, filename, adjacentFiles });
         } else if (data.type === "resource-request") {
             const blob = await adapter.getAsset(data.name);
             if (blob) {
                 const dataUrl = await blobToDataUrl(withGuessedMimeType(blob, data.name));
-                bc.postMessage({ type: "resource-response", id: data.id, dataUrl });
+                answer({ type: "resource-response", id: data.id, dataUrl });
+            } else {
+                // Not there: say so, so the player goes on now rather than when its wait runs out.
+                answer({ type: "resource-response", id: data.id, dataUrl: null });
             }
         }
     };
 
-    const opened = await window.electronApp!.player.openWindow();
+    const opened = await window.electronApp!.player.openWindow({ handoff });
     if (!opened) {
-        bc.close();
-        playChannel = null;
+        closePlayChannel(handoff);
         throw new Error("Couldn't open the player window.");
     }
 }
