@@ -6,6 +6,7 @@
     import { formatFileSize } from "#lib/format-size.js";
     import { t, tPlural } from "#lib/i18n/index.js";
     import { trapFocus } from "#lib/actions/trapFocus.js";
+    import { isElectron } from "#lib/runtime.js";
 
     interface Props {
         oncancel: () => void;
@@ -120,6 +121,30 @@
         }
     }
 
+    // Opens the page where the author finishes publishing, and says whether it did.
+    async function openClaimPage(url: string): Promise<boolean> {
+        // The desktop app sends it to the author's own browser, where they're signed in to
+        // textadventures.co.uk. window.open would get there too, but returns null either way.
+        if (isElectron()) {
+            try {
+                await window.electronApp!.shell.openExternal(url);
+                return true;
+            } catch {
+                return false;
+            }
+        }
+        // A browser only lets a page open a tab in answer to a click, and for a few seconds
+        // after it, so after a long upload the author clicks the link instead.
+        if (!navigator.userActivation?.isActive) return false;
+        // Not the "noopener" feature: with it, window.open returns null even when the tab
+        // opens, so there would be no telling whether it did. Cutting the link by hand keeps
+        // the new tab from reaching this page all the same.
+        const win = window.open(url, "_blank");
+        if (!win) return false;
+        win.opener = null;
+        return true;
+    }
+
     async function publishOnline(signal: AbortSignal) {
         const { bytes, filename } = await buildPackageForUpload(signal);
         signal.throwIfAborted();
@@ -132,9 +157,8 @@
                 },
             });
             rememberPublishTarget("online");
-            // A browser only lets a page open a tab in answer to a click, and for a few seconds
-            // after it, so after a long upload the author clicks the link instead.
-            const opened = navigator.userActivation?.isActive ? !!window.open(upload.claimUrl, "_blank", "noopener") : false;
+            const opened = await openClaimPage(upload.claimUrl);
+            signal.throwIfAborted();
             online = { name: "uploaded", upload, opened };
         } catch (err) {
             if (signal.aborted) throw err;

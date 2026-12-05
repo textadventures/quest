@@ -85,16 +85,18 @@ test('publish-online', async ({ baseURL }) => {
         if (upload.body?.subarray(0, 2).toString() !== 'PK') throw new Error('expected the upload to be a .quest package (a zip)');
         console.log(`PASS: uploads ${upload.filename} (${upload.body.length} bytes) and opens the claim page`);
 
-        // --- It links to the claim page, and waits ---
+        // --- It says the claim page has opened, links to it, and waits ---
         const continueLink = dialog.locator('.publish-continue');
         await continueLink.waitFor({ timeout: 10000 });
+        const uploadedText = await dialog.locator('.publish-online p').first().textContent();
+        if (!uploadedText?.includes("in the tab that's opened")) throw new Error(`expected the dialog to say the claim page has opened, got "${uploadedText}"`);
         if (await continueLink.getAttribute('href') !== CLAIM_URL) throw new Error(`unexpected Continue link: ${await continueLink.getAttribute('href')}`);
         const title = await dialog.locator('h2').textContent();
         if (!title?.includes('textadventures.co.uk')) throw new Error(`unexpected title while waiting: ${title}`);
         if (await dialog.locator('input[type="radio"]').count() !== 0) throw new Error('the options should be gone once the game is uploaded');
         await page.waitForFunction(() => true, null, { timeout: 1000 });
         if (await dialog.locator('.publish-published').count() !== 0) throw new Error('should not say published before the site does');
-        console.log('PASS: links to the claim page and waits');
+        console.log('PASS: says the claim page has opened, links to it and waits');
 
         // --- It says when the game is published ---
         site.published = true;
