@@ -40,7 +40,6 @@ export function localPlayChannelName(handoff: string): string {
     return `quest-play-local:${handoff}`;
 }
 
-
 // One channel per launch, keyed by its handoff token, each answering its own window's resource
 // requests for as long as that window is open: opening another game, or leaving the Play tab,
 // leaves it open. Main says when the window closes (player:windowClosed), and only then is the

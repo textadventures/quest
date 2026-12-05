@@ -941,8 +941,9 @@ function broadcastPreviewLink(handoff: string): PreviewLink {
         post: (message) => { if (!closed) bc.postMessage({ ...message, editor: id }); },
         onMessage: (handler) => {
             bc.onmessage = ({ data }) => {
-                // Every editor tab hears every Preview tab: answer only our own Preview's requests,
-                // or a tab without the file would answer "not found" for the one that has it.
+                // The channel is this Preview's own (previewChannelName); as a second guard, answer
+                // only requests naming this link, as a Preview reloaded into an older link's tab
+                // would otherwise be answered "not found" by a link without its file.
                 if ((data?.type === "game-request" || data?.type === "resource-request") && data.editor !== id) return;
                 handler(data as PreviewMessage);
             };
