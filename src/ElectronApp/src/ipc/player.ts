@@ -3,6 +3,7 @@ import path from "node:path";
 import { trackWindowState, windowBoundsFor } from "../window-state-store";
 import { isSafeExternalUrl } from "../external-url";
 import { isPlayerNavigationAllowed } from "../player-navigation";
+import { playerWindowUrl } from "../player-window-url";
 import { trackSaveScope } from "./gamesave";
 
 // Keeps a player window on the player's own pages (see player-navigation.ts):
@@ -29,22 +30,6 @@ export function guardPlayerNavigation(contents: WebContents, origin: string): vo
         if (event.isMainFrame && !isPlayerNavigationAllowed(event.url, origin)) event.preventDefault();
     });
 }
-
-export interface PlayerWindowRequest {
-    // Catalog game (textadventures.co.uk id) vs. a locally-picked file whose
-    // bytes/resource-request handling PlayCatalog.svelte hands over the
-    // BroadcastChannel once this window signals 'ready' — see wasm-player.js's
-    // `source=local` boot branch.
-    id?: string;
-    // A local game's handoff token: the BroadcastChannel the opener hands the
-    // game over is named after it, and only the new window learns it, from
-    // its URL (#3352). See wasm-player.js's `source=local` boot branch.
-    handoff?: string;
-}
-
-// A random token (local-play.ts uses crypto.randomUUID()), so it can go in
-// the URL as it is and no other window can guess it.
-const HANDOFF_TOKEN = /^[A-Za-z0-9-]{16,64}$/;
 
 // Games can't open further windows of their own — same-origin player
 // navigation isn't a thing a game needs, and anything else (a game script's
@@ -135,20 +120,13 @@ export function attachTranscriptWindowHandling(win: BrowserWindow, origin: strin
 // messages over the same BroadcastChannel used to hand over the initial game
 // bytes, named after the window's handoff token.
 export function registerPlayerHandlers(getOrigin: () => string | null): void {
-    ipcMain.handle("player:openWindow", (_event, request?: PlayerWindowRequest) => {
+    ipcMain.handle("player:openWindow", (_event, request: unknown) => {
         const origin = getOrigin();
         if (!origin) return false;
 
-        let url: string;
-        if (request?.id) {
-            url = `${origin}/player/?id=${encodeURIComponent(request.id)}`;
-        } else if (typeof request?.handoff === "string" && HANDOFF_TOKEN.test(request.handoff)) {
-            url = `${origin}/player/?source=local&handoff=${request.handoff}`;
-        } else {
-            // A local game with no token would wait on a channel any window
-            // can answer.
-            return false;
-        }
+        // Null for a local game with no handoff token: see playerWindowUrl.
+        const url = playerWindowUrl(origin, request);
+        if (!url) return false;
 
         const win = new BrowserWindow({
             ...windowBoundsFor("player", { width: 1000, height: 800 }),

@@ -91,6 +91,28 @@ test('local-play-handoff', async () => {
         await playerWindow.waitForSelector('.newwindow-test-pane', { timeout: 10000 });
         console.log('PASS: the game\'s own resource requests are still answered');
 
+        // Opening another game leaves this window's channel open, so its
+        // images, sounds and scripts still load.
+        const [secondWindow] = await Promise.all([
+            app.waitForEvent('window'),
+            win.click('button:has-text("Open a game file…")'),
+        ]);
+        await secondWindow.waitForFunction(() => document.title === 'Simple', null, { timeout: 30000 });
+        const stillAnswered = await playerWindow.evaluate(() => new Promise((resolve) => {
+            const bc = new BroadcastChannel(`quest-play-local:${new URLSearchParams(location.search).get('handoff')}`);
+            const timer = setTimeout(() => { bc.close(); resolve(false); }, 5000);
+            bc.onmessage = ({ data }) => {
+                if (data.type === 'resource-response' && data.id === 'after-second-launch') {
+                    clearTimeout(timer);
+                    bc.close();
+                    resolve(!!data.dataUrl);
+                }
+            };
+            bc.postMessage({ type: 'resource-request', id: 'after-second-launch', name: 'restart-test.js' });
+        }));
+        if (!stillAnswered) throw new Error('the first window\'s resource requests went unanswered after a second game was opened');
+        console.log('PASS: a second launch leaves the first window\'s handoff answering');
+
         await attacker.waitForTimeout(500);
         const seen = await attacker.evaluate(() => { clearInterval(window.__asking); return window.__seen; });
         // A BroadcastChannel never delivers a page's own messages back to it, so anything seen came from another page.

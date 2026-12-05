@@ -6,7 +6,7 @@
     import { fetchCatalog, type CatalogCategory } from "#lib/home-catalog.js";
     import { isElectron } from "#lib/runtime.js";
     import { listRecentGames, removeRecentGame, electronDroppedFilePath, FileNotFoundError, describeElectronError, type RecentGame } from "#lib/filesystem/electron-adapter.js";
-    import { playElectronFile, pickAndPlayElectronFile, closeLocalPlayChannel, localPlayChannelName } from "#lib/filesystem/local-play.js";
+    import { playElectronFile, pickAndPlayElectronFile, closeLocalPlayChannel, localPlayChannelName, newHandoffToken } from "#lib/filesystem/local-play.js";
     import { pickFiles } from "#lib/filesystem/file-picker.js";
     import { splitPickedGameFiles } from "#lib/filesystem/picked-game-files.js";
     import { listRecentCatalogPlays, removeRecentCatalogPlay, type RecentCatalogPlay } from "#lib/recent-catalog-plays.svelte.js";
@@ -228,12 +228,16 @@
 
         // A token only the new tab learns, from its URL, names the channel: see
         // localPlayChannelName.
-        const handoff = crypto.randomUUID();
+        const handoff = newHandoffToken();
         const popup = window.open(`${base}/player/?source=local&handoff=${handoff}`, "_blank");
         if (!popup) {
             startError = t("playCatalog.popupBlockedError");
             return;
         }
+        // The game in that tab mustn't reach this page through opener: it could watch the
+        // tokens of games started after it. (Not noopener in window.open, which would make it
+        // return null and look like a blocked popup.)
+        popup.opener = null;
 
         starting = true;
         const bytes = pickedBytes;
