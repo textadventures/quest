@@ -60,7 +60,7 @@ public class SaveValuesTests
         var saveData = worldModel.Save(mode, html: null);
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 
-        Assert.DoesNotContain("\u2212", saveData);
+        Assert.IsFalse(saveData.Contains("\u2212"), "The save contains U+2212");
 
         var reloaded = Helpers.CreateWorldModel(new GameData(Encoding.UTF8.GetBytes(saveData), "savevaluestest.aslx"));
         reloaded.LogError += ex => throw ex;
