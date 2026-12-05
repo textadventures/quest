@@ -543,7 +543,9 @@ internal class ExpressionOwner(WorldModel worldModel)
     {
         ArgumentNullException.ThrowIfNull(caption);
         ArgumentNullException.ThrowIfNull(options);
-        var optionsDict = options.ToDictionary(o => o);
+        // A list can have the same option twice (two objects with the same alias). Each is
+        // both the key and the text, so one entry is enough.
+        var optionsDict = options.Distinct().ToDictionary(o => o);
         return await ShowMenu(caption, [.. optionsDict], allowCancel);
     }
 
@@ -618,7 +620,7 @@ internal class ExpressionOwner(WorldModel worldModel)
     public bool IsInt(object? value) => value switch
     {
         int => true,
-        string number => int.TryParse(number, out _),
+        string number => int.TryParse(number, NumberStyles.Integer, CultureInfo.InvariantCulture, out _),
         _ => false
     };
 
