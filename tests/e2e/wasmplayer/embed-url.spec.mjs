@@ -8,6 +8,10 @@
 //      on the docs' /demo/ page, whose base is the player's CDN copy.
 //   4. Leaving the page with unsaved progress asks first, except in an embedded player: leaving
 //      the page around it (a docs page) is the reader's business. In both UIs.
+//   5. A docs example (?embed=1&demo=1) has no Save / Load button and a Restart button instead, in
+//      both UIs; ?embed=1 alone is the other way round. A typed "save" says it can't, and a save
+//      made earlier isn't offered. In v2 it has no light or dark button, and follows the page's
+//      ?scheme= even when the reader chose the other one in a full player.
 //
 // Requires the WasmPlayer dev server running locally:
 //   node ../../src/WasmPlayer/dev-server.mjs
@@ -143,6 +147,59 @@ test('embed-url', async ({ baseURL }) => {
                         `${asked ? 'asked first' : "didn't ask first"}`);
                 }
                 await leavePage.close();
+            }
+        }
+
+        // ── 5. A docs example ────────────────────────────────────────────────
+        // Not embedded in a docs example first, so there's a save that the example mustn't offer.
+        for (const [ui, gameUrl, ready, input] of [
+            ['legacy', '/e2e-fixtures/debugger-test.aslx', 'A kitchen.', '#txtCommand'],
+            ['v2', '/embed-url-test/games/game.aslx', 'Embed URL test.', 'qv-command-bar input'],
+        ]) {
+            for (const demo of [false, true]) {
+                const demoPage = await browser.newPage();
+                await demoPage.route(url => url.pathname === '/embed-url-test/games/game.aslx', route =>
+                    route.fulfill({ status: 200, contentType: 'text/xml', body: GAME }));
+                await demoPage.route(/\/(beside|full)\.png$/, route =>
+                    route.fulfill({ status: 200, contentType: 'image/png', body: png() }));
+                // A reader who chose Dark in a full player, on a light docs page.
+                await demoPage.addInitScript(() => localStorage.setItem('questviva-colour-scheme', 'dark'));
+                const what = `${ui}${demo ? ', docs example' : ', embedded'}`;
+                await demoPage.goto(`${baseURL}/?url=${gameUrl}&embed=1&scheme=light${demo ? '&demo=1' : ''}`);
+                await demoPage.waitForFunction((text) => (document.body.innerText.includes(text) && window.canSendCommand)
+                    || document.getElementById('qv-saves')?.open, ready, { timeout: 30000 });
+                if (await demoPage.evaluate(() => document.getElementById('qv-saves')?.open)) {
+                    throw new Error(`${what}: offered to continue a saved game`);
+                }
+                const buttons = await demoPage.evaluate(() => {
+                    const shown = (id) => { const el = document.getElementById(id); return !!el && getComputedStyle(el).display !== 'none'; };
+                    return { save: shown('cmdSave'), restart: shown('cmdRestart') };
+                });
+                if (buttons.save === demo || buttons.restart !== demo) {
+                    throw new Error(`${what}: Save / Load is ${buttons.save ? 'shown' : 'hidden'} and Restart is ` +
+                        `${buttons.restart ? 'shown' : 'hidden'}`);
+                }
+                if (ui === 'v2') {
+                    const scheme = await demoPage.evaluate(() => ({
+                        menu: !document.querySelector('.qv-scheme').hidden,
+                        shown: document.querySelector('qv-player').getAttribute('data-qv-scheme'),
+                    }));
+                    if (scheme.menu === demo) throw new Error(`${what}: the light or dark menu is ${scheme.menu ? 'shown' : 'hidden'}`);
+                    const expected = demo ? 'light' : 'dark';
+                    if (scheme.shown !== expected) throw new Error(`${what}: drawn ${scheme.shown}, expected ${expected}`);
+                }
+                await demoPage.locator(input).fill('save');
+                await demoPage.locator(input).press('Enter');
+                const notice = demo ? "You can't save here." : 'Game saved.';
+                await demoPage.waitForFunction((text) => document.body.innerText.includes(text), notice, { timeout: 15000 })
+                    .catch(() => { throw new Error(`${what}: a typed "save" didn't say "${notice}"`); });
+                if (demo) {
+                    await demoPage.locator('#cmdRestart').click();
+                    await demoPage.waitForFunction((text) => !document.body.innerText.includes("You can't save")
+                        && document.body.innerText.includes(text) && window.canSendCommand, ready, { timeout: 30000 })
+                        .catch(() => { throw new Error(`${what}: Restart didn't start the game again`); });
+                }
+                await demoPage.close();
             }
         }
     } finally {

@@ -106,7 +106,7 @@ const guardScript = `    <script type="text/javascript">
             var params = new URLSearchParams(location.search);
             var ok = params.has("url");
             params.forEach(function (value, key) {
-                if (key !== "url" && key !== "embed" && key !== "scheme") ok = false;
+                if (key !== "url" && key !== "embed" && key !== "demo" && key !== "scheme") ok = false;
             });
             if (ok) {
                 try {

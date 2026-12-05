@@ -2,10 +2,10 @@
   <include ref="English.aslx" />
   <include ref="Core.aslx" />
   <game name="Asking the player">
+    <showtitle type="boolean">false</showtitle>
     <gameid>b4e2d1c8-3a6f-4f0e-8d57-61c9a2f3e5d4</gameid>
     <version>1.0</version>
     <firstpublished>2026</firstpublished>
-    <author>Quest Viva</author>
     <description>The example game for the "Asking the player" page of the Quest Viva documentation: typed input, a riddle, a yes/no question, a menu and a key press.</description>
     <feature_advancedscripts />
     <showcommandbar />

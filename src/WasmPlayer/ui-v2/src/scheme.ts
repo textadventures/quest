@@ -29,6 +29,8 @@ const systemDark = typeof matchMedia === 'function' ? matchMedia('(prefers-color
 const hostScheme = document.documentElement.getAttribute('data-qv-host-scheme');
 
 function readChoice(): SchemeChoice {
+    // A docs example follows the page around it, which has no menu to change that (showsMenu).
+    if (document.documentElement.classList.contains('qv-demo')) return 'system';
     try {
         const stored = window.electronPlayerSettings
             ? window.electronPlayerSettings.getColourScheme()
@@ -58,6 +60,14 @@ export function getSchemeChoice(): SchemeChoice {
 /** Whether the game's colours suit both schemes, so the player can choose. */
 function canChoose(player: HTMLElement): boolean {
     return !player.style.getPropertyValue('--qv-bg');
+}
+
+/**
+ * Whether the light or dark menu shows: where the player can choose, except in a docs example
+ * (html.qv-demo, see wasm-player.js's demo), which follows the page around it.
+ */
+function showsMenu(choosable: boolean): boolean {
+    return choosable && !document.documentElement.classList.contains('qv-demo');
 }
 
 /**
@@ -93,9 +103,10 @@ export function applyScheme(player: HTMLElement): void {
 
     const wrapper = player.querySelector<HTMLElement>('.qv-scheme');
     if (!wrapper) return;
-    if (wrapper.hidden === choosable) {
-        wrapper.hidden = !choosable;
-        if (!choosable) closeMenu(player, false);
+    const shown = showsMenu(choosable);
+    if (wrapper.hidden === shown) {
+        wrapper.hidden = !shown;
+        if (!shown) closeMenu(player, false);
     }
     for (const icon of wrapper.querySelectorAll<HTMLElement>('[data-qv-scheme-icon]')) {
         icon.hidden = icon.dataset.qvSchemeIcon !== choice;

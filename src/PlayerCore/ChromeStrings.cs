@@ -21,6 +21,7 @@ public static class ChromeStrings
         ["NoSavedGamesYet"] = "No saved games yet.",
         ["SavingNotAvailable"] = "Saving here isn't available, because this browser is blocking storage (for example in a private window). You can still save to a file and load from one.",
         ["SaveFailed"] = "The game could not be saved.",
+        ["SavingOff"] = "You can't save here.",
         ["DeleteSave"] = "Delete",
         ["SaveNameOptional"] = "Name (optional)",
         ["SaveButton"] = "Save",
