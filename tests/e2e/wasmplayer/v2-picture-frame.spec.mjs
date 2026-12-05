@@ -114,12 +114,22 @@ test('v2-picture-frame', async ({ baseURL }) => {
                 .catch(() => { throw new Error(`"${command}" never printed "${expect}"`); });
         }
         async function audit(page, state) {
-            const violations = await page.evaluate(async () => {
-                const result = await window.axe.run(document, {
-                    runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+            // The "More below" button fades in (v2.css's qv-more-in) once a turn leaves output
+            // below the fold, as the narrow layout's picture can. axe sampling it part-way through
+            // sees its text at part opacity and reports its contrast. Reduced motion shows it at
+            // once, and the audit checks the colours it settles on.
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            let violations;
+            try {
+                violations = await page.evaluate(async () => {
+                    const result = await window.axe.run(document, {
+                        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+                    });
+                    return result.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')})`);
                 });
-                return result.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')})`);
-            });
+            } finally {
+                await page.emulateMedia({ reducedMotion: null });
+            }
             if (violations.length) throw new Error(`axe found WCAG violations ${state}:\n    ${violations.join('\n    ')}`);
             console.log(`PASS: no WCAG A/AA violations ${state}`);
         }
