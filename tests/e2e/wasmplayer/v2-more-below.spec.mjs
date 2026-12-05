@@ -107,13 +107,23 @@ test('v2-more-below', async ({ baseURL }) => {
             };
         }, more);
 
-        async function audit(page, state) {
-            const violations = await page.evaluate(async () => {
-                const result = await window.axe.run(document, {
-                    runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+        // reducedMotion: the run's own setting, put back afterwards.
+        async function audit(page, state, reducedMotion) {
+            // The button fades in (v2.css's qv-more-in), and the audit can come part-way through:
+            // axe then sees its text at part opacity and reports its contrast. Reduced motion shows
+            // it at once, and the audit checks the colours it settles on.
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            let violations;
+            try {
+                violations = await page.evaluate(async () => {
+                    const result = await window.axe.run(document, {
+                        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+                    });
+                    return result.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')})`);
                 });
-                return result.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')})`);
-            });
+            } finally {
+                await page.emulateMedia({ reducedMotion: reducedMotion ?? null });
+            }
             if (violations.length) throw new Error(`axe found WCAG violations ${state}:\n    ${violations.join('\n    ')}`);
             console.log(`PASS: no WCAG A/AA violations ${state}`);
         }
@@ -150,7 +160,7 @@ test('v2-more-below', async ({ baseURL }) => {
             }, more);
             check(a11y.tag === 'BUTTON' && a11y.name === 'More below' && !a11y.inLiveRegion,
                 `${label} it's a button named "More below", outside any live region (${JSON.stringify(a11y)})`);
-            await audit(page, `${label} with the button showing`);
+            await audit(page, `${label} with the button showing`, options.reducedMotion);
 
             // ── Clicking pages down, then it hides at the end ─────────────────────
             const before1 = g.scrollY;
