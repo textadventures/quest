@@ -21,6 +21,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { removeTempDirs } from '../lib/electron-cleanup.mjs';
+import { onClick } from '../lib/click-to-run.mjs';
 
 const SAFE = ['https://example.com/safe-https', 'http://example.com/safe-http', 'mailto:someone@example.com'];
 const UNSAFE = [
@@ -35,28 +36,6 @@ const UNSAFE = [
 // so only mail links are safe ones here.
 const NAV_SAFE = ['mailto:someone@example.com?subject=Hi'];
 const NAV_UNSAFE = ['vscode://file/etc/passwd', 'smb://attacker.example/share', 'ms-settings:'];
-
-// Runs a link-opening action as the player's click would: a game's link goes to the OS only for
-// a real click (or now and then without one, #3379), so each one here is a button that is
-// clicked. The action is set up first, and the button only calls it.
-async function onClick(page, setUp, arg) {
-    await page.evaluate(setUp, arg);
-    await page.evaluate(() => {
-        const button = document.createElement('button');
-        button.id = 'run-on-click';
-        button.textContent = 'Run';
-        button.style.cssText = 'position:fixed;top:0;left:0;z-index:2147483647';
-        button.onclick = () => { button.remove(); window.__action(); };
-        document.body.appendChild(button);
-    });
-    // A click at the button's place, not page.click: after a refused navigation Playwright waits
-    // for one that never comes before it clicks an element.
-    const box = await page.evaluate(() => {
-        const r = document.getElementById('run-on-click').getBoundingClientRect();
-        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-    });
-    await page.mouse.click(box.x, box.y);
-}
 
 test('open-external-schemes', async () => {
     const electronAppDir = join(import.meta.dirname, '..', '..', '..', 'src', 'ElectronApp');

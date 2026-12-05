@@ -39,3 +39,33 @@ test("a click runs out, doesn't count before it happened, and not across a new p
     links.reset();
     assert.equal(links.allow(6001), false);
 });
+
+test("only the main mouse button's click counts", () => {
+    const links = new ExternalLinkRequests();
+    assert.equal(links.allow(1000), true);
+    links.noteInput("mouseUp", 1100, "right");
+    links.noteInput("mouseDown", 1100, "middle");
+    assert.equal(links.allow(1200), false);
+    links.noteInput("mouseUp", 1300, "left");
+    assert.equal(links.allow(1400), true);
+});
+
+test("the Leave without saving? prompt follows the same rule, and doesn't use up the click", () => {
+    const links = new ExternalLinkRequests();
+    assert.equal(links.mayPrompt(1000), true);
+    assert.equal(links.mayPrompt(1100), false);
+    assert.equal(links.mayPrompt(1000 + UNASKED_MS), true);
+    links.noteInput("mouseUp", 20000);
+    assert.equal(links.mayPrompt(20100), true);
+    assert.equal(links.mayPrompt(20200), true);
+    assert.equal(links.allow(20300), true);
+});
+
+test("choosing Leave counts as the player's click, however long they took", () => {
+    const links = new ExternalLinkRequests();
+    assert.equal(links.allow(1000), true);
+    links.noteInput("mouseUp", 2000);
+    // The player reads the prompt for a while, then chooses Leave
+    links.noteGesture(9000);
+    assert.equal(links.allow(9001), true);
+});

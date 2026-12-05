@@ -13,12 +13,23 @@ const requests = new WeakMap<WebContents, ExternalLinkRequests>();
 export function trackExternalLinks(contents: WebContents): void {
     if (requests.has(contents)) return;
     const created = new ExternalLinkRequests();
-    contents.on("input-event", (_event, input) => created.noteInput(input.type, performance.now()));
+    contents.on("input-event", (_event, input) =>
+        created.noteInput(input.type, performance.now(), (input as { button?: string }).button));
     // Once a new page has loaded, not when a navigation starts: a link the player clicks starts
     // one, which main refuses (guardPlayerNavigation) only after it has started, and the click
     // has to count for that link.
     contents.on("did-navigate", () => created.reset());
     requests.set(contents, created);
+}
+
+// Whether a player window's page may ask "Leave without saving?" now (external-link-requests.ts).
+export function mayPromptToLeave(contents: WebContents): boolean {
+    return requests.get(contents)?.mayPrompt(performance.now()) ?? true;
+}
+
+// The player chose Leave in that prompt: the link that follows is theirs.
+export function noteLeaveChosen(contents: WebContents): void {
+    requests.get(contents)?.noteGesture(performance.now());
 }
 
 // Hands a link to the OS, if it's a web or mail link (external-url.ts), and, from a player

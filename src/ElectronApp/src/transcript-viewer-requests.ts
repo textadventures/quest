@@ -35,9 +35,10 @@ export class TranscriptViewerRequests {
     private unaskedOpenAt: number | null = null;
     private reloadAt: number | null = null;
 
-    // A real input event in the player window.
-    noteInput(type: string, now: number): void {
-        if (GESTURES.has(type)) this.gestureAt = now;
+    // A real input event in the player window. button is a mouse event's (left, middle or right):
+    // only the main button's click counts.
+    noteInput(type: string, now: number, button?: string): void {
+        if (GESTURES.has(type) && (button === undefined || button === "left")) this.gestureAt = now;
     }
 
     // The window is loading a new page: a click on the old one doesn't count for it.
