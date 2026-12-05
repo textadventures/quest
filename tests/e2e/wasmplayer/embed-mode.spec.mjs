@@ -66,7 +66,9 @@ test('embed-mode', async ({ baseURL }) => {
         await context.route(`${baseURL}/embed-host.html`, route => route.fulfill({ contentType: 'text/html', body: HOST_HTML }));
 
         // 1: branding. With no editor to answer, the player stays on its loading screen.
-        for (const [query, branded] of [['?source=editor&embed=1', false], ['?source=editor', true]]) {
+        // Loaded as pages of their own, not in a frame, both wait on a handoff channel, which the
+        // token in their URL names (#3359); with none they'd show an error instead of loading.
+        for (const [query, branded] of [['?source=editor&embed=1&handoff=0123456789abcdef0123456789abcdef', false], ['?source=editor&handoff=0123456789abcdef0123456789abcdef', true]]) {
             const page = await context.newPage();
             await page.goto(`${baseURL}/${query}`);
             await page.locator('#qv-loading-msg').waitFor({ state: 'visible', timeout: 10000 });

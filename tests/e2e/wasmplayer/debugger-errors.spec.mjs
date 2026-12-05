@@ -120,7 +120,7 @@ test('debugger errors: Show in editor in the play-test, cleared by a restart', a
         const senderPage = await context.newPage();
         await senderPage.goto(baseURL);
 
-        await handOffPreviewGame(senderPage, previewPage, {
+        const handoff = await handOffPreviewGame(senderPage, previewPage, {
             previewUrl: `${baseURL}/?source=editor`,
             fixtureUrl: `${baseURL}${FIXTURE}`,
             filename: 'debugger-errors-test.aslx',
@@ -128,13 +128,13 @@ test('debugger errors: Show in editor in the play-test, cleared by a restart', a
         await previewPage.locator('qv-command-bar input, #txtCommand').first().waitFor({ state: 'visible', timeout: 30000 });
 
         // Listen for what the player sends the "Editor".
-        await senderPage.evaluate(() => {
+        await senderPage.evaluate((channelName) => {
             window.__showInEditor = [];
-            const bc = new BroadcastChannel('quest-preview');
+            const bc = new BroadcastChannel(channelName);
             bc.onmessage = ({ data }) => {
                 if (data.type === 'show-in-editor') window.__showInEditor.push(data);
             };
-        });
+        }, `quest-preview:${handoff}`);
 
         await send(previewPage, 'speak');
         await previewPage.locator('.qv-error-location').first().waitFor({ timeout: 15000 });

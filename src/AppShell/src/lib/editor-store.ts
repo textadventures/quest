@@ -356,6 +356,7 @@ export async function openGame(bytes: Uint8Array, filename: string, adapter: Fil
     // reloaded, the Preview's Restart plays the game it has, not the one opened now.
     _previewInterface = null;
     if (adapter !== _adapter) {
+        closePreviewTabLinks();
         _previewLink?.close();
         _previewLink = null;
         _paneLink = null;
@@ -1036,11 +1037,53 @@ const WALKTHROUGH_SEED = 1234;
 
 type PreviewStart = { recordWalkthrough: string | null; runWalkthrough: string | null; seed: number | null };
 
+// Every Preview tab (a window in Electron) still open for the game being edited, by its handoff
+// token. Each has a channel of its own (previewChannelName), so each keeps its link until its tab
+// closes: a refresh of an earlier tab is answered, as are its restarts, its pictures, sounds and
+// scripts, and the walkthrough steps it records. _previewLink is the newest Preview, which gets the
+// Display and Interface changes. A link closes when its tab does (watchPreviewTab), when another
+// game is opened, or when this page goes (broadcastPreviewLink's pagehide).
+const _previewTabLinks = new Map<string, PreviewLink>();
+let _listeningForClosedPreviewWindows = false;
+
+function closePreviewTabLink(handoff: string): void {
+    const link = _previewTabLinks.get(handoff);
+    if (!link) return;
+    _previewTabLinks.delete(handoff);
+    if (_previewLink === link) _previewLink = null;
+    link.close();
+}
+
+function closePreviewTabLinks(): void {
+    for (const handoff of [..._previewTabLinks.keys()]) closePreviewTabLink(handoff);
+}
+
+// Closes a Preview tab's link when the tab closes. The desktop app opens it with noopener, so
+// main says when its window closes; the browser keeps the tab (for Show in editor), so it's
+// checked.
+function watchPreviewTab(handoff: string, tab: Window | null): void {
+    if (isElectron()) {
+        if (!_listeningForClosedPreviewWindows && window.electronApp?.onPreviewWindowClosed) {
+            _listeningForClosedPreviewWindows = true;
+            window.electronApp.onPreviewWindowClosed(closePreviewTabLink);
+        }
+        return;
+    }
+    if (!tab) return;
+    const timer = setInterval(() => {
+        if (!_previewTabLinks.has(handoff)) clearInterval(timer);
+        else if (tab.closed) {
+            clearInterval(timer);
+            closePreviewTabLink(handoff);
+        }
+    }, 1000);
+}
+
 // Opens the Preview: in the pane, or with newTab (or in a desktop build without the pane) in a
-// tab of its own (a window in Electron). Only one is open at a time, so opening one closes the
-// other. Preview while the pane is already open restarts it with the game as it is now, as its own
-// Restart does. A walkthrough's Record and Play load a fresh frame instead, as the walkthrough
-// and its seed are only taken at the start.
+// tab of its own (a window in Electron). Opening one doesn't close the Preview tabs already open:
+// each keeps its own link (see _previewTabLinks). Preview while the pane is already open restarts
+// it with the game as it is now, as its own Restart does. A walkthrough's Record and Play load a
+// fresh frame instead, as the walkthrough and its seed are only taken at the start.
 export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { recordWalkthrough?: string; runWalkthrough?: string; newTab?: boolean }): Promise<void> {
     if (!_bridge || !_adapter) return;
 
@@ -1057,17 +1100,17 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
     };
 
     if (opts?.newTab || !previewPaneAvailable) {
-        // Close stale channel so old bytes aren't sent to a new preview window.
         if (_paneLink) detachPaneLink();
-        else _previewLink?.close();
         previewPane.set(null);
         // In Electron the window is the editor's origin, so without noopener the game in it could
         // reach this window's electronApp through window.opener. The browser keeps the opener, so
         // Show in editor can bring this tab to the front.
         const handoff = newHandoffToken();
-        window.open(`${wasmPlayerUrl}?source=editor&handoff=${handoff}`, "_blank", isElectron() ? "noopener" : undefined);
+        const tab = window.open(`${wasmPlayerUrl}?source=editor&handoff=${handoff}`, "_blank", isElectron() ? "noopener" : undefined);
         const link = broadcastPreviewLink(handoff);
+        _previewTabLinks.set(handoff, link);
         _previewLink = link;
+        watchPreviewTab(handoff, tab);
         const adapter = _adapter;
         const sendGame = wirePreviewLink(link, adapter);
         link.onMessage(async (data) => {
@@ -1082,8 +1125,9 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
         restartPreview();
         return;
     }
+    // Preview tabs keep their links; the pane's frame becomes the Preview that gets the
+    // Display and Interface changes once it connects.
     if (_paneLink) detachPaneLink();
-    else _previewLink?.close();
     _previewLink = null;
     _previewPaneStart = start;
     _previewPaneWalkthrough = walkthrough != null;
@@ -1099,7 +1143,6 @@ export async function connectPreviewPane(port: MessagePort): Promise<void> {
         return;
     }
     if (_paneLink) detachPaneLink();
-    else _previewLink?.close();
     const link = portPreviewLink(port);
     const paneLink: NonNullable<typeof _paneLink> = { link, running: false, pendingRestart: false, recording: null };
     _previewLink = link;
