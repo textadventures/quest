@@ -1,5 +1,47 @@
 # Changelog
 
+## [6.2.0-beta.4](https://github.com/textadventures/quest/compare/v6.2.0-beta.3...v6.2.0-beta.4) (2026-12-05)
+
+
+### Features
+
+* **Player:** a docs-example mode without Save or the light or dark choice ([#3316](https://github.com/textadventures/quest/issues/3316)) ([93ff307](https://github.com/textadventures/quest/commit/93ff307242793dd054386b2f727f679654973065))
+
+
+### Bug Fixes
+
+* clear script errors instead of raw .NET ones for list, dictionary and function-call mistakes ([#3339](https://github.com/textadventures/quest/issues/3339)) ([94ecc65](https://github.com/textadventures/quest/commit/94ecc65c10044eb3df8e1a20af9ed97acc7094b0))
+* close the .quest archive after loading, and skip an empty &lt;javascript src&gt; ([#3333](https://github.com/textadventures/quest/issues/3333)) ([6231adc](https://github.com/textadventures/quest/commit/6231adc4e355743b867a513951ecacf94782aec6))
+* **Desktop:** a failed game no longer offers a pick that couldn't save ([#3362](https://github.com/textadventures/quest/issues/3362)) ([143e837](https://github.com/textadventures/quest/commit/143e837b208a0de2a01a58a459e8e7cdeb44357d))
+* **Desktop:** a game can no longer keep raising the Transcript Viewer over the player ([#3378](https://github.com/textadventures/quest/issues/3378)) ([51ab330](https://github.com/textadventures/quest/commit/51ab330ac72c76570fc7963a4b6e12861c2e5bf0))
+* **Desktop:** a game can no longer reach another game's saves ([#3341](https://github.com/textadventures/quest/issues/3341)) ([a3a6f6c](https://github.com/textadventures/quest/commit/a3a6f6c5de931ff3d94e5119ef500493f92258cc))
+* **Desktop:** a game can no longer reach the Transcript Viewer's bridge ([#3354](https://github.com/textadventures/quest/issues/3354)) ([366dce0](https://github.com/textadventures/quest/commit/366dce02a2019fc35fa708b2daf4dee17dc8c3cb))
+* **Desktop:** a game can no longer read the editor's project through the Preview window's handoff ([#3374](https://github.com/textadventures/quest/issues/3374)) ([022e581](https://github.com/textadventures/quest/commit/022e58133125567efd458d2ad30f7c07b9306508))
+* **Desktop:** a game can no longer take over another window's local-play handoff ([#3357](https://github.com/textadventures/quest/issues/3357)) ([e12ae01](https://github.com/textadventures/quest/commit/e12ae0156d13bffdfbeeea70f58540acbddb86db))
+* **Desktop:** a local game's channel now lives exactly as long as its window ([#3367](https://github.com/textadventures/quest/issues/3367)) ([a6dfe04](https://github.com/textadventures/quest/commit/a6dfe04799b92ed02eb42f8fbcd821a263fa910c))
+* **Desktop:** keep player windows on the player's own pages ([#3325](https://github.com/textadventures/quest/issues/3325)) ([948485f](https://github.com/textadventures/quest/commit/948485f6863f0745d4ff0dffc8719129b7987ce3))
+* **Desktop:** open local games keep loading their files when the editor closes or reloads ([#3375](https://github.com/textadventures/quest/issues/3375)) ([ad9668b](https://github.com/textadventures/quest/commit/ad9668b053202c78bdb113da60ede653df603ecf))
+* **Desktop:** show the new-version banner on Create and game pages too ([#3344](https://github.com/textadventures/quest/issues/3344)) ([44fb062](https://github.com/textadventures/quest/commit/44fb062608d2c41dc5b1498089393f626afc9edf))
+* **Editor:** a room reached by an in exit can be clicked on the map ([#3337](https://github.com/textadventures/quest/issues/3337)) ([ca72bcd](https://github.com/textadventures/quest/commit/ca72bcdbc7baba057675a4bb1cfe4fbd55752c19))
+* **Editor:** a Safari draft save cut off part-way leaves the game file as it was ([#3343](https://github.com/textadventures/quest/issues/3343)) ([e289d2a](https://github.com/textadventures/quest/commit/e289d2a2808ad7a37de1abb6afa84be38bf9de91))
+* **Editor:** Add Library and Save As follow-ups from the 6.1 backport review ([#3329](https://github.com/textadventures/quest/issues/3329)) ([c0dfdac](https://github.com/textadventures/quest/commit/c0dfdacdc27815addc2a6639e218c82ebf524893))
+* **Editor:** Make room dark/light summaries show the room ([#3332](https://github.com/textadventures/quest/issues/3332)) ([7be0e3b](https://github.com/textadventures/quest/commit/7be0e3b4dbab2683e5c177142e86b781b37e9a80))
+* **Editor:** Save As and Add Library no longer lose or overwrite work ([#3326](https://github.com/textadventures/quest/issues/3326)) ([0086b9f](https://github.com/textadventures/quest/commit/0086b9f87a820b14f02c38967216d0d2a02cc622))
+* **Editor:** say the claim page has opened after publishing online ([#3338](https://github.com/textadventures/quest/issues/3338)) ([cb7cef2](https://github.com/textadventures/quest/commit/cb7cef214ded161b725f7c9de8a5490ef27a09bd))
+* **Editor:** undoing an edit to an inherited list makes it inherited again ([#3335](https://github.com/textadventures/quest/issues/3335)) ([6aafaa8](https://github.com/textadventures/quest/commit/6aafaa84f675c94d3da7dc5e3a576546943a1579))
+* game names win over Math members that Quest 5 didn't have ([#3336](https://github.com/textadventures/quest/issues/3336)) ([292c83d](https://github.com/textadventures/quest/commit/292c83dbba02f0dfbb1608d4a6ee6ee399844ac5))
+* **Player:** Core library fixes from the code review (clothes and carry limit, OOPS then AGAIN, {either}, {command:} escaping, scope speed) ([#3342](https://github.com/textadventures/quest/issues/3342)) ([1ed11e7](https://github.com/textadventures/quest/commit/1ed11e777a3f510805b3cd4bfcae0550b5f5c3d6))
+* **Player:** don't run a game's image handlers again when recording a transcript ([#3376](https://github.com/textadventures/quest/issues/3376)) ([4a47d94](https://github.com/textadventures/quest/commit/4a47d947b8b92a72640a5a596de807695951ee9e))
+* **Player:** keep saved games apart for games with the same file name ([#3340](https://github.com/textadventures/quest/issues/3340)) ([7e21774](https://github.com/textadventures/quest/commit/7e21774b60371894e53804a074ddc25116e28712))
+* **Player:** let Firefox on Android scroll to the end of the page ([#3318](https://github.com/textadventures/quest/issues/3318)) ([93e9c1b](https://github.com/textadventures/quest/commit/93e9c1b76a69be2d2eb0a5e6359ce901c27fde9b))
+* **Player:** locale-independent string functions, $ in templates, duplicate menu options, timers that fall behind ([#3334](https://github.com/textadventures/quest/issues/3334)) ([d77869a](https://github.com/textadventures/quest/commit/d77869afdd25792101dcd2452ce6c21bff633175))
+* **Player:** make Asc and Chr handle characters such as emoji ([#3355](https://github.com/textadventures/quest/issues/3355)) ([2dad9fe](https://github.com/textadventures/quest/commit/2dad9fe48225f281f2aa28072da8e8d76260b47f))
+* **Player:** make Asc and Chr work above 127 in every locale ([#3347](https://github.com/textadventures/quest/issues/3347)) ([6b1ec15](https://github.com/textadventures/quest/commit/6b1ec1538b46b89657b113eac42ba79ab60655ea))
+* **Player:** show a game's load errors as text in the output pane ([#3372](https://github.com/textadventures/quest/issues/3372)) ([48bf3e4](https://github.com/textadventures/quest/commit/48bf3e4000c5480fcda80b31b3cc9b3905b86773))
+* **Player:** start the game when a &lt;javascript src&gt; download never finishes ([#3358](https://github.com/textadventures/quest/issues/3358)) ([c40354c](https://github.com/textadventures/quest/commit/c40354c04c1e9bf6d31565066f5b54922c77f028))
+* **Player:** start the game when a &lt;javascript src&gt; file is missing ([#3348](https://github.com/textadventures/quest/issues/3348)) ([188913f](https://github.com/textadventures/quest/commit/188913fbf6201b610dd929d3e7c1bad035ccdbdb))
+* save numbers and control characters in a form that loads again ([#3324](https://github.com/textadventures/quest/issues/3324)) ([d127210](https://github.com/textadventures/quest/commit/d1272103eff00be3d81d6c0ca287f654d7bce8b4))
+
 ## [6.2.0-beta.3](https://github.com/textadventures/quest/compare/v6.2.0-beta.2...v6.2.0-beta.3) (2026-12-04)
 
 
