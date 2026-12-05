@@ -82,18 +82,23 @@ export async function playElectronFile(dirPath: string, filename: string, onPlay
     const handoff = newHandoffToken();
     const bc = new BroadcastChannel(localPlayChannelName(handoff));
     playChannels.set(handoff, bc);
+    // The window may close while an answer is being read from disk, which closes the channel:
+    // then there's no one to answer, and posting to a closed channel throws.
+    const answer = (message: unknown) => {
+        if (playChannels.get(handoff) === bc) bc.postMessage(message);
+    };
     bc.onmessage = async ({ data }) => {
         if (data.type === "ready") {
             const adjacentFiles = await resolveAdjacentLibraryFiles(adapter);
-            bc.postMessage({ type: "game", bytes, filename, adjacentFiles });
+            answer({ type: "game", bytes, filename, adjacentFiles });
         } else if (data.type === "resource-request") {
             const blob = await adapter.getAsset(data.name);
             if (blob) {
                 const dataUrl = await blobToDataUrl(withGuessedMimeType(blob, data.name));
-                bc.postMessage({ type: "resource-response", id: data.id, dataUrl });
+                answer({ type: "resource-response", id: data.id, dataUrl });
             } else {
                 // Not there: say so, so the player goes on now rather than when its wait runs out.
-                bc.postMessage({ type: "resource-response", id: data.id, dataUrl: null });
+                answer({ type: "resource-response", id: data.id, dataUrl: null });
             }
         }
     };
