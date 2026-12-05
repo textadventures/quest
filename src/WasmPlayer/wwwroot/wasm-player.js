@@ -347,7 +347,9 @@ async function getResourceUrl(name) {
         }, RESOURCE_REQUEST_TIMEOUT_MS);
         pendingResources.set(id, dataUrl => {
             window.clearTimeout(timeoutId);
-            resolve(dataUrl);
+            // null: the host doesn't have the file. The bare name fails to load as it would after
+            // the timeout, and whatever asked for it reports that (a <javascript> file, #3346).
+            resolve(dataUrl ?? name);
         });
         editorChannel.postMessage({ type: 'resource-request', name, id });
     });

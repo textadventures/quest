@@ -194,7 +194,6 @@ public partial class WasmPlayerBridge
         return true;
     }
 
-    // The game's own scripts and stylesheets, added to a UI that has just been swapped in.
     // How long the game's <javascript> files may take to load, all together, before the game starts
     // without the ones still loading (#3349): a server that takes the request and then stalls fires
     // neither load nor error. A game's scripts are small (tens of KB; a big library is a few
@@ -205,6 +204,7 @@ public partial class WasmPlayerBridge
     private static readonly TimeSpan ScriptLoadBudget = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan ScriptLoadMinimum = TimeSpan.FromSeconds(5);
 
+    // The game's own scripts and stylesheets, added to a UI that has just been swapped in.
     private static async Task AddGameResourcesAsync(IGame game, WasmPlayerUi ui)
     {
         var scripts = game.GetExternalScripts();
