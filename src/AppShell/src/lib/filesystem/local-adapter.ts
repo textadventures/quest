@@ -1,6 +1,7 @@
 import { unzipSync } from "fflate";
 import { isJunkAssetName, isLibraryAslxContent, type AssetInfo, type FileAdapter, type SaveAsResult } from "./types";
 import { resolveOpfsDir, removeOpfsFile, removeOpfsDir, writeOpfsFile } from "./opfs-writer";
+import { isOpfsTempFile } from "./opfs-safe-write";
 
 // Local drafts live in OPFS under games/<gameId>/, alongside the game's own asset
 // files and a small meta.json used by the drafts list so it doesn't need to load
@@ -420,6 +421,8 @@ export class LocalDraftAdapter implements FileAdapter {
             // just that by name rather than every .aslx (which used to hide library files too,
             // leaving them untracked and un-cleanable — see AddLibraryModal/deleteElement).
             if (handle.kind !== "file" || name === "meta.json" || name === this._filename) continue;
+            // What's left of a save that was cut off (opfs-safe-write.ts)
+            if (isOpfsTempFile(name)) continue;
             assets.push({ key: name, size: (await (handle as FileSystemFileHandle).getFile()).size });
         }
         return assets;
@@ -449,7 +452,7 @@ export class LocalDraftAdapter implements FileAdapter {
         const oldDir = await resolveOpfsDir(dirPath(this._gameId), false);
         if (oldDir) {
             for await (const [name, handle] of oldDir as unknown as AsyncIterable<[string, FileSystemHandle]>) {
-                if (handle.kind !== "file") continue;
+                if (handle.kind !== "file" || isOpfsTempFile(name)) continue;
                 const file = await (handle as FileSystemFileHandle).getFile();
                 const bytes = new Uint8Array(await file.arrayBuffer());
                 await writeOpfsFile(dirPath(newGameId), name, bytes);
