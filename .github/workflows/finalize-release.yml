@@ -96,13 +96,26 @@ jobs:
         if: steps.ref.outputs.proceed == 'true'
         run: |
           SHA="${{ steps.ref.outputs.sha }}"
-          deploy_conclusion=$(gh api "repos/${{ github.repository }}/actions/workflows/deploy-play.yml/runs?head_sha=$SHA&status=completed" -q '.workflow_runs[0].conclusion // "pending"')
-          electron_conclusion=$(gh api "repos/${{ github.repository }}/actions/workflows/electron-publish.yml/runs?head_sha=$SHA&status=completed" -q '.workflow_runs[0].conclusion // "pending"')
+          # The newest tag-push run of a workflow for this commit: its
+          # conclusion once it has completed, otherwise "pending". Don't add
+          # &status=completed to the query: GitHub's status filter can leave
+          # out a run that has completed, long after it finished
+          # (v6.2.0-beta.4's cli-publish run never showed up in it), which
+          # reads as "pending" here and leaves the release a draft. Check the
+          # run's own status instead. Only push runs count, as in the job's
+          # `if:` above, so a manual run of a leg can't stand in for it.
+          conclusion_of() {
+            gh api "repos/${{ github.repository }}/actions/workflows/$1/runs?head_sha=$SHA" \
+              -q '[.workflow_runs[] | select(.event == "push")][0]
+                  | if . != null and .status == "completed" then .conclusion else "pending" end'
+          }
+          deploy_conclusion=$(conclusion_of deploy-play.yml)
+          electron_conclusion=$(conclusion_of electron-publish.yml)
           # This workflow always runs from main's copy, but a release/6.0 tag
           # predates cli-publish.yml, so no run of it will ever come: only
           # wait for it when the tagged commit has it.
           if gh api "repos/${{ github.repository }}/contents/.github/workflows/cli-publish.yml?ref=$SHA" --silent 2>/dev/null; then
-            cli_conclusion=$(gh api "repos/${{ github.repository }}/actions/workflows/cli-publish.yml/runs?head_sha=$SHA&status=completed" -q '.workflow_runs[0].conclusion // "pending"')
+            cli_conclusion=$(conclusion_of cli-publish.yml)
           else
             cli_conclusion=success
           fi
