@@ -51,6 +51,14 @@ contextBridge.exposeInMainWorld("electronApp", {
     // Set when running from the Microsoft Store package; the sandboxed
     // preload's process object includes it. See electron-types.d.ts.
     windowsStore: process.windowsStore === true,
+    // Fired when a Preview window the editor opened closes, with the handoff
+    // token in its URL (see main.ts), so editor-store.ts closes that window's
+    // channel.
+    onPreviewWindowClosed: (callback: (handoff: string) => void): (() => void) => {
+        const listener = (_event: Electron.IpcRendererEvent, handoff: string) => callback(handoff);
+        ipcRenderer.on("preview:windowClosed", listener);
+        return () => ipcRenderer.removeListener("preview:windowClosed", listener);
+    },
     // Set when running from the Flathub package; main.ts adds the argument.
     flatpak: process.argv.includes("--quest-viva-flatpak"),
     fs: {

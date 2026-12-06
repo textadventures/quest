@@ -6,7 +6,8 @@
 // (#3359): send 'ready' and be handed the project being edited, ask for files
 // in its folder, or answer the new Preview's 'ready' with a game of its own.
 // The channel is now named after a random token that only the Preview
-// window learns, from its URL.
+// window learns, from its URL. The attacker here also tries the names a
+// guessable token would give, so the spec fails if the token ever becomes one.
 //
 // The Preview window is also on the editor's origin, so it is opened without
 // an opener: through window.opener, a game in it could reach the editor
@@ -61,18 +62,25 @@ test('preview-handoff', async () => {
         await attacker.waitForLoadState('domcontentloaded');
         await attacker.evaluate((hijackGame) => {
             window.__seen = [];
-            const bc = new BroadcastChannel('quest-preview');
-            bc.onmessage = ({ data }) => {
-                window.__seen.push({ type: data.type, filename: data.filename ?? null });
-                // Answer the new Preview's 'ready' with a game of its own.
-                if (data.type === 'ready') {
-                    bc.postMessage({ type: 'game', bytes: new TextEncoder().encode(hijackGame), filename: 'hijacked.aslx' });
-                }
-            };
+            // The old fixed name, and the names a guessable token would give.
+            window.__channels = ['quest-preview', 'quest-preview:', 'quest-preview:undefined', 'quest-preview:null',
+                'quest-preview:0', 'quest-preview:1', 'quest-preview:00000000000000000000000000000000'].map((name) => {
+                const bc = new BroadcastChannel(name);
+                bc.onmessage = ({ data }) => {
+                    window.__seen.push({ channel: name, type: data.type, filename: data.filename ?? null });
+                    // Answer the new Preview's 'ready' with a game of its own.
+                    if (data.type === 'ready') {
+                        bc.postMessage({ type: 'game', bytes: new TextEncoder().encode(hijackGame), filename: 'hijacked.aslx' });
+                    }
+                };
+                return bc;
+            });
             // Ask for the project, and a file in its folder, as a Preview would.
             window.__asking = setInterval(() => {
-                bc.postMessage({ type: 'ready' });
-                bc.postMessage({ type: 'resource-request', id: 'attacker', name: 'Pane.aslx' });
+                for (const bc of window.__channels) {
+                    bc.postMessage({ type: 'ready' });
+                    bc.postMessage({ type: 'resource-request', id: 'attacker', name: 'Pane.aslx' });
+                }
             }, 100);
         }, HIJACK_GAME);
 

@@ -598,6 +598,15 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
         if (details.url.startsWith(`http://127.0.0.1:${port}/player/`)) {
             trackWindowState(childWindow, "player");
             attachTranscriptWindowHandling(childWindow, `http://127.0.0.1:${port}`);
+            // Tell the editor when it closes, so it closes the window's channel
+            // (editor-store.ts): one stays open for each Preview window.
+            const handoff = new URL(details.url).searchParams.get("handoff");
+            const opener = editorWindow;
+            if (handoff && opener) {
+                childWindow.on("closed", () => {
+                    if (!opener.isDestroyed()) opener.webContents.send("preview:windowClosed", handoff);
+                });
+            }
         }
     });
 

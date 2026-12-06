@@ -104,11 +104,12 @@ test('location-bar-status-rename', async ({ baseURL }) => {
         // Editor-preview session: source=editor hands the game over via BroadcastChannel
         // instead of a URL, and flips isPreview - which hides Save and forces Debug on
         // (see wasm-player.js's initWasmPlayer/WebPlayer.setCanSave|setCanDebug).
-        await page.goto(`${baseUrl}/?source=editor`);
+        // Its channel is named after the handoff token in its URL (#3359).
+        await page.goto(`${baseUrl}/?source=editor&handoff=0123456789abcdef0123456789abcdef`);
         await page.waitForTimeout(500);
         const fixtureBytes = [...readFileSync(join(import.meta.dirname, '..', 'fixtures', 'location-bar-hidden-save-visible-test.aslx'))];
         await page.evaluate(({ bytes, filename }) => {
-            const bc = new BroadcastChannel('quest-preview');
+            const bc = new BroadcastChannel('quest-preview:0123456789abcdef0123456789abcdef');
             bc.postMessage({ type: 'game', bytes: new Uint8Array(bytes), filename });
         }, { bytes: fixtureBytes, filename: 'location-bar-hidden-save-visible-test.aslx' });
         await page.waitForSelector('#txtCommand', { timeout: 30000, state: 'attached' });

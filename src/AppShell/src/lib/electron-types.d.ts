@@ -199,6 +199,9 @@ interface ElectronPlayerApi {
 }
 
 interface ElectronApi {
+    // Fired when a Preview window this editor opened closes, with the handoff
+    // token in its URL — see ElectronApp's main.ts and editor-store.ts.
+    onPreviewWindowClosed?(callback: (handoff: string) => void): () => void;
     fs: ElectronFsApi;
     dialog: ElectronDialogApi;
     shell: ElectronShellApi;

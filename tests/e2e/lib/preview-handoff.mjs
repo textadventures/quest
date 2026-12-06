@@ -1,7 +1,8 @@
 // Shared editor-preview handoff for the WasmPlayer e2e scripts: plays the part
 // AppShell's previewInWasmPlayer() plays for a real ?source=editor window,
-// handing a fixture game to the player over the 'quest-preview'
-// BroadcastChannel.
+// handing a fixture game to the player over its handoff channel: a
+// 'quest-preview:<token>' BroadcastChannel, named after a token added to the
+// preview URL (#3359; the player refuses a Preview without one).
 //
 // The player posts 'ready' exactly once, as soon as its boot script runs, and a
 // BroadcastChannel drops any message sent while nobody is listening rather than
@@ -19,10 +20,12 @@
 /**
  * Hand the game at `fixtureUrl` to the player loaded at `previewUrl`.
  * `senderPage` must already be on a same-origin page (any page of the dev server).
+ * Returns the handoff token, which names the channel (`quest-preview:<token>`).
  */
 export async function handOffPreviewGame(senderPage, previewPage, { previewUrl, fixtureUrl, filename, timeout = 30000 }) {
-    await senderPage.evaluate(({ url, filename }) => {
-        const bc = new BroadcastChannel('quest-preview');
+    const handoff = newHandoffToken();
+    await senderPage.evaluate(({ url, filename, channelName }) => {
+        const bc = new BroadcastChannel(channelName);
         const ready = new Promise((resolve) => {
             bc.onmessage = ({ data }) => {
                 if (data.type === 'ready') resolve();
@@ -33,9 +36,9 @@ export async function handOffPreviewGame(senderPage, previewPage, { previewUrl, 
             await ready;
             bc.postMessage({ type: 'game', bytes, filename });
         })();
-    }, { url: fixtureUrl, filename });
+    }, { url: fixtureUrl, filename, channelName: `quest-preview:${handoff}` });
 
-    await previewPage.goto(previewUrl);
+    await previewPage.goto(withHandoff(previewUrl, handoff));
 
     await senderPage.evaluate((timeout) => Promise.race([
         window.__questPreviewHandoff,
@@ -43,4 +46,17 @@ export async function handOffPreviewGame(senderPage, previewPage, { previewUrl, 
             () => reject(new Error(`editor-preview handoff timed out after ${timeout}ms (no 'ready' from the player)`)),
             timeout)),
     ]), timeout);
+    return handoff;
+}
+
+// A random handoff token, as AppShell's local-play.ts makes one.
+export function newHandoffToken() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// The URL with ?handoff=<token> (or &handoff=) added.
+export function withHandoff(url, handoff) {
+    const u = new URL(url);
+    u.searchParams.set('handoff', handoff);
+    return u.href;
 }
