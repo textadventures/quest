@@ -123,15 +123,40 @@ internal sealed class PreviewServer : IAsyncDisposable
             throw new FileNotFoundException($"File not found: {game.FullName}");
         }
 
-        if (port == 0)
+        // HttpListener can't pick a port itself, so with port 0 ask the OS for a free one. Something
+        // else can take that port between the probe closing and the listener starting (the tests
+        // start many servers at once), so then try again with another one. A port the user chose
+        // fails straight away.
+        const int attempts = 5;
+        for (var attempt = 1; ; attempt++)
         {
-            // HttpListener can't pick a port itself, so ask the OS for a free one.
-            using var probe = new TcpListener(network ? IPAddress.Any : IPAddress.Loopback, 0);
-            probe.Start();
-            port = ((IPEndPoint)probe.LocalEndpoint).Port;
-            probe.Stop();
+            var tryPort = port == 0 ? FreePort(network) : port;
+            try
+            {
+                var listener = Listen(tryPort, network);
+                return new PreviewServer(player, game, listener, tryPort, seed, network);
+            }
+            catch (HttpListenerException) when (port == 0 && attempt < attempts)
+            {
+            }
+            catch (HttpListenerException ex)
+            {
+                throw BindFailed(tryPort, network, ex);
+            }
         }
+    }
 
+    private static int FreePort(bool network)
+    {
+        using var probe = new TcpListener(network ? IPAddress.Any : IPAddress.Loopback, 0);
+        probe.Start();
+        var port = ((IPEndPoint)probe.LocalEndpoint).Port;
+        probe.Stop();
+        return port;
+    }
+
+    private static HttpListener Listen(int port, bool network)
+    {
         var listener = new HttpListener();
         // "+" matches any host name, so the listener takes requests to every address. On Windows,
         // http.sys only allows that for an administrator or a URL reserved with netsh.
@@ -139,17 +164,22 @@ internal sealed class PreviewServer : IAsyncDisposable
         try
         {
             listener.Start();
+            return listener;
         }
-        catch (HttpListenerException ex)
+        catch
         {
-            var hint = network && OperatingSystem.IsWindows()
-                ? $" On Windows, serving to the network needs an administrator's terminal, or a URL reserved " +
-                  $"once with: netsh http add urlacl url=http://+:{port}/ user=%USERNAME%"
-                : "";
-            throw new IOException($"Couldn't serve on port {port}: {ex.Message.TrimEnd('.')}.{hint}", ex);
+            listener.Close();
+            throw;
         }
+    }
 
-        return new PreviewServer(player, game, listener, port, seed, network);
+    private static IOException BindFailed(int port, bool network, HttpListenerException ex)
+    {
+        var hint = network && OperatingSystem.IsWindows()
+            ? $" On Windows, serving to the network needs an administrator's terminal, or a URL reserved " +
+              $"once with: netsh http add urlacl url=http://+:{port}/ user=%USERNAME%"
+            : "";
+        return new IOException($"Couldn't serve on port {port}: {ex.Message.TrimEnd('.')}.{hint}", ex);
     }
 
     // This computer's IPv4 addresses on networks that are up, other than loopback and link-local

@@ -39,8 +39,13 @@ public class PreviewServerTests
     [TestCleanup]
     public async Task Stop()
     {
-        await _server.DisposeAsync();
-        _root.Delete(recursive: true);
+        // Start can fail before it sets either, and that failure is the one to report.
+        if (_server is not null)
+        {
+            await _server.DisposeAsync();
+        }
+
+        _root?.Delete(recursive: true);
     }
 
     private void Write(string name, string content) =>
