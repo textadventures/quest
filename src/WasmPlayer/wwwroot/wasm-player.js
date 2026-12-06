@@ -3884,7 +3884,9 @@ async function fetchGameBytes(url) {
     const params = new URLSearchParams(window.location.search);
 
     if (params.get('source') === 'editor') {
-        preloadRuntime();
+        // preloadRuntime() is called on each path that expects a game, not before the
+        // missing-handoff check below, so a page that can only say it has none doesn't download the
+        // runtime (#3383).
         // A Preview in a new tab talks to the editor over a BroadcastChannel. One in the editor's
         // Preview pane (a frame) posts 'ready' to the page around it, which answers with a
         // MessagePort ('preview-port') and sends the game over that: a port reaches only this
@@ -3899,6 +3901,10 @@ async function fetchGameBytes(url) {
             }
         };
         if (window.parent !== window) {
+            // Before the port comes, on purpose: the editor's pane answers 'ready' at once, and the
+            // download overlaps the handoff. A page that frames the player and sends nothing
+            // costs a download, as it could by framing a ?url= game.
+            preloadRuntime();
             window.addEventListener('message', function takePort(event) {
                 if (event.source !== window.parent || event.data?.type !== 'preview-port' || !event.ports[0]) return;
                 window.removeEventListener('message', takePort);
@@ -3916,6 +3922,7 @@ async function fetchGameBytes(url) {
                 showMissingHandoffError(['This Preview has no link to the editor.', 'Preview the game again from the editor.']);
                 return;
             }
+            preloadRuntime();
             const bc = new BroadcastChannel(`quest-preview:${handoff}`);
             bc.postMessage({ type: 'ready' });
             listenForGame(bc);
@@ -3934,12 +3941,16 @@ async function fetchGameBytes(url) {
     // either). In Electron, main hands over the game and its files instead
     // (see the electronLocalGame branch below).
     if (params.get('source') === 'local') {
-        preloadRuntime();
+        // preloadRuntime() is called on each path that expects a game, as for the editor's Preview
+        // above (#3383).
         // Desktop: main hands this window its game, and the files beside it, itself
         // (player-preload.ts's electronLocalGame, #3368), so the window keeps them whatever
         // happens to the editor page that opened it. startGame talks to a link: this one answers
         // the player's resource requests from main, as the Play tab's channel does in a browser.
         if (window.electronLocalGame) {
+            // While main reads the game, on purpose: it nearly always has one, and the download
+            // overlaps the read. If it hasn't, the window says so after a download it didn't need.
+            preloadRuntime();
             const local = window.electronLocalGame;
             const link = {
                 onmessage: null,
@@ -3985,6 +3996,7 @@ async function fetchGameBytes(url) {
             showMissingHandoffError(['This window has no game to play.', 'Open the game again from the Play tab.']);
             return;
         }
+        preloadRuntime();
         const bc = new BroadcastChannel(`quest-play-local:${handoff}`);
         bc.postMessage({ type: 'ready' });
         // Covers the case where nothing ever answers — see
