@@ -46,8 +46,12 @@ test('preview-restart', async ({ baseURL }) => {
         // says how long that took. A restart clears the output, which takes the marker with it,
         // so the old game's output can't pass for the new one's.
         const restart = async () => {
-            await preview.evaluate(() => document.querySelector('[data-qv-part="output"]')
-                ?.insertAdjacentHTML('beforeend', '<span id="e2e-before-restart"></span>'));
+            const marked = await preview.evaluate(() => {
+                const outputEl = document.querySelector('[data-qv-part="output"]');
+                outputEl?.insertAdjacentHTML('beforeend', '<span id="e2e-before-restart"></span>');
+                return !!outputEl;
+            });
+            if (!marked) throw new Error('The Preview has no output to mark before Restart');
             const started = Date.now();
             await preview.locator('#cmdRestart').click();
             await preview.waitForFunction(() => !document.getElementById('e2e-before-restart')
@@ -71,13 +75,20 @@ test('preview-restart', async ({ baseURL }) => {
 
         // The editor tab goes away (here, it navigates): it tells the Preview, whose Restart then
         // plays the game it has straight away, without waiting for an answer. Had it waited, it
-        // would give up after wasm-player.js's GAME_REQUEST_TIMEOUT_MS (5000ms) and warn, which
+        // would give up after wasm-player.js's GAME_REQUEST_TIMEOUT_MS and warn, which
         // previewErrors catches. The time is compared with the restart the editor answered, in the
         // same tab, rather than a fixed limit: restarting re-runs the game's startup, which on a
-        // busy CI runner alone takes over 4s.
+        // busy CI runner alone takes over 4s. A wait adds the whole timeout; the limit allows
+        // all but a second of it, for a slower second restart.
+        const GAME_REQUEST_TIMEOUT_MS = 5000;
         await page.goto(`${baseURL}/open`);
-        const took = await restart();
-        if (took > answered + 2500) {
+        let took;
+        try {
+            took = await restart();
+        } catch {
+            throw new Error(`Restart after the editor tab went away didn't play the game. Output: ${JSON.stringify(await output())}`);
+        }
+        if (took > answered + GAME_REQUEST_TIMEOUT_MS - 1000) {
             throw new Error(`Restart took ${took}ms after the editor tab went away, against ${answered}ms while the editor answered, as if it waited for an answer`);
         }
         if (previewErrors.length) throw new Error(`Preview errors or warnings: ${JSON.stringify(previewErrors)}`);
