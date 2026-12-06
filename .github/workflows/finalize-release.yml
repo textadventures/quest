@@ -96,17 +96,28 @@ jobs:
         if: steps.ref.outputs.proceed == 'true'
         run: |
           SHA="${{ steps.ref.outputs.sha }}"
-          # The newest tag-push run of a workflow for this commit: its
-          # conclusion once it has completed, otherwise "pending". Don't add
-          # &status=completed to the query: GitHub's status filter can leave
-          # out a run that has completed, long after it finished
-          # (v6.2.0-beta.4's cli-publish run never showed up in it), which
-          # reads as "pending" here and leaves the release a draft. Check the
-          # run's own status instead. Only push runs count, as in the job's
-          # `if:` above, so a manual run of a leg can't stand in for it.
+          # The newest run of a workflow on this tag: its conclusion once it
+          # has completed, otherwise "pending". Don't add &status=completed to
+          # the query: GitHub's status filter can leave out a run that has
+          # completed, long after it finished (v6.2.0-beta.4's cli-publish run
+          # never showed up in it), which reads as "pending" here and leaves
+          # the release a draft. Check the run's own status instead.
+          # head_branch is the tag for a tag push and for a manual run on the
+          # tag (a failed leg dispatched again), and never for a
+          # pull_request or branch run on the same commit, or another tag's.
+          #
+          # The workflow whose completion started this run already succeeded
+          # (the job's `if:`), so take that from the event rather than from
+          # the runs list, which may not show it as completed yet.
+          export TAG="${{ steps.ref.outputs.tag }}"
+          TRIGGER_PATH="${{ github.event.workflow_run.path }}"
           conclusion_of() {
+            if [ "$TRIGGER_PATH" == ".github/workflows/$1" ]; then
+              echo success
+              return
+            fi
             gh api "repos/${{ github.repository }}/actions/workflows/$1/runs?head_sha=$SHA" \
-              -q '[.workflow_runs[] | select(.event == "push")][0]
+              -q '[.workflow_runs[] | select(.head_branch == env.TAG)][0]
                   | if . != null and .status == "completed" then .conclusion else "pending" end'
           }
           deploy_conclusion=$(conclusion_of deploy-play.yml)
