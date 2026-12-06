@@ -1,0 +1,18 @@
+<asl version="550">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <game name="ContentStyleNoWidthTest">
+    <start type="script">
+      JS.setCss ("#gameContent", "padding-left:30px")
+      msg ("Content styled.")
+    </start>
+  </game>
+
+  <object name="room">
+    <object name="player">
+    </object>
+  </object>
+
+</asl>

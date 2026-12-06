@@ -237,7 +237,7 @@ function initPlayerUI() {
             cmdShowPanes.style.display = "none";
             gamePanes.style.left = "50%";
             gamePanes.style.marginLeft = (gameWidth / 2 - 220) + "px";
-            gameContent.style.width = (gameWidth - 250) + "px";
+            if (!gameContent.dataset.qvGameWidth) gameContent.style.width = (gameWidth - 250) + "px";
             gamePanel.style.width = (gameWidth - 220) + "px";
             gridPanel.style.width = (gameWidth - 220) + "px";
             if (window.paper && paper.view) paper.view.viewSize.width = gameWidth - 220;
@@ -252,7 +252,7 @@ function initPlayerUI() {
             cmdShowPanes.style.display = arePanesVisible ? "inline" : "none";
             gamePanes.style.left = "initial";
             gamePanes.style.marginLeft = "0";
-            gameContent.style.width = "initial";
+            if (!gameContent.dataset.qvGameWidth) gameContent.style.width = "initial";
             gamePanel.style.width = "100%";
             gridPanel.style.width = "100%";
             // "100%" here resolves to whichever is smaller: the actual window
@@ -282,14 +282,17 @@ function initPlayerUI() {
 
     window.setGameWidth = function (width) {
         const gameBorder = document.getElementById("gameBorder");
-        gameBorder.style.maxWidth = width + "px";
+        // A game that set #gameBorder's width itself keeps it - see noteGameLayoutWidths().
+        if (!gameBorder.dataset.qvGameWidth) {
+            gameBorder.style.maxWidth = width + "px";
 
-        // playercore.css gives #qv-status box-sizing: border-box, so this cap is
-        // the bar's whole width including its 1px borders - matching #gameBorder's
-        // content box, which is what "width" is there (it's content-box, with its
-        // own 1px borders outside that).
-        const status = document.getElementById("qv-status");
-        status.style.maxWidth = width + "px";
+            // playercore.css gives #qv-status box-sizing: border-box, so this cap is
+            // the bar's whole width including its 1px borders - matching #gameBorder's
+            // content box, which is what "width" is there (it's content-box, with its
+            // own 1px borders outside that).
+            const status = document.getElementById("qv-status");
+            status.style.maxWidth = width + "px";
+        }
 
         gameWidth = width;
         doLayout();
@@ -1993,10 +1996,35 @@ function endsWith(str, suffix) {
 function setCss(element, cssString) {
     el = $(element);
     ary = cssString.split(";");
+    var setsWidth = false;
     for (i = 0; i < ary.length; i++) {
         ary2 = ary[i].split(':');
         el.css(ary2[0], ary2[1]);
+        if (ary2[0].trim().toLowerCase() === "width") setsWidth = true;
     }
+    if (setsWidth) noteGameLayoutWidths(el);
+}
+
+// Quest 5 laid the page out at fixed widths, and a game could set its own with
+// setCss("#gameBorder", "width:1150px") and fit #gameContent and the panes to
+// it. Quest Viva's responsive layout caps those with max-width and resets
+// #gameContent's width in doLayout(), which squeezed such a game back to 950px
+// and ran its text under its own panes. A width the game sets itself wins, and
+// the status bar keeps to the border as it does at the default width.
+function noteGameLayoutWidths(el) {
+    el.each(function () {
+        if (!this.style || !this.style.width) return;
+        if (this.id === "gameBorder") {
+            // setGameWidth() leaves the cap off from now on, too.
+            this.dataset.qvGameWidth = "true";
+            this.style.maxWidth = "none";
+            if (/^\d+(\.\d+)?px$/.test(this.style.width.trim())) {
+                document.getElementById("qv-status").style.maxWidth = this.style.width;
+            }
+        } else if (this.id === "gameContent") {
+            this.dataset.qvGameWidth = "true";
+        }
+    });
 }
 
 function addScript(text) {
