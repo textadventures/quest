@@ -84,8 +84,9 @@ test('transcript-viewer-isolation', async () => {
         if (await viewer.evaluate(() => window.opener !== null)) throw new Error('the TranscriptViewer has an opener');
         console.log('PASS: the TranscriptViewer opens at index.html, with no opener, and lists the transcripts');
 
-        // Opening it again brings the same window forward: a game that can't
-        // close the windows it opens can't pile them up either.
+        // Opening it again reuses the same window (#3378 reloads it, rather than
+        // bringing it forward): a game that can't close the windows it opens
+        // can't pile them up either.
         await playerWindow.click('#game-opens-viewer');
         await viewer.waitForTimeout(1000);
         const viewerCount = await app.evaluate(({ BrowserWindow }) =>

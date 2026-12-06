@@ -4,9 +4,8 @@ import { ExternalLinkRequests } from "../external-link-requests";
 
 // Each player window's record of the player's clicks, for its game's links
 // (external-link-requests.ts, #3379). Only player windows: they run games a player downloaded.
-// The editor window's links (its own, and the Preview pane's game, which is the author's own and
-// runs in a frame of another site, whose clicks main doesn't see as the window's input) go to the
-// OS as before.
+// The editor window's own links go to the OS as before. (On release/6.1 there's no Preview pane:
+// a Preview plays in a window of its own, which is a player window, so its links are limited too.)
 const requests = new WeakMap<WebContents, ExternalLinkRequests>();
 
 // Starts tracking a player window's clicks, from when it opens.

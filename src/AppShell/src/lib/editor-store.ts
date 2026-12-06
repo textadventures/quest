@@ -1003,6 +1003,11 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
     _previewChannels.set(handoff, bc);
     _previewChannel = bc;
     watchPreviewWindow(handoff, tab);
+    // The channel can close while a handler below is waiting (its window closed, or another game
+    // was opened), and posting on a closed BroadcastChannel throws: post only while it's open.
+    const post = (message: unknown) => {
+        if (_previewChannels.get(handoff) === bc) bc.postMessage(message);
+    };
 
     bc.onmessage = async ({ data }) => {
         if (data.type === "ready") {
@@ -1018,7 +1023,7 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
             // <include> fails to resolve with "Library file not found" as soon as the player
             // tries to load these bytes.
             const adjacentFiles = await resolveLibraryCandidateFiles(adapter);
-            bc.postMessage({
+            post({
                 type: "game",
                 bytes,
                 filename,
@@ -1030,11 +1035,11 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
             const blob = await adapter.getAsset(data.name);
             if (blob) {
                 const dataUrl = await blobToDataUrl(withGuessedMimeType(blob, data.name));
-                bc.postMessage({ type: "resource-response", id: data.id, dataUrl });
+                post({ type: "resource-response", id: data.id, dataUrl });
             } else {
                 // Not there: say so, so the player goes on now rather than when its wait runs out.
                 // Safe now each Preview has a channel of its own: no other editor tab hears this.
-                bc.postMessage({ type: "resource-response", id: data.id, dataUrl: null });
+                post({ type: "resource-response", id: data.id, dataUrl: null });
             }
         } else if (data.type === "walkthrough-recorded") {
             if (!_bridge) return;

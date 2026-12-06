@@ -6,9 +6,8 @@
 // every 2 s), and without a click of the player's a new viewer opens at most
 // every 30 s, so one the player closes doesn't come straight back.
 //
-// The windows in these tests are shown without being activated
-// (lib/electron-background.cjs), so focus itself can't be checked: main's
-// focus(), show() and moveTop() calls are counted instead.
+// Focus itself isn't checked, as a test run can't rely on which app is in
+// front: main's focus(), show() and moveTop() calls are counted instead.
 //
 // Uses Playwright's Electron launcher against the already-built
 // src/ElectronApp/dist — run electron.sh once first (or the build steps
