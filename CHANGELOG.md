@@ -1,5 +1,32 @@
 # Changelog
 
+## [6.1.4](https://github.com/textadventures/quest/compare/v6.1.3...v6.1.4) (2026-12-06)
+
+
+### Bug Fixes
+
+* **Desktop:** a game can no longer keep opening links in the player's browser ([#3381](https://github.com/textadventures/quest/issues/3381)) ([581681b](https://github.com/textadventures/quest/commit/581681b3c869a57649dca4452d9dda23581954c0))
+* **Desktop:** a game can no longer keep raising the Transcript Viewer over the player ([#3378](https://github.com/textadventures/quest/issues/3378)) ([581681b](https://github.com/textadventures/quest/commit/581681b3c869a57649dca4452d9dda23581954c0))
+* **Desktop:** a game can no longer reach the Transcript Viewer's bridge ([#3354](https://github.com/textadventures/quest/issues/3354)) ([ba5abb3](https://github.com/textadventures/quest/commit/ba5abb393eb3dfd10ac45976013dd672d0d0a5cf))
+* **Desktop:** a game can no longer read the editor's project through the Preview window's handoff ([#3374](https://github.com/textadventures/quest/issues/3374)) ([581681b](https://github.com/textadventures/quest/commit/581681b3c869a57649dca4452d9dda23581954c0))
+* **Desktop:** a game can no longer take over another window's local-play handoff ([#3357](https://github.com/textadventures/quest/issues/3357)) ([ba5abb3](https://github.com/textadventures/quest/commit/ba5abb393eb3dfd10ac45976013dd672d0d0a5cf))
+* **Desktop:** a game in the editor's Preview window can no longer reach the editor's file bridge ([581681b](https://github.com/textadventures/quest/commit/581681b3c869a57649dca4452d9dda23581954c0))
+* **Desktop:** a local game's channel now lives exactly as long as its window ([#3367](https://github.com/textadventures/quest/issues/3367)) ([ba5abb3](https://github.com/textadventures/quest/commit/ba5abb393eb3dfd10ac45976013dd672d0d0a5cf))
+* **Desktop:** clicking view transcript brings an open Transcript Viewer forward ([#3385](https://github.com/textadventures/quest/issues/3385)) ([638746c](https://github.com/textadventures/quest/commit/638746c448f9417b686f670d2ac8548a9fd707e3))
+* **Desktop:** keep player windows on the player's own pages ([#3325](https://github.com/textadventures/quest/issues/3325)) ([987e1b2](https://github.com/textadventures/quest/commit/987e1b21f58e35bc3b9a60a97b19c7554d6fc883))
+* **Desktop:** show the new-version banner on Create and game pages too ([#3344](https://github.com/textadventures/quest/issues/3344)) ([c7e8f43](https://github.com/textadventures/quest/commit/c7e8f433ed121b8ae4d23cb1234b817a36804f16))
+* **Editor:** Add Library and Save As follow-ups from the 6.1 backport review ([#3329](https://github.com/textadventures/quest/issues/3329)) ([987e1b2](https://github.com/textadventures/quest/commit/987e1b21f58e35bc3b9a60a97b19c7554d6fc883))
+* **Editor:** each Preview window keeps its link until it closes, and a Preview needs its token ([#3380](https://github.com/textadventures/quest/issues/3380)) ([581681b](https://github.com/textadventures/quest/commit/581681b3c869a57649dca4452d9dda23581954c0))
+* **Editor:** Save As and Add Library no longer lose or overwrite work ([#3326](https://github.com/textadventures/quest/issues/3326)) ([987e1b2](https://github.com/textadventures/quest/commit/987e1b21f58e35bc3b9a60a97b19c7554d6fc883))
+* **Player:** don't download the runtime on a Preview or Play page with no handoff token ([#3384](https://github.com/textadventures/quest/issues/3384)) ([638746c](https://github.com/textadventures/quest/commit/638746c448f9417b686f670d2ac8548a9fd707e3))
+* **Player:** don't run a game's image handlers again when recording a transcript ([#3376](https://github.com/textadventures/quest/issues/3376)) ([581681b](https://github.com/textadventures/quest/commit/581681b3c869a57649dca4452d9dda23581954c0))
+* **Player:** hide "More below" once the page can't scroll any further ([#3206](https://github.com/textadventures/quest/issues/3206)) ([b1b892b](https://github.com/textadventures/quest/commit/b1b892b5955ab55e381f530359dede02ec524c61))
+* **Player:** let Firefox on Android scroll to the end of the page ([#3318](https://github.com/textadventures/quest/issues/3318)) ([74e828f](https://github.com/textadventures/quest/commit/74e828ffca85c15e7bd5bad06f7d5dc50865d220))
+* **Player:** show a game's load errors as text in the output pane ([#3372](https://github.com/textadventures/quest/issues/3372)) ([581681b](https://github.com/textadventures/quest/commit/581681b3c869a57649dca4452d9dda23581954c0))
+* **Player:** start the game when a &lt;javascript src&gt; download never finishes ([#3358](https://github.com/textadventures/quest/issues/3358)) ([ba5abb3](https://github.com/textadventures/quest/commit/ba5abb393eb3dfd10ac45976013dd672d0d0a5cf))
+* **Player:** start the game when a &lt;javascript src&gt; file is missing ([#3348](https://github.com/textadventures/quest/issues/3348)) ([ba5abb3](https://github.com/textadventures/quest/commit/ba5abb393eb3dfd10ac45976013dd672d0d0a5cf))
+* save numbers and control characters in a form that loads again ([#3324](https://github.com/textadventures/quest/issues/3324)) ([987e1b2](https://github.com/textadventures/quest/commit/987e1b21f58e35bc3b9a60a97b19c7554d6fc883))
+
 ## [6.1.3](https://github.com/textadventures/quest/compare/v6.1.2...v6.1.3) (2026-12-04)
 
 
