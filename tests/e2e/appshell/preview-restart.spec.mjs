@@ -42,11 +42,29 @@ test('preview-restart', async ({ baseURL }) => {
         await preview.evaluate(() => { window.__previewRestartMarker = true; });
         console.log('PASS: the Preview shows the first description');
 
+        // Clicks Restart and waits until the restarted game shows the second description, and
+        // says how long that took. A restart clears the output, which takes the marker with it,
+        // so the old game's output can't pass for the new one's.
+        const restart = async () => {
+            const marked = await preview.evaluate(() => {
+                const outputEl = document.querySelector('[data-qv-part="output"]');
+                outputEl?.insertAdjacentHTML('beforeend', '<span id="e2e-before-restart"></span>');
+                return !!outputEl;
+            });
+            if (!marked) throw new Error('The Preview has no output to mark before Restart');
+            const started = Date.now();
+            await preview.locator('#cmdRestart').click();
+            await preview.waitForFunction(() => !document.getElementById('e2e-before-restart')
+                && document.getElementById('qv-restarting')?.classList.contains('hidden')
+                && document.querySelector('[data-qv-part="output"]')?.textContent.includes('The second description.'),
+            null, { timeout: 20000 });
+            return Date.now() - started;
+        };
+
         await setDescription('The second description.');
-        await preview.locator('#cmdRestart').click();
+        let answered;
         try {
-            await preview.waitForFunction(() => document.querySelector('[data-qv-part="output"]')?.textContent.includes('The second description.'),
-                null, { timeout: 15000 });
+            answered = await restart();
         } catch {
             throw new Error(`Restart didn't pick up the edit. Output: ${JSON.stringify(await output())}`);
         }
@@ -56,15 +74,23 @@ test('preview-restart', async ({ baseURL }) => {
         console.log('PASS: Restart in the Preview plays the edited game, without reloading the tab');
 
         // The editor tab goes away (here, it navigates): it tells the Preview, whose Restart then
-        // plays the game it has straight away, without waiting for an answer.
+        // plays the game it has straight away, without waiting for an answer. Had it waited, it
+        // would give up after wasm-player.js's GAME_REQUEST_TIMEOUT_MS and warn, which
+        // previewErrors catches. The time is compared with the restart the editor answered, in the
+        // same tab, rather than a fixed limit: restarting re-runs the game's startup, which on a
+        // busy CI runner alone takes over 4s. A wait adds the whole timeout; the limit allows
+        // all but a second of it, for a slower second restart.
+        const GAME_REQUEST_TIMEOUT_MS = 5000;
         await page.goto(`${baseURL}/open`);
-        const started = Date.now();
-        await preview.locator('#cmdRestart').click();
-        await preview.waitForFunction(() => !document.getElementById('qv-restarting')?.classList.contains('hidden'), null, { timeout: 5000 }).catch(() => {});
-        await preview.waitForFunction(() => document.getElementById('qv-restarting')?.classList.contains('hidden')
-            && document.querySelector('[data-qv-part="output"]')?.textContent.includes('The second description.'), null, { timeout: 15000 });
-        const took = Date.now() - started;
-        if (took > 4000) throw new Error(`Restart took ${took}ms after the editor tab went away, as if it waited for an answer`);
+        let took;
+        try {
+            took = await restart();
+        } catch {
+            throw new Error(`Restart after the editor tab went away didn't play the game. Output: ${JSON.stringify(await output())}`);
+        }
+        if (took > answered + GAME_REQUEST_TIMEOUT_MS - 1000) {
+            throw new Error(`Restart took ${took}ms after the editor tab went away, against ${answered}ms while the editor answered, as if it waited for an answer`);
+        }
         if (previewErrors.length) throw new Error(`Preview errors or warnings: ${JSON.stringify(previewErrors)}`);
         console.log('PASS: after the editor tab goes away, Restart plays the game the Preview has, straight away');
     } finally {
