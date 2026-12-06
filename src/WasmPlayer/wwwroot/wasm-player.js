@@ -642,8 +642,8 @@ function applyGameLanguage() {
 // (TranscriptViewer/index.html) lists by name. They belong to the host, so
 // both UIs write to the same store: v2 through WebPlayer.transcript, which
 // QuestUI.transcript.* forwards to, and legacy through its own
-// WriteToTranscript (legacy/player.js), which keeps its own on/off state and
-// text conversion and only uses appendToTranscript here.
+// writeToTranscript (legacy/playercore.js), which keeps its own on/off state and
+// uses transcriptText and appendToTranscript here.
 
 // Appends text to the named transcript: localStorage's "questtranscript-<name>",
 // or in Electron a file under userData, since the player window's origin (a
@@ -668,14 +668,21 @@ function appendToTranscript(name, text) {
 // stored it: images, image map areas and inputs become their alt text, line
 // breaks become @@@NEW_LINE@@@ (which the viewer turns back into lines), and
 // the rest is its text.
+//
+// Parsed in a <template>, whose content is inert: an element made in the page's own document loads
+// its images even when it isn't in the page, so an <img onerror> in the output would run its
+// handler a second time while a transcript is recording (#3371).
+const transcriptTemplate = document.createElement('template');
 function transcriptText(html) {
-    const holder = document.createElement('div');
-    holder.innerHTML = html;
+    transcriptTemplate.innerHTML = html;
+    const holder = transcriptTemplate.content;
     for (const el of holder.querySelectorAll('img, area, input')) {
         el.replaceWith(el.getAttribute('alt') || '');
     }
     for (const br of holder.querySelectorAll('br')) br.replaceWith('@@@NEW_LINE@@@');
-    return (holder.textContent || '').replace(/ /g, ' ');
+    const text = holder.textContent || '';
+    transcriptTemplate.innerHTML = '';
+    return text.replace(/ /g, ' ');
 }
 
 let currentGameName = '';
@@ -782,6 +789,7 @@ window.WebPlayer = {
     gameId: null,
     chromeStrings: null,
     transcript,
+    transcriptText,
     appendToTranscript,
 
     initUI() { return playerUi.start(); },
@@ -3097,6 +3105,15 @@ function unsupportedWebKit(ua = navigator.userAgent) {
     return safari && Number(safari[1]) < 18 ? `Safari ${safari[1]}` : null;
 }
 
+// A Preview or Play-tab page opened without the token that names its handoff channel (an old
+// link, or a page a game sent its window to): nothing will hand it a game, so say so rather than
+// wait on a channel anyone could answer.
+function showMissingHandoffError(lines) {
+    const show = () => showGameLoadError(lines, false);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show, { once: true });
+    else show();
+}
+
 function showUnsupportedBrowserError() {
     document.documentElement.classList.remove('qv-booting');
     const pickers = document.getElementById('qv-pickers');
@@ -3417,7 +3434,17 @@ async function fetchGameBytes(url) {
 
     if (params.get('source') === 'editor') {
         preloadRuntime();
-        const bc = new BroadcastChannel('quest-preview');
+        // Named after the token the editor put in this page's URL (editor-store.ts's
+        // previewInWasmPlayer, #3359), so a game in another window of this origin can't ask for
+        // the game being edited, or answer this 'ready' with a game of its own. With no token
+        // there's no editor to hear from, and any page of the origin could answer a fixed name
+        // with a game that would then run as a Preview: say so instead.
+        const handoff = params.get('handoff');
+        if (!handoff) {
+            showMissingHandoffError(['This Preview has no link to the editor.', 'Preview the game again from the editor.']);
+            return;
+        }
+        const bc = new BroadcastChannel(`quest-preview:${handoff}`);
         bc.postMessage({ type: 'ready' });
         bc.onmessage = async ({ data }) => {
             if (data.type === 'game') {
@@ -3447,7 +3474,11 @@ async function fetchGameBytes(url) {
         // localPlayChannelName, #3352), so a game in another window of this origin can't answer
         // this 'ready' with a game of its own, or ask for this one.
         const handoff = params.get('handoff');
-        const bc = new BroadcastChannel(handoff ? `quest-play-local:${handoff}` : 'quest-play-local');
+        if (!handoff) {
+            showMissingHandoffError(['This window has no game to play.', 'Open the game again from the Play tab.']);
+            return;
+        }
+        const bc = new BroadcastChannel(`quest-play-local:${handoff}`);
         bc.postMessage({ type: 'ready' });
         // Covers the case where nothing ever answers — see
         // showLocalHandoffTimeoutError. 8s comfortably covers a normal

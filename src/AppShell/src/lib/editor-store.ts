@@ -6,6 +6,7 @@ import type { WasmBridge } from "./wasm";
 import { isLibraryAslxContent, isLibraryFilename, type AssetInfo, type FileAdapter, type SaveAsResult } from "./filesystem/types";
 import { sameBytes } from "./filesystem/disk-state";
 import { isElectron } from "./runtime";
+import { newHandoffToken } from "./filesystem/local-play";
 import { LocalDraftAdapter, shouldShowBackupReminder, markBackupReminderResolved, isStoragePersisted, requestPersistentStorage } from "./filesystem/local-adapter";
 import { triggerDownload } from "./filesystem/download";
 import { withGuessedMimeType } from "./filesystem/mime";
@@ -348,8 +349,10 @@ export async function openGame(bytes: Uint8Array, filename: string, adapter: Fil
     checkPanelOpen.set(false);
     checkProblems.set(null);
     // A Preview that's still open is playing the game being closed, so it gets no more of
-    // this one's interface changes (syncPreviewInterface).
-    _previewInterface = null;
+    // this one's interface changes (syncPreviewInterface). When it's another game, not this one
+    // reloaded, the Preview windows' links close too, so a refresh doesn't hand them this one.
+    _previewInterfaces.clear();
+    if (adapter !== _adapter) closePreviewChannels();
     isSaving.set(false);
     saveError.set(null);
     lastOpenGameError.set(null);
@@ -882,10 +885,59 @@ function blobToDataUrl(blob: Blob): Promise<string> {
     });
 }
 
+// Every Preview window still open for the game being edited, by the handoff token in its URL.
+// Each has a channel of its own (#3359), so each keeps its link until its window closes: a refresh
+// of an earlier window is answered, as are its pictures, sounds and scripts, and the walkthrough
+// steps it records. _previewChannel is the newest Preview, which gets the Display and Interface
+// changes. A channel closes when its window does (watchPreviewWindow), or when another game is
+// opened.
+const _previewChannels = new Map<string, BroadcastChannel>();
 let _previewChannel: BroadcastChannel | null = null;
-// The Display and Interface tab attributes the open Preview last got, so an edit sends only what
-// changed (see syncPreviewInterface).
-let _previewInterface: Record<string, unknown> | null = null;
+// The Display and Interface tab attributes each Preview last got, so an edit sends only what
+// changed (see syncPreviewInterface). Each has its own: a Preview gets them with the game whenever
+// it starts or refreshes, whether or not it's the one that gets the edits.
+const _previewInterfaces = new Map<BroadcastChannel, Record<string, unknown>>();
+let _listeningForClosedPreviewWindows = false;
+
+function closePreviewChannel(handoff: string): void {
+    const bc = _previewChannels.get(handoff);
+    if (!bc) return;
+    _previewChannels.delete(handoff);
+    _previewInterfaces.delete(bc);
+    // The newest window still open takes over the Display and Interface edits.
+    if (_previewChannel === bc) _previewChannel = [..._previewChannels.values()].at(-1) ?? null;
+    bc.close();
+}
+
+function closePreviewChannels(): void {
+    for (const handoff of [..._previewChannels.keys()]) closePreviewChannel(handoff);
+}
+
+// Closes a Preview window's channel when the window closes. The desktop app opens it with
+// noopener, so main says when it closes; the browser keeps the tab, so it's checked.
+function watchPreviewWindow(handoff: string, tab: Window | null): void {
+    if (isElectron()) {
+        if (!_listeningForClosedPreviewWindows && window.electronApp?.onPreviewWindowClosed) {
+            _listeningForClosedPreviewWindows = true;
+            // A moment later: the window's last messages (the walkthrough steps it was recording)
+            // come over its channel, and may arrive after main's word that it closed.
+            window.electronApp.onPreviewWindowClosed((closed) => setTimeout(() => closePreviewChannel(closed), 1000));
+        }
+        return;
+    }
+    // The browser refused the tab (a popup blocker): nothing will use the channel.
+    if (!tab) {
+        closePreviewChannel(handoff);
+        return;
+    }
+    const timer = setInterval(() => {
+        if (!_previewChannels.has(handoff)) clearInterval(timer);
+        else if (tab.closed) {
+            clearInterval(timer);
+            closePreviewChannel(handoff);
+        }
+    }, 1000);
+}
 let _previewInterfaceTimer: ReturnType<typeof setTimeout> | null = null;
 const PREVIEW_INTERFACE_DEBOUNCE_MS = 200;
 
@@ -894,7 +946,7 @@ function readLiveInterfaceAttributes(): Record<string, unknown> | null {
 }
 
 function schedulePreviewInterfaceSync(): void {
-    if (!_previewChannel || !_previewInterface) return;
+    if (!_previewChannel || !_previewInterfaces.has(_previewChannel)) return;
     if (_previewInterfaceTimer) clearTimeout(_previewInterfaceTimer);
     _previewInterfaceTimer = setTimeout(syncPreviewInterface, PREVIEW_INTERFACE_DEBOUNCE_MS);
 }
@@ -904,17 +956,18 @@ function schedulePreviewInterfaceSync(): void {
 // applyInterfaceChanges). Runs after every edit, undo and redo.
 function syncPreviewInterface(): void {
     _previewInterfaceTimer = null;
-    if (!_previewChannel || !_previewInterface) return;
+    const baseline = _previewChannel && _previewInterfaces.get(_previewChannel);
+    if (!_previewChannel || !baseline) return;
     const current = readLiveInterfaceAttributes();
     if (!current) return;
     const changed: Record<string, unknown> = {};
     for (const [name, value] of Object.entries(current)) {
         // A list (the game's font files) is a new array each time, so it's compared by its JSON
-        const old = _previewInterface[name];
+        const old = baseline[name];
         if (Array.isArray(value) ? JSON.stringify(old) !== JSON.stringify(value) : old !== value) changed[name] = value;
     }
     if (Object.keys(changed).length === 0) return;
-    _previewInterface = current;
+    _previewInterfaces.set(_previewChannel, current);
     _previewChannel.postMessage({ type: "interface", attributes: changed });
 }
 
@@ -923,9 +976,7 @@ const WALKTHROUGH_SEED = 1234;
 export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { recordWalkthrough?: string; runWalkthrough?: string }): Promise<void> {
     if (!_bridge || !_adapter) return;
 
-    // Close stale channel so old bytes aren't sent to a new preview window.
-    _previewChannel?.close();
-
+    // Earlier Preview windows keep their channels (see _previewChannels).
     const filename = _adapter.filename;
     const adapter = _adapter;
 
@@ -936,16 +987,35 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
     const walkthrough = opts?.recordWalkthrough ?? opts?.runWalkthrough ?? null;
     const ownSeed = walkthrough != null ? _bridge.GetWalkthroughSeed(walkthrough) : -1;
     const seed = walkthrough == null ? null : ownSeed >= 0 ? ownSeed : WALKTHROUGH_SEED;
-    window.open(wasmPlayerUrl + "?source=editor" + (seed != null ? `&seed=${seed}` : ""), "_blank");
-    const bc = new BroadcastChannel("quest-preview");
+    // The channel is named after a token that only the new window gets, in its URL (#3359). In the
+    // desktop app every player window is on the editor's origin, so on a fixed name a game in
+    // another window could ask for the game being edited and the files in its folder, or answer the
+    // new window's 'ready' with a game of its own. wasm-player.js's `source=editor` branch names it
+    // the same way. In the desktop app the window also gets no opener: it's on the editor's origin,
+    // so through window.opener a game in it could reach this window's electronApp.
+    const handoff = newHandoffToken();
+    const tab = window.open(
+        `${wasmPlayerUrl}?source=editor&handoff=${handoff}` + (seed != null ? `&seed=${seed}` : ""),
+        "_blank",
+        isElectron() ? "noopener" : undefined,
+    );
+    const bc = new BroadcastChannel(`quest-preview:${handoff}`);
+    _previewChannels.set(handoff, bc);
     _previewChannel = bc;
+    watchPreviewWindow(handoff, tab);
+    // The channel can close while a handler below is waiting (its window closed, or another game
+    // was opened), and posting on a closed BroadcastChannel throws: post only while it's open.
+    const post = (message: unknown) => {
+        if (_previewChannels.get(handoff) === bc) bc.postMessage(message);
+    };
 
     bc.onmessage = async ({ data }) => {
         if (data.type === "ready") {
             // Serialize fresh on every 'ready' so WasmPlayer refreshes also pick up latest edits.
             if (!_bridge) return;
             const bytes = new TextEncoder().encode(_bridge.Save());
-            _previewInterface = readLiveInterfaceAttributes();
+            const attributes = readLiveInterfaceAttributes();
+            if (attributes) _previewInterfaces.set(bc, attributes);
             // The Editor's own save (SaveMode.Editor) excludes unmodified library-origin
             // elements, leaving only <include ref="..."/> behind (see preloadAdjacentLibraryAssets)
             // — WasmPlayer runs in its own separate WASM module with no adapter of its own, so
@@ -953,7 +1023,7 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
             // <include> fails to resolve with "Library file not found" as soon as the player
             // tries to load these bytes.
             const adjacentFiles = await resolveLibraryCandidateFiles(adapter);
-            bc.postMessage({
+            post({
                 type: "game",
                 bytes,
                 filename,
@@ -965,7 +1035,11 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
             const blob = await adapter.getAsset(data.name);
             if (blob) {
                 const dataUrl = await blobToDataUrl(withGuessedMimeType(blob, data.name));
-                bc.postMessage({ type: "resource-response", id: data.id, dataUrl });
+                post({ type: "resource-response", id: data.id, dataUrl });
+            } else {
+                // Not there: say so, so the player goes on now rather than when its wait runs out.
+                // Safe now each Preview has a channel of its own: no other editor tab hears this.
+                post({ type: "resource-response", id: data.id, dataUrl: null });
             }
         } else if (data.type === "walkthrough-recorded") {
             if (!_bridge) return;
