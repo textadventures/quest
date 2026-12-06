@@ -63,7 +63,9 @@ export function attachTranscriptWindowHandling(win: BrowserWindow, origin: strin
     // (transcript-viewer-requests.ts, #3366).
     const viewerRequests = new TranscriptViewerRequests();
     win.webContents.on("input-event", (_event, input) =>
-        viewerRequests.noteInput(input.type, performance.now(), (input as { button?: string }).button));
+        viewerRequests.noteInput(input.type, performance.now(), (input as { button?: string }).button, win.isFocused()));
+    // A click that brings the player window forward doesn't bring the viewer forward too.
+    win.on("focus", () => viewerRequests.noteFocus(performance.now()));
     // Once a new page has loaded: a navigation main refuses (a link to another site) doesn't
     // take the player's click away (see external-links.ts).
     win.webContents.on("did-navigate", () => viewerRequests.reset());
@@ -95,25 +97,34 @@ export function attachTranscriptWindowHandling(win: BrowserWindow, origin: strin
 // runs in a frame anyway.
 //
 // One viewer per origin: asking for it again reloads its list, so a game
-// can't pile up windows it has no way to close. It never takes focus from the
-// player (see transcript-viewer-requests.ts).
+// can't pile up windows it has no way to close. It takes focus from the player
+// only for the player's click in the game (see transcript-viewer-requests.ts).
 const transcriptViewers = new Map<string, BrowserWindow>();
 
 function requestTranscriptViewer(origin: string, requests: TranscriptViewerRequests): void {
     const existing = transcriptViewers.get(origin);
     const open = !!existing && !existing.isDestroyed();
     const action = requests.decide(open, performance.now());
-    if (action === "reload") existing!.webContents.reload();
-    else if (action === "open") openTranscriptViewer(origin);
+    if (action === "reload" || action === "reload-in-front") existing!.webContents.reload();
+    if (action === "reload-in-front") {
+        // The player asked for it with a click: bring it out from behind the player (#3382).
+        if (existing!.isMinimized()) existing!.restore();
+        existing!.show();
+        existing!.focus();
+    }
+    if (action === "open" || action === "open-in-front") openTranscriptViewer(origin, action === "open-in-front");
 }
 
-function openTranscriptViewer(origin: string): void {
+// inFront: the player's click asked for it, so it opens focused, as a window
+// the player opened would; otherwise it's shown without taking focus.
+function openTranscriptViewer(origin: string, inFront: boolean): void {
     const viewerUrl = `${origin}/player/TranscriptViewer/index.html`;
     const viewer = new BrowserWindow({
         width: 640,
         height: 480,
-        // Shown without focus once it has loaded, so the player keeps typing in
-        // the game; acceptFirstMouse lets its buttons work on the first click.
+        // Shown once it has loaded: without focus unless the player's click
+        // asked for it, so the player keeps typing in the game. acceptFirstMouse
+        // lets its buttons work on the first click.
         show: false,
         acceptFirstMouse: true,
         webPreferences: {
@@ -150,7 +161,11 @@ function openTranscriptViewer(origin: string): void {
         });
     });
     // Even if the page fails to load, so the window isn't left hidden.
-    const showOnce = () => { if (!viewer.isDestroyed() && !viewer.isVisible()) viewer.showInactive(); };
+    const showOnce = () => {
+        if (viewer.isDestroyed() || viewer.isVisible()) return;
+        if (inFront) viewer.show();
+        else viewer.showInactive();
+    };
     viewer.once("ready-to-show", showOnce);
     viewer.webContents.once("did-fail-load", showOnce);
     void viewer.loadURL(viewerUrl);
