@@ -52,3 +52,12 @@ test("an open viewer is only reloaded, and not more often than RELOAD_MS", () =>
     assert.equal(requests.decide(true, 1300), "ignore");
     assert.equal(requests.decide(true, 1000 + RELOAD_MS), "reload");
 });
+
+test("only the main mouse button's click counts", () => {
+    const requests = new TranscriptViewerRequests();
+    assert.equal(requests.decide(false, 1000), "open");
+    requests.noteInput("mouseUp", 1100, "right");
+    assert.equal(requests.decide(false, 1200), "ignore");
+    requests.noteInput("mouseUp", 1300, "left");
+    assert.equal(requests.decide(false, 1400), "open");
+});

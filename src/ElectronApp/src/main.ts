@@ -7,6 +7,7 @@ import { registerShellHandlers } from "./ipc/shell";
 import { registerPathsHandlers } from "./ipc/paths";
 import { registerRecentHandlers } from "./ipc/recent";
 import { registerPlayerHandlers, attachTranscriptWindowHandling } from "./ipc/player";
+import { openGameLink } from "./ipc/external-links";
 import { registerTranscriptHandlers } from "./ipc/transcript";
 import { registerGameSaveHandlers } from "./ipc/gamesave";
 import { registerCatalogPlaysHandlers } from "./ipc/catalog-plays";
@@ -27,7 +28,6 @@ import { registerRelaunchHandler } from "./ipc/relaunch";
 import { loadStartTab, startTabRoute } from "./start-tab-store";
 import { loadWindowStates, trackWindowState, windowBoundsFor } from "./window-state-store";
 import { listRecentGames, clearRecentGames, type RecentGame, type RecentKind } from "./recent-games";
-import { isSafeExternalUrl } from "./external-url";
 
 let editorWindow: BrowserWindow | null = null;
 let staticServer: StaticServerHandle | null = null;
@@ -552,7 +552,8 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
     // allow that same-origin popup to become the WasmPlayer window; send
     // anything else (e.g. external links) to the OS browser instead of a
     // second app window.
-    editorWindow.webContents.setWindowOpenHandler(({ url }) => {
+    const editorContents = editorWindow.webContents;
+    editorContents.setWindowOpenHandler(({ url }) => {
         if (url.startsWith(`http://127.0.0.1:${port}/player/`)) {
             return {
                 action: "allow",
@@ -582,8 +583,10 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
                 },
             };
         }
-        // Only web and mail links go to the OS (see external-url.ts).
-        if (isSafeExternalUrl(url)) void shell.openExternal(url);
+        // Only web and mail links go to the OS (see external-url.ts). Not
+        // limited to the player's clicks, as a player window's are: see
+        // external-links.ts.
+        openGameLink(editorContents, url);
         return { action: "deny" };
     });
     // The preview player window above is itself an opener: its game content

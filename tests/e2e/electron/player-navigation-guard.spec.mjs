@@ -18,6 +18,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { removeTempDirs } from '../lib/electron-cleanup.mjs';
+import { onClick } from '../lib/click-to-run.mjs';
 
 const EXTERNAL = 'https://example.org/x';
 
@@ -53,15 +54,17 @@ test('player-navigation-guard', async () => {
         // An external web page, by location.href and by a link click: refused
         // in the window, opened in the OS browser instead.
         for (const how of ['location', 'anchor']) {
-            await playerWindow.evaluate(([how, url]) => {
-                if (how === 'location') {
-                    location.href = url;
-                } else {
-                    const link = document.createElement('a');
-                    link.href = url;
-                    document.body.appendChild(link);
-                    link.click();
-                }
+            await onClick(playerWindow, ([how, url]) => {
+                window.__action = () => {
+                    if (how === 'location') {
+                        location.href = url;
+                    } else {
+                        const link = document.createElement('a');
+                        link.href = url;
+                        document.body.appendChild(link);
+                        link.click();
+                    }
+                };
             }, [how, EXTERNAL]);
             await expectEventually(async () => (await app.evaluate(() => globalThis.__openedExternally.length)) >= 1);
             // Give a navigation that was let through time to commit.
