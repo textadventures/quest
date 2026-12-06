@@ -126,8 +126,10 @@ internal sealed class PreviewServer : IAsyncDisposable
         // HttpListener can't pick a port itself, so with port 0 ask the OS for a free one. Something
         // else can take that port between the probe closing and the listener starting (the tests
         // start many servers at once), so then try again with another one. A port the user chose
-        // fails straight away.
+        // fails straight away, and so does access denied (Windows without an administrator's
+        // terminal), which no other port would fix.
         const int attempts = 5;
+        const int accessDenied = 5; // Windows' ERROR_ACCESS_DENIED
         for (var attempt = 1; ; attempt++)
         {
             var tryPort = port == 0 ? FreePort(network) : port;
@@ -136,12 +138,12 @@ internal sealed class PreviewServer : IAsyncDisposable
                 var listener = Listen(tryPort, network);
                 return new PreviewServer(player, game, listener, tryPort, seed, network);
             }
-            catch (HttpListenerException) when (port == 0 && attempt < attempts)
+            catch (HttpListenerException ex) when (port == 0 && attempt < attempts && ex.ErrorCode != accessDenied)
             {
             }
             catch (HttpListenerException ex)
             {
-                throw BindFailed(tryPort, network, ex);
+                throw BindFailed(tryPort, chosen: port != 0, network, ex);
             }
         }
     }
@@ -173,12 +175,16 @@ internal sealed class PreviewServer : IAsyncDisposable
         }
     }
 
-    private static IOException BindFailed(int port, bool network, HttpListenerException ex)
+    private static IOException BindFailed(int port, bool chosen, bool network, HttpListenerException ex)
     {
-        var hint = network && OperatingSystem.IsWindows()
-            ? $" On Windows, serving to the network needs an administrator's terminal, or a URL reserved " +
-              $"once with: netsh http add urlacl url=http://+:{port}/ user=%USERNAME%"
-            : "";
+        // A port the OS picked changes every run, so reserving it wouldn't help next time: then the
+        // hint is to reserve a port and always use it.
+        var hint = !network || !OperatingSystem.IsWindows() ? ""
+            : chosen
+                ? $" On Windows, serving to the network needs an administrator's terminal, or a URL reserved " +
+                  $"once with: netsh http add urlacl url=http://+:{port}/ user=%USERNAME%"
+                : " On Windows, serving to the network needs an administrator's terminal, or a URL reserved " +
+                  "once with: netsh http add urlacl url=http://+:<port>/ user=%USERNAME% and then --port <port>";
         return new IOException($"Couldn't serve on port {port}: {ex.Message.TrimEnd('.')}.{hint}", ex);
     }
 
