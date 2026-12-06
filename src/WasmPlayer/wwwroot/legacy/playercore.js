@@ -282,14 +282,17 @@ function initPlayerUI() {
 
     window.setGameWidth = function (width) {
         const gameBorder = document.getElementById("gameBorder");
-        gameBorder.style.maxWidth = width + "px";
+        // A game that set #gameBorder's width itself keeps it - see noteGameLayoutWidths().
+        if (!gameBorder.dataset.qvGameWidth) {
+            gameBorder.style.maxWidth = width + "px";
 
-        // playercore.css gives #qv-status box-sizing: border-box, so this cap is
-        // the bar's whole width including its 1px borders - matching #gameBorder's
-        // content box, which is what "width" is there (it's content-box, with its
-        // own 1px borders outside that).
-        const status = document.getElementById("qv-status");
-        status.style.maxWidth = width + "px";
+            // playercore.css gives #qv-status box-sizing: border-box, so this cap is
+            // the bar's whole width including its 1px borders - matching #gameBorder's
+            // content box, which is what "width" is there (it's content-box, with its
+            // own 1px borders outside that).
+            const status = document.getElementById("qv-status");
+            status.style.maxWidth = width + "px";
+        }
 
         gameWidth = width;
         doLayout();
@@ -1993,11 +1996,13 @@ function endsWith(str, suffix) {
 function setCss(element, cssString) {
     el = $(element);
     ary = cssString.split(";");
+    var setsWidth = false;
     for (i = 0; i < ary.length; i++) {
         ary2 = ary[i].split(':');
         el.css(ary2[0], ary2[1]);
+        if (ary2[0].trim().toLowerCase() === "width") setsWidth = true;
     }
-    noteGameLayoutWidths(el);
+    if (setsWidth) noteGameLayoutWidths(el);
 }
 
 // Quest 5 laid the page out at fixed widths, and a game could set its own with
@@ -2010,6 +2015,8 @@ function noteGameLayoutWidths(el) {
     el.each(function () {
         if (!this.style || !this.style.width) return;
         if (this.id === "gameBorder") {
+            // setGameWidth() leaves the cap off from now on, too.
+            this.dataset.qvGameWidth = "true";
             this.style.maxWidth = "none";
             if (/^\d+(\.\d+)?px$/.test(this.style.width.trim())) {
                 document.getElementById("qv-status").style.maxWidth = this.style.width;

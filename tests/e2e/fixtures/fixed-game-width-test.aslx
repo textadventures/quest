@@ -7,6 +7,8 @@
     <start type="script">
       JS.setCss ("#gameBorder", "border:none;width:1150px")
       JS.setCss ("#gameContent", "margin-left:240px;width:620px;")
+      // A later setGameWidth (an older Core's custom width) must not cap it again.
+      JS.setGameWidth (800)
       msg ("Fixed width ready.")
     </start>
   </game>

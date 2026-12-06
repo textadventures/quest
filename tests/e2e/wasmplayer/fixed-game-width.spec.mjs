@@ -3,8 +3,8 @@
 // "Deeper" and "SDQ" do). The responsive layout's max-width on #gameBorder used to
 // win over that, and doLayout() reset #gameContent's width on every resize, so the
 // game's text ran under its panes. This checks that a width the game sets wins, that
-// the status bar keeps to the border, and that a game which sets no width keeps the
-// default 950px cap.
+// the status bar keeps to the border, that a later setGameWidth() doesn't cap it again,
+// and that a game which sets no width keeps the default layout, narrow one included.
 // Requires the WasmPlayer dev server running locally:
 //   node src/WasmPlayer/dev-server.mjs
 import { test } from '@playwright/test';
@@ -47,4 +47,19 @@ test('fixed-game-width', async ({ page }) => {
     const defaultWidth = await page.$eval('#gameBorder', el => el.clientWidth);
     if (defaultWidth !== 950) throw new Error(`a game with no width should keep 950px, got ${defaultWidth}`);
     console.log('PASS: the default width is unchanged');
+
+    // A game that styles #gameContent without a width still gets the narrow layout's width.
+    await page.goto('/?url=/e2e-fixtures/content-style-no-width-test.aslx');
+    await page.waitForFunction(
+        () => document.querySelector('#divOutput')?.textContent.includes('Content styled.'),
+        null,
+        { timeout: 30000 },
+    );
+    await page.setViewportSize({ width: 600, height: 900 });
+    await page.waitForFunction(() => document.body.classList.contains('qv-narrow'));
+    const narrowContent = await page.$eval('#gameContent', el => el.style.width);
+    if (narrowContent !== 'initial') {
+        throw new Error(`#gameContent should take the narrow layout's width, got ${narrowContent}`);
+    }
+    console.log('PASS: styling #gameContent without a width keeps the narrow layout');
 });
