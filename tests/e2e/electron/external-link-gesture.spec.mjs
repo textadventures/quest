@@ -4,11 +4,11 @@
 // couldn't get back to the game (#3379). Now a link goes to the OS for a real
 // click of the player's, or, without one, at most every 15 s.
 //
-// Uses Playwright's Electron launcher (through ../lib/electron.mjs) against the already-built
+// Uses Playwright's Electron launcher against the already-built
 // src/ElectronApp/dist — run electron.sh once first (or the build steps
 // inside it) so dist/ and resources/app-static exist.
 import { test } from '@playwright/test';
-import { electron } from '../lib/electron.mjs';
+import { _electron as electron } from 'playwright';
 import { mkdtempSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
