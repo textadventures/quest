@@ -3433,7 +3433,8 @@ async function fetchGameBytes(url) {
     const params = new URLSearchParams(window.location.search);
 
     if (params.get('source') === 'editor') {
-        preloadRuntime();
+        // preloadRuntime() is called after the missing-handoff check below, not before it, so a
+        // page that can only say it has no game doesn't download the runtime (#3383).
         // Named after the token the editor put in this page's URL (editor-store.ts's
         // previewInWasmPlayer, #3359), so a game in another window of this origin can't ask for
         // the game being edited, or answer this 'ready' with a game of its own. With no token
@@ -3444,6 +3445,7 @@ async function fetchGameBytes(url) {
             showMissingHandoffError(['This Preview has no link to the editor.', 'Preview the game again from the editor.']);
             return;
         }
+        preloadRuntime();
         const bc = new BroadcastChannel(`quest-preview:${handoff}`);
         bc.postMessage({ type: 'ready' });
         bc.onmessage = async ({ data }) => {
@@ -3469,7 +3471,8 @@ async function fetchGameBytes(url) {
     // distinct channel name keeps this from cross-talking with a real
     // editor-preview tab open at the same time.
     if (params.get('source') === 'local') {
-        preloadRuntime();
+        // preloadRuntime() is called after the missing-handoff check below, as for the editor's
+        // Preview above (#3383).
         // Named after the token the opener put in this page's URL (local-play.ts's
         // localPlayChannelName, #3352), so a game in another window of this origin can't answer
         // this 'ready' with a game of its own, or ask for this one.
@@ -3478,6 +3481,7 @@ async function fetchGameBytes(url) {
             showMissingHandoffError(['This window has no game to play.', 'Open the game again from the Play tab.']);
             return;
         }
+        preloadRuntime();
         const bc = new BroadcastChannel(`quest-play-local:${handoff}`);
         bc.postMessage({ type: 'ready' });
         // Covers the case where nothing ever answers — see
