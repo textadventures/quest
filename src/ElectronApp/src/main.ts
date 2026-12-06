@@ -7,6 +7,7 @@ import { registerShellHandlers } from "./ipc/shell";
 import { registerPathsHandlers } from "./ipc/paths";
 import { registerRecentHandlers } from "./ipc/recent";
 import { registerPlayerHandlers, attachTranscriptWindowHandling } from "./ipc/player";
+import { openGameLink } from "./ipc/external-links";
 import { registerTranscriptHandlers } from "./ipc/transcript";
 import { registerGameSaveHandlers, trackSaveScope } from "./ipc/gamesave";
 import { registerLocalGameHandlers } from "./ipc/local-game";
@@ -31,7 +32,6 @@ import { registerRelaunchHandler } from "./ipc/relaunch";
 import { loadStartTab, startTabRoute } from "./start-tab-store";
 import { loadWindowStates, trackWindowState, windowBoundsFor } from "./window-state-store";
 import { listRecentGames, clearRecentGames, type RecentGame, type RecentKind } from "./recent-games";
-import { isSafeExternalUrl } from "./external-url";
 
 let editorWindow: BrowserWindow | null = null;
 let staticServer: StaticServerHandle | null = null;
@@ -575,7 +575,8 @@ function createEditorWindow(server: StaticServerHandle, initialPath?: string | n
     // a player window: only the editor's own page opens one, which the
     // referrer shows (a frame can hide its referrer, but not give another
     // origin's).
-    editorWindow.webContents.setWindowOpenHandler(({ url, referrer }) => {
+    const editorContents = editorWindow.webContents;
+    editorContents.setWindowOpenHandler(({ url, referrer }) => {
         if (url.startsWith(`${editorOrigin}/player/`) && originOf(referrer.url) === editorOrigin) {
             return {
                 action: "allow",
@@ -605,8 +606,10 @@ function createEditorWindow(server: StaticServerHandle, initialPath?: string | n
                 },
             };
         }
-        // Only web and mail links go to the OS (see external-url.ts).
-        if (isSafeExternalUrl(url)) void shell.openExternal(url);
+        // Only web and mail links go to the OS (see external-url.ts). Not
+        // limited to the player's clicks, as a player window's are: see
+        // external-links.ts.
+        openGameLink(editorContents, url);
         return { action: "deny" };
     });
     // The editor window only ever shows the editor. Its own pages move
