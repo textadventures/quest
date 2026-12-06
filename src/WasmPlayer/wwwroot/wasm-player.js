@@ -145,10 +145,11 @@ if (embedded) {
 // answers 'ready' (editor-store.ts's previewInWasmPlayer). Each Preview tab has a channel of its
 // own (named after the handoff token in its URL, #3359); as a second guard the request names the
 // editor link that started this Preview (editorLinkId, from its first 'game' message), and only
-// that one answers, and the request's own id keeps two Previews from taking each other's answer. When the editor has let go of this Preview
-// (it posts 'closed': the tab was closed, or a new Preview or game was opened), or doesn't answer
-// in time, the restart goes ahead with the bytes the player already has, and later ones don't
-// ask again.
+// that one answers, and the request's own id keeps two Previews from taking each other's answer.
+// When the editor has let go of this Preview (it posts 'closed': another game was opened, or the
+// editor's tab closed), or doesn't answer in time, the restart goes ahead with the bytes the
+// player already has, and later ones don't ask again. Opening another Preview doesn't let go of
+// this one: each keeps its link while it's open (editor-store.ts's _previewTabLinks).
 const GAME_REQUEST_TIMEOUT_MS = 5000;
 const previewInstanceId = Math.random().toString(36).slice(2);
 let gameRequestCount = 0;
@@ -3547,6 +3548,15 @@ function showUnsupportedBrowserError() {
     errorEl.style.display = 'block';
 }
 
+// A Preview or Play-tab page opened without the token that names its handoff channel (an old
+// link, or a page a game sent its window to): nothing will hand it a game, so say so rather than
+// wait on a channel anyone could answer.
+function showMissingHandoffError(lines) {
+    const show = () => showGameLoadError(lines, false);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show, { once: true });
+    else show();
+}
+
 // The AppShell tab that was going to hand over game bytes (see the
 // `source=local` boot branch below) turned out not to be there to answer —
 // closed, navigated away, or superseded by a newer Start click in that same
@@ -3899,10 +3909,14 @@ async function fetchGameBytes(url) {
             // Named after the token the editor put in this page's URL (editor-store.ts's
             // previewChannelName, #3359), so a game in another window of this origin can't ask for
             // the game being edited, or answer this 'ready' with a game of its own. With no token
-            // it joins the old fixed channel, which no editor answers on any more: only e2e
-            // specs that hand a game over by hand (tests/e2e/lib/preview-handoff.mjs) use it.
+            // there's no editor to hear from, and any page of the origin could answer a fixed
+            // name with a game that would then run as a Preview, Debug and all: say so instead.
             const handoff = params.get('handoff');
-            const bc = new BroadcastChannel(handoff ? `quest-preview:${handoff}` : 'quest-preview');
+            if (!handoff) {
+                showMissingHandoffError(['This Preview has no link to the editor.', 'Preview the game again from the editor.']);
+                return;
+            }
+            const bc = new BroadcastChannel(`quest-preview:${handoff}`);
             bc.postMessage({ type: 'ready' });
             listenForGame(bc);
         }
@@ -3964,9 +3978,14 @@ async function fetchGameBytes(url) {
         }
         // Named after the token the opener put in this page's URL (local-play.ts's
         // localPlayChannelName, #3352), so a game in another window of this origin can't answer
-        // this 'ready' with a game of its own, or ask for this one.
+        // this 'ready' with a game of its own, or ask for this one. With no token, nothing hands
+        // this page a game, and a fixed name could be answered by any page of the origin.
         const handoff = params.get('handoff');
-        const bc = new BroadcastChannel(handoff ? `quest-play-local:${handoff}` : 'quest-play-local');
+        if (!handoff) {
+            showMissingHandoffError(['This window has no game to play.', 'Open the game again from the Play tab.']);
+            return;
+        }
+        const bc = new BroadcastChannel(`quest-play-local:${handoff}`);
         bc.postMessage({ type: 'ready' });
         // Covers the case where nothing ever answers — see
         // showLocalHandoffTimeoutError. 8s comfortably covers a normal

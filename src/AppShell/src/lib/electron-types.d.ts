@@ -261,6 +261,10 @@ interface ElectronApi {
     // ElectronApp's static-server.ts). Absent in desktop builds older than the
     // pane, which keep the Preview window.
     previewPlayerUrl?: string;
+    // Fired when a Preview window this editor opened closes, with the handoff
+    // token in its URL — see ElectronApp's main.ts and editor-store.ts. Absent
+    // in desktop builds older than per-window Preview links.
+    onPreviewWindowClosed?(callback: (handoff: string) => void): () => void;
 }
 
 declare global {

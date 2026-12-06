@@ -631,6 +631,15 @@ function createEditorWindow(server: StaticServerHandle, initialPath?: string | n
             attachTranscriptWindowHandling(childWindow, editorOrigin);
             // A Preview never saves, so none of its pages may (save-scope.ts).
             trackSaveScope(childWindow.webContents, null);
+            // Tell the editor when it closes, so it closes the window's link
+            // (editor-store.ts): one stays open for each Preview window.
+            const handoff = new URL(details.url).searchParams.get("handoff");
+            const opener = editorWindow;
+            if (handoff && opener) {
+                childWindow.on("closed", () => {
+                    if (!opener.isDestroyed()) opener.webContents.send("preview:windowClosed", handoff);
+                });
+            }
         }
     });
 
