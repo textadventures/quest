@@ -63,7 +63,7 @@ export function attachTranscriptWindowHandling(win: BrowserWindow, origin: strin
     // (transcript-viewer-requests.ts, #3366).
     const viewerRequests = new TranscriptViewerRequests();
     win.webContents.on("input-event", (_event, input) =>
-        viewerRequests.noteInput(input.type, performance.now(), (input as { button?: string }).button));
+        viewerRequests.noteInput(input.type, performance.now(), (input as { button?: string }).button, win.isFocused()));
     // A click that brings the player window forward doesn't bring the viewer forward too.
     win.on("focus", () => viewerRequests.noteFocus(performance.now()));
     // Once a new page has loaded: a navigation main refuses (a link to another site) doesn't
@@ -97,8 +97,8 @@ export function attachTranscriptWindowHandling(win: BrowserWindow, origin: strin
 // runs in a frame anyway.
 //
 // One viewer per origin: asking for it again reloads its list, so a game
-// can't pile up windows it has no way to close. It never takes focus from the
-// player (see transcript-viewer-requests.ts).
+// can't pile up windows it has no way to close. It takes focus from the player
+// only for the player's click in the game (see transcript-viewer-requests.ts).
 const transcriptViewers = new Map<string, BrowserWindow>();
 
 function requestTranscriptViewer(origin: string, requests: TranscriptViewerRequests): void {

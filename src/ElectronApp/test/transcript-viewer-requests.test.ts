@@ -1,7 +1,7 @@
 // Runs the TypeScript directly, so needs Node 22.18 or later (or 23.6+).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { TranscriptViewerRequests, GESTURE_MS, UNASKED_OPEN_MS, RELOAD_MS } from "../src/transcript-viewer-requests.ts";
+import { TranscriptViewerRequests, GESTURE_MS, UNASKED_OPEN_MS, RELOAD_MS, RAISE_MS } from "../src/transcript-viewer-requests.ts";
 
 test("a viewer opens once, then not again without a click for a while", () => {
     const requests = new TranscriptViewerRequests();
@@ -17,7 +17,8 @@ test("a click or tap of the player's opens it whenever it comes, once each", () 
         const requests = new TranscriptViewerRequests();
         assert.equal(requests.decide(false, 1000), "open");
         requests.noteInput(type, 1100);
-        assert.equal(requests.decide(false, 1100 + GESTURE_MS), "open-in-front", type);
+        // Within GESTURE_MS it opens; only within RAISE_MS would it open in front.
+        assert.equal(requests.decide(false, 1100 + GESTURE_MS), "open", type);
         // Used up: the next request is one without a click.
         assert.equal(requests.decide(false, 1100 + GESTURE_MS), "ignore", type);
     }
@@ -94,4 +95,31 @@ test("only the main mouse button's click counts", () => {
     assert.equal(requests.decide(false, 1200), "ignore");
     requests.noteInput("mouseUp", 1300, "left");
     assert.equal(requests.decide(false, 1400), "open-in-front");
+});
+
+test("a press in a window without focus doesn't bring the viewer forward, even before the focus event", () => {
+    const requests = new TranscriptViewerRequests();
+    requests.noteInput("mouseDown", 1000, "left", false);
+    // A game's timer asks before the window's focus event arrives
+    assert.equal(requests.decide(true, 1010), "reload");
+    requests.noteFocus(1020);
+    requests.noteInput("mouseUp", 1050, "left", true);
+    assert.equal(requests.decide(true, 1000 + RELOAD_MS + 100), "reload");
+});
+
+test("the focus event marks the press as activating even after a request used it", () => {
+    const requests = new TranscriptViewerRequests();
+    requests.noteInput("mouseDown", 1000, "left", true);
+    assert.equal(requests.decide(true, 1010), "reload-in-front");
+    requests.noteFocus(1100);
+    requests.noteInput("mouseUp", 1150, "left", true);
+    assert.equal(requests.decide(true, 1000 + RELOAD_MS + 100), "reload");
+});
+
+test("bringing it forward needs the request within RAISE_MS of the click", () => {
+    const requests = new TranscriptViewerRequests();
+    requests.noteInput("mouseUp", 1000);
+    assert.equal(requests.decide(true, 1000 + RAISE_MS + 1), "reload");
+    requests.noteInput("mouseUp", 5000);
+    assert.equal(requests.decide(false, 5000 + RAISE_MS + 1), "open");
 });
