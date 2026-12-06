@@ -50,6 +50,8 @@ test('handoff-token-required', async ({ page, context, baseURL }) => {
         if (await page.locator('#txtCommand, qv-command-bar input').count() > 0 && await page.locator('#txtCommand, qv-command-bar input').first().isVisible()) {
             throw new Error(`?source=${source} with no handoff token started a game`);
         }
+        // Every request the page would make has been made, however slow the runner.
+        await page.waitForLoadState('networkidle');
         page.off('request', onRequest);
         if (runtimeRequests.length) {
             throw new Error(`?source=${source} with no handoff token downloaded the runtime: ${runtimeRequests.slice(0, 5).join(', ')}`);
