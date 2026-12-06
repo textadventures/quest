@@ -5,10 +5,12 @@
 //
 // Main can't tell which of the page's window.open calls a click of the player's caused: it sees
 // the window's real input (WebContents' input-event, which a page's script can't fake), but a
-// game's timer can fire just after any click or key. So no request ever takes focus from the
-// player: a new viewer is shown without being focused, and one already open is never raised or
-// focused, only reloaded (to list a new transcript), at most every RELOAD_MS. What a click does
-// decide is how often a new viewer may open: a pointer click or tap of the player's lets one
+// game's timer can fire just after any click or key. So a request without a click of the
+// player's never takes focus from the player: a new viewer is shown without being focused, and
+// one already open is only reloaded (to list a new transcript), at most every RELOAD_MS. A request
+// with one brings the viewer to the front, as the player's "view transcript" click should (#3382),
+// unless the click was the one that brought the player window itself forward (see decide). A
+// click also decides how often a new viewer may open: a pointer click or tap of the player's lets one
 // open whenever it comes, as a browser's popup blocker would; without one (a game's timer, but
 // also a controller's button or a link activated from the keyboard, which main can't see), one
 // may open every UNASKED_OPEN_MS, so a player who closes it isn't shown it again straight away.
@@ -28,17 +30,43 @@ export const RELOAD_MS = 2000;
 // game's timer could open the viewer again after each one.
 const GESTURES = new Set(["mouseDown", "mouseUp", "touchEnd", "gestureTap"]);
 
-export type ViewerAction = "open" | "reload" | "ignore";
+export type ViewerAction = "open" | "open-in-front" | "reload" | "reload-in-front" | "ignore";
+
+// How close together a window's focus and a click must be for the click to be the one that
+// brought the window to the front (in either order: the OS may report either first).
+export const ACTIVATION_MS = 500;
 
 export class TranscriptViewerRequests {
     private gestureAt: number | null = null;
+    // Whether that click may bring the viewer forward: not if it was the click that brought the
+    // player window itself to the front (see decide).
+    private gestureRaises = false;
+    private downActivating = false;
+    private focusAt: number | null = null;
     private unaskedOpenAt: number | null = null;
     private reloadAt: number | null = null;
 
     // A real input event in the player window. button is a mouse event's (left, middle or right):
     // only the main button's click counts.
     noteInput(type: string, now: number, button?: string): void {
-        if (GESTURES.has(type) && (button === undefined || button === "left")) this.gestureAt = now;
+        if (!GESTURES.has(type) || (button !== undefined && button !== "left")) return;
+        // A press just after the window took focus is the one that brought it forward. Its
+        // release belongs to the same click.
+        const activating = type === "mouseUp"
+            ? this.downActivating
+            : this.focusAt !== null && now >= this.focusAt && now - this.focusAt <= ACTIVATION_MS;
+        if (type === "mouseDown") this.downActivating = activating;
+        this.gestureAt = now;
+        this.gestureRaises = !activating;
+    }
+
+    // The player window took focus. A click just before it was the one that brought it forward.
+    noteFocus(now: number): void {
+        this.focusAt = now;
+        if (this.gestureAt !== null && now >= this.gestureAt && now - this.gestureAt <= ACTIVATION_MS) {
+            this.gestureRaises = false;
+            this.downActivating = true;
+        }
     }
 
     // The window is loading a new page: a click on the old one doesn't count for it.
@@ -46,15 +74,25 @@ export class TranscriptViewerRequests {
         this.gestureAt = null;
     }
 
-    // What to do for a request, given whether a viewer is open now.
+    // What to do for a request, given whether a viewer is open now. A request with the player's
+    // click behind it brings the viewer forward too (#3382): a click in "view transcript" would
+    // otherwise only reload a viewer behind the player, out of sight. Not a click that brought
+    // the player window itself forward: otherwise a game's timer could answer each click back into
+    // the game by raising the viewer over it again.
     decide(viewerOpen: boolean, now: number): ViewerAction {
         const gesture = this.gestureAt !== null && now >= this.gestureAt && now - this.gestureAt <= GESTURE_MS;
+        const raise = gesture && this.gestureRaises;
         if (gesture) this.gestureAt = null;
         if (viewerOpen) {
+            if (raise) {
+                this.reloadAt = now;
+                return "reload-in-front";
+            }
             if (this.reloadAt !== null && now - this.reloadAt < RELOAD_MS) return "ignore";
             this.reloadAt = now;
             return "reload";
         }
+        if (raise) return "open-in-front";
         if (gesture) return "open";
         if (this.unaskedOpenAt !== null && now - this.unaskedOpenAt < UNASKED_OPEN_MS) return "ignore";
         this.unaskedOpenAt = now;

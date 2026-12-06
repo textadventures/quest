@@ -17,7 +17,7 @@ test("a click or tap of the player's opens it whenever it comes, once each", () 
         const requests = new TranscriptViewerRequests();
         assert.equal(requests.decide(false, 1000), "open");
         requests.noteInput(type, 1100);
-        assert.equal(requests.decide(false, 1100 + GESTURE_MS), "open", type);
+        assert.equal(requests.decide(false, 1100 + GESTURE_MS), "open-in-front", type);
         // Used up: the next request is one without a click.
         assert.equal(requests.decide(false, 1100 + GESTURE_MS), "ignore", type);
     }
@@ -44,13 +44,47 @@ test("a click runs out, and doesn't count before it happened or across a new pag
     assert.equal(requests.decide(false, 6001), "ignore");
 });
 
-test("an open viewer is only reloaded, and not more often than RELOAD_MS", () => {
+test("without a click, an open viewer is only reloaded, and not more often than RELOAD_MS", () => {
     const requests = new TranscriptViewerRequests();
     assert.equal(requests.decide(true, 1000), "reload");
     assert.equal(requests.decide(true, 1100), "ignore");
-    requests.noteInput("mouseUp", 1200);
-    assert.equal(requests.decide(true, 1300), "ignore");
     assert.equal(requests.decide(true, 1000 + RELOAD_MS), "reload");
+});
+
+test("the player's click in the game brings an open viewer forward, whenever it comes (#3382)", () => {
+    const requests = new TranscriptViewerRequests();
+    assert.equal(requests.decide(true, 1000), "reload");
+    requests.noteInput("mouseDown", 1100);
+    requests.noteInput("mouseUp", 1150);
+    assert.equal(requests.decide(true, 1200), "reload-in-front");
+    // Used up
+    assert.equal(requests.decide(true, 1300), "ignore");
+});
+
+test("the click that brought the player window forward doesn't bring the viewer forward", () => {
+    // Focus first, then the click
+    let requests = new TranscriptViewerRequests();
+    requests.noteFocus(1000);
+    requests.noteInput("mouseDown", 1050);
+    requests.noteInput("mouseUp", 1800);
+    assert.equal(requests.decide(true, 1900), "reload");
+    // The click first, then focus
+    requests = new TranscriptViewerRequests();
+    requests.noteInput("mouseDown", 1000);
+    requests.noteFocus(1100);
+    requests.noteInput("mouseUp", 1150);
+    assert.equal(requests.decide(true, 1200), "reload");
+    // A new viewer opens, but without focus
+    requests = new TranscriptViewerRequests();
+    assert.equal(requests.decide(false, 0), "open");
+    requests.noteFocus(1000);
+    requests.noteInput("mouseDown", 1010);
+    requests.noteInput("mouseUp", 1050);
+    assert.equal(requests.decide(false, 1100), "open");
+    // A later click in the focused window does
+    requests.noteInput("mouseDown", 3000);
+    requests.noteInput("mouseUp", 3050);
+    assert.equal(requests.decide(true, 3100), "reload-in-front");
 });
 
 test("only the main mouse button's click counts", () => {
@@ -59,5 +93,5 @@ test("only the main mouse button's click counts", () => {
     requests.noteInput("mouseUp", 1100, "right");
     assert.equal(requests.decide(false, 1200), "ignore");
     requests.noteInput("mouseUp", 1300, "left");
-    assert.equal(requests.decide(false, 1400), "open");
+    assert.equal(requests.decide(false, 1400), "open-in-front");
 });
