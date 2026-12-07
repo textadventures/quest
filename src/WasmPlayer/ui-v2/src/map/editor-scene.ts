@@ -401,10 +401,13 @@ function distanceToSegment(x: number, y: number, line: SceneLine): number {
     return Math.hypot(x - (line.x1 + t * dx), y - (line.y1 + t * dy));
 }
 
-/** The squares a level's rooms and conflicts cover, or undefined if it has neither. */
+/**
+ * The squares a level's rooms cover, or its conflicts' on a level with no rooms (#3250), or
+ * undefined if it has neither. A conflict on a level with rooms is left out, as in bounds.
+ */
 export function levelBounds(scene: Scene, z: number): Scene['bounds'] | undefined {
-    // A conflict can be all there is on a level (#3250).
-    const rooms = [...scene.rooms, ...scene.conflicts].filter(r => r.z === z);
+    const onLevel = (r: SceneRoom) => r.z === z;
+    const rooms = scene.rooms.some(onLevel) ? scene.rooms.filter(onLevel) : scene.conflicts.filter(onLevel);
     if (rooms.length === 0) return undefined;
     return {
         minX: Math.min(...rooms.map(r => r.x)),

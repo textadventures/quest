@@ -286,7 +286,9 @@ class EditorMapView implements EditorMap {
         this.#drawEditorLayer(scene);
 
         if (first || !scene.levels.includes(this.#level)) {
-            this.#level = scene.start?.z ?? scene.levels[0] ?? 0;
+            // The lowest level with a room on it: the lowest level can have only a conflict (#3250)
+            this.#level = scene.start?.z ?? Math.min(...scene.rooms.map(r => r.z), Infinity);
+            if (!Number.isFinite(this.#level)) this.#level = scene.levels[0] ?? 0;
         }
         this.setLevel(this.#level);
         if (view) {

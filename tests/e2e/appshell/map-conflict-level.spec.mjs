@@ -76,6 +76,7 @@ test('map-conflict-level', async ({ baseURL }) => {
         await page.waitForFunction(() => document.querySelector('.map-panel select.map-panel-level')?.value === '2', null, { timeout: 5000 })
             .catch(async () => { throw new Error(`Expected clicking the conflict to show level +2, got ${await level.inputValue()}`); });
         if (!(await conflictShown())) throw new Error('Expected the ghost room to show once its level is chosen');
+        if (await panel.locator('.map-panel-problems').count() !== 0) throw new Error('Expected the problems list to close so it doesn\'t cover the ghost room');
         // The selection's own reveal mustn't take the map back to the exit's room afterwards
         await page.waitForTimeout(300);
         if (await level.inputValue() !== '2') throw new Error(`Expected the map to stay on level +2, got ${await level.inputValue()}`);

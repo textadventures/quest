@@ -280,8 +280,10 @@
     }
 
     // A conflict is shown where the exit would put the room, which can be on another level from
-    // the exit's own room, so the selection isn't revealed there (#3250).
+    // the exit's own room, so the selection isn't revealed there (#3250). The list is closed, as it
+    // would cover the conflict, and a conflict has nothing to put it right in the list.
     function goToConflict(index: number, key: string): void {
+        showProblems = false;
         if (map) {
             map.revealConflict(index);
             level = map.level;
