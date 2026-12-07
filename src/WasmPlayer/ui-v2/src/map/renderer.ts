@@ -116,6 +116,7 @@ class SvgMap implements MapView {
     #frame = 0;
 
     readonly #pointers = new Map<number, Point>();
+    readonly #pointerTypes = new Map<number, string>();
     #press: { start: Point; dragged: boolean } | null = null;
     #pinch: { distance: number } | null = null;
 
@@ -708,12 +709,23 @@ class SvgMap implements MapView {
 
     #pointerDown(e: PointerEvent): void {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
+        // A primary pointer is the first of its type down, so any others of that type left from
+        // before lost their up or cancel (the map was hidden mid-touch): without this, every tap
+        // would count as two (#3251). A pointer of another type (a mouse beside a finger) is real.
+        if (e.isPrimary) {
+            for (const [id, type] of this.#pointerTypes) {
+                if (type === e.pointerType) this.#forget(id);
+            }
+        }
         this.#pointers.set(e.pointerId, this.#local(e));
+        this.#pointerTypes.set(e.pointerId, e.pointerType);
         if (this.#pointers.size === 1) {
             this.#press = { start: this.#local(e), dragged: false };
-        } else if (this.#pointers.size === 2 && this.#interactive) {
+        } else {
+            // A second finger makes it a pinch, not a click, even on a map that doesn't zoom:
+            // otherwise each finger's lift would click (#3251).
             this.#press = null;
-            this.#pinch = { distance: this.#pointerDistance() };
+            if (this.#pointers.size === 2 && this.#interactive) this.#pinch = { distance: this.#pointerDistance() };
         }
         if (this.#interactive) this.#svg.setPointerCapture(e.pointerId);
     }
@@ -763,7 +775,12 @@ class SvgMap implements MapView {
     }
 
     #pointerEnd(e: PointerEvent): void {
-        this.#pointers.delete(e.pointerId);
+        this.#forget(e.pointerId);
+    }
+
+    #forget(pointerId: number): void {
+        this.#pointers.delete(pointerId);
+        this.#pointerTypes.delete(pointerId);
         if (this.#pointers.size < 2) this.#pinch = null;
         if (this.#pointers.size === 0) {
             this.#press = null;
