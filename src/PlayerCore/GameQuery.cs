@@ -206,13 +206,13 @@ public class GameQuery(string filename, byte[] bytes)
         var factory = new WorldModelFactory();
         var gameLauncher = new GameLauncher(factory);
 
-        _game = gameLauncher.GetGame(gameData, null);
-        _v4Game = _game as V4Game;
-        _v5Game = _game as WorldModel;
-        _helper = new PlayerHelper(_game!, _dummyUi);
-
         try
         {
+            _game = gameLauncher.GetGame(gameData, null);
+            _v4Game = _game as V4Game;
+            _v5Game = _game as WorldModel;
+            _helper = new PlayerHelper(_game, _dummyUi);
+
             var (initialised, errors) = await _helper.Initialise(_dummyUi);
             if (!initialised)
             {

@@ -208,8 +208,18 @@ public partial class WasmPlayerBridge
         _initialiseErrors = [];
 
         var launcher = new GameLauncher(new WorldModelFactory());
-        _game = launcher.GetGame(gameData, saveData);
-        if (_game == null) return false;
+        try
+        {
+            _game = launcher.GetGame(gameData, saveData);
+        }
+        catch (NotSupportedException ex)
+        {
+            // A file no engine plays (a .zip): say so, rather than the start screen's bare
+            // "Unknown error" (#3387).
+            _game = null;
+            _initialiseErrors = [ex.Message];
+            return false;
+        }
 
         if (_randomSeed is { } seed) _game.SetRandomSeed(seed);
 
