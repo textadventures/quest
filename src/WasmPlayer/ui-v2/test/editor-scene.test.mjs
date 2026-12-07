@@ -375,3 +375,28 @@ test('rooms are in the same place only when they\'re the same size on the same s
     assert.equal(sameBox(a, { ...a, z: 1 }), false);
     assert.equal(sameBox(a, { ...a, x: 0 }), false);
 });
+
+test('a conflict on a level no room is on gets a level of its own', () => {
+    // C's up exit is 2 long, so it would put B on level 2, while A's up exit has B on level 1 (#3250).
+    const scene = buildScene({
+        startRoom: 'A',
+        rooms: [room('A'), room('B'), room('C')],
+        exits: [exit('A', 'up', 'B'), exit('A', 'east', 'C'), exit('C', 'up', 'B', { length: 2 })],
+    });
+    assert.deepEqual(scene.conflicts.map(c => [c.name, c.z]), [['B', 2]]);
+    assert.deepEqual(scene.levels, [0, 1, 2]);
+    const { x, y } = scene.conflicts[0];
+    assert.deepEqual(levelBounds(scene, 2), { minX: x, minY: y, maxX: x + 1, maxY: y + 1 });
+});
+
+test('a conflict on a level with rooms is left out of that level\'s bounds', () => {
+    // B's south exit, 2 long, would put C below where it is, on level 0 with the rooms (#3250)
+    const scene = buildScene({
+        startRoom: 'A',
+        rooms: [room('A'), room('B'), room('C')],
+        exits: [exit('A', 'east', 'B'), exit('A', 'south', 'C'), exit('B', 'south', 'C', { length: 2 })],
+    });
+    assert.deepEqual(scene.conflicts.map(c => [c.y, c.z]), [[3, 0]]);
+    assert.deepEqual(levelBounds(scene, 0), scene.bounds);
+    assert.equal(scene.bounds.maxY, 3);
+});

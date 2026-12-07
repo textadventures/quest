@@ -115,7 +115,11 @@ export interface Scene {
     mismatchedPairs: ScenePair[];
     /** Pairs of rooms on the same level that overlap, by name. */
     overlaps: [string, string][];
-    /** Every level any room is on, lowest first. */
+    /**
+     * Every level with something on it, lowest first: a room, or a conflict, which can put a room
+     * on a level no room is on. Each level's overlay is shown only while it's chosen, so a level
+     * left out here would show its marks on every level, and the author couldn't choose it (#3250).
+     */
     levels: number[];
     /** The start room, if there is one. */
     start?: SceneRoom;
@@ -344,7 +348,7 @@ export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
         conflicts,
         mismatchedPairs,
         overlaps: layout.overlaps,
-        levels: [...new Set(all.map(r => r.z))].sort((a, b) => a - b),
+        levels: [...new Set([...all, ...conflicts].map(r => r.z))].sort((a, b) => a - b),
         start,
         bounds: all.length === 0
             ? { minX: 0, minY: 0, maxX: 0, maxY: 0 }
@@ -397,9 +401,13 @@ function distanceToSegment(x: number, y: number, line: SceneLine): number {
     return Math.hypot(x - (line.x1 + t * dx), y - (line.y1 + t * dy));
 }
 
-/** The squares a level's rooms cover, or undefined if it has none. */
+/**
+ * The squares a level's rooms cover, or its conflicts' on a level with no rooms (#3250), or
+ * undefined if it has neither. A conflict on a level with rooms is left out, as in bounds.
+ */
 export function levelBounds(scene: Scene, z: number): Scene['bounds'] | undefined {
-    const rooms = scene.rooms.filter(r => r.z === z);
+    const onLevel = (r: SceneRoom) => r.z === z;
+    const rooms = scene.rooms.some(onLevel) ? scene.rooms.filter(onLevel) : scene.conflicts.filter(onLevel);
     if (rooms.length === 0) return undefined;
     return {
         minX: Math.min(...rooms.map(r => r.x)),
