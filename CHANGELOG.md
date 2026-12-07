@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.1.5](https://github.com/textadventures/quest/compare/v6.1.4...v6.1.5) (2026-12-07)
+
+
+### Bug Fixes
+
+* **Player:** play a game file under an unrecognised extension as ASLX ([#3410](https://github.com/textadventures/quest/issues/3410)) ([8c854ed](https://github.com/textadventures/quest/commit/8c854eddd58656ebaa85f0d495a5d366dd7db12c))
+
 ## [6.1.4](https://github.com/textadventures/quest/compare/v6.1.3...v6.1.4) (2026-12-06)
 
 
