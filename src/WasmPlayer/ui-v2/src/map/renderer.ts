@@ -522,7 +522,6 @@ class SvgMap implements MapView {
             ?? (source.hasAttribute('width') && source.hasAttribute('height')
                 ? `0 0 ${num(source.getAttribute('width'))} ${num(source.getAttribute('height'))}` : null);
         if (viewBox) symbol.setAttribute('viewBox', viewBox);
-        scopeNames(source, symbolId);
         for (const child of [...source.childNodes]) symbol.append(document.importNode(child, true));
         const previous = this.#symbols.get(String(id));
         if (previous) this.#defs.querySelector(`#${previous}`)?.remove();
@@ -841,48 +840,6 @@ class SvgMap implements MapView {
         e.preventDefault();
         // Not a key press that continues a wait (main.ts).
         e.stopPropagation();
-    }
-}
-
-// Gives a loaded SVG's ids and class names a prefix of their own, and points every reference to
-// them in the picture at the new names: url(#…), href="#…", begin/end="id.event",
-// aria-labelledby/-describedby, and #id and .class selectors in its <style>. Every symbol shares
-// the page (the map's one <defs>, and a <style> applies to the whole page), so without this two
-// pictures from the same tool (Illustrator's SVGID_1_ and .st0, an optimiser's a, b, …) would
-// draw with each other's gradients and styles (#3252).
-function scopeNames(source: Element, prefix: string): void {
-    const elements = [...source.querySelectorAll('*')];
-    const ids = new Map<string, string>();
-    const classes = new Map<string, string>();
-    for (const element of elements) {
-        const id = element.getAttribute('id');
-        if (id) ids.set(id, `${prefix}-${id}`);
-        for (const name of element.getAttribute('class')?.split(/\s+/) ?? []) {
-            if (name) classes.set(name, `${prefix}-${name}`);
-        }
-    }
-    if (!ids.size && !classes.size) return;
-    const id = (name: string) => ids.get(name) ?? name;
-    const urls = (text: string) => text.replace(/url\(\s*(['"]?)#([^'")\s]+)\1\s*\)/gi,
-        (match, quote: string, name: string) => (ids.has(name) ? `url(${quote}#${id(name)}${quote})` : match));
-    // Only names the picture has are changed, so a colour or a file name in its CSS is left alone.
-    const css = (text: string) => urls(text)
-        .replace(/#(-?[A-Za-z_][\w-]*)/g, (match, name: string) => (ids.has(name) ? `#${id(name)}` : match))
-        .replace(/\.(-?[A-Za-z_][\w-]*)/g, (match, name: string) => (classes.has(name) ? `.${classes.get(name)}` : match));
-    for (const element of elements) {
-        for (const attribute of [...element.attributes]) {
-            const { name, value } = attribute;
-            if (name === 'id') attribute.value = id(value);
-            else if (name === 'class') attribute.value = value.split(/\s+/).map((c) => classes.get(c) ?? c).join(' ');
-            else if (/href$/i.test(name) && value.startsWith('#')) attribute.value = `#${id(value.slice(1))}`;
-            else if (name === 'begin' || name === 'end') {
-                attribute.value = value.replace(/(^|[;\s])([^;\s.]+)\./g,
-                    (match, before: string, ref: string) => (ids.has(ref) ? `${before}${id(ref)}.` : match));
-            } else if (name === 'aria-labelledby' || name === 'aria-describedby') {
-                attribute.value = value.split(/\s+/).map(id).join(' ');
-            } else if (/url\(/i.test(value)) attribute.value = urls(value);
-        }
-        if (element.localName === 'style' && element.textContent) element.textContent = css(element.textContent);
     }
 }
 
