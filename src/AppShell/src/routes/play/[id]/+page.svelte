@@ -3,7 +3,7 @@
     import FlagIcon from "@lucide/svelte/icons/flag";
     import { page } from "$app/state";
     import { base } from "#lib/base-path.js";
-    import { fetchGameDetails, languageName, type GameDetails } from "#lib/home-catalog.js";
+    import { fetchGameDetails, languageName, reportGameUrl, type GameDetails } from "#lib/home-catalog.js";
     import { isElectron } from "#lib/runtime.js";
     import { recordCatalogPlay } from "#lib/recent-catalog-plays.svelte.js";
     import { t } from "#lib/i18n/index.js";
@@ -106,10 +106,8 @@
                     {/if}
                     <a href={details.url} target="_blank" rel="noopener" class="btn preset-outlined-primary-500">{t("playDetails.viewOnSite")}</a>
                 </div>
-                <!-- textadventures.co.uk's report form, which takes the game's public ID; anyone can
-                     report there without logging in. -->
                 <a
-                    href="https://textadventures.co.uk/report/game/{encodeURIComponent(details.id)}"
+                    href={reportGameUrl(details.id)}
                     target="_blank"
                     rel="noopener nofollow"
                     class="anchor text-xs text-surface-400 self-start inline-flex items-center gap-1 mt-2"
