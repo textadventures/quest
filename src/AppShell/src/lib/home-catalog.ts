@@ -73,7 +73,14 @@ export function languageName(code: string): string {
     }
 }
 
-const API_ROOT = "https://textadventures.co.uk/api";
+const SITE_ROOT = "https://textadventures.co.uk";
+const API_ROOT = `${SITE_ROOT}/api`;
+
+// textadventures.co.uk's form for reporting a game to its moderators. It takes the game's
+// public ID (GameDetails.id), and anyone can use it without logging in.
+export function reportGameUrl(id: string): string {
+    return `${SITE_ROOT}/report/game/${encodeURIComponent(id)}`;
+}
 
 // The highest ASL version this build's WasmPlayer can load — must track the
 // `Versions` dictionary in src/Engine/GameLoader/GameLoader.cs (currently maxing
