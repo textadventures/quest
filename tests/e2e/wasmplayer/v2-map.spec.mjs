@@ -10,7 +10,8 @@
 // - The custom layer is an overlay: shown, it sits above the map (which stays visible), drawing a
 //   room doesn't hide it, and a square redrawn under the same id replaces it. A line and grid
 //   lines drawn with an id are replaced the same way, and Grid_RemoveDrawing takes away whatever
-//   has an id (#3127). An SVG symbol's script and event handlers never run.
+//   has an id (#3127). An SVG symbol's script and event handlers never run. A loaded SVG keeps
+//   the fill and stroke on its root <svg> (#3407), and its <style> styles only that picture (#3408).
 // - setMapInteractive(false) stops panning and zooming but not clicks; setVisible("map", false)
 //   hides the map.
 // - Once shown, the custom layer takes the drawing even after the player has moved (#3125).
@@ -251,13 +252,58 @@ test('v2-map', async ({ baseURL }) => {
             check(m.custom.display === 'inline', 'showCustomLayer(true) shows the custom layer');
             check(m.labels.join() === 'Hall,Library,Attic', 'the map stays visible under it');
             check(m.custom.squares === 1 && m.custom.squareText.join() === 'X' && m.custom.arrows === 1 && m.custom.polygons === 1
-                && m.custom.uses === 1 && m.custom.images === 1,
+                && m.custom.uses === 3 && m.custom.images === 1,
                 `the square, arrow, shape, SVG symbol and image are on the custom layer (${JSON.stringify(m.custom)})`);
             const svgSafe = await page.evaluate(() => {
                 const symbol = document.querySelector('[data-qv-part="map"] svg defs symbol');
                 return { ran: window.svgScriptRan === true, script: !!symbol?.querySelector('script'), handler: !!symbol?.querySelector('[onclick]') };
             });
             check(!svgSafe.ran && !svgSafe.script && !svgSafe.handler, "an SVG symbol's script and handlers are removed, and never run");
+            const pictures = await page.evaluate(() => {
+                const [, outline, styled] = document.querySelectorAll('[data-qv-part="map"] svg defs symbol');
+                const level = '[data-qv-part="map"] g[data-z]:not(.qv-map-custom)';
+                const style = (el) => el ? getComputedStyle(el) : {};
+                const keyframes = (symbol) => [...symbol.querySelectorAll('style')].map((s) => s.textContent).join(' ');
+                const o = style(outline?.querySelector('rect'));
+                const r = style(styled?.querySelector('rect'));
+                const c = style(styled?.querySelector('circle'));
+                return {
+                    outlineFill: o.fill, outlineStroke: o.stroke, outlineWidth: o.strokeWidth, outlineAnimation: o.animationName,
+                    outlineKeyframes: outline ? keyframes(outline) : '',
+                    styledRect: r.fill, styledRectStroke: r.stroke, styledAnimation: r.animationName,
+                    styledKeyframes: styled ? keyframes(styled) : '',
+                    styledCircle: c.fill, styledCircleStroke: c.stroke,
+                    styledText: style(styled?.querySelector('text')).fill,
+                    styledFont: style(styled?.querySelector('text')).fontFamily,
+                    styledDash: r.strokeDasharray,
+                    mapDashes: [...document.querySelectorAll(`${level} *, .qv-map-custom *`)].map((el) => getComputedStyle(el).strokeDasharray).filter((d) => d === '7px').length,
+                    roomLabel: style(document.querySelector(`${level} text`)).fill,
+                    roomFill: style(document.querySelector(`${level} rect`)).fill,
+                    roomBorder: style(document.querySelector(`${level} path`)).stroke,
+                    exit: style(document.querySelector(`${level} line`)).stroke,
+                    customSquare: style(document.querySelector('.qv-map-custom rect')).fill,
+                    customLabel: style(document.querySelector('.qv-map-custom text')).fill,
+                };
+            });
+            const found = Object.entries(pictures).filter(([, v]) => v == null || v === '').map(([k]) => k);
+            check(found.length === 0, `every element the next checks read is there (missing: ${found.join(', ')})`);
+            check(pictures.outlineFill === 'none' && pictures.outlineStroke === 'rgb(255, 0, 0)' && pictures.outlineWidth === '2px',
+                `a picture keeps the fill and stroke set on its root <svg> (#3407) (${JSON.stringify(pictures)})`);
+            check(pictures.styledRect === 'rgb(128, 0, 128)' && pictures.styledCircle === 'rgb(0, 255, 0)' && pictures.styledText === 'rgb(255, 255, 255)',
+                `a picture's <style> styles the picture, inside @media too, and each selector of a list keeps its own specificity (${JSON.stringify(pictures)})`);
+            check(pictures.styledRectStroke === 'rgb(0, 0, 255)' && pictures.styledCircleStroke === 'rgb(1, 2, 3)',
+                `a picture's svg and :root rules still style it (${JSON.stringify(pictures)})`);
+            check(pictures.styledDash === '7px' && pictures.mapDashes === 0,
+                `a nested rule (\`text { :not(&) { … } }\`) styles only the picture (${pictures.styledDash}, ${pictures.mapDashes} map elements)`);
+            const leaked = ['rgb(255, 255, 255)', 'rgb(128, 0, 128)', 'rgb(0, 0, 255)', 'rgb(255, 0, 0)'];
+            check(['roomLabel', 'roomFill', 'roomBorder', 'exit', 'customSquare', 'customLabel'].every((k) => !leaked.includes(pictures[k])),
+                `a picture's <style>, nested rules included, doesn't style the map's rooms, labels, borders or exits (#3408) (${JSON.stringify(pictures)})`);
+            check(pictures.outlineAnimation !== pictures.styledAnimation && !['pulse', 'none'].includes(pictures.styledAnimation)
+                && pictures.styledKeyframes.includes(pictures.styledAnimation) && pictures.outlineKeyframes.includes(pictures.outlineAnimation),
+                `two pictures' keyframes of the same name are kept apart (${pictures.outlineAnimation}, ${pictures.styledAnimation})`);
+            check(/^"?qv-map-\d+-symbol-\d+-Georgia"?, serif$/.test(pictures.styledFont)
+                && /@font-face\s*\{\s*font-family: "?qv-map-\d+-symbol-\d+-Georgia/.test(pictures.styledKeyframes),
+                `a picture's @font-face gets the picture's own name, so it can't replace a font the page uses (${pictures.styledFont})`);
             const imageBox = await page.evaluate(() => {
                 const image = document.querySelector('.qv-map-custom image');
                 return [image.getAttribute('x'), image.getAttribute('width')];
@@ -279,7 +325,7 @@ test('v2-map', async ({ baseURL }) => {
             await send(page, 'unlines', 'Lines removed.');
             m = await map(page);
             check(m.custom.lineYs.join() === '-30' && m.custom.gridLines.length === 0 && m.custom.images === 0
-                && m.custom.squares === 1 && m.custom.polygons === 1 && m.custom.uses === 1,
+                && m.custom.squares === 1 && m.custom.polygons === 1 && m.custom.uses === 3,
                 `Grid_RemoveDrawing removes the line, grid lines and image with those ids, and nothing else (${JSON.stringify(m.custom)})`);
 
             await send(page, 'south', 'A hall.');
@@ -358,7 +404,7 @@ test('v2-map', async ({ baseURL }) => {
             const m = await map(page);
             check(m.labels.join() === 'Hall,Library' && m.shown, `loading a save redraws the saved game's map (${m.labels})`);
             check(m.custom.display === 'inline' && m.custom.squares === 1 && m.custom.squareText.join() === 'X'
-                && m.custom.arrows === 1 && m.custom.polygons === 1 && m.custom.uses === 1 && m.custom.images === 1,
+                && m.custom.arrows === 1 && m.custom.polygons === 1 && m.custom.uses === 3 && m.custom.images === 1,
                 `loading a save draws the custom layer again, and shows it (${JSON.stringify(m.custom)})`);
             check(m.custom.lineYs.join() === '-30' && m.custom.gridLines.length === 1 && m.custom.gridLines[0].endsWith('M0,240L60,240'),
                 `and only the last grid lines drawn under an id, and not a line removed by id (${JSON.stringify(m.custom)})`);

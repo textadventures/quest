@@ -245,7 +245,7 @@ Grid_LoadSvg (GetFileData("anchor.svg"), "anchor")
 Grid_DrawSvg ("harbour anchor", "anchor", 2, 0, 1, 1)
 ```
 
-The SVG data is the text of the SVG file. `GetFileData` reads it for you. Quest Viva removes all scripts from it, so it cannot run code.
+The SVG data is the text of the SVG file. `GetFileData` reads it for you. Quest Viva removes all scripts from it, so it cannot run code. A `<style>` element in the SVG changes only that picture. It does not change the map or other pictures.
 
 On the classic interface, if you use an ID again to move a picture, the old picture stays. This is true also if you give a new address or SVG ID. To change the picture there, give it a new ID.
 
