@@ -10,32 +10,68 @@
 // spec passes as executablePath); a packaged app's binary would ignore the hook. QV_E2E_FOREGROUND=1 shows the windows as before, to watch a run.
 //
 // The hook answers native dialogs and shell.openExternal itself and writes a line about
-// each to the app's stderr. Playwright keeps the app's output to itself, so those lines
-// are passed on to the test's own stderr here: a spec that hits a dialog or opens a link
-// it didn't stub says so in its output.
+// each to the file QV_E2E_HOOK_LOG names, which this passes on to the test's own
+// stderr: a spec that hits a dialog or opens a link it didn't stub says so in its
+// output. Not the app's stderr: Playwright starts reading that as soon as it spawns the
+// app, and anything written before launch() returns (a dialog shown while the app
+// starts) would be gone before a listener here could see it. The file is read from the
+// start, while the app runs, and once more when launch() fails or the app closes.
 import { _electron } from 'playwright';
+import { closeSync, mkdtempSync, openSync, readSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const backgroundHook = join(import.meta.dirname, 'electron-background.cjs');
-const hookLinePrefix = '[e2e] ';
+const followInterval = 100;
 
-function forwardHookLines(stream) {
+function followHookLog() {
+    const dir = mkdtempSync(join(tmpdir(), 'qv-e2e-hook-'));
+    const file = join(dir, 'hook.log');
+    const fd = openSync(file, 'a+');
+    const buffer = Buffer.alloc(64 * 1024);
+    let position = 0;
     let pending = '';
-    stream.on('data', (chunk) => {
-        const lines = (pending + chunk).split('\n');
-        pending = lines.pop();
-        for (const line of lines) {
-            if (line.startsWith(hookLinePrefix)) process.stderr.write(line + '\n');
+    let closed = false;
+    const forward = () => {
+        for (let read; (read = readSync(fd, buffer, 0, buffer.length, position)) > 0; position += read) {
+            pending += buffer.toString('utf8', 0, read);
         }
-    });
+        const lines = pending.split('\n');
+        pending = lines.pop();
+        for (const line of lines) process.stderr.write(line + '\n');
+    };
+    const timer = setInterval(forward, followInterval);
+    timer.unref();
+    return {
+        file,
+        stop() {
+            if (closed) return;
+            closed = true;
+            clearInterval(timer);
+            forward();
+            if (pending) process.stderr.write(pending + '\n');
+            closeSync(fd);
+            rmSync(dir, { recursive: true, force: true });
+        },
+    };
 }
 
 export const electron = {
     async launch(options = {}) {
         if (process.env.QV_E2E_FOREGROUND === '1') return _electron.launch(options);
-        const app = await _electron.launch({ ...options, args: ['-r', backgroundHook, ...(options.args ?? [])] });
-        const stderr = app.process().stderr;
-        if (stderr) forwardHookLines(stderr);
+        const hookLog = followHookLog();
+        let app;
+        try {
+            app = await _electron.launch({
+                ...options,
+                args: ['-r', backgroundHook, ...(options.args ?? [])],
+                env: { ...(options.env ?? process.env), QV_E2E_HOOK_LOG: hookLog.file },
+            });
+        } catch (err) {
+            hookLog.stop();
+            throw err;
+        }
+        app.on('close', () => hookLog.stop());
         return app;
     },
 };
