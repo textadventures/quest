@@ -410,7 +410,7 @@
 
       open = Instr(text, "{")
 
-      if (open > 0) {
+      while (open > 0 and not containsUnprocessedSection) {
         nestCount = 1
         searchStart = open + 1
         finished = false
@@ -438,6 +438,10 @@
             finished = true
           }
         }
+        if (not containsUnprocessedSection) {
+          // This { has no matching }, so it stays as text: go on from the next one (#3237).
+          open = Instr(open + 1, text, "{")
+        }
       }
 
       if (containsUnprocessedSection) {
@@ -445,10 +449,6 @@
         value = ProcessTextCommand(section, data)
         value = ProcessTextSection(value, data)
         text = Left(text, open - 1) + value + ProcessTextSection(Mid(text, close + 1), data)
-      }
-      else if (open > 0) {
-        // This { has no matching }, so keep it as text and go on from the next {.
-        text = Left(text, open) + ProcessTextSection(Mid(text, open + 1), data)
       }
 
       return (text)

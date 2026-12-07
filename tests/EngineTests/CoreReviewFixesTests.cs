@@ -184,6 +184,9 @@ public class CoreReviewFixesTests
         var driver = await GameDriver.LoadAsync("corereviewfixestest.aslx");
         await driver.SendCommandAsync("unmatchedtest");
         driver.Model.Game.Fields.Get("unmatchedtext").ShouldBe("a { b yes c { d e f");
+        // Skipping an unmatched { mustn't cost a level of script depth each, or ASCII art with
+        // many of them would hit the 200-deep limit.
+        driver.Model.Game.Fields.Get("manyunmatchedtext").ShouldBe(new string('{', 300) + "end");
     }
 
     /// <summary>
