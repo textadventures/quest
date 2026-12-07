@@ -521,6 +521,7 @@ class SvgMap implements MapView {
             ?? (source.hasAttribute('width') && source.hasAttribute('height')
                 ? `0 0 ${num(source.getAttribute('width'))} ${num(source.getAttribute('height'))}` : null);
         if (viewBox) symbol.setAttribute('viewBox', viewBox);
+        prefixIds(source, symbolId);
         for (const child of [...source.childNodes]) symbol.append(document.importNode(child, true));
         const previous = this.#symbols.get(String(id));
         if (previous) this.#defs.querySelector(`#${previous}`)?.remove();
@@ -711,9 +712,11 @@ class SvgMap implements MapView {
         this.#pointers.set(e.pointerId, this.#local(e));
         if (this.#pointers.size === 1) {
             this.#press = { start: this.#local(e), dragged: false };
-        } else if (this.#pointers.size === 2 && this.#interactive) {
+        } else {
+            // A second finger makes it a pinch, not a click, even on a map that doesn't zoom:
+            // otherwise each finger's lift would click (#3251).
             this.#press = null;
-            this.#pinch = { distance: this.#pointerDistance() };
+            if (this.#pointers.size === 2 && this.#interactive) this.#pinch = { distance: this.#pointerDistance() };
         }
         if (this.#interactive) this.#svg.setPointerCapture(e.pointerId);
     }
@@ -823,6 +826,31 @@ class SvgMap implements MapView {
         e.preventDefault();
         // Not a key press that continues a wait (main.ts).
         e.stopPropagation();
+    }
+}
+
+// Gives the ids inside a loaded SVG a prefix of their own, and points its url(#…) and href="#…"
+// references at the new ids. Every symbol shares the map's one <defs>, and a reference finds the
+// first element in the document with that id, so without this two pictures from the same tool
+// (Illustrator's SVGID_1_, an optimiser's a, b, …) would draw with each other's gradients (#3252).
+function prefixIds(source: Element, prefix: string): void {
+    const elements = [...source.querySelectorAll('*')];
+    const ids = new Map<string, string>();
+    for (const element of elements) {
+        const id = element.getAttribute('id');
+        if (id) ids.set(id, `${prefix}-${id}`);
+    }
+    if (!ids.size) return;
+    const urls = (text: string) => text.replace(/url\(\s*(['"]?)#([^'")\s]+)\1\s*\)/g,
+        (match, quote: string, id: string) => (ids.has(id) ? `url(${quote}#${ids.get(id)}${quote})` : match));
+    for (const element of elements) {
+        for (const attribute of [...element.attributes]) {
+            const { name, value } = attribute;
+            if (name === 'id') attribute.value = ids.get(value) ?? value;
+            else if (/href$/i.test(name) && value.startsWith('#')) attribute.value = `#${ids.get(value.slice(1)) ?? value.slice(1)}`;
+            else if (value.includes('url(')) attribute.value = urls(value);
+        }
+        if (element.localName === 'style' && element.textContent) element.textContent = urls(element.textContent);
     }
 }
 

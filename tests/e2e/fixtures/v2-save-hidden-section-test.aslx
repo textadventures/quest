@@ -1,0 +1,38 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- wasmplayer/v2-save-hidden-section.spec.mjs (#3248): "show" prints a line in an output
+       section; "hideandsave" hides that section and asks for a save in the same turn, so the
+       save is taken while the section is still fading out. -->
+  <game name="V2 save hidden section test">
+  </game>
+
+  <object name="room">
+    <inherit name="editor_room" />
+    <description>A room.</description>
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+  </object>
+
+  <command name="cmd_show">
+    <pattern>show</pattern>
+    <script>
+      game.doomed = StartNewOutputSection()
+      msg ("DOOMED-LINE")
+      EndOutputSection (game.doomed)
+    </script>
+  </command>
+
+  <command name="cmd_hideandsave">
+    <pattern>hideandsave</pattern>
+    <script>
+      HideOutputSection (game.doomed)
+      request (RequestSave, "")
+      msg ("AFTER-HIDE")
+    </script>
+  </command>
+
+</asl>

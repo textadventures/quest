@@ -138,7 +138,13 @@ export class QvOutput extends HTMLElement {
     }
 
     getHtml(): string {
-        return this.innerHTML;
+        // A section hideSection is still fading out is already gone as far as the game knows, so a
+        // save taken in those 250ms mustn't keep it: restored, it would be an invisible gap (#3248).
+        if (!this.querySelector('.qv-hiding')) return this.innerHTML;
+        const template = document.createElement('template');
+        template.innerHTML = this.innerHTML;
+        for (const block of template.content.querySelectorAll('.qv-hiding')) block.remove();
+        return template.innerHTML;
     }
 
     reset(): void {
