@@ -121,6 +121,9 @@ export class QvOutput extends HTMLElement {
         // Parsed inert in a template first, so restored videos lose their autoplay before they load.
         const template = document.createElement('template');
         template.innerHTML = html;
+        // A save made before 6.2 could keep a section that was fading out (#3248): it would come
+        // back as an invisible gap.
+        for (const block of template.content.querySelectorAll('.qv-hiding')) block.remove();
         stopRestoredVideos(template.content);
         finishRestoredEffects(template.content);
         this.replaceChildren(template.content);

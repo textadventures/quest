@@ -102,6 +102,12 @@ test('v2-map-touch-and-svg-ids', async ({ baseURL }) => {
             fire('pointerup', 1);
             // A press whose up never came, then a tap: the tap is a new primary pointer
             fire('pointerdown', 7);
+            // A mouse pressed while a finger is down is a pointer of its own, not a stale one: it
+            // mustn't let the finger's press click
+            fire('pointerdown', 9);
+            svg.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 20, pointerType: 'mouse', isPrimary: true, button: 0, clientX: x, clientY: y, bubbles: true }));
+            fire('pointerup', 9);
+            svg.dispatchEvent(new PointerEvent('pointerup', { pointerId: 20, pointerType: 'mouse', isPrimary: true, button: 0, clientX: x, clientY: y, bubbles: true }));
             fire('pointerdown', 8);
             fire('pointerup', 8);
         });
