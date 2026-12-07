@@ -113,6 +113,11 @@ export interface EditorMap {
      */
     select(room: string | null, options?: { reveal?: boolean; object?: string | null }): void;
     /**
+     * Switches to the level of the scene's conflict at index and centres on where the exit would
+     * put the room. Selecting the exit shows its own room, which can be on another level (#3250).
+     */
+    revealConflict(index: number): void;
+    /**
      * Picks out an exit's line, and its return exit's. An exit with no line (up, down, in and out)
      * outlines its room instead. reveal is as for select.
      */
@@ -319,6 +324,13 @@ class EditorMapView implements EditorMap {
             this.#map.centreOn(at.x + at.width / 2, at.y + at.length / 2);
         }
         this.#drawControls();
+    }
+
+    revealConflict(index: number): void {
+        const conflict = this.#scene?.conflicts[index];
+        if (!conflict) return;
+        if (conflict.z !== this.#level) this.setLevel(conflict.z);
+        this.#map.centreOn(conflict.x + conflict.width / 2, conflict.y + conflict.length / 2);
     }
 
     selectExit(exit: string, options: { reveal?: boolean } = {}): void {

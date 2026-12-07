@@ -278,6 +278,17 @@
         void selectNode(key);
         onactivate?.();
     }
+
+    // A conflict is shown where the exit would put the room, which can be on another level from
+    // the exit's own room, so the selection isn't revealed there (#3250).
+    function goToConflict(index: number, key: string): void {
+        if (map) {
+            map.revealConflict(index);
+            level = map.level;
+            if (key !== $selectedKey) clickedKey = key;
+        }
+        goTo(key);
+    }
 </script>
 
 <section class="map-panel flex flex-1 min-w-0 flex-col bg-surface-50-950" aria-labelledby="map-panel-title">
@@ -394,11 +405,11 @@
                 {#each scene.conflicts as conflict, i (i)}
                     <li class="map-panel-problem px-3 py-1">
                         {#if conflict.exit}
-                            <button type="button" class="map-panel-problem-go text-left hover:text-primary-500 hover:underline" onclick={() => goTo(conflict.exit!.name)}>
+                            <button type="button" class="map-panel-problem-go text-left hover:text-primary-500 hover:underline" onclick={() => goToConflict(i, conflict.exit!.name)}>
                                 {t("mapPanel.exitConflict", { from: conflict.exit.from, direction: conflict.exit.direction, room: conflict.name })}
                             </button>
                         {:else}
-                            <button type="button" class="map-panel-problem-go text-left hover:text-primary-500 hover:underline" onclick={() => goTo(conflict.child ?? conflict.name)}>
+                            <button type="button" class="map-panel-problem-go text-left hover:text-primary-500 hover:underline" onclick={() => goToConflict(i, conflict.child ?? conflict.name)}>
                                 {t("mapPanel.insideConflict", { child: conflict.child ?? "", room: conflict.name })}
                             </button>
                         {/if}
