@@ -20,7 +20,8 @@
 //   full opacity, as a sheet on its transparent parent or on its own, and activates
 //   the app. Nobody can answer one in a test run either (Playwright can't click it,
 //   and showMessageBoxSync blocks the main process until someone does). Each one is
-//   answered straight away as if it were cancelled, and a line on stderr names it.
+//   answered straight away as if it were cancelled, and a line in the test's output
+//   names it.
 //   A spec that needs another answer stubs it, as several do with
 //   `app.evaluate(({ dialog }) => { dialog.showOpenDialog = ... })`, which replaces
 //   these.
@@ -28,12 +29,13 @@
 //   links to the OS browser, and a spec that checks a link is refused (a player
 //   page's, the TranscriptViewer's) would otherwise open a tab in the person's own
 //   browser; the Recent list's "Show in folder" would open a Finder or Explorer
-//   window. A line on stderr names the URL or path. A spec that checks what was
-//   opened stubs it, as player-navigation-guard.spec.mjs does, which replaces this.
+//   window. A line in the test's output names the URL or path. A spec that checks
+//   what was opened stubs it, as player-navigation-guard.spec.mjs does, which replaces this.
 //
 // QV_E2E_FOREGROUND=1 skips all this (lib/electron.mjs doesn't load the file), to
 // watch a run.
 const Module = require('node:module');
+const fs = require('node:fs');
 const electron = require('electron');
 const { app, BrowserWindow } = electron;
 
@@ -50,9 +52,24 @@ function dialogOptions(args) {
     const options = args.find((arg) => arg && typeof arg === 'object' && !(arg instanceof electron.BaseWindow));
     return options ?? {};
 }
-// lib/electron.mjs passes lines starting with this prefix on to the test's own stderr.
+// Lines about what the hook did, which lib/electron.mjs passes on to the test's own
+// stderr. They go to the file it names rather than to the app's stderr, which Playwright
+// reads itself until launch() returns (see there). Appended synchronously, so a line
+// written just before the app exits isn't lost.
+// An app restarted with app.relaunch() keeps its arguments, so it loads this file again,
+// but not the variable: the launcher deletes the file once the first app closes.
+const hookLog = process.env.QV_E2E_HOOK_LOG;
+delete process.env.QV_E2E_HOOK_LOG;
+function report(line) {
+    try {
+        if (hookLog) return fs.appendFileSync(hookLog, `[e2e] ${line}\n`);
+    } catch {
+        // Fall back to stderr, which only shows when Playwright's own logs do.
+    }
+    process.stderr.write(`[e2e] ${line}\n`);
+}
 function reportDialog(name, what) {
-    process.stderr.write(`[e2e] dialog.${name} not shown, answered as cancelled: ${JSON.stringify(what ?? '')}. Stub dialog.${name} in the spec to give another answer.\n`);
+    report(`dialog.${name} not shown, answered as cancelled: ${JSON.stringify(what ?? '')}. Stub dialog.${name} in the spec to give another answer.`);
 }
 // The button a real message box answers with when it is cancelled: cancelId, else the
 // first button labelled Cancel or No, else the first button (Electron's own rule).
@@ -83,7 +100,7 @@ Object.assign(dialog, {
 });
 
 function reportShell(name, what) {
-    process.stderr.write(`[e2e] shell.${name} not opened: ${JSON.stringify(what ?? '')}. Stub shell.${name} in the spec to check it.\n`);
+    report(`shell.${name} not opened: ${JSON.stringify(what ?? '')}. Stub shell.${name} in the spec to check it.`);
 }
 Object.assign(electron.shell, {
     openExternal: async (url) => reportShell('openExternal', url),
