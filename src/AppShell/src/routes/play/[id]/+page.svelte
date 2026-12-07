@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte";
+    import FlagIcon from "@lucide/svelte/icons/flag";
     import { page } from "$app/state";
     import { base } from "#lib/base-path.js";
     import { fetchGameDetails, languageName, type GameDetails } from "#lib/home-catalog.js";
@@ -105,6 +106,14 @@
                     {/if}
                     <a href={details.url} target="_blank" rel="noopener" class="btn preset-outlined-primary-500">{t("playDetails.viewOnSite")}</a>
                 </div>
+                <!-- textadventures.co.uk's report form, which takes the game's public ID; anyone can
+                     report there without logging in. -->
+                <a
+                    href="https://textadventures.co.uk/report/game/{encodeURIComponent(details.id)}"
+                    target="_blank"
+                    rel="noopener nofollow"
+                    class="anchor text-xs text-surface-400 self-start inline-flex items-center gap-1 mt-2"
+                ><FlagIcon class="size-3" aria-hidden="true" />{t("playDetails.report")}</a>
             </div>
         </div>
     {/if}
