@@ -59,48 +59,151 @@ function svg<K extends keyof SVGElementTagNameMap>(name: K, attributes: Record<s
 // A loaded picture's root <svg> attributes that place or size it, rather than style what's in it.
 const ROOT_ONLY_ATTRIBUTES = new Set(['viewBox', 'width', 'height', 'x', 'y', 'id', 'version', 'preserveAspectRatio', 'baseProfile']);
 
-/**
- * Keeps a loaded picture's <style> to the picture. In the page a <style> applies to the whole
- * document, so a rule such as `text { fill: white }` would restyle the map's own labels. Each
- * selector is put under the symbol's id instead: browsers style what a <use> draws by matching
- * the elements inside the symbol, so the picture still gets its styling. A rule whose selector
- * can't be scoped (one with a pseudo-element) is dropped.
- */
-function scopeStyle(style: Element, symbolId: string): void {
-    const type = style.getAttribute('type');
-    if (type && type.trim().toLowerCase() !== 'text/css') {
-        style.remove();
-        return;
+// Marks the <svg> that stands in for a loaded picture's root, so `:root` rules can find it.
+const PICTURE_ROOT = 'data-qv-picture-root';
+
+/** Splits a selector list at its top-level commas. */
+function splitSelectors(list: string): string[] {
+    const parts: string[] = [];
+    let depth = 0;
+    let quote = '';
+    let start = 0;
+    for (let i = 0; i < list.length; i++) {
+        const c = list[i];
+        if (c === '\\') i++;
+        else if (quote) {
+            if (c === quote) quote = '';
+        } else if (c === '"' || c === "'") quote = c;
+        else if (c === '(' || c === '[') depth++;
+        else if (c === ')' || c === ']') depth--;
+        else if (c === ',' && depth === 0) {
+            parts.push(list.slice(start, i));
+            start = i + 1;
+        }
     }
-    const sheet = new CSSStyleSheet();
-    // replaceSync leaves out @import, so a picture can't pull in other CSS either.
-    try {
-        sheet.replaceSync(style.textContent ?? '');
-    } catch {
-        style.remove();
-        return;
-    }
-    scopeRules(sheet, symbolId);
-    style.textContent = [...sheet.cssRules].map((rule) => rule.cssText).join('\n');
+    parts.push(list.slice(start));
+    return parts.map((part) => part.trim()).filter(Boolean);
 }
 
-function scopeRules(parent: CSSStyleSheet | CSSGroupingRule, symbolId: string): void {
+/** A name a picture gives a keyframes or font-face rule, renamed to the picture's own. */
+type Renames = { keyframes: Map<string, string>; fonts: Map<string, string> };
+
+const unquote = (name: string) => name.trim().replace(/^(['"])(.*)\1$/, '$2');
+// Keyframes names match as written; font family names match whatever their case.
+const fontKey = (name: string) => unquote(name).toLowerCase();
+
+function renameList(value: string, names: Map<string, string>, key: (name: string) => string, quoteName: (name: string) => string): string {
+    if (!value || !names.size) return value;
+    return splitSelectors(value).map((name) => {
+        const renamed = names.get(key(name));
+        return renamed ? quoteName(renamed) : name;
+    }).join(', ');
+}
+
+/** Points a picture's animations and fonts at its renamed keyframes and font faces. */
+function renameIn(style: CSSStyleDeclaration, renames: Renames): void {
+    const animation = renameList(style.animationName, renames.keyframes, unquote, (name) => CSS.escape(name));
+    if (animation !== style.animationName) style.animationName = animation;
+    const font = renameList(style.fontFamily, renames.fonts, fontKey, (name) => JSON.stringify(name));
+    if (font !== style.fontFamily) style.fontFamily = font;
+}
+
+/**
+ * Keeps a loaded picture's <style> elements to the picture. In the page a <style> applies to
+ * the whole document, so a rule such as `text { fill: white }` would restyle the map's own
+ * labels. Each selector is put under the symbol's id instead: browsers style what a <use> draws
+ * by matching the elements inside the symbol, so the picture still gets its styling. Keyframes
+ * and font faces are renamed to the picture's own, so they don't replace the page's or another
+ * picture's. A rule that can't be scoped is dropped, and @import isn't loaded.
+ */
+function scopePictureStyles(symbol: SVGSymbolElement, symbolId: string): void {
+    const sheets: [Element, CSSStyleSheet][] = [];
+    for (const style of symbol.querySelectorAll('style')) {
+        const type = style.getAttribute('type');
+        const sheet = new CSSStyleSheet();
+        try {
+            if (type && type.trim().toLowerCase() !== 'text/css') throw new Error('not CSS');
+            sheet.replaceSync(style.textContent ?? '');
+            sheets.push([style, sheet]);
+        } catch {
+            style.remove();
+        }
+    }
+    const renames: Renames = { keyframes: new Map(), fonts: new Map() };
+    for (const [, sheet] of sheets) collectNames(sheet, symbolId, renames);
+    for (const [style, sheet] of sheets) {
+        scopeRules(sheet, symbolId, renames, false);
+        style.textContent = [...sheet.cssRules].map((rule) => rule.cssText).join('\n');
+    }
+    for (const element of symbol.querySelectorAll<SVGElement>('[style]')) renameIn(element.style, renames);
+    for (const element of symbol.querySelectorAll('[font-family]')) {
+        element.setAttribute('font-family', renameList(element.getAttribute('font-family') ?? '', renames.fonts, fontKey, (name) => JSON.stringify(name)));
+    }
+}
+
+function collectNames(parent: CSSStyleSheet | CSSGroupingRule, symbolId: string, renames: Renames): void {
+    for (let i = 0; i < parent.cssRules.length; i++) {
+        const rule = parent.cssRules[i];
+        if (rule instanceof CSSKeyframesRule) {
+            const name = `${symbolId}-${rule.name}`;
+            renames.keyframes.set(rule.name, name);
+            rule.name = name;
+        } else if (rule instanceof CSSFontFaceRule) {
+            const family = rule.style.getPropertyValue('font-family');
+            const name = `${symbolId}-${unquote(family)}`;
+            // Firefox won't set a font face's descriptors, so the rule is written again.
+            const descriptors = [...Array(rule.style.length).keys()].map((k) => rule.style.item(k))
+                .filter((p) => p !== 'font-family').map((p) => `${p}: ${rule.style.getPropertyValue(p)};`);
+            parent.deleteRule(i);
+            try {
+                if (!family) throw new Error('no family');
+                parent.insertRule(`@font-face { font-family: ${JSON.stringify(name)}; ${descriptors.join(' ')} }`, i);
+                renames.fonts.set(fontKey(family), name);
+            } catch {
+                i--;
+            }
+        } else if (rule instanceof CSSGroupingRule) {
+            collectNames(rule, symbolId, renames);
+        }
+    }
+}
+
+function scopeRules(parent: CSSStyleSheet | CSSGroupingRule, symbolId: string, renames: Renames, nested: boolean): void {
     for (let i = parent.cssRules.length - 1; i >= 0; i--) {
         const rule = parent.cssRules[i];
         if (rule instanceof CSSStyleRule) {
-            // Rules nested in this one are relative to it, so they're scoped with it.
-            const scoped = `#${symbolId} :is(${rule.selectorText})`;
-            rule.selectorText = scoped;
-            if (rule.selectorText !== scoped) parent.deleteRule(i);
+            // Each selector on its own, so each keeps its own specificity. A nested one is
+            // relative to its parent rule (`rect` there means `& rect`), and is scoped too, so
+            // that `:not(&)` can't reach outside the picture.
+            const before = rule.selectorText;
+            rule.selectorText = splitSelectors(before).map((selector) => {
+                let s = selector.replace(/:root\b/gi, `[${PICTURE_ROOT}]`);
+                if (nested && !s.includes('&')) s = `& ${s}`;
+                return `#${symbolId} :is(${s})`;
+            }).join(', ');
+            if (rule.selectorText === before) {
+                parent.deleteRule(i);
+                continue;
+            }
+            renameIn(rule.style, renames);
+            scopeRules(rule, symbolId, renames, true);
         } else if (rule instanceof CSSMediaRule || rule instanceof CSSSupportsRule
             || rule instanceof CSSLayerBlockRule || rule instanceof CSSContainerRule) {
-            scopeRules(rule, symbolId);
+            scopeRules(rule, symbolId, renames, nested);
+        } else if (isNestedDeclarations(rule)) {
+            renameIn(rule.style, renames);
         } else if (!(rule instanceof CSSKeyframesRule || rule instanceof CSSFontFaceRule
             || rule instanceof CSSNamespaceRule || rule instanceof CSSLayerStatementRule)) {
             // Anything else (@scope, @page) would reach outside the picture.
             parent.deleteRule(i);
         }
     }
+}
+
+// Declarations that follow a nested rule inside a style rule (CSS nesting).
+function isNestedDeclarations(rule: CSSRule): rule is CSSRule & { style: CSSStyleDeclaration } {
+    const type = (globalThis as { CSSNestedDeclarations?: abstract new () => CSSRule }).CSSNestedDeclarations;
+    return !!type && rule instanceof type;
 }
 
 /** One z-level, or the custom layer: groups drawn in order, so labels and borders stay above fills (#1038). */
@@ -571,12 +674,17 @@ class SvgMap implements MapView {
         if (viewBox) symbol.setAttribute('viewBox', viewBox);
         // Styling on the root <svg> (Lucide and Feather icons put fill="none" stroke="currentColor"
         // there) goes on a <g> round the picture, since the root itself isn't copied.
-        const styling = [...source.attributes].filter((a) => !ROOT_ONLY_ATTRIBUTES.has(a.name) && !/^xmlns(:|$)/.test(a.name));
-        const content = styling.length ? svg('g') : symbol;
-        for (const attribute of styling) content.setAttributeNS(attribute.namespaceURI, attribute.name, attribute.value);
-        for (const child of [...source.childNodes]) content.append(document.importNode(child, true));
-        if (content !== symbol) symbol.append(content);
-        for (const style of symbol.querySelectorAll('style')) scopeStyle(style, symbolId);
+        // An <svg> filling the symbol stands in for the root, which isn't copied, so the picture's
+        // `svg` and `:root` rules still find it. It also carries the root's own styling (#3407):
+        // Lucide and Feather icons put fill="none" stroke="currentColor" there.
+        const root = svg('svg', { [PICTURE_ROOT]: '' });
+        for (const attribute of source.attributes) {
+            if (ROOT_ONLY_ATTRIBUTES.has(attribute.name) || /^xmlns(:|$)/.test(attribute.name)) continue;
+            root.setAttributeNS(attribute.namespaceURI, attribute.name, attribute.value);
+        }
+        for (const child of [...source.childNodes]) root.append(document.importNode(child, true));
+        symbol.append(root);
+        scopePictureStyles(symbol, symbolId);
         const previous = this.#symbols.get(String(id));
         if (previous) this.#defs.querySelector(`#${previous}`)?.remove();
         this.#defs.append(symbol);
