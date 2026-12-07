@@ -410,7 +410,7 @@
 
       open = Instr(text, "{")
 
-      if (open > 0) {
+      while (open > 0 and not containsUnprocessedSection) {
         nestCount = 1
         searchStart = open + 1
         finished = false
@@ -437,6 +437,10 @@
           else {
             finished = true
           }
+        }
+        if (not containsUnprocessedSection) {
+          // This { has no matching }, so it stays as text: go on from the next one (#3237).
+          open = Instr(open + 1, text, "{")
         }
       }
 

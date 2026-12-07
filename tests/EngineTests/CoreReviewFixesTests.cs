@@ -176,6 +176,20 @@ public class CoreReviewFixesTests
     }
 
     /// <summary>
+    /// #3237: a { with no matching } stopped the text processor, so the sections after it were left as they were.
+    /// </summary>
+    [TestMethod]
+    public async Task UnmatchedBrace_IsKeptAndLaterSectionsStillRun()
+    {
+        var driver = await GameDriver.LoadAsync("corereviewfixestest.aslx");
+        await driver.SendCommandAsync("unmatchedtest");
+        driver.Model.Game.Fields.Get("unmatchedtext").ShouldBe("a { b yes c { d e f");
+        // Skipping an unmatched { mustn't cost a level of script depth each, or ASCII art with
+        // many of them would hit the 200-deep limit.
+        driver.Model.Game.Fields.Get("manyunmatchedtext").ShouldBe(new string('{', 300) + "end");
+    }
+
+    /// <summary>
     /// #3231: ObjectListCompact now uses ListContains; it must still remove duplicates and keep the order.
     /// </summary>
     [TestMethod]

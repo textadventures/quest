@@ -83,6 +83,20 @@
     </script>
   </command>
 
+  <command name="cmd_unmatched">
+    <pattern>unmatchedtest</pattern>
+    <script>
+      game.flag = true
+      game.unmatchedtext = ProcessText("a { b {if game.flag:yes} c { d {if game.flag:e} f")
+      many = ""
+      for (i, 1, 300) {
+        many = many + "{"
+      }
+      game.manyunmatchedtext = ProcessText(many + "{if game.flag:end}")
+      msg ("done")
+    </script>
+  </command>
+
   <command name="cmd_compact">
     <pattern>compacttest</pattern>
     <script>
