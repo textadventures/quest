@@ -78,8 +78,6 @@ public sealed partial class HeadlessSession
 {
     public const int DefaultSeed = 1234;
 
-    private static readonly string[] Quest4Extensions = [".asl", ".cas", ".qsg"];
-
     private readonly GameData _gameData;
     private readonly int _seed;
 
@@ -137,7 +135,7 @@ public sealed partial class HeadlessSession
         // Loading reads the game's stream to the end, so each load, the first and every restart,
         // gets its own.
         var gameData = _gameData.Reopen();
-        var game = Quest4Extensions.Contains(Path.GetExtension(gameData.Filename).ToLowerInvariant())
+        var game = GameLauncher.IsQuest4File(gameData.Filename)
             ? (IGame) new V4Game(gameData, null)
             : new WorldModel(gameData, null);
         game.SetRandomSeed(_seed);

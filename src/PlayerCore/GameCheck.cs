@@ -11,11 +11,9 @@ public sealed record GameCheckResult(IReadOnlyList<CheckProblem> Problems, bool 
 // load, and otherwise what GameChecker finds in its scripts. Quest 5 and later only.
 public static class GameCheck
 {
-    private static readonly string[] Quest4Extensions = [".asl", ".cas", ".qsg"];
-
     public static async Task<GameCheckResult> CheckAsync(GameData gameData)
     {
-        if (Quest4Extensions.Contains(Path.GetExtension(gameData.Filename).ToLowerInvariant()))
+        if (GameLauncher.IsQuest4File(gameData.Filename))
         {
             throw new NotSupportedException("Checking only works for Quest 5 and later games (.aslx and .quest files).");
         }

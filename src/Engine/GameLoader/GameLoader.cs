@@ -77,7 +77,7 @@ internal partial class GameLoader
         }
         else
         {
-            if (Path.GetExtension(gameData.Filename) == ".quest")
+            if (string.Equals(Path.GetExtension(gameData.Filename), ".quest", StringComparison.OrdinalIgnoreCase))
             {
                 dataStream = await LoadCompiledFile(gameData);
                 gameDataScanStream = gameData.Data;
@@ -124,7 +124,7 @@ internal partial class GameLoader
 
                 var originalFile = reader.GetAttribute("original");
 
-                if (!string.IsNullOrEmpty(originalFile) && Path.GetExtension(originalFile) == ".quest")
+                if (!string.IsNullOrEmpty(originalFile) && string.Equals(Path.GetExtension(originalFile), ".quest", StringComparison.OrdinalIgnoreCase))
                 {
                     await LoadCompiledFile(gameData);
                 }

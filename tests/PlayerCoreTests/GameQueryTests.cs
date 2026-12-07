@@ -116,4 +116,42 @@ public class GameQueryTests
         var bytes = ms.ToArray();
         Assert.AreEqual(0xd8, bytes[1]);
     }
+
+    // An .aslx saved under another name, as a chat app's "game.aslx.xml" (#3387), is still played as ASLX.
+    [TestMethod]
+    public async Task TestAslxUnderAnotherExtension()
+    {
+        var query = new GameQuery("game.aslx.xml", File.ReadAllBytes("headless.aslx"));
+        var result = await query.Initialise();
+        Assert.IsTrue(result, string.Join("; ", query.Errors));
+        Assert.AreEqual("headless", query.GameName);
+    }
+
+    [TestMethod]
+    public async Task TestQuestPackageExtensionIgnoresCase()
+    {
+        var query = new GameQuery("TEST1.QUEST", File.ReadAllBytes("test1.quest"));
+        var result = await query.Initialise();
+        Assert.IsTrue(result, string.Join("; ", query.Errors));
+        Assert.AreEqual("Test ASLX Game", query.GameName);
+    }
+
+    // A file that isn't a game fails with the loader's own error, not with none.
+    [TestMethod]
+    public async Task TestNotAGameHasAnError()
+    {
+        var query = new GameQuery("notes.txt", "Just some notes"u8.ToArray());
+        var result = await query.Initialise();
+        Assert.IsFalse(result);
+        Assert.AreNotEqual(0, query.Errors.Count());
+    }
+
+    [TestMethod]
+    public async Task TestZipSaysWhy()
+    {
+        var query = new GameQuery("game.zip", File.ReadAllBytes("test1.quest"));
+        var result = await query.Initialise();
+        Assert.IsFalse(result);
+        StringAssert.Contains(query.Errors.Single(), "Zipped games");
+    }
 }
