@@ -446,6 +446,10 @@
         value = ProcessTextSection(value, data)
         text = Left(text, open - 1) + value + ProcessTextSection(Mid(text, close + 1), data)
       }
+      else if (open > 0) {
+        // This { has no matching }, so keep it as text and go on from the next {.
+        text = Left(text, open) + ProcessTextSection(Mid(text, open + 1), data)
+      }
 
       return (text)
     ]]>

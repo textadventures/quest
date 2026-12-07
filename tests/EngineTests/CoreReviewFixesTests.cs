@@ -176,6 +176,17 @@ public class CoreReviewFixesTests
     }
 
     /// <summary>
+    /// #3237: a { with no matching } stopped the text processor, so the sections after it were left as they were.
+    /// </summary>
+    [TestMethod]
+    public async Task UnmatchedBrace_IsKeptAndLaterSectionsStillRun()
+    {
+        var driver = await GameDriver.LoadAsync("corereviewfixestest.aslx");
+        await driver.SendCommandAsync("unmatchedtest");
+        driver.Model.Game.Fields.Get("unmatchedtext").ShouldBe("a { b yes c { d e f");
+    }
+
+    /// <summary>
     /// #3231: ObjectListCompact now uses ListContains; it must still remove duplicates and keep the order.
     /// </summary>
     [TestMethod]
