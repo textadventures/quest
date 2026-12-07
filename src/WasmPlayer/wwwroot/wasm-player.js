@@ -555,11 +555,18 @@ async function readZipEntry(bytes, entryName) {
     return null;
 }
 
+// Whether a game file is ASLX rather than a .quest package or a Quest 1–4 game. The engine plays
+// every other file as ASLX, whatever its name (GameLauncher), so a game a chat app saved as
+// "game.aslx.xml" (#3387) is one too: it gets its IFID read, and Debug, like any .aslx.
+function isAslxGameFile(filename) {
+    return !/\.(asl|cas|qsg|quest|quest-save|zip)$/i.test(filename ?? '');
+}
+
 // The IFID of the game in these bytes (an .aslx, or a .quest package), or null.
 async function readGameIfid(bytes, filename) {
     try {
         let aslx = null;
-        if (/\.aslx$/i.test(filename)) aslx = bytes;
+        if (isAslxGameFile(filename)) aslx = bytes;
         else if (/\.quest$/i.test(filename)) aslx = await readZipEntry(bytes, 'game.aslx');
         return aslx ? ifidFromAslxText(new TextDecoder('utf-8').decode(aslx)) : null;
     } catch {
@@ -3741,14 +3748,14 @@ function setLocationParam(name, value) {
 
 // An .aslx game can <include ref="..."/> a library from its own folder, and a picked file brings
 // no folder with it, so the player can choose the game together with its libraries. Of the
-// files chosen, the game is the .quest/.asl/.cas, or else the .aslx whose root element is <asl>
-// (a library's is <library>); every other .aslx is passed on as an adjacent file for
+// files chosen, the game is the .quest/.asl/.cas, or else the file whose root element is <asl>
+// (a library's is <library>), whatever its name (#3387); every other .aslx is passed on as an adjacent file for
 // WorldModel.GetLibraryStream to find. Returns null when no game is among them.
 async function splitPickedGameFiles(files) {
     const read = await Promise.all(files.map(async f => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })));
     const isAslx = f => /\.aslx$/i.test(f.name);
     const game = read.find(f => /\.(quest|asl|cas)$/i.test(f.name))
-        ?? read.find(f => isAslx(f) && aslxRootElement(f.bytes) === 'asl')
+        ?? read.find(f => isAslxGameFile(f.name) && aslxRootElement(f.bytes) === 'asl')
         ?? (read.length === 1 ? read[0] : null);
     if (!game) return null;
     const adjacentFiles = {};
@@ -3983,7 +3990,7 @@ async function fetchGameBytes(url) {
                     return;
                 }
                 // A raw .aslx is the author's own source file: Debug is on for it, as below.
-                await startGame(game.bytes, game.filename, link, null, false, null, null, game.adjacentFiles ?? null, /\.aslx$/i.test(game.filename));
+                await startGame(game.bytes, game.filename, link, null, false, null, null, game.adjacentFiles ?? null, isAslxGameFile(game.filename));
             })();
             return;
         }
@@ -4022,7 +4029,7 @@ async function fetchGameBytes(url) {
                 // allowDebug flag: Save/Restart still behave as a normal
                 // play session (isPreview stays false) since a real save is
                 // still wanted here.
-                const allowDebug = /\.aslx$/i.test(data.filename ?? '');
+                const allowDebug = isAslxGameFile(data.filename);
                 gameFromPickedFiles = !!data.picked;
                 await startGame(data.bytes, data.filename, bc, null, false, null, null, data.adjacentFiles ?? null, allowDebug);
             }
@@ -4065,7 +4072,7 @@ async function fetchGameBytes(url) {
             try {
                 const { bytes, filename, adjacentFiles } = await gamePromise;
                 await startGame(bytes, filename, null, null, false, null, null, adjacentFiles,
-                    /\.aslx$/i.test(filename));
+                    isAslxGameFile(filename));
             } catch (err) {
                 showError('qv/game', false, err);
             }
@@ -4145,7 +4152,7 @@ async function fetchGameBytes(url) {
                 // and source=qv; a published .quest, .asl or .cas gets none. An embedded player
                 // is a reader's example, not the author's work in progress, so it gets none either.
                 await startGame(bytes, filename, null, null, false, null, null, null,
-                    /\.aslx$/i.test(filename) && !embedded);
+                    isAslxGameFile(filename) && !embedded);
             } catch (err) {
                 showError(gameUrl, false, err);
             }

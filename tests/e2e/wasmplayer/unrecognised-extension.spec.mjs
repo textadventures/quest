@@ -14,6 +14,13 @@ test('an .aslx game under another extension starts', async ({ page, baseURL }) =
     if (errorShown) {
         throw new Error(`Expected no load error, got: ${await page.locator('#qv-error').textContent()}`);
     }
+    // An .aslx is the author's source file whatever its name, so Debug is on for it, as for a
+    // plain .aslx opened with ?url= (#2377).
+    await page.waitForTimeout(300);
+    const debugDisplay = await page.$eval('#cmdDebug', el => getComputedStyle(el).display);
+    if (debugDisplay === 'none') {
+        throw new Error('Expected the Debug button for an .aslx game under another extension');
+    }
 });
 
 test('a .zip says why it can\'t be played', async ({ page, baseURL }) => {
