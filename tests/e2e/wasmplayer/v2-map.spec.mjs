@@ -10,7 +10,8 @@
 // - The custom layer is an overlay: shown, it sits above the map (which stays visible), drawing a
 //   room doesn't hide it, and a square redrawn under the same id replaces it. A line and grid
 //   lines drawn with an id are replaced the same way, and Grid_RemoveDrawing takes away whatever
-//   has an id (#3127). An SVG symbol's script and event handlers never run.
+//   has an id (#3127). An SVG symbol's script and event handlers never run. A loaded SVG keeps
+//   the fill and stroke on its root <svg> (#3407), and its <style> styles only that picture (#3408).
 // - setMapInteractive(false) stops panning and zooming but not clicks; setVisible("map", false)
 //   hides the map.
 // - Once shown, the custom layer takes the drawing even after the player has moved (#3125).
@@ -251,13 +252,39 @@ test('v2-map', async ({ baseURL }) => {
             check(m.custom.display === 'inline', 'showCustomLayer(true) shows the custom layer');
             check(m.labels.join() === 'Hall,Library,Attic', 'the map stays visible under it');
             check(m.custom.squares === 1 && m.custom.squareText.join() === 'X' && m.custom.arrows === 1 && m.custom.polygons === 1
-                && m.custom.uses === 1 && m.custom.images === 1,
+                && m.custom.uses === 3 && m.custom.images === 1,
                 `the square, arrow, shape, SVG symbol and image are on the custom layer (${JSON.stringify(m.custom)})`);
             const svgSafe = await page.evaluate(() => {
                 const symbol = document.querySelector('[data-qv-part="map"] svg defs symbol');
                 return { ran: window.svgScriptRan === true, script: !!symbol?.querySelector('script'), handler: !!symbol?.querySelector('[onclick]') };
             });
             check(!svgSafe.ran && !svgSafe.script && !svgSafe.handler, "an SVG symbol's script and handlers are removed, and never run");
+            const pictures = await page.evaluate(() => {
+                const [, outline, styled] = document.querySelectorAll('[data-qv-part="map"] svg defs symbol');
+                const style = (el) => el && getComputedStyle(el);
+                const roomLabel = document.querySelector('[data-qv-part="map"] g[data-z]:not(.qv-map-custom) text');
+                const roomFill = document.querySelector('[data-qv-part="map"] g[data-z]:not(.qv-map-custom) rect');
+                const exit = document.querySelector('[data-qv-part="map"] g[data-z]:not(.qv-map-custom) path');
+                return {
+                    outlineFill: style(outline?.querySelector('rect'))?.fill,
+                    outlineStroke: style(outline?.querySelector('rect'))?.stroke,
+                    outlineWidth: style(outline?.querySelector('rect'))?.strokeWidth,
+                    styledRect: style(styled?.querySelector('rect'))?.fill,
+                    styledCircle: style(styled?.querySelector('circle'))?.fill,
+                    styledText: style(styled?.querySelector('text'))?.fill,
+                    roomLabel: style(roomLabel)?.fill,
+                    roomFill: style(roomFill)?.fill,
+                    customSquare: style(document.querySelector('.qv-map-custom rect'))?.fill,
+                    exit: style(exit)?.stroke,
+                };
+            });
+            check(pictures.outlineFill === 'none' && pictures.outlineStroke === 'rgb(255, 0, 0)' && pictures.outlineWidth === '2px',
+                `a picture keeps the fill and stroke set on its root <svg> (#3407) (${JSON.stringify(pictures)})`);
+            check(pictures.styledRect === 'rgb(128, 0, 128)' && pictures.styledCircle === 'rgb(0, 255, 0)' && pictures.styledText === 'rgb(255, 255, 255)',
+                `a picture's <style> styles the picture, inside @media too (${JSON.stringify(pictures)})`);
+            check(pictures.roomLabel !== 'rgb(255, 255, 255)' && pictures.roomFill !== 'rgb(128, 0, 128)'
+                && pictures.customSquare !== 'rgb(128, 0, 128)' && pictures.exit !== 'rgb(255, 255, 255)',
+                `a picture's <style> doesn't style the map's rooms, labels or exits (#3408) (${JSON.stringify(pictures)})`);
             const imageBox = await page.evaluate(() => {
                 const image = document.querySelector('.qv-map-custom image');
                 return [image.getAttribute('x'), image.getAttribute('width')];
@@ -279,7 +306,7 @@ test('v2-map', async ({ baseURL }) => {
             await send(page, 'unlines', 'Lines removed.');
             m = await map(page);
             check(m.custom.lineYs.join() === '-30' && m.custom.gridLines.length === 0 && m.custom.images === 0
-                && m.custom.squares === 1 && m.custom.polygons === 1 && m.custom.uses === 1,
+                && m.custom.squares === 1 && m.custom.polygons === 1 && m.custom.uses === 3,
                 `Grid_RemoveDrawing removes the line, grid lines and image with those ids, and nothing else (${JSON.stringify(m.custom)})`);
 
             await send(page, 'south', 'A hall.');
@@ -358,7 +385,7 @@ test('v2-map', async ({ baseURL }) => {
             const m = await map(page);
             check(m.labels.join() === 'Hall,Library' && m.shown, `loading a save redraws the saved game's map (${m.labels})`);
             check(m.custom.display === 'inline' && m.custom.squares === 1 && m.custom.squareText.join() === 'X'
-                && m.custom.arrows === 1 && m.custom.polygons === 1 && m.custom.uses === 1 && m.custom.images === 1,
+                && m.custom.arrows === 1 && m.custom.polygons === 1 && m.custom.uses === 3 && m.custom.images === 1,
                 `loading a save draws the custom layer again, and shows it (${JSON.stringify(m.custom)})`);
             check(m.custom.lineYs.join() === '-30' && m.custom.gridLines.length === 1 && m.custom.gridLines[0].endsWith('M0,240L60,240'),
                 `and only the last grid lines drawn under an id, and not a line removed by id (${JSON.stringify(m.custom)})`);

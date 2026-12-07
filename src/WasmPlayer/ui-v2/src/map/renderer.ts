@@ -56,6 +56,53 @@ function svg<K extends keyof SVGElementTagNameMap>(name: K, attributes: Record<s
     return element;
 }
 
+// A loaded picture's root <svg> attributes that place or size it, rather than style what's in it.
+const ROOT_ONLY_ATTRIBUTES = new Set(['viewBox', 'width', 'height', 'x', 'y', 'id', 'version', 'preserveAspectRatio', 'baseProfile']);
+
+/**
+ * Keeps a loaded picture's <style> to the picture. In the page a <style> applies to the whole
+ * document, so a rule such as `text { fill: white }` would restyle the map's own labels. Each
+ * selector is put under the symbol's id instead: browsers style what a <use> draws by matching
+ * the elements inside the symbol, so the picture still gets its styling. A rule whose selector
+ * can't be scoped (one with a pseudo-element) is dropped.
+ */
+function scopeStyle(style: Element, symbolId: string): void {
+    const type = style.getAttribute('type');
+    if (type && type.trim().toLowerCase() !== 'text/css') {
+        style.remove();
+        return;
+    }
+    const sheet = new CSSStyleSheet();
+    // replaceSync leaves out @import, so a picture can't pull in other CSS either.
+    try {
+        sheet.replaceSync(style.textContent ?? '');
+    } catch {
+        style.remove();
+        return;
+    }
+    scopeRules(sheet, symbolId);
+    style.textContent = [...sheet.cssRules].map((rule) => rule.cssText).join('\n');
+}
+
+function scopeRules(parent: CSSStyleSheet | CSSGroupingRule, symbolId: string): void {
+    for (let i = parent.cssRules.length - 1; i >= 0; i--) {
+        const rule = parent.cssRules[i];
+        if (rule instanceof CSSStyleRule) {
+            // Rules nested in this one are relative to it, so they're scoped with it.
+            const scoped = `#${symbolId} :is(${rule.selectorText})`;
+            rule.selectorText = scoped;
+            if (rule.selectorText !== scoped) parent.deleteRule(i);
+        } else if (rule instanceof CSSMediaRule || rule instanceof CSSSupportsRule
+            || rule instanceof CSSLayerBlockRule || rule instanceof CSSContainerRule) {
+            scopeRules(rule, symbolId);
+        } else if (!(rule instanceof CSSKeyframesRule || rule instanceof CSSFontFaceRule
+            || rule instanceof CSSNamespaceRule || rule instanceof CSSLayerStatementRule)) {
+            // Anything else (@scope, @page) would reach outside the picture.
+            parent.deleteRule(i);
+        }
+    }
+}
+
 /** One z-level, or the custom layer: groups drawn in order, so labels and borders stay above fills (#1038). */
 class Layer {
     readonly g = svg('g');
@@ -522,7 +569,14 @@ class SvgMap implements MapView {
             ?? (source.hasAttribute('width') && source.hasAttribute('height')
                 ? `0 0 ${num(source.getAttribute('width'))} ${num(source.getAttribute('height'))}` : null);
         if (viewBox) symbol.setAttribute('viewBox', viewBox);
-        for (const child of [...source.childNodes]) symbol.append(document.importNode(child, true));
+        // Styling on the root <svg> (Lucide and Feather icons put fill="none" stroke="currentColor"
+        // there) goes on a <g> round the picture, since the root itself isn't copied.
+        const styling = [...source.attributes].filter((a) => !ROOT_ONLY_ATTRIBUTES.has(a.name) && !/^xmlns(:|$)/.test(a.name));
+        const content = styling.length ? svg('g') : symbol;
+        for (const attribute of styling) content.setAttributeNS(attribute.namespaceURI, attribute.name, attribute.value);
+        for (const child of [...source.childNodes]) content.append(document.importNode(child, true));
+        if (content !== symbol) symbol.append(content);
+        for (const style of symbol.querySelectorAll('style')) scopeStyle(style, symbolId);
         const previous = this.#symbols.get(String(id));
         if (previous) this.#defs.querySelector(`#${previous}`)?.remove();
         this.#defs.append(symbol);
