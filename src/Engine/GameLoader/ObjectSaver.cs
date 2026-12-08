@@ -15,14 +15,8 @@ internal partial class GameSaver
                 GameSaver = GameSaver
             };
 
-            // A saved game is written in creation order, so that loading it lists every parent's
-            // children as they were listed when it was saved (see Elements.AddToParentIndex). The
-            // Editor's order is SortIndex, which moving an object in the tree changes.
-            var allObjects = (writer.Mode == SaveMode.SavedGame
-                    ? worldModel.Elements.GetElements(ElementType.Object).OrderBy(o => o.CreationOrder)
-                    : worldModel.Elements.GetElements(ElementType.Object)
-                        .OrderBy(o => o.MetaFields[MetaFieldDefinitions.SortIndex]))
-                .ToArray();
+            var allObjects = worldModel.Elements.GetElements(ElementType.Object)
+                .OrderBy(o => o.MetaFields[MetaFieldDefinitions.SortIndex]).ToArray();
 
             // An object is normally written nested inside its parent's XML element. If the parent
             // isn't written by this save (e.g. it comes from an included library in an Editor
@@ -40,7 +34,7 @@ internal partial class GameSaver
         private void SaveObjectAndChildren(GameXmlWriter writer, ILookup<Element, Element> childrenByParent, Element e, ObjectSaver saver)
         {
             saver.StartSave(writer, e);
-            // allObjects is already in order, and ToLookup keeps that order.
+            // allObjects is already in SortIndex order, and ToLookup keeps that order.
             foreach (var child in childrenByParent[e])
             {
                 SaveObjectAndChildren(writer, childrenByParent, child, saver);

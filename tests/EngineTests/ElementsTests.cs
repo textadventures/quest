@@ -102,17 +102,16 @@ public class ElementsTests
     }
 
     [TestMethod]
-    public void ChildrenStayInCreationOrderWhenMoved()
+    public void AMovedChildGoesToTheEnd()
     {
         var a = _worldModel.Elements.Get("a");
         var b = _worldModel.Elements.Get("b");
         var c = _worldModel.Elements.Get("c");
 
-        // c goes among a's children by when it was created, and back before d when it returns
         c.Parent = a;
-        CollectionAssert.AreEqual(new[] { "b", "c", "e" }, DirectChildNames("a"));
+        CollectionAssert.AreEqual(new[] { "b", "e", "c" }, DirectChildNames("a"));
         c.Parent = b;
-        CollectionAssert.AreEqual(new[] { "c", "d" }, DirectChildNames("b"));
+        CollectionAssert.AreEqual(new[] { "d", "c" }, DirectChildNames("b"));
     }
 
     [TestMethod]
@@ -124,12 +123,12 @@ public class ElementsTests
     }
 
     [TestMethod]
-    public void RootElementsStayInCreationOrder()
+    public void AnElementMovedToTheRootGoesToTheEnd()
     {
         var a = _worldModel.Elements.Get("a");
         a.Parent = _worldModel.Elements.Get("f");
         a.Parent = null;
-        CollectionAssert.AreEqual(new[] { "a", "f" },
+        CollectionAssert.AreEqual(new[] { "f", "a" },
             _worldModel.Elements.GetDirectChildren(null)
                 .Where(e => e.ElemType == ElementType.Object && e.Name is "a" or "f")
                 .Select(e => e.Name).ToArray());
