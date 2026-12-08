@@ -1,0 +1,53 @@
+<asl version="610">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="childordertest" />
+  <object name="room">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="editor_object" />
+      <inherit name="editor_player" />
+      <!-- WearGarment sets the parent the gi already has -->
+      <object name="gi">
+        <inherit name="editor_object" />
+        <inherit name="wearable" />
+        <attr name="_initialise_" type="script">
+          WearGarment (this)
+        </attr>
+      </object>
+      <object name="ball">
+        <inherit name="editor_object" />
+        <take />
+      </object>
+      <object name="box">
+        <inherit name="editor_object" />
+        <inherit name="container_open" />
+        <take />
+      </object>
+      <object name="food">
+        <inherit name="editor_object" />
+        <take />
+      </object>
+    </object>
+    <object name="stone">
+      <inherit name="editor_object" />
+      <take />
+    </object>
+  </object>
+  <walkthrough name="verify">
+    <steps>
+      <![CDATA[
+      assert:Join(ObjectListToStringList(ScopeInventory(), "name"), ",") = "gi,ball,box,food"
+      drop ball
+      assert:Join(ObjectListToStringList(GetDirectChildren(room), "name"), ",") = "player,ball,stone"
+      take stone
+      take ball
+      assert:Join(ObjectListToStringList(ScopeInventory(), "name"), ",") = "gi,ball,box,food,stone"
+      put food in box
+      assert:Join(ObjectListToStringList(ScopeInventory(), "name"), ",") = "gi,ball,box,food,stone"
+      take food
+      assert:Join(ObjectListToStringList(ScopeInventory(), "name"), ",") = "gi,ball,box,food,stone"
+      ]]>
+    </steps>
+  </walkthrough>
+</asl>

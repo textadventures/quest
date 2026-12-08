@@ -27,6 +27,9 @@ public class Elements
     private readonly Dictionary<Element, int> _nextSortIndexByParent = [];
     private int _nextRootSortIndex;
 
+    // Next Element.CreationOrder to hand out.
+    private long _nextCreationOrder;
+
     // Library elements that a same-named element has overridden, by name. An override replaces the
     // original in the live graph, but renaming the override (the "copy a library function into the
     // game, then rename it" flow) must leave the original in place, as it would after a reload.
@@ -79,6 +82,12 @@ public class Elements
             var oldElement = _allElements[key];
             Unregister(oldElement);
 
+            // Quest 5 kept the overriding element in the overridden one's place
+            if (e.CreationOrder < 0)
+            {
+                e.CreationOrder = oldElement.CreationOrder;
+            }
+
             if (oldElement.MetaFields[MetaFieldDefinitions.Library])
             {
                 _overriddenLibraryElements[key] = oldElement;
@@ -117,6 +126,12 @@ public class Elements
         _elements[t][key] = e;
         var list = _elementsLists[t];
         list.Insert(saveOrderIndex is { } index ? Math.Clamp(index, 0, list.Count) : list.Count, e);
+
+        // An element that comes back (undoing its removal, say) keeps its original place
+        if (e.CreationOrder < 0)
+        {
+            e.CreationOrder = _nextCreationOrder++;
+        }
 
         // Baseline parent-index registration. Covers both fresh elements (Parent is still null
         // at this point) and clones (Parent may already be set, copied from the clone source by
@@ -203,25 +218,49 @@ public class Elements
             return;
         }
 
+        if (oldParent == newParent)
+        {
+            // Setting the parent it already has (WearGarment does) must not move it
+            return;
+        }
+
         RemoveFromParentIndex(child, oldParent);
         AddToParentIndex(child, newParent);
     }
 
+    // Keeps each list of children in creation order, which is what Quest 5 gave: an object goes
+    // back to its own place among its new siblings, not to the end. Children are listed in the
+    // order of the game file (or, after loading a saved game, of the save, which writes them in
+    // SortIndex order), so moving an object in the game never changes where it is listed.
     private void AddToParentIndex(Element child, Element? parent)
     {
+        List<Element> children;
         if (parent == null)
         {
-            _rootElements.Add(child);
-            return;
+            children = _rootElements;
         }
-
-        if (!_childrenByParent.TryGetValue(parent, out var children))
+        else if (!_childrenByParent.TryGetValue(parent, out children!))
         {
             children = [];
             _childrenByParent[parent] = children;
         }
 
-        children.Add(child);
+        // Loading adds elements in creation order, so appending is the usual case
+        var index = children.Count;
+        if (index > 0 && children[index - 1].CreationOrder > child.CreationOrder)
+        {
+            index = children.BinarySearch(child, CreationOrderComparer.Instance);
+            index = index < 0 ? ~index : index;
+        }
+
+        children.Insert(index, child);
+    }
+
+    private sealed class CreationOrderComparer : IComparer<Element>
+    {
+        public static readonly CreationOrderComparer Instance = new();
+
+        public int Compare(Element? x, Element? y) => (x?.CreationOrder ?? -1).CompareTo(y?.CreationOrder ?? -1);
     }
 
     private void RemoveFromParentIndex(Element child, Element? parent)
