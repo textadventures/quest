@@ -102,6 +102,43 @@ public class ElementsTests
     }
 
     [TestMethod]
+    public void ChildrenStayInCreationOrderWhenMoved()
+    {
+        var a = _worldModel.Elements.Get("a");
+        var b = _worldModel.Elements.Get("b");
+        var c = _worldModel.Elements.Get("c");
+
+        // c goes among a's children by when it was created, and back before d when it returns
+        c.Parent = a;
+        CollectionAssert.AreEqual(new[] { "b", "c", "e" }, DirectChildNames("a"));
+        c.Parent = b;
+        CollectionAssert.AreEqual(new[] { "c", "d" }, DirectChildNames("b"));
+    }
+
+    [TestMethod]
+    public void SettingTheSameParentKeepsThePlace()
+    {
+        var c = _worldModel.Elements.Get("c");
+        c.Parent = _worldModel.Elements.Get("b");
+        CollectionAssert.AreEqual(new[] { "c", "d" }, DirectChildNames("b"));
+    }
+
+    [TestMethod]
+    public void RootElementsStayInCreationOrder()
+    {
+        var a = _worldModel.Elements.Get("a");
+        a.Parent = _worldModel.Elements.Get("f");
+        a.Parent = null;
+        CollectionAssert.AreEqual(new[] { "a", "f" },
+            _worldModel.Elements.GetDirectChildren(null)
+                .Where(e => e.ElemType == ElementType.Object && e.Name is "a" or "f")
+                .Select(e => e.Name).ToArray());
+    }
+
+    private string[] DirectChildNames(string parent) =>
+        _worldModel.Elements.GetDirectChildren(_worldModel.Elements.Get(parent)).Select(e => e.Name).ToArray();
+
+    [TestMethod]
     public void UpdateParentByFieldName()
     {
         var element = _worldModel.GetElementFactory(ElementType.Object).Create("element");

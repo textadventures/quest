@@ -57,6 +57,10 @@ public class Element : IComparable
 
     private Element? _parent;
 
+    // When the element was first added to the game, counting from 0, or -1 before then. A parent's
+    // children are listed in this order (see Elements.AddToParentIndex), as in Quest 5.
+    internal long CreationOrder { get; set; } = -1;
+
     private string? _text;
     private ElementType _elemType;
 
