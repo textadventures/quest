@@ -229,9 +229,9 @@ public class Elements
     }
 
     // Keeps each list of children in creation order, which is what Quest 5 gave: an object goes
-    // back to its own place among its new siblings, not to the end. Children are listed in the
-    // order of the game file (or, after loading a saved game, of the save, which writes them in
-    // SortIndex order), so moving an object in the game never changes where it is listed.
+    // back to its own place among its new siblings, not to the end. So children are listed in the
+    // game file's order, however objects move. A saved game is written in creation order too (see
+    // ObjectsSaver), so loading it keeps the order, which Quest 5 didn't.
     private void AddToParentIndex(Element child, Element? parent)
     {
         List<Element> children;
