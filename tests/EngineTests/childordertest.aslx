@@ -29,24 +29,32 @@
         <take />
       </object>
     </object>
+    <command name="hum">
+      <pattern>hum</pattern>
+      <script>msg ("You hum.")</script>
+    </command>
     <object name="stone">
       <inherit name="editor_object" />
       <take />
     </object>
   </object>
+  <command name="movehum">
+    <pattern>move hum command</pattern>
+    <script>hum.parent = player</script>
+  </command>
   <walkthrough name="verify">
     <steps>
       <![CDATA[
       assert:Join(ObjectListToStringList(ScopeInventory(), "name"), ",") = "gi,ball,box,food"
       drop ball
-      assert:Join(ObjectListToStringList(GetDirectChildren(room), "name"), ",") = "player,ball,stone"
+      assert:Join(ObjectListToStringList(GetDirectChildren(room), "name"), ",") = "player,stone,ball"
       take stone
       take ball
-      assert:Join(ObjectListToStringList(ScopeInventory(), "name"), ",") = "gi,ball,box,food,stone"
+      assert:Join(ObjectListToStringList(ScopeInventory(), "name"), ",") = "gi,box,food,stone,ball"
       put food in box
-      assert:Join(ObjectListToStringList(ScopeInventory(), "name"), ",") = "gi,ball,box,food,stone"
+      assert:Join(ObjectListToStringList(ScopeInventory(), "name"), ",") = "gi,box,food,stone,ball"
       take food
-      assert:Join(ObjectListToStringList(ScopeInventory(), "name"), ",") = "gi,ball,box,food,stone"
+      assert:Join(ObjectListToStringList(ScopeInventory(), "name"), ",") = "gi,box,stone,ball,food"
       ]]>
     </steps>
   </walkthrough>

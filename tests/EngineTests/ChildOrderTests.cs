@@ -6,10 +6,9 @@ using QuestViva.Engine.GameLoader;
 
 namespace QuestViva.EngineTests;
 
-// Issue #3415: a parent's children are listed in the order the objects were created (the
-// game file's order), as in Quest 5. 6.0's parent index put a moved object at the end of its
-// new parent's children instead, and also when its parent was set to the one it already had,
-// as WearGarment does. A saved game keeps the order.
+// Issue #3415: a parent's children are listed in the order they arrived in it: the game file's
+// order to start with, and a moved object goes to the end. Setting an object's parent to the one
+// it already has, as WearGarment does, must not move it, and a saved game keeps the order.
 [TestClass]
 public class ChildOrderTests
 {
@@ -48,15 +47,52 @@ public class ChildOrderTests
         await driver.SendCommandAsync("drop ball");
         await driver.SendCommandAsync("take stone");
         await driver.SendCommandAsync("take ball");
-        Assert.AreEqual("gi,ball,box,food,stone", Inventory(driver.Model));
+        Assert.AreEqual("gi,box,food,stone,ball", Inventory(driver.Model));
 
         var saveData = driver.Model.Save(SaveMode.SavedGame);
         var restored = await GameDriver.LoadAsync(
             new GameData(File.ReadAllBytes("childordertest.aslx"), "childordertest.aslx"),
             saveData: new MemoryStream(Encoding.UTF8.GetBytes(saveData)));
 
-        Assert.AreEqual("gi,ball,box,food,stone", Inventory(restored.Model));
+        Assert.AreEqual("gi,box,food,stone,ball", Inventory(restored.Model));
     }
+
+    [TestMethod]
+    public async Task UndoingAMoveIsSavedInTheListedOrder()
+    {
+        var driver = await GameDriver.LoadAsync("childordertest.aslx");
+        await driver.SendCommandAsync("drop ball");
+        await driver.SendCommandAsync("undo");
+        var listed = Inventory(driver.Model);
+
+        var restored = await RestoreAsync(driver);
+
+        Assert.AreEqual(listed, Inventory(restored.Model));
+    }
+
+    [TestMethod]
+    public async Task AMovedCommandIsSavedInTheListedOrder()
+    {
+        var driver = await GameDriver.LoadAsync("childordertest.aslx");
+        // A command's SortIndex doesn't change when it moves in a game, so hum keeps the 1 it had
+        // in the room, which is the ball's place among the player's children
+        await driver.SendCommandAsync("move hum command");
+        var listed = DirectChildren(driver.Model, "player");
+        Assert.AreEqual("gi,ball,box,food,hum", listed);
+
+        var restored = await RestoreAsync(driver);
+
+        Assert.AreEqual(listed, DirectChildren(restored.Model, "player"));
+    }
+
+    private static async Task<GameDriver> RestoreAsync(GameDriver driver) =>
+        await GameDriver.LoadAsync(
+            new GameData(File.ReadAllBytes("childordertest.aslx"), "childordertest.aslx"),
+            saveData: new MemoryStream(Encoding.UTF8.GetBytes(driver.Model.Save(SaveMode.SavedGame))));
+
+    private static string DirectChildren(WorldModel worldModel, string parent) =>
+        string.Join(",", worldModel.Elements.GetDirectChildren(worldModel.Elements.Get(parent))
+            .Where(e => e.ElemType == ElementType.Object).Select(e => e.Name));
 
     // Everything the player holds, in the order ScopeInventory and the inventory pane use
     private static string Inventory(WorldModel worldModel) =>
