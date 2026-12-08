@@ -29,11 +29,19 @@
         <take />
       </object>
     </object>
+    <command name="hum">
+      <pattern>hum</pattern>
+      <script>msg ("You hum.")</script>
+    </command>
     <object name="stone">
       <inherit name="editor_object" />
       <take />
     </object>
   </object>
+  <command name="movehum">
+    <pattern>move hum command</pattern>
+    <script>hum.parent = player</script>
+  </command>
   <walkthrough name="verify">
     <steps>
       <![CDATA[

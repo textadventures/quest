@@ -15,8 +15,23 @@ internal partial class GameSaver
                 GameSaver = GameSaver
             };
 
-            var allObjects = worldModel.Elements.GetElements(ElementType.Object)
-                .OrderBy(o => o.MetaFields[MetaFieldDefinitions.SortIndex]).ToArray();
+            // A saved game is written in the order the game lists each parent's children, so that
+            // loading it lists them the same way. SortIndex can disagree: undo restores it without
+            // moving an object back in the list, and a moved command or turn script keeps its own.
+            // The Editor's order is SortIndex, which reordering the tree changes.
+            Element[] allObjects;
+            if (writer.Mode == SaveMode.SavedGame)
+            {
+                var listed = ListedOrder(worldModel.Elements);
+                allObjects = worldModel.Elements.GetElements(ElementType.Object)
+                    .OrderBy(o => listed.GetValueOrDefault(o, int.MaxValue))
+                    .ThenBy(o => o.MetaFields[MetaFieldDefinitions.SortIndex]).ToArray();
+            }
+            else
+            {
+                allObjects = worldModel.Elements.GetElements(ElementType.Object)
+                    .OrderBy(o => o.MetaFields[MetaFieldDefinitions.SortIndex]).ToArray();
+            }
 
             // An object is normally written nested inside its parent's XML element. If the parent
             // isn't written by this save (e.g. it comes from an included library in an Editor
@@ -31,10 +46,28 @@ internal partial class GameSaver
 
         public GameSaver GameSaver { get; set; } = null!;
 
+        // Each element's position in a walk of the parent -> children index from the root
+        private static Dictionary<Element, int> ListedOrder(Elements elements)
+        {
+            var result = new Dictionary<Element, int>();
+            var pending = new Stack<Element>(elements.GetDirectChildren(null).Reverse());
+            while (pending.Count > 0)
+            {
+                var e = pending.Pop();
+                if (!result.TryAdd(e, result.Count)) continue;
+                foreach (var child in elements.GetDirectChildren(e).Reverse())
+                {
+                    pending.Push(child);
+                }
+            }
+
+            return result;
+        }
+
         private void SaveObjectAndChildren(GameXmlWriter writer, ILookup<Element, Element> childrenByParent, Element e, ObjectSaver saver)
         {
             saver.StartSave(writer, e);
-            // allObjects is already in SortIndex order, and ToLookup keeps that order.
+            // allObjects is already in order, and ToLookup keeps that order.
             foreach (var child in childrenByParent[e])
             {
                 SaveObjectAndChildren(writer, childrenByParent, child, saver);

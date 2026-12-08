@@ -205,8 +205,7 @@ public class Elements
 
         if (oldParent == newParent)
         {
-            // Setting the parent it already has (WearGarment does) must not move it to the end:
-            // SortIndex, which saved games are written in, doesn't move either
+            // Setting the parent it already has (WearGarment does) must not move it to the end
             return;
         }
 
