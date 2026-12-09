@@ -917,8 +917,10 @@ async function beginBehindStartScreen() {
     } finally {
         startupPlays = null;
     }
+    // A Preview that starts by replaying a record keeps the clock held until the replay is over
+    // (see runReplay)
     if (blockedMedia.size === 0) {
-        releaseClock();
+        if (!replay) releaseClock();
         return;
     }
 
@@ -942,7 +944,7 @@ async function beginBehindStartScreen() {
     beginWaitMs = Math.round(performance.now() - beginShownAt);
     beginShowing = false;
     playBlockedMedia();
-    releaseClock();
+    if (!replay) releaseClock();
 }
 
 // Applies a resolved chrome-strings dictionary (see ChromeStrings.Resolve in
@@ -1804,6 +1806,9 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
     // the seed for later Restarts.
     replayRecord = isPreview && !saveBytes && !recordWalkthrough && !runWalkthrough ? validReplayRecord(replayRecord) : null;
     if (replayRecord) Bridge.SetRandomSeed(replayRecord.seed);
+    // From before the game starts, as for Replay to here's restart: the game's start then runs as
+    // a replay does, with a pause in it skipped, and its output not taken as a step's.
+    if (replayRecord) beginReplay(replayRecord.steps);
     if (testParams.has('transcript')) Bridge.StartTranscriptCapture();
     if (isPreview) Bridge.SetEditorPlayTest();
     if (isPreview || allowDebug) Bridge.SetAuthorSession();
@@ -1845,8 +1850,9 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
                 // The Preview pane header's Replay to here: the same as the player's own button.
                 replayToHere();
             } else if (data.type === 'replay-record-request' && isPreview && data.editor === editorLinkId) {
-                // The Preview is moving from the pane to a tab of its own, which replays this.
-                editorChannel.postMessage({ type: 'replay-record', editor: editorLinkId, id: data.id, record: currentReplayRecord() });
+                // The Preview is moving from the pane to a tab of its own, which replays this. Once
+                // the turn that's running is over, so its step has all its output.
+                whenNoTurnInFlight().then(() => editorChannel.postMessage({ type: 'replay-record', editor: editorLinkId, id: data.id, record: currentReplayRecord() }));
             } else if (data.type === 'open-debugger' && isPreview && data.editor === editorLinkId) {
                 // The Preview pane header's Debug button on a narrow window: an embedded player
                 // shows none of its own. On a wide one the editor shows its own Debugger panel.
@@ -1888,6 +1894,7 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
         // pickers; just show the error, editor-style.
         showGameLoadError(errors, !bc, gameFromPickedFiles);
         reportProgress('failed', errors.join(' ') || 'Unknown error');
+        if (replayRecord) endReplay();
         return false;
     }
     resetBugReportSteps(!!saveBytes);
@@ -1950,8 +1957,7 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
     } else if (runWalkthrough) {
         await runWalkthroughStandalone(runWalkthrough);
     } else if (replayRecord) {
-        await new Promise(resolve => setTimeout(resolve, 0));
-        await runReplay(replayRecord.steps, async () => true);
+        await runReplay(async () => true);
     }
 
     return true;
@@ -2069,7 +2075,8 @@ function normaliseOutput(text) {
 
 async function replayToHere() {
     if (!canReplay()) return;
-    await runReplay(bugReportSteps, () => restartGame(null, { seed: recordSeed }));
+    beginReplay(bugReportSteps);
+    await runReplay(() => restartGame(null, { seed: recordSeed }));
 }
 
 // What Replay to here would replay, for a Preview moving from the editor's pane to a tab of its
@@ -2100,16 +2107,30 @@ function validReplayRecord(record) {
     return steps.length > 0 ? { seed: record.seed, steps } : null;
 }
 
-// Replays steps (as bugReportSteps keeps them) in a game that start() starts, resolving to
-// whether it did: Replay to here restarts the game, and a Preview that starts with a record has
-// just started it.
-async function runReplay(steps, start) {
+// A replay of steps (as bugReportSteps keeps them) is starting: the clock stops, and the game's
+// output goes to the replay. runReplay then replays them, or endReplay gives up.
+function beginReplay(steps) {
     replay = { steps, replayed: [], index: -1, output: '' };
     playerUi?.stopClock();
     holdClock();
     walkthroughStatusMode = 'replay';
     updateWalkthroughStatusUi();
     updateReplayUi();
+}
+
+function endReplay() {
+    replay = null;
+    walkthroughStatusMode = null;
+    updateWalkthroughStatusUi();
+    releaseClock();
+    updateReplayUi();
+}
+
+// Replays the steps beginReplay was given in a game that start() starts, which resolves to
+// whether it did: Replay to here restarts the game, and a Preview that starts with a record has
+// already started it.
+async function runReplay(start) {
+    const steps = replay.steps;
     let started = false;
     let error = null;
     try {
@@ -2136,11 +2157,7 @@ async function runReplay(steps, start) {
             bugReportSteps = replay.replayed;
             outputStep = bugReportSteps.at(-1) ?? null;
         }
-        replay = null;
-        walkthroughStatusMode = null;
-        updateWalkthroughStatusUi();
-        releaseClock();
-        updateReplayUi();
+        endReplay();
     }
 }
 

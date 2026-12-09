@@ -1,6 +1,6 @@
 // Open in new tab from the Preview pane's header carries on from where the pane's game is (#3401):
 //   1. The tab replays what was played in the pane, with the same random numbers, so it's in the
-//      same room with the same state.
+//      same room with the same state, with a pause in the game's start.
 //   2. The tab's own Replay to here then works, with the pane's steps in its record.
 //
 // Requires both dev servers running (./dev.sh): AppShell on 5174, proxying /player to WasmPlayer.
@@ -32,13 +32,14 @@ test('preview-pane-to-tab', async ({ baseURL }) => {
         await page.waitForSelector('button[title="Preview game"]', { timeout: 30000 });
 
         // A second room north of the first, and a random number picked when the game starts, so
-        // the tab has to replay the move, with the pane's seed, to match.
+        // the tab has to replay the move, with the pane's seed, to match. And a pause in the start,
+        // whose end is a step of its own.
         await page.click('button[title="Raw XML code view"]');
         await page.waitForSelector('.cm-editor', { timeout: 5000 });
         const xml = await page.locator('.cm-content').first().innerText();
         if (!xml.includes('<object name="room">') || !xml.includes('</game>')) throw new Error(`Unexpected new game XML: ${xml}`);
         const edited = xml
-            .replace('</game>', '<start type="script">game.luck = GetRandomInt(1, 1000000)</start>\n</game>')
+            .replace('</game>', '<start type="script">game.luck = GetRandomInt(1, 1000000)\nmsg ("Before the pause.")\nrequest (Pause, "1500")\nmsg ("After the pause.")</start>\n</game>')
             .replace('<object name="room">', '<object name="room">\n<exit alias="north" to="hall"><inherit name="northdirection" /></exit>')
             .replace('</asl>', '<object name="hall"><inherit name="editor_room" /><description>You are in the hall.</description></object>\n</asl>');
         const cm = page.locator('.cm-editor .cm-content').first();
@@ -68,7 +69,7 @@ test('preview-pane-to-tab', async ({ baseURL }) => {
         // Play in the pane
         const frame = await openPreview(page);
         // Once the game has started, so its opening text isn't taken as part of the first command's
-        await frame.waitForFunction(() => document.querySelector('[data-qv-part="output"]')?.textContent.includes('You are in a room.')
+        await frame.waitForFunction(() => document.querySelector('[data-qv-part="output"]')?.textContent.includes('After the pause.')
             && document.querySelector('qv-command-bar input'), null, { timeout: 60000 });
         const command = frame.locator('qv-command-bar input');
         for (const [n, word] of [[1, 'north'], [2, 'look']]) {
@@ -91,13 +92,17 @@ test('preview-pane-to-tab', async ({ baseURL }) => {
         const tabState = await tab.evaluate(() => window.QuestVivaTest.replayState());
         const tabSteps = tabState.steps.filter(s => !s.startsWith('tick:'));
         if (JSON.stringify(tabSteps) !== JSON.stringify(paneSteps)) throw new Error(`The tab's record isn't the pane's: pane ${JSON.stringify(paneSteps)}, tab ${JSON.stringify(tabSteps)}`);
+        if (!tabState.steps.includes('pause:')) throw new Error(`The pane's record has no end of the start's pause: ${JSON.stringify(tabState.steps)}`);
         if (tabState.changedStep !== null || await tab.locator('.qv-replay-notice').count()) throw new Error(`The tab marked a changed step, though nothing was edited: ${JSON.stringify(tabState)}`);
         if (await page.locator('.preview-pane').count()) throw new Error('The pane stayed open after Open in new tab');
         console.log('PASS: Open in new tab from the pane replays the pane\'s game, to the same room and random numbers');
 
         // 2: the tab's Replay to here
+        // A replay starts the game again with a fresh copy of the UI, so the output is a new element
+        await tab.evaluate(() => { window.__outputBeforeReplay = document.querySelector('[data-qv-part="output"]'); });
         await tab.click('#cmdReplay');
-        await tab.waitForFunction(() => window.QuestVivaTest.replayState().replaying, null, { timeout: 10000 }).catch(() => {});
+        await tab.waitForFunction(() => document.querySelector('[data-qv-part="output"]') !== window.__outputBeforeReplay, null, { timeout: 30000 })
+            .catch(() => { throw new Error('The tab\'s Replay to here didn\'t start the game again'); });
         await waitForReplayed(tab, 'The tab\'s Replay to here didn\'t finish');
         const afterReplay = await where(tab);
         if (JSON.stringify(afterReplay) !== JSON.stringify(inPane)) throw new Error(`The tab's Replay to here didn't get back to the same place: ${JSON.stringify(afterReplay)}`);

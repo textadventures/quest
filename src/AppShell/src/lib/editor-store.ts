@@ -1114,30 +1114,38 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
     };
 
     if (opts?.newTab || !previewPaneAvailable) {
-        // A plain Preview moving out of the pane carries on from where the pane's game is: the tab
-        // replays what was played there, as Replay to here would (#3401).
-        if (walkthrough == null) start.replay = await requestPaneReplayRecord();
-        if (_paneLink) detachPaneLink();
-        previewPane.set(null);
         // In Electron the window is the editor's origin, so without noopener the game in it could
         // reach this window's electronApp through window.opener. The browser keeps the opener, so
-        // Show in editor can bring this tab to the front.
+        // Show in editor can bring this tab to the front. Opened first, while the click still
+        // lets the page open one.
         const handoff = newHandoffToken();
         const tab = window.open(`${wasmPlayerUrl}?source=editor&handoff=${handoff}`, "_blank", isElectron() ? "noopener" : undefined);
         const link = broadcastPreviewLink(handoff);
         _previewTabLinks.set(handoff, link);
         _previewLink = link;
         watchPreviewTab(handoff, tab);
+        // A plain Preview moving out of the pane carries on from where the pane's game is: the tab
+        // replays what was played there, as Replay to here would (#3401). Asked for before the
+        // pane closes, and sent once the tab is ready.
+        const record = walkthrough == null ? requestPaneReplayRecord() : Promise.resolve(null);
         const adapter = _adapter;
         const sendGame = wirePreviewLink(link, adapter);
         let firstStart = true;
         link.onMessage(async (data) => {
             if (data.type === "ready") {
                 // A tab that's reloaded starts afresh, rather than replaying the pane's game again
-                await sendGame(firstStart ? start : { ...start, replay: null });
+                const first = firstStart;
                 firstStart = false;
+                await sendGame({ ...start, replay: first ? await record : null });
             } else await handlePreviewMessage(link, adapter, sendGame, data);
         });
+        // The pane closes once it has answered, unless another Preview has opened in it meanwhile
+        const paneKey = _previewPaneKey;
+        await record;
+        if (_previewPaneKey === paneKey) {
+            if (_paneLink) detachPaneLink();
+            previewPane.set(null);
+        }
         return;
     }
 
