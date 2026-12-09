@@ -31,7 +31,7 @@
         <ProjectReference Include="..\Common\Common.csproj" />
     </ItemGroup>
     <ItemGroup>
-        <PackageReference Include="NCalcAsync" Version="7.6.0" />
+        <PackageReference Include="NCalcAsync" Version="7.7.0" />
         <!-- NCalc builds its parser at compile time since 7.3, so it no longer brings Parlot or
              BigDecimal along. QuestNCalcLogicalExpressionParser builds its grammar at run time. -->
         <PackageReference Include="Parlot" Version="2.5.1" />
