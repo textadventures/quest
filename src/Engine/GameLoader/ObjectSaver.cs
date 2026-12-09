@@ -16,8 +16,8 @@ internal partial class GameSaver
             };
 
             // A saved game is written in the order the game lists each parent's children, so that
-            // loading it lists them the same way. SortIndex can disagree: undo restores it without
-            // moving an object back in the list, and a moved command or turn script keeps its own.
+            // loading it lists them the same way. SortIndex can disagree: a moved command or turn
+            // script keeps its own.
             // The Editor's order is SortIndex, which reordering the tree changes.
             Element[] allObjects;
             if (writer.Mode == SaveMode.SavedGame)
