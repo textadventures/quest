@@ -9,10 +9,10 @@
     "test:v2": "node --test \"ui-v2/test/*.test.mjs\""
   },
   "devDependencies": {
-    "@skeletonlabs/skeleton": "^5.0.6",
+    "@skeletonlabs/skeleton": "^5.0.7",
     "@tailwindcss/cli": "^4.3.5",
     "esbuild": "0.28.2",
-    "lucide-static": "^1.83.0",
+    "lucide-static": "^1.88.0",
     "tailwindcss": "^4.2.4",
     "typescript": "7.0.2"
   }
