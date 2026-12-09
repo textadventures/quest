@@ -320,6 +320,13 @@ public class Fields
         var oldValue = Get(name);
         _attributes.Remove(name);
 
+        if (name == "parent")
+        {
+            // Keep the element's parent, and its parent's list of children, in step with the
+            // attribute, as Set does. Undoing a move of an object that had no parent comes here.
+            _element.SetParentFromFields(Get(name) as Element);
+        }
+
         if (AttributeChangedSilent != null && name != "name")
         {
             AttributeChangedSilent(this, new AttributeChangedEventArgs(name, Get(name), oldValue));
@@ -328,7 +335,10 @@ public class Fields
 
     public void RemoveField(string name)
     {
-        UndoLog(new UndoFieldRemove(_element.Name, name, _attributes[name]));
+        var oldParentIndex = name == "parent" && !_isMeta
+            ? _worldModel.Elements.IndexInParent(_element, _element.Parent)
+            : -1;
+        UndoLog(new UndoFieldRemove(_element.Name, name, _attributes[name], oldParentIndex));
         RemoveFieldInternal(name);
     }
 
@@ -1355,15 +1365,15 @@ public class UndoFieldSet : UndoLogger.IUndoAction
         else
         {
             fields.SetFromUndo(Property, OldValue);
+        }
 
-            if (_oldParentIndex >= 0)
-            {
-                // Setting the parent back lists the element last among its old parent's children.
-                // Undo entries are undone in reverse order, so putting each one back at the index it
-                // had gives back the order from before.
-                var element = _worldModel.Elements.Get(AppliesTo);
-                _worldModel.Elements.MoveToIndexInParent(element, element.Parent, _oldParentIndex);
-            }
+        if (_oldParentIndex >= 0)
+        {
+            // Setting the parent back lists the element last among its old parent's children.
+            // Undo entries are undone in reverse order, so putting each one back at the index it
+            // had gives back the order from before.
+            var element = _worldModel.Elements.Get(AppliesTo);
+            _worldModel.Elements.MoveToIndexInParent(element, element.Parent, _oldParentIndex);
         }
     }
 
@@ -1394,19 +1404,28 @@ public class UndoFieldSet : UndoLogger.IUndoAction
 public class UndoFieldRemove : UndoLogger.IUndoAction
 {
     private readonly string _appliesTo;
+    private readonly int _oldParentIndex;
     private readonly object? _oldValue;
     private readonly string _property;
 
-    public UndoFieldRemove(string appliesTo, string property, object? oldValue)
+    public UndoFieldRemove(string appliesTo, string property, object? oldValue, int oldParentIndex = -1)
     {
         _appliesTo = appliesTo;
         _property = property;
         _oldValue = oldValue;
+        _oldParentIndex = oldParentIndex;
     }
 
     public void DoUndo(WorldModel worldModel)
     {
-        worldModel.Object(_appliesTo).Fields.SetFromUndo(_property, _oldValue);
+        var element = worldModel.Object(_appliesTo);
+        element.Fields.SetFromUndo(_property, _oldValue);
+
+        if (_oldParentIndex >= 0)
+        {
+            // As UndoFieldSet does: put it back in its place among its parent's children
+            worldModel.Elements.MoveToIndexInParent(element, element.Parent, _oldParentIndex);
+        }
     }
 
     public void DoRedo(WorldModel worldModel)

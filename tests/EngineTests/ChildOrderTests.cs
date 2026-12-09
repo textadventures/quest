@@ -113,6 +113,53 @@ public class ChildOrderTests
         Assert.AreEqual("player,hum,stone", DirectChildren(driver.Model, "room"));
     }
 
+    // Issue #3427: an object with no parent attribute, as after RemoveObject, goes back to having
+    // none when its move is undone
+    [TestMethod]
+    public async Task UndoingAMoveOfAnObjectWithNoParentPutsItBack()
+    {
+        var driver = await GameDriver.LoadAsync("childordertest.aslx");
+        await driver.SendCommandAsync("remove ball");
+        Assert.IsFalse(driver.Model.Object("ball").Fields.GetAttributeNames(false).Contains("parent"));
+        var roots = DirectChildren(driver.Model, null);
+        await driver.SendCommandAsync("restore ball");
+        Assert.AreEqual("gi,box,food,ball", Inventory(driver.Model));
+
+        await driver.SendCommandAsync("undo");
+
+        Assert.IsNull(driver.Model.Object("ball").Parent);
+        Assert.AreEqual("gi,box,food", Inventory(driver.Model));
+        Assert.AreEqual(roots, DirectChildren(driver.Model, null));
+
+        await driver.SendCommandAsync("undo");
+
+        Assert.AreEqual("gi,ball,box,food", Inventory(driver.Model));
+    }
+
+    // The Editor removes an attribute with RemoveField, which takes the object out of its parent;
+    // undoing that puts it back in its place
+    [TestMethod]
+    public async Task UndoingRemovingTheParentAttributePutsTheObjectBack()
+    {
+        var driver = await GameDriver.LoadAsync("childordertest.aslx");
+        var model = driver.Model;
+
+        model.UndoLogger.StartTransaction("remove parent");
+        model.Object("ball").Fields.RemoveField("parent");
+        model.UndoLogger.EndTransaction();
+        Assert.IsNull(model.Object("ball").Parent);
+        Assert.AreEqual("gi,box,food", DirectChildren(model, "player"));
+
+        await model.UndoLogger.Undo();
+
+        Assert.AreEqual("gi,ball,box,food", DirectChildren(model, "player"));
+
+        model.UndoLogger.Redo();
+
+        Assert.IsNull(model.Object("ball").Parent);
+        Assert.AreEqual("gi,box,food", DirectChildren(model, "player"));
+    }
+
     [TestMethod]
     public async Task AMovedCommandIsSavedInTheListedOrder()
     {
@@ -133,8 +180,8 @@ public class ChildOrderTests
             new GameData(File.ReadAllBytes("childordertest.aslx"), "childordertest.aslx"),
             saveData: new MemoryStream(Encoding.UTF8.GetBytes(driver.Model.Save(SaveMode.SavedGame))));
 
-    private static string DirectChildren(WorldModel worldModel, string parent) =>
-        string.Join(",", worldModel.Elements.GetDirectChildren(worldModel.Elements.Get(parent))
+    private static string DirectChildren(WorldModel worldModel, string? parent) =>
+        string.Join(",", worldModel.Elements.GetDirectChildren(parent == null ? null : worldModel.Elements.Get(parent))
             .Where(e => e.ElemType == ElementType.Object).Select(e => e.Name));
 
     // Everything the player holds, in the order ScopeInventory and the inventory pane use
