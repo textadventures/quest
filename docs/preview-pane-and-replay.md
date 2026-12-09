@@ -125,6 +125,8 @@ To run it: a new `Bridge.RunSteps(stepsJson)` beside `RunWalkthrough`, with `Wal
 
 **Replay to here** is then: `game-request`, set the kept seed, `restartGame`, `RunSteps`, with the banner in its `replay` mode. The record carries on afterwards, so a second replay works.
 
+**Moving to a tab** (#3401): the pane header's Open in new tab asks the pane's player for its record (`replay-record-request`, answered with `replay-record`: the steps with their output, and the seed, or null when Replay to here is off). The record goes to the new tab in its `PreviewStart` (`replay`), and the tab replays it as soon as its game has started with that seed, so the author carries on from the same turn. A reload of the tab starts afresh.
+
 **Marking the first changed turn**: after each replayed step, compare its output text with the recorded text. Mark the first that differs with a notice through the UI adapter, and report its index in `state`.
 
 ### 7. Layout

@@ -78,6 +78,8 @@ To play the game in a browser tab of its own, do one of these:
 
 The Preview pane closes, and the game opens in a new tab. The tab has its own **Debug**, **Restart** and **Replay to here** buttons, at the top of the player. Only one Preview is open at a time.
 
+If you played the game in the pane, the new tab does not start from the beginning. It plays again what you played in the pane, as **Replay to here** does, with your changes. Then you can continue from the same place. If **Replay to here** is off in the pane, the tab starts the game from the beginning.
+
 ## Walkthroughs in the Preview
 
 A walkthrough's **Play** and **Record** buttons also open the game in the Preview pane. If you close the pane while you record, the walkthrough keeps the steps that you recorded. See [Walkthroughs](/howto/testing/walkthroughs).

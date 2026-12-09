@@ -1039,7 +1039,9 @@ function syncPreviewInterface(): void {
 
 const WALKTHROUGH_SEED = 1234;
 
-type PreviewStart = { recordWalkthrough: string | null; runWalkthrough: string | null; seed: number | null };
+// replay is the record of a Preview moved out of the pane (see requestPaneReplayRecord), which
+// the new Preview replays as soon as it starts.
+type PreviewStart = { recordWalkthrough: string | null; runWalkthrough: string | null; seed: number | null; replay?: unknown };
 
 // Every Preview tab (a window in Electron) still open for the game being edited, by its handoff
 // token. Each has a channel of its own (previewChannelName), so each keeps its link until its tab
@@ -1112,23 +1114,38 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
     };
 
     if (opts?.newTab || !previewPaneAvailable) {
-        if (_paneLink) detachPaneLink();
-        previewPane.set(null);
         // In Electron the window is the editor's origin, so without noopener the game in it could
         // reach this window's electronApp through window.opener. The browser keeps the opener, so
-        // Show in editor can bring this tab to the front.
+        // Show in editor can bring this tab to the front. Opened first, while the click still
+        // lets the page open one.
         const handoff = newHandoffToken();
         const tab = window.open(`${wasmPlayerUrl}?source=editor&handoff=${handoff}`, "_blank", isElectron() ? "noopener" : undefined);
         const link = broadcastPreviewLink(handoff);
         _previewTabLinks.set(handoff, link);
         _previewLink = link;
         watchPreviewTab(handoff, tab);
+        // A plain Preview moving out of the pane carries on from where the pane's game is: the tab
+        // replays what was played there, as Replay to here would (#3401). Asked for before the
+        // pane closes, and sent once the tab is ready.
+        const record = walkthrough == null ? requestPaneReplayRecord() : Promise.resolve(null);
         const adapter = _adapter;
         const sendGame = wirePreviewLink(link, adapter);
+        let firstStart = true;
         link.onMessage(async (data) => {
-            if (data.type === "ready") await sendGame(start);
-            else await handlePreviewMessage(link, adapter, sendGame, data);
+            if (data.type === "ready") {
+                // A tab that's reloaded starts afresh, rather than replaying the pane's game again
+                const first = firstStart;
+                firstStart = false;
+                await sendGame({ ...start, replay: first ? await record : null });
+            } else await handlePreviewMessage(link, adapter, sendGame, data);
         });
+        // The pane closes once it has answered, unless another Preview has opened in it meanwhile
+        const paneKey = _previewPaneKey;
+        await record;
+        if (_previewPaneKey === paneKey) {
+            if (_paneLink) detachPaneLink();
+            previewPane.set(null);
+        }
         return;
     }
 
@@ -1174,6 +1191,10 @@ export async function connectPreviewPane(port: MessagePort): Promise<void> {
             }
         } else if (data.type === "walkthrough-recording") {
             paneLink.recording = { name: data.name, steps: data.steps };
+        } else if (data.type === "replay-record") {
+            if (_paneLink !== paneLink || typeof data.id !== "string") return;
+            _replayRecordPending.get(data.id)?.(data.record ?? null);
+            _replayRecordPending.delete(data.id);
         } else if (typeof data.type === "string" && data.type.startsWith("debug-")) {
             if (_paneLink === paneLink) handleDebugMessage(data);
         } else {
@@ -1202,11 +1223,39 @@ function detachPaneLink(): void {
     // Its answers won't come now
     for (const resolve of _debugPending.values()) resolve(null);
     _debugPending.clear();
+    for (const resolve of _replayRecordPending.values()) resolve(null);
+    _replayRecordPending.clear();
     if (recording && recording.steps.length > 0 && _bridge) {
         _bridge.RecordWalkthroughSteps(recording.name, JSON.stringify(recording.steps));
         refreshSelectedData();
         refreshUndoRedo();
     }
+}
+
+// Asks the pane's player for what Replay to here would replay (its steps, their output, and the
+// seed its game started with), for a Preview moving from the pane to a tab. Resolves to null when
+// there's nothing to replay, or nothing it could replay (wasm-player.js's currentReplayRecord), or
+// no answer comes: the tab then starts the game afresh, as before. The player checks the record
+// it's given, so it's passed on as it came.
+let _replayRecordSeq = 0;
+const _replayRecordPending = new Map<string, (record: unknown) => void>();
+const REPLAY_RECORD_TIMEOUT_MS = 2000;
+
+function requestPaneReplayRecord(): Promise<unknown> {
+    const link = _paneLink?.running ? _paneLink.link : null;
+    if (!link) return Promise.resolve(null);
+    const id = `replay-record-${++_replayRecordSeq}`;
+    return new Promise((resolve) => {
+        const timer = setTimeout(() => {
+            _replayRecordPending.delete(id);
+            resolve(null);
+        }, REPLAY_RECORD_TIMEOUT_MS);
+        _replayRecordPending.set(id, (record) => {
+            clearTimeout(timer);
+            resolve(record);
+        });
+        link.post({ type: "replay-record-request", id });
+    });
 }
 
 // PreviewPane.svelte's frame is no longer on the page. The pane stays open, so the next Preview
