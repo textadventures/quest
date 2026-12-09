@@ -58,6 +58,14 @@
       destroy ("gi")
     </script>
   </command>
+  <command name="removeball">
+    <pattern>remove ball</pattern>
+    <script>RemoveObject (ball)</script>
+  </command>
+  <command name="restoreball">
+    <pattern>restore ball</pattern>
+    <script>ball.parent = player</script>
+  </command>
   <walkthrough name="verify">
     <steps>
       <![CDATA[
