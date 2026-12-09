@@ -42,6 +42,15 @@
     <pattern>move hum command</pattern>
     <script>hum.parent = player</script>
   </command>
+  <command name="shuffle">
+    <pattern>shuffle</pattern>
+    <script>
+      ball.parent = room
+      box.parent = room
+      ball.parent = box
+      gi.parent = room
+    </script>
+  </command>
   <walkthrough name="verify">
     <steps>
       <![CDATA[

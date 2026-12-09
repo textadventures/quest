@@ -230,6 +230,39 @@ public class Elements
         children.Add(child);
     }
 
+    // Where child is among parent's direct children, or -1 if it isn't listed there
+    internal int IndexInParent(Element child, Element? parent)
+    {
+        if (!_indexedElements.Contains(child))
+        {
+            return -1;
+        }
+
+        return GetChildList(parent)?.IndexOf(child) ?? -1;
+    }
+
+    // Moves child, already one of parent's direct children, to the given place in its list
+    internal void MoveToIndexInParent(Element child, Element? parent, int index)
+    {
+        var children = GetChildList(parent);
+        if (children == null || !children.Remove(child))
+        {
+            return;
+        }
+
+        children.Insert(Math.Min(index, children.Count), child);
+    }
+
+    private List<Element>? GetChildList(Element? parent)
+    {
+        if (parent == null)
+        {
+            return _rootElements;
+        }
+
+        return _childrenByParent.GetValueOrDefault(parent);
+    }
+
     private void RemoveFromParentIndex(Element child, Element? parent)
     {
         if (parent == null)

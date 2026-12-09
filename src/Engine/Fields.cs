@@ -287,12 +287,13 @@ public class Fields
         return output.Substring(0, output.Length - 2);
     }
 
-    private void UndoLog(string property, object? oldValue, object? newValue, bool added)
+    private void UndoLog(string property, object? oldValue, object? newValue, bool added, int oldParentIndex)
     {
         if (_worldModel != null)
         {
             _worldModel.UndoLogger.AddUndoAction(() =>
-                new UndoFieldSet(_worldModel, _element.Name, property, oldValue, newValue, added, _isMeta));
+                new UndoFieldSet(_worldModel, _element.Name, property, oldValue, newValue, added, _isMeta,
+                    oldParentIndex));
         }
     }
 
@@ -403,6 +404,12 @@ public class Fields
             }
         }
 
+        // Where the element was among its old parent's children, so that undoing a move can put it
+        // back there instead of at the end
+        var oldParentIndex = changed && name == "parent" && !_isMeta
+            ? _worldModel.Elements.IndexInParent(_element, _element.Parent)
+            : -1;
+
         switch (name)
         {
             case "name":
@@ -458,7 +465,7 @@ public class Fields
         {
             if (changed)
             {
-                UndoLog(name, oldValue, value, added);
+                UndoLog(name, oldValue, value, added, oldParentIndex);
             }
 
             if (changed && AttributeChanged != null)
@@ -1265,14 +1272,16 @@ public class UndoFieldSet : UndoLogger.IUndoAction
     private readonly string? _newValueElementName;
     private readonly object? _oldValue;
     private readonly string? _oldValueElementName;
+    private readonly int _oldParentIndex;
     private readonly bool _useMetaFields;
     private readonly WorldModel _worldModel;
 
     public UndoFieldSet(WorldModel worldModel, string appliesTo, string property, object? oldValue, object? newValue,
-        bool added, bool useMetaFields)
+        bool added, bool useMetaFields, int oldParentIndex = -1)
     {
         Debug.Assert(!string.IsNullOrEmpty(appliesTo));
         _worldModel = worldModel;
+        _oldParentIndex = oldParentIndex;
         AppliesTo = appliesTo;
         Property = property;
         _useMetaFields = useMetaFields;
@@ -1346,6 +1355,15 @@ public class UndoFieldSet : UndoLogger.IUndoAction
         else
         {
             fields.SetFromUndo(Property, OldValue);
+
+            if (_oldParentIndex >= 0)
+            {
+                // Setting the parent back lists the element last among its old parent's children.
+                // Undo entries are undone in reverse order, so putting each one back at the index it
+                // had gives back the order from before.
+                var element = _worldModel.Elements.Get(AppliesTo);
+                _worldModel.Elements.MoveToIndexInParent(element, element.Parent, _oldParentIndex);
+            }
         }
     }
 

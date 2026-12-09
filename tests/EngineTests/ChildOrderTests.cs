@@ -64,10 +64,40 @@ public class ChildOrderTests
         await driver.SendCommandAsync("drop ball");
         await driver.SendCommandAsync("undo");
         var listed = Inventory(driver.Model);
+        Assert.AreEqual("gi,ball,box,food", listed);
 
         var restored = await RestoreAsync(driver);
 
         Assert.AreEqual(listed, Inventory(restored.Model));
+    }
+
+    // Issue #3418: undoing a move puts the object back in its old place, not at the end
+    [TestMethod]
+    public async Task UndoingAMovePutsTheObjectBackInItsPlace()
+    {
+        var driver = await GameDriver.LoadAsync("childordertest.aslx");
+        await driver.SendCommandAsync("drop ball");
+        Assert.AreEqual("gi,box,food", Inventory(driver.Model));
+
+        await driver.SendCommandAsync("undo");
+
+        Assert.AreEqual("gi,ball,box,food", Inventory(driver.Model));
+        Assert.AreEqual("player,hum,stone", DirectChildren(driver.Model, "room"));
+    }
+
+    [TestMethod]
+    public async Task UndoingSeveralMovesInOneTurnGivesBackTheOrder()
+    {
+        var driver = await GameDriver.LoadAsync("childordertest.aslx");
+        await driver.SendCommandAsync("shuffle");
+        Assert.AreEqual("player,hum,stone,box,gi", DirectChildren(driver.Model, "room"));
+        Assert.AreEqual("food", DirectChildren(driver.Model, "player"));
+
+        await driver.SendCommandAsync("undo");
+
+        Assert.AreEqual("gi,ball,box,food", DirectChildren(driver.Model, "player"));
+        Assert.AreEqual("player,hum,stone", DirectChildren(driver.Model, "room"));
+        Assert.AreEqual("", DirectChildren(driver.Model, "box"));
     }
 
     [TestMethod]
