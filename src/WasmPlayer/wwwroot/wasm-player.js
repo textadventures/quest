@@ -1702,7 +1702,7 @@ function preloadRuntime() {
     loadRuntimeBuilder().then(builder => builder.download()).then(() => markLoad('runtimeDownloaded')).catch(() => {});
 }
 
-async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, isPreview = false, recordWalkthrough = null, runWalkthrough = null, adjacentFiles = null, allowDebug = false, seed = null) {
+async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, isPreview = false, recordWalkthrough = null, runWalkthrough = null, adjacentFiles = null, allowDebug = false, seed = null, replayRecord = null) {
     currentIsPreview = isPreview;
     currentAllowDebug = allowDebug;
     window.QuestGamepad?.reset();
@@ -1799,6 +1799,11 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
     const testParams = new URLSearchParams(window.location.search);
     applyGameSeed(Number.parseInt(testParams.get('seed') ?? '', 10));
     applyGameSeed(seed);
+    // A Preview moved out of the editor's pane starts with the pane's record, and replays it from
+    // the seed the pane's game started with (see runReplay). Like Replay to here, it doesn't keep
+    // the seed for later Restarts.
+    replayRecord = isPreview && !saveBytes && !recordWalkthrough && !runWalkthrough ? validReplayRecord(replayRecord) : null;
+    if (replayRecord) Bridge.SetRandomSeed(replayRecord.seed);
     if (testParams.has('transcript')) Bridge.StartTranscriptCapture();
     if (isPreview) Bridge.SetEditorPlayTest();
     if (isPreview || allowDebug) Bridge.SetAuthorSession();
@@ -1839,6 +1844,9 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
             } else if (data.type === 'replay' && isPreview && data.editor === editorLinkId) {
                 // The Preview pane header's Replay to here: the same as the player's own button.
                 replayToHere();
+            } else if (data.type === 'replay-record-request' && isPreview && data.editor === editorLinkId) {
+                // The Preview is moving from the pane to a tab of its own, which replays this.
+                editorChannel.postMessage({ type: 'replay-record', editor: editorLinkId, id: data.id, record: currentReplayRecord() });
             } else if (data.type === 'open-debugger' && isPreview && data.editor === editorLinkId) {
                 // The Preview pane header's Debug button on a narrow window: an embedded player
                 // shows none of its own. On a wide one the editor shows its own Debugger panel.
@@ -1853,9 +1861,17 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
     // Initialise loads the game, then calls preparePlayerUi to swap in the UI it's playing
     // on, before registering the game's external <javascript> resources - see there.
     stageAdjacentFiles(adjacentFiles);
-    const ok = saveBytes
-        ? await Bridge.InitialiseWithSave(gameBytes, filename, saveBytes)
-        : await Bridge.Initialise(gameBytes, filename);
+    let ok;
+    try {
+        ok = saveBytes
+            ? await Bridge.InitialiseWithSave(gameBytes, filename, saveBytes)
+            : await Bridge.Initialise(gameBytes, filename);
+    } finally {
+        if (replayRecord) {
+            if (keptSeed === null) Bridge.ClearRandomSeed();
+            else Bridge.SetRandomSeed(keptSeed);
+        }
+    }
     markLoad('initialised');
     if (!ok) {
         // The game file itself was fine (downloaded/picked), but the engine
@@ -1933,6 +1949,9 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
         await beginRecordWithReplay(recordWalkthrough);
     } else if (runWalkthrough) {
         await runWalkthroughStandalone(runWalkthrough);
+    } else if (replayRecord) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        await runReplay(replayRecord.steps, async () => true);
     }
 
     return true;
@@ -2050,7 +2069,41 @@ function normaliseOutput(text) {
 
 async function replayToHere() {
     if (!canReplay()) return;
-    const steps = bugReportSteps;
+    await runReplay(bugReportSteps, () => restartGame(null, { seed: recordSeed }));
+}
+
+// What Replay to here would replay, for a Preview moving from the editor's pane to a tab of its
+// own (editor-store.ts's previewInWasmPlayer), which starts by replaying it: null when Replay to
+// here couldn't replay it either.
+function currentReplayRecord() {
+    if (!canReplay()) return null;
+    return {
+        seed: recordSeed,
+        steps: bugReportSteps.map(({ text, command, elapsedTime, metadata, output }) => ({ text, command: !!command, elapsedTime: elapsedTime ?? 0, metadata: metadata ?? null, output: output ?? '' })),
+    };
+}
+
+// A record from the editor, as currentReplayRecord gives it, or null if it isn't one.
+function validReplayRecord(record) {
+    if (!record || typeof record !== 'object' || !Number.isInteger(record.seed) || !Array.isArray(record.steps)) return null;
+    const steps = [];
+    for (const step of record.steps) {
+        if (!step || typeof step !== 'object' || typeof step.text !== 'string') return null;
+        steps.push({
+            text: step.text,
+            command: !!step.command,
+            elapsedTime: typeof step.elapsedTime === 'number' ? step.elapsedTime : 0,
+            metadata: step.metadata && typeof step.metadata === 'object' ? step.metadata : null,
+            output: typeof step.output === 'string' ? step.output : '',
+        });
+    }
+    return steps.length > 0 ? { seed: record.seed, steps } : null;
+}
+
+// Replays steps (as bugReportSteps keeps them) in a game that start() starts, resolving to
+// whether it did: Replay to here restarts the game, and a Preview that starts with a record has
+// just started it.
+async function runReplay(steps, start) {
     replay = { steps, replayed: [], index: -1, output: '' };
     playerUi?.stopClock();
     holdClock();
@@ -2060,7 +2113,7 @@ async function replayToHere() {
     let started = false;
     let error = null;
     try {
-        started = await restartGame(null, { seed: recordSeed });
+        started = await start();
         if (started) {
             // As before a walkthrough (see initWasmPlayer): let Begin's own work settle first.
             await new Promise(resolve => setTimeout(resolve, 0));
@@ -2259,7 +2312,7 @@ async function restartGameCore(saveBytes, { seed = null } = {}) {
 // Wraps initWasmPlayer with the boot-time "Continue / New Game" prompt: if
 // saves already exist for this game, ask before committing to either the
 // fresh game or a chosen save. Used by all boot entry points below.
-async function startGame(bytes, filename, bc = null, gameIdOverride = null, isPreview = false, recordWalkthrough = null, runWalkthrough = null, adjacentFiles = null, allowDebug = false, seed = null) {
+async function startGame(bytes, filename, bc = null, gameIdOverride = null, isPreview = false, recordWalkthrough = null, runWalkthrough = null, adjacentFiles = null, allowDebug = false, seed = null, replayRecord = null) {
     originalGameBytes = bytes;
     originalGameFilename = filename;
     originalAdjacentFiles = adjacentFiles;
@@ -2325,7 +2378,7 @@ async function startGame(bytes, filename, bc = null, gameIdOverride = null, isPr
     // by initWasmPlayer in that case) — callers with post-success work (e.g.
     // persisting the active URL) should key off this. Genuine setup failures
     // (fetch, WASM boot) still throw as before.
-    return initWasmPlayer(bytes, filename, bc, saveBytes, isPreview, recordWalkthrough, runWalkthrough, adjacentFiles, allowDebug, seed);
+    return initWasmPlayer(bytes, filename, bc, saveBytes, isPreview, recordWalkthrough, runWalkthrough, adjacentFiles, allowDebug, seed, replayRecord);
 }
 
 // ── Start screen helpers ──────────────────────────────────────────────────────
@@ -3904,7 +3957,7 @@ async function fetchGameBytes(url) {
             if (data.type === 'game' && data.requestId == null) {
                 bc.onmessage = null;
                 editorLinkId = data.editor ?? null;
-                await startGame(data.bytes, data.filename, bc, null, true, data.recordWalkthrough ?? null, data.runWalkthrough ?? null, data.adjacentFiles ?? null, false, data.seed ?? null);
+                await startGame(data.bytes, data.filename, bc, null, true, data.recordWalkthrough ?? null, data.runWalkthrough ?? null, data.adjacentFiles ?? null, false, data.seed ?? null, data.replay ?? null);
             }
         };
         if (window.parent !== window) {
