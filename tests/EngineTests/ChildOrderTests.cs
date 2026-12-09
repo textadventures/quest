@@ -136,6 +136,30 @@ public class ChildOrderTests
         Assert.AreEqual("gi,ball,box,food", Inventory(driver.Model));
     }
 
+    // The Editor removes an attribute with RemoveField, which takes the object out of its parent;
+    // undoing that puts it back in its place
+    [TestMethod]
+    public async Task UndoingRemovingTheParentAttributePutsTheObjectBack()
+    {
+        var driver = await GameDriver.LoadAsync("childordertest.aslx");
+        var model = driver.Model;
+
+        model.UndoLogger.StartTransaction("remove parent");
+        model.Object("ball").Fields.RemoveField("parent");
+        model.UndoLogger.EndTransaction();
+        Assert.IsNull(model.Object("ball").Parent);
+        Assert.AreEqual("gi,box,food", DirectChildren(model, "player"));
+
+        await model.UndoLogger.Undo();
+
+        Assert.AreEqual("gi,ball,box,food", DirectChildren(model, "player"));
+
+        model.UndoLogger.Redo();
+
+        Assert.IsNull(model.Object("ball").Parent);
+        Assert.AreEqual("gi,box,food", DirectChildren(model, "player"));
+    }
+
     [TestMethod]
     public async Task AMovedCommandIsSavedInTheListedOrder()
     {

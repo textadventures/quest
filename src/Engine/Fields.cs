@@ -335,7 +335,10 @@ public class Fields
 
     public void RemoveField(string name)
     {
-        UndoLog(new UndoFieldRemove(_element.Name, name, _attributes[name]));
+        var oldParentIndex = name == "parent" && !_isMeta
+            ? _worldModel.Elements.IndexInParent(_element, _element.Parent)
+            : -1;
+        UndoLog(new UndoFieldRemove(_element.Name, name, _attributes[name], oldParentIndex));
         RemoveFieldInternal(name);
     }
 
@@ -1401,19 +1404,28 @@ public class UndoFieldSet : UndoLogger.IUndoAction
 public class UndoFieldRemove : UndoLogger.IUndoAction
 {
     private readonly string _appliesTo;
+    private readonly int _oldParentIndex;
     private readonly object? _oldValue;
     private readonly string _property;
 
-    public UndoFieldRemove(string appliesTo, string property, object? oldValue)
+    public UndoFieldRemove(string appliesTo, string property, object? oldValue, int oldParentIndex = -1)
     {
         _appliesTo = appliesTo;
         _property = property;
         _oldValue = oldValue;
+        _oldParentIndex = oldParentIndex;
     }
 
     public void DoUndo(WorldModel worldModel)
     {
-        worldModel.Object(_appliesTo).Fields.SetFromUndo(_property, _oldValue);
+        var element = worldModel.Object(_appliesTo);
+        element.Fields.SetFromUndo(_property, _oldValue);
+
+        if (_oldParentIndex >= 0)
+        {
+            // As UndoFieldSet does: put it back in its place among its parent's children
+            worldModel.Elements.MoveToIndexInParent(element, element.Parent, _oldParentIndex);
+        }
     }
 
     public void DoRedo(WorldModel worldModel)
