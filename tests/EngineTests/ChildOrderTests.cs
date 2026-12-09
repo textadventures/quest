@@ -101,6 +101,19 @@ public class ChildOrderTests
     }
 
     [TestMethod]
+    public async Task UndoingADestroyPutsTheObjectBackInItsPlace()
+    {
+        var driver = await GameDriver.LoadAsync("childordertest.aslx");
+        await driver.SendCommandAsync("drop and destroy");
+        Assert.AreEqual("box,food", DirectChildren(driver.Model, "player"));
+
+        await driver.SendCommandAsync("undo");
+
+        Assert.AreEqual("gi,ball,box,food", DirectChildren(driver.Model, "player"));
+        Assert.AreEqual("player,hum,stone", DirectChildren(driver.Model, "room"));
+    }
+
+    [TestMethod]
     public async Task AMovedCommandIsSavedInTheListedOrder()
     {
         var driver = await GameDriver.LoadAsync("childordertest.aslx");

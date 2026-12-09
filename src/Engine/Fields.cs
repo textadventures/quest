@@ -406,7 +406,7 @@ public class Fields
 
         // Where the element was among its old parent's children, so that undoing a move can put it
         // back there instead of at the end
-        var oldParentIndex = changed && name == "parent" && !_isMeta
+        var oldParentIndex = raiseEvent && changed && name == "parent" && !_isMeta
             ? _worldModel.Elements.IndexInParent(_element, _element.Parent)
             : -1;
 

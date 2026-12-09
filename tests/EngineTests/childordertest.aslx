@@ -51,6 +51,13 @@
       gi.parent = room
     </script>
   </command>
+  <command name="dropanddestroy">
+    <pattern>drop and destroy</pattern>
+    <script>
+      ball.parent = room
+      destroy ("gi")
+    </script>
+  </command>
   <walkthrough name="verify">
     <steps>
       <![CDATA[
