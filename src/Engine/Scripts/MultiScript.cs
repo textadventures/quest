@@ -35,7 +35,10 @@ public class MultiScript : ScriptBase, IScriptParent, IMultiScript
         {
             if (_scriptFactory == null)
             {
-                _scriptFactory = new ScriptFactory(_worldModel);
+                // Only LoadCode uses this factory, so it's eager (lazy: false): lazy: false on
+                // CreateScript only covers the script as a whole, and the factory decides whether
+                // each line, and each block nested in it, is parsed now or when it first runs.
+                _scriptFactory = new ScriptFactory(_worldModel, lazy: false);
             }
 
             return _scriptFactory;
@@ -189,7 +192,9 @@ public class MultiScript : ScriptBase, IScriptParent, IMultiScript
         // throw at all by default - ScriptFactory just logs it via ErrorHandler and silently
         // drops that line from the result. Collect those too, so e.g. pasting one valid command
         // plus one garbled trailing fragment fails the whole load instead of quietly keeping only
-        // the part it understood.
+        // the part it understood. The same goes for a command whose arguments are wrong, such as
+        // msg ("a", "b"), anywhere in the code: the factory is eager, so its constructor's
+        // exception is reported here rather than turned into "@failed" later (#3432).
         var errors = new List<string>();
         void OnError(object? sender, ScriptFactory.AddErrorEventArgs e) => errors.Add(e.Error);
 
