@@ -22,6 +22,7 @@
         getScriptData,
         getScriptCode,
         setScriptCode,
+        straightenScriptQuotes,
         copyScripts,
         cutScripts,
         deleteScripts,
@@ -935,6 +936,7 @@
             ariaLabel={t("scriptEditor.codeEditorLabel")}
             readonly={isLocked}
             onChange={onCodeViewSave}
+            normalise={straightenScriptQuotes}
             minHeight="auto"
         />
     {:else}

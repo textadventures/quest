@@ -2,7 +2,7 @@
     import { untrack } from "svelte";
     import { EditorState, Compartment, Prec, Transaction } from "@codemirror/state";
     import { EditorView, keymap, lineNumbers, highlightActiveLine, placeholder as placeholderText } from "@codemirror/view";
-    import { history, defaultKeymap, historyKeymap, indentWithTab } from "@codemirror/commands";
+    import { history, defaultKeymap, historyKeymap, indentWithTab, isolateHistory } from "@codemirror/commands";
     import { bracketMatching, indentOnInput, codeFolding, foldGutter, foldKeymap } from "@codemirror/language";
     import { closeBrackets, closeBracketsKeymap, autocompletion, completionKeymap, acceptCompletion } from "@codemirror/autocomplete";
     import { editorSearch, editorSearchKeymap } from "@textadventures/editor-search";
@@ -27,13 +27,16 @@
         // options, would otherwise take Undo away from all of them.
         toolbarUndo?: boolean;
         onChange?: (value: string) => void;
+        // Tidies the text when it's applied (on blur or Mod-S), before onChange sees it, such as
+        // Code view straightening curly quotes. The tidy is an ordinary edit, so Undo takes it back.
+        normalise?: (value: string) => string;
         // Shown while the text is empty, such as an example of what to write
         placeholder?: string;
         minHeight?: string;
         class?: string;
     }
 
-    let { value, language, ariaLabel, readonly = false, toolbarUndo = true, onChange, placeholder, minHeight = "10rem", class: className = "" }: Props = $props();
+    let { value, language, ariaLabel, readonly = false, toolbarUndo = true, onChange, normalise, placeholder, minHeight = "10rem", class: className = "" }: Props = $props();
 
     let editorEl = $state<HTMLDivElement | null>(null);
     let view: EditorView | null = null;
@@ -110,14 +113,14 @@
                         key: "Mod-s",
                         preventDefault: true,
                         run: v => {
-                            onChange?.(v.state.doc.toString());
+                            commit(v);
                             return true;
                         },
                     },
                 ]),
                 EditorView.domEventHandlers({
                     blur: (_event, v) => {
-                        onChange?.(v.state.doc.toString());
+                        commit(v);
                     },
                 }),
                 languageCompartment.of(languageExtension(initialLanguage)),
@@ -158,6 +161,25 @@
         if (!view) return;
         view.dispatch({ effects: labelCompartment.reconfigure(labelExtension(ariaLabel)) });
     });
+
+    function commit(v: EditorView) {
+        const text = v.state.doc.toString();
+        const tidied = normalise && !readonly ? normalise(text) : text;
+        if (tidied !== text) {
+            // Only the span that differs, so the cursor stays put. Its own Undo step, not merged
+            // into the edit just before it.
+            let from = 0;
+            while (from < text.length && from < tidied.length && text[from] === tidied[from]) from++;
+            let end = 0;
+            while (end < text.length - from && end < tidied.length - from
+                && text[text.length - 1 - end] === tidied[tidied.length - 1 - end]) end++;
+            v.dispatch({
+                changes: { from, to: text.length - end, insert: tidied.slice(from, tidied.length - end) },
+                annotations: isolateHistory.of("full"),
+            });
+        }
+        onChange?.(tidied);
+    }
 
     // External value sync: only replace the doc when the incoming prop actually differs from
     // what the editor already shows, so this doesn't fight in-progress typing or clobber

@@ -52,6 +52,7 @@ export interface WasmBridge {
   // Script editor API
   GetScriptCode(elementKey: string, attribute: string): string
   SetScriptCode(elementKey: string, attribute: string, code: string): string
+  StraightenScriptQuotes(code: string): string
   CopyScripts(elementKey: string, attribute: string, containerPath: string, indicesJson: string): string
   CutScripts(elementKey: string, attribute: string, containerPath: string, indicesJson: string): string
   DeleteScripts(elementKey: string, attribute: string, containerPath: string, indicesJson: string): string
