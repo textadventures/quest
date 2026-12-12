@@ -1,5 +1,30 @@
 # Changelog
 
+## [6.2.0-beta.5](https://github.com/textadventures/quest/compare/v6.2.0-beta.4...v6.2.0-beta.5) (2026-12-12)
+
+
+### Features
+
+* **Player:** link to textadventures.co.uk's report form from a game's page ([#3414](https://github.com/textadventures/quest/issues/3414)) ([4bac5a5](https://github.com/textadventures/quest/commit/4bac5a560532e169388a7a0d5e3208e9f4411e7e))
+
+
+### Bug Fixes
+
+* **Editor:** Code view reads curly quotes around a string as straight quotes ([#3433](https://github.com/textadventures/quest/issues/3433)) ([e0426cc](https://github.com/textadventures/quest/commit/e0426cc52dab5c6a9cbfc6be4bfe85e8c9cfcbf7))
+* **Editor:** Code view reports a command with the wrong arguments instead of keeping it as unparsed text ([#3434](https://github.com/textadventures/quest/issues/3434)) ([249c3d7](https://github.com/textadventures/quest/commit/249c3d7257909a5851e51a76217dfffb84b18d84))
+* **Editor:** give a map conflict on a level no room is on a level of its own ([#3406](https://github.com/textadventures/quest/issues/3406)) ([c53f555](https://github.com/textadventures/quest/commit/c53f55569ed87ac802645e1d9cb174c47fc91174))
+* **Editor:** Open in new tab from the Preview pane carries on from where the pane's game is ([#3429](https://github.com/textadventures/quest/issues/3429)) ([0c57928](https://github.com/textadventures/quest/commit/0c579285cbcf148520f8cd64119d3430251fb94b))
+* **Player:** keep a loaded map picture's root styling, and its &lt;style&gt; to itself ([#3409](https://github.com/textadventures/quest/issues/3409)) ([ad844d7](https://github.com/textadventures/quest/commit/ad844d74a410a2fcd8962fe0af91ee23219afa31))
+* **Player:** keep a Quest 5 game's own page width ([#3397](https://github.com/textadventures/quest/issues/3397)) ([2120f77](https://github.com/textadventures/quest/commit/2120f77d884dc2c820c5b7a38ee855bb2862f893))
+* **Player:** keep an unmatched { as text and go on processing the text after it ([#3404](https://github.com/textadventures/quest/issues/3404)) ([99a2ee3](https://github.com/textadventures/quest/commit/99a2ee3de83f8f041fde5360ee2cb77306ab8327))
+* **Player:** leave a fading section out of saves, and don't click on a two-finger tap ([#3405](https://github.com/textadventures/quest/issues/3405)) ([4933f06](https://github.com/textadventures/quest/commit/4933f06613d59c0bf8e2ba25d00410abaf70e25f))
+* **Player:** list objects in the game file's order again, as Quest 5 did ([#3416](https://github.com/textadventures/quest/issues/3416)) ([61c9910](https://github.com/textadventures/quest/commit/61c991092000e3fe10e81cb34569b12cce2a0733))
+* **Player:** list objects in the order they arrived again, keeping a worn garment in place ([#3417](https://github.com/textadventures/quest/issues/3417)) ([f03c44b](https://github.com/textadventures/quest/commit/f03c44b8dded3bc19d4de1ca8f02d99e09b75627))
+* **Player:** play a game file under an unrecognised extension as ASLX ([#3410](https://github.com/textadventures/quest/issues/3410)) ([9c51720](https://github.com/textadventures/quest/commit/9c517201915e82a9da0464dfda698549f865daad))
+* **Player:** undoing a move of an object with no parent puts it back ([#3428](https://github.com/textadventures/quest/issues/3428)) ([9af2043](https://github.com/textadventures/quest/commit/9af204368e39b780049260528ad4475c5a587998))
+* **Player:** undoing a move puts the object back in its old place ([#3426](https://github.com/textadventures/quest/issues/3426)) ([8838ebf](https://github.com/textadventures/quest/commit/8838ebf0d0a2aae020f584571af0213b65d55f36))
+* retry qv preview's bind when another process takes its free port first ([#3399](https://github.com/textadventures/quest/issues/3399)) ([1bd311c](https://github.com/textadventures/quest/commit/1bd311c46b4df805fe5f6b9f386a20385c3662f5))
+
 ## [6.2.0-beta.4](https://github.com/textadventures/quest/compare/v6.2.0-beta.3...v6.2.0-beta.4) (2026-12-06)
 
 
