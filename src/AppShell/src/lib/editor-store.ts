@@ -619,6 +619,9 @@ async function reloadInPlace(bytes: Uint8Array): Promise<string> {
             ? previousKey
             : nodes.find(n => n.nodeType === "game")?.key ?? null;
         if (keep) await selectNode(keep);
+        // A script editor still showing the same script would otherwise keep showing it as it
+        // was (#3431).
+        bumpEveryScript();
         resetNavHistory(keep);
         refreshUndoRedo();
         if (get(checkPanelOpen)) void checkGame();
@@ -1993,8 +1996,7 @@ export async function undo() {
     refreshSelectedData();
     refreshUndoRedo();
     refreshCutElementKeys();
-    _lastScriptChange = null;
-    scriptVersion.update(n => n + 1);
+    bumpEveryScript();
     void warnAboutDetachedAssetOwners(beforeKeys);
 }
 
@@ -2005,8 +2007,7 @@ export function redo() {
     refreshSelectedData();
     refreshUndoRedo();
     refreshCutElementKeys();
-    _lastScriptChange = null;
-    scriptVersion.update(n => n + 1);
+    bumpEveryScript();
     void warnAboutDetachedAssetOwners(beforeKeys);
 }
 
@@ -2420,6 +2421,13 @@ export function scriptChangeAffects(elementKey: string, attribute: string): bool
 
 function bumpScriptVersion(elementKey: string, attribute: string) {
     _lastScriptChange = { elementKey, attribute };
+    scriptVersion.update(n => n + 1);
+}
+
+// Any script may have changed (undo/redo, or the game reloaded from disk), so every script editor
+// on screen reloads.
+function bumpEveryScript() {
+    _lastScriptChange = null;
     scriptVersion.update(n => n + 1);
 }
 
