@@ -40,10 +40,11 @@ test('code-view-curly-quotes', async ({ baseURL }) => {
         await page.click('button:has-text("Code view")');
         await page.waitForSelector('.cm-editor', { timeout: 5000 });
 
-        await setCmContent(page, 'msg (“Hello, world”)\nmsg ("He said “hi”")');
+        const before = await page.locator('.cm-content').first().innerText();
+        await setCmContent(page, 'msg (\u201CHello, world\u201D)\nmsg ("He said \u201Chi\u201D")');
         await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
 
-        const expected = 'msg ("Hello, world")\nmsg ("He said “hi”")';
+        const expected = 'msg ("Hello, world")\nmsg ("He said \u201Chi\u201D")';
         await page.waitForFunction(
             want => document.querySelector('.cm-content')?.innerText === want,
             expected,
@@ -53,6 +54,23 @@ test('code-view-curly-quotes', async ({ baseURL }) => {
             throw new Error(`Expected Code view to show straight quotes once applied, got:\n${got}`);
         });
 
+        // Straightening is an ordinary edit: one Undo brings the curly quotes back, a second
+        // takes back the paste.
+        const undoKey = process.platform === 'darwin' ? 'Meta+Z' : 'Control+Z';
+        await page.locator('.cm-editor .cm-content').first().click();
+        await page.keyboard.press(undoKey);
+        const unstraightened = await page.locator('.cm-content').first().innerText();
+        if (!unstraightened.startsWith('msg (\u201CHello, world\u201D)')) {
+            throw new Error(`Expected Undo to bring the curly quotes back, got ${JSON.stringify(unstraightened)}`);
+        }
+        await page.keyboard.press(undoKey);
+        const undone = await page.locator('.cm-content').first().innerText();
+        if (undone !== before) {
+            throw new Error(`Expected a second Undo to take back the paste, leaving ${JSON.stringify(before)}, got ${JSON.stringify(undone)}`);
+        }
+        await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+Z' : 'Control+Y');
+        await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
+
         await page.click('button:has-text("Visual editor")');
         // Each line is a Print command with its text in a field, not an unparsed line.
         await page.waitForSelector('text=Print', { timeout: 5000 });
@@ -60,7 +78,7 @@ test('code-view-curly-quotes', async ({ baseURL }) => {
         if (!values.includes('Hello, world')) {
             throw new Error(`Expected a Print of "Hello, world" in the visual editor, got fields: ${JSON.stringify(values)}`);
         }
-        if (!values.includes('He said “hi”')) {
+        if (!values.includes('He said \u201Chi\u201D')) {
             throw new Error(`Expected curly quotes inside a string to stay as text, got fields: ${JSON.stringify(values)}`);
         }
         if (values.some(v => v.includes('msg ('))) {

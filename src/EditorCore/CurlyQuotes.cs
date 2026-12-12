@@ -10,15 +10,20 @@ namespace QuestViva.EditorCore;
 // text, as in msg ("He said “hi”"), and stay as they are, as do comments.
 public static class CurlyQuotes
 {
-    private const char Open = '“';
-    private const char Close = '”';
+    private const char Open = '\u201C';
+    private const char Close = '\u201D';
 
     public static bool Contains(string code) => code.Contains(Open) || code.Contains(Close);
 
+    public static string Straighten(string code) => Straighten(code, out _);
+
     // Returns the code unchanged if it has a curly quote that has no partner on the same line, so
-    // the parse error that follows is about the code the author wrote.
-    public static string Straighten(string code)
+    // the parse error that follows is about the code the author wrote. misplaced says whether a
+    // curly quote is likely to be why the code doesn't parse: one with no partner, or one that
+    // was meant to close a string opened with a straight quote, which then never closes.
+    public static string Straighten(string code, out bool misplaced)
     {
+        misplaced = false;
         if (!Contains(code))
         {
             return code;
@@ -27,6 +32,7 @@ public static class CurlyQuotes
         var result = new StringBuilder(code.Length);
         var inStraight = false;
         var inCurly = false;
+        var straightStart = 0;
 
         for (var i = 0; i < code.Length; i++)
         {
@@ -60,6 +66,7 @@ public static class CurlyQuotes
                         result.Append("\\\"");
                         break;
                     case '\n':
+                        misplaced = true;
                         return code;
                     default:
                         result.Append(c);
@@ -80,6 +87,7 @@ public static class CurlyQuotes
             else if (c == '"')
             {
                 inStraight = true;
+                straightStart = i;
                 result.Append(c);
             }
             else if (c is Open or Close)
@@ -93,6 +101,17 @@ public static class CurlyQuotes
             }
         }
 
-        return inCurly ? code : result.ToString();
+        if (inCurly)
+        {
+            misplaced = true;
+            return code;
+        }
+
+        if (inStraight && Contains(code[straightStart..]))
+        {
+            misplaced = true;
+        }
+
+        return result.ToString();
     }
 }

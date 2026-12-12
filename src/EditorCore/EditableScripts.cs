@@ -175,11 +175,12 @@ public class EditableScripts : IEditableScripts, IDataWrapper
             _controller.StartTransaction("Editing script in code view");
             try
             {
+                var code = CurlyQuotes.Straighten(value, out var misplacedCurlyQuote);
                 try
                 {
-                    _underlyingScript.LoadCode(CurlyQuotes.Straighten(value));
+                    _underlyingScript.LoadCode(code);
                 }
-                catch (Exception ex) when (CurlyQuotes.Contains(value))
+                catch (Exception ex) when (misplacedCurlyQuote)
                 {
                     throw new Exception(
                         ex.Message + Environment.NewLine +

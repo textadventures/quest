@@ -550,9 +550,7 @@
     function onCodeViewSave(value: string) {
         const result = setScriptCode(elementKey, attribute, value);
         if (result === "ok") {
-            // Show the curly quotes it read as straight ones as straight, so the buffer matches
-            // what was applied.
-            scriptCode = straightenScriptQuotes(value);
+            scriptCode = value;
             codeViewError = null;
         } else {
             // Parse failure — leave the model untouched and keep the author's text on screen
@@ -938,6 +936,7 @@
             ariaLabel={t("scriptEditor.codeEditorLabel")}
             readonly={isLocked}
             onChange={onCodeViewSave}
+            normalise={straightenScriptQuotes}
             minHeight="auto"
         />
     {:else}
