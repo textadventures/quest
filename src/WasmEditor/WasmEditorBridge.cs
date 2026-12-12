@@ -1699,6 +1699,11 @@ public partial class WasmEditorBridge
         return editableScripts.Code;
     }
 
+    // What SetScriptCode will make of the code's curly quotes, so Code view can show the author
+    // the code as it was applied.
+    [JSExport]
+    public static string StraightenScriptQuotes(string code) => CurlyQuotes.Straighten(code);
+
     [JSExport]
     public static string SetScriptCode(string elementKey, string attribute, string code)
     {

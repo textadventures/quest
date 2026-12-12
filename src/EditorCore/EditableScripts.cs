@@ -175,7 +175,18 @@ public class EditableScripts : IEditableScripts, IDataWrapper
             _controller.StartTransaction("Editing script in code view");
             try
             {
-                _underlyingScript.LoadCode(value);
+                try
+                {
+                    _underlyingScript.LoadCode(CurlyQuotes.Straighten(value));
+                }
+                catch (Exception ex) when (CurlyQuotes.Contains(value))
+                {
+                    throw new Exception(
+                        ex.Message + Environment.NewLine +
+                        "This script has curly quotes (“ ”). Strings in scripts need straight quotes (\").",
+                        ex);
+                }
+
                 ClearScripts();
                 InitialiseScript(_underlyingScript);
             }

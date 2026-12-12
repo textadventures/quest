@@ -2353,6 +2353,11 @@ export function getScriptCode(elementKey: string, attribute: string): string {
     return _bridge?.GetScriptCode(elementKey, attribute) ?? "";
 }
 
+// The code with any curly quotes (“ ”) that SetScriptCode would read as straight ones made straight.
+export function straightenScriptQuotes(code: string): string {
+    return _bridge?.StraightenScriptQuotes(code) ?? code;
+}
+
 export function setScriptCode(elementKey: string, attribute: string, code: string): string {
     if (!_bridge) return "error";
     const result = _bridge.SetScriptCode(elementKey, attribute, code);

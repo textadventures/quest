@@ -22,6 +22,7 @@
         getScriptData,
         getScriptCode,
         setScriptCode,
+        straightenScriptQuotes,
         copyScripts,
         cutScripts,
         deleteScripts,
@@ -549,7 +550,9 @@
     function onCodeViewSave(value: string) {
         const result = setScriptCode(elementKey, attribute, value);
         if (result === "ok") {
-            scriptCode = value;
+            // Show the curly quotes it read as straight ones as straight, so the buffer matches
+            // what was applied.
+            scriptCode = straightenScriptQuotes(value);
             codeViewError = null;
         } else {
             // Parse failure — leave the model untouched and keep the author's text on screen
