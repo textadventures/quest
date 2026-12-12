@@ -2407,7 +2407,7 @@ export function getScriptData(elementKey: string, attribute: string): ScriptBloc
 
 // Which script the latest scriptVersion bump changed, so a root ScriptEditor showing some
 // other script can skip reloading its whole tree (#2747). null means it could be any script
-// (undo/redo), so every editor reloads.
+// (undo/redo, or the game reloaded from disk), so every editor reloads.
 let _lastScriptChange: { elementKey: string; attribute: string } | null = null;
 
 // Whether the latest scriptVersion bump could have changed this script. A script dictionary's
@@ -2429,6 +2429,11 @@ function bumpScriptVersion(elementKey: string, attribute: string) {
 function bumpEveryScript() {
     _lastScriptChange = null;
     scriptVersion.update(n => n + 1);
+}
+
+// Whether the latest scriptVersion bump was bumpEveryScript's, not an edit to one script.
+export function everyScriptChanged(): boolean {
+    return _lastScriptChange === null;
 }
 
 export function setScriptParameter(elementKey: string, attribute: string, containerPath: string, scriptIndex: number, paramName: string, value: string): string {

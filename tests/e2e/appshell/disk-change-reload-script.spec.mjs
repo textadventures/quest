@@ -6,7 +6,9 @@
 // page.evaluate, standing in for the other program (as disk-change-follow.spec.mjs does).
 //
 // 1. A library function's script, in the visual script editor, after the library changes.
-// 2. A function of the game's own, in the script editor's code view, after the game file changes.
+// 2. A field of a game function the author switched to an expression, after the game file
+//    changes its script: the switch belonged to the command that was there before.
+// 3. The same function in the script editor's code view, after the game file changes again.
 //    (A library element is read-only, so its script editor can't be switched to code view.)
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
@@ -98,13 +100,28 @@ test('disk-change-reload-script', async ({ baseURL }) => {
         await filter.fill('gamefn');
         await page.locator('[data-value="gamefn"][data-part="item"]').click({ timeout: 10000 });
         await waitForShown('game first');
+
+        // --- 2. A field switched to an expression ---
+        const fx = page.getByRole('button', { name: 'fx: Use an expression for Print', exact: true });
+        await fx.click({ timeout: 10000 });
+        if ((await fx.getAttribute('aria-pressed')) !== 'true') throw new Error('Print did not switch to an expression');
+        await page.click('.toolbar-divider');
+        const changed = (await readDisk()).replace(/<function name="gamefn"[\s\S]*?<\/function>/, gameFunction('game second').trim());
+        await writeDisk(changed);
+        await expectReloaded();
+        await waitForShown('game second');
+        if ((await fx.getAttribute('aria-pressed')) !== 'false') {
+            throw new Error('A new command kept the expression switch of the one that was there before the reload');
+        }
+
+        // --- 3. Code view ---
         await page.getByRole('button', { name: 'Code view', exact: true }).click({ timeout: 10000 });
-        await waitForShown('msg ("game first")');
+        await waitForShown('msg ("game second")');
         // Leaves the code view's text box, so nothing is being edited when the file changes.
         await page.click('.toolbar-divider');
-        await writeDisk(withFunction.replace('game first', 'game second'));
+        await writeDisk(changed.replace('game second', 'game third'));
         await expectReloaded();
-        if (!(await pageShows('game second'))) {
+        if (!(await pageShows('game third'))) {
             throw new Error('Code view still shows the function as it was before the reload');
         }
     } catch (err) {
