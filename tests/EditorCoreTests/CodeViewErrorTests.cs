@@ -37,6 +37,10 @@ public class CodeViewErrorTests
     [DataRow("if (true) {\n  msg (\"a\", \"b\")\n}")]
     [DataRow("if (true) {\n  msg (\"ok\")\n}\nelse {\n  msg (\"a\", \"b\")\n}")]
     [DataRow("foreach (o, AllObjects()) {\n  msg (\"a\", \"b\")\n}")]
+    [DataRow("if (false) {\n  msg (\"ok\")\n}\nelse if (true) {\n  msg (\"a\", \"b\")\n}")]
+    [DataRow("firsttime {\n  msg (\"ok\")\n}\notherwise {\n  msg (\"a\", \"b\")\n}")]
+    [DataRow("switch (1) {\n  case (1) {\n    msg (\"a\", \"b\")\n  }\n}")]
+    [DataRow("switch (1) {\n  default {\n    msg (\"a\", \"b\")\n  }\n}")]
     public async Task AnEditWithAWrongCommandIsRefused(string code)
     {
         using var controller = await Load();
@@ -56,6 +60,18 @@ public class CodeViewErrorTests
         var ex = Assert.Throws<Exception>(() => script.Code = "msg (\"a\", \"b\")");
 
         StringAssert.Contains(ex.Message, "msg (\"a\", \"b\")");
+    }
+
+    [TestMethod]
+    [DataRow("if (true)) {\n  msg (\"a\")\n}\nelse {\n  msg (\"b\")\n}", "else")]
+    public async Task ABlockThatFailsIsTheOnlyError(string code, string follower)
+    {
+        using var controller = await Load();
+        var script = Script(controller);
+
+        var ex = Assert.Throws<Exception>(() => script.Code = code);
+
+        Assert.IsFalse(ex.Message.Contains($"Unexpected '{follower}'", StringComparison.OrdinalIgnoreCase), ex.Message);
     }
 
     [TestMethod]
