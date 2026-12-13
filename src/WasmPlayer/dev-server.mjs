@@ -131,7 +131,9 @@ const server = http.createServer(async (req, res) => {
             json.sourceGameUrl = `/game-resource/${encodeURIComponent(json.sourceGameUrl)}`;
           }
           if (json.resourceRoot) {
-            json.resourceRoot = `/game-resource/${encodeURIComponent(json.resourceRoot)}`;
+            // The trailing / lets the player resolve a file name against it (new URL(name, root)),
+            // which /game-resource/ below appends to the real resource root.
+            json.resourceRoot = `/game-resource/${encodeURIComponent(json.resourceRoot)}/`;
           }
           body = JSON.stringify(json);
         } catch { /* leave body as-is if JSON parse fails */ }
@@ -147,8 +149,14 @@ const server = http.createServer(async (req, res) => {
 
   // Proxy /game-resource/<encoded-url> → fetch the actual game file.
   // Used because the direct game file URL may also be blocked by CORS in dev.
+  // /game-resource/<encoded-resource-root>/<file> is a file under a game's resourceRoot (see /api/ above).
   if (urlPath.startsWith('/game-resource/')) {
-    const targetUrl = decodeURIComponent(urlPath.slice('/game-resource/'.length));
+    const rest = urlPath.slice('/game-resource/'.length);
+    const slash = rest.indexOf('/');
+    let targetUrl;
+    try {
+      targetUrl = slash === -1 ? decodeURIComponent(rest) : decodeURIComponent(rest.slice(0, slash)) + rest.slice(slash + 1);
+    } catch { badRequest(res); return; }
     try {
       const gameRes = await fetch(targetUrl);
       res.writeHead(gameRes.status, {

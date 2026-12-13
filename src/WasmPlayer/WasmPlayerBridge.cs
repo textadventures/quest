@@ -70,7 +70,9 @@ public partial class WasmPlayerBridge
 
     private static Dictionary<string, byte[]> TakePendingAdjacentFiles()
     {
-        var files = new Dictionary<string, byte[]>(PendingAdjacentFiles);
+        // Found whatever the case the game asks for them in, as on the Windows disk Quest 4 games
+        // and most Quest 5 games were written on
+        var files = new Dictionary<string, byte[]>(PendingAdjacentFiles, StringComparer.OrdinalIgnoreCase);
         PendingAdjacentFiles.Clear();
         return files;
     }

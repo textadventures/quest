@@ -1137,7 +1137,10 @@ public partial class V4Game
 
                     LogASLError(" - Searching for " + libFileName + " (game path)", LogType.Init);
 
-                    var libStream = _gameData.GetAdjacentFile(libFileName);
+                    // A library included from a folder (<libs\own.lib>) is looked for by its name too,
+                    // as a host only has the files beside the game
+                    var libStream = _gameData.GetAdjacentFile(libFileName)
+                                    ?? _gameData.GetAdjacentFile(Path.GetFileName(libFileName.Trim().Replace('\\', '/')));
 
                     if (libStream == null)
                     {
@@ -2013,6 +2016,7 @@ public partial class V4Game
     private async Task<bool> InitialiseGame(GameData gameData, bool fromQsg = false)
     {
         _loadedFromQsg = fromQsg;
+        _errors.Clear();
 
         _changeLogRooms = new ChangeLog();
         _changeLogObjects = new ChangeLog();
@@ -2038,6 +2042,11 @@ public partial class V4Game
                 // Strip last vbcrlf
                 _openErrorReport = Strings.Left(_openErrorReport, Strings.Len(_openErrorReport) - 2);
                 err = err + ":" + Constants.vbCrLf + Constants.vbCrLf + _openErrorReport;
+                _errors.AddRange(_openErrorReport.Split(Constants.vbCrLf, StringSplitOptions.RemoveEmptyEntries));
+            }
+            else
+            {
+                _errors.Add(err);
             }
 
             await Print("Error: " + err, _nullContext);

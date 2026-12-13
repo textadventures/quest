@@ -223,7 +223,11 @@ public partial class V4Game : IGame, IGameDebug
         await DoBeginAsync();
     }
 
-    public List<string> Errors => new();
+    // Why the game couldn't be opened, for the player to show in place of a generic failure: the
+    // same report the game window got as text, when the window may never appear.
+    private readonly List<string> _errors = [];
+
+    public List<string> Errors => _errors;
 
     public void Finish()
     {
