@@ -3781,7 +3781,7 @@ function showGameLoadError(errors, showPickers = true, fromPickedFiles = false) 
     // from its own folder is missing unless it was chosen too. Say how to fix that.
     // Not on a page that sends the player to the Play tab: it says to pick the files here.
     const missingLibraries = fromPickedFiles && !playTabHint
-        ? list.map(e => /Library file not found: (.+)$/.exec(e)?.[1]).filter(Boolean)
+        ? list.map(e => (/Library file not found: (.+)$/.exec(e) ?? /^Library '(.+)' not found\.$/.exec(e))?.[1]).filter(Boolean)
         : [];
     const libraryHint = missingLibraries.length
         ? `This game uses ${missingLibraries.join(', ')}. Open the game again, and choose `
@@ -3820,17 +3820,18 @@ function setLocationParam(name, value) {
 // no folder with it, so the player can choose the game together with its libraries. Of the
 // files chosen, the game is the .quest/.asl/.cas, or else the file whose root element is <asl>
 // (a library's is <library>), whatever its name (#3387); every other .aslx is passed on as an adjacent file for
-// WorldModel.GetLibraryStream to find. Returns null when no game is among them.
+// WorldModel.GetLibraryStream to find, as is a Quest 4 game's .lib or .qlb for its !include. Returns null when
+// no game is among them.
 async function splitPickedGameFiles(files) {
     const read = await Promise.all(files.map(async f => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })));
-    const isAslx = f => /\.aslx$/i.test(f.name);
+    const isLibrary = f => /\.(aslx|lib|qlb)$/i.test(f.name);
     const game = read.find(f => /\.(quest|asl|cas)$/i.test(f.name))
         ?? read.find(f => isAslxGameFile(f.name) && aslxRootElement(f.bytes) === 'asl')
         ?? (read.length === 1 ? read[0] : null);
     if (!game) return null;
     const adjacentFiles = {};
     for (const f of read) {
-        if (f !== game && isAslx(f)) adjacentFiles[f.name] = f.bytes;
+        if (f !== game && isLibrary(f)) adjacentFiles[f.name] = f.bytes;
     }
     return { bytes: game.bytes, filename: game.name, adjacentFiles };
 }
@@ -3879,8 +3880,9 @@ function wireStartScreen() {
         if (errorEl) errorEl.style.display = 'none';
         showLoading();
         try {
-            const { bytes, filename } = await fetchGameBytes(url);
-            const ok = await startGame(bytes, filename);
+            const { bytes, filename, finalUrl } = await fetchGameBytes(url);
+            const libraries = await fetchAslLibraries(bytes, filename, new URL('.', finalUrl).href);
+            const ok = await startGame(bytes, filename, null, null, false, null, null, libraries);
             // Don't persist the URL if the game itself failed to load — the
             // engine error is already on screen, and keeping the URL would make
             // a refresh re-run the same broken load.
@@ -3917,6 +3919,45 @@ async function fetchGameBytes(url) {
     } catch { /* not a valid encoded URL, keep filename as-is */ }
     // finalUrl is where the game came from after any redirects, for a ?url= game's resourceRoot.
     return { bytes, filename, finalUrl };
+}
+
+// The libraries the Quest 4 engine has built in (V4Game.GetLibraryLines), so never fetched.
+const LEGACY_BUILT_IN_LIBRARIES = new Set(['standard.lib', 'stdverbs.lib', 'net.lib', 'q3ext.qlb', 'typelib.qlb']);
+
+// A Quest 1-4 .asl game can `!include <name.lib>` a library of its own, which Quest 4 found in the
+// game's folder. The engine looks for it among the adjacent files it was given before the game
+// starts, so fetch each one from beside the game (root), and any library those include in turn.
+// A library that isn't there is left out, for the engine to report as not found. Returns null
+// for any other kind of game, or when the game includes none of its own.
+async function fetchAslLibraries(bytes, filename, root) {
+    if (!/\.asl$/i.test(filename) || !root) return null;
+    const decoder = new TextDecoder('windows-1252');
+    const includes = (data) => [...decoder.decode(data).matchAll(/^[ \t]*!include[ \t]*<([^>\r\n]+)>/gim)]
+        .map(m => m[1].trim())
+        .filter(name => name && !LEGACY_BUILT_IN_LIBRARIES.has(name.toLowerCase()));
+    const files = {};
+    const tried = new Set();
+    let pending = includes(bytes);
+    while (pending.length) {
+        const names = pending.filter(name => !tried.has(name.toLowerCase()));
+        names.forEach(name => tried.add(name.toLowerCase()));
+        const fetched = await Promise.all(names.map(async name => {
+            try {
+                const fileName = name.replace(/\\/g, '/').split('/').pop();
+                const response = await fetch(new URL(encodeURIComponent(fileName), new URL(root, window.location.href)).href);
+                return response.ok ? [name, new Uint8Array(await response.arrayBuffer())] : null;
+            } catch {
+                return null;
+            }
+        }));
+        pending = [];
+        for (const entry of fetched) {
+            if (!entry) continue;
+            files[entry[0]] = entry[1];
+            pending.push(...includes(entry[1]));
+        }
+    }
+    return Object.keys(files).length ? files : null;
 }
 
 // ── Boot ─────────────────────────────────────────────────────────────────────
@@ -4180,14 +4221,16 @@ async function fetchGameBytes(url) {
             const { bytes, filename } = await fetchGameBytes(sourceGameUrl);
             markLoad('gameBytes');
             gameSizeBytes = bytes.length;
-            return { bytes, filename };
+            // textadventures.co.uk puts a Quest 4 game's own libraries in its resource folder
+            const adjacentFiles = await fetchAslLibraries(bytes, filename, resourceRoot);
+            return { bytes, filename, adjacentFiles };
         })();
 
         document.addEventListener('DOMContentLoaded', async () => {
             showLoading();
             try {
-                const { bytes, filename } = await gamePromise;
-                await startGame(bytes, filename, null, id);
+                const { bytes, filename, adjacentFiles } = await gamePromise;
+                await startGame(bytes, filename, null, id, false, null, null, adjacentFiles);
             } catch (err) {
                 showError(resolvedSourceUrl, false, err);
                 reportProgress('failed', err?.message ?? String(err));
@@ -4218,10 +4261,11 @@ async function fetchGameBytes(url) {
                 // the game adds itself, or an <img> written into its text, still resolves against
                 // the page.
                 try { resourceRoot = new URL('.', finalUrl).href; } catch { /* as above */ }
+                const adjacentFiles = await fetchAslLibraries(bytes, filename, resourceRoot);
                 // An .aslx is an author's source file, so Debug is on for it as for source=local
                 // and source=qv; a published .quest, .asl or .cas gets none. An embedded player
                 // is a reader's example, not the author's work in progress, so it gets none either.
-                await startGame(bytes, filename, null, null, false, null, null, null,
+                await startGame(bytes, filename, null, null, false, null, null, adjacentFiles,
                     isAslxGameFile(filename) && !embedded);
             } catch (err) {
                 showError(gameUrl, false, err);

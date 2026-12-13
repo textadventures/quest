@@ -2013,6 +2013,7 @@ public partial class V4Game
     private async Task<bool> InitialiseGame(GameData gameData, bool fromQsg = false)
     {
         _loadedFromQsg = fromQsg;
+        _errors.Clear();
 
         _changeLogRooms = new ChangeLog();
         _changeLogObjects = new ChangeLog();
@@ -2038,6 +2039,11 @@ public partial class V4Game
                 // Strip last vbcrlf
                 _openErrorReport = Strings.Left(_openErrorReport, Strings.Len(_openErrorReport) - 2);
                 err = err + ":" + Constants.vbCrLf + Constants.vbCrLf + _openErrorReport;
+                _errors.AddRange(_openErrorReport.Split(Constants.vbCrLf, StringSplitOptions.RemoveEmptyEntries));
+            }
+            else
+            {
+                _errors.Add(err);
             }
 
             await Print("Error: " + err, _nullContext);
