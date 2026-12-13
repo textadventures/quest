@@ -95,7 +95,7 @@ You can also use a code editor with a spell checker on the game file:
 
 ## Beta-testing
 
-Beta-testing is when other people play your game before you release it, to find bugs and typing mistakes. It is very important. Testers find spelling mistakes and objects that you did not make. They also find verbs that you did not think of, and routes through the game that you did not expect. If you do not know a person who can do this, ask on the [textadventures Discord](https://textadventures.co.uk/community/discord) or the [intfiction.org forums](https://intfiction.org/c/authoring/8).
+Beta-testing is when other people play your game before you release it, to find bugs and typing mistakes. It is very important. Testers find spelling mistakes and objects that you did not make. They also find verbs that you did not think of, and routes through the game that you did not expect. If you do not know a person who can do this, ask in the [Your games](https://textadventures.co.uk/forum/games) forum, on the [textadventures Discord](https://textadventures.co.uk/community/discord) or on the [intfiction.org forums](https://intfiction.org/c/authoring/8).
 
 First, do the steps in [Before you release](#before-you-release). Do not send testers a game with problems that you already know about. This wastes their time, and yours.
 
@@ -137,6 +137,7 @@ First, read [Updating a released game](/publishing/updating-a-released-game). It
 
 When your game is live, tell people about it:
 
+- the [Your games](https://textadventures.co.uk/forum/games) forum on textadventures.co.uk
 - the [textadventures Discord](https://textadventures.co.uk/community/discord), in the `#games` channel
 - the [intfiction.org forums](https://intfiction.org/c/playing/project-announcements/50), in Project Announcements
 - [IFDB](https://ifdb.org/), where your game's IFID identifies it

@@ -23,4 +23,4 @@ When you're ready to publish your game, you can host it on any website.
 ## Community and Support
 
 - [Documentation](https://questviva.com)
-- For help, [join us in Discord](https://textadventures.co.uk/community/discord) or post on [the forum](https://textadventures.co.uk/forum)
+- For help, [join us in Discord](https://textadventures.co.uk/community/discord) or post on [the Quest Viva forum](https://textadventures.co.uk/forum/quest)

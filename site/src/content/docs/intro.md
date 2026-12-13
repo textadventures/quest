@@ -92,6 +92,6 @@ The **[Tutorial](/tutorial/tutorial-introduction)** is the best place to begin. 
 
 ## Getting help
 
-If you get stuck, or just want to show people what you're making, ask on [Discord](https://textadventures.co.uk/community/discord) or on [the forum](https://textadventures.co.uk/forum). If you find a bug or want to request a feature, [open an issue](https://github.com/textadventures/quest/issues).
+If you get stuck, ask on [Discord](https://textadventures.co.uk/community/discord) or on [the Quest Viva forum](https://textadventures.co.uk/forum/quest). To show people what you're making, post in [Your games](https://textadventures.co.uk/forum/games). If you find a bug or want to request a feature, [open an issue](https://github.com/textadventures/quest/issues).
 
 Quest Viva is [open source](/contribute) - the [source code is on GitHub](https://github.com/textadventures/quest), and contributions are welcome.
