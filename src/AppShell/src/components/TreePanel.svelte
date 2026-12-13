@@ -689,6 +689,10 @@
             else if (id === "_objecttype") opts.push({ label: t("elementAdders.type"), action: () => openAddModal("type", null) });
             else if (id === "_include") opts.push({ label: t("elementAdders.library"), action: () => openAddLibraryModal() });
             else if (id === "_javascript") opts.push({ label: t("elementAdders.javascript"), action: () => openAddJavascriptModal() });
+        } else if (nt === "game" && !$isGamebook) {
+            // A turn script under the game runs every turn, wherever the player is. The game's
+            // Scripts tab has the same adder, but it's easy to miss.
+            opts.push({ label: t("elementAdders.turnScript"), action: () => createTurnScript(id) });
         } else if (nt === "room") {
             opts.push(
                 { label: t("elementAdders.objectHere"), action: () => openAddModal("object", id) },
