@@ -619,6 +619,9 @@ async function reloadInPlace(bytes: Uint8Array): Promise<string> {
             ? previousKey
             : nodes.find(n => n.nodeType === "game")?.key ?? null;
         if (keep) await selectNode(keep);
+        // A script editor still showing the same script would otherwise keep showing it as it
+        // was (#3431).
+        bumpEveryScript();
         resetNavHistory(keep);
         refreshUndoRedo();
         if (get(checkPanelOpen)) void checkGame();
@@ -1993,8 +1996,7 @@ export async function undo() {
     refreshSelectedData();
     refreshUndoRedo();
     refreshCutElementKeys();
-    _lastScriptChange = null;
-    scriptVersion.update(n => n + 1);
+    bumpEveryScript();
     void warnAboutDetachedAssetOwners(beforeKeys);
 }
 
@@ -2005,8 +2007,7 @@ export function redo() {
     refreshSelectedData();
     refreshUndoRedo();
     refreshCutElementKeys();
-    _lastScriptChange = null;
-    scriptVersion.update(n => n + 1);
+    bumpEveryScript();
     void warnAboutDetachedAssetOwners(beforeKeys);
 }
 
@@ -2406,7 +2407,7 @@ export function getScriptData(elementKey: string, attribute: string): ScriptBloc
 
 // Which script the latest scriptVersion bump changed, so a root ScriptEditor showing some
 // other script can skip reloading its whole tree (#2747). null means it could be any script
-// (undo/redo), so every editor reloads.
+// (undo/redo, or the game reloaded from disk), so every editor reloads.
 let _lastScriptChange: { elementKey: string; attribute: string } | null = null;
 
 // Whether the latest scriptVersion bump could have changed this script. A script dictionary's
@@ -2421,6 +2422,18 @@ export function scriptChangeAffects(elementKey: string, attribute: string): bool
 function bumpScriptVersion(elementKey: string, attribute: string) {
     _lastScriptChange = { elementKey, attribute };
     scriptVersion.update(n => n + 1);
+}
+
+// Any script may have changed (undo/redo, or the game reloaded from disk), so every script editor
+// on screen reloads.
+function bumpEveryScript() {
+    _lastScriptChange = null;
+    scriptVersion.update(n => n + 1);
+}
+
+// Whether the latest scriptVersion bump was bumpEveryScript's, not an edit to one script.
+export function everyScriptChanged(): boolean {
+    return _lastScriptChange === null;
 }
 
 export function setScriptParameter(elementKey: string, attribute: string, containerPath: string, scriptIndex: number, paramName: string, value: string): string {

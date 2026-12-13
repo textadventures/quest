@@ -18,6 +18,7 @@
     import {
         scriptVersion,
         scriptChangeAffects,
+        everyScriptChanged,
         scriptClipboardHasContent,
         getScriptData,
         getScriptCode,
@@ -171,11 +172,13 @@
     // What the root's scriptData was last loaded for, so a scriptVersion bump from an edit to
     // some other script doesn't reload (and re-render) this one's whole tree (#2747).
     let loadedVersion = -1;
+    // What expressionOverrides was last checked against, in every instance, nested ones included.
+    let overridesVersion = -1;
     let loadedKey: string | null = null;
     let loadedAttribute: string | null = null;
 
     // Load on mount, when the element/attribute changes, and whenever scriptVersion bumps for
-    // this script (an edit to it, or undo/redo)
+    // this script (an edit to it, undo/redo, or a reload from disk)
     $effect(() => {
         const version = $scriptVersion; // track for reactivity on undo/redo
         const key = elementKey;
@@ -188,6 +191,16 @@
                 scriptData = loadScriptData();
             }
             loadedVersion = version;
+        }
+        // Which fields the author switched to expression mode is kept by position, so after an
+        // undo/redo or a reload from disk it could belong to a different command now. An edit
+        // to one script clears it through refresh() instead, in the instance that made it.
+        if (version !== overridesVersion) {
+            if (overridesVersion !== -1 && untrack(everyScriptChanged)) {
+                expressionOverrides.clear();
+                templateParamOverrides.clear();
+            }
+            overridesVersion = version;
         }
         // Any cut/delete/undo just removed the currently-selected rows, so a selection can't
         // survive a scriptVersion bump — except a move, which pre-sets nextSelection (see
