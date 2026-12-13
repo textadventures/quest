@@ -54,6 +54,7 @@
     import MapIcon from "@lucide/svelte/icons/map";
     import SettingsIcon from "@lucide/svelte/icons/settings";
     import BookOpen from "@lucide/svelte/icons/book-open";
+    import MessagesSquare from "@lucide/svelte/icons/messages-square";
     import DiscordIcon from "#components/DiscordIcon.svelte";
     import GithubIcon from "#components/GithubIcon.svelte";
     import DropdownMenu from "#components/DropdownMenu.svelte";
@@ -62,6 +63,7 @@
     import { DOCS_URL } from "#lib/docs-links.js";
 
     const DISCORD_URL = "https://textadventures.co.uk/community/discord";
+    const FORUM_URL = "https://textadventures.co.uk/forum";
     const GITHUB_URL = "https://github.com/textadventures/quest";
     function openLink(url: string) {
         window.open(url, "_blank", "noopener,noreferrer");
@@ -209,6 +211,7 @@
         const links: DropdownMenuItem[] = [
             { label: t("toolbar.documentation"), action: () => openLink(DOCS_URL), icon: BookOpen },
             { label: t("toolbar.discord"), action: () => openLink(DISCORD_URL), icon: DiscordIcon },
+            { label: t("toolbar.forum"), action: () => openLink(FORUM_URL), icon: MessagesSquare },
             { label: t("toolbar.github"), action: () => openLink(GITHUB_URL), icon: GithubIcon },
             { label: t("common.settings"), action: () => settingsModalOpen.set(true), icon: SettingsIcon },
         ];

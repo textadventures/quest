@@ -1,4 +1,4 @@
-// Verifies the Documentation/Discord/GitHub links appear in both places
+// Verifies the Documentation/Discord/Forum/GitHub links appear in both places
 // they're wired up:
 //   - HomeHeader.svelte, top-right, on the Play (/) and Create (/open) tabs,
 //     as plain <a> elements
@@ -15,6 +15,7 @@ test('home-header-links', async ({ baseURL }) => {
     const baseUrl = baseURL;
     const expectedDocsHref = 'https://questviva.com/intro/';
     const expectedDiscordHref = 'https://textadventures.co.uk/community/discord';
+    const expectedForumHref = 'https://textadventures.co.uk/forum';
     const expectedGithubHref = 'https://github.com/textadventures/quest';
 
     const browser = await chromium.launch();
@@ -26,6 +27,7 @@ test('home-header-links', async ({ baseURL }) => {
         const expected = {
             Documentation: [expectedDocsHref, 'a[title="Documentation"]'],
             Discord: [expectedDiscordHref, 'a[title="Join us on Discord"]'],
+            Forum: [expectedForumHref, 'a[title="Ask on the forum"]'],
             GitHub: [expectedGithubHref, 'a[title="View on GitHub"]'],
         };
         for (const [name, [href, selector]] of Object.entries(expected)) {
@@ -35,7 +37,7 @@ test('home-header-links', async ({ baseURL }) => {
             const actual = await page.getAttribute(selector, 'href');
             if (actual !== href) throw new Error(`[${label}] unexpected ${name} href: ${actual} (expected ${href})`);
         }
-        console.log(`PASS: [${label}] Documentation, Discord and GitHub links present with correct hrefs`);
+        console.log(`PASS: [${label}] Documentation, Discord, Forum and GitHub links present with correct hrefs`);
     }
 
     // The toolbar items call openLink() -> window.open(), so the URL only shows up
@@ -83,6 +85,7 @@ test('home-header-links', async ({ baseURL }) => {
 
         await checkToolbarMenuItem('Editor toolbar (/edit)', 'Documentation', expectedDocsHref);
         await checkToolbarMenuItem('Editor toolbar (/edit)', 'Discord', expectedDiscordHref);
+        await checkToolbarMenuItem('Editor toolbar (/edit)', 'Forum', expectedForumHref);
         await checkToolbarMenuItem('Editor toolbar (/edit)', 'GitHub', expectedGithubHref);
 
         console.log('PASS');

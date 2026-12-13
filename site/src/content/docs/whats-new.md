@@ -309,4 +309,4 @@ Because there's [another system](https://github.com/ThePix/QuestJS) already call
 
 ## Something missing?
 
-Quest Viva is under active development, so if there's something you relied on in Quest 5 that you can't find, please say so on [Discord](https://textadventures.co.uk/community/discord) or in [GitHub Discussions](https://github.com/textadventures/quest/discussions).
+Quest Viva is under active development, so if there's something you relied on in Quest 5 that you can't find, please say so on [Discord](https://textadventures.co.uk/community/discord) or on [the forum](https://textadventures.co.uk/forum).

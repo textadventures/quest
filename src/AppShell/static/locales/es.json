@@ -48,6 +48,7 @@
     "debuggerPanel.waiting": "Juega en la vista previa para verlo en el depurador.",
     "toolbar.more": "Más",
     "toolbar.discord": "Discord",
+    "toolbar.forum": "Foro",
     "toolbar.github": "GitHub",
     "toolbar.documentation": "Documentación",
     "toolbar.addPage": "Añadir página",
@@ -664,6 +665,7 @@
     "common.textAdventure": "Aventura de Texto",
 
     "homeHeader.joinDiscord": "Únete a nosotros en Discord",
+    "homeHeader.forum": "Pregunta en el foro",
     "homeHeader.viewGithub": "Ver en GitHub",
     "homeHeader.documentation": "Documentación",
 

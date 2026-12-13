@@ -48,7 +48,7 @@ The built-in libraries that ship with Quest Viva, such as Core.aslx and English.
 ## Where to find libraries
 
 - [The Pixie's Quest wiki](https://github.com/ThePix/quest/wiki#libraries) - a set of large libraries, each with its own tutorial. They include combat and magic for an RPG, dynamic conversations and consultables, and better pronoun handling. They were written for Quest 5, so test each library that you add.
-- [The Libraries and Code Samples forum](https://archive.textadventures.co.uk/forum/samples) - the old textadventures.co.uk forum, now a read-only archive. You cannot post, but years of libraries and worked examples are still there to read and download.
+- [The Libraries and Code Samples forum](https://archive.textadventures.co.uk/forum/samples) - the old textadventures.co.uk forum, now a read-only archive. You cannot post there, but years of libraries and worked examples are still there to read and download. To ask about a library, use [the forum](https://textadventures.co.uk/forum).
 
 ## Conflicts and the order of libraries
 
