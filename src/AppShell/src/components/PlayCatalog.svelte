@@ -278,7 +278,8 @@
     // A game file dropped anywhere on the page. Electron plays it straight away,
     // like the picker; the browser build treats it as picked and still needs the
     // Start click, since a drop doesn't grant the activation window.open() needs.
-    const PLAY_EXTENSIONS = [".quest", ".aslx", ".asl", ".cas"];
+    // .lib and .qlb are a Quest 4 game's own libraries, chosen together with the game
+    const PLAY_EXTENSIONS = [".quest", ".aslx", ".asl", ".cas", ".lib", ".qlb"];
 
     function isPlayableFilename(name: string): boolean {
         const lower = name.toLowerCase();

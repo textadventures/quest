@@ -1137,7 +1137,10 @@ public partial class V4Game
 
                     LogASLError(" - Searching for " + libFileName + " (game path)", LogType.Init);
 
-                    var libStream = _gameData.GetAdjacentFile(libFileName);
+                    // A library included from a folder (<libs\own.lib>) is looked for by its name too,
+                    // as a host only has the files beside the game
+                    var libStream = _gameData.GetAdjacentFile(libFileName)
+                                    ?? _gameData.GetAdjacentFile(Path.GetFileName(libFileName.Trim().Replace('\\', '/')));
 
                     if (libStream == null)
                     {

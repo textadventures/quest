@@ -2,8 +2,9 @@
 // File brings no folder with it, so the browser build lets the player choose the game together
 // with its libraries. Of the files chosen, the game is the .quest/.asl/.cas, or else the .aslx
 // whose root element is <asl> (a library's is <library>); every other .aslx goes to the player
-// as an adjacent file for WorldModel.GetLibraryStream to find. WasmPlayer's own start-screen
-// picker does the same (wasm-player.js's splitPickedGameFiles).
+// as an adjacent file for WorldModel.GetLibraryStream to find, as does a Quest 4 game's .lib or
+// .qlb for its !include. WasmPlayer's own start-screen picker does the same (wasm-player.js's
+// splitPickedGameFiles).
 
 export interface PickedGame {
     file: File;
@@ -13,6 +14,7 @@ export interface PickedGame {
 
 const PACKAGE_EXTENSION = /\.(quest|asl|cas)$/i;
 const ASLX_EXTENSION = /\.aslx$/i;
+const LIBRARY_EXTENSION = /\.(aslx|lib|qlb)$/i;
 
 // The name of an XML file's root element, skipping any XML declaration and comments (TextDecoder drops a BOM).
 export function rootElementName(bytes: Uint8Array): string | null {
@@ -31,7 +33,7 @@ export async function splitPickedGameFiles(files: File[]): Promise<PickedGame | 
     if (!game) return null;
     const adjacentFiles: Record<string, Uint8Array> = {};
     for (const f of read) {
-        if (f !== game && isAslx(f)) adjacentFiles[f.file.name] = f.bytes;
+        if (f !== game && LIBRARY_EXTENSION.test(f.file.name)) adjacentFiles[f.file.name] = f.bytes;
     }
     return { file: game.file, bytes: game.bytes, adjacentFiles };
 }

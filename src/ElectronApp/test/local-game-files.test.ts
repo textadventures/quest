@@ -54,6 +54,8 @@ test("reads the game, the libraries beside it, and its files", async () => {
         mkdirSync(path.join(dirPath, "images"), { recursive: true });
         writeFileSync(path.join(dirPath, "game.aslx"), "<asl/>");
         writeFileSync(path.join(dirPath, "lib.aslx"), "<library/>");
+        // A Quest 4 game's own library, for its !include
+        writeFileSync(path.join(dirPath, "own.lib"), "!library");
         writeFileSync(path.join(dirPath, "notes.txt"), "not a library");
         writeFileSync(path.join(dirPath, "images", "pic.png"), "png");
         writeFileSync(path.join(root, "secret.txt"), "secret");
@@ -67,7 +69,7 @@ test("reads the game, the libraries beside it, and its files", async () => {
         assert.equal(loaded.filename, "game.aslx");
         // Root can read a file with no permissions, so only check it's left out where it can't.
         const lockedReadable = process.getuid?.() === 0 || process.platform === "win32";
-        assert.deepEqual(Object.keys(loaded.adjacentFiles).sort(), lockedReadable ? ["lib.aslx", "locked.aslx"] : ["lib.aslx"]);
+        assert.deepEqual(Object.keys(loaded.adjacentFiles).sort(), lockedReadable ? ["lib.aslx", "locked.aslx", "own.lib"] : ["lib.aslx", "own.lib"]);
 
         const pic = await readGameResource(game, "images/pic.png");
         assert.equal(pic && new TextDecoder().decode(pic.bytes), "png");

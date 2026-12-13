@@ -65,11 +65,12 @@ export function guessMimeType(name: string): string {
 
 function isLibraryFilename(name: string): boolean {
     const lower = name.toLowerCase();
-    return lower.endsWith(".aslx") || lower.endsWith(".xml");
+    return lower.endsWith(".aslx") || lower.endsWith(".xml") || lower.endsWith(".lib") || lower.endsWith(".qlb");
 }
 
 // The game's bytes, and every other .aslx/.xml beside it, which an <include ref> of the game may
-// name (as the editor's ElectronFileAdapter.listLibraryCandidates finds them).
+// name (as the editor's ElectronFileAdapter.listLibraryCandidates finds them), and every .lib/.qlb,
+// which a Quest 4 game's !include may name.
 export async function readLocalGame(game: LocalGame): Promise<{ bytes: Uint8Array; filename: string; adjacentFiles: Record<string, Uint8Array> }> {
     const bytes = await fs.readFile(path.join(game.dirPath, game.filename));
     const adjacentFiles: Record<string, Uint8Array> = {};

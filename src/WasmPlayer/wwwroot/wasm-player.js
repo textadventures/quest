@@ -3881,7 +3881,9 @@ function wireStartScreen() {
         showLoading();
         try {
             const { bytes, filename, finalUrl } = await fetchGameBytes(url);
-            const libraries = await fetchAslLibraries(bytes, filename, new URL('.', finalUrl).href);
+            let gameFolder = null;
+            try { gameFolder = new URL('.', finalUrl).href; } catch { /* a blob: or data: URL has no folder */ }
+            const libraries = await fetchAslLibraries(bytes, filename, gameFolder);
             const ok = await startGame(bytes, filename, null, null, false, null, null, libraries);
             // Don't persist the URL if the game itself failed to load — the
             // engine error is already on screen, and keeping the URL would make
@@ -3932,9 +3934,18 @@ const LEGACY_BUILT_IN_LIBRARIES = new Set(['standard.lib', 'stdverbs.lib', 'net.
 async function fetchAslLibraries(bytes, filename, root) {
     if (!/\.asl$/i.test(filename) || !root) return null;
     const decoder = new TextDecoder('windows-1252');
+    // Kept as written, untrimmed: the engine asks for the library by exactly the text inside < >
     const includes = (data) => [...decoder.decode(data).matchAll(/^[ \t]*!include[ \t]*<([^>\r\n]+)>/gim)]
-        .map(m => m[1].trim())
-        .filter(name => name && !LEGACY_BUILT_IN_LIBRARIES.has(name.toLowerCase()));
+        .map(m => m[1])
+        .filter(name => name.trim() && !LEGACY_BUILT_IN_LIBRARIES.has(name.trim().toLowerCase()));
+    // Quest 4 ran on Windows, so an include's case needn't match the file's; most web servers are
+    // case-sensitive, so a lowercase name is tried too. An HTML page is a server's "not found".
+    const fetchLibrary = async (fileName) => {
+        const response = await fetch(new URL(encodeURIComponent(fileName), new URL(root, window.location.href)).href);
+        return response.ok && !(response.headers.get('content-type') ?? '').includes('text/html')
+            ? new Uint8Array(await response.arrayBuffer())
+            : null;
+    };
     const files = {};
     const tried = new Set();
     let pending = includes(bytes);
@@ -3943,9 +3954,10 @@ async function fetchAslLibraries(bytes, filename, root) {
         names.forEach(name => tried.add(name.toLowerCase()));
         const fetched = await Promise.all(names.map(async name => {
             try {
-                const fileName = name.replace(/\\/g, '/').split('/').pop();
-                const response = await fetch(new URL(encodeURIComponent(fileName), new URL(root, window.location.href)).href);
-                return response.ok ? [name, new Uint8Array(await response.arrayBuffer())] : null;
+                const fileName = name.trim().replace(/\\/g, '/').split('/').pop();
+                const data = await fetchLibrary(fileName)
+                    ?? (fileName !== fileName.toLowerCase() ? await fetchLibrary(fileName.toLowerCase()) : null);
+                return data ? [name, data] : null;
             } catch {
                 return null;
             }

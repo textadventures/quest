@@ -47,6 +47,23 @@ public class V4GameLibraryTests
             .Any(text => text.Contains("Hello from the game's own library.")));
     }
 
+    // A library included from a folder is found by its name, as a host only has the files beside the game
+    [TestMethod]
+    public async Task TestLibraryIncludedFromFolderIsFoundByName()
+    {
+        var player = new TestPlayer();
+        var adjacent = new Dictionary<string, byte[]> { ["own.lib"] = Encoding.ASCII.GetBytes(Library) };
+        var game = Game.Replace("<own.lib>", @"<libs\own.lib>");
+        IGame v4Game = new V4Game(new GameData(Encoding.ASCII.GetBytes(game), "game.asl", adjacent), null);
+        v4Game.PrintText += player.PrintText;
+
+        Assert.IsTrue(await v4Game.Initialise(player));
+        await v4Game.Begin();
+
+        Assert.IsTrue(Enumerable.Range(0, player.BufferLength).Select(player.Buffer)
+            .Any(text => text.Contains("Hello from the game's own library.")));
+    }
+
     // Without it, the game fails with an error that names the library, for the player to show
     [TestMethod]
     public async Task TestMissingLibraryIsReportedInErrors()

@@ -1,5 +1,5 @@
 !include <stdverbs.lib>
-!include <legacy-own-library.lib>
+!include <Legacy-Own-Library.lib>
 
 define game <Own Library Test>
 	asl-version <410>
