@@ -60,7 +60,7 @@ It also runs when a script moves the player, not only when they go through an ex
 
 ### Turn scripts
 
-The list at the bottom of the tab holds the game's [turn scripts](/howto/time/time-turns-and-timers). These scripts run after each turn that the player takes, in all parts of the game. Add one here. To turn it on and off during play, give it a name.
+The list at the bottom of the tab holds the game's [turn scripts](/howto/time/time-turns-and-timers). These scripts run after each turn that the player takes, in all parts of the game. Add one here, or with "+ Add" on the toolbar when "game" is selected in the tree. To turn it on and off during play, give it a name.
 
 A turn script that you make here belongs to the game, so it always runs. A turn script on a room's _Scripts_ tab runs only while the player is in that room.
 
