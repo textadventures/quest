@@ -92,6 +92,7 @@
     @media (width < 40rem) {
         .home-header-link {
             width: 1.75rem;
+            height: 1.75rem;
         }
     }
     .home-header-link:hover {

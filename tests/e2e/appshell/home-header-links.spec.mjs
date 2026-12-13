@@ -27,7 +27,7 @@ test('home-header-links', async ({ baseURL }) => {
         const expected = {
             Documentation: [expectedDocsHref, 'a[title="Documentation"]'],
             Discord: [expectedDiscordHref, 'a[title="Join us on Discord"]'],
-            Forum: [expectedForumHref, 'a[title="Ask on the forum"]'],
+            Forum: [expectedForumHref, 'a[title="Visit the forum"]'],
             GitHub: [expectedGithubHref, 'a[title="View on GitHub"]'],
         };
         for (const [name, [href, selector]] of Object.entries(expected)) {
