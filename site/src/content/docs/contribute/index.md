@@ -55,7 +55,7 @@ The repository's own `README.md` and its `docs/` folder give more detail:
 
 ## Contributing
 
-[GitHub Issues](https://github.com/textadventures/quest/issues) lists the features to add and the bugs to fix. If you find a bug or a missing feature, open an issue, but first check that it is not a duplicate. For a large new feature, start a conversation in [GitHub Discussions](https://github.com/textadventures/quest/discussions) before you write any code.
+[GitHub Issues](https://github.com/textadventures/quest/issues) lists the features to add and the bugs to fix. If you find a bug or a missing feature, open an issue, but first check that it is not a duplicate. For a large new feature, start a conversation on [the Quest Viva forum](https://textadventures.co.uk/forum/quest) before you write any code.
 
 To contribute a change:
 
@@ -68,4 +68,4 @@ To contribute a change:
 
 This documentation is in the same repository, under `site/`. Each page has an "Edit page" link at the bottom, which opens the page on GitHub. Corrections are as welcome as code.
 
-Questions about how any of this works are welcome in [GitHub Discussions](https://github.com/textadventures/quest/discussions) or on [Discord](https://textadventures.co.uk/community/discord).
+Questions about how any of this works are welcome on [the Quest Viva forum](https://textadventures.co.uk/forum/quest) or on [Discord](https://textadventures.co.uk/community/discord).

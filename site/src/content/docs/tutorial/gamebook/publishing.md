@@ -46,4 +46,4 @@ One thing specific to gamebooks: pictures and sound are what make the file big, 
 
 You now know everything the gamebook editor does. If you want more than it offers - a world the reader moves around in, objects they carry, commands they type - that is a text adventure, and [the main tutorial](/tutorial/tutorial-introduction) starts from the beginning. The two share the same scripting language, the same text processor, and the same publishing, so none of this is wasted.
 
-If you get stuck, ask on [Discord](https://textadventures.co.uk/community/discord) or in [GitHub Discussions](https://github.com/textadventures/quest/discussions).
+If you get stuck, ask on [Discord](https://textadventures.co.uk/community/discord) or on [the Quest Viva forum](https://textadventures.co.uk/forum/quest).

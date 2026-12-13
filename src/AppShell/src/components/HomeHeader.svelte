@@ -8,6 +8,7 @@
     import DownloadButton from "#components/DownloadButton.svelte";
     import SettingsIcon from "@lucide/svelte/icons/settings";
     import BookOpen from "@lucide/svelte/icons/book-open";
+    import MessagesSquare from "@lucide/svelte/icons/messages-square";
     import { DOCS_URL } from "#lib/docs-links.js";
 
     let { forceDark = false }: { forceDark?: boolean } = $props();
@@ -16,10 +17,10 @@
     const isElectronApp = isElectron();
 </script>
 
-<header class="flex items-center gap-3 px-4 pt-4 pb-2 {forceDark ? "text-surface-100" : "text-surface-900-100"}">
+<header class="flex items-center gap-2 sm:gap-3 px-4 pt-4 pb-2 {forceDark ? "text-surface-100" : "text-surface-900-100"}">
     <img src="{base}/logo.svg" alt="" class="h-7" />
     <h1 class="text-xl font-semibold">Quest Viva</h1>
-    <div class="ml-auto flex items-center gap-1">
+    <div class="ml-auto flex items-center sm:gap-1">
         {#if !isElectronApp}
             <div class="hidden sm:block">
                 <DownloadButton compact />
@@ -44,6 +45,16 @@
             aria-label={t("homeHeader.joinDiscord")}
         >
             <DiscordIcon size={18} />
+        </a>
+        <a
+            href="https://textadventures.co.uk/forum"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="home-header-link"
+            title={t("homeHeader.forum")}
+            aria-label={t("homeHeader.forum")}
+        >
+            <MessagesSquare size={18} />
         </a>
         <a
             href="https://github.com/textadventures/quest"
@@ -76,6 +87,13 @@
         height: 2rem;
         border-radius: var(--radius-container);
         opacity: 0.7;
+    }
+    /* Narrower on a phone, so the five links fit beside the title at 360px. */
+    @media (width < 40rem) {
+        .home-header-link {
+            width: 1.75rem;
+            height: 1.75rem;
+        }
     }
     .home-header-link:hover {
         opacity: 1;

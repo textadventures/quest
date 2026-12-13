@@ -48,6 +48,7 @@
     "debuggerPanel.waiting": "Play the game in the Preview to see it in the Debugger.",
     "toolbar.more": "More",
     "toolbar.discord": "Discord",
+    "toolbar.forum": "Forum",
     "toolbar.github": "GitHub",
     "toolbar.documentation": "Documentation",
     "toolbar.addPage": "Add Page",
@@ -664,6 +665,7 @@
     "common.textAdventure": "Text Adventure",
 
     "homeHeader.joinDiscord": "Join us on Discord",
+    "homeHeader.forum": "Visit the forum",
     "homeHeader.viewGithub": "View on GitHub",
     "homeHeader.documentation": "Documentation",
 
