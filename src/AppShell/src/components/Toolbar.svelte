@@ -176,6 +176,10 @@
             { label: t("toolbar.addVerbTo", { name: selectedNode!.text }), action: () => createVerb(selectedNode!.key) },
             { label: t("toolbar.addTurnScriptTo", { name: selectedNode!.text }), action: () => createTurnScript(selectedNode!.key) },
         ] : []),
+        // A turn script under the game runs everywhere (the game's Scripts tab has the same adder).
+        ...(nt === "game" ? [
+            { label: t("toolbar.addTurnScriptTo", { name: selectedNode!.text }), action: () => createTurnScript(selectedNode!.key) },
+        ] : []),
         // Text Adventure dialogue pages. Created under the selected room/object/page
         // when there is one — the natural authoring structure for dialogue — and at
         // the top level otherwise.
