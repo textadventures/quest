@@ -1,3 +1,13 @@
+<script lang="ts" module>
+    type SortColumn = "name" | "value" | "source";
+
+    // Shared by every AttributesEditor, and kept while the editor is open, so
+    // a sort chosen on one element is still on for the next, as in the old editor
+    const sortState = $state<{ column: SortColumn | null; descending: boolean }>({ column: null, descending: false });
+
+    const sortCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+</script>
+
 <script lang="ts">
     import type { Snippet } from "svelte";
     import { fullAttributeData, selectedKey, removeAttribute, addInheritedType, removeInheritedType, getTypeNames, setAttribute, setObjectReference, changeAttributeType, setPatternAttribute, getObjectNames, listAttributeFocus } from "#lib/editor-store.js";
@@ -164,29 +174,24 @@
     let attrTbodyEl = $state<HTMLTableSectionElement | null>(null);
 
     // Clicking a column header sorts by it: ascending, then descending, then
-    // back to the engine's own order. Kept across element changes, like the
-    // old editor's list, so sorting by name stays on while you move around.
-    type SortColumn = "name" | "value" | "source";
-    let sortColumn = $state<SortColumn | null>(null);
-    let sortDescending = $state(false);
-
-    const sortCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
-
+    // back to the engine's own order. The state lives at module level (see
+    // the module script above) so it survives selecting another element,
+    // which resets PropertyEditor to its first tab and unmounts this editor.
     function onSortHeaderClick(column: SortColumn) {
-        if (sortColumn !== column) {
-            sortColumn = column;
-            sortDescending = false;
-        } else if (!sortDescending) {
-            sortDescending = true;
+        if (sortState.column !== column) {
+            sortState.column = column;
+            sortState.descending = false;
+        } else if (!sortState.descending) {
+            sortState.descending = true;
         } else {
-            sortColumn = null;
-            sortDescending = false;
+            sortState.column = null;
+            sortState.descending = false;
         }
     }
 
     function ariaSort(column: SortColumn): "ascending" | "descending" | "none" {
-        if (sortColumn !== column) return "none";
-        return sortDescending ? "descending" : "ascending";
+        if (sortState.column !== column) return "none";
+        return sortState.descending ? "descending" : "ascending";
     }
 
     function sortText(attr: AttributeDataItem, column: SortColumn): string {
@@ -195,15 +200,31 @@
         return displayValue(attr);
     }
 
+    // The sorted order of attribute names. It is worked out again only when
+    // the sort, the element or the set of attributes changes, not when a value
+    // does: otherwise editing a value while sorted by Value moves its row as
+    // the field commits on blur, and the click that blurred it lands on
+    // whichever row has moved under the pointer. Plain (not $state) on
+    // purpose: it is a cache that the derived below fills in.
+    let sortOrderCache: { key: string; names: string[] } | null = null;
+
     let sortedAttributes = $derived.by(() => {
         const attrs = $fullAttributeData?.attributes ?? [];
-        const column = sortColumn;
+        const column = sortState.column;
         if (!column) return attrs;
-        const direction = sortDescending ? -1 : 1;
-        // Ties fall back to the name, so rows with equal values keep a stable order
-        return [...attrs].sort((a, b) =>
-            direction * (sortCollator.compare(sortText(a, column), sortText(b, column))
-                || sortCollator.compare(a.name, b.name)));
+        const descending = sortState.descending;
+        const key = [column, descending, $selectedKey, ...attrs.map(a => a.name)].join("\0");
+        if (sortOrderCache?.key !== key) {
+            const direction = descending ? -1 : 1;
+            // Work out each row's sort text once, not in every comparison
+            const keyed = attrs.map(a => ({ name: a.name, text: sortText(a, column) }));
+            // Ties fall back to the name, so rows with equal values keep a stable order
+            keyed.sort((a, b) =>
+                direction * (sortCollator.compare(a.text, b.text) || sortCollator.compare(a.name, b.name)));
+            sortOrderCache = { key, names: keyed.map(k => k.name) };
+        }
+        const byName = new Map(attrs.map(a => [a.name, a]));
+        return sortOrderCache.names.map(name => byName.get(name)).filter(a => a !== undefined);
     });
 
     function onSelectAttribute(attr: AttributeDataItem) {
@@ -368,8 +389,8 @@
             onclick={() => onSortHeaderClick(column)}
         >
             <span>{label}</span>
-            {#if sortColumn === column}
-                {#if sortDescending}
+            {#if sortState.column === column}
+                {#if sortState.descending}
                     <ArrowDown size={12} aria-hidden="true" />
                 {:else}
                     <ArrowUp size={12} aria-hidden="true" />
