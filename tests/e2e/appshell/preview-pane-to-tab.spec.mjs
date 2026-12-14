@@ -72,12 +72,14 @@ test('preview-pane-to-tab', async ({ baseURL }) => {
         await frame.waitForFunction(() => document.querySelector('[data-qv-part="output"]')?.textContent.includes('After the pause.')
             && document.querySelector('qv-command-bar input'), null, { timeout: 60000 });
         const command = frame.locator('qv-command-bar input');
-        for (const [n, word] of [[1, 'north'], [2, 'look']]) {
+        for (const word of ['north', 'look']) {
+            // Count the steps added since the command was sent, not all of them: the end of the
+            // start's pause is a step too, recorded before any command, so a total would be reached
+            // before the command was recorded.
+            const before = await frame.evaluate(() => window.QuestVivaTest.replayState().steps.filter(s => !s.startsWith('tick:')).length);
             await command.fill(word);
             await command.press('Enter');
-            // Count commands only: the end of the start's pause is a step too, recorded before any
-            // command, so counting it would let this wait pass before the command is recorded.
-            await frame.waitForFunction((n) => window.QuestVivaTest.replayState().steps.filter(s => !/^(tick:\d+|pause:)$/.test(s)).length >= n, n, { timeout: 10000 })
+            await frame.waitForFunction((before) => window.QuestVivaTest.replayState().steps.filter(s => !s.startsWith('tick:')).length > before, before, { timeout: 10000 })
                 .catch(async () => { throw new Error(`"${word}" wasn't recorded: ${JSON.stringify(await frame.evaluate(() => window.QuestVivaTest.replayState()))}`); });
             await frame.evaluate(() => window.WebPlayer.whenTurnOver());
         }
