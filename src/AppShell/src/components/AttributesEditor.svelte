@@ -4,6 +4,8 @@
     import type { AttributeDataItem } from "#lib/types.js";
     import { Switch } from "@skeletonlabs/skeleton-svelte";
     import X from "@lucide/svelte/icons/x";
+    import ArrowUp from "@lucide/svelte/icons/arrow-up";
+    import ArrowDown from "@lucide/svelte/icons/arrow-down";
     import ScriptEditor from "./ScriptEditor.svelte";
     import ListEditor from "./ListEditor.svelte";
     import DictionaryEditor from "./DictionaryEditor.svelte";
@@ -161,6 +163,49 @@
 
     let attrTbodyEl = $state<HTMLTableSectionElement | null>(null);
 
+    // Clicking a column header sorts by it: ascending, then descending, then
+    // back to the engine's own order. Kept across element changes, like the
+    // old editor's list, so sorting by name stays on while you move around.
+    type SortColumn = "name" | "value" | "source";
+    let sortColumn = $state<SortColumn | null>(null);
+    let sortDescending = $state(false);
+
+    const sortCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+    function onSortHeaderClick(column: SortColumn) {
+        if (sortColumn !== column) {
+            sortColumn = column;
+            sortDescending = false;
+        } else if (!sortDescending) {
+            sortDescending = true;
+        } else {
+            sortColumn = null;
+            sortDescending = false;
+        }
+    }
+
+    function ariaSort(column: SortColumn): "ascending" | "descending" | "none" {
+        if (sortColumn !== column) return "none";
+        return sortDescending ? "descending" : "ascending";
+    }
+
+    function sortText(attr: AttributeDataItem, column: SortColumn): string {
+        if (column === "name") return attr.name;
+        if (column === "source") return attr.source;
+        return displayValue(attr);
+    }
+
+    let sortedAttributes = $derived.by(() => {
+        const attrs = $fullAttributeData?.attributes ?? [];
+        const column = sortColumn;
+        if (!column) return attrs;
+        const direction = sortDescending ? -1 : 1;
+        // Ties fall back to the name, so rows with equal values keep a stable order
+        return [...attrs].sort((a, b) =>
+            direction * (sortCollator.compare(sortText(a, column), sortText(b, column))
+                || sortCollator.compare(a.name, b.name)));
+    });
+
     function onSelectAttribute(attr: AttributeDataItem) {
         selectedAttrName = attr.name;
     }
@@ -172,7 +217,7 @@
     }
 
     function onAttrRowKeydown(e: KeyboardEvent, attr: AttributeDataItem) {
-        const attrs = $fullAttributeData?.attributes ?? [];
+        const attrs = sortedAttributes;
         const idx = attrs.findIndex(a => a.name === attr.name);
         if (e.key === "ArrowDown") {
             e.preventDefault();
@@ -315,6 +360,25 @@
 
 </script>
 
+{#snippet sortHeader(column: SortColumn, label: string, extraClass: string)}
+    <th class="{extraClass} text-left py-0 px-0 font-medium" aria-sort={ariaSort(column)}>
+        <button
+            type="button"
+            class="w-full flex items-center gap-1 py-1 px-3 text-left hover:text-surface-950-50"
+            onclick={() => onSortHeaderClick(column)}
+        >
+            <span>{label}</span>
+            {#if sortColumn === column}
+                {#if sortDescending}
+                    <ArrowDown size={12} aria-hidden="true" />
+                {:else}
+                    <ArrowUp size={12} aria-hidden="true" />
+                {/if}
+            {/if}
+        </button>
+    </th>
+{/snippet}
+
 <div class="flex flex-col flex-1 min-h-0 text-xs">
     <!-- Attributes section: split pane. Stacks list-above-panel below the
          @2xl container breakpoint (the properties pane's own width, not the
@@ -402,14 +466,14 @@
                 <table class="w-full">
                     <thead class="sticky top-0 bg-surface-50-950 z-10">
                         <tr class="text-surface-600-400 border-b border-surface-200-800">
-                            <th class="text-left py-1 px-3 font-medium">{t("addElementModal.nameLabel")}</th>
-                            <th class="text-left py-1 px-3 font-medium">{t("propertyEditor.valueFallback")}</th>
-                            <th class="hidden @lg:table-cell text-left py-1 px-3 font-medium">{t("attributesEditor.sourceColumn")}</th>
+                            {@render sortHeader("name", t("addElementModal.nameLabel"), "")}
+                            {@render sortHeader("value", t("propertyEditor.valueFallback"), "")}
+                            {@render sortHeader("source", t("attributesEditor.sourceColumn"), "hidden @lg:table-cell")}
                             <th class="w-6"></th>
                         </tr>
                     </thead>
                     <tbody bind:this={attrTbodyEl}>
-                        {#each $fullAttributeData?.attributes ?? [] as attr (attr.name)}
+                        {#each sortedAttributes as attr (attr.name)}
                             {@const dimmed = attr.isInherited || attr.isDefaultType}
                             {@const isSelected = selectedAttrName === attr.name}
                             <tr
