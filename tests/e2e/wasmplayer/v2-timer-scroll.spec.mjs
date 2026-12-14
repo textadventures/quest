@@ -31,6 +31,14 @@ async function send(page, command) {
     await page.waitForFunction(() => window.canSendCommand === true, null, { timeout: 15000 });
 }
 
+// Waits until the page has stopped scrolling: scrollY the same for 300ms.
+async function settle(page) {
+    await page.waitForFunction(() => new Promise((resolve) => {
+        const y = window.scrollY;
+        setTimeout(() => resolve(window.scrollY === y), 300);
+    }), null, { timeout: 5000 });
+}
+
 const ticks = page => page.evaluate(() => document.querySelectorAll('qv-output [id^="tick"]').length);
 
 // Waits until the newest tick's output is in view, all of it, above the command bar.
@@ -68,14 +76,14 @@ test('a player at the end follows a timer\'s output', async ({ page, baseURL }) 
 test('a player still reading isn\'t moved by a timer, and follows it from the end', async ({ page, baseURL }) => {
     await open(page, baseURL);
     await send(page, 'longticker');
-    // Let the scroll to the start of the turn finish.
-    await page.waitForTimeout(800);
+    await settle(page);
     const startTop = await page.$eval('#longstart', el => el.getBoundingClientRect().top);
     if (startTop < 0 || startTop > 500) throw new Error(`The long turn's start isn't in view (top ${startTop})`);
     const y = await page.evaluate(() => window.scrollY);
 
     await page.waitForSelector('#tick3', { state: 'attached', timeout: 10000 });
-    await page.waitForTimeout(500);
+    // Long enough for a scroll the tick shouldn't have started to show.
+    await settle(page);
     const after = await page.evaluate(() => window.scrollY);
     if (Math.abs(after - y) > 2) throw new Error(`A tick moved the page from ${y} to ${after} while the player was reading`);
     await page.waitForSelector(more, { state: 'visible', timeout: 2000 });
