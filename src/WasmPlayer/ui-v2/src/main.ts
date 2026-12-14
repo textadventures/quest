@@ -159,6 +159,8 @@ const adapter: PlayerUiAdapter = {
     loadHtml: (html) => output()?.loadHtml(html),
     markScrollPosition: () => output()?.markScrollPosition(),
     scrollToEnd: () => output()?.scrollToEnd(),
+    beginTick: () => output()?.beginTick(),
+    endTick: () => output()?.endTick(),
     requestSave() {
         void GameSaver.saveRequested();
     },

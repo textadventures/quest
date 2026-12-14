@@ -9,6 +9,7 @@
 import { decorateLinks, deactivate, resetRestoredLinks, setLinkEnabled } from './links';
 import { stopRestoredVideos } from './media';
 import { finishRestoredEffects } from './text-effects';
+import { moreBelow } from './more';
 import { pictureFramePending } from './picture-frame';
 import { player } from './player';
 import { emit, state } from './state';
@@ -50,6 +51,11 @@ export class QvOutput extends HTMLElement {
     // something was taken away (a cleared screen, or a ShowMenu's options).
     #addedSinceScroll = true;
     #bottomAtLastScroll = 0;
+    // While a timer is firing: whether its output is to be scrolled to, and where it starts.
+    #tick: { follows: boolean; start: number } | null = null;
+    // Where a smooth scroll this output started is going, until it gets there (or is stopped).
+    #scrollingTo: number | null = null;
+    #scrollingTimer = 0;
 
     connectedCallback(): void {
         this.setAttribute('role', 'log');
@@ -58,12 +64,21 @@ export class QvOutput extends HTMLElement {
         // out when it was added falls short once it arrives. load doesn't bubble, hence capture.
         this.addEventListener('load', this.#onImageSettled, true);
         this.addEventListener('error', this.#onImageSettled, true);
+        window.addEventListener('scrollend', this.#onScrollEnd);
     }
 
     disconnectedCallback(): void {
         this.removeEventListener('load', this.#onImageSettled, true);
         this.removeEventListener('error', this.#onImageSettled, true);
+        window.removeEventListener('scrollend', this.#onScrollEnd);
+        this.#onScrollEnd();
     }
+
+    #onScrollEnd = (): void => {
+        this.#scrollingTo = null;
+        clearTimeout(this.#scrollingTimer);
+        this.#scrollingTimer = 0;
+    };
 
     #onImageSettled = (e: Event): void => {
         if (e.target instanceof HTMLImageElement) this.rescroll();
@@ -158,6 +173,7 @@ export class QvOutput extends HTMLElement {
         this.#lastTurnStart = 0;
         this.#addedSinceScroll = true;
         this.#bottomAtLastScroll = 0;
+        this.#tick = null;
     }
 
     // ── Output sections ─────────────────────────────────────────────────────
@@ -222,6 +238,38 @@ export class QvOutput extends HTMLElement {
         this.#turnStart = this.#contentBottom();
     }
 
+    /**
+     * A timer is about to fire. Nobody asked for its output, so it only scrolls into view if the
+     * player has already read to the end: then the view follows it, starting from where it
+     * starts. A player still reading something longer (with "More below" showing) is left where
+     * they are, and the button says there's more. A command's output always scrolls, from the
+     * start of its turn.
+     */
+    beginTick(): void {
+        // A smooth scroll to the last tick's output can still be on its way: the player is
+        // following, not reading back, even if the end isn't in view yet.
+        const following = this.#scrollingTo !== null && this.#scrollingTo > window.scrollY;
+        this.#tick = { follows: following || !moreBelow(), start: this.#contentBottom() };
+    }
+
+    /**
+     * The timer has fired. The engine scrolls at the end of a command's turn, but not after a
+     * tick (unless the tick's script resumed a prompt), so this does it. Only if the tick printed
+     * something: one that the host dropped (during a walkthrough, or before the game has begun)
+     * doesn't scroll. The current turn's own start (markScrollPosition) is left alone, since a
+     * command or a prompt's answer may have come in while the tick ran.
+     */
+    endTick(): void {
+        const tick = this.#tick;
+        this.#tick = null;
+        if (!tick?.follows) return;
+        const bottom = this.#contentBottom();
+        if (bottom <= tick.start + 1) return;
+        this.#addedSinceScroll = false;
+        this.#bottomAtLastScroll = bottom;
+        this.#scrollToTurn(tick.start);
+    }
+
     // Not offsetHeight: the output stretches to fill the column, so on a short page it ends well
     // below its text.
     #contentBottom(): number {
@@ -265,6 +313,12 @@ export class QvOutput extends HTMLElement {
         if (top <= window.scrollY && !covered) return;
         const smooth = state.animateScroll && !matchMedia('(prefers-reduced-motion: reduce)').matches;
         window.scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' });
+        if (smooth) {
+            this.#scrollingTo = top;
+            // In case scrollend never comes (a browser without it).
+            clearTimeout(this.#scrollingTimer);
+            this.#scrollingTimer = window.setTimeout(this.#onScrollEnd, 1500);
+        }
     }
 
     #top(): number {

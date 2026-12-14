@@ -143,6 +143,11 @@ export class QvMore extends HTMLElement {
     };
 }
 
+/** Whether there's more of the transcript below what's in view, as for the button. */
+export function moreBelow(): boolean {
+    return measure() !== null;
+}
+
 /**
  * Whether there's more of the transcript below what's in view: its end below the top of the
  * command bar (or the bottom bar, or the window), or the command bar itself below the window.

@@ -1201,8 +1201,10 @@ window.WebPlayer = {
         turnsInFlight++;
         const errorsBefore = Bridge.GetRecentErrorCount();
         try {
+            playerUi.beginTick();
             await Bridge.Tick(tickCount);
         } finally {
+            playerUi.endTick();
             turnsInFlight--;
             scheduleInterfaceChanges();
             notifyIfTurnOver();

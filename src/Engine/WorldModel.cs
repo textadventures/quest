@@ -1507,9 +1507,11 @@ public partial class WorldModel : IGame, IGameDebug
             // interactive command/mid-turn wait). Only once that's queued do we
             // record where this turn's output ends, ready as the target for
             // whichever turn comes next — interactive command, walkthrough step,
-            // timer, or wait/ask/menu resumption, since they all funnel through this
+            // or wait/ask/menu resumption, since they all funnel through this
             // one hook (unlike the player.js/beginWait() JS-side calls, which only
-            // cover interactive typing and mid-turn waits).
+            // cover interactive typing and mid-turn waits). A timer tick only comes
+            // here if it resumed a prompt: the player decides whether to scroll to a
+            // tick's output (v2 does if the player was already at the end).
             ScrollToEnd();
             MarkScrollPosition();
         }
