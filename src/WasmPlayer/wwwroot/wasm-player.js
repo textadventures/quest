@@ -1200,9 +1200,11 @@ window.WebPlayer = {
         beginStep(`tick:${tickCount}`);
         turnsInFlight++;
         const errorsBefore = Bridge.GetRecentErrorCount();
+        playerUi.beginTick();
         try {
             await Bridge.Tick(tickCount);
         } finally {
+            playerUi.endTick();
             turnsInFlight--;
             scheduleInterfaceChanges();
             notifyIfTurnOver();

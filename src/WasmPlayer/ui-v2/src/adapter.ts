@@ -44,6 +44,9 @@ export interface PlayerUiAdapter {
     loadHtml(html: string): void;
     markScrollPosition(): void;
     scrollToEnd(): void;
+    /** Around a timer tick: v2 scrolls to a tick's output only if the player is at the end. */
+    beginTick(): void;
+    endTick(): void;
     requestSave(): void;
 
     // ── Lifecycle ──

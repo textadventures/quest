@@ -9,6 +9,7 @@
 import { decorateLinks, deactivate, resetRestoredLinks, setLinkEnabled } from './links';
 import { stopRestoredVideos } from './media';
 import { finishRestoredEffects } from './text-effects';
+import { moreBelow } from './more';
 import { pictureFramePending } from './picture-frame';
 import { player } from './player';
 import { emit, state } from './state';
@@ -50,6 +51,8 @@ export class QvOutput extends HTMLElement {
     // something was taken away (a cleared screen, or a ShowMenu's options).
     #addedSinceScroll = true;
     #bottomAtLastScroll = 0;
+    // While a timer is firing, whether its output is followed (see beginTick); null otherwise.
+    #tickFollows: boolean | null = null;
 
     connectedCallback(): void {
         this.setAttribute('role', 'log');
@@ -158,6 +161,7 @@ export class QvOutput extends HTMLElement {
         this.#lastTurnStart = 0;
         this.#addedSinceScroll = true;
         this.#bottomAtLastScroll = 0;
+        this.#tickFollows = null;
     }
 
     // ── Output sections ─────────────────────────────────────────────────────
@@ -222,6 +226,28 @@ export class QvOutput extends HTMLElement {
         this.#turnStart = this.#contentBottom();
     }
 
+    /**
+     * A timer is about to fire. Nobody asked for its output, so it only scrolls into view if the
+     * player has already read to the end: then the view follows it, starting from where it
+     * starts. A player still reading something longer (with "More below" showing) is left where
+     * they are, and the button says there's more. A command's output always scrolls, from the
+     * start of its turn.
+     */
+    beginTick(): void {
+        this.#tickFollows = !moreBelow();
+        if (this.#tickFollows) this.markScrollPosition();
+    }
+
+    /**
+     * The timer has fired. The engine scrolls at the end of a command's turn, but not after a
+     * tick (unless the tick's script resumed a prompt), so this does it.
+     */
+    endTick(): void {
+        const follows = this.#tickFollows;
+        this.#tickFollows = null;
+        if (follows) this.scrollToEnd();
+    }
+
     // Not offsetHeight: the output stretches to fill the column, so on a short page it ends well
     // below its text.
     #contentBottom(): number {
@@ -235,6 +261,7 @@ export class QvOutput extends HTMLElement {
      * only when something has been added since it last did.
      */
     scrollToEnd(): void {
+        if (this.#tickFollows === false) return;
         const bottom = this.#contentBottom();
         if (!this.#addedSinceScroll && bottom <= this.#bottomAtLastScroll + 1) return;
         this.#addedSinceScroll = false;

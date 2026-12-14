@@ -43,6 +43,9 @@ window.QuestPlayerUis.legacy = {
     loadHtml: (html) => loadHtml(html),
     markScrollPosition: () => markScrollPosition(),
     scrollToEnd: () => scrollToEnd(),
+    // Legacy scrolls to a timer's output as Quest 5 did: to the start of the last command's turn.
+    beginTick() {},
+    endTick() {},
     requestSave: () => saveGame(),
 
     // Lifecycle.
