@@ -75,7 +75,9 @@ test('preview-pane-to-tab', async ({ baseURL }) => {
         for (const [n, word] of [[1, 'north'], [2, 'look']]) {
             await command.fill(word);
             await command.press('Enter');
-            await frame.waitForFunction((n) => window.QuestVivaTest.replayState().steps.filter(s => !s.startsWith('tick:')).length >= n, n, { timeout: 10000 })
+            // Count commands only: the end of the start's pause is a step too, recorded before any
+            // command, so counting it would let this wait pass before the command is recorded.
+            await frame.waitForFunction((n) => window.QuestVivaTest.replayState().steps.filter(s => !/^(tick:\d+|pause:)$/.test(s)).length >= n, n, { timeout: 10000 })
                 .catch(async () => { throw new Error(`"${word}" wasn't recorded: ${JSON.stringify(await frame.evaluate(() => window.QuestVivaTest.replayState()))}`); });
             await frame.evaluate(() => window.WebPlayer.whenTurnOver());
         }
