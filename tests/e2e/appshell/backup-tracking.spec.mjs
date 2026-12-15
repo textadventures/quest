@@ -183,8 +183,9 @@ test('backup-tracking', async ({ baseURL }) => {
         await page2.getByRole('button', { name: 'Settings' }).first().click();
         await page2.getByText('Warn before closing a game that isn\'t backed up').click();
         await page2.keyboard.press('Escape');
-        const stored = await page2.evaluate(() => localStorage.getItem('questviva-warn-close-without-backup'));
-        if (stored !== 'true') throw new Error(`Expected the setting to be stored as "true", got ${stored}`);
+        // The switch reports the change a moment after the click.
+        await page2.waitForFunction(() => localStorage.getItem('questviva-warn-close-without-backup') === 'true', null, { timeout: 5000 })
+            .catch(() => { throw new Error('The setting was not stored as "true" after turning it on'); });
         await page2.click(`button:has-text("${GAME_NAME}.aslx")`);
         await page2.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
         const chip = page2.getByRole('button', { name: 'Saved in this browser only, which can clear it. Download a backup' });

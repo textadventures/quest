@@ -334,6 +334,8 @@
     // invalid state via Code View) can still be gotten out of the browser complete with its
     // assets, to fix elsewhere or send to someone for help, rather than being permanently stuck.
     async function handleDownloadDraft(gameId: string, filename: string) {
+        // Before reading, as in backupGame(): a change saved meanwhile may not be in the backup.
+        const backedUpAt = Date.now();
         const loaded = await loadLocalDraft(gameId);
         if (!loaded) {
             error = t("openPage.couldNotReadDraft");
@@ -346,7 +348,7 @@
         }
         const zipBytes = zipSync(zipEntries);
         triggerDownload(zipBytes, backupZipName(filename));
-        await markDraftBackedUp(gameId);
+        await markDraftBackedUp(gameId, backedUpAt);
         await refreshDrafts();
     }
 

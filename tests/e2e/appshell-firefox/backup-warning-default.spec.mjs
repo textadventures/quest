@@ -21,9 +21,10 @@ test('backup-warning-default', async ({ baseURL }) => {
         if (!(await toggle.isChecked())) throw new Error('The warning starts off in Firefox');
 
         await page.getByText('Warn before closing a game that isn\'t backed up').click();
-        if (await toggle.isChecked()) throw new Error('Clicking the switch did not turn the warning off');
         // The switch reports the change a moment after the click.
-        await page.waitForFunction(() => localStorage.getItem('questviva-warn-close-without-backup') === 'false', null, { timeout: 5000 });
+        await page.waitForFunction(() => localStorage.getItem('questviva-warn-close-without-backup') === 'false', null, { timeout: 5000 })
+            .catch(() => { throw new Error('Clicking the switch did not store the warning as off'); });
+        if (await toggle.isChecked()) throw new Error('The switch still shows on after turning the warning off');
 
         await openSettings();
         if (await toggle.isChecked()) throw new Error('Turning the warning off was not kept');

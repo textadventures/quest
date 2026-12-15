@@ -101,19 +101,33 @@ export async function shouldShowBackupReminder(gameId: string, storagePersisted:
     return meta.lastModified > resolvedAt && Date.now() - resolvedAt >= wait;
 }
 
-// "Remind me later": puts the reminder off without counting as a backup.
-export async function markBackupReminderResolved(gameId: string): Promise<void> {
-    const meta = await readMeta(gameId);
-    if (!meta) return;
-    await writeMeta(gameId, { ...meta, backupBannerResolvedAt: Date.now() });
+// Every change to a draft's meta.json reads it, changes it and writes it back, and a save, an
+// asset change and a backup can all do that at once: one can then write over another's change
+// (saveCount, lastModified, lastBackupAt). So each draft's changes take turns, through a queue.
+// The editor and the Create tab are the same page, so a queue here covers both of them.
+const _metaQueues = new Map<string, Promise<void>>();
+function updateMeta(gameId: string, change: (meta: DraftMeta | null) => DraftMeta | null): Promise<void> {
+    const next = (_metaQueues.get(gameId) ?? Promise.resolve()).then(async () => {
+        const updated = change(await readMeta(gameId));
+        if (updated) await writeMeta(gameId, updated);
+    });
+    // Later changes run whether or not this one failed; its own caller still sees the failure.
+    const settled = next.catch(() => {});
+    _metaQueues.set(gameId, settled);
+    void settled.then(() => { if (_metaQueues.get(gameId) === settled) _metaQueues.delete(gameId); });
+    return next;
 }
 
-// A real backup: records it, and puts the reminder off as "Remind me later" does.
-export async function markDraftBackedUp(gameId: string): Promise<void> {
-    const meta = await readMeta(gameId);
-    if (!meta) return;
-    const now = Date.now();
-    await writeMeta(gameId, { ...meta, backupBannerResolvedAt: now, lastBackupAt: now });
+// "Remind me later": puts the reminder off without counting as a backup.
+export async function markBackupReminderResolved(gameId: string): Promise<void> {
+    await updateMeta(gameId, meta => meta && { ...meta, backupBannerResolvedAt: Date.now() });
+}
+
+// A real backup: records it, and puts the reminder off as "Remind me later" does. backedUpAt is
+// when the backup started reading the draft, so a change saved while it was reading counts as
+// newer than the backup, as it may not be in it.
+export async function markDraftBackedUp(gameId: string, backedUpAt = Date.now()): Promise<void> {
+    await updateMeta(gameId, meta => meta && { ...meta, backupBannerResolvedAt: backedUpAt, lastBackupAt: backedUpAt });
 }
 
 export async function getDraftNeedsBackup(gameId: string): Promise<boolean> {
@@ -123,8 +137,7 @@ export async function getDraftNeedsBackup(gameId: string): Promise<boolean> {
 
 // Asset changes count as changes to the draft, for the drafts list and draftNeedsBackup.
 async function touchMeta(gameId: string): Promise<void> {
-    const meta = await readMeta(gameId);
-    if (meta) await writeMeta(gameId, { ...meta, lastModified: Date.now() });
+    await updateMeta(gameId, meta => meta && { ...meta, lastModified: Date.now() });
 }
 
 // Asks the browser not to clear this site's storage under storage pressure.
@@ -205,7 +218,7 @@ export async function createLocalDraft(
         if (!options?.replace) throw new DraftExistsError(gameId);
         const data = typeof bytes === "string" ? new TextEncoder().encode(bytes) : bytes;
         await writeOpfsFile(dirPath(gameId), filename, data);
-        await writeMeta(gameId, { filename, lastModified: Date.now(), saveCount: 1 });
+        await updateMeta(gameId, () => ({ filename, lastModified: Date.now(), saveCount: 1 }));
         if (existing.filename !== filename) {
             await removeOpfsFile(dirPath(gameId), existing.filename);
             await removeOpfsFile(dirPath(gameId), existing.filename + OPFS_TEMP_SUFFIX);
@@ -294,7 +307,7 @@ export async function createLocalDraftFromFile(file: File, resolveClash: Resolve
         const target = await resolveImportGameId(raw, file.name, resolveClash);
         if (!target) return { kind: "cancelled" };
         const adapter = await createLocalDraft(target.gameId, target.filename, target.bytes, { replace: target.replace });
-        await markDraftBackedUp(adapter.gameId);
+        await markImportBackedUp(adapter, new Set());
         return { kind: "opened", bytes: target.bytes, adapter };
     }
 
@@ -331,13 +344,23 @@ async function openZipEntry(
     const gameBytes = target.bytes;
 
     const adapter = await createLocalDraft(target.gameId, target.filename, gameBytes, { replace: target.replace });
+    const fromFile = new Set<string>();
     for (const [name, bytes] of Object.entries(entries)) {
         if (name === gameEntryName || name.endsWith("/") || isMacZipJunk(name)) continue;
         await adapter.putAsset(basename(name), new Blob([new Uint8Array(bytes)]));
+        fromFile.add(basename(name));
     }
-    // After the assets, which count as changes: the draft is now just what the file has.
-    await markDraftBackedUp(adapter.gameId);
+    // After the assets, which count as changes.
+    await markImportBackedUp(adapter, fromFile);
     return { bytes: gameBytes, adapter };
+}
+
+// An imported draft is backed up: the file it came from has just what the draft has. Unless it
+// replaced a draft that keeps assets the file doesn't have (replacing keeps the old draft's
+// assets), which may then be in no backup.
+async function markImportBackedUp(adapter: LocalDraftAdapter, assetsFromFile: Set<string>): Promise<void> {
+    const kept = (await adapter.listAssets()).some(asset => !assetsFromFile.has(asset.key));
+    if (!kept) await markDraftBackedUp(adapter.gameId);
 }
 
 // Pulls the <gameid> value out of raw .aslx XML before the game is loaded through
@@ -414,28 +437,30 @@ export class LocalDraftAdapter implements FileAdapter {
         // Preserve the existing meta (backupBannerResolvedAt and the rest) rather than
         // overwriting wholesale. This runs on every save, so clobbering here would
         // silently reset the backup reminder's state on the very next edit.
-        const existing = await readMeta(this._gameId);
-        const now = Date.now();
-        const previousSaveCount = existing?.saveCount ?? 0;
-        const saveCount = previousSaveCount + 1;
-        let firstEditedAt = existing?.firstEditedAt;
-        let editedOnLaterDay = existing?.editedOnLaterDay;
-        if (saveCount >= EDITED_SAVE_COUNT) {
-            if (firstEditedAt == null) {
-                // Already edited before firstEditedAt was kept: old enough.
-                if (previousSaveCount >= EDITED_SAVE_COUNT) editedOnLaterDay = true;
-                firstEditedAt = now;
-            } else if (!editedOnLaterDay && localDay(now) !== localDay(firstEditedAt)) {
-                editedOnLaterDay = true;
+        const filename = this._filename;
+        await updateMeta(this._gameId, existing => {
+            const now = Date.now();
+            const previousSaveCount = existing?.saveCount ?? 0;
+            const saveCount = previousSaveCount + 1;
+            let firstEditedAt = existing?.firstEditedAt;
+            let editedOnLaterDay = existing?.editedOnLaterDay;
+            if (saveCount >= EDITED_SAVE_COUNT) {
+                if (firstEditedAt == null) {
+                    // Already edited before firstEditedAt was kept: old enough.
+                    if (previousSaveCount >= EDITED_SAVE_COUNT) editedOnLaterDay = true;
+                    firstEditedAt = now;
+                } else if (!editedOnLaterDay && localDay(now) !== localDay(firstEditedAt)) {
+                    editedOnLaterDay = true;
+                }
             }
-        }
-        await writeMeta(this._gameId, {
-            ...existing,
-            filename: this._filename,
-            lastModified: now,
-            saveCount,
-            firstEditedAt,
-            editedOnLaterDay,
+            return {
+                ...existing,
+                filename,
+                lastModified: now,
+                saveCount,
+                firstEditedAt,
+                editedOnLaterDay,
+            };
         });
     }
 

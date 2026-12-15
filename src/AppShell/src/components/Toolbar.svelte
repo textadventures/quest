@@ -93,6 +93,13 @@
         try { await saveGameAs(); } finally { saving = false; }
     }
 
+    // When the "Saved" chip stands in for the backup reminder card: only while nothing is unsaved,
+    // saving or failed, which take the chip's place first.
+    const reminderChipShown = $derived(
+        !$saveError && !$isSaving && !$isDirty && !$isEditingField
+            && !!$gameFilename && $showBackupReminder && !$treePanelVisible,
+    );
+
     async function handleBackup() {
         if (!(await applyPendingCodeViewEdits())) return;
         saving = true;
@@ -284,7 +291,7 @@
                             onclick={handleSaveNow}
                             title={t("toolbar.saveNow")}
                         ><Circle size={8} fill="currentColor" /> <span class="hidden lg:inline">{t("toolbar.unsaved")}</span></button>
-                    {:else if $gameFilename && $showBackupReminder && !$treePanelVisible}
+                    {:else if reminderChipShown}
                         <!-- Stands in for the backup reminder card while the tree isn't shown. The
                              download icon takes the check's place, so the chip keeps its width. -->
                         <button
@@ -302,7 +309,7 @@
                      which may clear it (see backup-warning-store.ts). Downloads a backup. Not while
                      the "Saved" chip stands in for the reminder card, which says the same. Outside
                      the status region, so it isn't read out after every save. -->
-                {#if $gameFilename && $needsBackup && !($showBackupReminder && !$treePanelVisible)}
+                {#if $gameFilename && $needsBackup && !reminderChipShown}
                     <button
                         type="button"
                         class="save-chip save-chip-not-backed-up shrink-0"

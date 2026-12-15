@@ -1711,6 +1711,8 @@ export async function backupGame(): Promise<void> {
     await saveGame();
     if (_saveInFlight) await _saveInFlight;
     if (_bridge !== bridge || _adapter !== adapter) return;
+    // Before reading anything: a change saved while the backup reads the assets may not be in it.
+    const backedUpAt = Date.now();
     const gameXml = bridge.GetGameXml();
     const zipEntries: Record<string, Uint8Array> = {
         [adapter.filename]: new TextEncoder().encode(gameXml),
@@ -1722,7 +1724,7 @@ export async function backupGame(): Promise<void> {
     const zipBytes = zipSync(zipEntries);
     triggerDownload(zipBytes, backupZipName(adapter.filename));
     // Written before the reminder goes, so leaving the page straight after can't lose it.
-    await markDraftBackedUp(adapter.gameId);
+    await markDraftBackedUp(adapter.gameId, backedUpAt);
     showBackupReminder.set(false);
     await refreshNeedsBackup();
 }
