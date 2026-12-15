@@ -321,6 +321,7 @@ A [Zarfian cruelty scale](https://www.ifwiki.org/Cruelty_scale) rating. Typical 
 -   [enablehyperlinks](/reference/attributes/all#enablehyperlinks)
 -   [gridmap](/reference/attributes/all#gridmap)
 -   [languageid](/reference/attributes/all#languageid)
+-   [mapplayerimage](/reference/attributes/all#mapplayerimage)
 -   [mapscale](/reference/attributes/all#mapscale)
 -   [mapsize](/reference/attributes/all#mapsize)
 -   [mapzoom](/reference/attributes/all#mapzoom)

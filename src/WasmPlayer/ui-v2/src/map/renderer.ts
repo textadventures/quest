@@ -260,7 +260,9 @@ class SvgMap implements MapView {
     #gestureScale = 1;
     readonly #wheelGestures = new WheelGestures();
 
-    #player: SVGCircleElement | null = null;
+    // The player's dot, or the game's picture for the player (#3204), and the picture's URL.
+    #player: SVGCircleElement | SVGImageElement | null = null;
+    #playerImage = '';
     #playerAt: Point = { x: 0, y: 0 };
     #animation: { kind: 'player' | 'centre'; from: Point; to: Point; start: number } | null = null;
     #frame = 0;
@@ -564,14 +566,23 @@ class SvgMap implements MapView {
         level.labels.append(text);
     }
 
-    // drawPlayer(x, y, z, radius, border, borderWidth, fill)
+    // drawPlayer(x, y, z, radius, border, borderWidth, fill, image, imageSize): image (from 610,
+    // #3204) is the game's picture for the player, as a URL, drawn imageSize pixels across in place
+    // of the dot, or "" for the dot.
     #drawPlayer(a: unknown[]): void {
         const level = this.#activate(num(a[2]));
         const to = this.#point(a[0], a[1]);
+        const image = a[7] == null ? '' : String(a[7]).trim();
+        if (this.#player && image !== this.#playerImage) {
+            // The game changed its picture: the new one takes the old one's place, where it is,
+            // and moves from there.
+            const old = this.#player;
+            this.#player = this.#playerElement(a, image);
+            old.replaceWith(this.#player);
+            this.#placePlayer(this.#playerAt);
+        }
         if (!this.#player) {
-            this.#player = svg('circle', {
-                class: 'qv-map-player', r: num(a[3]), stroke: colour(a[4]), 'stroke-width': num(a[5]), fill: colour(a[6]),
-            });
+            this.#player = this.#playerElement(a, image);
             level.g.append(this.#player);
             this.#placePlayer(to);
             this.#cancelAnimation();
@@ -589,10 +600,32 @@ class SvgMap implements MapView {
         this.#animate('player', { ...this.#playerAt }, to);
     }
 
+    #playerElement(a: unknown[], image: string): SVGCircleElement | SVGImageElement {
+        this.#playerImage = image;
+        if (!image) {
+            return svg('circle', {
+                class: 'qv-map-player', r: num(a[3]), stroke: colour(a[4]), 'stroke-width': num(a[5]), fill: colour(a[6]),
+            });
+        }
+        const size = num(a[8]) > 0 ? num(a[8]) : 24;
+        return svg('image', {
+            class: 'qv-map-player', href: image, width: size, height: size, preserveAspectRatio: 'xMidYMid meet',
+        });
+    }
+
     #placePlayer(at: Point): void {
         this.#playerAt = at;
-        this.#player?.setAttribute('cx', String(at.x));
-        this.#player?.setAttribute('cy', String(at.y));
+        const player = this.#player;
+        if (!player) return;
+        if (player instanceof SVGImageElement) {
+            // Centred where the dot would be
+            const size = num(player.getAttribute('width'));
+            player.setAttribute('x', String(at.x - size / 2));
+            player.setAttribute('y', String(at.y - size / 2));
+        } else {
+            player.setAttribute('cx', String(at.x));
+            player.setAttribute('cy', String(at.y));
+        }
     }
 
     // drawArrow(id, x1, y1, x2, y2, border, borderWidth): a line with a 10px head at its end.

@@ -200,6 +200,8 @@
   <template name="EditorGameScale">Skala (Pixel pro Rasterfeld)</template>
   <template name="EditorGameMapZoom">Anfangszoom</template>
   <template name="EditorGameMapZoomHelp">Wie weit die Karte am Anfang vergrößert ist. 1 ist die normale Größe, 2 doppelt so groß, mit größerem Text und dickeren Linien. Der Spieler kann weiterhin hinein- und herauszoomen. Die Skala macht die Räume größer, aber nicht Text und Linien.</template>
+  <template name="EditorGameMapPlayerPicture">Bild für den Spieler</template>
+  <template name="EditorGameMapPlayerPictureHelp">Ein Bild, das auf der Karte statt des Punkts zeigt, wo der Spieler ist. Es ist 24 Pixel breit, steht in der Mitte des Raums und wird beim Hineinzoomen größer. Ein quadratisches Bild mit transparentem Hintergrund passt am besten.</template>
   <template name="EditorGameHeightpixels">Höhe (Pixel)</template>
   <template name="EditorGameExitwidth">Breite des Ausgangs</template>
   <template name="EditorGameExitcolour">Farbe des Ausgangs</template>

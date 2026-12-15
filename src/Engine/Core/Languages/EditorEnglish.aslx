@@ -199,6 +199,8 @@
   <template name="EditorGameScale">Scale (pixels per grid square)</template>
   <template name="EditorGameMapZoom">Starting zoom</template>
   <template name="EditorGameMapZoomHelp">How far the map starts zoomed in. 1 is normal size, and 2 is twice as big, with bigger text and lines. The player can still zoom in and out. Scale makes rooms bigger, but not the text and lines.</template>
+  <template name="EditorGameMapPlayerPicture">Picture for the player</template>
+  <template name="EditorGameMapPlayerPictureHelp">A picture to show where the player is on the map, in place of the dot. It is drawn 24 pixels across, centred in the room, and grows when the player zooms in. A square picture with a transparent background works best.</template>
   <template name="EditorGameHeightpixels">Height (pixels)</template>
   <template name="EditorGameExitwidth">Exit width</template>
   <template name="EditorGameExitcolour">Exit colour</template>

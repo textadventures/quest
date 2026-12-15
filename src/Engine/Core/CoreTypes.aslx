@@ -81,6 +81,13 @@
       }
     </changedmapzoom>
     <mapsize type="int">300</mapsize>
+    <changedmapplayerimage type="script"><![CDATA[
+      if (game.gridmap and game.pov <> null) {
+        if (game.pov.parent <> null) {
+          Grid_DrawPlayerInRoom (game.pov.parent)
+        }
+      }
+    ]]></changedmapplayerimage>
     <changedpov type="script">
       InitPOV (oldvalue, game.pov)
     </changedpov>

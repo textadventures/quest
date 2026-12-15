@@ -465,6 +465,8 @@ Draws a line like [Grid_DrawLine](#grid_drawline), with an id. The id is arbitra
 Grid_DrawPlayerInRoom(room)
 ```
 
+Draws the room, and marks the player in it: with the game's [mapplayerimage](/reference/attributes/all#mapplayerimage) picture if it has one, and with a dot if not.
+
 ## Grid_DrawRoom
 ```quest
 Grid_DrawRoom (room, redraw, playerobject)

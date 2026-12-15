@@ -1,0 +1,34 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- MapPlayerPictureTests: a map whose player is drawn with a picture (mapplayerimage, #3204),
+       which commands change and take away. -->
+  <game name="MapPlayerImageTest">
+    <gridmap />
+    <mapplayerimage>hero.png</mapplayerimage>
+  </game>
+
+  <object name="hall">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+  </object>
+
+  <command name="changepicture">
+    <pattern>changepicture</pattern>
+    <script>
+      game.mapplayerimage = "ghost.png"
+    </script>
+  </command>
+
+  <command name="removepicture">
+    <pattern>removepicture</pattern>
+    <script>
+      game.mapplayerimage = ""
+    </script>
+  </command>
+
+</asl>
