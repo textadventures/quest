@@ -47,7 +47,7 @@ You can show a picture under the rooms, such as a drawing of the whole map. To m
 2. In **Background left** and **Background top**, type where the picture's top-left corner goes.
 3. In **Background width** and **Background height**, type the size of the picture.
 
-All four numbers are in [grid squares](#grid-squares). They count from the top-left corner of the room where the player starts. For example, a left of -2 is two squares to the left of that room. At first the picture covers 10 by 10 squares, with the start room in the middle.
+All four numbers are in [grid squares](#grid-squares). They count from the top-left corner of the room where the player starts. For example, a left of -2 is two squares to the left of that room. At first the picture covers 10 by 10 squares around the start room.
 
 The map stretches the picture to fill the size that you give. To keep the picture's shape, give the width and height in the same proportion as the picture. For example, give a picture 800 pixels wide and 600 pixels high a width of 8 and a height of 6.
 
@@ -61,6 +61,8 @@ The map draws the picture under the rooms, and the rooms are white. To see the p
 To hide the room's border too, set **Border width** to 0 on the same tab.
 
 The picture is on one level of the map, level 0 by default. That is the level of the room where the player starts. To show the picture on another level, change **Background level**. The level is the `z` coordinate of the rooms on it. See [Vertical movement](#vertical-movement).
+
+The map counts squares from the first room that it puts on the map for the player. If a script starts a new map, as in [Reset the map](#reset-the-map), the first room of the new map is where the squares count from. This is also true when the game changes to a different player object, which has a map of its own. In these cases, set the picture's position again from the script.
 
 To change the picture from a script, set `game.mapbackgroundimage` to the name of a picture file. To take the picture away, set it to `""`. You can also change `game.mapbackgroundx`, `game.mapbackgroundy`, `game.mapbackgroundwidth`, `game.mapbackgroundheight` and `game.mapbackgroundlevel`. The map shows the change at once. The [classic interface](/customise/classic/) does not show a background picture.
 

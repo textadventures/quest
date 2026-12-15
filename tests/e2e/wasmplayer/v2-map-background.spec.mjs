@@ -8,7 +8,7 @@
 //   under everything else on its level. The hall has no fill, so it shows through the hall.
 // - It stays on its level, faded, when the player goes to another level.
 // - Changing game.mapbackgroundlevel moves it to that level, clearing the map (Grid_ClearAllLayers)
-//   keeps it, and game.mapbackgroundimage "" takes it away.
+//   keeps it, even on a level with no rooms, and game.mapbackgroundimage "" takes it away.
 // - Legacy ignores it: the same game plays on ?ui=legacy without errors.
 // - axe-core finds no WCAG A/AA violations with the picture.
 //
@@ -168,6 +168,13 @@ test('v2-map-background', async ({ baseURL }) => {
             b = await background(page);
             check(b !== null && b.count === 1 && b.z === '-1' && b.under,
                 `clearing the map and drawing the rooms again keeps it (${b?.z}, ${b?.count} pictures)`);
+
+            // On a level with nothing else on it, which clearing the map doesn't draw again by itself
+            await send(page, 'raise', 'The ground rises.');
+            await send(page, 'clearmap', 'The map flickers.');
+            b = await background(page);
+            check(b !== null && b.count === 1 && b.z === '3' && b.opacity === '0.2',
+                `on a level with no rooms, clearing the map keeps it there, faded (${b?.z}, ${b?.opacity})`);
 
             await send(page, 'nobackground', 'The ground fades.');
             b = await background(page);

@@ -418,6 +418,8 @@ class SvgMap implements MapView {
                 this.#cancelAnimation();
                 this.#forgetRemoved();
                 this.#activate(this.#currentZ);
+                // The background's level too, so the picture stays even if nothing else is drawn there
+                if (this.#background) this.#level(this.#background.z);
                 break;
         }
     }

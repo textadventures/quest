@@ -116,7 +116,7 @@ export interface Scene {
     /** Pairs of rooms on the same level that overlap, by name. */
     overlaps: [string, string][];
     /**
-     * Every level with something on it, lowest first: a room, or a conflict, which can put a room
+     * Every level with something on it, lowest first: a room, the background picture, or a conflict, which can put a room
      * on a level no room is on. Each level's overlay is shown only while it's chosen, so a level
      * left out here would show its marks on every level, and the author couldn't choose it (#3250).
      */
@@ -357,7 +357,9 @@ export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
         conflicts,
         mismatchedPairs,
         overlaps: layout.overlaps,
-        levels: [...new Set([...all, ...conflicts].map(r => r.z))].sort((a, b) => a - b),
+        // With the background picture's level, so the author can choose it to see the picture
+        levels: [...new Set([...[...all, ...conflicts].map(r => r.z), ...(backgroundUrl && background ? [background.level] : [])])]
+            .sort((a, b) => a - b),
         start,
         bounds: all.length === 0
             ? { minX: 0, minY: 0, maxX: 0, maxY: 0 }

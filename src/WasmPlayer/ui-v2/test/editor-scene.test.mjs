@@ -93,9 +93,9 @@ test('the game\'s background picture comes from imageUrl, first, under the rooms
         { imageUrl: file => `blob:${file}` },
     );
     assert.deepEqual(scene.calls[0], ['setBackground', ['blob:island.png', -2.5, -3, 8, 6, 1]]);
-    // Not part of the rooms' bounds or levels
+    // Not part of the rooms' bounds, but its level can be chosen, to see it
     assert.deepEqual(scene.bounds, { minX: 0, minY: 0, maxX: 1, maxY: 1 });
-    assert.deepEqual(scene.levels, [0]);
+    assert.deepEqual(scene.levels, [0, 1]);
 });
 
 test('with no background picture, or none found yet, the map is told to take it away', () => {
