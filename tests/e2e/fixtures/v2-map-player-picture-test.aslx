@@ -4,7 +4,8 @@
   <include ref="Core.aslx"/>
 
   <!-- The player's picture on player UI v2's map (wasmplayer/v2-map-player-picture.spec.mjs,
-       #3204): game.mapplayerimage is hero.png, which "ghost" changes and "dot" takes away. A hall,
+       #3204): game.mapplayerimage is hero.png, which "ghost" and "missing" (a picture that
+       doesn't load) change and "dot" takes away. A hall,
        and a cellar below it. -->
   <game name="V2MapPlayerPictureTest">
     <gridmap />
@@ -41,6 +42,14 @@
     <script>
       game.mapplayerimage = "ghost.png"
       msg ("You feel lighter.")
+    </script>
+  </command>
+
+  <command name="missing">
+    <pattern>missing</pattern>
+    <script>
+      game.mapplayerimage = "missing.png"
+      msg ("You feel vague.")
     </script>
   </command>
 

@@ -263,6 +263,8 @@ class SvgMap implements MapView {
     // The player's dot, or the game's picture for the player (#3204), and the picture's URL.
     #player: SVGCircleElement | SVGImageElement | null = null;
     #playerImage = '';
+    // Pictures that didn't load: the player is a dot instead, rather than nothing.
+    readonly #failedPlayerImages = new Set<string>();
     #playerAt: Point = { x: 0, y: 0 };
     #animation: { kind: 'player' | 'centre'; from: Point; to: Point; start: number } | null = null;
     #frame = 0;
@@ -589,8 +591,13 @@ class SvgMap implements MapView {
             this.#centreOn(to);
             return;
         }
+        // Drawn again where it is (the game changed its picture, or looked again): nothing moves,
+        // so the map stays where the player left it.
+        const stays = this.#player.parentNode === level.g && !this.#animation
+            && to.x === this.#playerAt.x && to.y === this.#playerAt.y;
         // Last in its level, so it's drawn above the rooms.
         level.g.append(this.#player);
+        if (stays) return;
         if (!this.#host.animate()) {
             this.#cancelAnimation();
             this.#placePlayer(to);
@@ -602,15 +609,24 @@ class SvgMap implements MapView {
 
     #playerElement(a: unknown[], image: string): SVGCircleElement | SVGImageElement {
         this.#playerImage = image;
-        if (!image) {
-            return svg('circle', {
-                class: 'qv-map-player', r: num(a[3]), stroke: colour(a[4]), 'stroke-width': num(a[5]), fill: colour(a[6]),
-            });
-        }
+        const dot = () => svg('circle', {
+            class: 'qv-map-player', r: num(a[3]), stroke: colour(a[4]), 'stroke-width': num(a[5]), fill: colour(a[6]),
+        });
+        if (!image || this.#failedPlayerImages.has(image)) return dot();
         const size = num(a[8]) > 0 ? num(a[8]) : 24;
-        return svg('image', {
+        const picture = svg('image', {
             class: 'qv-map-player', href: image, width: size, height: size, preserveAspectRatio: 'xMidYMid meet',
         });
+        // A picture that doesn't load (a missing file, a typo) would leave the player off the map,
+        // so the dot takes its place, and stays for that picture.
+        picture.addEventListener('error', () => {
+            this.#failedPlayerImages.add(image);
+            if (this.#player !== picture) return;
+            this.#player = dot();
+            picture.replaceWith(this.#player);
+            this.#placePlayer(this.#playerAt);
+        }, { once: true });
+        return picture;
     }
 
     #placePlayer(at: Point): void {

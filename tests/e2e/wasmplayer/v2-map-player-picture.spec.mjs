@@ -6,7 +6,8 @@
 // - 610 CoreGrid passes the picture's URL to QuestUI.map.drawPlayer, and v2 draws it 24 pixels
 //   across in place of the dot, centred in the player's room, on top of the room.
 // - It moves to the next room with the player, and the map recentres on it.
-// - Changing game.mapplayerimage swaps the picture where it is, and "" brings the dot back.
+// - Changing game.mapplayerimage swaps the picture where it is, and leaves the map where the
+//   player dragged it. A picture that doesn't load falls back to the dot, and "" brings it back.
 // - Legacy ignores the new arguments: the same game plays on ?ui=legacy without errors.
 // - axe-core finds no WCAG A/AA violations with the picture.
 //
@@ -75,7 +76,9 @@ test('v2-map-player-picture', async ({ baseURL }) => {
                 body: JSON.stringify({ sourceGameUrl: `${baseURL}/e2e-fixtures/v2-map-player-picture-test.aslx`, resourceRoot }),
             }));
             await page.route(`${resourceRoot}**`, (route) => {
-                requested.push(route.request().url());
+                const url = route.request().url();
+                requested.push(url);
+                if (url.endsWith('missing.png')) return route.fulfill({ status: 404, body: '' });
                 return route.fulfill({ contentType: 'image/png', body: png });
             });
             await page.goto(`${baseURL}/?id=v2-map-player-picture-test&ui=${ui}`);
@@ -85,12 +88,13 @@ test('v2-map-player-picture', async ({ baseURL }) => {
             return { page, errors, requested };
         }
 
-        async function send(page, command, expect) {
+        async function send(page, command, expect, ui = 'v2') {
+            const [box, out] = ui === 'v2' ? [input, 'qv-output'] : ['#txtCommand', '#divOutput'];
             await page.waitForFunction(() => window.canSendCommand, null, { timeout: 15000 });
-            await page.fill(input, command);
-            await page.press(input, 'Enter');
-            await page.waitForFunction((t) => window.canSendCommand && document.querySelector('qv-output').textContent.includes(t),
-                expect, { timeout: 15000 })
+            await page.fill(box, command);
+            await page.press(box, 'Enter');
+            await page.waitForFunction(([out, t]) => window.canSendCommand && document.querySelector(out).textContent.includes(t),
+                [out, expect], { timeout: 15000 })
                 .catch(() => { throw new Error(`"${command}" never printed "${expect}"`); });
         }
 
@@ -167,10 +171,44 @@ test('v2-map-player-picture', async ({ baseURL }) => {
             check(await page.evaluate(() => document.querySelectorAll('[data-qv-part="map"] .qv-map-player').length) === 1,
                 "there's only ever one mark for the player");
 
+            // Dragged away from the player first: the new picture leaves the map where it is.
+            const view = () => page.evaluate(() => document.querySelector('[data-qv-part="map"] svg > g')?.getAttribute('transform'));
+            const map = await page.locator('[data-qv-part="map"] svg').boundingBox();
+            const centre = { x: map.x + map.width / 2, y: map.y + map.height / 2 };
+            await page.mouse.move(centre.x, centre.y);
+            await page.mouse.down();
+            await page.mouse.move(centre.x - 100, centre.y - 50, { steps: 5 });
+            await page.mouse.up();
+            const dragged = await view();
             await send(page, 'ghost', 'You feel lighter.');
             p = await player(page);
             check(p.tag === 'image' && p.href === `${resourceRoot}ghost.png` && p.inRoom,
                 `changing game.mapplayerimage swaps the picture where it is (${p.href})`);
+            await page.waitForTimeout(800);
+            const after = await view();
+            check(!p.centred && after === dragged, `and the map stays where the player dragged it (${after})`);
+
+            await send(page, 'missing', 'You feel vague.');
+            await page.waitForFunction(() => document.querySelector('[data-qv-part="map"] .qv-map-player')?.tagName === 'circle',
+                null, { timeout: 5000 }).catch(() => { throw new Error("a picture that doesn't load never fell back to the dot"); });
+            p = await player(page);
+            check(p.tag === 'circle' && p.inRoom, "a picture that doesn't load falls back to the dot, in the player's room");
+            // The browser logs the 404s itself, which isn't the page's fault
+            for (let i = errors.length - 1; i >= 0; i--) {
+                if (errors[i].includes('status of 404')) errors.splice(i, 1);
+            }
+
+            const asked = requested.filter((u) => u.endsWith('missing.png')).length;
+            await send(page, 'up', 'A hall.');
+            await settled(page, '0', 'the dot never settled in the hall');
+            p = await player(page);
+            check(p.tag === 'circle' && p.inRoom, 'it stays a dot as the player moves, without fetching the picture again');
+            const askedAfter = requested.filter((u) => u.endsWith('missing.png')).length;
+            check(askedAfter === asked, `the missing picture isn't asked for again (${asked} times before moving, ${askedAfter} after)`);
+
+            await send(page, 'ghost', 'You feel lighter.');
+            p = await player(page);
+            check(p.tag === 'image' && p.href === `${resourceRoot}ghost.png`, 'another picture takes the dot\'s place');
 
             await send(page, 'dot', 'You feel smaller.');
             p = await player(page);
@@ -188,6 +226,8 @@ test('v2-map-player-picture', async ({ baseURL }) => {
                 const panel = document.getElementById('gridPanel');
                 return panel && getComputedStyle(panel).display !== 'none';
             }, null, { timeout: 10000 }).catch(() => { throw new Error("legacy's map never showed"); });
+            // A command, so the start's drawPlayer has run, and a move draws the player again
+            await send(page, 'down', 'A cellar.', 'legacy');
             check(errors.length === 0, `legacy plays the same game and ignores the picture arguments (${errors.length} errors)`);
             await page.close();
         }

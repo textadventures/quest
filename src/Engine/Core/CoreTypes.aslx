@@ -83,8 +83,12 @@
     <mapsize type="int">300</mapsize>
     <changedmapplayerimage type="script"><![CDATA[
       if (game.gridmap and game.pov <> null) {
+        // Only once the room is on the map: before then it may have no coordinates, and the map
+        // draws the player with the new picture when it draws the room.
         if (game.pov.parent <> null) {
-          Grid_DrawPlayerInRoom (game.pov.parent)
+          if (Grid_GetRoomBooleanForPlayer(game.pov, game.pov.parent, "grid_isdrawn")) {
+            Grid_DrawPlayerInRoom (game.pov.parent)
+          }
         }
       }
     ]]></changedmapplayerimage>

@@ -4,7 +4,8 @@
   <include ref="Core.aslx"/>
 
   <!-- MapPlayerPictureTests: a map whose player is drawn with a picture (mapplayerimage, #3204),
-       which commands change and take away. -->
+       which commands change and take away. The attic, which no exit leads to and "teleport" moves
+       the player to, changes it in its beforeenter script, before the map has placed the room. -->
   <game name="MapPlayerImageTest">
     <gridmap />
     <mapplayerimage>hero.png</mapplayerimage>
@@ -16,6 +17,20 @@
       <inherit name="defaultplayer" />
     </object>
   </object>
+
+  <object name="attic">
+    <inherit name="editor_room" />
+    <beforeenter type="script">
+      game.mapplayerimage = "ghost.png"
+    </beforeenter>
+  </object>
+
+  <command name="teleport">
+    <pattern>teleport</pattern>
+    <script>
+      MoveObject (player, attic)
+    </script>
+  </command>
 
   <command name="changepicture">
     <pattern>changepicture</pattern>

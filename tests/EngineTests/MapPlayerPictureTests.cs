@@ -44,6 +44,17 @@ public class MapPlayerPictureTests
     }
 
     [TestMethod]
+    public async Task ChangingThePictureBeforeTheRoomIsOnTheMap_WaitsForTheMapToDrawIt()
+    {
+        var driver = await LoadAsync("mapplayerimagetest.aslx");
+        var before = DrawPlayerCalls(driver).Count;
+        await driver.SendCommandAsync("teleport");
+
+        var calls = DrawPlayerCalls(driver).Skip(before).ToList();
+        calls.ShouldHaveSingleItem()[7].ShouldBe("https://resources.example.test/ghost.png");
+    }
+
+    [TestMethod]
     public async Task ChangingThePicture_DrawsThePlayerAgainWithIt()
     {
         var driver = await LoadAsync("mapplayerimagetest.aslx");
