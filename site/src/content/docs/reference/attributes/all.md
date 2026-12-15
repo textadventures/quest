@@ -526,6 +526,32 @@ The "male" type is defined in CoreTypes.aslx. It sets the [gender](#gender) and 
 
 The "maleplural" type is defined in CoreTypes.aslx. It sets the [gender](#gender) and [article](#article) as appropriate for male (plural) characters, and sets the [displayverbs](#displayverbs) to "Look at" and "Speak to".
 
+## mapbackgroundheight
+
+"mapbackgroundheight" is a [double](/reference/attributes/types#double) attribute. It specifies the height of the [mapbackgroundimage](#mapbackgroundimage) picture, in grid squares. The default is 10.
+
+## mapbackgroundimage
+
+"mapbackgroundimage" is a [string](/reference/attributes/types#string) attribute. It specifies a picture file to show under the rooms on the map. The picture is stretched over the rectangle that [mapbackgroundx](#mapbackgroundx), [mapbackgroundy](#mapbackgroundy), [mapbackgroundwidth](#mapbackgroundwidth) and [mapbackgroundheight](#mapbackgroundheight) give, on the level that [mapbackgroundlevel](#mapbackgroundlevel) gives. When the game changes one of these attributes, the map shows the change. If mapbackgroundimage is empty or not set, there is no background picture.
+
+The picture is drawn only by the player interface for games saved as version 610 or later, and not by the [classic interface](/customise/classic/). See [A background picture](/howto/rooms/map#a-background-picture).
+
+## mapbackgroundlevel
+
+"mapbackgroundlevel" is an [int](/reference/attributes/types#int) attribute. It specifies the level of the map that the [mapbackgroundimage](#mapbackgroundimage) picture is on: the `z` coordinate of the rooms on that level. The default is 0, the level of the room where the player starts.
+
+## mapbackgroundwidth
+
+"mapbackgroundwidth" is a [double](/reference/attributes/types#double) attribute. It specifies the width of the [mapbackgroundimage](#mapbackgroundimage) picture, in grid squares. The default is 10.
+
+## mapbackgroundx
+
+"mapbackgroundx" is a [double](/reference/attributes/types#double) attribute. It specifies where the left edge of the [mapbackgroundimage](#mapbackgroundimage) picture is, in grid squares from the left edge of the room where the player starts. The default is -5.
+
+## mapbackgroundy
+
+"mapbackgroundy" is a [double](/reference/attributes/types#double) attribute. It specifies where the top edge of the [mapbackgroundimage](#mapbackgroundimage) picture is, in grid squares from the top edge of the room where the player starts. The default is -5.
+
 ## mapplayerimage
 
 "mapplayerimage" is a [string](/reference/attributes/types#string) attribute. It specifies a picture file to show where the player is on the map, in place of the dot. The picture is 24 pixels across, in the centre of the player's room. When the game changes mapplayerimage, the map draws the new picture. If it is empty or not set, the map shows the dot. It is drawn only by the player interface for games saved as version 610 or later, and not by the [classic interface](/customise/classic/).

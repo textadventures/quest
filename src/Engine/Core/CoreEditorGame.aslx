@@ -972,6 +972,67 @@
       </control>
 
       <control>
+        <controltype>file</controltype>
+        <caption>[EditorGameMapBackground]</caption>
+        <attribute>mapbackgroundimage</attribute>
+        <source>[EditorImageFormats]</source>
+        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface")</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>label</controltype>
+        <caption>[EditorGameMapBackgroundHelp]</caption>
+        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface")</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>numberdouble</controltype>
+        <attribute>mapbackgroundx</attribute>
+        <caption>[EditorGameMapBackgroundX]</caption>
+        <minimum type="double">-1000.0</minimum>
+        <maximum type="double">1000.0</maximum>
+        <increment type="double">0.5</increment>
+        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface") and LengthOf(GetString(game, "mapbackgroundimage")) &gt; 0</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>numberdouble</controltype>
+        <attribute>mapbackgroundy</attribute>
+        <caption>[EditorGameMapBackgroundY]</caption>
+        <minimum type="double">-1000.0</minimum>
+        <maximum type="double">1000.0</maximum>
+        <increment type="double">0.5</increment>
+        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface") and LengthOf(GetString(game, "mapbackgroundimage")) &gt; 0</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>numberdouble</controltype>
+        <attribute>mapbackgroundwidth</attribute>
+        <caption>[EditorGameMapBackgroundWidth]</caption>
+        <minimum type="double">0.1</minimum>
+        <maximum type="double">1000.0</maximum>
+        <increment type="double">0.5</increment>
+        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface") and LengthOf(GetString(game, "mapbackgroundimage")) &gt; 0</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>numberdouble</controltype>
+        <attribute>mapbackgroundheight</attribute>
+        <caption>[EditorGameMapBackgroundHeight]</caption>
+        <minimum type="double">0.1</minimum>
+        <maximum type="double">1000.0</maximum>
+        <increment type="double">0.5</increment>
+        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface") and LengthOf(GetString(game, "mapbackgroundimage")) &gt; 0</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>number</controltype>
+        <attribute>mapbackgroundlevel</attribute>
+        <caption>[EditorGameMapBackgroundLevel]</caption>
+        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface") and LengthOf(GetString(game, "mapbackgroundimage")) &gt; 0</onlydisplayif>
+      </control>
+
+      <control>
         <controltype>number</controltype>
         <attribute>mapsize</attribute>
         <caption>[EditorGameHeightpixels]</caption>

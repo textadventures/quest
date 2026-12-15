@@ -202,6 +202,13 @@
   <template name="EditorGameMapZoomHelp">Wie weit die Karte am Anfang vergrößert ist. 1 ist die normale Größe, 2 doppelt so groß, mit größerem Text und dickeren Linien. Der Spieler kann weiterhin hinein- und herauszoomen. Die Skala macht die Räume größer, aber nicht Text und Linien.</template>
   <template name="EditorGameMapPlayerPicture">Bild für den Spieler</template>
   <template name="EditorGameMapPlayerPictureHelp">Ein Bild, das auf der Karte statt des Punkts zeigt, wo der Spieler ist. Es ist 24 Pixel breit, steht in der Mitte des Raums und wird beim Hineinzoomen größer. Ein quadratisches Bild mit transparentem Hintergrund passt am besten.</template>
+  <template name="EditorGameMapBackground">Hintergrundbild</template>
+  <template name="EditorGameMapBackgroundHelp">Ein Bild, das unter den Räumen liegt, zum Beispiel eine Zeichnung der ganzen Karte. Gib die linke obere Ecke und die Größe in Rasterfeldern an, gezählt von der linken oberen Ecke des Raums, in dem der Spieler beginnt. Das Bild wird auf diese Größe gestreckt. Damit es durch die Räume zu sehen ist, setze ihre Füllfarbe auf transparent.</template>
+  <template name="EditorGameMapBackgroundX">Hintergrund links (Felder)</template>
+  <template name="EditorGameMapBackgroundY">Hintergrund oben (Felder)</template>
+  <template name="EditorGameMapBackgroundWidth">Hintergrundbreite (Felder)</template>
+  <template name="EditorGameMapBackgroundHeight">Hintergrundhöhe (Felder)</template>
+  <template name="EditorGameMapBackgroundLevel">Hintergrundebene</template>
   <template name="EditorGameHeightpixels">Höhe (Pixel)</template>
   <template name="EditorGameExitwidth">Breite des Ausgangs</template>
   <template name="EditorGameExitcolour">Farbe des Ausgangs</template>

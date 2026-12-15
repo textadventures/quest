@@ -11,6 +11,24 @@
     JS.QuestUI.map.setZoom(zoom)
   </function>
 
+  <!-- The game's background picture for the map (#3205): game.mapbackgroundimage, drawn under
+       the rooms on level game.mapbackgroundlevel, stretched over the rectangle game.mapbackgroundx,
+       game.mapbackgroundy, game.mapbackgroundwidth and game.mapbackgroundheight. They are grid
+       squares from the top-left corner of the room the player starts in, as the editor's map has
+       them. The map keeps it until it is drawn again, so clearing the map doesn't take it away.
+       With no picture, it takes away the one there was. -->
+  <function name="Grid_DrawBackground">
+    <![CDATA[
+      image = ""
+      if (HasString(game, "mapbackgroundimage")) {
+        if (LengthOf(game.mapbackgroundimage) > 0) {
+          image = GetFileURL(game.mapbackgroundimage)
+        }
+      }
+      JS.QuestUI.map.setBackground(image, game.mapbackgroundx, game.mapbackgroundy, game.mapbackgroundwidth, game.mapbackgroundheight, game.mapbackgroundlevel)
+    ]]>
+  </function>
+
   <function name="Grid_CalculateMapCoordinates" parameters="room, playerobject">
     <![CDATA[
       // The walk below only places rooms reached through an exit from a room that's already placed.

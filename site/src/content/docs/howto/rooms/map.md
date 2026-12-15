@@ -12,6 +12,7 @@ To turn on the map, select "game" in the tree, open the _Interface_ tab, and sel
 - **Scale (pixels per grid square)**: the width and height of one grid square, in pixels (30 by default).
 - **Starting zoom**: how far the map starts zoomed in (1 by default). At 2, everything on the map is twice as big. The player can still zoom in and out from there.
 - **Picture for the player**: a picture to show in place of the dot, such as a small figure. See [A picture for the player](#a-picture-for-the-player).
+- **Background picture**: a picture to show under the rooms, such as a drawing of the whole map. See [A background picture](#a-background-picture).
 - **Height (pixels)**: the height of the map panel (300 by default).
 - **Exit width** and **Exit colour**: how the map draws the lines between rooms.
 - **Respond to clicks on the map**, below Advanced. See [Handling player clicks](#handling-player-clicks).
@@ -37,6 +38,31 @@ game.mapplayerimage = "ghost.png"
 ```
 
 To show the dot again, set it to `""`. The [classic interface](/customise/classic/) always shows the dot.
+
+### A background picture
+
+You can show a picture under the rooms, such as a drawing of the whole map. To make a map that is all pictures, use a background picture together with a picture for each room and a [picture for the player](#a-picture-for-the-player).
+
+1. Choose a picture file in **Background picture**. More settings appear below it.
+2. In **Background left** and **Background top**, type where the picture's top-left corner goes.
+3. In **Background width** and **Background height**, type the size of the picture.
+
+All four numbers are in [grid squares](#grid-squares). They count from the top-left corner of the room where the player starts. For example, a left of -2 is two squares to the left of that room. At first the picture covers 10 by 10 squares, with the start room in the middle.
+
+The map stretches the picture to fill the size that you give. To keep the picture's shape, give the width and height in the same proportion as the picture. For example, give a picture 800 pixels wide and 600 pixels high a width of 8 and a height of 6.
+
+The [editor's map](#seeing-the-map-in-the-editor) shows the background picture, so you can see where it goes. To find a room's position in grid squares, hover over the room on the editor's map.
+
+The map draws the picture under the rooms, and the rooms are white. To see the picture through a room, give the room a transparent fill:
+
+1. Select the room in the tree, and open its _Map_ tab.
+2. In **Fill colour**, type `transparent`.
+
+To hide the room's border too, set **Border width** to 0 on the same tab.
+
+The picture is on one level of the map, level 0 by default. That is the level of the room where the player starts. To show the picture on another level, change **Background level**. The level is the `z` coordinate of the rooms on it. See [Vertical movement](#vertical-movement).
+
+To change the picture from a script, set `game.mapbackgroundimage` to the name of a picture file. To take the picture away, set it to `""`. You can also change `game.mapbackgroundx`, `game.mapbackgroundy`, `game.mapbackgroundwidth`, `game.mapbackgroundheight` and `game.mapbackgroundlevel`. The map shows the change at once. The [classic interface](/customise/classic/) does not show a background picture.
 
 ### Seeing the map in the editor
 

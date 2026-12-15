@@ -1,0 +1,73 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- The map's background picture on player UI v2 (wasmplayer/v2-map-background.spec.mjs,
+       #3205): game.mapbackgroundimage is island.png, 8 by 6 squares from 2.5 squares left of and
+       3 squares above the hall's top-left corner, on level 0. The hall has no fill, so the picture
+       shows through it. "lower" moves the picture to the cellar's level, "clearmap" clears the map
+       and draws the rooms again, and "nobackground" takes the picture away. A hall, and a cellar
+       below it. -->
+  <game name="V2MapBackgroundTest">
+    <gridmap />
+    <mapsize type="int">300</mapsize>
+    <mapscale type="int">20</mapscale>
+    <mapbackgroundimage>island.png</mapbackgroundimage>
+    <mapbackgroundx type="double">-2.5</mapbackgroundx>
+    <mapbackgroundy type="double">-3</mapbackgroundy>
+    <mapbackgroundwidth type="double">8</mapbackgroundwidth>
+    <mapbackgroundheight type="double">6</mapbackgroundheight>
+  </game>
+
+  <object name="hall">
+    <inherit name="editor_room" />
+    <description>A hall.</description>
+    <grid_width type="int">3</grid_width>
+    <grid_length type="int">2</grid_length>
+    <grid_fill>transparent</grid_fill>
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+    <exit alias="down" to="cellar">
+      <inherit name="downdirection" />
+    </exit>
+  </object>
+
+  <object name="cellar">
+    <inherit name="editor_room" />
+    <description>A cellar.</description>
+    <grid_width type="int">3</grid_width>
+    <grid_length type="int">2</grid_length>
+    <exit alias="up" to="hall">
+      <inherit name="updirection" />
+    </exit>
+  </object>
+
+  <command name="lower">
+    <pattern>lower</pattern>
+    <script>
+      game.mapbackgroundlevel = -1
+      msg ("The ground sinks.")
+    </script>
+  </command>
+
+  <command name="clearmap">
+    <pattern>clearmap</pattern>
+    <script>
+      Grid_ClearAllLayers
+      Grid_Redraw
+      Grid_DrawPlayerInRoom (game.pov.parent)
+      msg ("The map flickers.")
+    </script>
+  </command>
+
+  <command name="nobackground">
+    <pattern>nobackground</pattern>
+    <script>
+      game.mapbackgroundimage = ""
+      msg ("The ground fades.")
+    </script>
+  </command>
+
+</asl>

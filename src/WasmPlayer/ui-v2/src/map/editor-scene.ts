@@ -235,6 +235,15 @@ export function buildScene(data: MapData, options: SceneOptions = {}): Scene {
     }
     const startBox = data.startRoom ? sceneRooms.get(data.startRoom) : undefined;
 
+    // The game's background picture (#3205), under the rooms. Always, with "" for none: the map
+    // keeps a background through clearAllLayers, so one the game no longer has must be taken away.
+    // The start room's island isn't moved, so its squares are where the player's map puts them.
+    const background = data.background;
+    const backgroundUrl = background ? options.imageUrl?.(background.image) ?? '' : '';
+    calls.push(['setBackground', backgroundUrl && background
+        ? [backgroundUrl, background.x, background.y, background.width, background.height, background.level]
+        : ['']]);
+
     for (const room of drawOrder) {
         const at = sceneRooms.get(room.name)!;
         const image = room.image ? options.imageUrl?.(room.image) ?? '' : '';

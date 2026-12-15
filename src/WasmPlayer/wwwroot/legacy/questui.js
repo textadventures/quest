@@ -272,6 +272,8 @@
         respondToClicks: function (on) { respondToGridClicks(!!on); },
         setScale: function () { Grid_SetScale.apply(null, arguments); },
         setZoom: function (zoom) { Grid_SetZoom(zoom); },
+        // Not drawn on legacy, whose map is frozen (#2437): 610's background picture (#3205) is v2's.
+        setBackground: function () { },
         setCentre: function () { Grid_SetCentre.apply(null, arguments); },
         drawBox: function () { Grid_DrawBox.apply(null, arguments); },
         drawLabel: function () { Grid_DrawLabel.apply(null, arguments); },

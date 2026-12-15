@@ -116,8 +116,8 @@
         void selectNode(to);
     }
 
-    // Rooms' pictures are assets, whose URLs take a moment to find. Not state: the map is told
-    // to redraw once they're found.
+    // Rooms' pictures, and the game's background picture, are assets, whose URLs take a moment to
+    // find. Not state: the map is told to redraw once they're found.
     const imageUrls: Record<string, string> = {};
 
     // The edits the map was last drawn after, so opening it draws it once, not again a moment later
@@ -132,7 +132,8 @@
         level = map.level;
         compassWords = null;
         // Draw without pictures not found yet, then again once they are
-        const missing = [...new Set(data.rooms.map(r => r.image).filter((f): f is string => !!f && !(f in imageUrls)))];
+        const pictures = [...data.rooms.map(r => r.image), data.background?.image];
+        const missing = [...new Set(pictures.filter((f): f is string => !!f && !(f in imageUrls)))];
         if (missing.length === 0) return;
         void Promise.all(missing.map(async f => {
             const url = await resolveAssetUrl(f);

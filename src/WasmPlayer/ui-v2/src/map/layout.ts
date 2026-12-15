@@ -78,6 +78,21 @@ export interface MapData {
     exitWidth?: number;
     /** game.gridmap: whether players see a map. Not used for the layout. */
     showToPlayers?: boolean;
+    /** The game's background picture (#3205), if it has one. Not used for the layout. */
+    background?: MapBackground;
+}
+
+/**
+ * game.mapbackgroundimage, stretched over a rectangle in grid squares from the top-left corner
+ * of the start room, on one level, as 610 CoreGrid's Grid_DrawBackground draws it.
+ */
+export interface MapBackground {
+    image: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    level: number;
 }
 
 export interface Position {

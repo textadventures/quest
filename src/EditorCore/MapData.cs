@@ -17,6 +17,7 @@ namespace QuestViva.EditorCore;
 /// <param name="ExitWidth">game.mapexitwidth, how thick they are.</param>
 /// <param name="Objects">What's in each room (issue #3147), in the game's order.</param>
 /// <param name="ShowToPlayers">game.gridmap: whether players see a map, which the editor's map says.</param>
+/// <param name="Background">The game's background picture (issue #3205), or null if it has none.</param>
 public sealed record MapData(
     string? StartRoom,
     IReadOnlyList<MapRoom> Rooms,
@@ -25,7 +26,20 @@ public sealed record MapData(
     string? ExitColour,
     double ExitWidth,
     IReadOnlyList<MapObject> Objects,
-    bool ShowToPlayers);
+    bool ShowToPlayers,
+    MapBackground? Background);
+
+/// <summary>
+/// The game's background picture for the map (game.mapbackgroundimage, issue #3205), stretched
+/// over a rectangle in grid squares from the top-left corner of the start room, on one level.
+/// </summary>
+public sealed record MapBackground(
+    string Image,
+    double X,
+    double Y,
+    double Width,
+    double Height,
+    int Level);
 
 /// <summary>A room, with the attributes the map draws it from (defaultroom's grid_*).</summary>
 /// <param name="Parent">The room this one is inside, which CoreGrid draws around it.</param>
@@ -175,7 +189,21 @@ internal static class MapDataBuilder
         var game = worldModel.Game;
         return new MapData(start?.Name, mapRooms, mapExits,
             Number(game, "mapscale", 30), game.Fields.GetString("mapexitcolour"), Number(game, "mapexitwidth", 1),
-            mapObjects, game.Fields.Get("gridmap") is true);
+            mapObjects, game.Fields.Get("gridmap") is true, Background(game));
+    }
+
+    // As 610 CoreGrid's Grid_DrawBackground draws it, with CoreTypes' defaults
+    private static MapBackground? Background(Element game)
+    {
+        var image = NullIfEmpty(game.Fields.GetString("mapbackgroundimage"));
+        return image == null
+            ? null
+            : new MapBackground(image,
+                Number(game, "mapbackgroundx", -5),
+                Number(game, "mapbackgroundy", -5),
+                Number(game, "mapbackgroundwidth", 10),
+                Number(game, "mapbackgroundheight", 10),
+                (int)Number(game, "mapbackgroundlevel", 0));
     }
 
     /// <summary>The direction an exit goes (north ... out), from the direction type it inherits, checked in CoreGrid's order.</summary>
