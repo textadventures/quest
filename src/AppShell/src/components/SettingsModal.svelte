@@ -5,6 +5,7 @@
     import { trapFocus } from "#lib/actions/trapFocus.js";
     import { theme, setTheme, type ThemePreference } from "#lib/theme-store.js";
     import { defaultCodeView, setDefaultCodeView } from "#lib/code-view-store.js";
+    import { warnBeforeCloseWithoutBackup, setWarnBeforeCloseWithoutBackup } from "#lib/backup-warning-store.js";
     import { isElectron } from "#lib/runtime.js";
     import { displayVersion } from "#lib/channel.js";
 
@@ -181,6 +182,21 @@
                     <Switch.Label class="text-xs text-surface-600-400">{t("settingsModal.defaultCodeView")}</Switch.Label>
                 </Switch>
             </div>
+
+            <!-- Browser only: the desktop app keeps games in real files, not local drafts. -->
+            {#if !isDesktop}
+                <div class="flex flex-col gap-1">
+                    <Switch
+                        checked={$warnBeforeCloseWithoutBackup}
+                        onCheckedChange={(e) => setWarnBeforeCloseWithoutBackup(e.checked)}
+                    >
+                        <Switch.Control><Switch.Thumb /></Switch.Control>
+                        <Switch.HiddenInput />
+                        <Switch.Label class="text-xs text-surface-600-400">{t("settingsModal.warnCloseWithoutBackup")}</Switch.Label>
+                    </Switch>
+                    <p class="text-xs text-surface-500">{t("settingsModal.warnCloseWithoutBackupHint")}</p>
+                </div>
+            {/if}
 
             {#if isDesktop}
                 <div class="flex flex-col gap-1">

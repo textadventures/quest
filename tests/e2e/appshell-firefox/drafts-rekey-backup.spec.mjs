@@ -25,6 +25,10 @@ test('drafts-rekey-backup', async ({ baseURL }) => {
     await ignoreFileChooserCancel(page);
     page.on('pageerror', err => console.log('[pageerror]', err.message));
     page.on('console', msg => { if (msg.type() === 'error') console.log('[console.error]', msg.text()); });
+    // Firefox warns before leaving a draft that isn't backed up (backup-warning-store.ts), and
+    // Playwright would dismiss the question, which stays on the page. Going back to the Create
+    // tab with goto() is meant to leave, so say yes.
+    page.on('dialog', dialog => { if (dialog.type() === 'beforeunload') void dialog.accept(); });
 
     // /open in vite dev is hundreds of unbundled modules, and the nightly once took more than
     // goto's default 30s to reach "load" for the first one in a fresh Firefox. Every step after a

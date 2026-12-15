@@ -6,7 +6,10 @@ import type { WasmBridge } from "./wasm";
 import { isLibraryAslxContent, isLibraryFilename, type AssetInfo, type FileAdapter, type SaveAsResult } from "./filesystem/types";
 import { sameBytes } from "./filesystem/disk-state";
 import { isElectron } from "./runtime";
-import { LocalDraftAdapter, shouldShowBackupReminder, markBackupReminderResolved, isStoragePersisted, requestPersistentStorage } from "./filesystem/local-adapter";
+import {
+    LocalDraftAdapter, shouldShowBackupReminder, markBackupReminderResolved, markDraftBackedUp, getDraftNeedsBackup,
+    backupZipName, isStoragePersisted, requestPersistentStorage,
+} from "./filesystem/local-adapter";
 import { triggerDownload } from "./filesystem/download";
 import { withGuessedMimeType } from "./filesystem/mime";
 import { savePublishTarget, type PublishTarget } from "./publish-target";
@@ -76,6 +79,15 @@ export const canBackup = writable(false);
 // The backup reminder for a local draft: a card at the foot of the tree (BackupReminderCard),
 // or, while the tree isn't shown, a download icon on the toolbar's "Saved" chip.
 export const showBackupReminder = writable(false);
+// Whether a local draft has changes no backup has (draftNeedsBackup): the toolbar's "Saved" chip
+// then says so, and the edit page can warn before the tab closes (backup-warning-store.ts).
+// Always false for a game that isn't a local draft, since that's already a file of its own.
+export const needsBackup = writable(false);
+async function refreshNeedsBackup(): Promise<void> {
+    const adapter = _adapter;
+    const value = adapter instanceof LocalDraftAdapter ? await getDraftNeedsBackup(adapter.gameId) : false;
+    if (_adapter === adapter) needsBackup.set(value);
+}
 // Whether the tree is on screen: not on a phone while the properties pane is up, nor while Code
 // View has taken over the workspace. Set by the edit page, read by the toolbar.
 export const treePanelVisible = writable(true);
@@ -384,6 +396,7 @@ export async function openGame(bytes: Uint8Array, filename: string, adapter: Fil
     } else {
         showBackupReminder.set(false);
     }
+    await refreshNeedsBackup();
     loadingStatus.set(t("editorStore.loadingGame"));
     await preloadAdjacentLibraryAssets(adapter);
     // Double rAF ensures the browser actually paints the status update before
@@ -1521,6 +1534,7 @@ async function doPersist(): Promise<void> {
         if (_adapter instanceof LocalDraftAdapter) {
             showBackupReminder.set(await shouldShowBackupReminder(_adapter.gameId, _storagePersisted));
         }
+        await refreshNeedsBackup();
         if (_recheckAfterSave) {
             _recheckAfterSave = false;
             // After _saveInFlight clears, which checkForExternalChanges waits for.
@@ -1685,25 +1699,32 @@ async function listFilesTheGameUses(adapter: FileAdapter): Promise<string[]> {
 // to save as. Uses a plain zip (not the .quest publish format): .quest packaging
 // bundles included libraries into the .aslx itself, which is right for playback
 // but would fork the game from its templates if re-imported for further editing.
+//
+// Saves any edits to the draft first, the usual way. It used to take the game from Save(), which
+// clears the bridge's dirty flag without writing the draft, so the last edits went into the
+// backup but not the draft, and with nothing marked unsaved, closing the tab lost them there.
+// GetGameXml leaves the dirty flag alone, so if the save failed, autosave still retries it.
 export async function backupGame(): Promise<void> {
-    if (!_bridge || !(_adapter instanceof LocalDraftAdapter)) return;
-    cancelPendingAutosave();
-    const gameXml = _bridge.Save(); // Save() clears _isDirty in the bridge
-    isDirty.set(false);
-    saveError.set(null);
+    const bridge = _bridge;
+    const adapter = _adapter;
+    if (!bridge || !(adapter instanceof LocalDraftAdapter)) return;
+    await saveGame();
+    if (_saveInFlight) await _saveInFlight;
+    if (_bridge !== bridge || _adapter !== adapter) return;
+    const gameXml = bridge.GetGameXml();
     const zipEntries: Record<string, Uint8Array> = {
-        [_adapter.filename]: new TextEncoder().encode(gameXml),
+        [adapter.filename]: new TextEncoder().encode(gameXml),
     };
-    for (const asset of await _adapter.listAssets()) {
-        const blob = await _adapter.getAsset(asset.key);
+    for (const asset of await adapter.listAssets()) {
+        const blob = await adapter.getAsset(asset.key);
         if (blob) zipEntries[asset.key] = new Uint8Array(await blob.arrayBuffer());
     }
     const zipBytes = zipSync(zipEntries);
-    const backupName = _adapter.filename.replace(/\.aslx$/i, "") + ".zip";
-    triggerDownload(zipBytes, backupName);
+    triggerDownload(zipBytes, backupZipName(adapter.filename));
     // Written before the reminder goes, so leaving the page straight after can't lose it.
-    await markBackupReminderResolved(_adapter.gameId);
+    await markDraftBackedUp(adapter.gameId);
     showBackupReminder.set(false);
+    await refreshNeedsBackup();
 }
 
 // The reminder's own "Remind me later" action — distinct from backupGame() above, which
@@ -2054,8 +2075,10 @@ export function parseAssetSource(source: string | null | undefined): AssetFilter
     };
 }
 
+// Also after every asset change, which counts as a change to a local draft (needsBackup).
 export async function refreshAssets(): Promise<void> {
     assets.set(_adapter ? await _adapter.listAssets() : []);
+    await refreshNeedsBackup();
 }
 
 export async function uploadAsset(file: File): Promise<void> {
