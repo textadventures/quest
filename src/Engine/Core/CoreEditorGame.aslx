@@ -958,6 +958,20 @@
       </control>
 
       <control>
+        <controltype>file</controltype>
+        <caption>[EditorGameMapPlayerPicture]</caption>
+        <attribute>mapplayerimage</attribute>
+        <source>[EditorImageFormats]</source>
+        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface")</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>label</controltype>
+        <caption>[EditorGameMapPlayerPictureHelp]</caption>
+        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface")</onlydisplayif>
+      </control>
+
+      <control>
         <controltype>number</controltype>
         <attribute>mapsize</attribute>
         <caption>[EditorGameHeightpixels]</caption>

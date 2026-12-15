@@ -526,6 +526,10 @@ The "male" type is defined in CoreTypes.aslx. It sets the [gender](#gender) and 
 
 The "maleplural" type is defined in CoreTypes.aslx. It sets the [gender](#gender) and [article](#article) as appropriate for male (plural) characters, and sets the [displayverbs](#displayverbs) to "Look at" and "Speak to".
 
+## mapplayerimage
+
+"mapplayerimage" is a [string](/reference/attributes/types#string) attribute. It specifies a picture file to show where the player is on the map, in place of the dot. The picture is 24 pixels across, in the centre of the player's room. When the game changes mapplayerimage, the map draws the new picture. If it is empty or not set, the map shows the dot. It is drawn only by the player interface for games saved as version 610 or later, and not by the [classic interface](/customise/classic/).
+
 ## mapscale
 
 "mapscale" is an [int](/reference/attributes/types#int) attribute. It specifies the length in pixels of one grid unit.

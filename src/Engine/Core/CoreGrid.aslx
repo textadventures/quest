@@ -194,8 +194,16 @@
     player_y = Grid_GetGridCoordinateForPlayer(game.pov, room, "y") + room.grid_length/2.0
     player_z = Grid_GetGridCoordinateForPlayer(game.pov, room, "z")
 
-    // Grid_DrawPlayer(x, y, z, radius, border, borderWidth, fill)
-    JS.QuestUI.map.drawPlayer(player_x, player_y, player_z, 5, "black", 2, "yellow")
+    // The player's picture (#3204) goes last, as the URL to draw it from and its size in pixels,
+    // drawn in place of the dot. With "" the dot is drawn, as it always was.
+    image = ""
+    if (HasString(game, "mapplayerimage")) {
+      if (LengthOf(game.mapplayerimage) > 0) {
+        image = GetFileURL(game.mapplayerimage)
+      }
+    }
+    // Grid_DrawPlayer(x, y, z, radius, border, borderWidth, fill, image, imageSize)
+    JS.QuestUI.map.drawPlayer(player_x, player_y, player_z, 5, "black", 2, "yellow", image, 24)
     // The level a game's drawing goes on while the custom layer is hidden (#3124)
     game.grid_level = player_z
   </function>

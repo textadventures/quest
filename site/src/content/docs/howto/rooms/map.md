@@ -11,6 +11,7 @@ To turn on the map, select "game" in the tree, open the _Interface_ tab, and sel
 
 - **Scale (pixels per grid square)**: the width and height of one grid square, in pixels (30 by default).
 - **Starting zoom**: how far the map starts zoomed in (1 by default). At 2, everything on the map is twice as big. The player can still zoom in and out from there.
+- **Picture for the player**: a picture to show in place of the dot, such as a small figure. See [A picture for the player](#a-picture-for-the-player).
 - **Height (pixels)**: the height of the map panel (300 by default).
 - **Exit width** and **Exit colour**: how the map draws the lines between rooms.
 - **Respond to clicks on the map**, below Advanced. See [Handling player clicks](#handling-player-clicks).
@@ -24,6 +25,18 @@ Run your game and move between rooms. When the player first enters a room, the m
 ![](/images/Map.png)
 
 Quest Viva calculates where each room goes from its exits. For example, it draws a room to the north of the lounge above the lounge. You do not place rooms yourself.
+
+### A picture for the player
+
+The map shows the player as a dot. To show a picture instead, such as a small figure, choose a picture file in **Picture for the player**. The map draws the picture 24 pixels across, in the centre of the player's room. When the player zooms in, the picture gets bigger. A square picture with a transparent background looks best.
+
+To change the picture from a script, set `game.mapplayerimage` to the name of a picture file. For example, to show a different figure after the player drinks a potion:
+
+```quest
+game.mapplayerimage = "ghost.png"
+```
+
+To show the dot again, set it to `""`. The [classic interface](/customise/classic/) always shows the dot.
 
 ### Seeing the map in the editor
 

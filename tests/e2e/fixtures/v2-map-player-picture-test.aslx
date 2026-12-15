@@ -1,0 +1,64 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- The player's picture on player UI v2's map (wasmplayer/v2-map-player-picture.spec.mjs,
+       #3204): game.mapplayerimage is hero.png, which "ghost" and "missing" (a picture that
+       doesn't load) change and "dot" takes away. A hall,
+       and a cellar below it. -->
+  <game name="V2MapPlayerPictureTest">
+    <gridmap />
+    <mapsize type="int">300</mapsize>
+    <mapscale type="int">40</mapscale>
+    <mapplayerimage>hero.png</mapplayerimage>
+  </game>
+
+  <object name="hall">
+    <inherit name="editor_room" />
+    <description>A hall.</description>
+    <grid_width type="int">3</grid_width>
+    <grid_length type="int">3</grid_length>
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+    <exit alias="down" to="cellar">
+      <inherit name="downdirection" />
+    </exit>
+  </object>
+
+  <object name="cellar">
+    <inherit name="editor_room" />
+    <description>A cellar.</description>
+    <grid_width type="int">3</grid_width>
+    <grid_length type="int">3</grid_length>
+    <exit alias="up" to="hall">
+      <inherit name="updirection" />
+    </exit>
+  </object>
+
+  <command name="ghost">
+    <pattern>ghost</pattern>
+    <script>
+      game.mapplayerimage = "ghost.png"
+      msg ("You feel lighter.")
+    </script>
+  </command>
+
+  <command name="missing">
+    <pattern>missing</pattern>
+    <script>
+      game.mapplayerimage = "missing.png"
+      msg ("You feel vague.")
+    </script>
+  </command>
+
+  <command name="dot">
+    <pattern>dot</pattern>
+    <script>
+      game.mapplayerimage = ""
+      msg ("You feel smaller.")
+    </script>
+  </command>
+
+</asl>

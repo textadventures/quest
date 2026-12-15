@@ -197,6 +197,8 @@
   <template name="EditorGameScale">Escala (píxeles por casilla)</template>
   <template name="EditorGameMapZoom">Zoom inicial</template>
   <template name="EditorGameMapZoomHelp">Cuánto se amplía el mapa al empezar. 1 es el tamaño normal y 2 el doble, con texto y líneas más grandes. El jugador puede seguir acercando y alejando el mapa. La escala agranda las salas, pero no el texto ni las líneas.</template>
+  <template name="EditorGameMapPlayerPicture">Imagen del jugador</template>
+  <template name="EditorGameMapPlayerPictureHelp">Una imagen que muestra en el mapa dónde está el jugador, en lugar del punto. Mide 24 píxeles de ancho, va en el centro de la sala y crece al acercar el mapa. Lo mejor es una imagen cuadrada con fondo transparente.</template>
   <template name="EditorGameHeightpixels">Alto (píxeles)</template>
   <template name="EditorGameExitwidth">Ancho</template>
   <template name="EditorGameExitcolour">Color</template>
