@@ -161,4 +161,28 @@ public class MapDrawingTests
         calls.ShouldContain(c => c.Name == "drawLine" && Text(c.Args[4]) == "red");
         calls.ShouldContain(c => c.Name == "drawGridLines");
     }
+
+    [TestMethod]
+    public async Task TheMap_StartsAtTheGamesZoom_AfterItsScale()
+    {
+        var driver = await GameDriver.LoadAsync("mapdrawingtest.aslx");
+        var calls = MapCalls(driver);
+
+        var zoom = calls.FindIndex(c => c.Name == "setZoom");
+        zoom.ShouldBeGreaterThan(0);
+        calls[zoom - 1].Name.ShouldBe("setScale");
+        Text(calls[zoom].Args[0]).ShouldBe("2.5");
+        calls.Count(c => c.Name == "setZoom").ShouldBe(1);
+    }
+
+    [TestMethod]
+    public async Task ASavedGame_StartsAtTheZoomItSaved()
+    {
+        var driver = await GameDriver.LoadAsync("mapdrawingtest.aslx");
+        await driver.SendCommandAsync("zoomout");
+
+        var restored = await SaveAndRestoreAsync(driver);
+
+        Text(MapCalls(restored).Single(c => c.Name == "setZoom").Args[0]).ShouldBe("0.5");
+    }
 }

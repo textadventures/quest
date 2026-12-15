@@ -942,6 +942,22 @@
       </control>
 
       <control>
+        <controltype>numberdouble</controltype>
+        <attribute>mapzoom</attribute>
+        <caption>[EditorGameMapZoom]</caption>
+        <minimum type="double">0.1</minimum>
+        <maximum type="double">10.0</maximum>
+        <increment type="double">0.25</increment>
+        <onlydisplayif>game.gridmap</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>label</controltype>
+        <caption>[EditorGameMapZoomHelp]</caption>
+        <onlydisplayif>game.gridmap</onlydisplayif>
+      </control>
+
+      <control>
         <controltype>number</controltype>
         <attribute>mapsize</attribute>
         <caption>[EditorGameHeightpixels]</caption>

@@ -2394,6 +2394,12 @@ function Grid_SetScale(scale) {
     gridApi.setScale(parseInt(scale));
 }
 
+function Grid_SetZoom(zoom) {
+    if (!_canvasSupported) return;
+    zoom = parseFloat(zoom);
+    if (zoom > 0) gridApi.setZoom(zoom);
+}
+
 function Grid_DrawBox(x, y, z, width, height, border, borderWidth, fill, sides) {
     if (!_canvasSupported) return;
     gridApi.drawBox(parseFloat(x), parseFloat(y), parseFloat(z), parseInt(width), parseInt(height), border, parseInt(borderWidth), fill, parseInt(sides));

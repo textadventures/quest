@@ -74,6 +74,7 @@
     <versioncode type="int">1</versioncode>
     <gridmap type="boolean">false</gridmap>
     <mapscale type="int">30</mapscale>
+    <mapzoom type="double">1.0</mapzoom>
     <mapsize type="int">300</mapsize>
     <changedpov type="script">
       InitPOV (oldvalue, game.pov)

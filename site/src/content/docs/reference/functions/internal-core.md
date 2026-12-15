@@ -634,6 +634,14 @@ Grid_SetRoomBooleanForPlayer(playerobject, room, coordinate, value)
 Grid_SetScale(scale)
 ```
 
+## Grid_SetZoom
+
+```quest
+Grid_SetZoom (double zoom)
+```
+
+Zooms the map in or out. 1 is the size that the game's [mapscale](/reference/attributes/all#mapscale) gives, and 2 is twice as big. The zoom must be from 0.1 to 10. The player can still zoom in and out from there. When the game starts, the map uses the zoom in [mapzoom](/reference/attributes/all#mapzoom).
+
 ## Grid_ShowCustomLayer
 ```quest
 Grid_ShowCustomLayer (boolean visible)

@@ -10,9 +10,14 @@ Many players draw a map of a text adventure on paper while they play. Quest Viva
 To turn on the map, select "game" in the tree, open the _Interface_ tab, and select "Show a map that draws itself as the player explores". You can also click the eye button at the top of the [editor's map](#seeing-the-map-in-the-editor) and select **Show it to players**. More settings appear below the checkbox:
 
 - **Scale (pixels per grid square)**: the width and height of one grid square, in pixels (30 by default).
+- **Starting zoom**: how far the map starts zoomed in (1 by default). At 2, everything on the map is twice as big. The player can still zoom in and out from there.
 - **Height (pixels)**: the height of the map panel (300 by default).
 - **Exit width** and **Exit colour**: how the map draws the lines between rooms.
 - **Respond to clicks on the map**, below Advanced. See [Handling player clicks](#handling-player-clicks).
+
+Scale and starting zoom both make the rooms bigger, but in different ways. Scale changes only the size of the grid. The text and the lines stay the same size, so the rooms get farther apart. Zoom makes everything bigger, including the text and the lines. To show the map bigger, change the starting zoom. To make more space for the text in each room, change the scale.
+
+To change the zoom from a script, use [Grid_SetZoom](/reference/functions/internal-core#grid_setzoom).
 
 Run your game and move between rooms. When the player first enters a room, the map draws it, and a dot shows the player's position. This is the map for the tutorial game:
 

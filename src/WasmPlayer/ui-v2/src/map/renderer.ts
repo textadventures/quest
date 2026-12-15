@@ -314,6 +314,16 @@ class SvgMap implements MapView {
                 if (scale > 0) this.#scale = scale;
                 break;
             }
+            case 'setZoom': {
+                // game.mapzoom, how far in the map starts (#3203), kept in the zoom buttons' range
+                const zoom = num(a[0]);
+                if (zoom > 0) {
+                    this.#cancelAnimation();
+                    this.#zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+                    this.#applyView();
+                }
+                break;
+            }
             case 'setCentre':
                 this.#cancelAnimation();
                 this.#centreOn(this.#point(a[0], a[1]));

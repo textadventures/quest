@@ -1,0 +1,41 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- The map's starting zoom (wasmplayer/v2-map-zoom.spec.mjs, #3203): game.mapzoom is 2, so
+       the map starts twice as big, and stays that way as the player moves. -->
+  <game name="V2MapZoomTest">
+    <gridmap />
+    <mapsize type="int">300</mapsize>
+    <mapzoom type="double">2</mapzoom>
+  </game>
+
+  <object name="hall">
+    <inherit name="editor_room" />
+    <description>A hall.</description>
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+    <exit alias="north" to="library">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+
+  <object name="library">
+    <inherit name="editor_room" />
+    <description>A library.</description>
+    <exit alias="south" to="hall">
+      <inherit name="southdirection" />
+    </exit>
+  </object>
+
+  <command name="zoom">
+    <pattern>zoom</pattern>
+    <script>
+      Grid_SetZoom (3)
+      msg ("Zoomed.")
+    </script>
+  </command>
+
+</asl>
