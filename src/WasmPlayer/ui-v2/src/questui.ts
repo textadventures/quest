@@ -26,6 +26,7 @@ const map: QuestUIMap = {
     respondToClicks: forward('respondToClicks'),
     setInteractive: forward('setInteractive'),
     setScale: forward('setScale'),
+    setZoom: forward('setZoom'),
     setCentre: forward('setCentre'),
     drawBox: forward('drawBox'),
     drawLabel: forward('drawLabel'),

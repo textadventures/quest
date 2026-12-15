@@ -534,6 +534,12 @@ The "maleplural" type is defined in CoreTypes.aslx. It sets the [gender](#gender
 
 "mapsize" is an [int](/reference/attributes/types#int) attribute. It specifies the height in pixels of the map display area.
 
+## mapzoom
+
+"mapzoom" is a [double](/reference/attributes/types#double) attribute. It sets how far the map starts zoomed in. 1 is the size that [mapscale](#mapscale) gives, and 2 is twice as big. The default is 1.
+
+The player can still zoom from 0.1 to 10. Text and lines get bigger with the zoom, but not with mapscale. When the game changes mapzoom, the map zooms to the new value. A saved game starts at the zoom in its mapzoom.
+
 ## maxobjects
 
 "maxobjects" is an [int](/reference/attributes/types#int) attribute, used when the [container\_limited](#container_limited) type is in use for a limited container. It specifies the maximum number of objects that can be placed inside the container.

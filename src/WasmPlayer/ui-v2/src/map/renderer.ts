@@ -314,6 +314,16 @@ class SvgMap implements MapView {
                 if (scale > 0) this.#scale = scale;
                 break;
             }
+            case 'setZoom': {
+                // game.mapzoom (#3203), kept in the zoom buttons' range. It's the game zooming, not
+                // the player, so a move under way carries on and the map still recentres after it.
+                const zoom = num(a[0]);
+                if (zoom > 0) {
+                    this.#zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+                    this.#applyView();
+                }
+                break;
+            }
             case 'setCentre':
                 this.#cancelAnimation();
                 this.#centreOn(this.#point(a[0], a[1]));

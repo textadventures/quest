@@ -53,6 +53,8 @@ export interface QuestUIMap {
     respondToClicks(on: unknown): void;
     setInteractive(on: unknown): void;
     setScale(...args: unknown[]): void;
+    /** How far in the map is zoomed: 1 is the size setScale gives (#3203). Not a Grid_* function before 610. */
+    setZoom(zoom: unknown): void;
     setCentre(...args: unknown[]): void;
     drawBox(...args: unknown[]): void;
     drawLabel(...args: unknown[]): void;

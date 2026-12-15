@@ -161,4 +161,45 @@ public class MapDrawingTests
         calls.ShouldContain(c => c.Name == "drawLine" && Text(c.Args[4]) == "red");
         calls.ShouldContain(c => c.Name == "drawGridLines");
     }
+
+    [TestMethod]
+    public async Task TheMap_StartsAtTheGamesZoom_AfterItsScale()
+    {
+        var driver = await GameDriver.LoadAsync("mapdrawingtest.aslx");
+        var calls = MapCalls(driver);
+
+        var zoom = calls.FindIndex(c => c.Name == "setZoom");
+        zoom.ShouldBeGreaterThan(0);
+        calls[zoom - 1].Name.ShouldBe("setScale");
+        Text(calls[zoom].Args[0]).ShouldBe("2.5");
+        calls.Count(c => c.Name == "setZoom").ShouldBe(1);
+    }
+
+    [TestMethod]
+    public async Task ChangingMapzoom_ZoomsTheMap_AndASavedGameStartsThere()
+    {
+        var driver = await GameDriver.LoadAsync("mapdrawingtest.aslx");
+        await driver.SendCommandAsync("zoomout");
+        Text(MapCalls(driver).Last(c => c.Name == "setZoom").Args[0]).ShouldBe("0.5");
+
+        var restored = await SaveAndRestoreAsync(driver);
+
+        Text(MapCalls(restored).Single(c => c.Name == "setZoom").Args[0]).ShouldBe("0.5");
+    }
+
+    [TestMethod]
+    public async Task GridSetZoom_ZoomsTheMap_AndASavedGameStartsThere()
+    {
+        var driver = await GameDriver.LoadAsync("mapdrawingtest.aslx");
+        await driver.SendCommandAsync("setzoom");
+        Text(MapCalls(driver).Last(c => c.Name == "setZoom").Args[0]).ShouldBe("3");
+
+        // Again, with game.mapzoom already 3: the player may have zoomed since
+        await driver.SendCommandAsync("setzoom");
+        MapCalls(driver).Count(c => c.Name == "setZoom" && Text(c.Args[0]) == "3").ShouldBeGreaterThanOrEqualTo(2);
+
+        var restored = await SaveAndRestoreAsync(driver);
+
+        Text(MapCalls(restored).Single(c => c.Name == "setZoom").Args[0]).ShouldBe("3");
+    }
 }

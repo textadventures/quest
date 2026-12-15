@@ -271,6 +271,7 @@
         setInteractive: function (on) { setMapInteractive(on); },
         respondToClicks: function (on) { respondToGridClicks(!!on); },
         setScale: function () { Grid_SetScale.apply(null, arguments); },
+        setZoom: function (zoom) { Grid_SetZoom(zoom); },
         setCentre: function () { Grid_SetCentre.apply(null, arguments); },
         drawBox: function () { Grid_DrawBox.apply(null, arguments); },
         drawLabel: function () { Grid_DrawLabel.apply(null, arguments); },

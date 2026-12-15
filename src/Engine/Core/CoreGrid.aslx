@@ -3,6 +3,14 @@
     JS.QuestUI.map.setScale(scale)
   </function>
 
+  <!-- How far the map is zoomed in: 1 is the size game.mapscale gives, 2 twice that (#3203).
+       The player can still zoom in and out from there. Kept in game.mapzoom, so a saved game
+       starts at it, and calling it again zooms back even if game.mapzoom hasn't changed. -->
+  <function name="Grid_SetZoom" parameters="zoom">
+    game.mapzoom = zoom
+    JS.QuestUI.map.setZoom(zoom)
+  </function>
+
   <function name="Grid_CalculateMapCoordinates" parameters="room, playerobject">
     <![CDATA[
       // The walk below only places rooms reached through an exit from a room that's already placed.
