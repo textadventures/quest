@@ -13,6 +13,8 @@
 //     SVG symbols and images having one each, as on legacy. Lines and grid lines take an id as an
 //     extra last argument (610's Grid_DrawLineWithId and Grid_DrawGridLinesWithId, #3127), sharing
 //     arrows' ids, and removeDrawing(id) takes away whatever has that id.
+//   - The game's background picture (setBackground, from 610, #3205) goes under everything else on
+//     its level. The map keeps it, so clearAllLayers doesn't take it away.
 //   - The first room drawn centres the map, as does the player when first drawn; after that the
 //     player's dot moves to its new room and the map recentres on it.
 // Where legacy's paper.js renderer had bugs, this doesn't copy them (#2437, #2435): the custom
@@ -209,6 +211,8 @@ function isNestedDeclarations(rule: CSSRule): rule is CSSRule & { style: CSSStyl
 /** One z-level, or the custom layer: groups drawn in order, so labels and borders stay above fills (#1038). */
 class Layer {
     readonly g = svg('g');
+    /** The game's background picture (#3205), under the rest. */
+    readonly background = svg('g', { class: 'qv-map-background' });
     readonly grid = svg('g');
     readonly fills = svg('g');
     readonly shapes = svg('g');
@@ -218,12 +222,12 @@ class Layer {
     readonly overlay = svg('g');
 
     constructor(readonly z: number) {
-        this.g.append(this.grid, this.fills, this.shapes, this.lines, this.labels, this.overlay);
+        this.g.append(this.background, this.grid, this.fills, this.shapes, this.lines, this.labels, this.overlay);
         this.g.dataset.z = String(z);
     }
 
     clear(): void {
-        for (const group of [this.grid, this.fills, this.shapes, this.lines, this.labels, this.overlay]) group.replaceChildren();
+        for (const group of [this.background, this.grid, this.fills, this.shapes, this.lines, this.labels, this.overlay]) group.replaceChildren();
     }
 }
 
@@ -266,6 +270,9 @@ class SvgMap implements MapView {
     // Pictures that didn't load: the player is a dot instead, rather than nothing.
     readonly #failedPlayerImages = new Set<string>();
     #playerAt: Point = { x: 0, y: 0 };
+    // The game's background picture (#3205) and its level: kept here rather than only in its
+    // level, so a level made again after clearAllLayers gets it back.
+    #background: { image: SVGImageElement; z: number } | null = null;
     #animation: { kind: 'player' | 'centre'; from: Point; to: Point; start: number } | null = null;
     #frame = 0;
 
@@ -328,6 +335,9 @@ class SvgMap implements MapView {
                 }
                 break;
             }
+            case 'setBackground':
+                this.#setBackground(a);
+                break;
             case 'setCentre':
                 this.#cancelAnimation();
                 this.#centreOn(this.#point(a[0], a[1]));
@@ -408,6 +418,8 @@ class SvgMap implements MapView {
                 this.#cancelAnimation();
                 this.#forgetRemoved();
                 this.#activate(this.#currentZ);
+                // The background's level too, so the picture stays even if nothing else is drawn there
+                if (this.#background) this.#level(this.#background.z);
                 break;
         }
     }
@@ -481,6 +493,9 @@ class SvgMap implements MapView {
         if (!level) {
             level = new Layer(z);
             this.#levels.set(z, level);
+            // Faded until it's made current, like any level but the current one
+            level.g.setAttribute('opacity', z === this.#currentZ ? '1' : String(FADED_LEVEL_OPACITY));
+            if (this.#background?.z === z) level.background.append(this.#background.image);
             // Higher levels are drawn above lower ones.
             const above = [...this.#levels.values()].filter((l) => l.z > z).sort((p, q) => p.z - q.z)[0];
             this.#levelsGroup.insertBefore(level.g, above?.g ?? null);
@@ -762,6 +777,22 @@ class SvgMap implements MapView {
         use.setAttribute('href', `#${symbolId}`);
         this.#placeBox(use, a[2], a[3], a[4], a[5]);
         if (!existing) this.#replace('svg', a[0], use, this.#target().shapes);
+    }
+
+    // setBackground(url, x, y, width, height, z): the game's background picture (from 610, #3205),
+    // stretched over those squares on level z, under the rooms. It replaces the one before, and ""
+    // takes it away. It doesn't make its level current: drawing it isn't the player moving.
+    #setBackground(a: unknown[]): void {
+        this.#background?.image.remove();
+        this.#background = null;
+        const url = a[0] == null ? '' : String(a[0]).trim();
+        const [width, height] = [num(a[3]), num(a[4])];
+        if (!url || !(width > 0) || !(height > 0)) return;
+        const image = svg('image', { class: 'qv-map-background-image', href: url, preserveAspectRatio: 'none' });
+        this.#placeBox(image, a[1], a[2], width, height);
+        const z = num(a[5]);
+        this.#background = { image, z };
+        this.#level(z).background.append(image);
     }
 
     // drawImage(id, url, x, y, width, height): stretched over those squares, as on legacy.

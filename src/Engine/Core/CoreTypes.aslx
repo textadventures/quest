@@ -92,6 +92,43 @@
         }
       }
     ]]></changedmapplayerimage>
+    <!-- The map's background picture (#3205), in grid squares from the top-left corner of the
+         room the player starts in, on one level -->
+    <mapbackgroundx type="double">-5.0</mapbackgroundx>
+    <mapbackgroundy type="double">-5.0</mapbackgroundy>
+    <mapbackgroundwidth type="double">10.0</mapbackgroundwidth>
+    <mapbackgroundheight type="double">10.0</mapbackgroundheight>
+    <mapbackgroundlevel type="int">0</mapbackgroundlevel>
+    <changedmapbackgroundimage type="script">
+      if (game.gridmap) {
+        Grid_DrawBackground
+      }
+    </changedmapbackgroundimage>
+    <changedmapbackgroundx type="script">
+      if (game.gridmap) {
+        Grid_DrawBackground
+      }
+    </changedmapbackgroundx>
+    <changedmapbackgroundy type="script">
+      if (game.gridmap) {
+        Grid_DrawBackground
+      }
+    </changedmapbackgroundy>
+    <changedmapbackgroundwidth type="script">
+      if (game.gridmap) {
+        Grid_DrawBackground
+      }
+    </changedmapbackgroundwidth>
+    <changedmapbackgroundheight type="script">
+      if (game.gridmap) {
+        Grid_DrawBackground
+      }
+    </changedmapbackgroundheight>
+    <changedmapbackgroundlevel type="script">
+      if (game.gridmap) {
+        Grid_DrawBackground
+      }
+    </changedmapbackgroundlevel>
     <changedpov type="script">
       InitPOV (oldvalue, game.pov)
     </changedpov>

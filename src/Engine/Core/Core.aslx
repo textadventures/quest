@@ -117,6 +117,7 @@
         JS.QuestUI.map.show (game.mapsize)
         Grid_SetScale (game.mapscale)
         Grid_SetZoom (game.mapzoom)
+        Grid_DrawBackground
         if (game.pov <> null) {
           if (game.pov.parent <> null) {
             Grid_Redraw

@@ -66,7 +66,41 @@ public class MapLayoutFixtureTests
         Assert.IsTrue(start.ParentOffsetAuto);
         // Players don't see a map (game.gridmap), which the editor's map says
         Assert.IsFalse(data.ShowToPlayers);
+        // Nor a background picture
+        Assert.IsNull(data.Background);
         controller.Dispose();
+    }
+
+    [TestMethod]
+    public async Task GetMapData_HasTheBackgroundPicture_WithCoreTypesDefaults()
+    {
+        const string game = """
+            <asl version="610">
+              <include ref="English.aslx" />
+              <include ref="Core.aslx" />
+              <game name="Test">
+                <gameid>map-background</gameid>
+                <mapbackgroundimage>island.png</mapbackgroundimage>
+                <mapbackgroundwidth type="double">12.5</mapbackgroundwidth>
+                <mapbackgroundlevel type="int">2</mapbackgroundlevel>
+              </game>
+              <object name="hall">
+                <inherit name="editor_room" />
+                <object name="player">
+                  <inherit name="editor_player" />
+                </object>
+              </object>
+            </asl>
+            """;
+        var controller = new EditorController();
+        Assert.IsTrue(await controller.Initialise(new GameData(System.Text.Encoding.UTF8.GetBytes(game), "background.aslx")));
+
+        var data = controller.GetMapData();
+        var json = JsonNode.Parse(controller.GetMapDataJson())!;
+        controller.Dispose();
+
+        Assert.AreEqual(new MapBackground("island.png", -5, -5, 12.5, 10, 2), data.Background);
+        Assert.AreEqual("island.png", (string?)json["background"]?["image"]);
     }
 
     [TestMethod]

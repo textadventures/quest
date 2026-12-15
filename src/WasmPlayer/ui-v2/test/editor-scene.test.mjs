@@ -84,6 +84,33 @@ test('its picture comes from imageUrl', () => {
     assert.equal(callsNamed(scene, 'drawBox')[0][9], 'blob:hall.png');
 });
 
+test('the game\'s background picture comes from imageUrl, first, under the rooms', () => {
+    const scene = buildScene(
+        {
+            startRoom: 'A', rooms: [room('A')], exits: [],
+            background: { image: 'island.png', x: -2.5, y: -3, width: 8, height: 6, level: 1 },
+        },
+        { imageUrl: file => `blob:${file}` },
+    );
+    assert.deepEqual(scene.calls[0], ['setBackground', ['blob:island.png', -2.5, -3, 8, 6, 1]]);
+    // Not part of the rooms' bounds, but its level can be chosen, to see it
+    assert.deepEqual(scene.bounds, { minX: 0, minY: 0, maxX: 1, maxY: 1 });
+    assert.deepEqual(scene.levels, [0, 1]);
+});
+
+test('with no background picture, or none found yet, the map is told to take it away', () => {
+    const none = buildScene({ startRoom: 'A', rooms: [room('A')], exits: [] });
+    assert.deepEqual(none.calls[0], ['setBackground', ['']]);
+    const notFound = buildScene(
+        {
+            startRoom: 'A', rooms: [room('A')], exits: [],
+            background: { image: 'island.png', x: 0, y: 0, width: 8, height: 6, level: 0 },
+        },
+        { imageUrl: () => undefined },
+    );
+    assert.deepEqual(notFound.calls[0], ['setBackground', ['']]);
+});
+
 test('islands are moved into a row beside the start island', () => {
     const data = loadFixture('levels');
     const scene = buildScene(data);
@@ -152,7 +179,8 @@ test('overlapping rooms and conflicts are marked, with where the exit would put 
 
 test('an empty game draws nothing', () => {
     const scene = buildScene({ rooms: [], exits: [] });
-    assert.deepEqual(scene.calls, []);
+    // Only taking away a background picture the map had before
+    assert.deepEqual(scene.calls, [['setBackground', ['']]]);
     assert.deepEqual(scene.levels, []);
     assert.equal(scene.start, undefined);
 });

@@ -408,6 +408,13 @@ Grid_DrawArrowBetweenRooms (string id, object from, object to, string border, in
 
 Draws an arrow like [Grid_DrawArrow](#grid_drawarrow), from the middle of one room to the middle of the other, wherever the map puts them. As with [Grid_GetRoomX](#grid_getroomx), the player does not have to reach the rooms first. But it is an error if no exit goes to one of them from the rooms on the map. See [Where a room is](/howto/rooms/map#where-a-room-is).
 
+## Grid_DrawBackground
+```quest
+Grid_DrawBackground
+```
+
+Draws the game's background picture on the map, from [mapbackgroundimage](/reference/attributes/all#mapbackgroundimage) and the attributes that say where it goes. If mapbackgroundimage is empty, it takes away the background picture. The map runs it when it starts, and when one of those attributes changes. Clearing the map with [Grid_ClearAllLayers](#grid_clearalllayers) does not take away the picture. See [A background picture](/howto/rooms/map#a-background-picture).
+
 ## Grid_DrawGridLines
 ```quest
 Grid_DrawGridLines (int x1, int y1, int x2, int y2, string border)
