@@ -17,7 +17,7 @@ To turn on the map, select "game" in the tree, open the _Interface_ tab, and sel
 
 Scale and starting zoom both make the rooms bigger, but in different ways. Scale changes only the size of the grid. The text and the lines stay the same size, so the rooms get farther apart. Zoom makes everything bigger, including the text and the lines. To show the map bigger, change the starting zoom. To make more space for the text in each room, change the scale.
 
-To change the zoom from a script, use [Grid_SetZoom](/reference/functions/internal-core#grid_setzoom).
+To change the zoom from a script, use [Grid_SetZoom](/reference/functions/internal-core#grid_setzoom), or set `game.mapzoom`. A saved game starts at the zoom that it had.
 
 Run your game and move between rooms. When the player first enters a room, the map draws it, and a dot shows the player's position. This is the map for the tutorial game:
 

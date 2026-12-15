@@ -44,6 +44,13 @@
     </script>
   </command>
 
+  <command name="setzoom">
+    <pattern>setzoom</pattern>
+    <script>
+      Grid_SetZoom (3)
+    </script>
+  </command>
+
   <command name="moveArrow">
     <pattern>movearrow</pattern>
     <script>

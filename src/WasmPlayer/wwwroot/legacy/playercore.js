@@ -2396,8 +2396,9 @@ function Grid_SetScale(scale) {
 
 function Grid_SetZoom(zoom) {
     if (!_canvasSupported) return;
+    // Kept in the range v2's zoom buttons have (0.1 to 10), as on v2
     zoom = parseFloat(zoom);
-    if (zoom > 0) gridApi.setZoom(zoom);
+    if (zoom > 0) gridApi.setZoom(Math.min(10, Math.max(0.1, zoom)));
 }
 
 function Grid_DrawBox(x, y, z, width, height, border, borderWidth, fill, sides) {

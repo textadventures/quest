@@ -176,13 +176,30 @@ public class MapDrawingTests
     }
 
     [TestMethod]
-    public async Task ASavedGame_StartsAtTheZoomItSaved()
+    public async Task ChangingMapzoom_ZoomsTheMap_AndASavedGameStartsThere()
     {
         var driver = await GameDriver.LoadAsync("mapdrawingtest.aslx");
         await driver.SendCommandAsync("zoomout");
+        Text(MapCalls(driver).Last(c => c.Name == "setZoom").Args[0]).ShouldBe("0.5");
 
         var restored = await SaveAndRestoreAsync(driver);
 
         Text(MapCalls(restored).Single(c => c.Name == "setZoom").Args[0]).ShouldBe("0.5");
+    }
+
+    [TestMethod]
+    public async Task GridSetZoom_ZoomsTheMap_AndASavedGameStartsThere()
+    {
+        var driver = await GameDriver.LoadAsync("mapdrawingtest.aslx");
+        await driver.SendCommandAsync("setzoom");
+        Text(MapCalls(driver).Last(c => c.Name == "setZoom").Args[0]).ShouldBe("3");
+
+        // Again, with game.mapzoom already 3: the player may have zoomed since
+        await driver.SendCommandAsync("setzoom");
+        MapCalls(driver).Count(c => c.Name == "setZoom" && Text(c.Args[0]) == "3").ShouldBeGreaterThanOrEqualTo(2);
+
+        var restored = await SaveAndRestoreAsync(driver);
+
+        Text(MapCalls(restored).Single(c => c.Name == "setZoom").Args[0]).ShouldBe("3");
     }
 }

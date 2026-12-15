@@ -947,7 +947,7 @@
         <caption>[EditorGameMapZoom]</caption>
         <minimum type="double">0.1</minimum>
         <maximum type="double">10.0</maximum>
-        <increment type="double">0.25</increment>
+        <increment type="double">0.1</increment>
         <onlydisplayif>game.gridmap</onlydisplayif>
       </control>
 

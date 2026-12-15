@@ -2,7 +2,8 @@
 // where it is 2:
 //
 // - On v2 the map starts at zoom 2, keeps it as the player moves, and the zoom buttons work from
-//   there. Grid_SetZoom changes it from a script.
+//   there. Grid_SetZoom changes it from a script, and a zoom while the dot is moving still lets
+//   the map recentre on it once it gets there.
 // - On the legacy UI (?ui=legacy) paper.js's view starts at zoom 2, and Grid_SetZoom changes it.
 //
 // Requires the WasmPlayer dev server running locally:
@@ -51,18 +52,71 @@ test('v2-map-zoom', async ({ baseURL }) => {
                 const transform = document.querySelector('[data-qv-part="map"] svg > g')?.getAttribute('transform') ?? '';
                 return parseFloat(/scale\(([^)]+)\)/.exec(transform)?.[1] ?? 'NaN');
             });
+            // Where the dot is, in the map's own units, and whether it's in the middle of the map
+            const dot = () => page.evaluate(() => {
+                const svg = document.querySelector('[data-qv-part="map"] svg');
+                const player = svg.querySelector('.qv-map-player');
+                const box = svg.getBoundingClientRect();
+                const at = player.getBoundingClientRect();
+                return {
+                    cx: player.getAttribute('cx'),
+                    cy: player.getAttribute('cy'),
+                    centred: Math.abs(at.x + at.width / 2 - (box.x + box.width / 2)) < 2
+                        && Math.abs(at.y + at.height / 2 - (box.y + box.height / 2)) < 2,
+                };
+            });
+            // Waits for the dot to have left `from` and stopped there for longer than a move takes,
+            // in the middle of the map. While it moves it can pass through the middle.
+            const settledAwayFrom = async (from, what) => {
+                await page.evaluate(() => { window.dotWatch = { at: '', since: 0 }; });
+                await page.waitForFunction((from) => {
+                    const svg = document.querySelector('[data-qv-part="map"] svg');
+                    const player = svg.querySelector('.qv-map-player');
+                    const cx = player.getAttribute('cx');
+                    const cy = player.getAttribute('cy');
+                    if (cx === from.cx && cy === from.cy) return false;
+                    if (window.dotWatch.at !== `${cx},${cy}`) {
+                        window.dotWatch = { at: `${cx},${cy}`, since: performance.now() };
+                        return false;
+                    }
+                    const box = svg.getBoundingClientRect();
+                    const at = player.getBoundingClientRect();
+                    return performance.now() - window.dotWatch.since > 500
+                        && Math.abs(at.x + at.width / 2 - (box.x + box.width / 2)) < 2
+                        && Math.abs(at.y + at.height / 2 - (box.y + box.height / 2)) < 2;
+                }, from, { timeout: 5000 }).catch(() => { throw new Error(`v2: ${what}`); });
+            };
+
             await page.waitForFunction(() => document.querySelector('[data-qv-part="map"] svg .qv-map-player'), null, { timeout: 15000 })
                 .catch(() => { throw new Error('the v2 map never drew the player'); });
+            const hall = await dot();
             let z = await zoom();
-            check(z === 2, `v2: the map starts at game.mapzoom (zoom ${z}, expected 2)`);
+            check(z === 2 && hall.centred, `v2: the map starts at game.mapzoom, on the player (zoom ${z}, expected 2)`);
+
+            // A zoom from the game that comes while the dot is moving still lets the map recentre
+            // on the dot once it gets there. A move draws the player more than once, and a later
+            // draw starts the move again, so the renderer is driven directly: the dot starts
+            // moving 4 squares south, and the zoom comes on the move's first frame.
+            await page.evaluate(() => new Promise((resolve) => {
+                QuestUI.map.drawPlayer(1, 5, 0, 5, 'black', 2, 'yellow');
+                requestAnimationFrame(() => {
+                    QuestUI.map.setZoom(1.5);
+                    resolve();
+                });
+            }));
+            await settledAwayFrom(hall, 'after zooming while the dot moved, the map never recentred on it');
+            const moved = await dot();
+            z = await zoom();
+            check(z === 1.5 && moved.cy === '150', `v2: a zoom while the dot is moving recentres on it afterwards, at zoom ${z} (expected 1.5)`);
 
             await send(page, 'v2', 'north', 'A library.');
+            await settledAwayFrom(moved, 'going to the library, the map never recentred on the dot');
             z = await zoom();
-            check(z === 2, `v2: moving keeps the zoom (zoom ${z}, expected 2)`);
+            check(z === 1.5, `v2: moving keeps the zoom (zoom ${z}, expected 1.5)`);
 
             await page.click('.qv-map-zoom button[aria-label="Zoom in"]');
             z = await zoom();
-            check(Math.abs(z - 2.5) < 1e-9, `v2: the zoom in button zooms in from there (zoom ${z}, expected 2.5)`);
+            check(Math.abs(z - 1.875) < 1e-9, `v2: the zoom in button zooms in from there (zoom ${z}, expected 1.875)`);
 
             await send(page, 'v2', 'zoom', 'Zoomed.');
             z = await zoom();
