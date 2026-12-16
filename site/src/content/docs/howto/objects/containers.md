@@ -3,7 +3,7 @@ title: Containers and surfaces
 description: Make an object hold other objects - a box, a chest, a table, a backpack with a limit - and control what the player can see, reach and put inside
 ---
 
-All objects can hold other objects. A container is an object whose children the player can see and reach. Examples are a box that the player can open, a table to put things on, and a backpack with a limit. This page describes the _Container_ tab. It also describes the scripts that let a container choose what it accepts.
+Any object can hold other objects. A container is an object whose children the player can see and reach, such as a box they can open, a table they can put things on, or a backpack with a limit. This page is about the _Container_ tab, and the scripts that let a container decide what it will accept.
 
 | You want | Container type |
 |---|---|
@@ -12,11 +12,11 @@ All objects can hold other objects. A container is an object whose children the 
 | A bag that only holds so much | **Limited container** |
 | A door or window - it opens and closes but holds nothing | **Openable/Closable** |
 
-Locks and keys work in the same way on a container and on a door. See [Doors, locks and keys](/howto/rooms/doors).
+Locks and keys work the same way on a container as on a door, so they're covered in [Doors, locks and keys](/howto/rooms/doors).
 
 ## Turning an object into a container
 
-Containers are a [feature](/howto/objects/features), so they are hidden until you ask for them. To make an object a container:
+Containers are a [feature](/howto/objects/features), so they're hidden until you ask for them. To make an object a container:
 
 1. Select the object.
 2. Open its _Features_ tab.
@@ -29,29 +29,29 @@ Containers are a [feature](/howto/objects/features), so they are hidden until yo
 
 **Container** is the general type. The player can open and close it, and it is open at the start.
 
-**Closed container** is the same, but it is closed at the start. While it is closed, the player cannot see, refer to or take the objects in it.
+**Closed container** is the same, but it starts closed. The player can't see, refer to or take the objects in it until they open it.
 
-**Surface** holds things *on* it, not *in* it. A surface is always open and transparent. The room description lists its contents before the player touches it ("a table, on which there is a newspaper"). The player cannot open, close or lock it. Tables, shelves, desks and hooks are surfaces. When you select this type, most of the options on the tab disappear, because they do not apply.
+**Surface** holds things *on* it rather than *in* it. A surface is always open and transparent, so the room description lists its contents before the player has touched it ("a table, on which there is a newspaper"), and it can't be opened, closed or locked. Tables, shelves, desks and hooks are all surfaces. Most of the options on the tab disappear when you select this type, because they don't apply.
 
 **Limited container** is a container with a limit. See [Limited containers](#limited-containers).
 
-**Openable/Closable** is not a container. It is an object that opens and closes but never holds anything, such as a door or a window. See [Doors, locks and keys](/howto/rooms/doors#a-door-between-two-rooms).
+**Openable/Closable** isn't a container at all. It's an object that opens and closes but never holds anything, such as a door or a window. See [Doors, locks and keys](/howto/rooms/doors#a-door-between-two-rooms).
 
 ## The _Container_ tab
 
-**Contents prefix** comes before the contents when Quest Viva lists the object with them, in the room description or the inventory. It is "containing" for a container and "on which there is" for a surface:
+**Contents prefix** comes before the contents when Quest Viva lists the object with them, in the room description or the inventory. It's "containing" for a container and "on which there is" for a surface:
 
 ```
 You are carrying a machine (with a button).
 ```
 
-**Can be opened** and **Can be closed** set whether `OPEN` and `CLOSE` work. Clear the two options for an object that is always open, such as the inside of a machine. **Is open** is the object's state at the start. It is the `isopen` attribute, and "Closed container" clears it for you.
+**Can be opened** and **Can be closed** set whether `OPEN` and `CLOSE` work. Clear both for something that's always open, such as the inside of a machine. **Is open** is the object's state at the start. It's just the `isopen` attribute, and "Closed container" clears it for you.
 
-**Transparent** lets the player see the contents of a closed container. Quest Viva lists them as usual. But the player cannot take them or put things in until the container is open.
+**Transparent** lets the player see the contents of a closed container. Quest Viva lists them as usual, but the player can't take them or put anything in until the container is open.
 
-**Hide children until object is looked at** fully hides the contents until the player examines the object or looks in it. Hidden contents are not listed, and the player cannot reach them. After the player examines the object or looks in it, the contents stay visible. Use this option for a drawer of small items that the room description must not list.
+**Hide children until object is looked at** keeps the contents completely hidden, neither listed nor reachable, until the player examines the object or looks in it. After that, they stay visible. It's useful for a drawer full of clutter that you don't want the room description to give away.
 
-**List children when object is looked at or opened** shows the contents as a separate sentence when the player opens or examines the object. Without it, the contents show only in parentheses after the object's name. **List prefix** sets the text. The default is "It contains":
+**List children when object is looked at or opened** shows the contents as a separate sentence when the player opens or examines the object. Without it, the contents only show in parentheses after the object's name. **List prefix** sets the wording, and the default is "It contains":
 
 ```
 > open fridge
@@ -63,9 +63,9 @@ These two options are in the _Advanced_ section at the bottom of the tab.
 
 **Message to print when opening** and **Message to print when closing** replace the default "You open it." and "You close it." for this object.
 
-**After opening the object** and **After closing the object** are scripts. They run after the object opens or closes. Use them for a trap, a smell or a noise. See [Scripts on a container](#scripts-on-a-container).
+**After opening the object** and **After closing the object** are scripts. They run once the object has opened or closed, so they're the place for a trap, a smell or a noise. See [Scripts on a container](#scripts-on-a-container).
 
-**Script to run when trying to add an object** runs when the player puts something in the container. It replaces the standard "Done." If you write this script, it must move the object and tell the player. See [A fussy container](#a-fussy-container).
+**Script to run when trying to add an object** runs instead of the standard "Done." when the player puts something in the container. If you write one, it has to move the object and tell the player. See [A fussy container](#a-fussy-container).
 
 Below **Locking**, set "Lock type" to "Lockable". The key settings then appear:
 
@@ -75,7 +75,7 @@ Below **Locking**, set "Lock type" to "Lockable". The key settings then appear:
 - "Locked", if the container is locked at the start.
 - Messages for locking, unlocking and not having the key.
 
-"Automatically unlock if player has the key(s)" and "Automatically open when unlocked" are on by default. They save the player unnecessary steps:
+"Automatically unlock if player has the key(s)" and "Automatically open when unlocked" are both on by default, which saves the player some tedious steps:
 
 ```
 > open box
@@ -93,21 +93,21 @@ You open it.
 It contains a defibrillator.
 ```
 
-After the player has the key, `OPEN BOX` alone does all of these steps. If the player must type each step, clear the two options. A lockable door uses the same system. See [Doors, locks and keys](/howto/rooms/doors) for the full description.
+Once the player has the key, `OPEN BOX` on its own does all of that. If you want them to type each step, clear the two options. A lockable door uses the same system, which [Doors, locks and keys](/howto/rooms/doors) explains in full.
 
 ## A fridge in the kitchen
 
-This example uses the settings together. The fridge is closed at the start. When the player opens it, Quest Viva shows its contents.
+Here's an example that puts the settings together. The fridge starts closed, and Quest Viva shows its contents when the player opens it.
 
 1. In the kitchen, make a "fridge" object. Give it a description, such as "A big old refrigerator sits in the corner, humming quietly."
 2. On the _Features_ tab, select "Container".
 3. On the _Container_ tab, set "Container type" to "Closed container".
 4. In the _Advanced_ section, select "List children when object is looked at or opened".
-5. On the fridge's _Objects_ tab, add the contents: milk, cheese and beer. You can also make them in a different location and use "Move to..." in the tree.
+5. On the fridge's _Objects_ tab, add the contents: milk, cheese and beer. You can also make them somewhere else and use "Move to..." in the tree.
 6. On each item's _Setup_ tab, set the prefix to "some".
 7. On each item's _Inventory_ tab, select "Object can be taken".
 
-Play the game. The milk is not there until the fridge is open. `LOOK AT MILK` gives "I can't see that." When the player opens the fridge, Quest Viva lists the contents:
+Play the game, and the milk isn't there until the fridge is open: `LOOK AT MILK` gives "I can't see that." When the player opens the fridge, Quest Viva lists the contents:
 
 ```
 > open fridge
@@ -115,7 +115,7 @@ You open it.
 It contains some milk, some cheese and some beer.
 ```
 
-Use "List prefix" to change the "It contains" text. For example, use "The cupboard is bare except for".
+You can use "List prefix" to change the "It contains" wording to anything you like, such as "The cupboard is bare except for".
 
 To make the fridge's description change with its state, use the [text processor](/howto/text/text-processor) in its "Look at" description:
 
@@ -125,7 +125,7 @@ The fridge is {either fridge.isopen:open, casting its light out into the gloomy 
 
 ## Looking inside
 
-`LOOK IN` and `LOOK INSIDE` list the contents of a container. They do this also if "List children when object is looked at or opened" is not selected, because the player asked:
+`LOOK IN` and `LOOK INSIDE` list the contents of a container, even if "List children when object is looked at or opened" isn't selected, because the player has asked:
 
 ```
 > look in chest
@@ -141,24 +141,24 @@ It contains a sword and a shield.
 It is empty.
 ```
 
-A closed transparent container also lists its contents. For an object that is not a container, the player sees "You can't see inside it." In the dark, the player sees "It is too dark to make anything out." "List prefix" also changes the "It contains" text here.
+A closed transparent container lists its contents too. For anything that isn't a container, the player sees "You can't see inside it.", and in the dark they see "It is too dark to make anything out." "List prefix" changes the "It contains" wording here as well.
 
-You can give an object its own response. Examples are a mirror that the player can look into, or a container that must say something different. For this, add a "look in" verb on its _Verbs_ tab. That verb replaces the standard list for that object. A "look in" command that you write also has priority over the standard command.
+You might want to give an object its own response, such as a mirror that the player can look into, or a container that should say something different. To do that, add a "look in" verb on its _Verbs_ tab, which replaces the standard list for that object. A "look in" command that you write also takes priority over the standard one.
 
 `LOOK IN` with no object is a direction. It looks through an "in" exit, if the room has one.
 
 ## Limited containers
 
-A limited container refuses objects when it is full. It needs a game feature and an object setting. On the `game` object's _Features_ tab, select "Inventory limits". Until you do this, the _Container_ tab shows a note, not the limit fields.
+A limited container refuses things once it's full. It needs a game feature as well as the object setting: on the `game` object's _Features_ tab, select "Inventory limits". Until you do, the _Container_ tab shows a note instead of the limit fields.
 
-Quest Viva can limit a container in two ways, and it applies the two limits:
+Quest Viva can limit a container in two ways, and it applies both:
 
-- **Maximum number of objects**: a count of objects.
+- **Maximum number of objects**: a simple count.
 - **Maximum volume of objects**: Quest Viva adds each object's `volume` attribute. The new object must fit in the volume that is left.
 
-Each limit has a message box directly below it. Quest Viva uses "Too many objects message" when the count is full, and "Too much volume message" when the volume is full. To use the default text, keep the box empty.
+Each limit has its own message box directly below it: Quest Viva uses "Too many objects message" when the count is full, and "Too much volume message" when the volume is. Leave a box empty for the default message.
 
-For a backpack that holds five things, set "Maximum number of objects" to 5. Do not set volumes.
+For a backpack that just holds five things, set "Maximum number of objects" to 5 and don't bother with volumes.
 
 For a volume limit:
 
@@ -166,17 +166,17 @@ For a volume limit:
 2. Set "Maximum volume of objects".
 3. Give a volume to all objects that the player can carry.
 
-When "Inventory limits" is on, every object's _Inventory_ tab has a "Volume" box. By default, objects have no volume. So if you forget an object, it has no volume.
+When "Inventory limits" is on, every object's _Inventory_ tab has a "Volume" box. Objects have no volume by default, so anything you forget takes up no space.
 
 ![](/images/limitbyvolume.png)
 
-You choose the units. Use the same units for all objects. The volume of a container in a different container is its own volume plus the volume of its contents. So Quest Viva treats containers as bags that become larger, not boxes with a fixed size.
+The units are up to you, as long as you use the same ones for every object. A container inside another one counts as its own volume plus the volume of everything in it, so Quest Viva treats containers as bags that bulge, not boxes with a fixed size.
 
 The player object has a separate carrying limit on its _Inventory_ tab. See [Taking and dropping objects](/howto/objects/taking-and-dropping#inventory-limits).
 
 ## Parts of an object
 
-Sometimes an object has a part that the player must use, such as a button on a machine or a handle on a suitcase. If the object never moves, the part can be a scenery object in the same room. If the player can carry the object, put the part in it. Then make the object a container that the player can reach into but not put things in:
+Sometimes an object has a part that the player needs to use, such as a button on a machine or a handle on a suitcase. If the object never moves, the part can simply be a scenery object in the same room. If the player can carry the object around, put the part inside it, and make the object a container that the player can reach into but not put things in:
 
 1. On the machine's _Objects_ tab, add the button. Or, in the tree, use "Move to..." to move a button to "machine".
 2. On the button's _Setup_ tab, select "Scenery (do not display in room description)".
@@ -191,23 +191,23 @@ Sometimes an object has a part that the player must use, such as a button on a m
 msg ("You can't put anything in the machine.")
 ```
 
-Quest Viva does not list the button, so put it in the machine's description. The player can now PUSH BUTTON when the machine is on the floor or in the player's hands. The machine gives these responses:
+Mention the button in the machine's description, since Quest Viva won't list it. The player can now PUSH BUTTON whether the machine is on the floor or in their hands, and the machine gives these responses:
 
 - TAKE BUTTON gives "You can't take it."
 - OPEN MACHINE and CLOSE MACHINE give "You can't open it." and "You can't close it."
 - PUT something IN or ON the machine gives your message.
 
-The button is not in room descriptions or in TAKE ALL. But while the player carries the machine, the button shows below it in the _Inventory_ pane. INVENTORY also says "a machine (with a button)". This is why you change the contents prefix.
+The button stays out of room descriptions and TAKE ALL. While the player is carrying the machine, though, the button does show below it in the _Inventory_ pane, and INVENTORY says "a machine (with a button)", which is why the contents prefix is worth changing.
 
-Do not use a surface for this. When the player carries a surface, it lists its scenery children ("a machine (on which there is a button)"). A surface also lets the player put things on the machine.
+Don't use a surface for this. When the player carries a surface, it lists its scenery children ("a machine (on which there is a button)"), and it lets them put things on the machine.
 
-The machine's `isopen` attribute lets the player reach the button. The player can reach the children of all objects whose `isopen` is true. So an object that is not a container also works, if it has an `isopen` attribute set to true on the _Attributes_ tab. PUT then gives the standard "You can't do that.", and you do not need a script.
+What lets the player reach the button is the machine's `isopen` attribute: the children of any object whose `isopen` is true are within reach. So an object that isn't a container at all works too, if you give it an `isopen` attribute set to true on the _Attributes_ tab. PUT then gives the standard "You can't do that.", and you don't need a script.
 
 ## Scripts on a container
 
 ### A trapped chest
 
-"After opening the object" runs after the chest opens. In this example, the trap fires only the first time, and only if the player has not disarmed it:
+"After opening the object" runs once the chest is open. In this example, the trap only fires the first time, and only if the player hasn't disarmed it:
 
 ```quest
 firsttime {
@@ -218,11 +218,11 @@ firsttime {
 }
 ```
 
-`this` is the object that has the script. `DecreaseHealth` needs the "Health" game feature.
+`this` is the object that the script is on. `DecreaseHealth` needs the "Health" game feature.
 
 ### A fussy container
 
-In "Script to run when trying to add an object", the variable `object` is the object that the player adds. The script then has full control. It must move the object and show a message, or refuse. This chest accepts only clothing:
+In "Script to run when trying to add an object", the variable `object` is the object that the player is adding. The script is now in charge, so it has to move the object and show a message, or refuse. This chest only accepts clothing:
 
 ```quest
 if (DoesInherit(object, "wearable")) {
@@ -234,9 +234,9 @@ else {
 }
 ```
 
-`object.article` gives "it". For an object that is set as plural on its _Setup_ tab, it gives "them". So the message is correct for a pair of trousers, and you do not have to write two messages.
+`object.article` gives "it", or "them" for an object that's set as plural on its _Setup_ tab, so the message reads properly for a pair of trousers without you writing two of them.
 
-If you only want a better message than "Done.", the script needs only the `MoveObject` and `msg` lines, with no test.
+If all you want is a nicer message than "Done.", the script only needs the `MoveObject` and `msg` lines, with no test around them.
 
 The two scripts in the visual editor:
 
@@ -244,7 +244,7 @@ The two scripts in the visual editor:
 
 ### Counting what goes in
 
-The same script can check how full the container is. This script ends the game when the chest holds three things:
+The same script can react to how full the container is. This one ends the game once the chest holds three things:
 
 ```quest
 MoveObject (object, this)
@@ -255,7 +255,7 @@ if (ListCount(GetAllChildObjects(this)) > 2) {
 }
 ```
 
-`GetAllChildObjects` also counts the objects in containers in the chest. So the player can put three coins in a bag, then put the bag in the chest, and the game still ends. The script tests for "more than two", not "exactly three". Always write tests like this, because the player can get a number that you do not expect.
+`GetAllChildObjects` counts what's nested inside too, so if the player puts three coins in a bag and then puts the bag in the chest, the game still ends. The script tests for "more than two" rather than "exactly three". It's a good habit to write tests like this, because the player can always reach a number that you didn't expect.
 
 ## See also
 

@@ -12,7 +12,7 @@ Clothing is a built-in feature. To make an object wearable:
 3. Open the _Wearable_ tab.
 4. In the dropdown, select "Can be worn".
 
-Then `WEAR` and `REMOVE` work on the object. "Wear" and "Remove" also show as verbs in the inventory pane when they apply. Quest Viva adds "(worn)" to a worn garment's name. The player cannot drop a garment until the player removes it.
+That's enough for `WEAR` and `REMOVE` to work, and for "Wear" and "Remove" to show as verbs in the inventory pane when they apply. Quest Viva adds "(worn)" to a worn garment's name, and the player can't drop a garment until they take it off.
 
 ```
 > wear trousers
@@ -21,7 +21,7 @@ You put them on.
 You are carrying trousers (worn).
 ```
 
-Sometimes a garment shows as "a trousers" and "You put **it** on". This is not a clothing setting. To correct it:
+If your garment comes out as "a trousers" and "You put **it** on", that's not a clothing setting. To correct it:
 
 1. Open the object's _Setup_ tab.
 2. Set the type to "Inanimate objects (plural)".
@@ -33,14 +33,14 @@ Sometimes a garment shows as "a trousers" and "You put **it** on". This is not a
 | --- | --- |
 | Can be worn? | Turns the feature on for this object. |
 | Wear Layer | The garment's layer. Default 2. |
-| Wear Slot | Where the player wears it on the body. This is a list of strings that you choose, such as "lower" or "head". |
+| Wear Slot | Where the player wears it on the body. This is a list of strings that you make up, such as "lower" or "head". |
 | Message to print when wearing | Replaces "You put it on." |
 | Message to print when removing or trying to remove | Replaces "You take it off." |
-| Adapting the inventory verbs to the states | Selected by default. Quest Viva shows "Wear" only when the player can wear the garment, and "Remove" only when the player can remove it. Clear it to set the verb lists yourself. |
+| Adapting the inventory verbs to the states | Selected by default: Quest Viva shows "Wear" only when the player can wear the garment, and "Remove" only when they can remove it. Clear it to manage the verb lists yourself. |
 
 ## Layers and slots
 
-Slots are where the player wears a garment, and you choose them. For example, you can use feet, lower, upper and head. Put "lower" in the trousers' Wear Slot list. Also put "lower" on a pair of underpants, but give the underpants a Wear Layer of 1, not 2:
+Slots are where the player wears a garment, and you decide what they are. A simple set might be feet, lower, upper and head. Put "lower" in the trousers' Wear Slot list. Also put "lower" on a pair of underpants, but give the underpants a Wear Layer of 1, not 2:
 
 ```
 > wear trousers
@@ -49,16 +49,16 @@ You put them on.
 You cannot wear that over trousers.
 ```
 
-These rules apply to garments in the same slot:
+For garments that share a slot:
 
-- The player can only put on a garment with a **higher** layer than the worn garments in that slot.
-- The player can only remove the garment with the highest layer.
+- The player can only put on a garment with a **higher** layer than what they're already wearing there.
+- They can only take off the garment with the highest layer.
 
-A garment can have more than one slot. For example, overalls can be "lower" and "upper". The player can always wear a garment with no slots.
+A garment can have more than one slot (overalls could be both "lower" and "upper"), and the player can always wear a garment with no slots.
 
-Layer zero is special. It counts as all layers. The player cannot wear shorts at layer 0 below trousers or above underpants.
+Layer zero is special, as it counts as every layer. The player can't wear shorts at layer 0 either under trousers or over underpants.
 
-Slot names are case-sensitive, and Quest Viva never checks them. So the player can wear jeans in "Lower" and trousers in "lower" at the same time. To find this error:
+Slot names are case-sensitive, and Quest Viva never checks them, so the player can wear jeans in "Lower" and trousers in "lower" at the same time. To catch that:
 
 1. While you build the game, put `msg (Slots())` in the game's start script.
 2. In the list that it shows, look for names that are almost the same.
@@ -70,10 +70,10 @@ On the game object's [_Features_ tab](/howto/objects/features#game-features), se
 
 | Option | What it does |
 | --- | --- |
-| Removeable? | Clear it for a cursed garment or a garment that the player can never remove. For a custom refusal message, add a string attribute `notremoveablemessage` on the _Attributes_ tab. |
+| Removeable? | Clear it for a cursed garment, or one that the player can never take off. For a custom refusal message, add a string attribute `notremoveablemessage` on the _Attributes_ tab. |
 | Protection (if implemented!) | The `armour` attribute, for a game with its own combat system. See [RPG games](/howto/rpg/designing-an-rpg). |
-| Wearing gives a bonus to these attributes | Attributes on the player that change while the player wears the garment, with a semicolon between them. For example, `protection;charisma+2;agility-1`. The default is +1. Quest Viva removes the bonuses when the player removes the garment. NPCs are not affected. |
-| Additional display verbs: Inventory / Worn | More verbs while the player carries the garment, and while the player wears it as the outer garment. Put a semicolon between them. |
+| Wearing gives a bonus to these attributes | Attributes on the player that change while they wear the garment, with semicolons between them. For example, `protection;charisma+2;agility-1`. The default is +1. Quest Viva removes the bonuses when the player removes the garment. NPCs are not affected. |
+| Additional display verbs: Inventory / Worn | Extra verbs while the player carries the garment, and while they wear it as the outer garment. Put semicolons between them. |
 | After wearing / After removing | Text or a script that runs after the player puts on or removes the garment. |
 | Multistate? | Shows the multi-state lists. See below. |
 
@@ -87,7 +87,7 @@ SetVerbs
 
 ## Clothing with several states
 
-The player can wear a garment in more than one way. For example, a jacket can be open, half-buttoned or fastened. When you select "Multistate?", four lists appear. Each row across the four lists gives one state. So all of the lists must have the same number of entries. A garment always starts in the first state when the player puts it on.
+A garment can be worn in more than one way, such as a jacket that's open, half-buttoned or fastened. When you select "Multistate?", four lists appear. Each row across the four lists describes one state, so all of the lists must have the same number of entries. A garment always starts in the first state when the player puts it on.
 
 | List | For our jacket |
 | --- | --- |
@@ -96,17 +96,17 @@ The player can wear a garment in more than one way. For example, a jacket can be
 | Additional verbs for each state (or * for none) | `Fasten`, `Fasten;Unfasten`, `Unfasten` |
 | Bonus to attributes (or * for default) | `*`, `*`, `warm+2` |
 
-For the descriptor, `*` means "nothing". For the other three lists, it means "the garment's own setting". Fill in all four lists, also if all entries are `*`. If a multi-state garment's bonuses list is empty, an error happens when the player wears it.
+`*` means "nothing" for the descriptor, and "the garment's own setting" for the other three lists. Fill in all four lists, even if every entry is `*`, because a multi-state garment with an empty bonuses list causes an error as soon as the player wears it.
 
-When the player wears the jacket now, it shows as "a jacket (worn unfastened)", with a "Fasten" verb. Do not use "Open" as the verb name, because the container system uses it.
+If the player wears the jacket now, it shows as "a jacket (worn unfastened)", with a "Fasten" verb. Don't use "Open" as the verb name, because the container system uses it.
 
-The verbs in the third list only *show*. You must still write them. To write the "fasten" verb:
+The verbs in the third list only *show*, so you still have to write them. To write the "fasten" verb:
 
 1. On the _Verbs_ tab, add a verb "fasten".
 2. Set it to run a script.
 3. In the script, change the state with `SetMultistate (object, state)`.
 
-States start at 1. A state number that is not in the list causes an error.
+States are numbered from 1, and a state number that isn't in the list causes an error.
 
 ```quest
 if (not this.worn) {
@@ -121,22 +121,22 @@ else {
 }
 ```
 
-All verbs that change the state have the same structure:
+All the verbs that change state follow the same pattern:
 
 1. Make sure that the player wears the garment.
 2. Make sure that the garment is not already in that state.
 3. Change the state.
 
-"fasten" moves up one state at a time. So it goes to half-buttoned first and to fastened second.
+Note that "fasten" moves up one state at a time, so it goes to half-buttoned first and fastened second.
 
-The player can remove the jacket only when it is unfastened. To do this, set the `removeable` flag when you change the state. Then call `SetVerbs` to update the verb lists. In "fasten", after `SetMultistate`:
+You might want the player to be able to take the jacket off only when it's unfastened. To do this, set the `removeable` flag when you change the state, and call `SetVerbs` so that the verb lists catch up. In "fasten", after `SetMultistate`:
 
 ```quest
 this.removeable = false
 SetVerbs
 ```
 
-"unfasten" calls `SetMultistate (this, this.multistate_status - 1)`. Immediately after this call, add:
+"unfasten" calls `SetMultistate (this, this.multistate_status - 1)`. Straight after this call, add:
 
 ```quest
 if (this.multistate_status = 1) {
@@ -150,7 +150,7 @@ SetVerbs
 
 ## Dressing the player from a script
 
-`WearGarment (object)` puts on a garment. If the object is not in the player's inventory, it moves the object there. It sets up the garment and shows no message. Use it in the game's start script for the clothes that the player wears at the start. Put the outer garment last:
+`WearGarment (object)` puts on a garment. It moves the object into the player's inventory if it isn't there already, sets everything up and shows no message. Use it in the game's start script for the clothes that the player begins in, with the outer garments last:
 
 ```quest
 WearGarment (underpants)
@@ -158,7 +158,7 @@ WearGarment (trousers)
 WearGarment (shirt)
 ```
 
-`RemoveGarment (object)` does the opposite. To remove all clothes from the player:
+`RemoveGarment (object)` does the opposite. To strip the player completely:
 
 ```quest
 foreach (o, GetAllChildObjects(game.pov)) {
@@ -171,14 +171,14 @@ foreach (o, GetAllChildObjects(game.pov)) {
 These functions give information about clothes:
 
 - `ListClothes()` returns a string such as "underpants, trousers and a hat", or "nothing".
-- `GetOuter (slot)` returns the outer garment in a slot, or null. So `GetOuter("feet")` tells you if the player has bare feet.
-- `ListWornFor`, `ListVisibleFor` and `GetOuterFor` do the same for a different character. The character is their first parameter.
+- `GetOuter (slot)` returns the outer garment in a slot, or null, so `GetOuter("feet")` tells you whether the player is barefoot.
+- `ListWornFor`, `ListVisibleFor` and `GetOuterFor` do the same for any other character, which they take as their first parameter.
 
 See the [clothing functions](/reference/functions/clothing) for the full list.
 
 ## Checking before wearing or removing
 
-To refuse a garment when the player puts it on, [override](/customise/overriding) `TestGarment`. It takes the garment and returns a boolean. To refuse, show a message and return false:
+To stop the player putting something on, [override](/customise/overriding) `TestGarment`. It takes the garment and returns a boolean. To refuse, show a message and return false:
 
 ```quest
 if (GetBoolean(object, "toosmall")) {
@@ -188,9 +188,9 @@ if (GetBoolean(object, "toosmall")) {
 return (true)
 ```
 
-Quest Viva calls it only after it finds that the object is wearable, held and not already worn. So you do not have to check these things.
+Quest Viva only calls it once it has established that the object is wearable, held and not already worn, so you don't need to check any of that.
 
-`TestRemove` does the same when the player removes a garment. This example stops the player from removing clothes in public. Rooms where it is acceptable have a boolean attribute `private`:
+`TestRemove` does the same for taking a garment off. This example keeps the player decent in public. Rooms where undressing is acceptable have a boolean attribute `private`:
 
 ```quest
 if (GetBoolean(game.pov.parent, "private")) {
@@ -207,21 +207,21 @@ if (covered = null) {
 return (true)
 ```
 
-The script clears `worn` and then sets it again immediately. This tells you what the player would wear without this garment. Quest Viva does not remove the garment until `TestRemove` returns true.
+Clearing `worn` and putting it straight back is how you ask "what would the player be wearing without this?" Quest Viva doesn't actually remove the garment until `TestRemove` returns true.
 
 ## Renaming a garment
 
-Quest Viva changes a worn garment's alias to add "(worn)" and the state descriptor. So if you set `alias` directly on a worn garment, the name becomes incorrect. Use `SetAlias (object, alias)`. If the object pane needs a different name, use `SetListAlias (object, alias, listalias)`:
+Quest Viva keeps rewriting a worn garment's alias to add "(worn)" and any state descriptor, so setting `alias` directly on a worn garment makes the name wrong. Use `SetAlias (object, alias)`, or `SetListAlias (object, alias, listalias)` if the object pane needs a different name:
 
 ```quest
 SetListAlias (trendy_jacket, "unfashionable jacket", "Unfashionable jacket")
 ```
 
-The two functions work on all objects, not only clothing.
+Both functions work on any object, not just clothing.
 
 ## Worn clothing and the inventory
 
-If you use [inventory limits](/howto/objects/taking-and-dropping#inventory-limits), a worn garment increases the player's limit by one. Removing it decreases the limit again. So worn items do not count. Volume limits do not change, because the player still carries the weight.
+If you use [inventory limits](/howto/objects/taking-and-dropping#inventory-limits), wearing something raises the player's limit by one and removing it lowers it again, so worn items effectively don't count. Volume limits don't change, because the player is still carrying the weight.
 
 To keep worn clothes out of the main inventory list:
 
@@ -229,4 +229,4 @@ To keep worn clothes out of the main inventory list:
 2. Give it a boolean attribute `wornclothinglocation`, set to true.
 3. On its _Inventory_ tab, clear "Drop".
 
-Worn garments go into this container. When the container is closed, the clothes do not show in the list.
+Anything worn goes into this container, and closing the container hides the clothes from the list.
