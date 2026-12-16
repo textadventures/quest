@@ -473,7 +473,7 @@ Inside an `<editor>`, a control's `<attribute>` is the **parameter number**, cou
 Most controls in a script command are `expression`, because each parameter can take any expression. `<simple>` is the label of the easier control next to it. `<simpleeditor>` sets what that easier control is:
 
 - `textbox` or `boolean`
-- `dropdown`, with `<validvalues>`, and possibly `<freetext/>`
+- `dropdown`, with `<validvalues>`, and optionally `<freetext/>`
 - `colour`, with `<validvalues>`, as for a `colour` control
 - `number` or `numberdouble`, both with `<minimum>`, `<maximum>` and `<increment>`
 - `objects`, where `<source>` limits the list to one kind of element, such as `timer` above

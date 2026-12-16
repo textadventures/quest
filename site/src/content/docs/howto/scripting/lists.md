@@ -97,7 +97,7 @@ foreach (monster, dead) {
 
 ## Printing a list
 
-`msg` prints a list as `List: one; two; three;`. If you join a list to a string, the result is not what you possibly expect. `+` with a list means "add an item", so `"You have: " + l` puts the string at the *front of the list*. Use `Join`, which changes a string list into a string:
+`msg` prints a list as `List: one; two; three;`. If you join a list to a string, the result is probably not what you expect. `+` with a list means "add an item", so `"You have: " + l` puts the string at the *front of the list*. Use `Join`, which changes a string list into a string:
 
 ```quest
 msg ("You have: " + Join(l, ", "))

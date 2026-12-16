@@ -106,7 +106,7 @@ switch (GetRandomInt(1, 3)) {
 
 If the outcomes are only different text, `PickOneString` does the same thing in one line.
 
-You can possibly think of a series of `RandomChance` calls:
+A series of `RandomChance` calls looks like it does the same thing:
 
 ```quest
 if (RandomChance(33)) {

@@ -39,7 +39,7 @@ To change the seed is a quick way to check that a walkthrough does not pass only
 
 `qv walkthrough --seed` replaces the walkthrough's own seed.
 
-A walkthrough that you run from the Debugger's Walkthrough tab is different. It continues from the current point in the game, with that game's random numbers. So something random can possibly have a different result from when you recorded it.
+A walkthrough that you run from the Debugger's Walkthrough tab is different. It continues from the current point in the game, with that game's random numbers. So something random can have a different result from when you recorded it.
 
 ## Reproducing a player's bug
 
@@ -59,7 +59,7 @@ To play through the player's game:
 
 Sometimes the report says that the player started from a saved game. Then the steps start only from that save, so you also need the saved game. Ask the player to use **Save to file**, and to send you the file. Load it in the game with **Load from file**, and type the steps from there. The random numbers continue from where they were when the player saved.
 
-A game whose timers use random numbers can possibly play differently. Timers use real time, so they possibly do not run between the same steps as they did for the player.
+A game whose timers use random numbers can play differently. Timers use real time, so they do not always run between the same steps as they did for the player.
 
 ## Creating sub-walkthroughs
 

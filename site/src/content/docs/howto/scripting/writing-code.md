@@ -218,7 +218,7 @@ Quest Viva checks the code when you leave the code view box. If it cannot read t
 - a line of text from the post that you copied with the code
 - a curly "smart" quote in place of a plain `"`, from a place that changed the quotes automatically
 
-Code that the editor writes and code that you write often look different, even when they do the same thing. For example, the editor's "Move object to current room" is `MoveObjectHere (hat)`. You possibly write `hat.parent = game.pov.parent`. Both are correct, and both show correctly in the two views.
+Code that the editor writes and code that you write often look different, even when they do the same thing. For example, the editor's "Move object to current room" is `MoveObjectHere (hat)`. If you write the code yourself, you can write `hat.parent = game.pov.parent`. Both are correct, and both show correctly in the two views.
 
 ## When something goes wrong
 

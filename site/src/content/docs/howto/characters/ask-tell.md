@@ -59,7 +59,7 @@ So with the keywords `dr doctor black murder`, all of these find the same topic:
 This has some results that you must know about:
 
 - **Short keywords match many words.** `dr` also matches "drinks" and "dress", because they start with "dr". Use keywords that are not too short.
-- **Some plurals and other forms match too, because the match is on the start of the word.** `report` matches "reports". But `black` also matches "blackmail", which is possibly not what you want.
+- **Some plurals and other forms match too, because the match is on the start of the word.** `report` matches "reports". But `black` also matches "blackmail", which is probably not what you want.
 - **Longer keywords get higher scores than shorter ones.** Mary has the topics `dr doctor black murder` and `cat`. `ASK MARY ABOUT THE BLACK CAT` gets the murder topic, because "black" (5 letters) scores more than "cat" (3). To make the cat topic win, give it the keywords `black cat`. It then scores 8.
 
 ## Unknown topics

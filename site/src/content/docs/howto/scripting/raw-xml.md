@@ -33,7 +33,7 @@ Sometimes the text is not correct. The XML can have mistakes, or Quest Viva cann
 
 So you cannot damage a loaded game if you type something wrong here.
 
-But your change can possibly stop the game from loading the *next* time that you open it. So make a backup before a large change: click File, and then "Backup…". If a game file does not load, the editor shows a "Fix in Safe Mode" option. This opens the same raw XML editor on the file, so you can repair it.
+But your change can stop the game from loading the *next* time that you open it. So make a backup before a large change: click File, and then "Backup…". If a game file does not load, the editor shows a "Fix in Safe Mode" option. This opens the same raw XML editor on the file, so you can repair it.
 
 ## Moving, copying and deleting elements
 

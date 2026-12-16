@@ -37,7 +37,7 @@ Returns a [boolean](/reference/attributes/types#boolean) - **true** if the two v
 
 Usually the equals sign is easier. But `Equal` first compares the types, and compares the values only if the types are the same. The equals sign can convert one value to the type of the other. So `3 = "3"` is true, but `Equal(3, "3")` is false.
 
-So you can test an attribute that possibly has a different type, or does not exist, in one step. Instead of this:
+So you can test an attribute that can have a different type, or can be missing, in one step. Instead of this:
 
 ```quest
 if (HasInt(object, "status")) {

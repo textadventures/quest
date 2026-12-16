@@ -222,7 +222,7 @@ All the objects in the list must have the same type of attribute. For example, i
 
 > Error evaluating expression 'ObjectListSort(l, "weight")': Object must be of type Double.
 
-But if an object does not have the attribute, it goes first in the list. You possibly do not expect this.
+But if an object does not have the attribute, it goes first in the list. This can be a surprise.
 
 If you sort by a string attribute, the list is in alphabetical order. Nothing comes first, then spaces, then underscores and punctuation, then numbers, then letters. Letters are sorted by the letter first. So "a" is first, whatever its case or accents. For one letter, lower case comes first, then upper case, then accented. Do not rely on the order of punctuation. .NET's culture-aware comparison sets it.
 

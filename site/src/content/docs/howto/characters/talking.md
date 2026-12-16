@@ -170,7 +170,7 @@ So use a menu for one choice, and Pages for a conversation with more than one st
 
 ## Combining approaches
 
-You can use the approaches together. For example, use Pages for the main conversation, which `TALK TO` starts. Then use Ask/Tell topics for facts that the player possibly wants to check later:
+You can use the approaches together. For example, use Pages for the main conversation, which `TALK TO` starts. Then use Ask/Tell topics for facts that the player can check again later:
 
 - Bob's conversation start page is `bob_chat`, so `TALK TO BOB` starts there.
 - Bob's "lab report" topic on the _Ask/Tell_ tab only shows a message.

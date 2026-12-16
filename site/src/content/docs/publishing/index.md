@@ -71,7 +71,7 @@ If your game is too large:
 
 ## Before you release
 
-You possibly want to release the game as soon as it works. Players will not like this. Before you show it to anybody, do these steps:
+You will want to release the game as soon as it works. Players will not like this. Before you show it to anybody, do these steps:
 
 1. Play the game to the end, and fix all the problems that you find.
 2. In the **File** menu, click **Check game**, and fix the problems that it finds. See [Check the game](/howto/testing/troubleshooting#check-the-game). **Publish** also does this check, and stops to tell you if there are problems.
