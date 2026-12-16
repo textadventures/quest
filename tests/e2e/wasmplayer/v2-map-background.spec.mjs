@@ -18,6 +18,7 @@ import { test } from '@playwright/test';
 import { createRequire } from 'node:module';
 import { deflateSync, crc32 } from 'node:zlib';
 import { chromium } from 'playwright';
+import { runAxe } from '../lib/axe.mjs';
 
 test('v2-map-background', async ({ baseURL }) => {
     const require = createRequire(import.meta.url);
@@ -145,12 +146,7 @@ test('v2-map-background', async ({ baseURL }) => {
             check(hallFill === 'transparent', `the hall has no fill, so the picture shows through it (${hallFill})`);
 
             await page.addScriptTag({ path: axePath });
-            const violations = await page.evaluate(async () => {
-                const result = await window.axe.run(document, {
-                    runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
-                });
-                return result.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')})`);
-            });
+            const violations = (await runAxe(page)).map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')})`);
             if (violations.length) throw new Error(`axe found WCAG violations:\n    ${violations.join('\n    ')}`);
             console.log('PASS: no WCAG A/AA violations with the background picture');
 

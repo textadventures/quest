@@ -7,6 +7,7 @@
 //   ./dev.sh
 import { test } from '@playwright/test';
 import { createRequire } from 'node:module';
+import { runAxe, WCAG_AA } from '../lib/axe.mjs';
 import { chromium } from '../lib/tracked-chromium.mjs';
 
 const require = createRequire(import.meta.url);
@@ -23,24 +24,19 @@ for (const colorScheme of ['light', 'dark']) {
 
             // Records each WCAG A/AA violation axe finds, so one run lists every state's.
             async function audit(state) {
-                // A colour part-way through a transition (a button fading in as it's enabled)
-                // would otherwise be measured
-                await page.evaluate(() => Promise.allSettled(document.getAnimations()
-                    .filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished)));
                 if (!await page.evaluate(() => 'axe' in window)) await page.addScriptTag({ path: axePath });
-                const violations = await page.evaluate(async () => {
-                    const result = await window.axe.run(
-                        // The game in the preview frame is the author's, not the editor's
-                        { exclude: [['iframe']] },
-                        {
-                            runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
-                            // Not yet: maximum-scale=1 stops iOS zooming in when a text box with
-                            // text under 16px gets the focus, but also stops pinch zoom on Android
-                            rules: { 'meta-viewport': { enabled: false } },
-                        });
-                    return result.violations.map(v => `${v.id} (${v.impact}): ${v.help}\n${v.nodes.slice(0, 8).map(n =>
-                        `        ${n.target.join(' ')}: ${(n.failureSummary ?? '').split('\n').slice(1).join(' ').trim()}`).join('\n')}${v.nodes.length > 8 ? `\n        ...and ${v.nodes.length - 8} more` : ''}`);
-                });
+                // runAxe waits for transitions first: a colour part-way through one (a button fading
+                // in as it's enabled) would otherwise be measured
+                const violations = (await runAxe(page,
+                    // The game in the preview frame is the author's, not the editor's
+                    { exclude: [['iframe']] },
+                    {
+                        ...WCAG_AA,
+                        // Not yet: maximum-scale=1 stops iOS zooming in when a text box with
+                        // text under 16px gets the focus, but also stops pinch zoom on Android
+                        rules: { 'meta-viewport': { enabled: false } },
+                    })).map(v => `${v.id} (${v.impact}): ${v.help}\n${v.nodes.slice(0, 8).map(n =>
+                    `        ${n.target.join(' ')}: ${n.failureSummary.split('\n').slice(1).join(' ').trim()}`).join('\n')}${v.nodes.length > 8 ? `\n        ...and ${v.nodes.length - 8} more` : ''}`);
                 for (const v of violations) found.push(`[${state}] ${v}`);
                 console.log(`${violations.length ? 'FAIL' : 'PASS'}: ${state}${violations.length ? ` (${violations.length} rules)` : ''}`);
             }

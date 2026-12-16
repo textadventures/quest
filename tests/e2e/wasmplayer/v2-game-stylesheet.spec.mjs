@@ -14,6 +14,7 @@
 import { test } from '@playwright/test';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
+import { runAxe } from '../lib/axe.mjs';
 
 test('v2-game-stylesheet', async ({ baseURL }) => {
     const require = createRequire(import.meta.url);
@@ -68,9 +69,7 @@ test('v2-game-stylesheet', async ({ baseURL }) => {
             check(a.locationWeight === '400' && a.linkDecoration === 'dotted',
                 `its rules win over v2's own, no more specific, without !important (weight ${a.locationWeight}, ${a.linkDecoration})`);
             await page.addScriptTag({ path: axePath });
-            const violations = await page.evaluate(async () => (await window.axe.run(document, {
-                runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
-            })).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`));
+            const violations = (await runAxe(page)).map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`);
             if (violations.length) throw new Error(`axe found WCAG violations with the game stylesheet:\n    ${violations.join('\n    ')}`);
             console.log('PASS: no WCAG A/AA violations with the game stylesheet');
 

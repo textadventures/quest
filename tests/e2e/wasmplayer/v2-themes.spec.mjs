@@ -23,6 +23,7 @@ import { test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
+import { runAxe } from '../lib/axe.mjs';
 
 test('v2-themes', async ({ baseURL }) => {
     const require = createRequire(import.meta.url);
@@ -69,13 +70,8 @@ test('v2-themes', async ({ baseURL }) => {
         }
 
         async function audit(page, state) {
-            const violations = await page.evaluate(async () => {
-                const result = await window.axe.run(document, {
-                    runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
-                });
-                return result.violations.flatMap((v) => v.nodes
-                    .map((n) => `${v.id}: ${n.target.join(' ')} ${n.any[0]?.message ?? ''}`));
-            });
+            const violations = (await runAxe(page)).flatMap((v) => v.nodes
+                .map((n) => `${v.id}: ${n.target.join(' ')} ${n.message}`));
             if (violations.length) throw new Error(`axe found WCAG violations ${state}:\n    ${violations.slice(0, 8).join('\n    ')}`);
             console.log(`PASS: no WCAG A/AA violations ${state}`);
         }

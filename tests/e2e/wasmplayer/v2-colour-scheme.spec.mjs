@@ -25,6 +25,7 @@ import { test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
+import { runAxe } from '../lib/axe.mjs';
 
 test('v2-colour-scheme', async ({ baseURL }) => {
     const require = createRequire(import.meta.url);
@@ -98,9 +99,7 @@ test('v2-colour-scheme', async ({ baseURL }) => {
                 await open();
                 await page.waitForSelector(`${selector}[open]`, { timeout: 5000 });
                 result[name] = await page.evaluate((sel) => getComputedStyle(document.querySelector(sel)).colorScheme, selector);
-                const violations = await page.evaluate(async (sel) => (await window.axe.run(sel, {
-                    runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
-                })).violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`)), selector);
+                const violations = (await runAxe(page, selector)).flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`));
                 if (violations.length) throw new Error(`${what}: WCAG violations in ${name}: ${violations.slice(0, 5).join('; ')}`);
                 await page.evaluate((sel) => document.querySelector(sel).close(), selector);
             }
@@ -131,9 +130,7 @@ test('v2-colour-scheme', async ({ baseURL }) => {
 
             await page.addScriptTag({ path: axePath });
             await page.locator('.qv-scheme-button').click();
-            const violations = await page.evaluate(async () => (await window.axe.run(document, {
-                runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
-            })).violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`)));
+            const violations = (await runAxe(page)).flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`));
             check(violations.length === 0, `no WCAG violations with the menu open, dark (${violations.slice(0, 5).join('; ')})`);
             await page.keyboard.press('Escape');
             const dark = await dialogs(page, 'chosen Dark');
