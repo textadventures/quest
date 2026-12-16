@@ -3,7 +3,7 @@ title: Styling the player with CSS
 description: Add your own CSS to the game's stylesheet, change the player's colours, fonts and spacing with its --qv- properties, and target its parts by name, on a phone and in light and dark mode
 ---
 
-The Appearance and Interface tabs of the `game` object change most of how your game looks. See [Look and feel](/customise/look-and-feel). If you need more, you can add your own CSS, because the player is a web page. This page shows where your CSS goes. It also shows the two things that your CSS can use safely: the player's **custom properties** and its **part names**. Then it has some recipes that work on a phone and in light and dark mode.
+The Appearance and Interface tabs of the `game` object cover most of what you'll want to change about how your game looks (see [Look and feel](/customise/look-and-feel)). When they don't go far enough, you can add your own CSS, because the player is a web page. This page shows where your CSS goes and the two things that it can rely on: the player's **custom properties** and its **part names**. It also has some recipes that work on a phone and in light and dark mode.
 
 This page is about the new interface. For a game that uses the classic interface, see [Styling the classic interface](/customise/classic/css).
 
@@ -22,13 +22,13 @@ qv-player {
 }
 ```
 
-The game applies the stylesheet when it starts, and again each time that the player loads a saved game. So you do not need a script for it. Changes show in Preview immediately, and you do not need to restart the game.
+The game applies the stylesheet when it starts, and again whenever the player loads a saved game, so you don't need a script for it. Changes show in Preview straight away, without restarting the game.
 
-The player always uses your rules, not its own styles, whatever their specificity. So you never need `!important`. (The player keeps all its own CSS in cascade layers, and the stylesheet is not in one.) The one exception is an option that you set on the Appearance or Interface tab. The player applies it to the element itself, so change the option instead.
+Your rules always win over the player's own styles, whatever their specificity, so you never need `!important` to beat them. (The player keeps all its own CSS in cascade layers, and the stylesheet isn't in one.) The one exception is an option that you've set on the Appearance or Interface tab, which the player applies to the element itself: change the option instead of overriding it.
 
-A `url(...)` in the stylesheet cannot name a file in your game folder. For a picture in the margins or the location bar, use **Margin image** or the location bar's **Background image** on the Appearance tab. Other files need a full `https://` address.
+A `url(...)` in the stylesheet can't name a file in your game folder. For a picture in the margins or the location bar, use **Margin image** or the location bar's **Background image** on the Appearance tab. Anything else needs a full `https://` address.
 
-Do not put your own font in the stylesheet. Add it with **Fonts...** on the Appearance tab, which also takes your own font files (see [The game's own fonts](/customise/look-and-feel#the-games-own-fonts)). Then any CSS can name it.
+Don't embed a font of your own in the stylesheet: add it with **Fonts...** on the Appearance tab, which also takes your own font files (see [The game's own fonts](/customise/look-and-feel#the-games-own-fonts)). Then any CSS can name it.
 
 ## Custom properties
 
@@ -41,7 +41,7 @@ qv-player {
 }
 ```
 
-An option on the Appearance or Interface tab also sets most of them. So you need these only for things that the options do not do.
+Most of them are also set by an option on the Appearance or Interface tab, so you'll only need these for what the options don't cover.
 
 | Property | What it is | Option |
 |---|---|---|
@@ -70,11 +70,11 @@ An option on the Appearance or Interface tab also sets most of them. So you need
 
 Colours can be any CSS colour, and lengths need units, such as `12pt`, `700px` or `2rem`.
 
-If you do not set `--qv-surface`, `--qv-page-bg` and `--qv-border-colour`, the player mixes them from the text and page colours. So they suit the game's colours, in light and dark mode. The panes and the menu follow the text and page colours in the same way.
+Unless you set `--qv-surface`, `--qv-page-bg` and `--qv-border-colour`, the player mixes them from the text and page colours, so they suit whatever colours the game has, in light and dark mode. The panes and the menu follow the text and page colours in the same way.
 
 ## Part names
 
-Each part of the player has a `data-qv-part` attribute, which you can use in a selector. These are the only names in the player's markup that will stay the same. Its classes, IDs and element names can change in any version.
+Each part of the player has a `data-qv-part` attribute, which you can use in a selector. These are the only names in the player's markup that are sure to stay the same: its classes, IDs and element names might change in any version.
 
 | Part | What it is |
 |---|---|
@@ -100,7 +100,7 @@ So `[data-qv-part="output"]` is the game text, and `[data-qv-pane="inventory"]` 
 
 Links in the text are `a` elements with the class `cmdlink`. Object links also have the class `elementmenu`, exit links `exitlink`, and links you write with `{command:...}` `commandlink`.
 
-The player sets the size and position of its parts, differently on a wide screen and on a phone. Do not set a `width`, `height` or `position` on the `border`, `panes` or `command-bar` parts. It can look correct on your screen, but break the phone layout. To change the width, use `--qv-output-width`, or **Set a custom display width** on the Appearance tab.
+The player sizes and positions its parts itself, differently on a wide screen and on a phone. Do not set a `width`, `height` or `position` on the `border`, `panes` or `command-bar` parts. It might look right on your screen and still break the phone layout. To change the width, use `--qv-output-width`, or **Set a custom display width** on the Appearance tab.
 
 ## Phones and narrow windows
 
@@ -114,7 +114,7 @@ When the player is narrower than 900 pixels, for example on a phone, `qv-player`
 
 ## Light and dark
 
-Unless the game has colours of its own, it follows the player's light or dark mode (see [Light and dark](/customise/look-and-feel#light-and-dark)). `qv-player` has `data-qv-scheme="light"` or `data-qv-scheme="dark"`, whichever it is showing, so you can give any rule a dark version:
+Unless the game has colours of its own, it follows the player's light or dark mode (see [Light and dark](/customise/look-and-feel#light-and-dark)). `qv-player` has `data-qv-scheme="light"` or `data-qv-scheme="dark"`, whichever it's showing, so you can give any rule a dark version:
 
 ```css
 [data-qv-pane="customstatus"] {
@@ -169,7 +169,7 @@ Before you publish, check each change:
 - **In light and dark mode.** If the game follows the player's light or dark mode, use the light or dark button at the top of the game to see both.
 - **After loading a saved game.** The stylesheet is applied again for you, but check anything a script changes.
 
-To see what is on the page and which styles apply, right-click while playing and choose "Inspect" (or similar) to open your browser's developer tools. You will see the player's classes there too, but only the part names and custom properties are sure to stay the same.
+To see what's on the page and which styles apply, right-click while playing and choose "Inspect" (or similar) to open your browser's developer tools. You'll see the player's classes there too, but only the part names and custom properties are sure to stay the same.
 
 ## See also
 
