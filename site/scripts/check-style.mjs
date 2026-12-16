@@ -8,8 +8,9 @@
 // Fails if, on a checked page:
 //   - a sentence in a numbered step is longer than 20 words (STE's limit for
 //     procedural writing)
-//   - any other sentence is longer than 25 words (STE's limit for descriptive
-//     writing)
+//   - any other sentence is longer than 35 words, or 25 in the agent skill
+//     (STE's limit for descriptive writing). On a docs page, 25 is what to aim
+//     for, not a limit: splitting every longer sentence made the pages choppy
 //   - a paragraph has more than 6 sentences
 //   - a word in AVOID_WORDS is used ("thus", "whilst" and so on)
 //
@@ -26,7 +27,7 @@
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const docsDir = join(__dirname, "..", "src", "content", "docs");
@@ -37,10 +38,11 @@ const skillDir = join(__dirname, "..", "..", "plugins", "questviva", "skills", "
 const LIGHT_PAGES = ["tutorial/", "index.mdx", "whats-new.md"];
 
 // The agent skill (every page in skillDir) follows the rules too, because AI
-// agents read it.
+// agents read it. Its sentences keep STE's own limit.
 
 const PROCEDURAL_LIMIT = 20;
-const DESCRIPTIVE_LIMIT = 25;
+const DESCRIPTIVE_LIMIT = 35;
+const SKILL_DESCRIPTIVE_LIMIT = 25;
 const PARAGRAPH_LIMIT = 6;
 // The longest quoted text that counts as one word. Some editor labels are long:
 // "Leave blank to allow the object to be turned on; give a message if it
@@ -173,8 +175,13 @@ function isLight(path) {
   return LIGHT_PAGES.some((p) => (p.endsWith("/") ? rel.startsWith(p) : rel === p));
 }
 
+function isSkill(path) {
+  return !relative(skillDir, resolve(path)).startsWith("..");
+}
+
 function checkPage(path) {
   const light = isLight(path);
+  const descriptiveLimit = isSkill(path) ? SKILL_DESCRIPTIVE_LIMIT : DESCRIPTIVE_LIMIT;
   const problems = [];
   const stats = { sentences: 0, words: 0, long: 0 };
   for (const block of proseBlocks(readFileSync(path, "utf8"))) {
@@ -185,7 +192,7 @@ function checkPage(path) {
         problems.push(`line ${block.line}: "${match[0]}" is not house style - use "${instead}"`);
       }
     }
-    const limit = block.procedural ? PROCEDURAL_LIMIT : DESCRIPTIVE_LIMIT;
+    const limit = block.procedural ? PROCEDURAL_LIMIT : descriptiveLimit;
     for (const sentence of found) {
       const words = wordCount(sentence);
       stats.sentences++;
