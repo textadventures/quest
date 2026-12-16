@@ -156,7 +156,7 @@ The Weddle-Hoots are an old aristocratic family, and not to be trusted.
 You don't remember anything about bananas.
 ```
 
-A keyword matches anywhere in the typed text, so a short keyword such as "ring" also matches "string". Choose keywords that are distinctive. A keyword can be a phrase, such as `gold ring`, which only matches when the player types those words together.
+A keyword matches anywhere in the typed text, so a short keyword such as "ring" also matches "string". Choose keywords that don't appear inside other words. A keyword can be a phrase, such as `gold ring`, which only matches when the player types those words together.
 
 The same method works for any command that looks things up: just change the pattern and the messages. A science fiction game might have `wiki #text#`, and a game with complicated commands could add `help #text#` for help topics. Core's `HELP` command only matches `HELP` on its own, so `HELP MAGIC` goes to your command instead.
 

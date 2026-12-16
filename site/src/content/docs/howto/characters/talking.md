@@ -105,7 +105,7 @@ switch (topic) {
 
 The options show as numbered links, and the player clicks one or types its number. Because the last parameter is `true`, the player can ignore the menu and type a different command instead.
 
-[Asking the player](/howto/scripting/asking-the-player#menus) covers menus in more detail, including how to show different text from what the script checks, and how to offer an option only some of the time.
+[Asking the player](/howto/scripting/asking-the-player#menus) covers menus in more detail, including how to show different text from what the script checks, and how to offer an option only under certain conditions.
 
 A menu works well for a single question. If an answer should lead to more choices, use Pages instead.
 

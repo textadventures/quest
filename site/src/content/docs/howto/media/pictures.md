@@ -22,7 +22,7 @@ You can also manage all of the files at once. Click **Manage assets** on the too
 
 The picture boxes accept **.jpg**, **.jpeg**, **.png** and **.gif** files. Use JPEG for photographs, and PNG for everything else: PNG compresses without losing quality, and it supports transparency, so the image can look like any shape you like. The player can also show other formats, such as WebP and SVG. Upload those in the **Assets** dialog, and type the filename into the box yourself.
 
-When you publish, Quest Viva includes every file in the game, whether the game uses it or not, so delete any that you've stopped using. The **Publish** dialog tells you how many files it's including and how big they are, and warns you if the total is more than textadventures.co.uk's 50 MB limit. Pictures are usually what make a game too big. See [The publish process](/publishing#the-publish-process).
+When you publish, Quest Viva includes every file in the game, whether the game uses it or not, so delete any that you don't use. The **Publish** dialog tells you how many files it's including and how big they are, and warns you if the total is more than textadventures.co.uk's 50 MB limit. Pictures are usually what make a game too big. See [The publish process](/publishing#the-publish-process).
 
 ## Showing a picture
 

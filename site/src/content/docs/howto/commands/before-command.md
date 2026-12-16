@@ -110,7 +110,7 @@ if (cmd = hit) {
 
 A command that a Before command script stops still counts as a turn. Turn scripts run after it, and UNDO takes it back. Most text adventures work like this: refusing to do something still uses up the player's turn. If it shouldn't take a turn, add "Suppress turn scripts" as well as "Stop the command".
 
-The player did still refer to the objects in a stopped command, so `IT` and `THEM` refer to them afterwards.
+The player still named those objects, so `IT` and `THEM` refer to them afterwards.
 
 ## Several objects at once
 
@@ -140,13 +140,13 @@ foreach (obj, object) {
 }
 ```
 
-Without this, the objects' own Before command scripts don't run for that command, since Quest Viva can't tell which object the command is acting on.
+Without that call, the objects' own Before command scripts don't run for that command, since Quest Viva can't tell which object the command is acting on.
 
 ## Things to watch out for
 
 - **Asking the player a question.** If a Before command script asks a question or shows a menu, the command carries on without waiting for the answer. Stop the command first, and then do whatever the answer calls for in the question's script, including running the command yourself if that's what the player chose.
 - **Using a different object.** To swap one object for another, do with the other object what the command would have done, then stop the command. For example, a fake coin could run `DoTake (realcoin, false)` and then `StopCommand`.
-- **When Quest Viva doesn't understand the command.** A Before command script only runs once Quest Viva has found a command that matches and every object that the player named. If the player types something that it doesn't understand, or names something that isn't there, no Before command scripts run.
+- **When Quest Viva doesn't understand the command.** A Before command script runs only after Quest Viva has found a command that matches, and every object that the player named. If the player types something that it doesn't understand, or names something that isn't there, no Before command scripts run.
 
 ## When to use which
 

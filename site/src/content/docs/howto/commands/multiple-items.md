@@ -107,7 +107,7 @@ if (multiple and not took_something) {
 The script checks `multiple` for two reasons:
 
 - **Skipping.** When the player named an object, act on it whatever the circumstances: they asked for it, and deserve a real answer. When the list came from `ALL`, quietly skip the objects that it would be pointless or silly to act on. TAKE skips anything in a container that the player has just taken, and anything that a character is holding. Quest Viva has already removed scenery and `not_all` objects before the script runs.
-- **Nothing to say.** If `ALL` matches nothing, or the script skips everything, the player still needs a reply. A command should never produce no output at all.
+- **Nothing to say.** If `ALL` matches nothing, or the script skips everything, the player still needs a reply. A command must always show something.
 
 When you handle a list, start each line with the object's name, so the player can tell the responses apart. TAKE does this in `DoTake`. In your own script, use `OutputTextNoBr (GetDisplayAlias(obj) + ": ")` before the response.
 

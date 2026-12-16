@@ -131,7 +131,7 @@ To match a word to an object, Quest Viva looks at every object in scope. It comp
 
 So a "rusty sword" matches `sword` and `rus`. Quest Viva ignores "the", "a" and "an" at the start.
 
-**If nothing matches**, Quest Viva shows the command's "Unresolved object text", or "I can't see that." if you left it on "Default". As with an unrecognised command, the turn doesn't count. When the pattern has more than one placeholder, the word that failed is added in brackets, so the player can tell which word was wrong: "I can't see that. (fred)". The player can then correct it with `OOPS`, and Quest Viva tries the command again with the new word.
+**If nothing matches**, Quest Viva shows the command's "Unresolved object text", or "I can't see that." if you left it on "Default". As with an unrecognised command, the turn doesn't count. When the pattern has more than one placeholder, the word that failed is added in brackets, so the player can tell which word was wrong: "I can't see that. (fred)". The player can then type `OOPS` followed by the right word, such as `OOPS FRED`, and Quest Viva tries the command again with it.
 
 If you set the unresolved text to "Run script", your script gets two variables: `object`, the text that the player typed, and `key`, the name of the placeholder that failed.
 

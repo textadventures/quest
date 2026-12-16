@@ -221,7 +221,7 @@ else {
 }
 ```
 
-If the player has wandered off by the time Jeeves gets back, `givekey` leaves the key in the room where he is. Each step takes a turn, and because semicolons separate the steps, a text step can't contain one.
+If the player isn't there when Jeeves gets back, `givekey` leaves the key in the room where he is. Each step takes a turn, and because semicolons separate the steps, a text step can't contain one.
 
 List every room on the way, in order, because the character moves one room per step, wherever those rooms are. To have a character work out their own route through the map, you need a path-finding function. ThePix's [NpcLib](https://github.com/ThePix/quest/blob/master/NpcLib.aslx) library, written for Quest 5, has one, and it has a fuller agenda system.
 

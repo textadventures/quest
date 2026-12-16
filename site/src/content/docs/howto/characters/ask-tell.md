@@ -86,7 +86,7 @@ Players tend to try the same topics on every character, so it's worth giving eac
 
 ## Varying the replies
 
-A topic's script can check anything in the game, so a character can say something different the second time you ask, or once you've found some evidence. See [Varying what characters say](/howto/characters/talking#varying-what-characters-say). Everything on that page works in an Ask/Tell topic.
+A topic's script can check anything in the game, so a character can say something different the second time the player asks, or once they've found some evidence. See [Varying what characters say](/howto/characters/talking#varying-what-characters-say). Everything on that page works in an Ask/Tell topic.
 
 ## Starting a conversation from a topic
 

@@ -60,7 +60,7 @@ else {
 
 ### Use `game.pov` in your scripts, not `player`
 
-Once the player can change, any script that refers to the `player` object by name is a bug waiting to happen. `player` is just the name of one object. It always means that object, whoever the player is at the time.
+Once the player can change, any script that refers to the `player` object by name can easily go wrong. `player` is just the name of one object. It always means that object, whoever the player is at the time.
 
 Say a trapdoor script moves `player` to the cellar, and the player is currently Bob:
 

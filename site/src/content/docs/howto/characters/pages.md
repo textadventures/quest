@@ -19,7 +19,7 @@ Each choice is a complete, ordinary turn, so the player can save at any point in
 
 ## The page object
 
-A page is an object that inherits the `dialoguepage` type. You usually create one with "Add Page" in the tree, which sets this up, along with the editor's _Page_ tab.
+A page is an object that inherits the `dialoguepage` type. You usually create one with "Add Page" in the tree, which gives it that type, along with the editor's _Page_ tab.
 
 Pages are invisible, so they don't clutter up "look", "take all" or the menus that ask which object the player means. It also doesn't matter where you put them in the tree: directly below the character they belong to, or gathered together in a folder of their own.
 

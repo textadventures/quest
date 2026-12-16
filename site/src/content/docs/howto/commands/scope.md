@@ -35,7 +35,7 @@ Scenery makes no difference here. If you select **Scenery (do not display in roo
 
 An `#object#` in a command pattern matches anything **visible**. An `#exit#` matches the exits that the player can use. That's all a command does for you: matching an object doesn't mean that the player can touch it.
 
-So if there's a pearl inside a closed glass showcase, LOOK AT PEARL works, but a command that actually moves the pearl has to check. The built-in commands do it like this, and yours should too:
+So if there's a pearl inside a closed glass showcase, LOOK AT PEARL works, but a command that actually moves the pearl has to check. The built-in commands do it like this, and yours need to as well:
 
 ```quest
 if (not ListContains(ScopeReachable(), object)) {
