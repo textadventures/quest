@@ -13,11 +13,9 @@
 // Nested brackets (e.g. "[Ádd [Róóm]]") are expected and fine — that's just
 // addElementModal.addHeading interpolating an already-pseudo-localized label.
 //
-// Toolbar.svelte's buttons are selected by position within its one <header>
-// (verified empirically: Back, Forward, BackToHome, File, Add, Delete,
-// ManageAssets, Undo, Redo, RawXmlView, Preview, More — in that DOM order) rather
-// than by title text, since every title here is pseudo-mutated and therefore
-// not stable across xx.json regenerations.
+// Toolbar.svelte's buttons are selected by their title, read from xx.json above
+// (so a regenerated xx.json doesn't break them), not by position: chips such as
+// "Not backed up" come and go in the same <header> and shift the order.
 //
 // PR 2 added TreePanel, ElementsList, AddJavascriptModal, AddLibraryModal,
 // MoveElementModal, LinkPickerModal, and PropertyEditor's chrome strings
@@ -210,8 +208,8 @@ test('i18n-pseudoloc', async ({ baseURL }) => {
         await page.waitForSelector('header .toolbar-icon-btn', { timeout: 30000 });
         await assertAllTitlesPseudo('Toolbar', 'header');
 
-        // --- AddElementModal — opened via the Add dropdown (5th header button) ---
-        await page.click('header button >> nth=4');
+        // --- AddElementModal — opened via the Add dropdown ---
+        await page.click(`header button[title="${xx['toolbar.addElement']}"]`);
         await page.waitForSelector('div.absolute button', { timeout: 10000 });
         await page.click('div.absolute button >> nth=0'); // "Add Room" at the tree root
         await page.waitForSelector('div[role="dialog"]', { timeout: 10000 });
@@ -222,8 +220,8 @@ test('i18n-pseudoloc', async ({ baseURL }) => {
         for (const text of addModalButtons) assertPseudo('AddElementModal button', text);
         await closeDialog();
 
-        // --- AssetManagerModal — opened via the toolbar's image icon (7th header button) ---
-        await page.click('header button >> nth=6');
+        // --- AssetManagerModal — opened via the toolbar's image icon ---
+        await page.click(`header button[title="${xx['toolbar.manageAssets']}"]`);
         await page.waitForSelector('div[role="dialog"]', { timeout: 10000 });
         assertPseudo('AssetManagerModal heading', await page.textContent('div[role="dialog"] h2'));
         const assetModalButtons = await page.$$eval('div[role="dialog"] button', els => els.map(el => el.textContent ?? ''));
@@ -480,9 +478,8 @@ test('i18n-pseudoloc', async ({ baseURL }) => {
         assertPseudo('LibraryElementBanner message', await page.textContent('.bg-warning-100-900 span'));
         assertPseudo('LibraryElementBanner copy button', await page.textContent('.bg-warning-100-900 button'));
 
-        // --- PublishModal — via the toolbar's File menu (4th header button; see
-        // the Toolbar DOM-order comment near the top of this file). ---
-        await page.click('header button >> nth=3');
+        // --- PublishModal — via the toolbar's File menu ---
+        await page.click(`header button[title="${xx['toolbar.file']}"]`);
         await page.waitForSelector('.absolute button', { timeout: 10000 });
         assertPseudo('File menu Check game', await page.textContent('.absolute button >> nth=1'));
         await page.click('.absolute button >> nth=2'); // "Publish…" (Backup…, Check game, Publish…)

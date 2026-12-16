@@ -24,7 +24,9 @@ test('backup-tracking', async ({ baseURL }) => {
     page.on('pageerror', err => console.log('[pageerror]', err.message));
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'backup-tracking-'));
 
-    const notBackedUp = page.getByRole('button', { name: 'Saved in this browser only, which can clear it. Download a backup' });
+    // The chip shows its "Not backed up" text, and so has that name, from xl (1280px): keep the
+    // viewport above at least that wide.
+    const notBackedUp = page.getByRole('button', { name: 'Not backed up', exact: true });
     const descBox = () => page.locator('textarea, input[type="text"]:not([placeholder="Filter..."])').first();
     const draftRow = page.locator('li', { has: page.locator(`button:has-text("${GAME_NAME}.aslx")`) });
 
@@ -188,7 +190,7 @@ test('backup-tracking', async ({ baseURL }) => {
             .catch(() => { throw new Error('The setting was not stored as "true" after turning it on'); });
         await page2.click(`button:has-text("${GAME_NAME}.aslx")`);
         await page2.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
-        const chip = page2.getByRole('button', { name: 'Saved in this browser only, which can clear it. Download a backup' });
+        const chip = page2.getByRole('button', { name: 'Not backed up', exact: true });
         await chip.waitFor({ state: 'visible', timeout: 10000 });
 
         let asked = false;
