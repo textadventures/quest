@@ -3,23 +3,23 @@ title: Backing up your game
 description: Why it's worth keeping backups of your game source, whether it's a local draft in the browser or a file on disk
 ---
 
-Your game is in only one place until you copy it to a different place. This is more important than it seems. You can lose real work if you delete something by accident, or change a script and then regret it. A problem with your browser or disk can also lose your work. Usually, it is more difficult to get the work back than you expect.
+However your game is stored, it exists in only one place until you copy it somewhere else. That matters more than it sounds. If you delete something by accident, change a script and then regret it, or have a problem with your browser or disk, you can lose real work. Getting it back is usually harder than you'd expect.
 
 ## Local drafts in the browser
 
-If you did not select a folder when you made your game, the browser keeps it. It is not a file that you can find and copy. The browser can clear this storage without a warning, for example when:
+If you didn't select a folder when you made your game, it's stored inside the browser, not as a file that you can find and copy. The browser can clear this storage without any warning, for example when:
 
 - you use "Clear browsing data"
-- you install the browser again
+- you reinstall the browser
 - you use a private or incognito window
-- the disk does not have much free space
+- the disk is running low on space
 - you set Firefox to "Delete cookies and site data when Firefox is closed"
 
-Safari can also clear it when you do not use the editor for seven days.
+Safari can also clear it if you don't use the editor for seven days.
 
-Each browser keeps its own drafts. A draft in Chrome does not show in Firefox, or on a different computer. Different addresses also keep different drafts, for example play.questviva.com and play-beta.questviva.com.
+Each browser keeps its own drafts, so a draft in Chrome doesn't show in Firefox, or on a different computer. Different addresses keep different drafts too, such as play.questviva.com and play-beta.questviva.com.
 
-**Backup…**, in the **File** menu, downloads a `.zip` of your game and its assets. Its name has the date and time, for example `My Game 2026-12-15 14-30.zip`. Later, you can import it again with **Import game file** on the **Create** tab. To work on a game in a different browser or on a different computer, make a backup, then import it there.
+**Backup…**, in the **File** menu, downloads a `.zip` of your game and its assets, with the date and time in its name, such as `My Game 2026-12-15 14-30.zip`. You can import it again later with **Import game file** on the **Create** tab. To work on a game in a different browser or on a different computer, make a backup, then import it there.
 
 The editor shows when you have changes that are not in a backup:
 
@@ -28,27 +28,27 @@ The editor shows when you have changes that are not in a backup:
 
 A draft that you import from a file counts as backed up, because the file has the same game.
 
-Backups are not automatic, so you must remember to make them. When you work on a game on more than one day, the editor also shows a reminder. This is a card at the bottom of the list of elements on the left, with a **Download backup** button. Sometimes the list does not show, for example on a phone or when Code view is open. Then the **Saved** sign in the toolbar shows a download icon. Click it to show the reminder again.
+Backups aren't automatic, so you have to remember to make them. Once you've worked on a game on more than one day, the editor also reminds you. A card shows at the bottom of the list of elements on the left, with a **Download backup** button. If the list isn't showing, on a phone or with Code view open, the **Saved** sign in the toolbar gets a download icon instead. Click it to bring the reminder back.
 
-**Remind me later** hides the reminder for a week. It comes back only if you changed the game after that. Do not always hide it. Make a backup from time to time.
+**Remind me later** hides the reminder for a week, and it only comes back if you've changed the game since. Don't keep putting it off without backing up at least now and then.
 
-When the reminder first shows, the editor also asks the browser to keep its storage when space is low. Firefox asks you if you allow this. Other browsers decide themselves. If the browser agrees, the reminder waits for a month, not a week. In Firefox, it always waits for a week, because Firefox can delete its storage when it closes, even if it agreed to keep it. Keep making backups, because the browser can still clear its storage in the other ways above.
+When the reminder first shows, the editor also asks the browser to keep its storage when space is low. Firefox asks you whether to allow this, and other browsers decide for themselves. If the browser agrees, the reminder waits a month instead of a week. In Firefox, it always waits a week, because Firefox can delete its storage when it closes, even if it agreed to keep it. Keep making backups, because the browser can still clear its storage in the other ways above.
 
-The editor can also warn you when you close its tab and you have changes that are not in a backup. To set this, open **Settings** and use **Warn before closing a game that isn't backed up**. In Firefox, this is on at first. In other browsers, it is off at first. The browser shows its own question, for example "Leave site?".
+The editor can also warn you when you close its tab and you have changes that aren't in a backup. To set this, open **Settings** and use **Warn before closing a game that isn't backed up**. It's on to start with in Firefox, and off in other browsers. The browser shows its own question, such as "Leave site?".
 
-Keep more than the latest backup. If you keep only one backup and replace it each time, a mistake can get into it. For example, you break something and then make a backup without noticing. Now the backup has the broken game too, and you cannot go back to the version that worked. So keep some of the dated `.zip` files, for example after you complete a room or before a large change. This costs almost nothing, and you can always go back to a recent version that works.
+Keep more than just the latest backup. If you only ever keep one and replace it each time, you might make a backup just after breaking something, without noticing, and then you have no way back to the version that worked. So keep a dated `.zip` every so often, such as after you finish a room or before a large change. It costs almost nothing, and it means you can always go back to a recent version that works.
 
 ## Games saved to a folder
 
-Your game can be a usual file on disk. The desktop app always saves this way. In a browser that can do it, a new game that you keep "In a folder on this device" is also a file. This file is safe from all of the problems above, because it is not part of one browser or browser profile.
+Your game can also be an ordinary file on disk. The desktop app always saves this way, and so does a new game that you keep "In a folder on this device", in a browser that supports it. This file survives all of the problems above, because it isn't tied to any one browser or browser profile.
 
-But it is not safe from *you*. The editor's **Undo** button only reverses the changes from your current session. When you close the game and open it again, the undo history is gone.
+That doesn't make it safe from *you*, though. The editor's **Undo** button only reverses the changes from your current session, so if you close the game and open it again, that history is gone.
 
-You can delete an object, change a script, or make a different change that you regret. If you saved after that change, the file on disk is the only copy. So keep it safe, as you do with other things on your computer that you do not want to lose:
+If you delete an object, change a script or make some other change that you later regret, and you've saved since, the file on disk is the only copy that exists. So look after it like anything else on your computer that you'd hate to lose:
 
-- Keep dated copies from time to time, as for a browser draft. Before a large change, copy the `.aslx` file to a different place. If it has a folder, copy the folder.
-- Use a folder that syncs to the cloud, such as Dropbox, OneDrive or iCloud Drive. This keeps the file safe if you lose or damage the disk. Some of these services also keep old versions of a file, which you can get back.
-- If you know how to use version control, a tool such as [Git](https://git-scm.com/) works well. An `.aslx` file is plain text, so Git can show the differences clearly. You get a full history that you can go back through and compare, not only your last few copies.
+- Keep dated copies every so often, just as for a browser draft. Before a large change, copy the `.aslx` file somewhere else, along with its folder if it has one.
+- Use a folder that syncs to the cloud, such as Dropbox, OneDrive or iCloud Drive. This protects you if the disk is lost or damaged, and some of these services also keep old versions of a file that you can restore.
+- If you're comfortable with version control, a tool such as [Git](https://git-scm.com/) works well. An `.aslx` file is plain text, so Git can show the differences clearly, and you get a full history that you can go back through and compare, not just your last few copies.
 
 ## See also
 
