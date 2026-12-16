@@ -4,9 +4,11 @@
 //
 // axe measures colours as they are when it runs, so an element part-way through a fade-in (the
 // player's More below button, #3446) has its text part-transparent and fails color-contrast.
-// So this waits for every finite animation to finish first. Something can also start animating
-// while axe runs (the output overflowing once the map has drawn, say), so if any animation or
-// transition starts during the run, it waits again and runs axe again.
+// So this first waits until no finite animation is running, checking again after each wait, as
+// one can start while it waits (the button fades in 150ms into a 250ms output fade). Something can
+// also start animating in what axe audits while it runs (the output overflowing once the map has
+// drawn, say), so if an animation or transition starts there during the run, it waits again and
+// runs axe again.
 //
 // The page must already have axe loaded (page.addScriptTag({ path: axePath })).
 // `context` is what axe audits: a CSS selector, an axe context object, or null for the whole page.
@@ -15,14 +17,35 @@ export const WCAG_AA = { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', '
 
 export function runAxe(page, context = null, options = WCAG_AA) {
     return page.evaluate(async ({ context, options }) => {
-        const settle = () => Promise.allSettled(document.getAnimations()
-            .filter((a) => a.effect?.getTiming().iterations !== Infinity)
-            .map((a) => a.finished));
+        // Paused, idle and endless animations never finish, so they aren't waited for
+        const running = () => document.getAnimations()
+            .filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity);
+        const describe = (a) => {
+            const el = a.effect?.target;
+            const name = a.animationName ?? a.transitionProperty ?? 'animation';
+            return `${name} on ${el ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${el.classList?.length ? `.${[...el.classList].join('.')}` : ''}` : '?'}`;
+        };
+        async function settle() {
+            const deadline = performance.now() + 10000;
+            for (let now = running(); now.length; now = running()) {
+                const left = deadline - performance.now();
+                if (left <= 0) throw new Error(`axe: animations still running after 10s: ${now.map(describe).join(', ')}`);
+                await Promise.race([
+                    Promise.allSettled(now.map((a) => a.finished)),
+                    new Promise((resolve) => setTimeout(resolve, left)),
+                ]);
+            }
+        }
+        // Only what axe audits matters: with a selector, an animation elsewhere is ignored
+        const audited = (target) => typeof context !== 'string'
+            || [...document.querySelectorAll(context)].some((root) => root.contains(target));
         const events = ['animationstart', 'transitionstart'];
         for (let attempt = 0; attempt < 5; attempt++) {
             await settle();
+            // settle() returned straight after finding nothing running, so nothing can start
+            // between that check and these listeners
             let moved = false;
-            const mark = () => { moved = true; };
+            const mark = (e) => { if (audited(e.target)) moved = true; };
             for (const e of events) document.addEventListener(e, mark, true);
             let result;
             try {
