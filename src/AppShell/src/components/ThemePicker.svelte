@@ -78,7 +78,9 @@
             <span class="theme-swatch" aria-hidden="true">
                 {#each halves(preview) as half, h (h)}
                     <span class="theme-half" style:background-color={half.background} style:color={half.text} style:font-family={font}>
+                        <!-- eslint-disable-next-line local/no-raw-ui-text -- a type sample in an aria-hidden swatch -->
                         <span class="theme-aa">Aa</span>
+                        <!-- eslint-disable-next-line local/no-raw-ui-text -- a type sample in an aria-hidden swatch -->
                         <span class="theme-link" style:color={half.link}>link</span>
                     </span>
                 {/each}

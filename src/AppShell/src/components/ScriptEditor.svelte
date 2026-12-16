@@ -1202,7 +1202,10 @@
         title={label}
         data-mode-toggle
         onclick={onToggle}
-    >fx</button>
+    >
+        <!-- eslint-disable-next-line local/no-raw-ui-text -- the expression symbol, named by aria-label -->
+        fx
+    </button>
 {/snippet}
 
 {#snippet valueControl(ctrl: ScriptControlData, scriptIndex: number, siblingControls: ScriptControlData[], controlIndex: number)}
