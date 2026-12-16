@@ -66,7 +66,7 @@ if (hat.nosuchattribute) {
 
 stops with `'hat.nosuchattribute' is null (it has not been set) and cannot be used as true or false`.
 
-So the string example does the wrong thing with no error, and the other two stop the turn. The fix is the same for all three: do not read an attribute that is possibly not set.
+So the string example does the wrong thing with no error, and the other two stop the turn. The fix is the same for all three: make sure that an attribute is set before you read it.
 
 ### Testing whether an attribute is set
 

@@ -18,7 +18,7 @@ You can check if an attribute is null using the "null" keyword:
 if (someobject.parent = null) { ... }
 ```
 
-Be careful here. Your object can have a type that gives an attribute one value, and the object itself can give it a different value. If you then set the attribute on the object to null, the object loses its own value. So the attribute has the value from the type again. You possibly do not expect this.
+Be careful here. Your object can have a type that gives an attribute one value, and the object itself can give it a different value. If you then set the attribute on the object to null, the object loses its own value. So the attribute has the value from the type again. This can be a surprise.
 
 ## String
 
@@ -121,7 +121,7 @@ If you want to test that it is not true, just add the `not` keyword:
 if (not player.is_successful) {
 ```
 
-Make sure that the Boolean has a value at the start of the game. If `player.is_successful` is not set, `if (player.is_successful)` gives an error. The other two forms do not give an error, but `not player.is_successful` is then true. If the attribute possibly has no value, use [GetBoolean](/reference/functions/attributes#getboolean).
+Make sure that the Boolean has a value at the start of the game. If `player.is_successful` is not set, `if (player.is_successful)` gives an error. The other two forms do not give an error, but `not player.is_successful` is then true. If the attribute is not always set, use [GetBoolean](/reference/functions/attributes#getboolean).
 
 Alternatively, use `GetBoolean`, which returns `true` if the attribute is `true`, or `false` if it is `false` or `null` (i.e., has not been set).
 

@@ -33,7 +33,7 @@ The two options do not work if you double-click the file on your disk. The file 
 3. Set **Kind of project** to HTML.
 4. Upload the zip, and mark it as playable in the browser.
 
-itch.io has these limits for an uploaded zip: 500 MB of unzipped content, 200 MB for one file, and 1,000 files. The player uses about 40 MB and approximately 100 files. This is much less than the limits. So only your own images, audio and video can possibly get near them.
+itch.io has these limits for an uploaded zip: 500 MB of unzipped content, 200 MB for one file, and 1,000 files. The player uses about 40 MB and approximately 100 files. This is much less than the limits. So only your own images, audio and video can get near them.
 
 The small HTML file also works on itch.io. But the zip is the better choice. A game that has its own player continues to work if players cannot get to the CDN.
 

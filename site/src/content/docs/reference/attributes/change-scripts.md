@@ -78,7 +78,7 @@ never stops.
 
 ### The "parent" attribute
 
-You possibly want a change script for the "parent" attribute, which says where an object is. But the object already has one. To change it, click **Make editable copy**.
+Sometimes you want a change script for the "parent" attribute, which says where an object is. But the object already has one. To change it, click **Make editable copy**.
 
 Add your code to the end of the existing code. Do not delete the existing code. It moves the player when the object is the player, and it sets `hasbeenmoved` for all objects.
 

@@ -144,7 +144,7 @@ else {
 destroy (object.name)
 ```
 
-Destroy a clone only when you are sure that the player cannot get to it again. The player can possibly come back to something, such as a dead monster that they can still search. For this, it is safer to use `RemoveObject`, or to leave the object where it is.
+Destroy a clone only when you are sure that the player cannot get to it again. The player can come back to some things, such as a dead monster that they can still search. For this, it is safer to use `RemoveObject`, or to leave the object where it is.
 
 ## See also
 

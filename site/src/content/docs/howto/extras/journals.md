@@ -25,7 +25,7 @@ The journal is an ordinary object that the player carries. It has a list of entr
 5. On its _Attributes_ tab, add an attribute called "entries".
 6. Set its type to "String List". Do not add items to the list.
 
-Your game possibly shows object links or the Inventory pane. Then also remove "Drop" from the "Inventory verbs" list on the journal's _Object_ tab, so that the player does not see it.
+Your game can show object links or the Inventory pane. If so, also remove "Drop" from the "Inventory verbs" list on the journal's _Object_ tab. Then the player does not see it.
 
 ### Reading the journal
 
@@ -179,7 +179,7 @@ dictionary remove (game.knowledge, "weddle;hoots")
 dictionary add (game.knowledge, "weddle;hoots", "The Weddle-Hoots have lost their fortune.")
 ```
 
-Be careful if you hide topics until later in the game. A player who once sees "You don't remember anything" possibly does not try again. For things that the player finds out, a journal entry is often clearer.
+Be careful if you hide topics until later in the game. A player who once sees "You don't remember anything" often does not try again. For things that the player finds out, a journal entry is often clearer.
 
 ## See also
 

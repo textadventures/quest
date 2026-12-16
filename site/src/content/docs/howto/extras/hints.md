@@ -55,7 +55,7 @@ game.hintstage = bugbear
 
 After this, `HINT` gives the bugbear's hints. You need only this one line at each point where the game moves on. When there are no more hints to give, set `game.hintstage = null`.
 
-Your game possibly does not have a fixed order. Then set `game.hintstage` to the puzzle that the player should work on next. It is an ordinary attribute, so you can change it at any time.
+If your game does not have a fixed order, set `game.hintstage` to the puzzle that the player should work on next. It is an ordinary attribute, so you can change it at any time.
 
 ### The HINT command
 
@@ -90,7 +90,7 @@ This is how it works:
 
 When the player has seen all the hints for a stage, `HINT` shows the last one again.
 
-Tell the player about `HINT`, for example in the game's introduction. If you do not, they possibly never try it.
+Tell the player about `HINT`, for example in the game's introduction. If you do not, many players never try it.
 
 ## Hints for a room
 
@@ -120,7 +120,7 @@ When you set an attribute to `null`, Quest Viva removes it. So `HasAttribute` th
 
 ## A menu of hint questions
 
-A different method is a list of the questions that a player can ask. You possibly know this from Infocom's InvisiClues booklets. The player selects the question that they are stuck on, and sees only its answer. Use a string dictionary, where each key is a question and each value is its answer. Then use [`ShowMenu()`](/howto/scripting/asking-the-player#menus) to let the player select one.
+A different method is a list of the questions that a player can ask. Infocom's InvisiClues booklets used this method. The player selects the question that they are stuck on, and sees only its answer. Use a string dictionary, where each key is a question and each value is its answer. Then use [`ShowMenu()`](/howto/scripting/asking-the-player#menus) to let the player select one.
 
 1. Select "game" in the tree, and open its _Attributes_ tab.
 2. Add an attribute called "hintmenu".

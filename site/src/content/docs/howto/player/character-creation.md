@@ -123,7 +123,7 @@ The player cannot save the game until the start script ends, because the script 
 
 Do not change the player object's `gender`, `article` or `possessive` attributes. While the object is the player, these are "you", "yourself" and "your". This is how Quest Viva's built-in messages say "You are in a room" and "You can't take yourself". If you set `player.gender` to "she", the game starts to say "She is in a room".
 
-Other characters possibly need to refer to the player. If so, ask for the player's pronouns. Keep them in `external_gender`, `external_article` and `external_possessive`. Quest Viva uses these attributes for the player object when other characters see it:
+If other characters refer to the player, ask for the player's pronouns. Keep them in `external_gender`, `external_article` and `external_possessive`. Quest Viva uses these attributes for the player object when other characters see it:
 
 ```quest
 pronouns = NewStringDictionary()

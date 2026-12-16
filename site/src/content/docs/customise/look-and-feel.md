@@ -121,7 +121,7 @@ To give players in dark mode your own colours too, set a page colour in the **Da
 
 While a game follows light and dark mode, players get a light or dark button at the top of the game. This is true with the player's colours or with your own dark mode colours. With the button, they can choose **Light** or **Dark**, whatever their device's setting. Or they can go back to **Match my device**. The browser keeps their choice for each game that they play in it.
 
-Some colours keep the game in its light colours, with no button, until you also give them a dark version in the **Dark** column. These are a **Margin colour**, and the location bar's or pane headings' **Background colour** or **Text colour**. This is because your light colour possibly does not suit the player's dark text. A border colour without a dark version is the same in both modes.
+Some colours keep the game in its light colours, with no button, until you also give them a dark version in the **Dark** column. These are a **Margin colour**, and the location bar's or pane headings' **Background colour** or **Text colour**. This is because your light colour does not always suit the player's dark text. A border colour without a dark version is the same in both modes.
 
 A colour blend has no dark version, so it keeps the game light. A script that changes the page colour with `SetBackgroundColour` also keeps the game light. The preview at the top of **Colours** tells you which colour keeps the game light.
 

@@ -34,7 +34,7 @@ Try to make a game that is different from the others, with a new idea. This is n
 
 ### Easy puzzles
 
-Do not make the puzzles too difficult. The judges play for only two hours. A player who cannot solve one puzzle can possibly miss half your game. You do need *some* challenges. Try to get the balance correct.
+Do not make the puzzles too difficult. The judges play for only two hours. If a player cannot solve one puzzle, they can miss half your game. You do need *some* challenges. Try to get the balance correct.
 
 ### Compare to other entries
 
@@ -46,13 +46,13 @@ Look at some entries from past years. See what works and what does not, and see 
 
 Put a system in the game that helps players get to the end. They have only two hours. If they cannot solve a puzzle, and there is no way to get help, they will not see the end of your game. Make sure that the hints are good (easy to follow) and complete (they help with each possible problem).
 
-IFComp needs a walkthrough to show that the player can win the game. But a long list of commands is not very useful to a player. A better walkthrough tells the player what to do, not what to type. It gets them to the end, and they can possibly still enjoy the game.
+IFComp needs a walkthrough to show that the player can win the game. But a long list of commands is not very useful to a player. A better walkthrough tells the player what to do, not what to type. It gets them to the end, and they can still enjoy the game.
 
 ### About
 
 Add an "about" command. In it, tell people who wrote the game, and thank the people who helped you. Include a version number.
 
-Thank your beta-testers here. If you do not, judges can possibly give you a lower score.
+Thank your beta-testers here. If you do not, some judges give you a lower score.
 
 ### Implement everything
 
@@ -64,7 +64,7 @@ Or submit a game without a command line, such as a gamebook.
 
 Some games have feelies. In the past, commercial adventure games came with posters, comic books, cards that you could scratch and smell, and other things. Often, this was to stop piracy. Now, feelies are virtual, so you cannot really touch them. But they are popular, and they can make a game look professional.
 
-But players can easily miss feelies. If they play online, they possibly do not know that the feelies exist. Quest Viva helps with this. You can put images, videos and audio directly into your game, and it has a cover art setting.
+But players can easily miss feelies. If they play online, they often do not know that the feelies exist. Quest Viva helps with this. You can put images, videos and audio directly into your game, and it has a cover art setting.
 
 ### The user interface
 
@@ -72,7 +72,7 @@ Remember that almost all players play online.
 
 Think carefully about which parts of the user interface you want. By default, Quest Viva gives you a command line, links in the text, and the panes on the right. Think about whether all of them are correct for your game.
 
-If you turn off the command line, the game is much easier to make, because the player can do far fewer things. But the player no longer feels free to try anything. For a traditional game, you possibly want only the command line.
+If you turn off the command line, the game is much easier to make, because the player can do far fewer things. But the player no longer feels free to try anything. For a traditional game, it is often best to use only the command line.
 
 Also think about the colours and the font. Select a font that matches the style of your game, and that is easy to read.
 

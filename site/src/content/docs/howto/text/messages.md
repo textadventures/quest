@@ -155,7 +155,7 @@ msg ("On board ship, directions are forward, aft, port and starboard. Port is on
 
 `s` is not in the list, because it is now short for starboard.
 
-You possibly also want to change the `DefaultHelp` template. This is the text of the HELP command, which tells players to type GO NORTH.
+You can also change the `DefaultHelp` template. This is the text of the HELP command, which tells players to type GO NORTH.
 
 ## Printing square brackets
 

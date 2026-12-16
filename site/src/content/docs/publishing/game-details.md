@@ -38,7 +38,7 @@ Gamebooks also have a **Language** list here. It records the language that your 
 
 **Cover art** is the image that shows next to your game in a catalogue. The recommended format is a 512×512 PNG. Often, the cover shows at a small size. So a cover with one clear image and a title that is easy to read is much better than a detailed picture.
 
-**Description** is a short text, of one or two paragraphs. It tells a possible player what your game is, and why they possibly want to play it. It shows on the game's listing page, not in the game itself. So write it for a person who decides whether to start the game, not for a person who already plays it.
+**Description** is a short text, of one or two paragraphs. It tells a possible player what your game is, and why it is worth playing. It shows on the game's listing page, not in the game itself. So write it for a person who decides whether to start the game, not for a person who already plays it.
 
 ## Where these are used
 

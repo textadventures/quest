@@ -72,7 +72,7 @@ In practice:
 
 - Override the smallest thing that does the job. It is much better to copy one short function than the long function that calls it.
 - Keep a note of what you override. For functions, **Functions** in the tree is that list. But nothing tells you *why* you changed them, so add a comment at the top of your copy.
-- If something does not work correctly after you upgrade to a new version of Quest Viva, look at your overrides first. The original possibly changed, and your copy did not.
+- If something does not work correctly after you upgrade to a new version of Quest Viva, look at your overrides first. Often the original changed, and your copy did not.
 - If you can make the change with an attribute, do that.
 
 ## See also

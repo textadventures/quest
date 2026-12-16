@@ -130,7 +130,7 @@ Libraries can include other libraries, just as the main game does.
 
 Only put objects in a library if you are sure they will not change: they are far easier to edit in the editor.
 
-Put your libraries in an order where the higher ones do not use verbs, types, dynamic templates or functions from the lower ones. Quest Viva does not need this, because a function can be in any library. But one day, your game will possibly not load, and you will not know where the error is. Then make a new test game in the same folder, and add your libraries one at a time, in order. The library that does not load has the error. This works only if the higher libraries do not use the lower ones.
+Put your libraries in an order where the higher ones do not use verbs, types, dynamic templates or functions from the lower ones. Quest Viva does not need this, because a function can be in any library. But one day, your game can fail to load, and you will not know where the error is. Then make a new test game in the same folder, and add your libraries one at a time, in order. The library that does not load has the error. This works only if the higher libraries do not use the lower ones.
 
 A good default order is:
 

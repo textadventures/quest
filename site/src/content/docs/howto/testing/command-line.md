@@ -119,7 +119,7 @@ qv preview mygame.aslx --host
 
 While `qv` runs, any person on that network can play your game and read the files in its folder. So use `--host` only on a network that you trust, such as your home Wi-Fi.
 
-If the phone cannot connect, possibly your computer's firewall stops it. When the firewall asks, let `qv` through. On Windows, `--host` needs a terminal that you run as administrator. Or you can reserve the address one time, with the `netsh` command that its error message gives.
+If the phone cannot connect, your computer's firewall can be the cause. When the firewall asks, let `qv` through. On Windows, `--host` needs a terminal that you run as administrator. Or you can reserve the address one time, with the `netsh` command that its error message gives.
 
 ## Publishing
 
