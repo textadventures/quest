@@ -79,7 +79,7 @@ if (successful) {
 
 ## Scenery and taking
 
-If the player takes an object that's marked as [scenery](/howto/rooms/objects-and-rooms#the-setup-tab), Quest Viva clears the scenery flag for you. Something that the player is carrying isn't scenery any more, and if it stayed scenery, it wouldn't show in the room description wherever they later dropped it.
+If the player takes an object that's marked as [scenery](/howto/rooms/objects-and-rooms#the-setup-tab), and the take succeeds, Quest Viva clears the scenery flag for you. Something that the player is carrying isn't scenery any more, and if it stayed scenery, it wouldn't show in the room description wherever they later dropped it.
 
 ## Hiding carried objects
 

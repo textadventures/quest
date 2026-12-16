@@ -149,7 +149,7 @@ In the illustration below, the border width of both rooms is 3, to show the effe
 
 ### Loops
 
-If rooms connect in a loop, the distance has to be the same whichever way round the player goes. If it isn't, the player's dot is drawn a little further out of place each time they go round. This is especially tricky with diagonal exits, so in a loop it's best either to avoid diagonals or to make every room in the loop the same size of square.
+If rooms connect in a loop, the distance has to be the same whichever way round the player goes. If it isn't, the player's dot is drawn a little further out of place each time they go round. This is especially tricky with diagonal exits. In a loop, don't use diagonals, or make every room in the loop the same size of square.
 
 In this example, the three rooms in the loop are all 2x2 squares, so the diagonal works:
 
@@ -184,7 +184,7 @@ Sometimes two exits go to the same place, so that the player can go _east_ or _i
 
 ## Drawing on the map
 
-As well as the rooms that the map draws by itself, your scripts can draw on it. For example, you can mark where the treasure is buried, draw the route that the player has been told to take, or put a ship in the harbour. The commands for this are in the **Drawing** category of "Add script". This category only appears when the map is on. It's listed below Advanced, at the bottom of the list of categories.
+As well as the rooms that the map draws by itself, your scripts can draw on it. For example, you can mark where the treasure is buried, draw the route that the player should take, or put a ship in the harbour. The commands for this are in the **Drawing** category of "Add script". This category only appears when the map is on. It's listed below Advanced, at the bottom of the list of categories.
 
 ### Grid squares
 

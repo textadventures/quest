@@ -98,7 +98,7 @@ A garment can be worn in more than one way, such as a jacket that's open, half-b
 
 `*` means "nothing" for the descriptor, and "the garment's own setting" for the other three lists. Fill in all four lists, even if every entry is `*`, because a multi-state garment with an empty bonuses list causes an error as soon as the player wears it.
 
-Wear the jacket now and it shows as "a jacket (worn unfastened)", with a "Fasten" verb. We can't use "Open" as the verb name, because that belongs to the container system.
+If the player wears the jacket now, it shows as "a jacket (worn unfastened)", with a "Fasten" verb. Don't use "Open" as the verb name, because the container system uses it.
 
 The verbs in the third list only *show*, so you still have to write them. To write the "fasten" verb:
 
@@ -178,7 +178,7 @@ See the [clothing functions](/reference/functions/clothing) for the full list.
 
 ## Checking before wearing or removing
 
-To stop the player putting something on, [override](/customise/overriding) `TestGarment`. It takes the garment and returns a boolean, so show a message and return false to refuse:
+To stop the player putting something on, [override](/customise/overriding) `TestGarment`. It takes the garment and returns a boolean. To refuse, show a message and return false:
 
 ```quest
 if (GetBoolean(object, "toosmall")) {
@@ -211,7 +211,7 @@ Clearing `worn` and putting it straight back is how you ask "what would the play
 
 ## Renaming a garment
 
-Quest Viva keeps rewriting a worn garment's alias to add "(worn)" and any state descriptor, so setting `alias` directly on a worn garment confuses it. Use `SetAlias (object, alias)`, or `SetListAlias (object, alias, listalias)` if the object pane needs a different name:
+Quest Viva keeps rewriting a worn garment's alias to add "(worn)" and any state descriptor, so setting `alias` directly on a worn garment makes the name wrong. Use `SetAlias (object, alias)`, or `SetListAlias (object, alias, listalias)` if the object pane needs a different name:
 
 ```quest
 SetListAlias (trendy_jacket, "unfashionable jacket", "Unfashionable jacket")

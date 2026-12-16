@@ -85,7 +85,7 @@ The player can't save while this menu is on the screen. For a travel menu, that 
 
 ### Opening up new destinations
 
-As the player progresses, you can give them new places to go by setting the flag on more rooms. Do this wherever it makes sense in your game, such as when they buy a ticket or when the harbour reopens. Add "Set object flag" from the Variables category, select the room and type the flag name `busstop`. In code:
+As the player progresses, you can give them new places to go by setting the flag on more rooms. Do this at the right moment in your game, such as when they buy a ticket or when the harbour reopens. Add "Set object flag" from the Variables category, select the room and type the flag name `busstop`. In code:
 
 ```quest
 SetObjectFlagOn (harbour, "busstop")

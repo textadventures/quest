@@ -137,7 +137,7 @@ From then on, the room description lists the exit, the compass shows it, and the
 
 ## A one-way exit
 
-When you make the exit, clear "Also create the return exit", or delete the return exit after the editor has made it. Nothing else stops the player coming back: there's just no exit to take.
+When you make the exit, clear "Also create the return exit", or delete the return exit after the editor has made it. With no return exit, the player can't come back.
 
 ## A script that decides whether the player can pass
 

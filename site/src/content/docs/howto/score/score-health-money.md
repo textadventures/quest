@@ -66,7 +66,7 @@ There's no built-in SCORE command for the player to type, because the status pan
 
 ### Awarding points only once
 
-`IncreaseScore` adds points every time that it runs, so a command such as JUMP would score again each time the player typed it. For points that belong to one place in your game, put the command in "First time..." (in the "Scripts" category):
+`IncreaseScore` adds points every time that it runs, so a command such as JUMP scores again each time the player types it. For points that belong to one place in your game, put the command in "First time..." (in the "Scripts" category):
 
 ```quest
 msg ("You jump into the air.")
@@ -132,9 +132,9 @@ Your score is 6.
 
 ## Health
 
-Health belongs to the player object. If you have [more than one player object](/howto/player/player-object), each one has its own health, and the status pane shows the current one's.
+Health belongs to the player object. If you have [more than one player object](/howto/player/player-object), each one has its own health, and the status pane shows the health of the current one.
 
-Health is a percentage. It starts at 100 and stays between 0 and 100, so if a script sets it higher or lower, Quest Viva brings it back into range.
+Health is a percentage. It starts at 100 and stays between 0 and 100. If a script sets it higher or lower, Quest Viva changes it back to 100 or 0.
 
 Health is always 100 at the start of the game (and when a different player object becomes the player for the first time), even if you've given the player object a `health` attribute. To start lower, set it in the game's start script, on the `game` object's _Scripts_ tab:
 

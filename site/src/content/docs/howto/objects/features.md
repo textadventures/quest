@@ -57,7 +57,7 @@ For Container, Switchable, Edible and Wearable, the feature alone isn't enough. 
 
 ## Turning a feature off
 
-When you clear a feature, its tab disappears, but anything you set up there would still take effect in the game. So if the feature has settings, the editor lists them and asks what to do:
+When you clear a feature, its tab disappears, but anything you set up there still takes effect in the game. So if the feature has settings, the editor lists them and asks what to do:
 
 - **Keep them** clears the feature and keeps the settings.
 - **Remove them** clears the feature and removes its settings. One **Undo** restores all of them.
@@ -73,4 +73,4 @@ When the game feature "Annotations" is on, every room has a _Notes_ tab: a text 
 
 It's a good place to note a puzzle you've half designed, a reminder that the room description needs rewriting, or which other rooms depend on the state that this room sets. In a large game, a note on its room is much easier to find than one in a separate document.
 
-Notes are saved in your game file and, like all attributes, they're included in the published game, so a determined player could read them.
+Notes are saved in your game file and, like all attributes, they're included in the published game, so a player who looks in the game file can read them.

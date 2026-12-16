@@ -255,7 +255,7 @@ if (ListCount(GetAllChildObjects(this)) > 2) {
 }
 ```
 
-`GetAllChildObjects` counts what's nested inside too, so if the player puts three coins in a bag and then puts the bag in the chest, the game still ends. The script tests for "more than two" rather than "exactly three". It's a good habit, because the player can always arrive at a number that you didn't expect.
+`GetAllChildObjects` counts what's nested inside too, so if the player puts three coins in a bag and then puts the bag in the chest, the game still ends. The script tests for "more than two" rather than "exactly three". It's a good habit to write tests like this, because the player can always reach a number that you didn't expect.
 
 ## See also
 
