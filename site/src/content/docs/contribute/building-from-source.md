@@ -19,7 +19,7 @@ You'll need the [.NET 11 SDK](https://dotnet.microsoft.com/en-us/download), plus
 dotnet workload install wasm-tools
 ```
 
-Any editor works (Visual Studio, VS Code, JetBrains Rider), or you can just use the `dotnet` CLI directly, as the examples below do. To work on the editor's user interface or the documentation site as well, you'll also need [Node.js](https://nodejs.org/) version 22 or later.
+Any editor works (Visual Studio, VS Code, JetBrains Rider), or you can just use the `dotnet` CLI directly, as the examples below do. To work on the editor's user interface or the documentation site, you'll also need [Node.js](https://nodejs.org/) version 22 or later.
 
 ### Compiling
 
@@ -101,7 +101,7 @@ Every page on the live site has an "Edit page" link at the bottom, which opens t
 
 ## Tests and checks
 
-Continuous integration runs all of these on every pull request, except the end-to-end tests, so it's worth running the ones that apply to your change before you open one.
+Continuous integration runs all of these on every pull request, except the end-to-end tests. Run the ones that apply to your change before you open one.
 
 | You changed | Run |
 |---|---|

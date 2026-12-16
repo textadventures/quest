@@ -15,7 +15,7 @@ Quest Viva is open source, so you can check everything here against [the code on
 ## What stays on your device
 
 - **Games you create or open** are read from and saved to files and folders you choose. In the web app, drafts you haven't saved to a folder are kept in your browser's storage.
-- **Saved games** (progress in games you play) are kept in your browser's storage, or in the desktop app's own storage, unless you save one to a file.
+- **Saved games** (progress in games you play) are kept in your browser's storage, or in the desktop app's own storage. If you save one to a file, it goes to that file.
 - **Settings**, such as the light or dark theme, are kept in the same place.
 
 None of this is sent anywhere. Clearing your browser's site data, or uninstalling the desktop app, deletes it.

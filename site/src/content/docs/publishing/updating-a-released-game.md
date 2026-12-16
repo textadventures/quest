@@ -33,9 +33,9 @@ Saves that the Quest player keeps itself are different. These are the saves that
 
 - **Change the version.** On the _Setup_ tab, update "Version" (the label that players see) and "Version Code" (a number that only goes up). Both show when the player types `VERSION`, and at the top of a [transcript](/howto/testing/transcripts), so a bug report can be tied to a build. See [Game details](/publishing/game-details).
 - **Test before you release, not after.** A bug that you release is frozen into every save made with that build. Play through the game with the [debugger](/howto/testing/debugging). Run a [walkthrough](/howto/testing/walkthroughs) to check that the main route still works.
-- **Fix early.** The sooner after release a fix goes out, the fewer saves there are that will never get it.
+- **Fix early.** The sooner you release a fix, the fewer saves there are that will never get it.
 - **Tell players in your release notes.** Tell them that they need to start a new game to see the changes. Some will happily restart a short game, but with a long one, they might prefer to finish first.
-- **Do not try to fix a save from inside the game.** A save only ever runs the code that it was saved with, so any patching mechanism would have to be complete and correct in the version that the player already has. That's exactly what you can't rely on.
+- **Do not try to fix a save from inside the game.** A save only ever runs the code that it was saved with, so the fix would have to be complete and correct in the version that the player already has. That's exactly what you can't rely on.
 
 ## See also
 

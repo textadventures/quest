@@ -56,7 +56,7 @@ If several things in your game have the same name, later ones overwrite earlier 
 
 So your own libraries should come after the standard libraries, and if you have several of them, the order can matter.
 
-Templates are the exception (dynamic templates aren't). Unless you're adding a new language file, templates are best avoided, and if you are, see [Translating Quest Viva](/customise/other-languages).
+Templates are the exception (dynamic templates aren't). Don't change templates unless you're adding a new language file. If you are, see [Translating Quest Viva](/customise/other-languages).
 
 ## Creating a library
 
@@ -130,7 +130,7 @@ Libraries can include other libraries, just as the main game does.
 
 Only put objects in a library if you're sure they won't change: they're far easier to edit in the editor.
 
-Arrange your libraries so that the ones higher in the list don't use verbs, types, dynamic templates or functions from the ones lower down. Quest Viva doesn't care (as long as a function exists somewhere, it's happy), but sooner or later your game might fail to load, with no clue where the error is. When that happens, create a new test game in the same folder and add your libraries one at a time, in order. The one that won't load has the error, and this only works if the higher libraries don't depend on the lower ones.
+Arrange your libraries so that the ones higher in the list don't use verbs, types, dynamic templates or functions from the ones lower down. Quest Viva doesn't care (as long as a function exists somewhere, it's happy), but one day your game might fail to load, with no clue where the error is. When that happens, create a new test game in the same folder and add your libraries one at a time, in order. The one that won't load has the error, and this only works if the higher libraries don't depend on the lower ones.
 
 A good default order is:
 

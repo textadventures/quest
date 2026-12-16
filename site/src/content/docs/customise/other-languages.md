@@ -73,7 +73,7 @@ Text that you've already written stays as you wrote it. Exits that you made befo
 
 ## Gendered objects
 
-English doesn't give inanimate objects a gender, so the "Type" dropdown on an object's Setup tab usually offers "Inanimate object", "Inanimate objects (plural)" and the character types. Languages that have gender add their own entries there. In a French game, the dropdown also has "Inanimate object (masculine)" and "Inanimate object (feminine)". These set the object's [article](/reference/attributes/all#article) to *le* or *la* and its [gender](/reference/attributes/all#gender) to *il* or *elle*. The library's messages are written in terms of those two attributes, so everything follows:
+English doesn't give inanimate objects a gender, so the "Type" dropdown on an object's Setup tab usually offers "Inanimate object", "Inanimate objects (plural)" and the character types. Languages that have gender add their own entries there. In a French game, the dropdown also has "Inanimate object (masculine)" and "Inanimate object (feminine)". These set the object's [article](/reference/attributes/all#article) to *le* or *la* and its [gender](/reference/attributes/all#gender) to *il* or *elle*. The library's messages are written in terms of those two attributes, so they're always correct:
 
 ```
 > prendre pomme

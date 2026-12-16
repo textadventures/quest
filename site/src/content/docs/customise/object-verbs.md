@@ -70,7 +70,7 @@ orc.displayverbs = ListExclude(orc.displayverbs, "Attack")
 
 Both make a new list, so they work whether or not the object has its own list yet.
 
-Avoid `list add` and `list remove` here. An object whose lists you haven't changed on the _Object_ tab gets them from its type, and changing a type's list stops the game with this error:
+Do not use `list add` and `list remove` here. An object whose lists you haven't changed on the _Object_ tab gets them from its type, and changing a type's list stops the game with this error:
 
 ```
 Error running script: Cannot modify the contents of this list as it is defined by an inherited type. Clone it before attempting to modify.

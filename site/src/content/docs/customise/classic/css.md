@@ -18,7 +18,7 @@ The Appearance and Interface tabs of the `game` object cover most of what you'll
 
 The quickest place for your CSS is **Stylesheet**, under **Advanced** in the tree. The game applies it whenever it starts or the player loads a saved game, so you don't need a script.
 
-The classic interface's own CSS isn't in cascade layers, so your rule only wins over the player's own if it's at least as specific. It also loses to the styles that the player sets on elements themselves (see [When a rule has no effect](#when-a-rule-has-no-effect)).
+The classic interface's own CSS isn't in cascade layers, so your rule wins over the player's own only if it's at least as specific. It also loses to the styles that the player sets on elements themselves (see [When a rule has no effect](#when-a-rule-has-no-effect)).
 
 The rest of this page uses scripts, which work in a game of any version.
 

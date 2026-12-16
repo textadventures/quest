@@ -226,13 +226,13 @@ msg ("Strength " + game.pov.strength + ", agility " + game.pov.agility + ", wits
 
 The stats are now attributes on the player - `strength`, `agility` and `wits` - ready for the rest of the game to use.
 
-The player can still type commands while the form is on screen. If the game shouldn't go any further until they've chosen, `ShowMenu()` or `GetInput()` might suit you better, because the script waits for the answer. [Character creation](/howto/player/character-creation) shows how.
+The player can still type commands while the form is on screen. If the game shouldn't go any further until they've chosen, use `ShowMenu()` or `GetInput()`, because the script waits for the answer. [Character creation](/howto/player/character-creation) shows how.
 
 ## Timers
 
 Quest Viva's own [timers](/howto/time/time-turns-and-timers#real-time-timers) work in whole seconds. For anything finer, run the timer in JavaScript, and use `ASLEvent` to tell the game only about the moments it cares about.
 
-Every `ASLEvent` call runs a script in the game, so calling it on every tick of a fast timer is wasteful, and each call also marks the game as having unsaved progress. Keep the fast parts that only change the look, such as counting, animating and redrawing, in JavaScript.
+Every `ASLEvent` call runs a script in the game, so don't call it on every tick of a fast timer. Each call also marks the game as having unsaved progress. Keep the fast parts that only change the look, such as counting, animating and redrawing, in JavaScript.
 
 This countdown shows the time remaining in tenths of a second, and calls the game once, when it reaches zero. Add it to your `.js` file:
 

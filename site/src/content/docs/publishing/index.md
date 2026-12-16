@@ -129,7 +129,7 @@ After moderation, your game also shows in the **Play** tab of Quest Viva itself,
 
 You don't need to submit it to the Play tab separately, because the Play tab reads the textadventures.co.uk listings live, so its games, categories and search results are the ones from the site. It doesn't show unlisted games, so the beta-testing approach above still works: your testers play from the direct link that you send them.
 
-To release a new version later, publish to **textadventures.co.uk** again. The site knows the game by its ID. So this time, it shows one button to update the game, and its page, reviews and link stay the same. Uploading it yourself works too: publish a new `.quest` file, and use "Upload an updated game file" in the _Edit_ menu on your game's page.
+To release a new version later, publish to **textadventures.co.uk** again. The site knows the game by its ID. So this time, it shows one button to update the game, and the game's page, reviews and link stay the same. Uploading it yourself works too: publish a new `.quest` file, and use "Upload an updated game file" in the _Edit_ menu on your game's page.
 
 First, read [Updating a released game](/publishing/updating-a-released-game). It explains why players who are partway through carry on playing the old version, and what that means for how you fix things.
 

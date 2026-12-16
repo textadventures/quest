@@ -107,7 +107,7 @@ SetCommandPane ("Look;Wait")
 SetPaneContent ("customstatus", "<b>Condition</b><br/>Poisoned")
 ```
 
-The game keeps both when the player loads a saved game. So a game that kept the command list in an attribute of its own, to set it again from the user interface initialisation script, no longer needs to. A pane that you built yourself, with HTML for the classic interface's accordion, becomes one call to "Add a pane", then "Set the content of a pane" to fill it. See [Panes](/customise/panes).
+The game keeps both when the player loads a saved game. So a game that kept the command list in an attribute of its own, to set it again from the user interface initialisation script, no longer needs to. If you built your own pane, with HTML for the classic interface's accordion, replace it with one "Add a pane" command, and fill it with "Set the content of a pane". See [Panes](/customise/panes).
 
 ## Your own JavaScript
 

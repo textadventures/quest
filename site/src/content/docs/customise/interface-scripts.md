@@ -64,7 +64,7 @@ Before hiding the command bar, check that the player can do everything they need
 ## Scrolling, waiting and fading
 
 - **Scroll to new output** - on by default. Turn it off, and new text appears without the page scrolling to it, so the player reads at their own pace. Turn it back on afterwards.
-- **Continue on a click anywhere** - while the game is waiting for the player (after "Wait for a key press", say), a click anywhere on the text continues, not just the Continue button.
+- **Continue on a click anywhere** - while the game is waiting for the player (after "Wait for a key press", say), a click anywhere on the text continues the game, not just a click on the Continue button.
 - **Fade earlier output** - text from before the player's latest command is faded, so the newest stands out.
 
 Turn it off for a scene, and on again in a later turn. For example, turn it off in a "read letter" command that prints a long letter. Then turn it on again when the player leaves the room:
