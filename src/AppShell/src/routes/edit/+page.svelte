@@ -4,7 +4,8 @@
     import { goto } from "$app/navigation";
     import { base } from "#lib/base-path.js";
     import { get } from "svelte/store";
-    import { isLoaded, isDirty, isEditingField, watchForExternalChanges, markFieldEditing, clearFieldEditing, saveGame, loadingStatus, addElementModal, addJavascriptModalOpen, addLibraryModalOpen, assetManagerOpen, publishModalOpen, codeViewPanelOpen, checkPanelOpen, lastOpenGameError, lastFailedGameBytes, createRoom, createObject, createPage, createFunction, createTimer, createWalkthrough, createTemplate, createDynamicTemplate, createObjectType, createJavascript, createIncludedLibrary, moveElementModal, moveElement, moveToFolderModal, setFunctionFolder, treePanelVisible, backupReminderFocusPending, codeViewCloseRequested, mapPanelOpen, isGamebook, previewPane, closePreviewPane, debuggerPanelOpen } from "#lib/editor-store.js";
+    import { isLoaded, isDirty, isEditingField, watchForExternalChanges, markFieldEditing, clearFieldEditing, saveGame, loadingStatus, addElementModal, addJavascriptModalOpen, addLibraryModalOpen, assetManagerOpen, publishModalOpen, codeViewPanelOpen, checkPanelOpen, lastOpenGameError, lastFailedGameBytes, createRoom, createObject, createPage, createFunction, createTimer, createWalkthrough, createTemplate, createDynamicTemplate, createObjectType, createJavascript, createIncludedLibrary, moveElementModal, moveElement, moveToFolderModal, setFunctionFolder, treePanelVisible, backupReminderFocusPending, codeViewCloseRequested, mapPanelOpen, isGamebook, previewPane, closePreviewPane, debuggerPanelOpen, needsBackup } from "#lib/editor-store.js";
+    import { warnBeforeCloseWithoutBackup } from "#lib/backup-warning-store.js";
     import Toolbar from "#components/Toolbar.svelte";
     import UpgradeBanner from "#components/UpgradeBanner.svelte";
     import LibraryReloadBanner from "#components/LibraryReloadBanner.svelte";
@@ -213,8 +214,11 @@
     // awaited here — the page may already be gone by the time an async write
     // settles — so the beforeunload warning below stays as the real safety net
     // for that narrow window.
+    // The same question also comes up for a local draft with changes no backup has, when the
+    // author has asked for that in Settings (backup-warning-store.ts). Nothing to save then, but
+    // saveGame() is a no-op without unsaved edits.
     $effect(() => {
-        if (!$isDirty && !$isEditingField) return;
+        if (!$isDirty && !$isEditingField && !($warnBeforeCloseWithoutBackup && $needsBackup)) return;
         function handleBeforeUnload(e: BeforeUnloadEvent) {
             void saveGame();
             e.preventDefault();

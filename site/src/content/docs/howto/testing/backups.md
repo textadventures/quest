@@ -13,18 +13,30 @@ If you did not select a folder when you made your game, the browser keeps it. It
 - you install the browser again
 - you use a private or incognito window
 - the disk does not have much free space
+- you set Firefox to "Delete cookies and site data when Firefox is closed"
 
 Safari can also clear it when you do not use the editor for seven days.
 
-**Backup…**, in the **File** menu, downloads a `.zip` of your game and its assets. Later, you can import it again with **Import game file** on the **Create** tab.
+Each browser keeps its own drafts. A draft in Chrome does not show in Firefox, or on a different computer. Different addresses also keep different drafts, for example play.questviva.com and play-beta.questviva.com.
 
-Backups are not automatic, so you must remember to make them. When you work on a game on more than one day, the editor shows a reminder. This is a card at the bottom of the list of elements on the left, with a **Download backup** button. Sometimes the list does not show, for example on a phone or when Code view is open. Then the **Saved** sign in the toolbar shows a download icon. Click it to show the reminder again.
+**Backup…**, in the **File** menu, downloads a `.zip` of your game and its assets. Its name has the date and time, for example `My Game 2026-12-15 14-30.zip`. Later, you can import it again with **Import game file** on the **Create** tab. To work on a game in a different browser or on a different computer, make a backup, then import it there.
+
+The editor shows when you have changes that are not in a backup:
+
+- In the toolbar, **Not backed up** shows next to **Saved**. Click it to download a backup.
+- On the **Create** tab, each local draft shows "backed up" and when, or "not backed up". The download button next to a draft also makes a backup.
+
+A draft that you import from a file counts as backed up, because the file has the same game.
+
+Backups are not automatic, so you must remember to make them. When you work on a game on more than one day, the editor also shows a reminder. This is a card at the bottom of the list of elements on the left, with a **Download backup** button. Sometimes the list does not show, for example on a phone or when Code view is open. Then the **Saved** sign in the toolbar shows a download icon. Click it to show the reminder again.
 
 **Remind me later** hides the reminder for a week. It comes back only if you changed the game after that. Do not always hide it. Make a backup from time to time.
 
-When the reminder first shows, the editor also asks the browser to keep its storage when space is low. Firefox asks you if you allow this. Other browsers decide themselves. If the browser agrees, the reminder waits for a month, not a week. But keep making backups, because the browser can still clear its storage in the other ways above.
+When the reminder first shows, the editor also asks the browser to keep its storage when space is low. Firefox asks you if you allow this. Other browsers decide themselves. If the browser agrees, the reminder waits for a month, not a week. In Firefox, it always waits for a week, because Firefox can delete its storage when it closes, even if it agreed to keep it. Keep making backups, because the browser can still clear its storage in the other ways above.
 
-Keep more than the latest backup. You possibly keep only one backup, and replace it each time. Then you can make a backup immediately after you break something, and you cannot go back to the game as it was before. So keep a dated `.zip` from time to time, for example after you complete a room or before a large change. This costs almost nothing. Then you can always go back to a recent version that works, not only to the latest version.
+The editor can also warn you when you close its tab and you have changes that are not in a backup. To set this, open **Settings** and use **Warn before closing a game that isn't backed up**. In Firefox, this is on at first. In other browsers, it is off at first. The browser shows its own question, for example "Leave site?".
+
+Keep more than the latest backup. If you keep only one backup and replace it each time, a mistake can get into it. For example, you break something and then make a backup without noticing. Now the backup has the broken game too, and you cannot go back to the version that worked. So keep some of the dated `.zip` files, for example after you complete a room or before a large change. This costs almost nothing, and you can always go back to a recent version that works.
 
 ## Games saved to a folder
 

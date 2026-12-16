@@ -2,6 +2,9 @@ import { unzipSync } from "fflate";
 import { isJunkAssetName, isLibraryAslxContent, type AssetInfo, type FileAdapter, type SaveAsResult } from "./types";
 import { resolveOpfsDir, removeOpfsFile, removeOpfsDir, writeOpfsFile } from "./opfs-writer";
 import { isOpfsTempFile, OPFS_TEMP_SUFFIX, readFileOrSaved } from "./opfs-safe-write";
+import { draftNeedsBackup, persistenceSurvivesRestart } from "./backup-info";
+
+export { backupZipName, draftNeedsBackup, persistenceSurvivesRestart } from "./backup-info";
 
 // Local drafts live in OPFS under games/<gameId>/, alongside the game's own asset
 // files and a small meta.json used by the drafts list so it doesn't need to load
@@ -28,6 +31,11 @@ interface DraftMeta {
     // along with it on delete. Keeps its old name so drafts saved before the
     // banner became a reminder card keep their state.
     backupBannerResolvedAt?: number;
+    // When the draft was last backed up: downloaded with Backup… in the editor or the download
+    // button on the Create tab, or imported from a file, which is a copy of it as it was then.
+    // Unlike backupBannerResolvedAt, "Remind me later" doesn't set it. The draft has changes no
+    // backup has while lastModified is later, or this is unset (see draftNeedsBackup).
+    lastBackupAt?: number;
 }
 
 function dirPath(gameId: string): string[] {
@@ -89,14 +97,47 @@ export async function shouldShowBackupReminder(gameId: string, storagePersisted:
     if (!oldEnough) return false;
     const resolvedAt = meta.backupBannerResolvedAt;
     if (resolvedAt == null) return true;
-    const wait = storagePersisted ? PERSISTED_REMINDER_AFTER_MS : REMINDER_AFTER_MS;
+    const wait = storagePersisted && persistenceSurvivesRestart() ? PERSISTED_REMINDER_AFTER_MS : REMINDER_AFTER_MS;
     return meta.lastModified > resolvedAt && Date.now() - resolvedAt >= wait;
 }
 
+// Every change to a draft's meta.json reads it, changes it and writes it back, and a save, an
+// asset change and a backup can all do that at once: one can then write over another's change
+// (saveCount, lastModified, lastBackupAt). So each draft's changes take turns, through a queue.
+// The editor and the Create tab are the same page, so a queue here covers both of them.
+const _metaQueues = new Map<string, Promise<void>>();
+function updateMeta(gameId: string, change: (meta: DraftMeta | null) => DraftMeta | null): Promise<void> {
+    const next = (_metaQueues.get(gameId) ?? Promise.resolve()).then(async () => {
+        const updated = change(await readMeta(gameId));
+        if (updated) await writeMeta(gameId, updated);
+    });
+    // Later changes run whether or not this one failed; its own caller still sees the failure.
+    const settled = next.catch(() => {});
+    _metaQueues.set(gameId, settled);
+    void settled.then(() => { if (_metaQueues.get(gameId) === settled) _metaQueues.delete(gameId); });
+    return next;
+}
+
+// "Remind me later": puts the reminder off without counting as a backup.
 export async function markBackupReminderResolved(gameId: string): Promise<void> {
+    await updateMeta(gameId, meta => meta && { ...meta, backupBannerResolvedAt: Date.now() });
+}
+
+// A real backup: records it, and puts the reminder off as "Remind me later" does. backedUpAt is
+// when the backup started reading the draft, so a change saved while it was reading counts as
+// newer than the backup, as it may not be in it.
+export async function markDraftBackedUp(gameId: string, backedUpAt = Date.now()): Promise<void> {
+    await updateMeta(gameId, meta => meta && { ...meta, backupBannerResolvedAt: backedUpAt, lastBackupAt: backedUpAt });
+}
+
+export async function getDraftNeedsBackup(gameId: string): Promise<boolean> {
     const meta = await readMeta(gameId);
-    if (!meta) return;
-    await writeMeta(gameId, { ...meta, backupBannerResolvedAt: Date.now() });
+    return meta ? draftNeedsBackup(meta) : false;
+}
+
+// Asset changes count as changes to the draft, for the drafts list and draftNeedsBackup.
+async function touchMeta(gameId: string): Promise<void> {
+    await updateMeta(gameId, meta => meta && { ...meta, lastModified: Date.now() });
 }
 
 // Asks the browser not to clear this site's storage under storage pressure.
@@ -127,6 +168,7 @@ export interface LocalDraftSummary {
     gameId: string;
     filename: string;
     lastModified: number;
+    lastBackupAt?: number;
 }
 
 export async function listLocalDrafts(): Promise<LocalDraftSummary[]> {
@@ -136,7 +178,7 @@ export async function listLocalDrafts(): Promise<LocalDraftSummary[]> {
     for await (const [name, handle] of root as unknown as AsyncIterable<[string, FileSystemHandle]>) {
         if (handle.kind !== "directory") continue;
         const meta = await readMeta(name);
-        if (meta) drafts.push({ gameId: name, filename: meta.filename, lastModified: meta.lastModified });
+        if (meta) drafts.push({ gameId: name, filename: meta.filename, lastModified: meta.lastModified, lastBackupAt: meta.lastBackupAt });
     }
     return drafts;
 }
@@ -176,7 +218,7 @@ export async function createLocalDraft(
         if (!options?.replace) throw new DraftExistsError(gameId);
         const data = typeof bytes === "string" ? new TextEncoder().encode(bytes) : bytes;
         await writeOpfsFile(dirPath(gameId), filename, data);
-        await writeMeta(gameId, { filename, lastModified: Date.now(), saveCount: 1 });
+        await updateMeta(gameId, () => ({ filename, lastModified: Date.now(), saveCount: 1 }));
         if (existing.filename !== filename) {
             await removeOpfsFile(dirPath(gameId), existing.filename);
             await removeOpfsFile(dirPath(gameId), existing.filename + OPFS_TEMP_SUFFIX);
@@ -265,6 +307,7 @@ export async function createLocalDraftFromFile(file: File, resolveClash: Resolve
         const target = await resolveImportGameId(raw, file.name, resolveClash);
         if (!target) return { kind: "cancelled" };
         const adapter = await createLocalDraft(target.gameId, target.filename, target.bytes, { replace: target.replace });
+        await markImportBackedUp(adapter, new Set());
         return { kind: "opened", bytes: target.bytes, adapter };
     }
 
@@ -301,11 +344,23 @@ async function openZipEntry(
     const gameBytes = target.bytes;
 
     const adapter = await createLocalDraft(target.gameId, target.filename, gameBytes, { replace: target.replace });
+    const fromFile = new Set<string>();
     for (const [name, bytes] of Object.entries(entries)) {
         if (name === gameEntryName || name.endsWith("/") || isMacZipJunk(name)) continue;
         await adapter.putAsset(basename(name), new Blob([new Uint8Array(bytes)]));
+        fromFile.add(basename(name));
     }
+    // After the assets, which count as changes.
+    await markImportBackedUp(adapter, fromFile);
     return { bytes: gameBytes, adapter };
+}
+
+// An imported draft is backed up: the file it came from has just what the draft has. Unless it
+// replaced a draft that keeps assets the file doesn't have (replacing keeps the old draft's
+// assets), which may then be in no backup.
+async function markImportBackedUp(adapter: LocalDraftAdapter, assetsFromFile: Set<string>): Promise<void> {
+    const kept = (await adapter.listAssets()).some(asset => !assetsFromFile.has(asset.key));
+    if (!kept) await markDraftBackedUp(adapter.gameId);
 }
 
 // Pulls the <gameid> value out of raw .aslx XML before the game is loaded through
@@ -382,28 +437,30 @@ export class LocalDraftAdapter implements FileAdapter {
         // Preserve the existing meta (backupBannerResolvedAt and the rest) rather than
         // overwriting wholesale. This runs on every save, so clobbering here would
         // silently reset the backup reminder's state on the very next edit.
-        const existing = await readMeta(this._gameId);
-        const now = Date.now();
-        const previousSaveCount = existing?.saveCount ?? 0;
-        const saveCount = previousSaveCount + 1;
-        let firstEditedAt = existing?.firstEditedAt;
-        let editedOnLaterDay = existing?.editedOnLaterDay;
-        if (saveCount >= EDITED_SAVE_COUNT) {
-            if (firstEditedAt == null) {
-                // Already edited before firstEditedAt was kept: old enough.
-                if (previousSaveCount >= EDITED_SAVE_COUNT) editedOnLaterDay = true;
-                firstEditedAt = now;
-            } else if (!editedOnLaterDay && localDay(now) !== localDay(firstEditedAt)) {
-                editedOnLaterDay = true;
+        const filename = this._filename;
+        await updateMeta(this._gameId, existing => {
+            const now = Date.now();
+            const previousSaveCount = existing?.saveCount ?? 0;
+            const saveCount = previousSaveCount + 1;
+            let firstEditedAt = existing?.firstEditedAt;
+            let editedOnLaterDay = existing?.editedOnLaterDay;
+            if (saveCount >= EDITED_SAVE_COUNT) {
+                if (firstEditedAt == null) {
+                    // Already edited before firstEditedAt was kept: old enough.
+                    if (previousSaveCount >= EDITED_SAVE_COUNT) editedOnLaterDay = true;
+                    firstEditedAt = now;
+                } else if (!editedOnLaterDay && localDay(now) !== localDay(firstEditedAt)) {
+                    editedOnLaterDay = true;
+                }
             }
-        }
-        await writeMeta(this._gameId, {
-            ...existing,
-            filename: this._filename,
-            lastModified: now,
-            saveCount,
-            firstEditedAt,
-            editedOnLaterDay,
+            return {
+                ...existing,
+                filename,
+                lastModified: now,
+                saveCount,
+                firstEditedAt,
+                editedOnLaterDay,
+            };
         });
     }
 
@@ -415,6 +472,7 @@ export class LocalDraftAdapter implements FileAdapter {
     async putAsset(key: string, data: Blob): Promise<void> {
         const bytes = new Uint8Array(await data.arrayBuffer());
         await writeOpfsFile(dirPath(this._gameId), key, bytes);
+        await touchMeta(this._gameId);
     }
 
     async getAsset(key: string): Promise<Blob | null> {
@@ -447,6 +505,7 @@ export class LocalDraftAdapter implements FileAdapter {
     async deleteAsset(key: string): Promise<void> {
         await removeOpfsFile(dirPath(this._gameId), key);
         await removeOpfsFile(dirPath(this._gameId), key + OPFS_TEMP_SUFFIX);
+        await touchMeta(this._gameId);
     }
 
     async reload(): Promise<Uint8Array> {

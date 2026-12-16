@@ -23,7 +23,7 @@
         codeViewPanelOpen, mapPanelOpen,
         codeViewCloseRequested,
         applyPendingCodeViewEdits,
-        showBackupReminder, treePanelVisible, revealBackupReminder,
+        showBackupReminder, treePanelVisible, revealBackupReminder, needsBackup,
     } from "#lib/editor-store.js";
     import { hasActiveCmView, cmUndo, cmRedo } from "#lib/code-editor-registry.js";
     import { settingsModalOpen } from "#lib/settings-store.js";
@@ -92,6 +92,13 @@
         saving = true;
         try { await saveGameAs(); } finally { saving = false; }
     }
+
+    // When the "Saved" chip stands in for the backup reminder card: only while nothing is unsaved,
+    // saving or failed, which take the chip's place first.
+    const reminderChipShown = $derived(
+        !$saveError && !$isSaving && !$isDirty && !$isEditingField
+            && !!$gameFilename && $showBackupReminder && !$treePanelVisible,
+    );
 
     async function handleBackup() {
         if (!(await applyPendingCodeViewEdits())) return;
@@ -284,7 +291,7 @@
                             onclick={handleSaveNow}
                             title={t("toolbar.saveNow")}
                         ><Circle size={8} fill="currentColor" /> <span class="hidden lg:inline">{t("toolbar.unsaved")}</span></button>
-                    {:else if $gameFilename && $showBackupReminder && !$treePanelVisible}
+                    {:else if reminderChipShown}
                         <!-- Stands in for the backup reminder card while the tree isn't shown. The
                              download icon takes the check's place, so the chip keeps its width. -->
                         <button
@@ -298,6 +305,20 @@
                         <span class="save-chip save-chip-saved shrink-0"><Check size={13} /> <span class="hidden lg:inline">{t("toolbar.saved")}</span></span>
                     {/if}
                 </span>
+                <!-- A local draft with changes no backup has: saved, but only in this browser,
+                     which may clear it (see backup-warning-store.ts). Downloads a backup. Not while
+                     the "Saved" chip stands in for the reminder card, which says the same. Outside
+                     the status region, so it isn't read out after every save. -->
+                {#if $gameFilename && $needsBackup && !reminderChipShown}
+                    <button
+                        type="button"
+                        class="save-chip save-chip-not-backed-up shrink-0"
+                        onclick={handleBackup}
+                        disabled={saving}
+                        title={t("toolbar.notBackedUpTitle")}
+                        aria-label={t("toolbar.notBackedUpTitle")}
+                    ><Download size={13} /> <span class="hidden lg:inline">{t("toolbar.notBackedUp")}</span></button>
+                {/if}
             </div>
         </AppBar.Lead>
         <AppBar.Trail>
@@ -454,6 +475,17 @@
     }
     .save-chip-backup {
         cursor: pointer;
+    }
+    /* Not a warning, but not the all-clear green either. Next to the "Saved" chip, so it doesn't
+       need that chip's left margin. */
+    .save-chip-not-backed-up {
+        margin-left: 0.375rem;
+        color: var(--color-primary-600-400);
+        background-color: color-mix(in srgb, var(--color-primary-500) 12%, transparent);
+        cursor: pointer;
+    }
+    .save-chip-not-backed-up:hover {
+        text-decoration: underline;
     }
     .save-chip-backup:hover {
         text-decoration: underline;

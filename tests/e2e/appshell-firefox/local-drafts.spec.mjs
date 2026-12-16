@@ -31,6 +31,9 @@ test('local-drafts', async ({ baseURL }) => {
     await ignoreFileChooserCancel(page);
     page.on('pageerror', err => console.log(`[${browserType}] [pageerror]`, err.message));
     page.on('console', msg => { if (msg.type() === 'error') console.log(`[${browserType}] [console.error]`, msg.text()); });
+    // Firefox warns before leaving a draft that isn't backed up (backup-warning-store.ts). The
+    // reload below is meant to leave the editor, so say yes rather than leave it to Playwright.
+    page.on('dialog', dialog => { if (dialog.type() === 'beforeunload') void dialog.accept(); });
 
     async function run() {
         await page.goto(`${baseUrl}/open`);

@@ -17,7 +17,7 @@
     import { pickFile } from "#lib/filesystem/file-picker.js";
     import {
         listLocalDrafts, loadLocalDraft, deleteLocalDraft, createLocalDraftFromFile,
-        createLocalDraftFromZipEntry,
+        createLocalDraftFromZipEntry, markDraftBackedUp, draftNeedsBackup, backupZipName,
     } from "#lib/filesystem/local-adapter.js";
     import type { LocalDraftSummary, ZipEntries, DraftClashChoice } from "#lib/filesystem/local-adapter.js";
     import { triggerDownload } from "#lib/filesystem/download.js";
@@ -334,6 +334,8 @@
     // invalid state via Code View) can still be gotten out of the browser complete with its
     // assets, to fix elsewhere or send to someone for help, rather than being permanently stuck.
     async function handleDownloadDraft(gameId: string, filename: string) {
+        // Before reading, as in backupGame(): a change saved meanwhile may not be in the backup.
+        const backedUpAt = Date.now();
         const loaded = await loadLocalDraft(gameId);
         if (!loaded) {
             error = t("openPage.couldNotReadDraft");
@@ -345,7 +347,9 @@
             if (blob) zipEntries[asset.key] = new Uint8Array(await blob.arrayBuffer());
         }
         const zipBytes = zipSync(zipEntries);
-        triggerDownload(zipBytes, filename.replace(/\.aslx$/i, "") + ".zip");
+        triggerDownload(zipBytes, backupZipName(filename));
+        await markDraftBackedUp(gameId, backedUpAt);
+        await refreshDrafts();
     }
 
     // Removes a Recent entry only — never touches the actual file on disk.
@@ -492,7 +496,14 @@
                                 onclick={() => handleOpenDraft(draft.gameId)}
                             >
                                 <span class="font-medium truncate">{draft.filename}</span>
-                                <span class="text-xs text-surface-600-400">{relativeTime(draft.lastModified)}</span>
+                                <span class="text-xs text-surface-600-400">
+                                    {relativeTime(draft.lastModified)} ·
+                                    {#if draftNeedsBackup(draft)}
+                                        <span class="text-warning-700-300">{t("openPage.draftNotBackedUp")}</span>
+                                    {:else}
+                                        {t("openPage.draftBackedUp", { when: relativeTime(draft.lastBackupAt!) })}
+                                    {/if}
+                                </span>
                             </button>
                             <button
                                 type="button"
