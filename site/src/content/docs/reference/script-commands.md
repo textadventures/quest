@@ -51,7 +51,7 @@ variable => { script }
 ask (string question) {script}
 ```
 
-**Superseded:** the editor does not offer this command now. Use the [Ask](/reference/functions/user-interface#ask) function. It asks the same question in the same way, but it returns the answer. So it can go directly in an `if`, and the script continues on the next line. `ask` still runs, and you can still edit it in games that use it.
+**Superseded:** the editor no longer offers this command. Use the [Ask](/reference/functions/user-interface#ask) function instead. It asks the same question in the same way but returns the answer, so it can go directly in an `if`, and the script continues on the next line. `ask` still runs, and you can still edit it in games that use it.
 
 Shows "Yes" and "No" as numbered links in the transcript for the user to answer the specified question, and then runs the nested script.
 
@@ -115,7 +115,7 @@ You can also specify the object name to use. If not specified, an id will be aut
 create exit ("exit_to_garden", "northwest", fromRoom, toRoom, "northwestdirection")
 ```
 
-Usually it is easier to make an exit in the editor as usual, and make it not visible. Then, during the game, make the exit visible. You do not have to create an exit.
+It's usually easier to make the exit in the editor in the normal way, set it to not visible, and then make it visible during the game. That way, you don't have to create an exit at all.
 
 ## create timer
 ```quest
@@ -135,7 +135,7 @@ o.interval = 10
 EnableTimer(o)
 ```
 
-It is generally easier to create the timer in the editor, but have it disabled, and then enable it when required.
+It's generally easier to create the timer in the editor, but have it disabled, and then enable it when required.
 
 ## create turnscript
 ```quest
@@ -153,7 +153,7 @@ o.script => {
 o.enabled = true
 ```
 
-It is generally easier to create the turn script in the editor, but have it disabled, and then enable it when required.
+It's generally easier to create the turn script in the editor, but have it disabled, and then enable it when required.
 
 ## destroy
 ```quest
@@ -215,7 +215,7 @@ finish
 msg ("Thanks for playing.")
 ```
 
-If you do not want anything after `finish` to run, make it the last line of the script.
+If you don't want anything after `finish` to run, make it the last line of the script.
 
 ## firsttime
 ```quest
@@ -282,13 +282,13 @@ For more on how and why to use `foreach`, see [Using Lists](/howto/scripting/lis
 get input {script}
 ```
 
-**Superseded:** the editor does not offer this command now. Use the [GetInput](/reference/functions/user-interface#getinput) function. It waits for the player and returns what they typed, so the rest of the script can continue below it. `get input` still runs, and you can still edit it in games that use it.
+**Superseded:** the editor no longer offers this command. Use the [GetInput](/reference/functions/user-interface#getinput) function instead. It waits for the player and returns what they typed, so the rest of the script can carry on below it. `get input` still runs, and you can still edit it in games that use it.
 
 Waits for the user to type some text, then runs the nested script.
 
 The nested script can evaluate the "result" string variable to work with the user's input.
 
-The script that runs `get input` does not wait for the answer. It continues at once. If it is the script of a command, that command's turn ends there. So the game's [turn scripts](/howto/time/time-turns-and-timers#turn-scripts) run before the player types anything, while the prompt waits. They do not run again when the player answers. With `GetInput()`, the turn ends only when the player answers, so turn scripts run after it.
+The script that runs `get input` doesn't wait for the answer: it carries straight on, and if it's a command's script, that command's turn ends there. So the game's [turn scripts](/howto/time/time-turns-and-timers#turn-scripts) run before the player has typed anything, while the prompt is still waiting, and don't run again once they answer. With `GetInput()`, the turn doesn't end until the player has answered, so turn scripts run after it.
 
 Example:
 
@@ -412,13 +412,13 @@ on ready { script }
 
 Runs the nested script when any callbacks have finished.
 
-For example, with an [ask](#ask) or [get input](#get-input) script command, Quest Viva waits for the player's answer, and then runs the nested scripts. But other scripts at the same level run at once. If you do not want this, use "on ready". Then the script runs only after the player types a command or answers the question.
+For example, with an [ask](#ask) or [get input](#get-input) script command, Quest Viva waits for the player's answer, and then runs the nested scripts. Any other scripts at the same level run straight away, though. If you don't want that, use "on ready", so that the script only runs after the player has typed a command or answered the question.
 
-The Core library uses it, for example, to show a room description only after a question in "before enter" is answered. Then the room description does not show while the question is still on the screen.
+The Core library uses it, for example, to show a room description only after a question in "before enter" is answered, so that the description doesn't show while the question is still on the screen.
 
-Usually you do not need this command in your own games. To run a script after an "ask", put it in the "ask" script block.
+You don't usually need this command in your own games. If you want a script to run after an "ask", you can just put it in the "ask" script block.
 
-Note that this does not wait for scripts attached to functions to work (such as `Ask` and `ShowMenu`). see [Saving while a question is waiting](/howto/scripting/asking-the-player#saving-while-a-question-is-waiting)
+Note that this doesn't wait for scripts attached to functions to work (such as `Ask` and `ShowMenu`). See [Saving while a question is waiting](/howto/scripting/asking-the-player#saving-while-a-question-is-waiting)
 
 ## picture
 ```quest
@@ -445,7 +445,7 @@ Raises a UI request. The request name must be specified directly - it is not a s
 request(UpdateLocation, "The Kitchen")
 ```
 
-The `request` script command comes from the Quest 5.0 interface, which used HTML but was not a full browser. From Quest 5.3, the game and the interface talk to each other with JavaScript. So `request` is mostly obsolete. Use the alternative in the table below when there is one.
+The `request` script command is a throwback to the Quest 5.0 interface, which used HTML but wasn't a full browser. From Quest 5.3, the game and the interface talk to each other with JavaScript, so `request` is mostly obsolete. Use the alternative in the table below when there is one.
 
 Valid request names, what they do, and their modern alternative:
 
@@ -473,7 +473,7 @@ Valid request names, what they do, and their modern alternative:
 | `UpdateLocation` | Updates the location bar with the parameter text. | [JS.QuestUI.setLocation(location)](/reference/js/#layout-and-panes) |
 | `Wait` | Waits for the player to press a key. Parameter is ignored. | [WaitForKeyPress](/reference/functions/user-interface#waitforkeypress) (which is just this request) |
 
-`FontName` and `FontSize` are not listed above: they now raise an error rather than do anything, so use [SetFontName](/reference/functions/user-interface#setfontname) and [SetFontSize](/reference/functions/user-interface#setfontsize) instead.
+`FontName` and `FontSize` aren't listed above: they now raise an error rather than do anything, so use [SetFontName](/reference/functions/user-interface#setfontname) and [SetFontSize](/reference/functions/user-interface#setfontsize) instead.
 
 ## requestsave
 ```quest
@@ -491,7 +491,7 @@ While the game's [cansave](/reference/attributes/all#cansave) attribute is false
 requestspeak (string text)
 ```
 
-This was for reading the given text aloud. **It does nothing in Quest Viva.** No player does it. It is here only because games written for earlier versions of Quest can have it.
+This was for reading the given text aloud. **It does nothing in Quest Viva**, because none of the players implement it. It's only listed here because games written for earlier versions of Quest might contain it.
 
 This replaces `request (Speak, "some text")`, which is equally inert.
 
@@ -533,15 +533,15 @@ You only need to use the "set" command if you are constructing the attribute nam
 show menu (string caption, stringdictionary or stringlist options, boolean allow cancel) {script}
 ```
 
-**Superseded:** the editor does not offer this command now. Use the [ShowMenu](/reference/functions/user-interface#showmenu) function. It shows the same menu, but it returns the chosen option, so the rest of the script can continue below it. `show menu` still runs, and you can still edit it in games that use it.
+**Superseded:** the editor no longer offers this command. Use the [ShowMenu](/reference/functions/user-interface#showmenu) function instead. It shows the same menu but returns the chosen option, so the rest of the script can carry on below it. `show menu` still runs, and you can still edit it in games that use it.
 
-Shows the options as a numbered list of links in the transcript, and then runs the nested script. The script can read the variable "result", which has the player's choice. If you give a dictionary of options, "result" is the key. If you give a list of options, it is the list item.
+Shows the options as a numbered list of links in the transcript, and then runs the nested script. The script can read the variable "result", which holds the player's choice. If you give a dictionary of options, "result" is the key. If you give a list of options, it is the list item.
 
 As with [get input](#get-input), the game's turn scripts run as soon as the menu is shown, not after the player chooses. The [ShowMenu](/reference/functions/user-interface#showmenu) function, in either form, runs them after the choice.
 
-If the "allow cancel" parameter is **true**, any command that is not an option number closes the menu. Then the variable "result" is [null](/reference/attributes/types#null). If it is **false**, the game ignores anything else that the player types.
+If the "allow cancel" parameter is **true**, any command that is not an option number closes the menu. The variable "result" is then [null](/reference/attributes/types#null). If it's **false**, the game ignores anything else that the player types.
 
-This command suspends the script mid-turn, so the player cannot save while the menu is up. For a menu that ends the turn first, leaving saving available while the player chooses, use the [ShowMenu](/reference/functions/user-interface#showmenu) function's callback form, `ShowMenu (caption, options, allow cancel) { script }`.
+This command suspends the script mid-turn, so the player can't save while the menu is up. For a menu that ends the turn first, leaving saving available while the player chooses, use the [ShowMenu](/reference/functions/user-interface#showmenu) function's callback form, `ShowMenu (caption, options, allow cancel) { script }`.
 
 **example:**
 
@@ -630,7 +630,7 @@ Reverts the game state to how it was before the current transaction - see [start
 wait {script}
 ```
 
-**Superseded:** the editor does not offer this command now. Use the [WaitForKeyPress](/reference/functions/user-interface#waitforkeypress) function. It calls `request (Wait, "")`, and it waits with no nested block. `wait` still runs, and you can still edit it in games that use it.
+**Superseded:** the editor no longer offers this command. Use the [WaitForKeyPress](/reference/functions/user-interface#waitforkeypress) function instead. It calls `request (Wait, "")`, and waits without needing a nested block. `wait` still runs, and you can still edit it in games that use it.
 
 Waits for the user to press a key or click on a "Continue" link, and then runs the nested script. Each successive part needs to be nested inside the one before, like this:
 

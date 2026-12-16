@@ -62,7 +62,7 @@ Ask ("Are you sure?") {
 }
 ```
 
-The script editor still offers this form. Both forms look the same to the player. But this form ends the turn before it waits, so the player can save or load while they choose. The plain `Ask (question)` form stops the script in the middle of the turn. Then the player cannot save until they answer.
+The script editor still offers this form. Both forms look the same to the player, but this form ends the turn before it waits, so the player can save or load while they choose. The plain `Ask (question)` form stops the script in the middle of the turn, so the player can't save until they answer.
 
 **Note:** The callback form is "non-blocking", and its script has no access to local variables. For a fuller discussion, see [Saving while a question is waiting](/howto/scripting/asking-the-player#saving-while-a-question-is-waiting). Neither caveat applies to the plain `Ask (question)` form above, which simply returns a value.
 
@@ -108,7 +108,7 @@ Ends the current [Pages](#showpage) dialogue, hiding the current page's option l
 GetCurrentFontFamily ()
 ```
 
-Returns a CSS font-family value for the fonts in use now. If no [defaultwebfont](/reference/attributes/all#defaultwebfont) is set, it is only the [defaultfont](/reference/attributes/all#defaultfont). If not, it is the web font in quotes, then the default font, for example `'Lato', Arial`.
+Returns a CSS font-family value for the fonts in use now. If no [defaultwebfont](/reference/attributes/all#defaultwebfont) is set, it's just the [defaultfont](/reference/attributes/all#defaultfont). Otherwise, it's the web font in quotes, then the default font, for example `'Lato', Arial`.
 
 ## GetInput
 ```quest
@@ -129,7 +129,7 @@ msg ("Hi, " + player.alias)
 
 In the script editor, this is the "player's typed input" template on a "Set a variable or attribute" action. See [Asking the player](/howto/scripting/asking-the-player) for a fuller guide.
 
-**Note:** Quest 5.2 deprecated this function, and Quest 5.4 to 5.8 did not accept it. Those versions used the [get input](/reference/script-commands#get-input) script command. In them, a script that waited for an answer used a real thread. Quest Viva stops the script and continues it later. So the function is available again in games with ASL version 600 or later, and it is now the better of the two. It still raises an error in a game whose version is 540 to 580; change the game's version to 600 or later to use it.
+**Note:** Quest 5.2 deprecated this function, and Quest 5.4 to 5.8 did not accept it. Those versions used the [get input](/reference/script-commands#get-input) script command. In them, a script that waited for an answer used a real thread. Quest Viva suspends the script and carries it on later instead, so the function is available again in games with ASL version 600 or later, and it's now the better of the two. It still raises an error in a game whose version is 540 to 580; change the game's version to 600 or later to use it.
 
 ## GoToPage
 ```quest
@@ -173,7 +173,7 @@ OutputTextNoBr (string text)
 
 Prints the specified text, without a line break at the end. The next text printed will appear on the same line.
 
-The usual `OutputText` (or `msg`) adds an HTML "br" element to the end of the text, for the end of the line. This function does not.
+The usual `OutputText` (or `msg`) adds an HTML "br" element to the end of the text, to end the line, and this function doesn't.
 
 ## OutputTextRaw
 ```quest
@@ -217,7 +217,7 @@ Sets the text alignment for all the text which follows. Valid alignment values a
 SetAutoScroll (boolean on)
 ```
 
-Sets whether the game scrolls to the end of the output as text is added. It is on unless you turn it off.
+Sets whether the game scrolls to the end of the output as text is added. It's on unless you turn it off.
 
 It is kept when a saved game is loaded. It is available in games saved as version 610 or later.
 
@@ -242,7 +242,7 @@ Sets the background image to the specified file.
 SetBackgroundOpacity(float value)
 ```
 
-Sets the opacity of the background (how transparent it is). This should be a number from 0.0 (completely transparent) to 1.0 (completely opaque). This function only changes the value that Quest Viva stores. To update the interface, call `SetBackgroundColour`. If you do not want to change the background colour, you can do this, for example:
+Sets the opacity of the background (how transparent it is). This should be a number from 0.0 (completely transparent) to 1.0 (completely opaque). This function only changes the value that Quest Viva stores. To update the interface, call `SetBackgroundColour`. If you don't want to change the background colour, you can do this, for example:
 
 ```quest
 SetBackgroundOpacity(0.5)
@@ -380,7 +380,7 @@ SetWebFontName(string fontname)
 
 Loads a font from [Google Fonts](https://fonts.google.com/), if the player is online, and switches the text to it, in front of the game's [defaultfont](/reference/attributes/all#defaultfont).
 
-The editor does not offer it now, but games that use it continue to work. Use a font added with the Appearance tab's **Fonts...** instead. It works offline and does not ask Google for anything. [SetFontName](#setfontname) can change to it. See [Changing the look during the game](/customise/look-and-feel#changing-the-look-during-the-game).
+The editor no longer offers it, but games that use it keep working. It's better to use a font added with the Appearance tab's **Fonts...**, which works offline and doesn't ask Google for anything. [SetFontName](#setfontname) can change to it. See [Changing the look during the game](/customise/look-and-feel#changing-the-look-during-the-game).
 
 ## ShowMenu
 ```quest
@@ -389,7 +389,7 @@ ShowMenu (string caption, stringdictionary or stringlist options, boolean allow 
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-Shows the specified options as a numbered list of links in the transcript and returns the player's choice, as a [string](/reference/attributes/types#string). The player can click an option or type its number. If you give a dictionary of options, it shows the values and returns the key. If you give a list of options, it returns the list item. The script stops until the player chooses, so the result can go straight into a variable:
+Shows the specified options as a numbered list of links in the transcript and returns the player's choice, as a [string](/reference/attributes/types#string). The player can click an option or type its number. If you give a dictionary of options, it shows the values and returns the key. If you give a list of options, it returns the list item. The script is suspended until the player chooses, so the result can go straight into a variable:
 
 ```quest
 colour = ShowMenu ("What is your favourite colour?", Split("Red;Green;Blue;Yellow", ";"), false)
@@ -418,7 +418,7 @@ ShowMenu (string caption, stringdictionary or list options, boolean allow ignore
 
 The script can read a [string](/reference/attributes/types#string) variable **result** containing the player's choice. If you give a list of objects, **result** is the object's name. If an object has a link colour, its link uses that colour.
 
-If the "allow ignore" parameter is set to **true**, the player can ignore the menu and interact with other objects. The menu is just closed then. If the "allow ignore" parameter is set to **false**, the player must choose one entry of the menu.
+If the "allow ignore" parameter is set to **true**, the player can ignore the menu and interact with other objects. The menu just closes if they do. If the "allow ignore" parameter is set to **false**, the player must choose one entry of the menu.
 
 ```quest
 options = Split("Red;Green;Blue;Yellow", ";")
@@ -437,9 +437,9 @@ ShowMenu ("What is your favourite colour?", options, false) {
 }
 ```
 
-The script editor still offers this form. Both forms look the same to the player. But this form ends the turn before it waits, so the player can save or load while they choose. The plain `ShowMenu (...)` form stops the script in the middle of the turn. Then the player cannot save until they answer.
+The script editor still offers this form. Both forms look the same to the player, but this form ends the turn before it waits, so the player can save or load while they choose. The plain `ShowMenu (...)` form stops the script in the middle of the turn, so the player can't save until they answer.
 
-(Here, "save" means that saving is *available*. The "allow cancel" rule above still applies to `undo` and other commands typed while the menu is open. So, if the player cannot cancel the menu, these commands do nothing.)
+(Here, "save" means that saving is *available*. The "allow cancel" rule above still applies to `undo` and other commands typed while the menu is open. So, if the player can't cancel the menu, these commands do nothing.)
 
 The callback form will also take an object list, or a list of objects and strings. Note that `result` will always be a string - in the case of an object, it will be the object's name.
 
@@ -458,10 +458,10 @@ ShowMenu ("Select", ScopeInventory(), true) {
 ShowPage (object page, boolean allowCancel, boolean runTurnScripts)
 ```
 
-Starts a branching dialogue at the given `dialoguepage` object, for building NPC conversations or other choice-driven text out of linked pages rather than [ShowMenu](#showmenu) callbacks. Each page has a description and a set of options that go to other pages. You add options with [AddPageLink](#addpagelink). An option is a normal command. So, unlike a ShowMenu dialogue, the game waits for a command between choices, and save, load and undo always work.
+Starts a branching dialogue at the given `dialoguepage` object, for building NPC conversations or other choice-driven text out of linked pages rather than [ShowMenu](#showmenu) callbacks. Each page has a description and a set of options that go to other pages. You add options with [AddPageLink](#addpagelink). Choosing an option is a normal command, so unlike a ShowMenu dialogue, the game waits for a command between choices, and save, load and undo always work.
 
-- **allowCancel**: if true, any command that is not an option number or option name ends the dialogue, with [EndPageDialogue](#endpagedialogue). Then the command runs as usual. If false, the game tells the player to choose one of the options.
-- **runTurnScripts**: whether turn scripts should fire for each choice made during the dialogue. Off by default, since each choice is a real turn and most games do not want e.g. hunger daemons ticking mid-conversation.
+- **allowCancel**: if true, any command that is not an option number or option name ends the dialogue, with [EndPageDialogue](#endpagedialogue). The command then runs as usual. If false, the game tells the player to choose one of the options.
+- **runTurnScripts**: whether turn scripts should fire for each choice made during the dialogue. Off by default, since each choice is a real turn and most games don't want, say, hunger daemons ticking mid-conversation.
 
 See also:
 
@@ -505,7 +505,7 @@ Updates the status attributes box.
 WaitForKeyPress ()
 ```
 
-Waits for a keypress. As with [GetInput](#getinput), the script stops where it is. So there is no nested block, and the next line runs when the player presses a key:
+Waits for a keypress. As with [GetInput](#getinput), the script stops where it is, so there's no nested block, and the next line runs when the player presses a key:
 
 ```quest
 msg ("First bit")

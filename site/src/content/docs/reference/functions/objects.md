@@ -84,7 +84,7 @@ else {
 }
 ```
 
-Note that the types "editor_player", "editor_room" and "editor_object" are removed when you publish your game, so it is a bad idea to test for them.
+Note that the types "editor_player", "editor_room" and "editor_object" are removed when you publish your game, so it's a bad idea to test for them.
 
 ## GetExitByLink
 ```quest
@@ -111,7 +111,7 @@ GetObject (string object name)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-Returns the [object](/reference/attributes/types#object) of the specified name (or exit, or command, or turn script; but not timer). Returns null if the object does not exist.
+Returns the [object](/reference/attributes/types#object) of the specified name (or exit, or command, or turn script; but not timer). Returns null if the object doesn't exist.
 
 See also [HasObject](/reference/functions/attributes#hasobject)
 
@@ -189,7 +189,7 @@ player.parent = lounge
 RemoveObject(object object1)
 ```
 
-Removes an object from its parent, by setting its `parent` attribute to null. The object still exists, but it is not in anything. So it does not show in a room, in the inventory, or in other places. This is different from [destroy](/reference/script-commands/#destroy), which deletes the object completely.
+Removes an object from its parent, by setting its `parent` attribute to null. The object still exists, but it isn't in anything, so it doesn't show in a room, in the inventory, or anywhere else. This is different from [destroy](/reference/script-commands/#destroy), which deletes the object completely.
 
 ## UnlockExit
 ```quest

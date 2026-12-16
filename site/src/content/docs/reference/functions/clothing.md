@@ -87,7 +87,7 @@ Returns an [object list](/reference/attributes/types#objectlist) containing all 
 RemoveGarment (object)
 ```
 
-The player stops wearing the given object. The object stays in the player's inventory. It is no longer marked as "worn", and its inventory verbs are updated. The REMOVE command uses this function. Use it each time that the player takes off a garment.
+The player stops wearing the given object. The object stays in the player's inventory, is no longer marked as "worn", and has its inventory verbs updated. The REMOVE command uses this function. Use it every time the player takes off a garment.
 
 For more on handling wearable objects, see [Wearable items](/howto/objects/clothing).
 
@@ -96,7 +96,7 @@ For more on handling wearable objects, see [Wearable items](/howto/objects/cloth
 SetAlias (object, string alias)
 ```
 
-Sets the [alias](/reference/attributes/all#alias) and the list alias of the object to the same value. It is a short form of [SetListAlias](#setlistalias), for when you do not need a different list alias. If the object is worn, its `display` is updated immediately.
+Sets the [alias](/reference/attributes/all#alias) and the list alias of the object to the same value. It is a short form of [SetListAlias](#setlistalias), for when you don't need a different list alias. If the object is worn, its `display` is updated immediately.
 
 ## SetBonuses
 ```quest
@@ -110,7 +110,7 @@ Applies or removes the bonuses and penalties in the garment's `bonusatts` attrib
 SetListAlias (object, string alias, string list alias)
 ```
 
-Sets the object's [alias](/reference/attributes/all#alias) and a different list alias. The list alias is the name in the panes and the inventory. If the object is worn, its `display` is updated immediately. The new alias and list alias are also kept as `original_alias` and `original_listalias`. Then Quest Viva can use them again later, for example after a multistate change.
+Sets the object's [alias](/reference/attributes/all#alias) and a different list alias. The list alias is the name in the panes and the inventory. If the object is worn, its `display` is updated immediately. The new alias and list alias are also kept as `original_alias` and `original_listalias`, so that Quest Viva can use them again later, for example after a multistate change.
 
 ## SetMultistate
 ```quest
@@ -159,7 +159,7 @@ Override hook called whenever the player wears or removes a garment. The default
 WearGarment (object)
 ```
 
-The player starts to wear the given object. If the object is not in the player's inventory, it moves there. It is marked as "worn", and its inventory verbs are updated. The WEAR command uses this function. Use it each time that the player puts on a garment, for example to start the game with an item worn.
+The player starts to wear the given object. If the object isn't in the player's inventory, it moves there. It is marked as "worn", and its inventory verbs are updated. The WEAR command uses this function. Use it every time the player puts on a garment, for example to start the game with an item worn.
 
 For more on handling wearable objects, see [Wearable items](/howto/objects/clothing).
 

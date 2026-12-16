@@ -26,7 +26,7 @@ Converting to `int` **truncates** towards zero rather than rounding, so `cast(4.
 
 To turn a double into an integer, [ToInt](#toint) does the same thing and is easier to find - see [Values and types](/understanding/values-and-types#converting-between-types).
 
-`cast` is not a library function, and it is not one of the hard-coded functions. The expression evaluator handles it itself. So it is not in the editor's function list. It is there so that expressions from older versions of Quest continue to work.
+`cast` is neither a library function nor one of the hard-coded functions. The expression evaluator handles it itself, which is why it isn't in the editor's function list. It's there so that expressions from older versions of Quest keep working.
 
 ## Equal
 ```quest
@@ -35,9 +35,9 @@ Equal (value, value)
 
 Returns a [boolean](/reference/attributes/types#boolean) - **true** if the two values are the same, **false** otherwise.
 
-Usually the equals sign is easier. But `Equal` first compares the types, and compares the values only if the types are the same. The equals sign can convert one value to the type of the other. So `3 = "3"` is true, but `Equal(3, "3")` is false.
+The equals sign is usually easier, but `Equal` first compares the types, and only compares the values if the types match. The equals sign can convert one value to the type of the other, so `3 = "3"` is true, but `Equal(3, "3")` is false.
 
-So you can test an attribute that can have a different type, or can be missing, in one step. Instead of this:
+This means you can test an attribute that might have a different type, or might be missing, in one step. Instead of this:
 
 ```quest
 if (HasInt(object, "status")) {
@@ -79,7 +79,7 @@ msg ("The lamp is " + if (lamp.switchedon, "on", "off") + ".")
 
 Only the branch that is taken is evaluated, so the other one is safe to write even if it would fail.
 
-Like [cast](#cast), the expression evaluator handles it itself. So it is not in the editor's function list.
+Like [cast](#cast), the expression evaluator handles it itself, so it isn't in the editor's function list.
 
 ## IsDefined
 ```quest
@@ -106,11 +106,11 @@ IsInt (value)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-Returns a [boolean](/reference/attributes/types#boolean) that tells you if **value** is a whole number. It is true for an int, or a string that is an integer. It is false for all other values, including a double. This is also true for a whole double such as `5.0`.
+Returns a [boolean](/reference/attributes/types#boolean) that tells you if **value** is a whole number. It is true for an int, or a string that is an integer. It is false for all other values, including a double, even a whole one such as `5.0`.
 
 When it returns true, [ToInt](#toint) accepts the same value. (`ToInt` also takes a double, and removes the part after the point. But `IsInt(4.9)` is false.)
 
-It takes any value. So it can check a variable that can be a number or a string, such as one from what the player typed:
+Because it takes any value, it can check a variable that might hold either a number or a string, such as one set from what the player typed:
 
 ```quest
 if (IsInt(count)) {

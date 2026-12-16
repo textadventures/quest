@@ -17,11 +17,11 @@ QuestUI.sendCommand("look");
 
 See [Calling the game from JavaScript](/customise/javascript) for how to add JavaScript to a game and call it.
 
-`QuestUI` only ever gains members: none is removed or changes what it does, so a game that uses it keeps working in future versions. A name it does not know, such as a part or event that does not exist, is ignored rather than an error.
+`QuestUI` only ever gains members: none is removed or changes what it does, so a game that uses it keeps working in future versions. A name it doesn't know, such as a part or event that doesn't exist, is ignored rather than an error.
 
-Quest Viva's own libraries use most of these members to control the interface. Often a script function does the same job more simply, and the tables link to it. From your scripts, use the function, not `QuestUI`. What the function changes is kept when the player loads a saved game, but a change made through `QuestUI` is not.
+Quest Viva's own libraries use most of these members to control the interface. Often a script function does the same job more simply, and the tables link to it. From your scripts, use the function instead of `QuestUI`, because what the function changes is kept when the player loads a saved game, and a change made through `QuestUI` isn't.
 
-For the classic interface's own functions, such as `JS.setCss` and `JS.addText`, see [JS functions (classic interface)](/reference/js-classic/). They do not exist in the new interface.
+For the classic interface's own functions, such as `JS.setCss` and `JS.addText`, see [JS functions (classic interface)](/reference/js-classic/). They don't exist in the new interface.
 
 ## Global functions
 
@@ -55,7 +55,7 @@ Besides `QuestUI`, the new interface has two functions of its own that a game ca
 | `addYouTube(id)`, `addVimeo(id)` | Embeds a video | [ShowYouTube](/reference/functions/user-interface#showyoutube) |
 | `textEffect(kind, ...)` | Prints text with a `typewriter` or `unscramble` effect | [TextFX_Typewriter](/reference/functions/user-interface#textfx_typewriter), [TextFX_Unscramble](/reference/functions/user-interface#textfx_unscramble) |
 
-A `<script>` element in the HTML given to `addText`, or printed with `msg`, does not run in the new interface.
+A `<script>` element in the HTML given to `addText`, or printed with `msg`, doesn't run in the new interface.
 
 ## Layout and panes
 
@@ -65,7 +65,7 @@ A `<script>` element in the HTML given to `addText`, or printed with `msg`, does
 | `setPaneOrder(parts)` | Moves the named panes to the top of the panes, in that order | The Interface tab's **Panes** list, except for [your own panes](/customise/panes#putting-your-own-panes-first) |
 | `setLayoutPreset(name, narrow)` | Where the panes go: `sidepanes`, `bottombar` or `nopanes`, with `narrow` for a phone if different | The Interface tab's **Where the panes go** and **On a phone** |
 | `setMapPosition(position)` | Where the map goes: `header` or `panes` | The Interface tab's **Map position** |
-| `setPictureFrame(html)` | Sets what is in the picture frame | [SetFramePicture](/reference/functions/user-interface#setframepicture) |
+| `setPictureFrame(html)` | Sets what's in the picture frame | [SetFramePicture](/reference/functions/user-interface#setframepicture) |
 | `setInterfaceString(name, text)` | Changes a piece of the interface's own text (see below) | |
 | `setCompassDirections(list)` | Names the compass directions | |
 | `setLocation(text)` | Sets the location bar's text | |
@@ -80,7 +80,7 @@ A `<script>` element in the HTML given to `addText`, or printed with `msg`, does
 - `TypeHereLabel`: the command bar's hint
 - `ContinueLabel`: the Continue button
 
-Call it from the user interface initialisation script, so that it is set again when a saved game loads.
+Call it from the user interface initialisation script, so that it's set again when a saved game loads.
 
 ## Panes and other author hooks
 
@@ -100,7 +100,7 @@ Call it from the user interface initialisation script, so that it is set again w
 
 ## Events
 
-`QuestUI.on(event, fn)` calls `fn` each time `event` happens, and `QuestUI.off(event, fn)` stops it. When a saved game loads, the player forgets all the functions, because it loads your JavaScript files again. So call `on` from your `.js` file.
+`QuestUI.on(event, fn)` calls `fn` each time `event` happens, and `QuestUI.off(event, fn)` stops it. The player forgets every function when a saved game loads, because it loads your JavaScript files again, so call `on` from your `.js` file.
 
 | Event | When | `fn` gets |
 |---|---|---|
@@ -117,7 +117,7 @@ Timers do not start turns. The game checks its lists at the end of every turn an
 
 ## Lists
 
-`QuestUI.lists()` gives you the lists the player shows in its panes, so you can draw them your own way, such as on a [phone](/customise/panes#example-a-phone-that-shows-the-inventory-and-exits). It is an object with four lists, which the events above give you one at a time as they change:
+`QuestUI.lists()` gives you the lists the player shows in its panes, so you can draw them your own way, such as on a [phone](/customise/panes#example-a-phone-that-shows-the-inventory-and-exits). It's an object with four lists, which the events above give you one at a time as they change:
 
 | List | What it has |
 |---|---|
@@ -139,7 +139,7 @@ Each item in `status` has `text`, the line that the Status pane shows. It can al
 
 A link like the game text's object links opens a verb menu, and keeps its verbs up to date after each turn. Give it the classes `cmdlink elementmenu`, the item's `elementId` as `data-elementid` and its verbs, joined with `/`, as `data-verbs`. For a link that runs a command, such as going through an exit, use the classes `cmdlink commandlink`, an empty `data-elementid` and the command as `data-command`. Put them in a pane of your own with `setPaneContent`.
 
-`lists()` gives you a copy each time, so changing it does not change what the panes show.
+`lists()` gives you a copy each time, so changing it doesn't change what the panes show.
 
 ## Theming
 

@@ -4,7 +4,7 @@ sidebar:
   order: 15
 ---
 
-Most games do not need these functions. Quest Viva has them because the .NET framework, which Quest Viva uses, has them. They are here so that the list is complete. There is no more documentation for them. For examples, see [Maths](/howto/scripting/maths).
+Most games don't need these functions. Quest Viva has them because it's built on the .NET framework, which has them, and they're listed here for completeness, without further documentation. For examples, see [Maths](/howto/scripting/maths).
 
 Quest Viva has `e` and `pi` as built-in constants.
 

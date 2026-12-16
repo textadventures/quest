@@ -68,7 +68,7 @@ See also [WriteVerb](#writeverb)
 Decimalise (int input, int places)
 ```
 
-Returns a [string](/reference/attributes/types#string) with the given number divided by 10^places and then displayed as a decimal. For example, if `places` is 2, the number is divided by 100, and then shown with two digits after the decimal point. If `places` is zero, the number is returns as a string (no decimal point).
+Returns a [string](/reference/attributes/types#string) with the given number divided by 10^places and then displayed as a decimal. For example, if `places` is 2, the number is divided by 100, and then shown with two digits after the decimal point. If `places` is zero, the number is returned as a string (no decimal point).
 
 This is useful for money. For example, you can count the player's pennies, and show the number of pounds.
 
@@ -132,7 +132,7 @@ DisplayMoney(-1234)
   
 It will throw an error if game.moneyformat is not set or not understood.
 
-The easiest way to set game.moneyformat is to tick "Money" on the _Features_ tab of the game object. Then set the format on the _Player_ tab. If you do not want money as a status attribute, untick "Money" again. The format stays set, but money does not show as a status attribute.
+The easiest way to set game.moneyformat is to tick "Money" on the _Features_ tab of the game object. Then set the format on the _Player_ tab. If you don't want money as a status attribute, untick "Money" again. The format stays set, but money doesn't show as a status attribute.
 
 ## DisplayNumber
 ```quest
@@ -423,7 +423,7 @@ Returns a [string](/reference/attributes/types#string) combining **possessive** 
 ProcessText (string)
 ```
 
-Returns an [string](/reference/attributes/types#string) - the result of passing the given string through the text processor. For what the text processor does, see [Text processor](/howto/text/text-processor).
+Returns a [string](/reference/attributes/types#string) - the result of passing the given string through the text processor. For what the text processor does, see [Text processor](/howto/text/text-processor).
 
 ## Replace
 ```quest
@@ -439,7 +439,7 @@ Returns a [string](/reference/attributes/types#string) where any text matching "
 ReverseDirection (string input)
 ```
 
-Returns a [string](/reference/attributes/types#string), the reverse direction of the given string, so "northwest" becomes "southeast", and "in" becomes "out". In other languages, it uses the names in that language. It works only for the full name, not for "nw". It returns other strings unchanged.
+Returns a [string](/reference/attributes/types#string), the reverse direction of the given string, so "northwest" becomes "southeast", and "in" becomes "out". In other languages, it uses the names in that language. It only works for the full name, not for "nw", and returns other strings unchanged.
 
 ## Right
 ```quest
@@ -535,7 +535,7 @@ ToWords (int)
 
 Returns a [string](/reference/attributes/types#string) - the given integer in word form (i.e., one, two...). Compound tens are hyphenated, so `ToWords(1999)` gives "one thousand nine hundred and ninety-nine", and negative numbers start with "minus". Numbers outside the range -1999 to 1999 are returned as the digits, but in a string (eg "2000" or "-2000").
 
-This function is part of English.aslx, and is currently only available in English. We would welcome any code for other languages, to be added to later versions of Quest Viva.
+This function is part of English.aslx, and is currently only available in English. We'd welcome code for other languages, to add to later versions of Quest Viva.
 
 ## Trim
 ```quest

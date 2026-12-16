@@ -16,7 +16,7 @@ Returns a [string](/reference/attributes/types#string). Use it to make a descrip
 - If **line** is not empty, it prints **description so far** with [msg](/reference/script-commands#msg), if that is not empty. Then it returns **line**.
 - If **line** is empty, it returns **description so far** with no change.
 
-Call it for each line, and print what it returns at the end. Then each line that is not blank is its own paragraph, and blank lines are removed.
+Call it for each line, and print what it returns at the end. That way each line that isn't blank gets its own paragraph, and blank lines are removed.
 
 ## AddToInventory
 ```quest
@@ -91,14 +91,14 @@ See also [SetDark](#setdark), [SetLight](#setlight), [SetObjectLightstrength](#s
 CloneObjectAndInitialise (object)
 ```
 
-Returns an [object](/reference/attributes/types#object). Clones the object with [CloneObject](/reference/functions/objects#cloneobject). If the clone has an `_initialise_` script, it runs it. Use it for a prototype object that must set up each new copy, for example with random stats. See also [CloneObjectAndMoveHere](/reference/functions/objects#cloneobjectandmovehere).
+Returns an [object](/reference/attributes/types#object). Clones the object with [CloneObject](/reference/functions/objects#cloneobject). If the clone has an `_initialise_` script, it runs it. Use it for a prototype object that needs to set up each new copy, for example with random stats. See also [CloneObjectAndMoveHere](/reference/functions/objects#cloneobjectandmovehere).
 
 ## FinishTurn
 ```quest
 FinishTurn ()
 ```
 
-Ends the current turn. If `game.runturnscripts` is set and no script stopped them, it runs the turn scripts. Then it updates the status attributes, the darkness and the object links for the next command. Quest Viva calls it after each player command. Call it yourself only if your own code makes a "turn" outside the usual command loop.
+Ends the current turn. It runs the turn scripts, if `game.runturnscripts` is set and no script stopped them. Then it updates the status attributes, the darkness and the object links for the next command. Quest Viva calls it after each player command. You should only call it yourself if your own code makes a "turn" outside the usual command loop.
 
 ## FormatContentsList
 ```quest
@@ -136,7 +136,7 @@ may return output like this:
 FormatInventoryList (string pre-list, object parent, string pre-final, string post-list)
 ```
 
-Returns a [string](/reference/attributes/types#string) containing a formatted list of what **parent** is carrying, for the "inventory" command. Unlike [FormatObjectList](#formatobjectlist), it always includes scenery objects. "Scenery" means "do not put this in the room description". It does not mean "do not tell the player that they hold this".
+Returns a [string](/reference/attributes/types#string) containing a formatted list of what **parent** is carrying, for the "inventory" command. Unlike [FormatObjectList](#formatobjectlist), it always includes scenery objects. "Scenery" means "don't put this in the room description", not "don't tell the player that they're holding this".
 
 ## FormatObjectList
 ```quest
@@ -149,7 +149,7 @@ Used by [ShowRoomDescription](#showroomdescription) to list what is in the room,
 
 FormatObjectList will display children of listed objects within brackets, if the parent object can be seen through.
 
-Sometimes **parent** is the player's room and [InRoomDescriptionsShown](#inroomdescriptionsshown) is true. Then the list does not include objects with an [in-room description](/reference/attributes/all#inroomdescription), because the room description already has them.
+If **parent** is the player's room and [InRoomDescriptionsShown](#inroomdescriptionsshown) is true, the list doesn't include objects with an [in-room description](/reference/attributes/all#inroomdescription), because the room description already has them.
 
 For example, this:
 
@@ -177,7 +177,7 @@ An object can be in [ScopeVisible](/reference/functions/scope#scopevisible) but 
 GetClone (object prototype, object parent)
 ```
 
-Returns the [object](/reference/attributes/types#object) that is a direct child of **parent** and has its `prototype` attribute set to **prototype**. If there is none, it returns [null](/reference/attributes/types#null). **parent** is optional. If you do not give it, it is the current player. Use it to find a clone that you made before (see [CloneObject](/reference/functions/objects#cloneobject)), and not make a new one.
+Returns the [object](/reference/attributes/types#object) that is a direct child of **parent** and has its `prototype` attribute set to **prototype**. If there is none, it returns [null](/reference/attributes/types#null). **parent** is optional, and is the current player if you don't give it. Use it to find a clone that you made before (see [CloneObject](/reference/functions/objects#cloneobject)) instead of making a new one.
 
 ## GetDefiniteName
 ```quest
@@ -261,16 +261,16 @@ Returns a [string](/reference/attributes/types#string) containing the displayed 
 GetNonTransparentParent (object)
 ```
 
-Returns the first [object](/reference/attributes/types#object) in the parent hierarchy that is not transparent. If the parameter is the player, this is the limit of what the player can see out of. Usually it is the current room.
+Returns the first [object](/reference/attributes/types#object) in the parent hierarchy that is not transparent. If the parameter is the player, this is the limit of what the player can see out of. It's usually the current room.
 
-For example, the player can be on a platform in a room, or in a transparent box in a room. This function still gives you the room.
+For example, the player might be on a platform in a room, or in a transparent box in a room, and this function still gives you the room.
 
 ## GetRoomDescription
 ```quest
 GetRoomDescription ()
 ```
 
-Returns a [string](/reference/attributes/types#string) with the full formatted description of the current room, which is the current player's parent. It is the same text that [ShowRoomDescription](#showroomdescription) prints. In the dark, it gives the dark-room description, from [CheckDarkness](#checkdarkness). Use it when you want the description as text, and do not want to print it now.
+Returns a [string](/reference/attributes/types#string) with the full formatted description of the current room, which is the current player's parent. It is the same text that [ShowRoomDescription](#showroomdescription) prints. In the dark, it gives the dark-room description, from [CheckDarkness](#checkdarkness). Use it when you want the description as text, without printing it straight away.
 
 ## GetVolume
 ```quest
@@ -467,4 +467,4 @@ Switches on the specified object, simply by setting the [switchedon](/reference/
 WhereAmI (string platform name)
 ```
 
-Sets the `questplatform` attribute on `game` to the given string. It is not about the player's location. Nothing in the current engine reads `questplatform`. New games do not need it.
+Sets the `questplatform` attribute on `game` to the given string. It is not about the player's location. Nothing in the current engine reads `questplatform`, and new games don't need it.

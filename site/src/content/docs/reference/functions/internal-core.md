@@ -514,7 +514,7 @@ Returns a dictionary of the room's x, y and z on the map for `game.pov`. It retu
 Grid_ForgetDrawings (boolean custom)
 ```
 
-Forgets the recorded drawings on the custom drawing layer, or on the map itself. Then they are not drawn again when a saved game loads. Used by [Grid_ClearCustomLayer](#grid_clearcustomlayer) and [Grid_ClearAllLayers](#grid_clearalllayers).
+Forgets the recorded drawings on the custom drawing layer, or on the map itself, so they aren't drawn again when a saved game loads. Used by [Grid_ClearCustomLayer](#grid_clearcustomlayer) and [Grid_ClearAllLayers](#grid_clearalllayers).
 
 ## Grid_GetGridCoordinateForPlayer
 ```quest
@@ -557,7 +557,7 @@ double Grid_GetRoomX (object room)
 
 Returns the x coordinate of the room's top-left corner on the map, in grid squares, for drawing on the map. [Grid_GetRoomY](#grid_getroomy) gives the y coordinate, and [Grid_GetRoomCentreX](#grid_getroomcentrex) and [Grid_GetRoomCentreY](#grid_getroomcentrey) the room's middle.
 
-For a room that the player has not reached yet, it gives the position where the map will put it. It uses the exits from the rooms that are already on the map, and does not change the map. It is an error if no exit goes to the room from those rooms. The map puts such a room only when the player gets there. See [Where a room is](/howto/rooms/map#where-a-room-is).
+For a room that the player has not reached yet, it gives the position where the map will put it. It uses the exits from the rooms that are already on the map, and does not change the map. It is an error if no exit goes to the room from those rooms. The map only places such a room when the player gets there. See [Where a room is](/howto/rooms/map#where-a-room-is).
 
 ## Grid_GetRoomY
 ```quest
@@ -658,7 +658,7 @@ Grid_ShowCustomLayer (boolean visible)
 
 Shows or hides the custom drawing layer, which sits on top of the map. While it is shown, [Grid_DrawImage](#grid_drawimage), [Grid_DrawSquare](#grid_drawsquare), [Grid_DrawLine](#grid_drawline) and the other drawing functions draw onto it rather than onto the map. Hiding it hides what is on it without clearing it.
 
-In the [classic interface](/customise/classic/) this has no effect. The custom layer stays hidden. The drawing functions draw on the map itself, on the player's level.
+In the [classic interface](/customise/classic/) this has no effect. The custom layer stays hidden, and the drawing functions draw on the map itself, on the player's level.
 
 ## HandleCommand
 ```quest
@@ -909,7 +909,7 @@ Populate (string regex, string input, string cache ID)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-The input must match the regular expression. If it does not, it is an error.
+The input must match the regular expression. If it doesn't, it's an error.
 
 Returns a [stringdictionary](/reference/attributes/types#stringdictionary), keyed by the group names in the regular expression, with values set to the resolved regex groups.
 
@@ -1109,7 +1109,7 @@ StartGame
 
 Does not return a value.
 
-If there is a function called StartGame, Quest Viva calls it when the game starts. It does not call it when a game loads from a `.quest-save` file.
+If there is a function called StartGame, Quest Viva calls it when the game starts. It doesn't call it when a game loads from a `.quest-save` file.
 
 Core.aslx defines an implementation of a StartGame function. It does the following:
 

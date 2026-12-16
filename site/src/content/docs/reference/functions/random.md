@@ -99,7 +99,7 @@ Returns a visible exit that is not locked, picked at random from the given room.
 RandomChance (integer percentile)
 ```
 
-The percentile must be between 0 and 100.
+The percentile should be between 0 and 100.
 
 This function makes a random number between 1 and 100. If the result is less than or equal to the percentile, the function returns true.
 

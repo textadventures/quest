@@ -1,15 +1,15 @@
 ---
 title: JS functions (classic interface)
-description: The classic interface's own JavaScript functions, such as setCss, addText and uiHide, which games call with JS. and which do not exist in the new interface
+description: The classic interface's own JavaScript functions, such as setCss, addText and uiHide, which games call with JS. and which don't exist in the new interface
 sidebar:
   order: 28
 ---
 
-These are the [classic interface](/customise/classic/)'s own JavaScript functions, as in Quest 5. They do not exist in the new interface, where a call to one does nothing but show an error in the browser's console. For a game that uses the new interface, see [QuestUI](/reference/js/), and [Moving to the new interface](/customise/moving-from-classic) for what to use instead of each.
+These are the [classic interface](/customise/classic/)'s own JavaScript functions, as in Quest 5. They don't exist in the new interface, where a call to one does nothing but show an error in the browser's console. For a game that uses the new interface, see [QuestUI](/reference/js/), and [Moving to the new interface](/customise/moving-from-classic) for what to use instead of each.
 
 ## Calling JS functions
 
-The `JS` object gives you the user interface. You use it to call JavaScript functions that change what the player sees. Put a dot and the JavaScript function name after `JS`. For example, `addText` is the JavaScript function that Quest Viva uses to show text. To call it, use something like this:
+The `JS` object is how Quest Viva gives you the user interface, so you can use it to call JavaScript functions that change what the player sees. Put a dot and the JavaScript function name after `JS`. For example, to call `addText`, the JavaScript function that Quest Viva uses to show text, use something like this:
 
 ```quest
 JS.addText("You are in a deep hole.")
@@ -69,7 +69,7 @@ JS.colourBlend("red", "#ff0080")
 JS.eval (string JavaScript code)
 ```
 
-The JavaScript engine runs the given string. So you can run any JavaScript code in your game. For example, you can move parts of the interface, or add new parts.
+The JavaScript engine runs the given string, so you can run any JavaScript code in your game. For example, you can move parts of the interface, or add new ones.
 
 ## Grid_ClearAllLayers
 
@@ -134,7 +134,7 @@ JS.setCommands("Wait;Look;Get apple", "red")
 JS.setCompassDirections (string directions)
 ```
 
-Takes a list of names for the twelve compass directions, with semicolons between them. The order is northwest, north, northeast, west, east, southwest, south, southeast, up, down, in, out. It uses them as the tooltip text for the compass buttons. Exits with these names then do not show in the "Places and Objects" list.
+Takes a list of names for the twelve compass directions, with semicolons between them, in this order: northwest, north, northeast, west, east, southwest, south, southeast, up, down, in, out. It uses them as the tooltip text for the compass buttons, and exits with these names then don't show in the "Places and Objects" list.
 
 ```quest
 JS.setCompassDirections("northwest;north;northeast;west;east;southwest;south;southeast;up;down;in;out")
@@ -274,7 +274,7 @@ JS.setPanes (string text, string background, string text2, string background2, s
 
 Sets the colours for the panes on the right. You can use either two, four or five parameters.
 
-The text is in `fore`, and the background is in `back`. A selected object is in `secFore` on a `secBack` background, if you give them. If not, it is `back` on a `fore` background, so the colours are reversed. While the player clicks an object, the background is the `highlight` colour, or orange if you do not give one.
+The text is in `fore`, and the background is in `back`. A selected object is in `secFore` on a `secBack` background, if you give them. If you don't, it's `back` on a `fore` background, so the colours are reversed. While the player is clicking an object, the background is the `highlight` colour, or orange if you don't give one.
 
 ```quest
 JS.setPanes("black", "white")
@@ -288,7 +288,7 @@ JS.setPanes("black", "white", "white", "#444", blue)
 JS.ShowGrid (int height)
 ```
 
-Sets the height for the grid map. Setting this to zero turns the map off, setting it to any other values turns it on.
+Sets the height for the grid map. Setting this to zero turns the map off, and any other value turns it on.
 
 ## showPopup
 
@@ -296,7 +296,7 @@ Sets the height for the grid map. Setting this to zero turns the map off, settin
 JS.showPopup(title, text)
 ```
 
-Shows a pop-up with an OK button. The player clicks the button to close it. This version has a fixed width, now 300 px. The height grows to fit the text, up to the full size of the window.
+Shows a pop-up with an OK button. The player clicks the button to close it. This version has a fixed width (currently 300 px), and the height grows to fit the text, up to the full size of the window.
 
 ```quest
 JS.showPopup("Hi!", "This is where it all begins")
