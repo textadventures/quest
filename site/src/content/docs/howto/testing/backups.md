@@ -36,7 +36,7 @@ When the reminder first shows, the editor also asks the browser to keep its stor
 
 The editor can also warn you when you close its tab and you have changes that are not in a backup. To set this, open **Settings** and use **Warn before closing a game that isn't backed up**. In Firefox, this is on at first. In other browsers, it is off at first. The browser shows its own question, for example "Leave site?".
 
-Keep more than the latest backup. You possibly keep only one backup, and replace it each time. Then you can make a backup immediately after you break something, and you cannot go back to the game as it was before. So keep some of the dated `.zip` files, for example after you complete a room or before a large change. This costs almost nothing. Then you can always go back to a recent version that works, not only to the latest version.
+Keep more than the latest backup. If you keep only one backup and replace it each time, a mistake can get into it. For example, you break something and then make a backup without noticing. Now the backup has the broken game too, and you cannot go back to the version that worked. So keep some of the dated `.zip` files, for example after you complete a room or before a large change. This costs almost nothing, and you can always go back to a recent version that works.
 
 ## Games saved to a folder
 
