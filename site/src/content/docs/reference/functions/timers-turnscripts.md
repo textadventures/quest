@@ -9,14 +9,14 @@ sidebar:
 CancelTimeout (string name)
 ```
 
-Cancels a timeout set up with [SetTimeoutID](#settimeoutid), so its script does not run. Does nothing if there is no pending timeout with that name, for example because it has already run.
+Cancels a timeout set up with [SetTimeoutID](#settimeoutid), so its script doesn't run. Does nothing if there's no pending timeout with that name, for example because it has already run.
 
 ## CancelTurnTimeout
 ```quest
 CancelTurnTimeout (string name)
 ```
 
-Cancels a timeout set up with [SetTurnTimeoutID](#setturntimeoutid), so its script does not run. Does nothing if there is no pending turn timeout with that name, for example because it has already run.
+Cancels a timeout set up with [SetTurnTimeoutID](#setturntimeoutid), so its script doesn't run. Does nothing if there's no pending turn timeout with that name, for example because it has already run.
 
 ## DisableTimer
 ```quest
@@ -53,7 +53,7 @@ GetTimer (string timer name)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-Returns the [timer](/reference/elements#timer) of the specified name. Returns null if the timer does not exist.
+Returns the [timer](/reference/elements#timer) of the specified name. Returns null if the timer doesn't exist.
 
 ## Pause
 ```quest

@@ -6,7 +6,7 @@ sidebar:
 
 Quest Viva uses an XML file format, and files have an .aslx extension. To see the XML code of your game, click the "Raw XML code view" button on the editor's toolbar. See [Editing the raw XML](/howto/scripting/raw-xml).
 
-Usually you do not need to look at the full code. But sometimes it is useful, for example when you make or edit a library, or when you check spelling. Then it helps to know some XML.
+You don't usually need to look at the full code, but sometimes it's useful, for example when you're making or editing a library, or checking spelling. It helps to know some XML then.
 
 Here is a simple game, written the way the current editor saves it:
 
@@ -72,35 +72,35 @@ By nesting \<object\> elements, you can define further objects inside objects.
 
 Everything in the file goes inside the `<asl>` element. Its `version` says which version of the file format the game was written for, and so which [behaviour fixes](/reference/asl-versions) apply to it.
 
-The current editor saves version 620. Quest Viva 6.1 saves version 610, and Quest Viva 6.0 saves version 600. Each player cannot open a version higher than its own. So use 610 if the game must play on Quest Viva 6.1, or 600 for 6.0. A file without a version, or with a number that Quest Viva does not know, does not load.
+The current editor saves version 620. Quest Viva 6.1 saves version 610, and Quest Viva 6.0 saves version 600. No player can open a version higher than its own, so use 610 if the game has to play on Quest Viva 6.1, or 600 for 6.0. A file without a version, or with a number that Quest Viva doesn't know, won't load.
 
 The `<!--Saved by Quest Viva ...-->` comment on the first line is written by the editor so you can tell which version saved the file. Quest Viva ignores it when loading, so you can leave it out.
 
 ## What is required, and what is there for the editor
 
-A lot of what the editor saves is only there for the editor. When you write a file by hand, here is what each part does:
+A lot of what the editor saves is only there for the editor. If you're writing a file by hand, here's what each part does:
 
 -   `<include ref="English.aslx" />` and `<include ref="Core.aslx" />` – required for any normal game. See [Libraries](#libraries).
 -   `<game name="...">` – required, exactly once.
--   `gameid`, `version` and `firstpublished` – the editor fills these in for a new game. They do not change how the game plays. But `gameid` identifies the game. Keep it the same for all versions, and give a different game its own. Any [UUID](https://en.wikipedia.org/wiki/Universally_unique_identifier) will do. See [game](/reference/elements#game) for these and the other details you can set.
--   `<inherit name="editor_room" />` and `<inherit name="editor_object" />` – tell the editor whether an object is a room or an object. A room gets the room tabs (Room, Exits) and a room icon in the tree. An object gets the object tabs (Object, Inventory, Features and so on). An object with neither has "Object type not set" on its Setup tab, and gets both sets of tabs.
+-   `gameid`, `version` and `firstpublished` – the editor fills these in for a new game. They don't change how the game plays, but `gameid` identifies the game, so keep it the same for all versions, and give a different game its own. Any [UUID](https://en.wikipedia.org/wiki/Universally_unique_identifier) will do. See [game](/reference/elements#game) for these and the other details you can set.
+-   `<inherit name="editor_room" />` and `<inherit name="editor_object" />` – tell the editor whether an object is a room or an object. A room gets the room tabs (Room, Exits) and a room icon in the tree, and an object gets the object tabs (Object, Inventory, Features and so on). An object with neither has "Object type not set" on its Setup tab, and gets both sets of tabs.
 
-    Core.aslx defines these types, so they also work in the player. There, they only set the `isroom` attribute: `true` for `editor_room`, `false` for `editor_object`. In the Core library, only the [AllRooms](/reference/functions/scope#allrooms) function reads `isroom`. A room that is also an object, such as a vehicle, uses `editor_room_object`. Some older saved games have `<isroom />` directly on a room, which means the same thing.
--   `<inherit name="editor_player" />` – gives the player object the Player tab in the editor. It is defined in an editor-only part of Core, and does nothing in the player.
--   An object called `player` – the game starts with the player as this object. If there is no such object, Quest Viva creates one inside the first object in the file. To start as a different object, set the game's `pov` attribute.
--   `<inherit name="eastdirection" />` and so on – the editor adds a direction type to each compass exit. The [map](/howto/rooms/map) uses it to find where the room on the other side goes. The editor uses it to put the exit on the Exits tab's compass. The exit works without it. So it is important only if the game shows a map, or if someone will edit the game.
+    Core.aslx defines these types, so they work in the player too, where all they do is set the `isroom` attribute: `true` for `editor_room`, `false` for `editor_object`. In the Core library, only the [AllRooms](/reference/functions/scope#allrooms) function reads `isroom`. A room that is also an object, such as a vehicle, uses `editor_room_object`. Some older saved games have `<isroom />` directly on a room, which means the same thing.
+-   `<inherit name="editor_player" />` – gives the player object the Player tab in the editor. It's defined in an editor-only part of Core, and does nothing in the player.
+-   An object called `player` – the game starts with the player as this object. If there's no such object, Quest Viva creates one inside the first object in the file. To start as a different object, set the game's `pov` attribute.
+-   `<inherit name="eastdirection" />` and so on – the editor adds a direction type to each compass exit. The [map](/howto/rooms/map) uses it to work out where the room on the other side goes, and the editor uses it to put the exit on the Exits tab's compass. The exit works without it, so it only matters if the game shows a map, or if someone will edit it.
 -   `feature_*` attributes – choose which tabs the editor shows. See [Feature flags](#feature-flags).
 
-So a game written by hand loads and plays without the `editor_*` types and feature flags. But put them in if you, or someone else, will open the game in the editor later. Without them, the editor shows rooms as plain objects with every tab. It also shows the tabs for the features that you used, with a warning that the feature is turned off.
+So a game written by hand will load and play without the `editor_*` types and feature flags. Put them in anyway if you, or someone else, will open the game in the editor later. Without them, the editor shows rooms as plain objects with every tab, and shows the tabs for the features that you used with a warning that the feature is turned off.
 
 ## Libraries
 
 There are two libraries included in this example:
 
--   Core.aslx gives the default Quest Viva features. For example, it shows room descriptions, and does the default verbs such as "take", "drop" and "use". It also opens and closes containers, and decides which objects the player can use now.
--   [English.aslx](/customise/other-languages) gives the English text for the built-in default responses. It also gives the names of the verbs that Core.aslx defines. So Core.aslx does not depend on a language. To make a game in a different language, translate English.aslx and use your translation in your game.
+-   Core.aslx provides the default Quest Viva features. For example, it shows room descriptions, handles default verbs such as "take", "drop" and "use", opens and closes containers, and decides which objects are currently available to the player.
+-   [English.aslx](/customise/other-languages) provides the English text for the built-in default responses, and the names of the verbs that Core.aslx defines. That means Core.aslx doesn't depend on a language: to make a game in a different language, translate English.aslx and use your translation in your game.
 
-The game file does not have a copy of either library. Quest Viva loads them from the version that plays the game. When the game is published as a `.quest` file, the library code it uses is copied into it.
+The game file doesn't contain a copy of either library: Quest Viva loads them from the version that's playing the game. When the game is published as a `.quest` file, the library code it uses is copied into it.
 
 ## Attributes
 
@@ -123,7 +123,7 @@ Attributes can change type while the game is running, by simply setting them to 
 
 ### The attr form
 
-An attribute is usually written as an element with the attribute's name, as in `<look>Just a sofa.</look>`. This works only when the name is a valid XML element name. So there is a second form, with the name in a `name` attribute on an `<attr>` element:
+An attribute is usually written as an element with the attribute's name, as in `<look>Just a sofa.</look>`. That only works when the name is a valid XML element name, so there's a second form, with the name in a `name` attribute on an `<attr>` element:
 
 ```xml
 <attr name="look">Just a sofa.</attr>
@@ -133,13 +133,13 @@ An attribute is usually written as an element with the attribute's name, as in `
 </attr>
 ```
 
-Both forms mean the same thing, and you can use either for any attribute. The editor uses the `<attr>` form when the name has characters other than letters and numbers. This includes each name with an underscore, such as `feature_usegive` or `autodescription_youcango`, and names with spaces or accented letters.
+Both forms mean the same thing, and you can use either for any attribute. The editor uses the `<attr>` form when the name has characters other than letters and numbers. That includes every name with an underscore, such as `feature_usegive` or `autodescription_youcango`, and names with spaces or accented letters.
 
-The editor also uses it when the name is the same as an element name on the [XML elements](/reference/elements) page, such as `object` or `command`. If not, the loader reads it as that element. When the editor writes a `true` boolean this way, it writes the type and value in full. So a saved file has both `<take />` and `<attr name="feature_usegive" type="boolean">true</attr>`. Games saved by older versions of Quest also use the short form, `<feature_usegive />`, for names with underscores. That still loads.
+The editor also uses it when the name is the same as an element name on the [XML elements](/reference/elements) page, such as `object` or `command`, which would otherwise be read as that element. When the editor writes a `true` boolean this way, it writes the type and value in full, so a saved file has both `<take />` and `<attr name="feature_usegive" type="boolean">true</attr>`. Games saved by older versions of Quest also use the short form, `<feature_usegive />`, for names with underscores. That still loads.
 
 ## Feature flags
 
-Attributes whose names start with `feature_` turn tabs on and off in the editor. Each one is a checkbox. The flags for the whole game are on the game's Features tab, and the others are on an object's Features tab. They change only the editor. What an object does in the game comes from its other attributes and types. So if you leave the flags out of a file that you write by hand, the game plays the same.
+Attributes whose names start with `feature_` turn tabs on and off in the editor. Each one is a checkbox. The flags for the whole game are on the game's Features tab, and the others are on an object's Features tab. They only affect the editor. What an object does in the game comes from its other attributes and types, so if you leave the flags out of a file that you write by hand, the game plays just the same.
 
 On the game:
 
@@ -148,7 +148,7 @@ On the game:
 | `feature_limitinventory` | volume and capacity settings on objects, containers and the player |
 | `feature_lightdark` | the Light/Dark tab on rooms, the light options on exits, and the Light/Dark checkbox on objects' Features tab |
 | `feature_asktell` | the Ask/Tell tab on objects |
-| `feature_annotations` | the Notes tab on rooms, for notes that players do not see |
+| `feature_annotations` | the Notes tab on rooms, for notes that players don't see |
 | `feature_advancedwearables` | the advanced options on the Wearable tab |
 | `feature_advancedscripts` | the Advanced scripts tab on the game |
 | `feature_pictureframe` | the picture frame options, including a picture for each room |
@@ -162,11 +162,11 @@ On an object:
 | `feature_switchable` | the Switchable tab |
 | `feature_edible` | the Edible tab |
 | `feature_wearable` | the Wearable tab |
-| `feature_lightdark` | the Light/Dark tab (only when it is also turned on for the game) |
+| `feature_lightdark` | the Light/Dark tab (only when it's also turned on for the game) |
 | `feature_player` | the Player tab, for an object the player can become. `editor_player` sets this |
 | `feature_startscript` | the Initialisation script tab, which sets the `_initialise_` script |
 
-Sometimes an object has settings from a feature tab, but its flag is off. Then the editor still shows the tab, with a warning that the settings still work in the game. See [Features](/howto/objects/features) for what each one is for.
+If an object has settings from a feature tab but its flag is off, the editor still shows the tab, with a warning that the settings work in the game anyway. See [Features](/howto/objects/features) for what each one is for.
 
 ## Additional attributes
 
@@ -193,13 +193,13 @@ If an element has no content, a reduced form can be used:
 ```xml
 <tag name="value"/>
 ```
-Valid XML can start with a link to a document type definition. This says which elements can go where, and with which attributes. Quest Viva has no such link, but it still has rules.
+Valid XML can start with a link to a document type definition, which says which elements can go where, and with which attributes. Quest Viva has no such link, but it still has rules.
 
 ### XML and Quest Viva
 
 The outermost element of a Quest Viva document is the `asl` element; everything goes inside there. Inside that are the various parts of a Quest Viva game: include (references to libraries), game, verb, command, object, function, turnscript, walkthrough. Every game has one game object, but can have any number of the other objects. All the attributes (in Quest Viva terms) are elements inside those elements, except the `name` attribute, which is a XML attribute.
 
-Look at the `game` element of a new game. The name is an XML attribute, but `gameid`, `version` and `firstpublished` are XML elements.
+In the `game` element of a new game, the name is an XML attribute, but `gameid`, `version` and `firstpublished` are XML elements.
 ```xml
 <game name="blank">
   <gameid>35ccfb71-ef3a-4edc-aba6-7c556231626b</gameid>
@@ -239,7 +239,7 @@ And <b><i>combinations</i></b> too, but remember they have to nest!
 
 HTML ignores line breaks and collapses all white space (spaces, tabs and returns) into a single space. If you want to have a line break, use the `<br/>` element. As with XML, the slash indicates this is an empty element (no content, no end tag). In fact HTML is not as strict as XML, and `<br>` will work too.
 
-But when possible, it is better to put each paragraph in a different `msg` statement. Then Quest Viva adds the line breaks for you.
+Where possible, though, it's better to put each paragraph in a separate `msg` statement, and let Quest Viva add the line breaks for you.
 
 ### More style options
 
@@ -249,11 +249,11 @@ Whichever you use, give it a `style` attribute, and use CSS as the value. Here i
 ```xml
 How to do <span style="color:white;background-color:black">reverse video</span>.
 ```
-CSS has very many options. For a list, see the [W3Schools CSS reference](https://www.w3schools.com/cssref/). CSS is strict about the values that it accepts.
+CSS has very many options. For a list, see the [W3Schools CSS reference](https://www.w3schools.com/cssref/). CSS can be quite strict about the values that it accepts.
 
 ### CDATA
 
-HTML is not compatible with XML. If you have HTML in your strings or scripts, Quest Viva tries to read the HTML as XML when it opens your file. Then it gives an error. The solution is to put the HTML (and any text with a `<` in it) inside a CDATA section. A CDATA section is just something tagged as not XML.
+HTML is not compatible with XML. If you have HTML in your strings or scripts, Quest Viva tries to read the HTML as XML when it opens your file, and gives an error. The solution is to put the HTML (and any text with a `<` in it) inside a CDATA section. A CDATA section is just something tagged as not XML.
 
 Generally Quest Viva does this for you. If you are coding directly in the XML, perhaps in a library, you need to start and end the text with `<![CDATA[` and `]]>` respectively. For example:
 ```xml

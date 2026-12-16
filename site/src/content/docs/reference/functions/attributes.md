@@ -25,7 +25,7 @@ Decreases the player's money attribute by the specified amount. Raises an error 
 DecreaseObjectCounter (object, string counter name)
 ```
 
-Decreases the named integer attribute on the object by 1. If the object does not already have that attribute, it is treated as starting at 0 (so the result is -1).
+Decreases the named integer attribute on the object by 1. If the object doesn't already have that attribute, it is treated as starting at 0 (so the result is -1).
 
 See also [IncreaseObjectCounter](#increaseobjectcounter).
 
@@ -43,7 +43,7 @@ GetAttribute (object, string attribute name)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-Returns the value of the specified object attribute. The return type will be the attribute type. Returns [null](/reference/attributes/types#null) if the attribute does not exist.
+Returns the value of the specified object attribute. The return type will be the attribute type. Returns [null](/reference/attributes/types#null) if the attribute doesn't exist.
 
 ## GetAttributeNames
 ```quest
@@ -94,7 +94,7 @@ GetString (object, string attribute name)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-Returns the [string](/reference/attributes/types#string) value of the specified object attribute. Returns [null](/reference/attributes/types#null) if the attribute does not exist, or is not a string.
+Returns the [string](/reference/attributes/types#string) value of the specified object attribute. Returns [null](/reference/attributes/types#null) if the attribute doesn't exist, or isn't a string.
 
 See also [ToString](/reference/functions/variables#tostring) and [HasString](#hasstring)
 
@@ -203,7 +203,7 @@ Increases the player's money attribute by the specified amount. Raises an error 
 IncreaseObjectCounter (object, string counter name)
 ```
 
-Increases the named integer attribute on the object by 1. If the object does not already have that attribute, it is treated as starting at 0 (so the result is 1).
+Increases the named integer attribute on the object by 1. If the object doesn't already have that attribute, it is treated as starting at 0 (so the result is 1).
 
 See also [DecreaseObjectCounter](#decreaseobjectcounter).
 

@@ -59,7 +59,7 @@ Returns a new object list containing only the objects in the given list that are
 IndexOf (list, anything)
 ```
 
-Returns an [int](/reference/attributes/types#int) - the position of the given element in the list, or -1 if it is not in the list. Note that lists count from zero.
+Returns an [int](/reference/attributes/types#int) - the position of the given element in the list, or -1 if it isn't in the list. Note that lists count from zero.
 
 ```quest
 list = Split("One;Two;Three;Four")
@@ -129,7 +129,7 @@ ListItem (list, int index)
 
 Returns a [string](/reference/attributes/types#string) or an [object](/reference/attributes/types#object), depending on whether the list is a [stringlist](/reference/attributes/types#stringlist) or an [objectlist](/reference/attributes/types#objectlist). Gets an item from the list by index. The index is zero-based. (The first item is at index 0, the second is at index 1, etc.)
 
-Usually you will know the type of list that you are passing in, so you should use the [StringListItem](#stringlistitem) or [ObjectListItem](#objectlistitem) functions instead.
+Usually you'll know the type of list that you're passing in, so you should use the [StringListItem](#stringlistitem) or [ObjectListItem](#objectlistitem) functions instead.
 
 ## NewList
 ```quest
@@ -180,7 +180,7 @@ ObjectListItem (objectlist, int index)
 
 Returns the [object](/reference/attributes/types#object) from the list by the specified index. The index is zero-based. (The first item is at index 0, the second is at index 1, etc.)
 
-You can use the [ListItem](#listitem) function if you do not know the type of the list.
+You can use the [ListItem](#listitem) function if you don't know the type of the list.
 
 ### Example
 For example, to show the name of an object from a list, first make an [objectlist](/reference/attributes/types#objectlist) called myList. In this example, it is the list of objects that the player can see now, from [ScopeVisibleNotHeld](/reference/functions/scope#scopevisiblenotheld).
@@ -195,7 +195,7 @@ Now show the name of the second item in the list. Note that the second object is
 msg ("myList item 2 is " + ObjectListItem(myList, 1).name)
 ```
 
-You can use this with [GetRandomInt](/reference/functions/random#getrandomint) to choose an item from the player's inventory ([ScopeInventory](/reference/functions/scope#scopeinventory)). Then you can move it into the current room, for example for a poltergeist or a thief.
+You can use this with [GetRandomInt](/reference/functions/random#getrandomint) to choose an item from the player's inventory ([ScopeInventory](/reference/functions/scope#scopeinventory)). Then you can move it into the current room, for example if you're making a poltergeist or a thief.
 
 ## ObjectListSort
 ```quest
@@ -222,9 +222,9 @@ All the objects in the list must have the same type of attribute. For example, i
 
 > Error evaluating expression 'ObjectListSort(l, "weight")': Object must be of type Double.
 
-But if an object does not have the attribute, it goes first in the list. This can be a surprise.
+On the other hand, if an object doesn't have the attribute, it goes first in the list, which might not be what you're expecting.
 
-If you sort by a string attribute, the list is in alphabetical order. Nothing comes first, then spaces, then underscores and punctuation, then numbers, then letters. Letters are sorted by the letter first. So "a" is first, whatever its case or accents. For one letter, lower case comes first, then upper case, then accented. Do not rely on the order of punctuation. .NET's culture-aware comparison sets it.
+If you sort by a string attribute, the list is in alphabetical order. Nothing comes first, then spaces, then underscores and punctuation, then numbers, then letters. Letters are sorted by the letter first. So "a" is first, whatever its case or accents. For one letter, lower case comes first, then upper case, then accented. The order within punctuation comes from .NET's culture-aware comparison, so don't rely on it.
 
 So if we have a set of objects with string attributes, they would be sorted in this order:
 
@@ -252,7 +252,7 @@ Returns the reversed version of [ObjectListSort](#objectlistsort) - see that pag
 ObjectListToStringList (objectlist list, string attribute name)
 ```
 
-Returns a new string list containing the value of the named attribute for each object in the given list. If an object does not have that attribute, or it is not a string, the object has no item in the list. So the string list can be shorter than the object list.
+Returns a new string list containing the value of the named attribute for each object in the given list. If an object doesn't have that attribute, or it isn't a string, the object has no item in the list, so the string list can be shorter than the object list.
 
 ## RemoveInventoryHiddenObjects
 ```quest
@@ -295,7 +295,7 @@ StringListItem (stringlist, int index)
 
 Returns the [string](/reference/attributes/types#string) from the list by the specified index. The index is zero-based. (The first item is at index 0, the second is at index 1, etc.)
 
-You can use the [ListItem](#listitem) function if you do not know the type of the list.
+You can use the [ListItem](#listitem) function if you don't know the type of the list.
 
 ## StringListSort
 ```quest

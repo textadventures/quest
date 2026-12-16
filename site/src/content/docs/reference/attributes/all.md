@@ -75,7 +75,7 @@ autodescription\_youcansee\_newline
 
 ## autodisplayverbs
 
-"autodisplayverbs" is a [boolean](/reference/attributes/types#boolean) attribute. If it is "true", Quest Viva makes an object's display verbs from the base [displayverbs](#displayverbs) list and the verbs that the object has. If it is "false", Quest Viva uses only the base [displayverbs](#displayverbs). Then you must give the object the display verbs that you want yourself.
+"autodisplayverbs" is a [boolean](/reference/attributes/types#boolean) attribute. If it is "true", Quest Viva makes an object's display verbs from the base [displayverbs](#displayverbs) list and the verbs that the object has. If it is "false", Quest Viva uses only the base [displayverbs](#displayverbs), so you should give the object the display verbs that you want yourself.
 
 ## autoopen
 
@@ -103,19 +103,19 @@ See also [firstenter](#firstenter), [enter](#enter), [visited](#visited).
 
 ## canlockopen
 
-"canlockopen" is a [boolean](/reference/attributes/types#boolean) attribute, that says whether an object can be locked while it is open. Then it is locked open, and the player must unlock it before they can close it.
+"canlockopen" is a [boolean](/reference/attributes/types#boolean) attribute, that says whether an object can be locked while it's open. It's then locked open, and the player must unlock it before they can close it.
 
 ## cansave
 
 "cansave" is a [boolean](/reference/attributes/types#boolean) attribute of the game.
 
-While it is false, the player cannot save. SAVE prints [cansavemessage](#cansavemessage), as does anything that calls `request (RequestSave, "")` or [requestsave](/reference/script-commands#requestsave). The Save button's saved games show the message, and only offer loading. Saving stops only when the value is false. So a game that never sets it can always be saved.
+While it's false, the player can't save: typing SAVE, or anything else that calls `request (RequestSave, "")` or [requestsave](/reference/script-commands#requestsave), prints [cansavemessage](#cansavemessage) instead, and the Save button's saved games show the message and only offer loading. Saving is only refused when the value is actually false, so a game that never sets it can always be saved.
 
 [PreventSaving](/reference/functions/core#preventsaving) and [AllowSaving](/reference/functions/core#allowsaving) set it for you. See [Stopping the player saving](/howto/player/saving).
 
 ## cansavemessage
 
-"cansavemessage" is a [string](/reference/attributes/types#string) attribute of the game: what the player is told when [cansave](#cansave) is false and they try to save. If it is empty or not set, the player sees the SaveRefused template, "You can't save right now."
+"cansavemessage" is a [string](/reference/attributes/types#string) attribute of the game: what the player is told when [cansave](#cansave) is false and they try to save. If it's empty or not set, the player sees the SaveRefused template, "You can't save right now."
 
 ## clearframe
 
@@ -151,7 +151,7 @@ By inheriting the "container" type in an object, it becomes by default [openable
 
 ## container_base
 
-The "container\_base" type is defined in CoreTypes.aslx. It has the base features for the container types. Usually, do not inherit it directly. Use [container\_open](#container_open), [container\_closed](#container_closed), [container\_limited](#container_limited) or [surface](#surface). Inherit it only for your own container type.
+The "container\_base" type is defined in CoreTypes.aslx. It has the base features for the container types, so you shouldn't need to inherit it directly, unless you're defining your own container type. Use [container\_open](#container_open), [container\_closed](#container_closed), [container\_limited](#container_limited) or [surface](#surface) instead.
 
 ## container_closed
 
@@ -234,9 +234,9 @@ This type defines default behaviour for an object:
 
 ## defaultwebfont
 
-"defaultwebfont" is a [string](/reference/attributes/types#string) attribute. It is the name of a font on [Google Fonts](https://fonts.google.com/). When the game starts, the player downloads it from Google, if they are online. The game uses it in front of [defaultfont](#defaultfont).
+"defaultwebfont" is a [string](/reference/attributes/types#string) attribute. It is the name of a font on [Google Fonts](https://fonts.google.com/). When the game starts, the player downloads it from Google, if they're online. The game uses it in front of [defaultfont](#defaultfont).
 
-The editor does not set it now. A game's own fonts ([fontfiles](#fontfiles)) work offline and do not ask Google for anything. For a game that has one, the Appearance tab offers to copy it into the game - see [Web fonts from older games](/customise/look-and-feel#web-fonts-from-older-games).
+The editor no longer sets it. A game's own fonts ([fontfiles](#fontfiles)) work offline and don't ask Google for anything. For a game that has one, the Appearance tab offers to copy it into the game - see [Web fonts from older games](/customise/look-and-feel#web-fonts-from-older-games).
 
 ## descprefix
 
@@ -372,9 +372,9 @@ See also [givetoanything](#givetoanything).
 
 ## grid_bordersides
 
-"grid\_bordersides" is an [int](/reference/attributes/types#int) attribute. It specifies which sides of the square should be drawn for for this room on the map.
+"grid\_bordersides" is an [int](/reference/attributes/types#int) attribute. It specifies which sides of the square should be drawn for this room on the map.
 
-You should not need to set this directly, as there are types set up to make it easier to choose the correct value.
+You shouldn't need to set this directly, as there are types set up to make it easier to choose the correct value.
 
 The default (as defined by [defaultobject](#defaultobject)) draws all four sides of the square. To draw different sides, use one of these types:
 
@@ -408,7 +408,7 @@ The attribute value itself encodes the sides as individual bits (for NESW).
 
 ## grid_image
 
-"grid\_image" is a [string](/reference/attributes/types#string) attribute. It specifies a picture file to draw over this room's fill colour on the map, cropped to fit the room, under its border and label. It is drawn only by the player interface for games saved as version 610 or later.
+"grid\_image" is a [string](/reference/attributes/types#string) attribute. It specifies a picture file to draw over this room's fill colour on the map, cropped to fit the room, under its border and label. It is only drawn by the player interface for games saved as version 610 or later.
 
 ## grid_label
 
@@ -432,7 +432,7 @@ The attribute value itself encodes the sides as individual bits (for NESW).
 
 ## grid_render
 
-"grid\_render" is a [boolean](/reference/attributes/types#boolean) attribute. The Core library uses it to know which rooms are drawn on the grid. Do not set it yourself.
+"grid\_render" is a [boolean](/reference/attributes/types#boolean) attribute. The Core library uses it to keep track of which rooms have been drawn on the grid, so you shouldn't set it yourself.
 
 ## grid_width
 
@@ -516,7 +516,7 @@ See also [unlockmessage](#unlockmessage).
 
 ## lookonly
 
-"lookonly" is a [boolean](/reference/attributes/types#boolean) attribute on an exit. If it is true, the exit is not in the exit list that the player sees ([GetExitsList](/reference/functions/scope#getexitslist)), or on the map. The player cannot go through it. If they try, they get the same response as for a direction that does not exist. Use it for an exit that is only for "look", such as "look north", not for moving between rooms.
+"lookonly" is a [boolean](/reference/attributes/types#boolean) attribute on an exit. If it is true, the exit is not in the exit list that the player sees ([GetExitsList](/reference/functions/scope#getexitslist)), or on the map. The player can't go through it, and if they try, they get the same response as for a direction that doesn't exist. It's meant for an exit that is only there for "look", such as "look north", not for moving between rooms.
 
 ## male
 
@@ -534,7 +534,7 @@ The "maleplural" type is defined in CoreTypes.aslx. It sets the [gender](#gender
 
 "mapbackgroundimage" is a [string](/reference/attributes/types#string) attribute. It specifies a picture file to show under the rooms on the map. The picture is stretched over the rectangle that [mapbackgroundx](#mapbackgroundx), [mapbackgroundy](#mapbackgroundy), [mapbackgroundwidth](#mapbackgroundwidth) and [mapbackgroundheight](#mapbackgroundheight) give, on the level that [mapbackgroundlevel](#mapbackgroundlevel) gives. When the game changes one of these attributes, the map shows the change. If mapbackgroundimage is empty or not set, there is no background picture.
 
-The picture is drawn only by the player interface for games saved as version 610 or later, and not by the [classic interface](/customise/classic/). See [A background picture](/howto/rooms/map#a-background-picture).
+The picture is only drawn by the player interface for games saved as version 610 or later, not by the [classic interface](/customise/classic/). See [A background picture](/howto/rooms/map#a-background-picture).
 
 ## mapbackgroundlevel
 
@@ -554,7 +554,7 @@ The picture is drawn only by the player interface for games saved as version 610
 
 ## mapplayerimage
 
-"mapplayerimage" is a [string](/reference/attributes/types#string) attribute. It specifies a picture file to show where the player is on the map, in place of the dot. The picture is 24 pixels across, in the centre of the player's room. When the game changes mapplayerimage, the map draws the new picture. If it is empty or not set, the map shows the dot. It is drawn only by the player interface for games saved as version 610 or later, and not by the [classic interface](/customise/classic/).
+"mapplayerimage" is a [string](/reference/attributes/types#string) attribute. It specifies a picture file to show where the player is on the map, in place of the dot. The picture is 24 pixels across, in the centre of the player's room. When the game changes mapplayerimage, the map draws the new picture. If it is empty or not set, the map shows the dot. It is only drawn by the player interface for games saved as version 610 or later, not by the [classic interface](/customise/classic/).
 
 ## mapscale
 
@@ -568,7 +568,7 @@ The picture is drawn only by the player interface for games saved as version 610
 
 "mapzoom" is a [double](/reference/attributes/types#double) attribute. It sets how far the map starts zoomed in. 1 is the size that [mapscale](#mapscale) gives, and 2 is twice as big. The default is 1.
 
-The player can still zoom from 0.1 to 10. Text and lines get bigger with the zoom, but not with mapscale. When the game changes mapzoom, the map zooms to the new value. A saved game starts at the zoom in its mapzoom.
+The player can still zoom anywhere from 0.1 to 10. Text and lines get bigger with the zoom, but not with mapscale. When the game changes mapzoom, the map zooms to the new value. A saved game starts at the zoom in its mapzoom.
 
 ## maxobjects
 
@@ -680,7 +680,7 @@ See also [open](#open).
 
 "parent" is an [object](/reference/attributes/types#object) attribute, specifying the parent of the object.
 
-It does not normally need to be included in the XML, as the convention is to nest child elements within a their parent. This will implicitly set the "parent" attribute on all child elements.
+It does not normally need to be included in the XML, as the convention is to nest child elements within their parent. This will implicitly set the "parent" attribute on all child elements.
 
 ## parserignoreprefixes
 
@@ -879,7 +879,7 @@ See also [give](#give), [useanything](#useanything).
 
 ## visited
 
-"visited" is a [boolean](/reference/attributes/types#boolean) attribute. Quest Viva's core library sets the "visited" attribute of a room to true when the player enters it, just after the room's [firstenter](#firstenter) script. If a script moves the player away before that point, the room is not marked as visited. Usually you do not need to set it yourself. But you can read it to see if the player has been to a room.
+"visited" is a [boolean](/reference/attributes/types#boolean) attribute. Quest Viva's core library sets the "visited" attribute of a room to true when the player enters it, just after the room's [firstenter](#firstenter) script. If a script moves the player away before that point, the room is not marked as visited. You don't usually need to set it yourself, but you can read it to see if the player has been to a room.
 
 ## volume
 

@@ -20,14 +20,14 @@ For more about Unix time, see [Wikipedia](https://en.wikipedia.org/wiki/Unix_tim
 DbgLog (string text)
 ```
 
-If the `debugging` attribute on `game` is true, writes **text** to the browser's developer console with [Log](#log). The text starts with "DEBUGGING: ". If the attribute is not true, does nothing. See also [DbgMsg](#dbgmsg).
+If the `debugging` attribute on `game` is true, writes **text** to the browser's developer console with [Log](#log). The text starts with "DEBUGGING: ". If the attribute isn't true, does nothing. See also [DbgMsg](#dbgmsg).
 
 ## DbgMsg
 ```quest
 DbgMsg (string text)
 ```
 
-If the `debugging` attribute on `game` is true, prints **text** in the game as a styled paragraph. The text starts with "DEBUGGING: ". If the attribute is not true, does nothing. [DbgLog](#dbglog) writes only to the developer console. DbgMsg shows the text in the game, so you can see it while you test.
+If the `debugging` attribute on `game` is true, prints **text** in the game as a styled paragraph. The text starts with "DEBUGGING: ". If the attribute isn't true, does nothing. Unlike [DbgLog](#dbglog), which only writes to the developer console, DbgMsg shows the text in the game, so you can see it while you're testing.
 
 ## DisableHtmlLog
 ```quest
@@ -108,14 +108,14 @@ Starts to record a transcript with the given name. The player sees this name as 
 KillTranscript ()
 ```
 
-Turns off transcript recording for the rest of the session. It sets the `notranscript` attribute on `game`, and then calls [DisableTranscript](#disabletranscript). After DisableTranscript, [EnableTranscript](#enabletranscript) can turn recording on again. After KillTranscript, it cannot.
+Turns off transcript recording for the rest of the session. It sets the `notranscript` attribute on `game`, and then calls [DisableTranscript](#disabletranscript). After DisableTranscript, [EnableTranscript](#enabletranscript) can turn recording on again, but after KillTranscript it can't.
 
 ## Log
 ```quest
 Log (string text)
 ```
 
-Writes the [string](/reference/attributes/types#string) **text** to the browser's developer console. Use it to debug your game while you make it. Players do not see it.
+Writes the [string](/reference/attributes/types#string) **text** to the browser's developer console. Use it to debug your game while you're making it. Players don't see it.
 
 ## RunDelegateFunction
 ```quest

@@ -10,7 +10,7 @@ Variables and object attributes can be any of the following types.
 
 If Booleans seem limited in have only two possible values, null can have only one!
 
-For attributes, null is a special value that says the attribute does not exist. This is different for local variables, which can have the value `null` and still exist. To set an attribute to null is the same as to delete it. When the game is saved, null attributes are not written.
+For attributes, null is a special value that says the attribute does not exist. This is different for local variables, which can have the value `null` and still exist. Setting an attribute to null is the same as deleting it, and when the game is saved, null attributes aren't written.
 
 You can check if an attribute is null using the "null" keyword:
 
@@ -18,11 +18,11 @@ You can check if an attribute is null using the "null" keyword:
 if (someobject.parent = null) { ... }
 ```
 
-Be careful here. Your object can have a type that gives an attribute one value, and the object itself can give it a different value. If you then set the attribute on the object to null, the object loses its own value. So the attribute has the value from the type again. This can be a surprise.
+Be careful here. Your object might have a type that gives an attribute one value, while the object itself gives it a different value. If you then set the attribute on the object to null, the object loses its own value, so the attribute goes back to the value from the type. This might not be what you expect.
 
 ## String
 
-A string is a piece of text (string literal), a string variable is variable that holds text.
+A string is a piece of text (string literal), a string variable is a variable that holds text.
 
 ```quest
 myStringVar = "World"
@@ -72,9 +72,9 @@ do(fridge, "look")
 invoke(fridge.look)
 ```
 
-If you use the `do` command, your script gets a local variable called `this`. It is the object that the script belongs to. This is very useful for general scripts. You can add one script to many objects, and when it runs, it can find out which object it belongs to.
+If you use the `do` command, your script gets a local variable called `this`, which is the object that the script belongs to. This is very useful for generic scripts: you can add one script to many objects, and when it runs, it can find out which object it belongs to.
 
-You can send other values to a script by adding them to a dictionary. For each key and value in the dictionary, the script gets a local variable. The key is its name, and the value is its value.
+You can send other values to a script by adding them to a dictionary. For each key and value in the dictionary, the script gets a local variable, with the key as its name.
 
 ```quest
 dict = NewDictionary()
@@ -97,13 +97,13 @@ You can use the `IsDefined` function within a script to determine if it has acce
 if (IsDefined("npc")) {
 ```
 
-You cannot change a string to a script during play. But you can do something similar with the [Eval](/reference/functions/general#eval) function.
+You can't change a string into a script during play, but you can do something similar with the [Eval](/reference/functions/general#eval) function.
 
 ## Boolean
 
 A Boolean can be either `true` or `false`. When using the GUI to create a script, they are called flags, and can be on or off. Boolean attributes are extremely useful, as they can tell us the current state of an object. Is the torch on or off? Is the hat worn or not? Has the room been visited?
 
-Note that you do not need to compare a Boolean to `true` or `false`. It is already one or the other. Instead of:
+Note that you don't need to compare a Boolean to `true` or `false`, because it's already one or the other. Instead of:
 
 ```quest
 if (player.is_successful = true) {
@@ -121,7 +121,7 @@ If you want to test that it is not true, just add the `not` keyword:
 if (not player.is_successful) {
 ```
 
-Make sure that the Boolean has a value at the start of the game. If `player.is_successful` is not set, `if (player.is_successful)` gives an error. The other two forms do not give an error, but `not player.is_successful` is then true. If the attribute is not always set, use [GetBoolean](/reference/functions/attributes#getboolean).
+Make sure that the Boolean has a value at the start of the game. If `player.is_successful` isn't set, `if (player.is_successful)` gives an error. The other two forms don't give an error, but `not player.is_successful` is then true. If the attribute isn't always set, use [GetBoolean](/reference/functions/attributes#getboolean).
 
 Alternatively, use `GetBoolean`, which returns `true` if the attribute is `true`, or `false` if it is `false` or `null` (i.e., has not been set).
 
@@ -141,7 +141,7 @@ An "int" (integer) attribute represents a whole number (which can be positive or
 
 Examples: 1, 2, -167, 37835685, 0.
 
-Quest Viva stores an "int" attribute as a signed 32-bit number. So it can be from -2147483648 to 2147483647, which is just over 2 billion. This is probably enough for most games. If a value goes outside that range, it wraps around. If you set an attribute to 2147483647 + 1, it becomes -2147483648. An intermediate result inside an expression may print the larger number, but it wraps as soon as it is stored.
+Quest Viva stores an "int" attribute as a signed 32-bit number, so it can be from -2147483648 to 2147483647 (just over 2 billion, which is probably enough for most games). A value outside that range wraps around: if you set an attribute to 2147483647 + 1, it becomes -2147483648. An intermediate result inside an expression may print the larger number, but it wraps as soon as it is stored.
 
 ## Double
 
@@ -161,7 +161,7 @@ For example:
 <parent type="object">lounge</parent>
 ```
 
-would be another way of setting the [parent](/reference/attributes/all#parent) attribute of an object, if you did not want to nest the XML definition.
+would be another way of setting the [parent](/reference/attributes/all#parent) attribute of an object, if you didn't want to nest the XML definition.
 
 ## Stringlist
 
@@ -189,7 +189,7 @@ You can still use the semicolon-separated format by asking for "simplestringlist
 <mylist type="simplestringlist">one; two; three</mylist>
 ```
 
-Note that the old `type="list"` semicolon form is only converted for games whose ASL version is 530 or earlier. A current game reads it as a generic [list](#list). So a semicolon string on one line gives a list with only one item.
+Note that the old `type="list"` semicolon form is only converted for games whose ASL version is 530 or earlier. A current game reads it as a generic [list](#list), so a semicolon string on one line gives a list with only one item.
 
 See [Using Lists](/howto/scripting/lists).
 
@@ -216,7 +216,7 @@ The format in an ASLX file is:
 </myattribute>
 ```
 
-Usually it is better to use a [stringlist](#stringlist) if all the elements are strings, or an [objectlist](#objectlist) if all the elements are objects.
+It's usually better to use a [stringlist](#stringlist) if all the elements are strings, or an [objectlist](#objectlist) if all the elements are objects.
 
 For more about lists, see [Using lists](/howto/scripting/lists).
 
@@ -253,7 +253,7 @@ You can still use the semicolon-separated format by specifying "simpleobjectdict
 <myattribute type="simpleobjectdictionary">first = player; second = lounge</myattribute>
 ```
 
-If you get this wrong, there is no error. Quest Viva converts the old semicolon form only for games with ASL version 530 or earlier. In a current game, `type="objectdictionary"` with a semicolon string gives an empty dictionary.
+If you get this wrong, there's no error. Quest Viva converts the old semicolon form only for games with ASL version 530 or earlier, so in a current game, `type="objectdictionary"` with a semicolon string gives an empty dictionary.
 
 This defines:
 
@@ -283,7 +283,7 @@ For example:
 </useon>
 ```
 
-That is the form the editor saves. If you write the XML by hand, an item can also use separate `<key>` and `<value>` elements, as the other dictionary types do:
+That is the form the editor saves. If you're writing the XML by hand, an item can also use separate `<key>` and `<value>` elements, as the other dictionary types do:
 
 ```quest
 <useon type="scriptdictionary">
@@ -300,7 +300,7 @@ See [Using Dictionaries](/howto/scripting/dictionaries)
 
 "dictionary" is a mapping of string keys to values of any attribute type.
 
-If all the values have the same type, it is usually better to use a more specific dictionary type. These more specific types are [stringdictionary](#stringdictionary), [objectdictionary](#objectdictionary) and [scriptdictionary](#scriptdictionary).
+If all the values have the same type, it's usually better to use a more specific dictionary type. These more specific types are [stringdictionary](#stringdictionary), [objectdictionary](#objectdictionary) and [scriptdictionary](#scriptdictionary).
 
 Here is an example dictionary containing a variety of different types:
 
@@ -378,6 +378,6 @@ See [Using Dictionaries](/howto/scripting/dictionaries)
 
 ## Command pattern
 
-Quest Viva uses regular expressions to compare commands with what the player typed. It makes the regular expression from a string. See [Regular expressions](/howto/commands/regular-expressions). But there is also a simpler form, the "command pattern".
+Quest Viva uses regular expressions to compare commands with what the player typed. It makes the regular expression from a string (see [Regular expressions](/howto/commands/regular-expressions)), but there's also a simpler form, the "command pattern".
 
-A command pattern is a string, such as `tie #object1# to #object2#`. When the game starts, Quest Viva converts it to a regular expression string, here `^tie (?<object1>.*) to (?<object2>.*)$`. Command patterns are useful only for commands.
+A command pattern is a string, such as `tie #object1# to #object2#`. When the game starts, Quest Viva converts it to a regular expression string, here `^tie (?<object1>.*) to (?<object2>.*)$`. There isn't much point to command patterns outside of commands.

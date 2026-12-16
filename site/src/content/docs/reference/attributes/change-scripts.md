@@ -6,9 +6,9 @@ sidebar:
 
 A change script is a script linked to an attribute. The script runs each time the attribute changes. Use one when an attribute can change in many different situations, and you want the same thing to happen in all of them.
 
-For example, in an RPG-style game, you check the player's hit points to see if the player is dead. The hit points can change when the player is attacked, drinks a poison or sets off a trap. Each of these can change the hits, but one change script checks if the player is alive.
+A good example is an RPG-style game, where you want to check the player's hit points to see if they're dead. The hit points might change when the player is attacked, drinks a poison or sets off a trap, but you only need one change script to check whether the player is still alive.
 
-Quest Viva has some change scripts already. When the player's parent attribute changes, a change script calls the OnEnterRoom function. So the function runs each time, and authors do not have to call it each time the player moves. This change script is on all objects, because any object can be the player.
+Quest Viva has some change scripts built in already. When the player's parent attribute changes, a change script calls the OnEnterRoom function, so the function runs every time, without authors having to call it whenever the player moves. This change script is on all objects, because any object can be the player.
 
 You can make change scripts for attributes on any object, not only the player.
 
@@ -32,7 +32,7 @@ else {
 }
 ```
 
-Quest Viva knows that an attribute is a change script if it is a script and its name starts with "changed". These are usual scripts, and you can run them as usual:
+Quest Viva knows that an attribute is a change script if it's a script and its name starts with "changed". These are just ordinary scripts, and you can run them in the usual way:
 ```quest
 do (player, "changedhits")
 ```
@@ -42,7 +42,7 @@ do (player, "changedhits")
 
 ### Lists
 
-A change to the contents of a list does not run a change script. Quest Viva sees it as the same list. For example, with an attribute called "listofstuff":
+Changing the contents of a list doesn't run a change script, because Quest Viva sees it as the same list. For example, with an attribute called "listofstuff":
 ```quest
 // This will not trigger a change script
 list add (player.listofstuff, "item")
@@ -58,7 +58,7 @@ The change script runs when the attribute changes, so be careful where you make 
 player.hitpoints = player.hitpoints - 20
 msg("You drink the liquid... and realise it was poison!")
 ```
-If it kills the player, they will see this:
+If it kills the player, they'll see this:
 
 ```
 You are dead!
@@ -70,15 +70,15 @@ You need to adjust the hit points _after_ the message.
 
 ### Change inside change
 
-Be careful when you change an attribute in its own change script. It is fine if the value stops changing. The capping
-example below sets `this.purity` in the change script for `purity`. The script runs one more time, and then stops,
-because the second time the value does not change. A script that always changes the value to a different value
-never stops.
+Be careful when you change an attribute in its own change script. It's fine as long as the value settles. The capping
+example below sets `this.purity` in the change script for `purity`, and the script runs one more time and then stops,
+because the second time the value doesn't change. A script that always changes the value to something different
+will loop forever.
 
 
 ### The "parent" attribute
 
-Sometimes you want a change script for the "parent" attribute, which says where an object is. But the object already has one. To change it, click **Make editable copy**.
+You might want a change script for the "parent" attribute, which says where an object is, but you'll find that the object already has one. To change it, click **Make editable copy**.
 
 Add your code to the end of the existing code. Do not delete the existing code. It moves the player when the object is the player, and it sets `hasbeenmoved` for all objects.
 
@@ -100,7 +100,7 @@ if (game.pov = this) {
 }
 this.hasbeenmoved = true
 ```
-The first line means that the code in the block runs only if this object is the current player (point of view). Usually, this is the "player" object. If it is the player, then the player moved. The script checks if oldvalue exists. When the attribute is set for the first time, there is no old value. If oldvalue exists, the script gives it to OnEnterRoom, which can then run the leaving script for the old room.
+The first line means that the code in the block only runs if this object is the current player (point of view), which is usually the "player" object. If it is, then the player has moved. The script checks whether oldvalue exists, since there's no old value the first time the attribute is set. If it does exist, the script passes it to OnEnterRoom, which can then run the leaving script for the old room.
 
 
 ## When to use change scripts
@@ -109,7 +109,7 @@ Here are two examples.
 
 ### Capping an attribute with a change script
 
-Often you want to keep an attribute in a range, and a change script is a good way to do that. For example, purity is a percentage, so it must be from 0 to 100.
+You'll often want to keep an attribute within a range, and a change script is a good way to do that. For example, purity is a percentage, so it must be from 0 to 100.
 
 1. Go to the _Attributes_ tab, and select the `purity` attribute.
 2. Click **Add Change Script**.
@@ -123,12 +123,12 @@ if (this.purity > 100) {
 }
 ```
 
-Now, each time that purity changes, this script runs and keeps it in the range.
+Now, whenever purity changes, this script runs and keeps it in range.
 
 
 ### Having an event fire when...
 
-Sometimes you want something to happen when an attribute gets to a value. The usual example is that the player dies when the hits go to zero.
+Sometimes you want something to happen when an attribute reaches a certain value. The classic example is that the player dies when their hits reach zero.
 
 ```quest
 this.hits = 35
@@ -140,6 +140,6 @@ this.changedhits => {
 }
 ```
 
-Test if the `hits` attribute is zero _or less_, because the player must also be dead if the hits are -5.
+Test whether the `hits` attribute is zero _or less_, because the player should also be dead if their hits are -5.
 
-You can do the same for the monsters, so that they die when they have no more hits. Change the script as necessary.
+You can do the same for monsters, so that they die when they run out of hits, editing the script as needed.

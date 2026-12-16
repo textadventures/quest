@@ -177,7 +177,7 @@ Returns an [objectlist](/reference/attributes/types#objectlist) containing all t
 ScopeReachableNotHeld ()
 ```
 
-Returns an [objectlist](/reference/attributes/types#objectlist) with all the objects that the player can reach in the current room. It does not include the objects in the player's inventory.
+Returns an [objectlist](/reference/attributes/types#objectlist) with all the objects that the player can reach in the current room. It doesn't include the objects in the player's inventory.
 
 These objects are in the current room and can be interacted with, but they are not in the player's inventory.
 
@@ -186,7 +186,7 @@ These objects are in the current room and can be interacted with, but they are n
 ScopeReachableNotHeldForRoom (room)
 ```
 
-Returns an [objectlist](/reference/attributes/types#objectlist) with all the objects that the player can reach in the specified room. It does not include the objects in the player's inventory.
+Returns an [objectlist](/reference/attributes/types#objectlist) with all the objects that the player can reach in the specified room. It doesn't include the objects in the player's inventory.
 
 These objects are in the specified room and can be interacted with, but they are not in the player's inventory.
 
@@ -253,7 +253,7 @@ Returns an [objectlist](/reference/attributes/types#objectlist) containing all t
 ScopeVisibleNotHeldNotScenery ()
 ```
 
-Returns an [objectlist](/reference/attributes/types#objectlist) with all the visible objects that are not in the player's inventory. It does not include scenery, which is an object with its "scenery" attribute set to "true".
+Returns an [objectlist](/reference/attributes/types#objectlist) with all the visible objects that are not in the player's inventory. It doesn't include scenery, which is an object with its "scenery" attribute set to "true".
 
 Used to populate the "Objects" part of the "Places and Objects" list.
 
@@ -262,7 +262,7 @@ Used to populate the "Objects" part of the "Places and Objects" list.
 ScopeVisibleNotHeldNotSceneryForRoom (room)
 ```
 
-Returns an [objectlist](/reference/attributes/types#objectlist) with all the visible objects in the specified room that are not in the player's inventory. It does not include scenery, which is an object with its "scenery" attribute set to "true".
+Returns an [objectlist](/reference/attributes/types#objectlist) with all the visible objects in the specified room that are not in the player's inventory. It doesn't include scenery, which is an object with its "scenery" attribute set to "true".
 
 ## ScopeVisibleNotReachable
 ```quest
