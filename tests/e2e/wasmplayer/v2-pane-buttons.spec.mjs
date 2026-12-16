@@ -21,6 +21,7 @@ import { test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
+import { runAxe } from '../lib/axe.mjs';
 
 // panestheme's text and background colours, as Core's AddPanesThemeTokens sends them, in sRGB.
 const paneThemes = {
@@ -158,12 +159,7 @@ test('v2-pane-buttons', async ({ baseURL }, testInfo) => {
                     `${name}: with the pointer over a ${what}, its border is ${show(h.border)} and its text has ${hoverRatio.toFixed(2)}:1 contrast`);
                 await page.mouse.move(0, 0);
             }
-            const violations = await page.evaluate(async () => {
-                const result = await window.axe.run(document.querySelector('[data-qv-part="panes"]'), {
-                    runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
-                });
-                return result.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`));
-            });
+            const violations = (await runAxe(page, '[data-qv-part="panes"]')).flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`));
             if (violations.length) throw new Error(`${name}: axe found WCAG violations in the panes:\n    ${violations.join('\n    ')}`);
             console.log(`PASS: ${name}: no WCAG A/AA violations in the panes`);
             await page.locator('[data-qv-part="panes"]').screenshot({ path: testInfo.outputPath(`${name}.png`) });
