@@ -74,7 +74,7 @@ invoke(fridge.look)
 
 If you use the `do` command, your script gets a local variable called `this`, which is the object that the script belongs to. This is very useful for generic scripts: you can add one script to many objects, and when it runs, it can find out which object it belongs to.
 
-You can send other values to a script by adding them to a dictionary. For each key and value in the dictionary, the script gets a local variable, with the key as its name.
+You can send other values to a script by adding them to a dictionary. For each key and value in the dictionary, the script gets a local variable, with the key as its name and the value as its value.
 
 ```quest
 dict = NewDictionary()

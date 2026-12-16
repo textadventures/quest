@@ -249,7 +249,7 @@ Whichever you use, give it a `style` attribute, and use CSS as the value. Here i
 ```xml
 How to do <span style="color:white;background-color:black">reverse video</span>.
 ```
-CSS has very many options. For a list, see the [W3Schools CSS reference](https://www.w3schools.com/cssref/). CSS can be quite strict about the values that it accepts.
+CSS has very many options. For a list, see the [W3Schools CSS reference](https://www.w3schools.com/cssref/). CSS is strict about the values that it accepts.
 
 ### CDATA
 

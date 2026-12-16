@@ -64,7 +64,7 @@ Quest Viva matches parts of names. If the alias is "Dave's ball", and "blue orb"
 
 > X BLUE ORB
 
-If there's also someone called "dave" in the room, X DAVE matches them rather than the ball.
+If there's also someone called "dave" in the room, X DAVE matches that person rather than the ball.
 
 You can also use the alt list in the text processor. The `rndalt` directive chooses a random entry from the alt list.
 

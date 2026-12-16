@@ -75,7 +75,7 @@ autodescription\_youcansee\_newline
 
 ## autodisplayverbs
 
-"autodisplayverbs" is a [boolean](/reference/attributes/types#boolean) attribute. If it is "true", Quest Viva makes an object's display verbs from the base [displayverbs](#displayverbs) list and the verbs that the object has. If it is "false", Quest Viva uses only the base [displayverbs](#displayverbs), so you should give the object the display verbs that you want yourself.
+"autodisplayverbs" is a [boolean](/reference/attributes/types#boolean) attribute. If it is "true", Quest Viva makes an object's display verbs from the base [displayverbs](#displayverbs) list and the verbs that the object has. If it is "false", Quest Viva uses only the base [displayverbs](#displayverbs), so you need to give the object the display verbs that you want yourself.
 
 ## autoopen
 
