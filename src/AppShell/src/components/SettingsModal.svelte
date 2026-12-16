@@ -194,7 +194,7 @@
                         <Switch.HiddenInput />
                         <Switch.Label class="text-xs text-surface-600-400">{t("settingsModal.warnCloseWithoutBackup")}</Switch.Label>
                     </Switch>
-                    <p class="text-xs text-surface-500">{t("settingsModal.warnCloseWithoutBackupHint")}</p>
+                    <p class="text-xs text-surface-600-400">{t("settingsModal.warnCloseWithoutBackupHint")}</p>
                 </div>
             {/if}
 
@@ -208,7 +208,7 @@
                         <Switch.HiddenInput />
                         <Switch.Label class="text-xs text-surface-600-400">{t("settingsModal.hardwareAcceleration")}</Switch.Label>
                     </Switch>
-                    <p class="text-xs text-surface-500">{t("settingsModal.hardwareAccelerationHint")}</p>
+                    <p class="text-xs text-surface-600-400">{t("settingsModal.hardwareAccelerationHint")}</p>
                 </div>
                 {#if forceX11Available}
                     <div class="flex flex-col gap-1">
@@ -220,7 +220,7 @@
                             <Switch.HiddenInput />
                             <Switch.Label class="text-xs text-surface-600-400">{t("settingsModal.forceX11")}</Switch.Label>
                         </Switch>
-                        <p class="text-xs text-surface-500">{t("settingsModal.forceX11Hint")}</p>
+                        <p class="text-xs text-surface-600-400">{t("settingsModal.forceX11Hint")}</p>
                     </div>
                 {/if}
                 {#if restartNeeded}

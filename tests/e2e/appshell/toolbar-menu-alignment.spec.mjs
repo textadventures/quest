@@ -53,7 +53,7 @@ test('toolbar-menu-alignment', async ({ baseURL }) => {
         for (const [width, height] of [[1920, 1080], [1440, 900], [1024, 900], [800, 900], [768, 900], [375, 812]]) {
             const label = `${width}px`;
             const page = await openEditor({ width, height });
-            const chip = await page.locator('.save-chip').boundingBox();
+            const chip = await page.locator('.save-chip').last().boundingBox();
             const trail = await page.locator('[data-scope="app-bar"][data-part="trail"]').boundingBox();
             if (chip.x + chip.width > trail.x) throw new Error(`${label}: the toolbar's buttons (from x=${trail.x}) overlap the save chip (to x=${chip.x + chip.width})`);
             console.log(`PASS: ${label}: the toolbar's buttons don't overlap the save chip`);

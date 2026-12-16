@@ -93,12 +93,15 @@
         try { await saveGameAs(); } finally { saving = false; }
     }
 
-    // When the "Saved" chip stands in for the backup reminder card: only while nothing is unsaved,
-    // saving or failed, which take the chip's place first.
+    // Nothing unsaved, saving or failed, any of which takes the save chip's place first.
+    const saveStateQuiet = $derived(!$saveError && !$isSaving && !$isDirty && !$isEditingField);
+    // When the "Saved" chip stands in for the backup reminder card.
     const reminderChipShown = $derived(
-        !$saveError && !$isSaving && !$isDirty && !$isEditingField
-            && !!$gameFilename && $showBackupReminder && !$treePanelVisible,
+        saveStateQuiet && !!$gameFilename && $showBackupReminder && !$treePanelVisible,
     );
+    // The "Not backed up" chip. Below lg there's room for only one chip: there it takes the
+    // "Saved" chip's place (it says the game is saved too), and gives way to the other states.
+    const notBackedUpChipShown = $derived(!!$gameFilename && $needsBackup && !reminderChipShown);
 
     async function handleBackup() {
         if (!(await applyPendingCodeViewEdits())) return;
@@ -302,22 +305,22 @@
                             aria-label={t("backupReminder.chipTitle")}
                         ><Download size={13} /> <span class="hidden lg:inline">{t("toolbar.saved")}</span></button>
                     {:else if $gameFilename}
-                        <span class="save-chip save-chip-saved shrink-0"><Check size={13} /> <span class="hidden lg:inline">{t("toolbar.saved")}</span></span>
+                        <span class="save-chip save-chip-saved shrink-0" class:save-chip-wide-only={notBackedUpChipShown}><Check size={13} /> <span class="hidden lg:inline">{t("toolbar.saved")}</span></span>
                     {/if}
                 </span>
                 <!-- A local draft with changes no backup has: saved, but only in this browser,
                      which may clear it (see backup-warning-store.ts). Downloads a backup. Not while
                      the "Saved" chip stands in for the reminder card, which says the same. Outside
                      the status region, so it isn't read out after every save. -->
-                {#if $gameFilename && $needsBackup && !reminderChipShown}
+                {#if notBackedUpChipShown}
                     <button
                         type="button"
                         class="save-chip save-chip-not-backed-up shrink-0"
+                        class:save-chip-wide-only={!saveStateQuiet}
                         onclick={handleBackup}
                         disabled={saving}
                         title={t("toolbar.notBackedUpTitle")}
-                        aria-label={t("toolbar.notBackedUpTitle")}
-                    ><Download size={13} /> <span class="hidden lg:inline">{t("toolbar.notBackedUp")}</span></button>
+                    ><Download size={13} /> <span class="hidden xl:inline">{t("toolbar.notBackedUp")}</span></button>
                 {/if}
             </div>
         </AppBar.Lead>
@@ -457,6 +460,9 @@
         .save-chip-unsaved {
             min-width: 0;
         }
+        .save-chip-wide-only {
+            display: none;
+        }
     }
     .save-chip-saved {
         color: var(--color-success-600-400);
@@ -480,12 +486,18 @@
        need that chip's left margin. */
     .save-chip-not-backed-up {
         margin-left: 0.375rem;
-        color: var(--color-primary-600-400);
+        color: var(--color-primary-700-300);
         background-color: color-mix(in srgb, var(--color-primary-500) 12%, transparent);
         cursor: pointer;
     }
     .save-chip-not-backed-up:hover {
         text-decoration: underline;
+    }
+    /* Alone below lg (see notBackedUpChipShown), so it keeps the other chips' margin there */
+    @media (max-width: 1023px) {
+        .save-chip-not-backed-up {
+            margin-left: 0.75rem;
+        }
     }
     .save-chip-backup:hover {
         text-decoration: underline;
