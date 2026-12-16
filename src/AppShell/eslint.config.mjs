@@ -8,6 +8,7 @@ import { includeIgnoreFile } from "@eslint/compat";
 import { fileURLToPath } from "node:url";
 import globals from "globals";
 import noRawUiText from "./eslint-rules/no-raw-ui-text.mjs";
+import knownI18nKey from "./eslint-rules/known-i18n-key.mjs";
 
 const gitignorePath = fileURLToPath(new URL(".gitignore", import.meta.url));
 
@@ -55,11 +56,17 @@ export default defineConfig([
     },
     {
         // Every string the editor shows comes from t() and static/locales/en.json,
-        // so the editor can be translated. See eslint-rules/no-raw-ui-text.mjs.
-        files: ["**/*.svelte"],
+        // so the editor can be translated. See eslint-rules/.
+        files: ["**/*.svelte", "**/*.ts"],
         plugins: {
-            local: { rules: { "no-raw-ui-text": noRawUiText } },
+            local: { rules: { "no-raw-ui-text": noRawUiText, "known-i18n-key": knownI18nKey } },
         },
+        rules: {
+            "local/known-i18n-key": "error",
+        },
+    },
+    {
+        files: ["**/*.svelte"],
         rules: {
             "local/no-raw-ui-text": "error",
         },
