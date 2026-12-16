@@ -3,7 +3,7 @@ title: Sound and video
 description: Play sound effects and music, loop and stop them, embed a YouTube video or a video file, and cope with browsers that block autoplay
 ---
 
-You can add a door that creaks, some music when the player goes into the throne room, or a video between chapters. Quest Viva has script commands for sound, and one to add a YouTube video. For anything more, you need some lines of HTML.
+You might want a creaking door, a bar of music as the player steps into the throne room, or a video between chapters. Quest Viva has script commands for sound, and one to add a YouTube video. Anything beyond those takes a few lines of HTML.
 
 | You want | Use |
 |---|---|
@@ -23,19 +23,19 @@ You get a filename box with an **Upload…** button next to it, and two options:
 
 ![The Play sound script command, with a filename, a wait option and a loop option](/images/play_a_sound_GUI.jpg)
 
-In code, the two options are the second and third arguments. The second is "wait", and the third is "loop":
+In code, the two options are the second and third arguments: wait, then loop.
 
 ```quest
 play sound ("door-creak.mp3", false, false)
 ```
 
-The box accepts **.mp3**, **.wav** and **.ogg** files. MP3 is the safest choice, because every browser plays it, and the files are small. WAV also plays everywhere. But a WAV file is many times larger for the same sound, and everything that you upload adds to the size of the game. Some browsers do not play Ogg, so use it only if you know which browsers your players use.
+The box accepts **.mp3**, **.wav** and **.ogg** files. MP3 is the safest choice, because every browser plays it, and the files are small. WAV plays everywhere too, but a WAV file is many times larger for the same sound, which matters because everything that you upload adds to the size of the game. Not every browser plays Ogg, so only use it if you know which browsers your players use.
 
-You upload and package sounds in the same way as pictures. See [Adding picture files](/howto/media/pictures#adding-picture-files).
+Sounds are uploaded and packaged just like pictures. See [Adding picture files](/howto/media/pictures#adding-picture-files).
 
 ## Waiting for a sound to finish
 
-If you select **Wait for sound to finish before continuing** (the second argument, `true`), the rest of the script waits until the sound ends. While it waits, the player cannot type. The command box disappears, and it comes back when the sound ends.
+If you select **Wait for sound to finish before continuing** (the second argument, `true`), the rest of the script waits until the sound ends. The player can't type in the meantime: the command box disappears, and comes back when the sound ends.
 
 ```quest
 msg ("You put your shoulder to the door.")
@@ -43,11 +43,11 @@ play sound ("door-creak.mp3", true, false)
 msg ("It gives, and you stumble into the dark.")
 ```
 
-This is useful for an introduction, or to let some speech finish before the player moves to a different place. Keep the sound short, because the game stops while it plays.
+That's what you want for an introduction, or to let a line of speech finish before moving the player somewhere else. Keep the sound short, because the game is frozen for as long as it plays.
 
 ## Looping and stopping
 
-If you set **Loop** to yes (the third argument, `true`), the sound plays again and again until something stops it. This is useful for ambient noise or background music:
+If you set **Loop** to yes (the third argument, `true`), the sound repeats until something stops it, which is handy for ambient noise or background music:
 
 ```quest
 play sound ("rain.mp3", false, true)
@@ -61,34 +61,34 @@ stop sound
 
 There are two things to know:
 
-- Quest Viva plays **one sound at a time**. When another sound starts, the sound that is playing stops. So a looping background track stops when a door creaks.
-- You cannot select both **Wait** and **Loop**. The game would wait forever for a sound that never ends, so you get an error that says this.
+- Quest Viva plays **one sound at a time**. Starting another sound stops the one that's playing, so a looping background track is silenced the moment a door creaks.
+- You can't select both **Wait** and **Loop**. The game would wait forever for a sound that never ends, so you get an error saying so.
 
-So a room with ambient sound is usually set up like this. On the room's _Scripts_ tab, put the sound in **After entering the room**, with **Loop** set to yes. Then put **Stop sound** in **After leaving the room**:
+So a room with ambient sound is usually set up like this. On the room's _Scripts_ tab, put the sound in **After entering the room**, with **Loop** set to yes, and **Stop sound** in **After leaving the room**:
 
 ![A room's scripts tab, playing a looping sound on entry and stopping it on exit](/images/play_audio_example1_loop.jpg)
 
-For a full example, see the source of [PlayAudioExample.aslx](/examples/PlayAudioExample.aslx). It has ambient sound in one room, and silence in a different room. It also has a sound that plays before the player moves, and a button that makes a noise when you press it.
+For a full example, see the source of [PlayAudioExample.aslx](/examples/PlayAudioExample.aslx). It has ambient sound in one room and silence in another, a sound that plays before the player moves, and a button that makes a noise when you press it.
 
 ## Autoplay: why the first sound may not play
 
-A browser does not let a page make a sound until the player does something on it, such as click or type. This is true on desktops and on phones. It affects games that play a sound in the start script, before the player does anything.
+Browsers don't let a page make a sound until the player has done something on it, such as clicking or typing. This is true on desktops as well as phones, and it affects games that play a sound in the start script, before the player has done anything at all.
 
-Quest Viva's player handles this for you. It runs the start of the game behind the loading screen. Sometimes the game tries to play a sound that the browser does not allow yet. Then the player shows a **Begin** button before it shows the game. When the player clicks it, the browser allows sound, and the sound plays as the player first sees the game. If a game does not play a sound at the start, it does not show the button, even if it has sounds for later.
+Quest Viva's player handles this for you. It runs the start of the game behind the loading screen, and if that tries to play a sound that the browser won't allow yet, it shows a **Begin** button before it shows the game. Clicking it is what the browser is waiting for, and the sound plays as the player first sees the game. A game that doesn't play a sound at the start doesn't show the button, even if it has sounds for later.
 
-This applies to **Play a sound**, an `<audio>` element with `autoplay`, and your own JavaScript that calls `play()`. If a timer plays a sound before the player does anything, the sound plays when the player first clicks or types.
+This covers **Play a sound**, an `<audio>` element with `autoplay`, and your own JavaScript that calls `play()`. If a timer plays a sound before the player has done anything, it plays as soon as they click or type.
 
-You do not have to do anything about this. But now you know why a game that plays music at the start asks the player to click first. Sounds that start when the player types or clicks something are never affected.
+You don't need to do anything about this, but it's worth knowing why a game that plays music at the start asks the player to click first. Sounds that start when the player types or clicks something are never affected.
 
 ## More than one sound at a time
 
-You can need background music *and* sound effects, or you can want to control the volume. For this, do not use **Play a sound**. Add your own HTML `<audio>` element. It works separately, so it plays at the same time as **Play a sound**:
+If you need background music *and* sound effects, or you want to control the volume, add your own HTML `<audio>` element instead of using **Play a sound**. It works separately, so it plays alongside anything that **Play a sound** is doing:
 
 ```quest
 msg ("<audio id='music' src='" + GetFileURL("theme.mp3") + "' autoplay loop></audio>")
 ```
 
-`GetFileURL` changes the filename into an address that works wherever the player plays the game. With the `id`, later scripts can find the element:
+`GetFileURL` turns the filename into an address that works wherever the game is played, and the `id` lets later scripts find the element:
 
 ```quest
 JS.eval ("document.getElementById('music').volume = 0.3;")
@@ -96,7 +96,7 @@ JS.eval ("document.getElementById('music').pause();")
 JS.eval ("document.getElementById('music').play();")
 ```
 
-If you add `controls` in place of `autoplay`, the player gets a play button to press. This is the easiest solution to the autoplay rules, if you do not want to use the **Begin** screen:
+If you add `controls` instead of `autoplay`, the player gets a play button to press themselves, which is the simplest answer to the autoplay rules if you'd rather not rely on the **Begin** screen:
 
 ```quest
 msg ("<audio src='" + GetFileURL("theme.mp3") + "' controls></audio>")
@@ -104,45 +104,45 @@ msg ("<audio src='" + GetFileURL("theme.mp3") + "' controls></audio>")
 
 ![An audio player's controls in the game text](/images/audio_controls.jpg)
 
-But an `<audio>` element is in the game text. So when you clear the screen, Quest Viva removes it, and the sound stops. A sound that you start with **Play a sound** continues, because it is not part of the text. If your music must continue after a screen clear, use **Play a sound** for the music, and `<audio>` elements for the effects.
+One catch: an `<audio>` element is part of the game text, so clearing the screen removes it and the sound stops. A sound that you start with **Play a sound** keeps going, because it isn't part of the text. If your music has to survive a screen clear, use **Play a sound** for the music, and `<audio>` elements for the effects.
 
 ## A YouTube video
 
-**Play YouTube video** in the **Output** category adds a video to the game text. It takes the video's ID. This is the part of the YouTube address after `v=`. For example, for `https://www.youtube.com/watch?v=7vIi0U4rSX4`, the ID is `7vIi0U4rSX4`:
+**Play YouTube video** in the **Output** category adds a video to the game text. It takes the video's ID, which is the part of the YouTube address after `v=`. For `https://www.youtube.com/watch?v=7vIi0U4rSX4`, the ID is `7vIi0U4rSX4`:
 
 ```quest
 ShowYouTube ("7vIi0U4rSX4")
 ```
 
-The video shows at the current position in the text, and it starts to play automatically. It scrolls away with the text, as everything else does. You can add more than one video.
+The video appears where the text has got to, starts playing automatically, and scrolls away with the text like everything else. You can add more than one video.
 
 The video fills the width of the text, up to 560 pixels, in the usual widescreen shape. So it also fits on a phone screen.
 
-You can also write the HTML yourself, for example to change its size. This is the same as the command:
+If you'd rather write the HTML yourself, to change its size for example, this is the equivalent:
 
 ```quest
 msg ("<iframe src='https://www.youtube.com/embed/7vIi0U4rSX4?autoplay=1&rel=0' style='width:100%; max-width:560px; aspect-ratio:16/9; border:0;' allow='autoplay; fullscreen' allowfullscreen></iframe>")
 ```
 
-`?autoplay=1&rel=0` does the same as **Play YouTube video**. The video starts immediately, and at the end YouTube does not suggest other people's videos. The same browser rules apply to autoplay here as to sound.
+`?autoplay=1&rel=0` matches what **Play YouTube video** does: the video starts straight away, and YouTube doesn't suggest other people's videos at the end. Autoplay here is subject to the same browser rules as sound.
 
-In both cases, the player gets the video from YouTube during the game. So the player needs an internet connection, and the video disappears if someone removes it from YouTube. There is no similar command for Vimeo.
+Either way, the video comes from YouTube while the game is being played, so the player needs an internet connection, and the video disappears if it's ever removed from YouTube. There's no similar command for Vimeo.
 
 ## Your own video files
 
-There is no script command to play a video file. Upload the file with **Manage assets** on the toolbar, and write the tag yourself:
+There's no script command for playing a video file, so upload the file with **Manage assets** on the toolbar, and write the tag yourself:
 
 ```quest
 msg ("<video src='" + GetFileURL("cutscene.mp4") + "' controls style='width:100%; max-width:640px;'></video>")
 ```
 
-Use MP4 (H.264), because it is the only format that every browser plays. Do not use Ogg Video, because Safari does not play it.
+Use MP4 (H.264), because it's the only format that every browser plays. Do not use Ogg Video: Safari won't play it at all.
 
-If a video is too wide for the text column, Quest Viva makes it smaller to fit, as it does for a picture. But it is still a good idea to set a width, as above. `width:100%` makes the video fill the column on a phone. `max-width` stops it from becoming too wide on a desktop.
+A video that's too wide for the text column is scaled down to fit, like a picture, but it's still worth setting a width, as above. `width:100%` makes the video fill the column on a phone, and `max-width` stops it getting too wide on a desktop.
 
-`controls` gives the player play, pause and volume controls. You can also add `autoplay` and `loop`. To control the video from a script, give it an `id` and use `JS.eval`, as for `<audio>`. When you clear the screen, the video goes too.
+`controls` gives the player play, pause and volume controls. You can add `autoplay` and `loop` too. To control the video from a script, give it an `id` and use `JS.eval`, just as with `<audio>`. Clearing the screen removes the video too.
 
-Video files are large, and everything that you upload adds to the size of the game. See [Size limitations](/publishing#size-limitations). A few seconds of video can be larger than all of the rest of the game. So think about [hosting the game yourself](/publishing/hosting), where there is no limit.
+Video files are big, and everything that you upload adds to the size of the game. See [Size limitations](/publishing#size-limitations). A few seconds of video can be bigger than all the rest of the game, so think about [hosting the game yourself](/publishing/hosting), where there's no limit.
 
 ## See also
 
