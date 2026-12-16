@@ -5,7 +5,7 @@ description: Lock an exit and unlock it later, use a key, make a door that opens
 
 import QuestDemo from "../../../../components/QuestDemo.astro";
 
-Most text adventures do not show doors. When the player goes into the kitchen, the game assumes that they open the door. But sometimes a way must stay closed until the player does something. For example, they find a key, type a code, or persuade a guard to move. This page shows how to make each of these.
+Most text adventures leave doors out: when the player goes into the kitchen, they're assumed to open the door on the way. But sometimes a way needs to stay closed until the player has done something, such as finding a key, typing a code or persuading a guard to move. This page shows you how to make each of those.
 
 | You want | Use |
 |---|---|
@@ -15,7 +15,7 @@ Most text adventures do not show doors. When the player goes into the kitchen, t
 | A keypad or combination lock | [`GetInput()`](#a-combination-lock) and a locked exit |
 | To stop the player leaving, whichever way they try | [`notallowedtoexit`](#stopping-the-player-leaving) |
 
-The example game below has all of these. Play it to try them, or download it and open it in the editor.
+The example game below has all of these. You can play it to try them, or download it and open it in the editor.
 
 <QuestDemo src="/examples/doors.aslx" title="Doors, locks and keys" />
 
@@ -29,9 +29,9 @@ To lock an exit:
 
 If the message is empty, the player sees "That way is locked."
 
-The room description and the compass still show a locked exit, but the player cannot use it.
+The room description and the compass still show a locked exit, but the player can't use it.
 
-To unlock the exit during the game, a script must refer to it, so the exit needs a name. Exits have no name until you give them one. The editor reminds you when you select "Locked". Type a name such as "garden exit" in the "Name" box.
+To unlock the exit during the game, a script has to refer to it, so it needs a name. Exits don't have one until you give them one, and the editor reminds you when you select "Locked". Type a name such as "garden exit" in the "Name" box.
 
 Then, in a script, add "Unlock exit" from the Objects category and select "garden exit". In code, this is:
 
@@ -39,7 +39,7 @@ Then, in a script, add "Unlock exit" from the Objects category and select "garde
 UnlockExit (garden exit)
 ```
 
-"Lock exit" (`LockExit`) does the opposite. These commands set the exit's `locked` attribute. To check if an exit is locked, test this attribute in an "If". You can also set it directly:
+"Lock exit" (`LockExit`) does the opposite. These commands set the exit's `locked` attribute, so you can test it in an "If" to check whether an exit is locked. You can also set it directly:
 
 ```quest
 garden exit.locked = false
@@ -47,7 +47,7 @@ garden exit.locked = false
 
 ## A locked exit and a key
 
-Quest Viva's built-in keys are for objects, not exits. The _Exit_ tab has no "key" setting. The easiest way to lock an exit with a key is to give the player an object to unlock.
+Quest Viva's built-in keys are for objects, not exits, and there's no "key" setting on the _Exit_ tab. The simplest way to lock an exit with a key is to give the player something to unlock.
 
 1. Lock the exit and name it "garden exit", as above.
 2. In the same room, add an object for the door, and call it "back door".
@@ -84,11 +84,11 @@ You unlock the door with the brass key.
 You are in a garden.
 ```
 
-Use the same method for other ways to open the way. Examples are a lever, a password, or a guard who moves after you give him a sandwich. In each case, the script unlocks the exit.
+The same method works for anything else that should open the way, such as a lever, a password, or a guard who steps aside after you've given him a sandwich. Whatever it is, the script just unlocks the exit.
 
 ## A door between two rooms
 
-Sometimes the player must open and close a door, or lock it again. For this, make the door an object that the player can open, close and lock, and make the exits on the two sides check it. The door's lock uses the built-in key system. So you do not have to write scripts for `OPEN`, `CLOSE`, `LOCK` or `UNLOCK`.
+If the player needs to open and close a door, or lock it again, make the door an object that they can open, close and lock, and have the exits on both sides check it. The door's lock uses the built-in key system, so you don't need to write any scripts for `OPEN`, `CLOSE`, `LOCK` or `UNLOCK`.
 
 In this example, the lounge has a door to the kitchen, to the west.
 
@@ -97,7 +97,7 @@ In this example, the lounge has a door to the kitchen, to the west.
 3. On the _Container_ tab, set "Container type" to "Openable/Closable". Keep "Script to run when opening object" and "Script to run when closing object" empty, so that Quest Viva opens and closes the door for you.
 4. If the door has a lock, set "Lock type" to "Lockable". Set "Number of keys to unlock container" to 1, and select the key.
 5. If the door is locked at the start, select "Locked". You can also change "Unlock message" and "Lock message".
-6. Keep the two exits unlocked: west from the lounge, and east from the kitchen.
+6. Leave the two exits unlocked: west from the lounge, and east from the kitchen.
 7. On each exit's _Exit_ tab, select "Run a script (instead of moving the player automatically)". Add this script to the two exits:
 
 ```quest
@@ -109,11 +109,11 @@ else {
 }
 ```
 
-`this.to` is the room that the exit goes to, so the two exits can use the same script. The exits do not need names, because they check the door. They are not locked themselves.
+`this.to` is the room that the exit goes to, so the two exits can share the same script. They don't need names either, because they check the door instead of being locked themselves.
 
 ### Making the door visible from both sides
 
-An object can be in only one room at a time. To show the door in the player's room, move it there when the player arrives:
+An object can only be in one room at a time. To make the door appear in whichever room the player is in, move it there when they arrive:
 
 1. On the lounge's _Scripts_ tab, add this script to "Before entering the room":
 
@@ -123,7 +123,7 @@ An object can be in only one room at a time. To show the door in the player's ro
 
 2. On the kitchen's _Scripts_ tab, add the same script, but with `kitchen`.
 
-The player now sees the door from both sides. This includes the room where the player starts:
+The door is now there from both sides, including in the room where the player starts:
 
 ```
 > w
@@ -156,21 +156,21 @@ You unlock the door.
 You open it.
 ```
 
-"Automatically unlock if player has the key(s)" and "Automatically open when unlocked" are selected by default. This is why `UNLOCK DOOR` also opens the door, and `OPEN DOOR` also unlocks it. To make the player do each step separately, clear them. The player cannot lock the door while it is open, unless you select "Can be locked open".
+"Automatically unlock if player has the key(s)" and "Automatically open when unlocked" are selected by default, which is why `UNLOCK DOOR` also opens the door, and `OPEN DOOR` also unlocks it. If you want the player to do each step separately, clear them. The player can't lock the door while it's open unless you select "Can be locked open".
 
 ### Telling the player
 
-To tell the player if the door is open, use the text processor in each room's description:
+To let the player know whether the door is open, use the text processor in each room's description:
 
 ```
 The lounge is very retro. The door to the west is {either door.isopen:open|closed}.
 ```
 
-Scripts can check `door.isopen` and `door.locked` in the same way, or change them. For example, `door.isopen = true` opens the door on the two sides at the same time. To make the door open at the start, select "Is open" on its _Container_ tab.
+Scripts can check `door.isopen` and `door.locked` in the same way, or change them. For example, `door.isopen = true` opens the door from both sides at once. To have the door start open, select "Is open" on its _Container_ tab.
 
 ## A combination lock
 
-In this example, the player must type the correct code on a keypad to unlock the vault.
+In this example, the player has to type the right code on a keypad to unlock the vault.
 
 1. Lock the exit to the vault and name it "vault exit", as in [Locking an exit](#locking-an-exit).
 2. Give it a message such as "The vault door is locked. There is a keypad next to it."
@@ -190,23 +190,23 @@ else {
 }
 ```
 
-`USE KEYPAD` now asks for the code and waits for the player to type it. For more about `GetInput()`, see [Asking the player](/howto/scripting/asking-the-player). That page also shows how to check answers that the player can type in different ways.
+`USE KEYPAD` now asks for the code and waits for the player to type it. For more about `GetInput()`, including how to check answers that the player might type in different ways, see [Asking the player](/howto/scripting/asking-the-player).
 
 ### A different code every game
 
-To stop players from finding the code online, choose a random code when the game starts. On the game's _Scripts_ tab, add this to the "Start script":
+To stop players looking the code up online, pick a random one when the game starts. On the game's _Scripts_ tab, add this to the "Start script":
 
 ```quest
 game.code = ToString(GetRandomInt(1000, 9999))
 ```
 
-This gives a code with four digits. `GetInput()` always gives a string, and the two values must match. So `ToString` changes the number to a string. In the keypad's script, compare the input with the random code:
+That gives a four-digit code. `ToString` turns it into a string, because `GetInput()` always gives a string and the two have to match. In the keypad's script, compare against the random code instead:
 
 ```quest
 if (code = game.code) {
 ```
 
-Then put the code somewhere that the player can find it. For example, put it in a note's description, with the text processor:
+Then put the code somewhere that the player can find it, such as in a note's description, using the text processor:
 
 ```
 Someone has scribbled {game.code} on it.
@@ -214,21 +214,21 @@ Someone has scribbled {game.code} on it.
 
 ## Stopping the player leaving
 
-Sometimes the player must not go anywhere for a time. For example, they are tied to a chair, or they sit in a rollercoaster car. Do not lock all of the exits. Instead, add **Prevent player leaving** (in the _Player_ category) to the script that ties them up. Type the message for the player. If the message is empty, the player sees the default, "You can't go anywhere right now."
+Sometimes the player shouldn't be able to go anywhere for a while, because they're tied to a chair, say, or sitting in a rollercoaster car. Rather than locking every exit, add **Prevent player leaving** (in the _Player_ category) to the script that ties them up, and type the message that you want them to see. If you leave it empty, they see the default, "You can't go anywhere right now."
 
 ```quest
 PreventPlayerLeaving ("You can't go anywhere while you're tied to the chair.")
 ```
 
-Now every exit shows that message, and the player does not move. To let the player move again, add **Allow player to leave**:
+Now every exit shows that message instead of moving the player. To let them move again, add **Allow player to leave**:
 
 ```quest
 AllowPlayerLeaving ()
 ```
 
-This only stops the player from going through exits. Scripts can still move the player with `MoveObject`. A locked exit still shows its own locked message first.
+This only stops the player going through exits: scripts can still move them with `MoveObject`, and a locked exit still shows its own locked message first.
 
-The block sets the `notallowedtoexit` attribute of the current player object. So if you [change the player](/howto/player/player-object) to a different character, the first character cannot leave until you allow it.
+The block sets the `notallowedtoexit` attribute of the current player object. So if you [change the player](/howto/player/player-object) to a different character, the first one stays stuck until you allow them to leave.
 
 ## See also
 

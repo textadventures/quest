@@ -3,14 +3,14 @@ title: Spells and magic
 description: Let the player learn spells and cast them on objects, with a mana cost shown in the status pane
 ---
 
-This page shows one way to add magic to a game. At the end, the player can:
+This page shows one way to add magic to a game. By the end, the player will be able to:
 
 - learn spells, when they read a scroll
 - see their mana in the status pane, and use it to cast spells
 - type CAST FROTZ ON STICK to make an object glow
 - cast a spell that reverses a different spell
 
-Spells can do almost anything, so there is no one correct way to make them. On this page, each spell is an object, and one CAST command casts all of them. So all of a spell's parts are in one place. And when you add a new spell, you do not change the command.
+Spells can do almost anything, so there's no single right way to make them. On this page, each spell is an object, and one CAST command casts all of them. That keeps everything about a spell in one place, and adding a new spell doesn't mean touching the command.
 
 ## Mana
 
@@ -24,13 +24,13 @@ Give the player a `mana` attribute, and show it in the status pane:
 
 The `!` shows the value, so the player sees "Mana: 5". For more, see [Status attributes](/reference/attributes/status).
 
-It is a status attribute, so the pane changes each time a script changes `mana`. You do not have to print it.
+Because it's a status attribute, the pane updates by itself whenever a script changes `mana`, so you don't need to print it.
 
 ## Where the spells live
 
-Each spell is an object. Its location tells you if the player knows it:
+Each spell is an object, and where it is tells you whether the player knows it:
 
-1. Add two rooms, `known_spells` and `unknown_spells`. They do not need exits or descriptions, because the player never goes there.
+1. Add two rooms, `known_spells` and `unknown_spells`. They don't need exits or descriptions, because the player never goes there.
 2. In the tree, select "Advanced", and click "+ Add Type". Call the type `spell`.
 3. On the type's _Attributes_ tab, add an Integer attribute called `cost`, and set it to 1. This is the default cost of a spell.
 4. Add an object called `frotz` in `unknown_spells`, with the alias `Frotz`.
@@ -52,9 +52,9 @@ Set its "Scope" box to:
 object1=known_spells|object2=all;known_spells
 ```
 
-The scope tells Quest Viva where to look first for each object. For the spell (`object1`), it looks in `known_spells`. For the target (`object2`), it looks at everything that the player can see, and at the known spells. The last spell on this page needs a spell as a target. For more about scopes, see [Scope](/howto/commands/scope#setting-the-scope-on-a-command).
+The scope tells Quest Viva where to look first for each object. It looks for the spell (`object1`) in `known_spells`, and for the target (`object2`) among everything that the player can see, and the known spells. That's because the last spell on this page needs a spell as its target. For more about scopes, see [Scope](/howto/commands/scope#setting-the-scope-on-a-command).
 
-A scope is not a limit. If nothing in the scope matches, Quest Viva also looks at everything that the player can see. So if the player types CAST LAMP ON STICK, `object1` can be a lamp in the room. The script must check this.
+A scope isn't a limit, though. If nothing in the scope matches, Quest Viva also looks at everything that the player can see, so if the player types CAST LAMP ON STICK, `object1` might be a lamp in the room. The script has to check for that.
 
 Set the command's script to:
 
@@ -70,11 +70,11 @@ else {
 }
 ```
 
-This makes sure that `object1` is a spell that the player knows, and that the player has enough mana. Then it runs the spell's own `cast` script, and gives it the target in a variable called `target`.
+This checks that `object1` is a spell that the player knows, and that they have enough mana. Then it runs the spell's own `cast` script, passing it the target in a variable called `target`.
 
 ### When the spell isn't known
 
-Sometimes the player types the name of a spell that they do not know, or of something that is not here. Then Quest Viva cannot find `object1`, and it says "I can't see that." To show a better message, set "Unresolved object text" to "Run script", and use:
+If the player types the name of a spell that they don't know, or of something that isn't here, Quest Viva can't find `object1`, and says "I can't see that." To show a better message, set "Unresolved object text" to "Run script", and use:
 
 ```quest
 if (key = "object1") {
@@ -85,9 +85,9 @@ else {
 }
 ```
 
-`key` tells you which part of the command did not match. `object` is the text that the player typed for it.
+`key` tells you which part of the command didn't match, and `object` is the text that the player typed for it.
 
-Players will also type only CAST FROTZ. Add a second command with the pattern `cast #object#`, the scope `known_spells` and this script:
+Players will also type CAST FROTZ on its own. Add a second command with the pattern `cast #object#`, the scope `known_spells` and this script:
 
 ```quest
 if (not object.parent = known_spells) {
@@ -98,13 +98,13 @@ else {
 }
 ```
 
-When more than one command matches, Quest Viva uses the command whose pattern matches more of the text. So CAST FROTZ ON STICK still goes to the first command.
+When more than one command matches, Quest Viva uses the one whose pattern matches more of the text, so CAST FROTZ ON STICK still goes to the first command.
 
 ## Frotz: making something glow
 
-Frotz makes its target give light. Quest Viva has [light and darkness](/howto/rooms/light-and-darkness) already. So the spell must only make the target a strong light source.
+Frotz makes its target give off light. Quest Viva has [light and darkness](/howto/rooms/light-and-darkness) built in, so all the spell has to do is make the target a strong light source.
 
-On the `frotz` object's _Attributes_ tab, add an attribute called `cast`. Make it a Script, and type:
+On the `frotz` object's _Attributes_ tab, add an attribute called `cast`, make it a Script, and type:
 
 ```quest
 if (DoesInherit(target, "spell")) {
@@ -121,11 +121,11 @@ else {
 }
 ```
 
-`this` is the spell, and `target` is the object that the player cast it on. The command's scope lets the player cast Frotz on a different spell. The first check stops this. The spell uses the mana only when it works, so a cast that fails is free.
+`this` is the spell, and `target` is the object that the player cast it on. The first check stops the player casting Frotz on a different spell, which the command's scope would otherwise allow. The spell only takes the mana once it works, so a cast that fails is free.
 
-`WriteVerb` starts the sentence with the correct pronoun and verb for the target. For example, it gives "It starts to glow" for a stick, and "They start to glow" for a pair of boots. If the player casts it on themselves, it gives "You start to glow".
+`WriteVerb` starts the sentence with the right pronoun and verb for the target: "It starts to glow" for a stick, "They start to glow" for a pair of boots, and "You start to glow" if the player casts it on themselves.
 
-The player can cast Frotz on an object that they carry, even in a dark room. This is because the player can always find the objects that they carry.
+The player can cast Frotz on something that they're carrying even in a dark room, because they can always find the things that they're carrying.
 
 ## Learning a spell
 
@@ -145,9 +145,9 @@ else {
 }
 ```
 
-To learn a spell, the script only moves it into `known_spells`. You can also do this when the player talks to a wizard, drinks a potion or gets to a specified level.
+Learning a spell is just a matter of moving it into `known_spells`. You could just as well do that when the player talks to a wizard, drinks a potion or reaches a certain level.
 
-To let the player see the spells that they know, add a command with the pattern `spells` and this script:
+To let the player see which spells they know, add a command with the pattern `spells` and this script:
 
 ```quest
 msg ("You know " + FormatList(GetDirectChildren(known_spells), ",", "and", "no spells") + ".")
@@ -155,7 +155,7 @@ msg ("You know " + FormatList(GetDirectChildren(known_spells), ",", "and", "no s
 
 ## Lleps: reversing a spell
 
-Lleps reverses a different spell. If the player casts it on Frotz, Frotz then puts lights out, and does not make them. If the player casts it on Frotz again, Frotz becomes normal again. The target of Lleps is a spell. This is why the command's scope includes `known_spells` for `object2`.
+Lleps reverses a different spell. Cast it on Frotz, and Frotz puts lights out instead of making them. Cast it on Frotz again, and Frotz goes back to normal. The target of Lleps is a spell, which is why the command's scope includes `known_spells` for `object2`.
 
 Add a `lleps` object, with the alias `Lleps`, that inherits `spell`. Put it in `known_spells`, or in `unknown_spells` with its own scroll. Give it this `cast` script:
 
@@ -173,9 +173,9 @@ else {
 }
 ```
 
-`not GetBoolean(target, "reversed")` changes the target's `reversed` flag. If it was off, it is now on. If it was on, it is now off.
+`not GetBoolean(target, "reversed")` flips the target's `reversed` flag: on if it was off, and off if it was on.
 
-Each spell then decides what "reversed" means for it. This is Frotz's `cast` script again. It now has a reversed version, which makes a glowing object stop:
+Each spell then decides what "reversed" means for it. Here's Frotz's `cast` script again, with a reversed version that makes a glowing object stop glowing:
 
 ```quest
 if (DoesInherit(target, "spell")) {
@@ -202,14 +202,14 @@ else {
 }
 ```
 
-Reversed Frotz works on any light source. This includes a torch that you set up on its _Light/Dark_ tab. So the player can use it to put out a light that guards something.
+Reversed Frotz works on any light source, including a torch that you set up on its _Light/Dark_ tab, so the player could use it to put out a light that's guarding something.
 
 ## Adding more spells
 
-Each new spell is an object in `known_spells` or `unknown_spells`. It inherits `spell`, and has a `cast` script. The script has the same parts as the Frotz script:
+Every new spell is an object in `known_spells` or `unknown_spells` that inherits `spell` and has a `cast` script. The script follows the same pattern as Frotz's:
 
 1. Check for each thing that stops the spell, such as the wrong type of target. Tell the player.
 2. If the spell is reversed, take the mana, and do the reverse effect.
-3. If not, take the mana, and do the usual effect.
+3. Otherwise, take the mana, and do the usual effect.
 
-The player's mana goes down, so give the player a way to get it back. For example, use a potion that adds to `mana`. Or use a [turn script](/howto/time/time-turns-and-timers#turn-scripts) that adds one every few turns, up to a maximum.
+Mana only goes down, so give the player a way to get it back, such as a potion that adds to `mana`, or a [turn script](/howto/time/time-turns-and-timers#turn-scripts) that adds one every few turns, up to a maximum.

@@ -3,9 +3,9 @@ title: Score, health and money
 description: Turn on the built-in score, health and money features, change them from scripts, award points only once, and change how they are displayed
 ---
 
-Quest Viva has three built-in features for the numbers that most games record. When you select one on the game's _Features_ tab, it shows in the status pane and gets its own script commands. Health and money also add some boxes in other places in the editor.
+Quest Viva has three built-in features for the numbers that most games keep track of. Select one on the game's _Features_ tab and it shows in the status pane and gets its own script commands, and health and money also add some boxes elsewhere in the editor.
 
-This page shows how to turn on these features and change their values from your scripts. It also shows how to give points only one time, how to change how the values show, and how to end the game.
+This page shows how to turn on these features and change their values from your scripts. It also shows how to award points only once, how to change the way the values are shown, and how to end the game.
 
 | Feature | Attribute | Belongs to | Starts at | Status pane shows |
 |---|---|---|---|---|
@@ -48,7 +48,7 @@ IncreaseMoney (20)
 DecreaseMoney (20)
 ```
 
-These change `game.score`, and the `health` and `money` of the current player object, `game.pov`. You can also read or set the attributes directly:
+These change `game.score`, and `health` and `money` on the current player object, `game.pov`. You can also read or set the attributes directly:
 
 ```quest
 game.score = game.score + 5
@@ -56,17 +56,17 @@ game.pov.health = game.pov.health - 5
 msg ("You have " + game.pov.money + " coins.")
 ```
 
-If a feature is not selected, its attribute does not exist. Its script commands do not show in the editor. If you call one of its functions in code, you get an error that tells you to select the feature.
+If a feature isn't selected, its attribute doesn't exist. Its script commands don't show in the editor, and calling one of its functions in code gives an error that tells you to select the feature.
 
 ## Score
 
-The score belongs to the `game` object. So it stays the same if the player [changes to a different character](/howto/player/player-object). The score is always zero at the start of the game, even if you give the `game` object your own `score` attribute.
+The score belongs to the `game` object, so it stays the same if the player [changes to a different character](/howto/player/player-object). It's always zero at the start of the game, even if you've given the `game` object a `score` attribute of your own.
 
-There is no built-in SCORE command for the player to type, because the status pane shows the score. The next two sections show how to add one.
+There's no built-in SCORE command for the player to type, because the status pane shows the score. The next two sections show how to add one.
 
 ### Awarding points only once
 
-`IncreaseScore` adds points each time that it runs. So a command such as JUMP gives points each time that the player types it. For points that belong to one place in your game, put the command in "First time..." (in the "Scripts" category):
+`IncreaseScore` adds points every time that it runs, so a command such as JUMP would score again each time the player typed it. For points that belong to one place in your game, put the command in "First time..." (in the "Scripts" category):
 
 ```quest
 msg ("You jump into the air.")
@@ -75,11 +75,11 @@ firsttime {
 }
 ```
 
-`firsttime` runs its script only one time in the full game.
+`firsttime` runs its script only once in the whole game.
 
 ### A list of achievements
 
-Sometimes the player can get the same achievement in more than one way. For example, they can leap the chasm or vault over it. Then `firsttime` is not enough, because each script has its own "first time". So give each achievement a name, and record the achievements that the player gets. First, make a function:
+Sometimes the player can earn the same achievement in more than one way, such as by leaping the chasm or vaulting over it. In that case `firsttime` isn't enough, because each script has its own "first time". Instead, give each achievement a name, and record the ones that the player has earned. First, make a function:
 
 1. In the tree, select "Advanced".
 2. Click "+ Add Function".
@@ -99,18 +99,18 @@ if (not DictionaryContains(game.achievements, achievement)) {
 }
 ```
 
-The function keeps each achievement in a string dictionary on the `game` object. It makes the dictionary the first time that it needs it. If the achievement is already in the dictionary, nothing happens.
+The function keeps each achievement in a string dictionary on the `game` object, which it makes the first time that it's needed. If the achievement is already in the dictionary, nothing happens.
 
-Then call the function wherever the player gets points. Use "Call function" in the "Scripts" category, or in code:
+Then call the function wherever the player earns points. Use "Call function" in the "Scripts" category, or in code:
 
 ```quest
 msg ("You leap across the chasm.")
 AwardPoints ("Crossing the chasm", 5)
 ```
 
-Every script that gives "Crossing the chasm" can call `AwardPoints` with the same name, and the player gets the points only one time. For more about functions and parameters, see [Functions](/howto/scripting/functions).
+Every script that awards "Crossing the chasm" can call `AwardPoints` with the same name, and the player only gets the points once. For more about functions and parameters, see [Functions](/howto/scripting/functions).
 
-To let the player see what they got points for, add a command with the pattern `score; full score; full` and this script:
+To let the player see what they've scored for, add a command with the pattern `score; full score; full` and this script:
 
 ```quest
 msg ("Your score is " + game.score + ".")
@@ -132,17 +132,17 @@ Your score is 6.
 
 ## Health
 
-Health belongs to the player object. If you have [more than one player object](/howto/player/player-object), each one has its own health, and the status pane shows the health of the current one.
+Health belongs to the player object. If you have [more than one player object](/howto/player/player-object), each one has its own health, and the status pane shows the current one's.
 
-Health is a percentage. It starts at 100, and it stays between 0 and 100. If a script sets it higher or lower, Quest Viva changes it back to 100 or 0.
+Health is a percentage. It starts at 100 and stays between 0 and 100, so if a script sets it higher or lower, Quest Viva brings it back into range.
 
-Health is always 100 at the start of the game, even if you give the player object a `health` attribute. This is also true when a different player object becomes the player for the first time. To start lower, set it in the game's start script, on the `game` object's _Scripts_ tab:
+Health is always 100 at the start of the game (and when a different player object becomes the player for the first time), even if you've given the player object a `health` attribute. To start lower, set it in the game's start script, on the `game` object's _Scripts_ tab:
 
 ```quest
 player.health = 60
 ```
 
-To set what happens when health gets to zero, open the `game` object's _Player_ tab. Fill in "Script to run when health reaches zero". Usually, the script shows a message and ends the game:
+To set what happens when health reaches zero, open the `game` object's _Player_ tab. Fill in "Script to run when health reaches zero". Usually, you'll show a message and end the game:
 
 ![](/images/you_died.png)
 
@@ -151,17 +151,17 @@ msg ("You died!")
 finish
 ```
 
-The script runs immediately when health gets to zero, in the middle of the script that changed the health. So show the message first. After that, do not expect the rest of that script to make sense.
+The script runs as soon as health hits zero, partway through whatever script took it there, so show the message first. Don't assume that anything after that point in the other script will still make sense.
 
-Food, potions and similar objects can give health back. Make the object edible, then set "Change health by" on its _Edible_ tab. See [Items that can be eaten](/howto/objects/food).
+Food, potions and the like can restore health. Make the object edible, then set "Change health by" on its _Edible_ tab. See [Items that can be eaten](/howto/objects/food).
 
-Sometimes you need a different maximum, for example hit points that increase when the player goes up a level. Then do not select "Health". Use your own attribute with a different name, and show it as a [status attribute](/reference/attributes/status). [Designing an RPG](/howto/rpg/designing-an-rpg) gives more information about this choice.
+If you need a different maximum, such as hit points that go up as the player gains levels, don't select "Health". Use your own attribute with a different name, and show it as a [status attribute](/reference/attributes/status). [Designing an RPG](/howto/rpg/designing-an-rpg) has more about that choice.
 
 ## Money
 
 Money belongs to the player object, so each player object has its own money. It starts at zero, or at the "Starting money" on the player object's _Player_ tab.
 
-Money is always a whole number. So decide if your unit is pounds or pence, or dollars or cents. Nothing stops money going below zero. So before you take money, check that the player has enough.
+Money is always a whole number, so decide whether your unit is pounds or pence, dollars or cents. Nothing stops money going below zero, so check that the player can afford something before you take the money.
 
 ### How money is shown
 
@@ -172,19 +172,19 @@ Set "Format for money" on the `game` object's _Player_ tab. The `!` is the amoun
 | `$!` (the default) | $235 |
 | `! gold` | 235 gold |
 
-The status pane uses this format. So does the `DisplayMoney` function, which you can use in your own messages. The format can also set decimal places, thousands separators and negative amounts. See [DisplayMoney](/reference/functions/string#displaymoney).
+The status pane uses this format, and so does the `DisplayMoney` function, which you can use in your own messages. The format can also set decimal places, thousands separators and negative amounts. See [DisplayMoney](/reference/functions/string#displaymoney).
 
 ### Prices
 
-When "Money" is selected, every object has a "Price" box on its _Inventory_ tab. Quest Viva does not use the price itself. Your scripts can read it as `object.price`.
+When "Money" is selected, every object has a "Price" box on its _Inventory_ tab. Quest Viva doesn't do anything with the price itself: it's there for your scripts to read as `object.price`.
 
-BUY and PURCHASE are already built-in verbs. So if an object has no buy script of its own, the player sees that they cannot buy it.
+BUY and PURCHASE are already built-in verbs, so an object with no buy script of its own just tells the player that they can't buy it.
 
-For a full shop example, with a stockroom that the player cannot get to and BUY, BROWSE and SELL commands, see [Setting up a shop](/howto/score/shop).
+For a full shop example, with a stockroom that the player can't get to and BUY, BROWSE and SELL commands, see [Setting up a shop](/howto/score/shop).
 
 ## Changing how they are displayed
 
-Each feature adds an item to a list of status attributes. The item has a format, where `!` is the value. The default formats give "Score: 5", "Health: 100%" and "Money: $20". To use your own words, such as "Hit points" for "Health", add your own item for the attribute. Quest Viva then does not add its default item.
+Each feature adds an item to a list of status attributes, with a format in which `!` stands for the value. The default formats give "Score: 5", "Health: 100%" and "Money: $20". To use your own words, such as "Hit points" instead of "Health", add your own item for the attribute, and Quest Viva won't add its default one.
 
 For health and money, use the player object's status attributes:
 
@@ -208,9 +208,9 @@ dictionary remove (game.statusattributes, "score")
 dictionary add (game.statusattributes, "score", "Points scored: !")
 ```
 
-Money is different. Quest Viva applies "Format for money" to the value first, and then the status format. So with `Purse: !` and a money format of `! gold`, the status pane shows "Purse: 12 gold". To change the amount, change "Format for money". To change only the label, change the status item.
+Money is the exception, because Quest Viva applies "Format for money" to the value before the status format. So with `Purse: !` and a money format of `! gold`, the status pane shows "Purse: 12 gold". Change "Format for money" to change the amount itself, and the status item only to change the label.
 
-Your own values go in the same lists. [Status attributes](/reference/attributes/status) gives all the information about formats, including HTML and totals such as `Score: !/100`.
+Your own values go in the same lists. [Status attributes](/reference/attributes/status) covers the formats in full, including HTML and totals such as `Score: !/100`.
 
 ## Ending the game
 
@@ -218,16 +218,16 @@ Your own values go in the same lists. [Status attributes](/reference/attributes/
 
 - The command bar disappears.
 - "Game Over - This game has finished" replaces the panes.
-- The player cannot save.
+- The player can't save any more.
 
-`finish` does not show a message itself, so first show the text that the player must read:
+`finish` doesn't show a message itself, so show whatever the player should read first:
 
 ```quest
 msg ("The chasm swallows you whole.")
 finish
 ```
 
-`finish` does not stop its script. Everything after `finish` still runs, and still shows text. So put `finish` last.
+`finish` doesn't stop the script that it's in: anything after it still runs, and still shows text. So put `finish` last.
 
 ## See also
 
