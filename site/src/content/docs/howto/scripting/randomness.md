@@ -3,7 +3,7 @@ title: Randomness
 description: Vary descriptions, pick random objects and exits, roll dice and decide outcomes by chance
 ---
 
-Some randomness makes a game feel less mechanical. A description that the player sees many times can change. A character can go away in a random direction. An attack can hit or miss. This page shows the ways that Quest Viva gives you to do this, and some ways to use them.
+A little randomness makes a game feel less mechanical: a description that the player sees many times can change, a character can wander off in a random direction, and an attack can hit or miss. This page shows the ways that Quest Viva gives you to do that, and how you might use them.
 
 | You want | Use | In the editor |
 |---|---|---|
@@ -17,17 +17,17 @@ Some randomness makes a game feel less mechanical. A description that the player
 
 ## Random text
 
-The easiest way to get different text is the text processor's `random` directive. Each time the text prints, it selects one of the options:
+The easiest way to add variety is the text processor's `random` directive, which selects one of the options each time the text is printed:
 
 ```quest
 It was a {random:blue:red:yellow} flower.
 ```
 
-You can use it in any text that goes through the [text processor](/howto/text/text-processor), such as a room description or an object description. It selects again each time. So if the player looks two times, the flower can change colour. To make a choice that does not change, see [Descriptions that don't change](#descriptions-that-dont-change) below.
+You can use it in any text that goes through the [text processor](/howto/text/text-processor), such as a room description or an object description. It selects again every time, so if the player looks twice, the flower might have changed colour. To make a choice that sticks, see [Descriptions that don't change](#descriptions-that-dont-change) below.
 
 ## Chances and numbers
 
-`RandomChance` takes a percentage from 0 to 100. It gives `true` for that percentage of the time:
+`RandomChance` takes a percentage from 0 to 100, and gives `true` that percentage of the time:
 
 ```quest
 if (RandomChance(75)) {
@@ -40,7 +40,7 @@ else {
 
 `RandomChance(100)` is always `true`, and `RandomChance(0)` is always `false`.
 
-`GetRandomInt` gives a whole number between the two numbers that you give it. The result can also be one of the two numbers. This prints 1, 2 or 3, ten times:
+`GetRandomInt` gives a whole number between the two numbers that you give it, including both of them. This prints 1, 2 or 3, ten times:
 
 ```quest
 for (i, 1, 10) {
@@ -48,7 +48,7 @@ for (i, 1, 10) {
 }
 ```
 
-`GetRandomDouble()` has no parameters. It gives a number between 0 and 1, such as 0.5395070795755296.
+`GetRandomDouble()` takes no parameters and gives a number between 0 and 1, such as 0.5395070795755296.
 
 ## Picking one from a list
 
@@ -67,7 +67,7 @@ msg ("The parrot squawks '" + PickOneString("Pieces of eight;Who's a pretty boy;
 
 If there is nothing to pick from, these functions give `null`. `PickOneString` gives an empty string.
 
-Use `PickOneExit` and `PickOneUnlockedExit` to make a character walk about. The exit's `to` attribute is the room that it goes to. But a "look only" exit has no `to`. So check for `to` before you move the character:
+`PickOneExit` and `PickOneUnlockedExit` are handy for characters that wander about. The exit's `to` attribute is the room that it leads to, but a "look only" exit has no `to`, so check for one before you move the character:
 
 ```quest
 exit = PickOneUnlockedExit(cat.parent)
@@ -84,11 +84,11 @@ if (exit <> null and HasObject(exit, "to")) {
 damage = DiceRoll(weapon.damage)
 ```
 
-In this example, each weapon has a `damage` attribute. For example, a dagger has "d4", and a great sword has "3d6+2".
+Here each weapon has a `damage` attribute, so a dagger might be "d4" and a great sword "3d6+2".
 
 ## One of several outcomes
 
-To select one of several outcomes, each with the same chance, use `GetRandomInt` and a `switch`:
+To select one of several outcomes, each equally likely, use `GetRandomInt` and a `switch`:
 
 ```quest
 switch (GetRandomInt(1, 3)) {
@@ -104,9 +104,9 @@ switch (GetRandomInt(1, 3)) {
 }
 ```
 
-If the outcomes are only different text, `PickOneString` does the same thing in one line.
+If the outcomes are just different text, `PickOneString` does the same job in one line.
 
-A series of `RandomChance` calls looks like it does the same thing:
+You might think of doing it with a series of `RandomChance` calls instead:
 
 ```quest
 if (RandomChance(33)) {
@@ -120,17 +120,17 @@ else {
 }
 ```
 
-This does not give each outcome the same chance:
+This doesn't give each outcome an equal chance:
 
-- The first outcome happens for one third of the time.
-- The script gets to the second `RandomChance` only for the other two thirds of the time. So the second outcome happens for 1/3 of 2/3 of the time. This is approximately 22%.
-- The last outcome happens for approximately 44% of the time.
+- The first outcome happens a third of the time.
+- The script only gets to the second `RandomChance` the other two thirds of the time, so the second outcome happens 1/3 of 2/3 of the time, which is about 22%.
+- The last outcome happens about 44% of the time.
 
-To give each outcome the same chance, divide 100 by the number of outcomes that are left at each step. In this example, use `RandomChance(33)` and then `RandomChance(50)`. A series of calls is still useful when you want outcomes with different chances. An example is a rare event, and then a usual one.
+To make it fair, the chance at each step has to be 100 divided by the number of outcomes that are left, so here that's `RandomChance(33)` and then `RandomChance(50)`. A series of calls is still useful when you want outcomes that aren't equally likely, such as a rare event followed by a common one.
 
 ## Descriptions that don't change
 
-`{random:...}` selects again each time that the text prints. So do not use it for something that must stay the same, such as how a clone looks. Use `ProcessText` one time, when you make the clone, and keep the result:
+Because `{random:...}` selects again every time the text is printed, it isn't right for something that should stay the same, such as how a particular clone looks. Instead, run the text through `ProcessText` once, when you make the clone, and store the result:
 
 ```quest
 clone = CloneObjectAndMove(alien, room)
@@ -139,7 +139,7 @@ clone.look = ProcessText("The alien has {random:red:blue:yellow} skin.")
 
 Each clone gets its own colour, and keeps it.
 
-The description can use the clone's other attributes. In the text, use `this` for the clone. Usually, `this` is the object in the player's current command. So first set `game.text_processor_this` to the clone:
+If the description depends on the clone's other attributes, you can refer to them with `this` in the text. `this` normally means the object in the player's current command, so set `game.text_processor_this` to the clone first:
 
 ```quest
 clone = CloneObjectAndMove(alien, room)
@@ -151,6 +151,6 @@ clone.look = ProcessText("The {select:this.size:big:huge:enormous} alien has {ra
 game.text_processor_this = null
 ```
 
-This gives the clone a random size. It also gives the clone a copy of a random weapon from a room called "weapons", which the player never goes to. The `select` directive uses `this.size` to select the word for the size. So a clone can be "The huge alien has blue skin, and is armed with a sword." The last line clears `game.text_processor_this`. Then `this` in other text does not stay as the clone.
+This gives the clone a random size, and a copy of a random weapon from a room called "weapons", which the player never goes to. The `select` directive uses `this.size` to select the word for the size, so one clone might be "The huge alien has blue skin, and is armed with a sword." The last line clears `game.text_processor_this` again, so that `this` in other text isn't left pointing at the clone.
 
 For more about clones, see [Clones](/howto/scripting/clones).
