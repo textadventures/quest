@@ -17,7 +17,7 @@
     "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning test/*.test.ts"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "electron": "^45.6.1",
     "electron-builder": "^26.18.0",
     "typescript": "^7.0.2"
