@@ -255,6 +255,7 @@
             {#if selectedTemplate?.type === "gamebook"}
                 <!-- Gamebook mode keeps working but gets no new features: new choice-based stories go to Squiffy (#2918) -->
                 <p class="card preset-tonal-primary px-3 py-2 text-xs" data-testid="gamebook-squiffy-note">
+                    <!-- eslint-disable-next-line local/no-raw-ui-text -- a product name -->
                     {squiffyNoteParts[0]}<a class="anchor" href={SQUIFFY_URL} target="_blank" rel="noopener noreferrer">Squiffy</a>{squiffyNoteParts[1] ?? ""}
                 </p>
             {/if}

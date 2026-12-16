@@ -13,6 +13,9 @@
     import { t } from "#lib/i18n/index.js";
     import "#lib/builtin-fonts.js";
 
+    // A CSS font-family list, the same in every language
+    const CUSTOM_FONT_EXAMPLE = "'My Font', Georgia, serif";
+
     let { value, fonts, allowDefault = false, defaultLabel, defaultFont = SYSTEM_UI_FONT, textLabel, textFont = "inherit", label, onchange }: {
         value: string;
         // The game's own fonts
@@ -196,7 +199,7 @@
             type="text"
             class="input text-xs py-0.5 px-1.5 font-picker-custom"
             aria-label={t("fontPicker.customInput", { label })}
-            placeholder="'My Font', Georgia, serif"
+            placeholder={CUSTOM_FONT_EXAMPLE}
             value={value}
             data-font-picker-custom
             onchange={(e) => onchange((e.target as HTMLInputElement).value.trim())}

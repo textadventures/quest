@@ -7,6 +7,7 @@ import sveltePlugin from "eslint-plugin-svelte";
 import { includeIgnoreFile } from "@eslint/compat";
 import { fileURLToPath } from "node:url";
 import globals from "globals";
+import noRawUiText from "./eslint-rules/no-raw-ui-text.mjs";
 
 const gitignorePath = fileURLToPath(new URL(".gitignore", import.meta.url));
 
@@ -50,6 +51,17 @@ export default defineConfig([
         rules: {
             "svelte/no-navigation-without-resolve": "off",
             "svelte/indent": ["error", { indent: 4 }],
+        },
+    },
+    {
+        // Every string the editor shows comes from t() and static/locales/en.json,
+        // so the editor can be translated. See eslint-rules/no-raw-ui-text.mjs.
+        files: ["**/*.svelte"],
+        plugins: {
+            local: { rules: { "no-raw-ui-text": noRawUiText } },
+        },
+        rules: {
+            "local/no-raw-ui-text": "error",
         },
     },
 ]);

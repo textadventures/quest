@@ -19,6 +19,7 @@
 
 <header class="flex items-center gap-2 sm:gap-3 px-4 pt-4 pb-2 {forceDark ? "text-surface-100" : "text-surface-900-100"}">
     <img src="{base}/logo.svg" alt="" class="h-7" />
+    <!-- eslint-disable-next-line local/no-raw-ui-text -- the product name -->
     <h1 class="text-xl font-semibold">Quest Viva</h1>
     <div class="ml-auto flex items-center sm:gap-1">
         {#if !isElectronApp}
