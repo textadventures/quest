@@ -15,7 +15,7 @@ Quest Viva gives you:
 - a [scripting language](/reference/script-commands), for when you want to go further
 - a player that runs your finished game in anybody's web browser
 
-It also does the hard work underneath. It finds out what the player meant when they typed something. It keeps track of where everything in the world is, and what the player can see and reach. So you can get on with writing and designing the game itself.
+It also handles the machinery underneath: it works out what the player meant when they typed something, and keeps track of where everything is and what the player can see and reach. That leaves you to get on with writing and designing the game itself.
 
 You don't need any programming experience to use it. Plenty of people have written and published complete games without ever looking at a line of code.
 
@@ -25,7 +25,7 @@ Quest Viva is the current version of Quest, which people have been using to writ
 
 Quest Viva supports two styles of game, and you choose which you want when you create it.
 
-**Text adventures** are games about places. The player explores rooms, picks up objects, solves puzzles and talks to characters. They type commands like `GO NORTH`, or click on links. This is the classic style, like _Zork_ or _The Hitchhiker's Guide to the Galaxy_.
+**Text adventures** are location-based games where the player explores rooms, picks up objects, solves puzzles and talks to characters, either by typing commands like `GO NORTH` or by clicking on links. This is the classic style, like _Zork_ or _The Hitchhiker's Guide to the Galaxy_.
 
 ![](/images/overview-textadventure.png)
 
@@ -74,9 +74,9 @@ You can use Quest Viva in two ways, and you get the same editor either way:
 
 Where your game is kept depends on how you open it. The desktop app always uses a folder on your computer, and browsers like Chrome and Edge can too. Then your game is an ordinary file, which you keep wherever you like. You can move between the browser and the desktop app freely.
 
-If you do not pick a folder, your game is stored inside the browser. Then use **Backup…** from time to time to save a copy to disk. The editor reminds you.
+Otherwise your game is stored inside the browser itself, so use **Backup…** every so often to save a copy to disk. The editor will remind you.
 
-Either way, keep more than one copy as you go. Then an accidental change is never the only version of your game. See [Backing up your game](/howto/testing/backups).
+Either way, it's worth keeping more than one copy as you go, so that an accidental change is never the only version of your game that exists. See [Backing up your game](/howto/testing/backups).
 
 ## Sharing your game
 

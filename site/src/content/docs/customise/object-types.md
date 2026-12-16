@@ -3,11 +3,11 @@ title: Creating and using object types
 description: Make your own object type in the editor, apply it to objects, override it on one of them, and combine several types
 ---
 
-Sometimes many objects work in the same way, such as twelve spells, a shelf of books or all the coins in the dungeon. You do not want to make each one by hand. An **object type** holds the attributes and scripts one time, and each object that inherits it gets them.
+When several objects in your game behave the same way, such as a dozen spells, a shelf of books or every coin in the dungeon, you don't want to build each one by hand. An **object type** holds the attributes and scripts once, and every object that inherits it gets them.
 
 This page shows how to make a type in the editor and give it to objects. It also shows how to change one object's behaviour without changing the others, and how to put two types on the same object.
 
-If attributes and inheritance are new to you, read [Attributes and types](/understanding/attributes-and-types) first. It tells you where an attribute's value comes from, and the rest of this page needs this.
+If attributes and inheritance are new to you, read [Attributes and types](/understanding/attributes-and-types) first. It explains where an attribute's value comes from, which everything below relies on.
 
 ## Is a type the right tool?
 
@@ -28,9 +28,9 @@ A type earns its place at about three objects. Below that, setting the attribute
 
 A short lower-case name without spaces reads best here, since you will be typing it into `inherit` lists. The new type appears under _Advanced > Object Types_.
 
-A type has one _Type_ tab, with its **Name** and the same attributes list as an object. _Inherited types_ is at the top, and _Attributes_ is below it. A type does all its work through those attributes.
+A type has one _Type_ tab, with its **Name** and the same attributes list as an object. _Inherited types_ is at the top, and _Attributes_ is below it. Everything that a type does, it does through those attributes.
 
-Here is a `spell` type. Spells cannot be taken or dropped in the usual way, and they can be learned:
+Here's a `spell` type. Spells can't be taken or dropped in the usual way, and they can be learned:
 
 | Attribute | Type | Value |
 |---|---|---|
@@ -42,7 +42,7 @@ Here is a `spell` type. Spells cannot be taken or dropped in the usual way, and 
 
 Type each name into the **Add attribute...** box, click **Add**, then set its type and value on the right.
 
-`learn` is a [verb](/howto/commands/verbs). A type has no _Verbs_ tab, so add the verb as an attribute here, with the verb's attribute name. Objects do not respond to the verb until it exists. So if it is your own verb, add it one time on an object's _Verbs_ tab to make it.
+`learn` is a [verb](/howto/commands/verbs). A type has no _Verbs_ tab, so add the verb as an attribute here, with the verb's attribute name. The verb itself has to exist before objects respond to it, so if it's one of your own, add it once on any object's _Verbs_ tab to create it.
 
 The script must work for all spells, so write it with `this`. In a script on a type, `this` is the object that the script runs on:
 
@@ -65,7 +65,7 @@ Select the object, go to its _Attributes_ tab, and under _Inherited types_ pick 
 
 The type's attributes immediately appear in the attributes list below, greyed out, with your type's name in the **Source** column. Add the type to as many objects as you like - `fireball`, `frostbolt`, `invisibility` - and each one is a working spell with no further setup.
 
-To take a type off again, click the ✕ beside it in the _Inherited types_ list. Types that Quest Viva applies to every object, such as `defaultobject`, have no ✕ and cannot be removed.
+To take a type off again, click the ✕ beside it in the _Inherited types_ list. Types that Quest Viva applies to every object, such as `defaultobject`, have no ✕ and can't be removed.
 
 ## Overriding an inherited attribute
 
@@ -94,9 +94,9 @@ An object can inherit any number of types, and a type can inherit other types. A
 </type>
 ```
 
-If two of an object's types have the same attribute, the object uses the type that was added last. This is the last `<inherit>` tag in the XML. Quest Viva searches that type, and all that it inherits, before it looks at the next type. So a value from a later type is used, even if it comes through another type. A value on an earlier type is not used, even if the type sets it directly.
+If two of an object's types define the same attribute, the one added most recently wins, which is the last `<inherit>` tag in the XML. Quest Viva searches that type and everything it inherits before it looks at the next type, so a value inherited indirectly through a later type still beats one defined directly on an earlier type.
 
-You usually do not need to work this out. Select the attribute on the _Attributes_ tab, and the **Source** column names the type whose value the object uses. If your game needs this order, the two types should usually be one type. Or the object should set the attribute itself.
+You rarely have to work this out in your head: select the attribute on the _Attributes_ tab, and the **Source** column names the type whose value the object uses. If you find yourself relying on the order, that's usually a sign that the two types should be one type, or that the object should set the attribute itself.
 
 ## Testing for a type in a script
 
@@ -108,7 +108,7 @@ if (DoesInherit (fireball, "spell")) {
 }
 ```
 
-The Core library uses this to find if an object is a container, wearable, switchable and more. It is also the best way to write a command that applies to only some of your objects:
+This is how the Core library decides whether an object is a container, wearable, switchable and so on, and it's the neatest way to write a command that applies to only some of your objects:
 
 ```quest
 if (not DoesInherit (object, "spell")) {
@@ -118,7 +118,7 @@ if (not DoesInherit (object, "spell")) {
 
 ## Turning an existing object into a type
 
-The editor has no command to make a type from an object. To move attributes from an object into a new type:
+There's no command in the editor to make a type from an object. To move attributes from an object into a new type:
 
 1. Open the **Raw XML code view** on the toolbar.
 2. Cut the attribute elements out of the `<object>`.
@@ -126,11 +126,11 @@ The editor has no command to make a type from an object. To move attributes from
 
 [Editing the raw XML](/howto/scripting/raw-xml) tells you how to apply changes safely. Or you can add the attributes to the type by hand, and then delete them from the object.
 
-First, decide which attributes go on the type, and which are only for that one object. The description and alias almost always stay on the object.
+Either way, it's worth deciding up front which attributes belong to the type and which are only for that one object. The description and alias almost always stay on the object.
 
 ## Lists and dictionaries on types
 
-All the objects that inherit a type share a list or dictionary on that type. So Quest Viva locks it. `list add (fireball.words, "zap")` gives an error, and does not change each spell in the game. For the one-line fix, see [Mutable attributes on inherited types](/understanding/attributes-and-types#mutable-attributes-on-inherited-types).
+A list or dictionary defined on a type is shared by every object that inherits it, so Quest Viva locks it: `list add (fireball.words, "zap")` raises an error rather than silently changing every spell in the game. For the one-line fix, see [Mutable attributes on inherited types](/understanding/attributes-and-types#mutable-attributes-on-inherited-types).
 
 ## See also
 

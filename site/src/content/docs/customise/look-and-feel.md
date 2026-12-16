@@ -11,7 +11,7 @@ Three tabs on the "game" element control how your game looks and how it describe
 | What is on screen and how it behaves: the location bar, border, command bar, picture frame, panes, map, links, menus and game text | [Interface](#the-interface-tab) |
 | What the player sees on entering a room or typing `LOOK` | [Room Descriptions](#the-room-descriptions-tab) |
 
-Everything here can be changed without code. Each option is also an attribute of `game`, so a script can change it during play too, as described [at the end](#changing-the-look-during-the-game). For anything these tabs cannot do, see [Styling the player](/customise/css).
+Everything here can be changed without code. Each option is also an attribute of `game`, so a script can change it during play too, as described [at the end](#changing-the-look-during-the-game). For anything these tabs can't do, see [Styling the player](/customise/css).
 
 A gamebook has one of these tabs, Appearance, with the theme, fonts and colours described here, and its layout: see [Publishing your gamebook](/tutorial/gamebook/publishing/#the-look-of-it).
 
@@ -21,7 +21,7 @@ A tip before you start: text adventures involve a lot of reading. Whatever you c
 
 ### Theme
 
-The **Theme** is the quickest way to change the look of your game. The editor shows each theme as a small page in its own colours and font. A theme with light and dark mode colours shows as a page split in two. When you choose a theme, it sets a group of the options below at one time:
+The **Theme** is the quickest way to change the look of your game. Each theme is shown as a little page in its own colours and font, split in two for a theme with light and dark mode colours. Choosing one sets a group of the options below in one go:
 
 | Theme | What it does |
 |---|---|
@@ -34,47 +34,47 @@ The **Theme** is the quickest way to change the look of your game. The editor sh
 | Midnight | Soft white text on deep navy, with amber links and a plain command bar, in dark mode or not. |
 | Terminal | Green text on black in the VT323 font, with a plain command bar and a `>` prompt, in dark mode or not. |
 
-Here is the same game in each theme:
+Here's the same game in each theme:
 
 ![The same game in each of the eight themes: Standard, Parchment, Noir, Storybook, Novella, Typewriter, Midnight and Terminal](/images/themes.png)
 
-The themes' fonts are built into Quest Viva. So they look the same on every device, online or offline, and you can choose them for any game (see [Text](#text)).
+The themes' fonts are built into Quest Viva, so they look the same on every device, online or not, and you can choose them for any game (see [Text](#text)).
 
 Parchment, Noir and Storybook have colours for both light and dark mode, so players can switch between them (see [Light and dark](#light-and-dark)). Standard, Novella and Typewriter use the default light or dark mode colours. Midnight and Terminal look the same in either.
 
-The editor does not offer two older themes now. Retro was white text on black in the chunky Press Start 2P font, and Terminal replaces it. Hot Dog Stand was yellow Comic Sans on red. A game that already uses one keeps it, and you can still see and change it.
+Two older themes are no longer offered: Retro, white text on black in the chunky Press Start 2P font (Terminal has taken its place), and Hot Dog Stand, yellow Comic Sans on red. A game that already uses one keeps it, and can still see and change it.
 
-A theme is only the look: the fonts, colours, width and spacing on this tab. You choose what is on screen, such as the panes, the location bar and the border, on the Interface tab. A theme does not change those. A theme only gives starting values. Anything that you change on this tab after that is used. For example, you can choose Terminal and then change the page colour.
+A theme is only the look: the fonts, colours, width and spacing on this tab. What's on screen, such as the panes, the location bar and the border, is up to you on the Interface tab, and choosing a theme leaves it as it is. A theme only provides starting values: anything that you change on this tab afterwards wins, so you can pick Terminal and then change the page colour, for example.
 
-When you choose a different theme, it clears the look that you set yourself, so that the new theme shows correctly. This includes the fonts and colours on this tab, the command bar and verb menu styles, and other theme options, such as the width. It keeps your background and location bar images, your stylesheet and link underlining. The editor tells you which options it cleared. **Undo** brings back the old theme with your settings.
+Choosing a different theme clears the look that you've set yourself, so the new theme shows as it's meant to. This includes the fonts and colours on this tab, the command bar and verb menu styles, and other theme options, such as the width. It keeps your background and location bar images, your stylesheet and link underlining. The editor tells you which options it cleared. **Undo** brings back the old theme with your settings.
 
-To go back to the theme's own look without choosing a different one, click **Reset** beside the **Theme** dropdown. Hover over it to see which of your settings it clears. It is greyed out when there is nothing to reset.
+To go back to the theme's own look without choosing a different one, click **Reset** beside the **Theme** dropdown. Hover over it to see which of your settings it clears. It's greyed out when there's nothing to reset.
 
-Themes are for the new interface. If **Use the classic interface** is ticked, only some of a theme shows, such as its text font and colours. The editor tells you this under the **Theme** dropdown.
+Themes are made for the new interface. With **Use the classic interface** ticked, only some of a theme shows, such as its text font and colours, and the editor says so under the **Theme** dropdown.
 
 ### Text
 
 - **Text font** - the font of the game's text. Click it for a list of fonts, each shown in its own font:
-  - **This game's fonts** - fonts you have added with **Fonts...** (see below). **Add fonts...**, at the end of them, opens **Fonts...** from the list.
+  - **This game's fonts** - fonts you've added with **Fonts...** (see below). **Add fonts...**, at the end of them, opens **Fonts...** from the list.
   - **Built into Quest Viva** - Literata, Nunito, Courier Prime, Special Elite and VT323, the themes' fonts. They come with the player, so every player sees them.
-  - **On most computers** - fonts such as Georgia and Verdana, which most players' devices have. Each comes with fallbacks for devices that do not.
+  - **On most computers** - fonts such as Georgia and Verdana, which most players' devices have. Each comes with fallbacks for devices that don't.
   - **Custom...** - type a list of fonts yourself, as CSS's `font-family` gives them, such as `'Book Antiqua', Palatino, serif`.
 - **Font size** - beside the font, in points. The default is 12.
 - **Interface font** - the font of the location bar, panes, menus and buttons, from the same list. Beside it, the **Font size** of the location bar and panes, in points. Leave it empty for the default. The list starts with two more choices:
-  - **System font** - the default. This is the font that the player's device uses for its own menus and buttons. It is also in the list for the **Text font**, so the text can match the panes.
+  - **System font** - the default. This is the font that the player's device uses for its own menus and buttons. It's also in the list for the **Text font**, so the text can match the panes.
   - **Same as text font** - one font for everything. The interface font changes when the text font changes. In the game file, this is `text`.
-- **Verb menu font** - when objects are links, the player clicks an object to open a menu of verbs. This is the font of that menu, from the same list. Beside it is the menu's **Font size**, in points. For the interface font at the game's text size, leave them as **Same as interface font** and empty. With the classic interface, this is **Arial** at 9 points. On a phone, the menu's text is made larger if necessary, so that it is easy to tap.
-- **Fonts...** - add any of the fonts on [Fontsource](https://fontsource.org), which has all of Google Fonts and other open source fonts. It suggests some good fonts for games, and searches more than 2,000 others, each shown in its own font. Choose one to see a sample, and to choose which letters to include. Latin and Latin Extended are chosen for you, which is enough for English and most European languages. Then click **Add to game**. To make it the game's font immediately, tick **Use it for the game's text**.
+- **Verb menu font** - when objects are links, this is the font of the pop-up menu of verbs that appears when the player clicks an object, from the same list. Beside it is the menu's **Font size**, in points. Leave them as **Same as interface font** and empty for the interface font at the game's text size (with the classic interface, **Arial** at 9 points). On a phone, the menu's text is made larger if needed, so it's easy to tap.
+- **Fonts...** - add any of the fonts on [Fontsource](https://fontsource.org), which has all of Google Fonts and other open source fonts. It suggests some good fonts for games, and searches over 2,000 more, each shown in its own font. Choose one to see a sample, and to choose which letters to include. Latin and Latin Extended are chosen for you, which is enough for English and most European languages. Then click **Add to game**. Tick **Use it for the game's text** to make it the game's font straight away.
 
-  To use your own font, even offline, click **Add from font files...** and choose its files. They can be `.ttf`, `.otf`, `.woff` or `.woff2`, one for each weight and style, such as `Grimoire-Regular.ttf` and `Grimoire-Bold.ttf`. Quest Viva reads the font's name and each file's weight and style from the files. You can change them before you click **Add to game**. Also choose its **Kind**, which sets the fonts that the player uses while the font loads. Check the font's licence first, because each person who plays your game gets a copy of it.
+  To use your own font, even offline, click **Add from font files...** and choose its files. They can be `.ttf`, `.otf`, `.woff` or `.woff2`, one for each weight and style, such as `Grimoire-Regular.ttf` and `Grimoire-Bold.ttf`. Quest Viva reads the font's name and each file's weight and style from the files. You can change them before you click **Add to game**. Choose its **Kind** too, which decides the fonts that the player falls back on while it loads. Check the font's licence first, because everyone who plays your game gets a copy of it.
 
 ### The game's own fonts
 
 Quest Viva copies a font that you add into your game's folder as one file, such as `lora.font.css`. The file has the font's regular and bold weights, in normal and italic, and its licence. A font from your own files has the files that you chose, and no licence.
 
-Only adding a font from Fontsource needs the internet. After that, it is part of your game, like a picture. The Preview works offline, publishing includes it, and your published game never asks Google, or any other site, for anything. The fonts on Fontsource are free to use in a game. Their licences say that the licence must stay with the font, and it does, inside the file.
+Only adding a font from Fontsource needs the internet. After that, it's part of your game, like a picture. The Preview works offline, publishing includes it, and your published game never asks Google, or any other site, for anything. The fonts on Fontsource are free to use in a game. Their licences say that the licence has to stay with the font, which it does, inside the file.
 
-The game loads the fonts listed in its `fontfiles` attribute, which **Fonts...** looks after for you. To remove a font, click **Remove** beside it in **Fonts...**. This deletes its file. A font setting that used it then uses the next fonts in its list.
+The game loads the fonts listed in its `fontfiles` attribute, which **Fonts...** looks after for you. To remove a font, click **Remove** beside it in **Fonts...**. This deletes its file. Any font setting that used it then falls back on the next fonts in its list.
 
 A game's own fonts can be used anywhere CSS can: in your [stylesheet](/customise/css), or with `SetFontName` during the game (see [Changing the look during the game](#changing-the-look-during-the-game)).
 
@@ -85,43 +85,43 @@ Before **Fonts...**, a game could name a **Web font** from Google Fonts. When th
 - **Copy into game** - adds the same font from Fontsource to the game, as **Fonts...** does, and puts it at the front of the **Text font**. This needs the internet.
 - **Stop using it** - goes back to the game's **Text font**.
 
-In each colour box on these tabs, type any HTML colour, such as `DarkOrange` or `#336699`. Or click the palette button beside the box to choose one. As you type, the box suggests matching colour names, and the ▾ button lists them all. To clear a colour, empty the box or click its ×. When you clear them, the text, link and page colours go back to the theme's colours. For the Standard theme, this is **Default**, so the game follows the player's light or dark mode.
+In each colour box on these tabs, type any HTML colour, such as `DarkOrange` or `#336699`, or click the palette button beside the box to pick one. As you type, the box suggests matching colour names, and the ▾ button lists them all. To clear a colour, empty the box or click its ×. Once cleared, the text, link and page colours go back to the theme's own, which for the Standard theme is **Default**: the game follows the player's light or dark mode.
 
 ### Colours
 
 The page is the column the text appears in, and the margins are either side of it. On a phone, the page fills the screen and the margins disappear.
 
-At the top of **Colours**, a preview shows some sample text in the game's font and colours. It also shows the location bar and command bar when they are turned on. When objects are links, a verb menu is open under one of them, in the verb menu font. Click the other link to see its menu.
+At the top of **Colours**, a preview shows some sample text in the game's font and colours. It also shows the location bar and command bar when they're turned on. When objects are links, a verb menu is open under one of them, in the verb menu font. Click the other link to see its menu.
 
-The preview shows the game in light mode and dark mode side by side. If the game looks the same in both, it shows it once, with the reason below it. The classic interface has no preview.
+The preview shows the game in light mode and dark mode side by side, or once, with the reason underneath, if the game looks the same in both. The classic interface has no preview.
 
-The page, text, link, accent, margin and border colours are in a table with a **Light** column and a **Dark** column. For the Dark column, see [Light and dark](#light-and-dark):
+The page, text, link, accent, margin and border colours are in a table with a **Light** column and a **Dark** column (see [Light and dark](#light-and-dark) for the Dark one):
 
 - **Page colour** - the background of the page.
 - **Text colour** - the colour of the game's text. Leave it empty to follow the player's light or dark mode.
 - **Link colour** - how links look, when objects and exits are links (on the Interface tab). An object can have its own link colour on its [Object tab](/customise/object-verbs#the-object-tab).
-- **Accent colour** - the game's one highlight colour, for links, the compass and the command prompt. Leave it empty to use the link colour if you have changed the colours, or the default if you have not.
+- **Accent colour** - the game's one highlight colour, for links, the compass and the command prompt. Leave it empty to use the link colour if you've changed the colours, or the default if you haven't.
 
 Below the table:
 
 - **Underline links** - whether links are underlined.
 - **Margin image** - a picture to fill the margins instead of their colour.
 - **Margin colour** - the colour either side of the page.
-- **Border colour** - the colour of the border either side of the page, when it is shown (on the Interface tab).
+- **Border colour** - the colour of the border either side of the page, when it's shown (on the Interface tab).
 
 #### Light and dark
 
-A new game leaves **Text colour**, **Link colour** and **Page colour** empty, so it follows the player's light or dark mode. If the player's device is in light mode, the game has dark text on a light page. In dark mode, it has light text on a dark page. An **Accent colour** alone does not change this. In dark mode, the accent is made lighter so that it is easy to read.
+A new game leaves **Text colour**, **Link colour** and **Page colour** empty, so it follows the player's light or dark mode. A player whose device is in light mode gets dark text on a light page, and in dark mode they get light text on a dark page. An **Accent colour** on its own keeps this, and is lightened in dark mode so it stays readable.
 
 Setting the text, link or page colour gives the game its own colours instead, which stay the same in dark mode. Any of the three you leave empty is then black text, blue links or a white page. That way, your colours are never mixed with the player's dark ones.
 
-To give players in dark mode your own colours too, set a page colour in the **Dark** column. Then the dark text, link and accent colours show beside the light ones. If you leave one of them empty, it is the default dark mode colour. With a dark mode page colour, the game shows your light colours in light mode and your dark colours in dark mode.
+To give players in dark mode colours of your own too, set a page colour in the **Dark** column. Then the dark text, link and accent colours appear beside their light ones, and any that you leave empty are the default dark mode colour. With a dark mode page colour, the game shows your light colours in light mode and your dark colours in dark mode.
 
 ![The Parchment theme, which has colours for both modes: dark brown text on cream in light mode, and cream text on deep brown in dark mode](/images/theme-light-dark.png)
 
-While a game follows light and dark mode, players get a light or dark button at the top of the game. This is true with the player's colours or with your own dark mode colours. With the button, they can choose **Light** or **Dark**, whatever their device's setting. Or they can go back to **Match my device**. The browser keeps their choice for each game that they play in it.
+While a game follows light and dark mode, players get a light or dark button at the top of the game. This is true with the player's colours or with your own dark mode colours. The button lets them choose **Light** or **Dark** whatever their device is set to, or go back to **Match my device**. Their choice is kept for every game that they play in that browser.
 
-Some colours keep the game in its light colours, with no button, until you also give them a dark version in the **Dark** column. These are a **Margin colour**, and the location bar's or pane headings' **Background colour** or **Text colour**. This is because your light colour does not always suit the player's dark text. A border colour without a dark version is the same in both modes.
+Some colours keep the game in its light colours, with no button, until you also give them a dark version in the **Dark** column. These are a **Margin colour**, and the location bar's or pane headings' **Background colour** or **Text colour**. This is because your light colour might not suit the player's dark text. A border colour without a dark version is the same in both modes.
 
 A colour blend has no dark version, so it keeps the game light. A script that changes the page colour with `SetBackgroundColour` also keeps the game light. The preview at the top of **Colours** tells you which colour keeps the game light.
 
@@ -141,23 +141,23 @@ With the classic interface, **Colour scheme for panes** colours the headings ins
 
 ### Command bar
 
-When the command bar shows (on the Interface tab), **Plain command bar with a prompt** removes the box or line that the player types into. It shows a **Prompt** in front of what they type. The default is `>`. Any character works, such as `▶`, but check that it is in the fonts that your players have.
+When the command bar is shown (on the Interface tab), **Plain command bar with a prompt** drops the box or line that the player types into. It shows a **Prompt** in front of what they type. The default is `>`. Any character works, such as `▶`, but check that it appears in the fonts that your players will have.
 
 ### Advanced
 
 These are under **Advanced** at the bottom of the tab.
 
-- **Set a custom display width** - the width of the column of text, in pixels. On a phone, the text fills the screen whatever this is. (With the classic interface, it is the width of the whole game. The panes move into the ☰ drawer when the window is narrower than this. So a very wide setting also puts laptops into the phone layout.)
+- **Set a custom display width** - the width of the column of text, in pixels. On a phone, the text fills the screen whatever this is. (With the classic interface, it's the width of the whole game. The panes move into the ☰ drawer whenever the window is narrower than this, so a very wide setting puts laptops into the phone layout too.)
 - **Set custom padding** - the space around the text, in pixels: **Top**, **Bottom**, **Left** and **Right**.
-- **Stylesheet** - your own CSS, for anything these options cannot do. See [Styling the player](/customise/css).
+- **Stylesheet** - your own CSS, for anything these options can't do. See [Styling the player](/customise/css).
 
 ### Options from older versions
 
-The editor does not offer some options from older versions of Quest now. These are page opacity, a colour blend in the margins, a shadow around the command bar, and the verb menu's colours. A game that already uses one still shows it, with a **Remove** button, and it still works. The stylesheet can do the same for a new game.
+Some options from older versions of Quest are no longer offered: page opacity, a colour blend in the margins, a shadow around the command bar, and the verb menu's colours. A game that already uses one still shows it, with a **Remove** button, and it still works. The stylesheet can do the same for a new game.
 
 ## The Interface tab
 
-At the top of the tab, a small preview of the player shows on a wide screen and on a phone, in the game's colours. It shows the parts that you turn on below, such as the location bar, picture frame, map, command bar and panes. Each part is where the layout puts it, and the panes are in their order. Hover over a part to see its name. The classic interface has no preview.
+At the top of the tab, a preview shows the player in miniature, on a wide screen and on a phone, in the game's colours. It shows the parts that you turn on below, such as the location bar, picture frame, map, command bar and panes. Each part is where the layout puts it, with the panes in their order. Hover over a part to see its name. The classic interface has no preview.
 
 ### On screen
 
@@ -186,9 +186,9 @@ Scripts can also draw on the map, with the commands in the Drawing category of A
 
 - **Make objects and exits in the text into links** - on by default. Clicking an object shows a menu of its [display verbs](/customise/object-verbs), and clicking an exit goes that way. Untick it for plain text. Links you write yourself with `{command:...}`, `{exit:...}` and `{page:...}` still work - see [Links](/howto/text/text-processor#links).
 - **Deactivate a command link once it's been clicked** - each `{command:...}` link stops working after one use.
-- **Keep a menu in the text after a choice is made** and **Print the chosen menu option** - these apply to each choice with numbered links. These are menus and yes/no questions from your scripts (see [Asking the player](/howto/scripting/asking-the-player)). They are also the "Which do you mean?" menu when a command matches more than one object. A kept menu stays in the text, but the player cannot click its options again. The game prints the chosen option as `>> ` and the option's text.
+- **Keep a menu in the text after a choice is made** and **Print the chosen menu option** - these apply to everything that the player chooses from with numbered links. That covers menus and yes/no questions from your scripts (see [Asking the player](/howto/scripting/asking-the-player)), and the "Which do you mean?" menu when a command matches more than one object. A kept menu stays in the text, but its options can't be clicked again. The game prints the chosen option as `>> ` and the option's text.
 
-  In a game saved with Quest Viva 6.1 or earlier, the `ShowMenu()` and `Ask()` functions ignore these options. So do the older `show menu` and `ask` script commands. They always remove their options. `ShowMenu()` and `show menu` always print `- ` and the choice, and `Ask()` and `ask` never print it. When you save the game in the current editor, they follow these options too.
+  In a game saved with Quest Viva 6.1 or earlier, the `ShowMenu()` and `Ask()` functions ignore these options, as do the older `show menu` and `ask` script commands. They always remove their options. `ShowMenu()` and `show menu` always print `- ` and the choice, and `Ask()` and `ask` never print it. When you save the game in the current editor, they follow these options too.
 
 ### Game text
 
@@ -208,7 +208,7 @@ These options control what happens when the player enters a room or types `LOOK`
 
 - **Show room description when entering a room** - untick it and the player only sees the description when they type `LOOK`.
 - **Put an extra newline when entering a room** - a blank line before the new room's description.
-- **Clear screen when entering a room** - start each room on a clean screen. If the exit has a message, it is printed after the clear so the player still sees it.
+- **Clear screen when entering a room** - start each room on a clean screen. If the exit has a message, it's printed after the clear so the player still sees it.
 
 ### Commands and menus
 
@@ -220,13 +220,13 @@ These options control what happens when the player enters a room or types `LOOK`
 
 **Automatically generate room descriptions** is on by default. The game builds each description from the room's name, the objects in it, its exits and the description you wrote. Untick it to show only your own description, and list the objects and exits yourself.
 
-With automatic descriptions on, **Lines of the room description** lists the four lines in the order that the game prints them. At first, this is **Room name**, **Objects list**, **Exits list** and **Description**. To move a line, drag it by its handle, or use its arrow buttons, or Alt+↑ and Alt+↓ on its checkbox. To leave a line out, untick it. A line's blank line button, beside its arrows, puts a blank line after it. The list then shows a gap below the line.
+With automatic descriptions on, **Lines of the room description** lists the four lines in the order that they're printed. To start with, this is **Room name**, **Objects list**, **Exits list** and **Description**. To move a line, drag it by its handle, or use its arrow buttons, or Alt+↑ and Alt+↓ on its checkbox. To leave a line out, untick it. A line's blank line button, beside its arrows, puts a blank line after it. The list then shows a gap below the line.
 
 - **Use "You are in" prefix (turn off to display room name in bold instead)** - "You are in a kitchen." or just **Kitchen** as a heading. Each room can change the prefix with **Description prefix** on its _Room_ tab.
 
 ## Changing the look during the game
 
-The game reads most of these options when it starts. To change what is on screen and how it behaves during play, use the script commands in the Interface category. For example, they can hide the panes, turn off scrolling or add a pane. See [Changing the interface during play](/customise/interface-scripts). Some functions change the look:
+Most of these options are read when the game starts. To change what's on screen and how it behaves during play, such as hiding the panes, turning off scrolling or adding a pane, use the script commands in the Interface category (see [Changing the interface during play](/customise/interface-scripts)). A few functions change the look:
 
 | To change | Use |
 |---|---|
@@ -247,6 +247,6 @@ msg ("You decide to keep out.")
 
 `SetFontName` can use any font in the **Text font** list: the game's own fonts, Quest Viva's built-in fonts, or the ones most computers have. To use a font of your own, add it with **Fonts...** first.
 
-`SetWebFontName` loads a font from Google Fonts while the game runs. It still works in games that use it, but the editor does not offer it now. A font added with **Fonts...** works offline and does not ask Google for anything.
+`SetWebFontName` loads a font from Google Fonts while the game runs. It still works in games that use it, but the editor no longer offers it: a font added with **Fonts...** works offline and doesn't ask Google for anything.
 
 For all the functions, see [User interface functions](/reference/functions/user-interface).
