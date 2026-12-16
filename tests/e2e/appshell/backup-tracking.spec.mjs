@@ -24,6 +24,8 @@ test('backup-tracking', async ({ baseURL }) => {
     page.on('pageerror', err => console.log('[pageerror]', err.message));
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'backup-tracking-'));
 
+    // The chip shows its "Not backed up" text, and so has that name, from xl (1280px): keep the
+    // viewport above at least that wide.
     const notBackedUp = page.getByRole('button', { name: 'Not backed up', exact: true });
     const descBox = () => page.locator('textarea, input[type="text"]:not([placeholder="Filter..."])').first();
     const draftRow = page.locator('li', { has: page.locator(`button:has-text("${GAME_NAME}.aslx")`) });
