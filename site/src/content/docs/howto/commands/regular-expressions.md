@@ -3,9 +3,9 @@ title: Regular expressions in commands
 description: Write a command pattern as a regular expression when the simple form isn't enough, and capture what the player typed into named variables
 ---
 
-Most commands do not need a regular expression. The simple "Command pattern" form, such as `attack #object#;strike #object#`, can do alternatives, objects, exits and free text. [How commands work](/howto/commands/how-commands-work) describes it. Use a regular expression when you need something that the simple form cannot do:
+Most commands don't need a regular expression. The simple "Command pattern" form, such as `attack #object#;strike #object#`, covers alternatives, objects, exits and free text, and is described in [How commands work](/howto/commands/how-commands-work). Use a regular expression when you need something that the simple form can't do:
 
-- a set of alternative words in the middle of a pattern, without all the combinations
+- a set of alternative words in the middle of a pattern, without writing out every combination
 - a limit on what the player can type, such as only digits
 - optional words, so that one pattern accepts `ASK MAN ABOUT THE SWORD` and `ASK MAN ABOUT SWORD`
 - a pattern where `*`, `+`, `[`, `]`, `|`, `^`, `$` or `\` must match only itself. The simple form escapes only `.`, `?`, `(` and `)`.
@@ -14,11 +14,11 @@ To use a regular expression, open the command's _Command_ tab. Change the dropdo
 
 ## What a command's regular expression looks like
 
-A **capture group** holds the text that the player types, as `#object#` does in a simple pattern. You write it as `(?<name>...)`. This is an open bracket, a question mark, the group's name in angle brackets, the pattern to match, and a close bracket.
+A **capture group** stands in for what the player types, as `#object#` does in a simple pattern. It's written `(?<name>...)`: an open bracket, a question mark, the group's name in angle brackets, the pattern to match, and a close bracket.
 
-In a command, a group's name must start with `object`, `exit` or `text`. This tells Quest Viva what to look for. If you use a different name, the command fails when it runs, with "command variable names must begin with 'object', 'exit' or 'text'". These names become the variables that your script gets, as with a simple pattern.
+In a command, a group's name must start with `object`, `exit` or `text`, so that Quest Viva knows what to match it against. Any other name makes the command fail when it runs, with "command variable names must begin with 'object', 'exit' or 'text'". These names become the variables that your script gets, just as with a simple pattern.
 
-A simple pattern is only a short form of a regular expression. Quest Viva changes it to a regular expression when the game loads. So these two are the same command:
+In fact, a simple pattern is only a short form of a regular expression, which Quest Viva converts when the game loads. These two are the same command:
 
 ```quest
 put #object1# on #object2#
@@ -28,15 +28,15 @@ put #object1# on #object2#
 ^put (?<object1>.*) on (?<object2>.*)$
 ```
 
-In a simple pattern, each alternative between semicolons becomes one `^...$` section. Then Quest Viva joins the sections with `|`. So `help;?` becomes `^help$|^\?$`.
+In a simple pattern, each alternative between semicolons becomes one `^...$` section, and the sections are joined with `|`, so `help;?` becomes `^help$|^\?$`.
 
-Capital letters are not important. `PUT HAT ON TABLE` matches the pattern above. So you do not have to allow for capital letters yourself.
+Capital letters don't matter (`PUT HAT ON TABLE` matches the pattern above), so you don't need to allow for them yourself.
 
 ### Anchors and greediness
 
-`^` matches the start of the text, and `$` matches the end. Without them, your pattern can match only part of the player's text. So start and end each command pattern with them. `\b` matches a boundary between a word character and a character that is not a word character.
+`^` matches the start of the text, and `$` matches the end. Without them, your pattern can match just part of what the player typed, so start and end every command pattern with them. `\b` matches a boundary between a word character and a character that isn't a word character.
 
-`.*` takes as much text as possible, if the rest of the pattern still matches. For example, with `^greet (?<text1>.*) for (?<text2>.*)$`, the player types `GREET ANNA FOR BOB FOR CAROL`. Then `text1` is "anna for bob", and `text2` is "carol". To make a group take as little text as possible, use `.*?`.
+`.*` takes as much text as it can while still letting the rest of the pattern match. For example, with `^greet (?<text1>.*) for (?<text2>.*)$`, if the player types `GREET ANNA FOR BOB FOR CAROL`, then `text1` is "anna for bob" and `text2` is "carol". To make a group take as little as possible instead, use `.*?`.
 
 ### Character classes
 
@@ -67,7 +67,7 @@ Square brackets make your own class:
 [aeiou]{4}   Exactly 4 vowels
 ```
 
-So `^set dial to (?<text>\d+\.?\d*)$` accepts `SET DIAL TO 42.5`, but not `SET DIAL TO ABC`. `\.` is an escaped full stop. It matches only a `.`, not "any character".
+So `^set dial to (?<text>\d+\.?\d*)$` accepts `SET DIAL TO 42.5`, but not `SET DIAL TO ABC`. The `\.` is an escaped full stop, which matches only a `.`, not "any character".
 
 ### Alternatives
 
@@ -80,19 +80,19 @@ Round brackets with `|` in them give a choice of words. If you want to know whic
 `CHEAT SET score 100` gives `text1` = "set" and `text2` = "score 100".
 
 :::caution
-When you put words in a capture group, the command's [match strength](/howto/commands/how-commands-work#how-quest-viva-picks-a-command) becomes lower. This is because the strength counts only the characters that match *outside* the groups. For example, you want to catch violent commands and refuse them. This pattern gets only 1 for `HIT BORIS`. Only the space counts, because "hit" and "boris" are both in groups. So the built-in HIT verb, which gets 4, wins:
+Putting words in a capture group lowers the command's [match strength](/howto/commands/how-commands-work#how-quest-viva-picks-a-command), because strength only counts the characters that match *outside* the groups. Say you want to catch violent commands and refuse them. This pattern scores only 1 for `HIT BORIS` (just the space, because "hit" and "boris" are both in groups), so the built-in HIT verb, which scores 4, wins:
 
 ```quest
 ^(?<text>hit|slap|kick) (?<object>.+)$
 ```
 
-Write the alternatives as separate `^...$` sections, with the verb word outside the group. Then the score is 4 again. This is the same as the verb, and when two commands have the same score, the command that is defined later wins. Your command is defined later:
+Writing the alternatives as separate `^...$` sections, with the verb word outside the group, brings the score back up to 4. That ties with the verb, and a tie goes to whichever command is defined later, which is yours:
 
 ```quest
 ^hit (?<object>.+)$|^slap (?<object>.+)$|^kick (?<object>.+)$
 ```
 
-The simple pattern `hit #object#;slap #object#;kick #object#` becomes the same regular expression, and wins over the verb for the same reason. Use the group form only when your script must know which word the player used.
+The simple pattern `hit #object#;slap #object#;kick #object#` becomes the same regular expression, and beats the verb for the same reason. Only use the group form when your script needs to know which word the player used.
 :::
 
 ### Backslashes
@@ -101,7 +101,7 @@ Quest Viva uses .NET's regular expressions. Microsoft's [quick reference](https:
 
 In a command's Pattern box, type the backslashes exactly as the regular expression needs them: `^set dial to (?<text>\d+)$`.
 
-In a Quest script, a regular expression is a usual string, and the backslash is the string escape character. So you must type each backslash two times:
+In a Quest script, a regular expression is an ordinary string, and the backslash is the string escape character, so you must type every backslash twice:
 
 ```quest
 if (IsRegexMatch("^\\d+$", answer)) {
@@ -113,7 +113,7 @@ If you write `"^\d+$"` there, you get the error "Invalid token in expression".
 
 ## Trying a regular expression out
 
-Three functions check a regular expression against a string. This is the quickest way to find out why a pattern does not do what you expect. Add a temporary command that shows the results. Then play the game, and try some strings.
+Three functions check a regular expression against a string, which is the quickest way to find out why a pattern isn't doing what you expect. Add a temporary command that shows the results, then play the game and try a few strings.
 
 ```quest
 regex = "put (?<object1>.*) on (?<object2>.*)"
@@ -126,30 +126,30 @@ Populate(regex, "put hat on table")
 ```
 
 - [`IsRegexMatch`](/reference/functions/string#isregexmatch) gives true or false.
-- [`GetMatchStrength`](/reference/functions/string#getmatchstrength) gives the number of characters that match outside the capture groups. Here these are "put " and " on ", so it gives 8. Quest Viva compares this number when it [chooses between commands](/howto/commands/how-commands-work#how-quest-viva-picks-a-command).
+- [`GetMatchStrength`](/reference/functions/string#getmatchstrength) gives the number of characters that match outside the capture groups: here that's "put " and " on ", so 8. This is the number that Quest Viva compares when it [chooses between commands](/howto/commands/how-commands-work#how-quest-viva-picks-a-command).
 - [`Populate`](/reference/functions/internal-core#populate) gives a string dictionary of the capture groups and the text that each one matched.
 
-If the string does not match, `GetMatchStrength` and `Populate` give an error. So test with `IsRegexMatch` first.
+If the string doesn't match, `GetMatchStrength` and `Populate` give an error, so test with `IsRegexMatch` first.
 
-All three functions look only at the text, not at the objects that are there. Quest Viva matches words to objects later, and only for the command that it chose.
+All three functions only look at the text, not at which objects are there. Quest Viva matches words to objects later, and only for the command that it has chosen.
 
 ### The cache ID
 
 Each of the three functions has an optional third argument, a cache ID:
 
 - The first call with an ID compiles the regular expression, and keeps it with that name.
-- A later call with the same ID and the same regular expression uses the kept one again.
+- A later call with the same ID and the same regular expression reuses it.
 - A call with the same ID and a different regular expression compiles the new one, and replaces the kept one.
 
-A game saved before Quest Viva 6.2 ([ASL 620](/reference/asl-versions)) works differently. It always uses the first regular expression kept with an ID, and ignores a different one that you give later.
+A game saved before Quest Viva 6.2 ([ASL 620](/reference/asl-versions)) works differently: it always uses the first regular expression kept with an ID, and ignores a different one that you give later.
 
-This is how the parser stays fast. Each turn, it tests the player's text against each command's pattern. It uses each command's name as the cache ID. A changed regular expression replaces the kept one. So when a script sets `cmd.pattern` during the game, the change applies from the next command (in ASL 620 and later).
+This is how the parser stays fast. Every turn, it tests what the player typed against every command's pattern, using each command's name as the cache ID. Because a changed regular expression replaces the kept one, a script that sets `cmd.pattern` during the game takes effect from the next command (in ASL 620 and later).
 
-In other cases, a cache ID is not often useful. Do not give the argument.
+Otherwise, a cache ID is rarely worth it, so leave the argument out.
 
 ## Using a regular expression elsewhere
 
-You can also use regular expressions outside commands. This script takes a string such as `player.health = 60`. It checks the format, gets the three parts, and uses them. You can make a cheat command for testing from it:
+Regular expressions aren't only for commands. This script takes a string such as `player.health = 60`, checks the format, gets the three parts, and uses them. It could be the basis of a cheat command for testing:
 
 ```quest
 regex = "^(?<object>.+)\\.(?<attribute>\\S+)\\s*=\\s*(?<value>.+)$"
@@ -166,7 +166,7 @@ value = Eval(StringDictionaryItem(dict, "value"))
 set (obj, att, value)
 ```
 
-To accept the answer to a riddle, check the player's answer against a regular expression, not an exact string. This is more reliable. See [Asking the player](/howto/scripting/asking-the-player#checking-the-answer).
+Checking the player's answer against a regular expression, rather than an exact string, is also a more reliable way to accept the answer to a riddle. See [Asking the player](/howto/scripting/asking-the-player#checking-the-answer).
 
 ## See also
 
