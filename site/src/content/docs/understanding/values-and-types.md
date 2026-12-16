@@ -107,7 +107,7 @@ if (GetBoolean(npc, "hasbeenbribed")) {
 
 The catch is that these functions are strict about type, and a value of the wrong type looks exactly like an unset attribute. If `hat.weight` is the double `0.4`, then `GetInt(hat, "weight")` returns `0`, because it doesn't convert the value. If a `Get` function keeps returning zero, check the attribute's type on the _Attributes_ tab before anything else.
 
-It's worth using `GetBoolean` to read a flag, instead of reading the attribute directly. A flag that you've never ticked in the editor, or set in a script, isn't stored as `false`. It just isn't there, and `GetBoolean` turns that into the `false` that you expect.
+Use `GetBoolean` to read a flag, instead of reading the attribute directly. A flag that you've never ticked in the editor, or set in a script, isn't stored as `false`. It just isn't there, and `GetBoolean` turns that into the `false` that you expect.
 
 ## Setting an attribute to null
 

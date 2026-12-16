@@ -20,7 +20,7 @@ The tab is hidden until you show it:
 
 ## The user interface initialisation script
 
-`inituserinterface` is the earliest place where your own code can run. It runs before the title, the start script and the first room description, so anything that changes how the game looks should go here, not in the start script. If it doesn't, the player sees the default appearance for a moment first.
+`inituserinterface` is the earliest place where your own code can run. It runs before the title, the start script and the first room description, so anything that changes how the game looks should go here, not in the start script. If you put it in the start script instead, the player sees the default appearance for a moment first.
 
 It also runs *again* every time that the player loads a saved game. The start script doesn't, because it belongs to the start of the story, and a loaded game is already part of the way through. A new browser window doesn't have the changes that your own JavaScript made to the page, so your game has to make them again, in `inituserinterface`:
 
@@ -78,7 +78,7 @@ Keep the objects themselves somewhere that the player can never go, and mark the
 Be careful about these three things:
 
 - You must add to the `items` list that the script gets. Making a new list and returning it, or using `ListCombine`, has no effect, because Quest Viva goes on to use the list that it gave the script.
-- This script runs many times in each turn, so keep it short. If it loops over every object in the game, players will notice the game slowing down.
+- This script runs many times in each turn, so keep it short. If it loops over every object in the game, the game gets slower.
 - Do not use scope functions such as `ScopeReachable` in this script. In it, they give the room's objects without the backdrop objects. To check whether an object is present, use `ListContains (items, car)`.
 
 [Scope](/howto/commands/scope) covers this in full, along with the other ways to change what a command can reach.

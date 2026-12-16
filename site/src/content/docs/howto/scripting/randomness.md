@@ -67,7 +67,7 @@ msg ("The parrot squawks '" + PickOneString("Pieces of eight;Who's a pretty boy;
 
 If there is nothing to pick from, these functions give `null`. `PickOneString` gives an empty string.
 
-`PickOneExit` and `PickOneUnlockedExit` are handy for characters that wander about. The exit's `to` attribute is the room that it leads to, but a "look only" exit has no `to`, so check for one before you move the character:
+`PickOneExit` and `PickOneUnlockedExit` are handy for characters that wander about. The exit's `to` attribute is the room that it leads to, but a "look only" exit has no `to`, so check for `to` before you move the character:
 
 ```quest
 exit = PickOneUnlockedExit(cat.parent)
@@ -151,6 +151,6 @@ clone.look = ProcessText("The {select:this.size:big:huge:enormous} alien has {ra
 game.text_processor_this = null
 ```
 
-This gives the clone a random size, and a copy of a random weapon from a room called "weapons", which the player never goes to. The `select` directive uses `this.size` to select the word for the size, so one clone might be "The huge alien has blue skin, and is armed with a sword." The last line clears `game.text_processor_this` again, so that `this` in other text isn't left pointing at the clone.
+This gives the clone a random size, and a copy of a random weapon from a room called "weapons", which the player never goes to. The `select` directive uses `this.size` to select the word for the size, so one clone might be "The huge alien has blue skin, and is armed with a sword." The last line clears `game.text_processor_this`, so that `this` in other text isn't left pointing at the clone.
 
 For more about clones, see [Clones](/howto/scripting/clones).

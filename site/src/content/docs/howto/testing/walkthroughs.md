@@ -33,7 +33,7 @@ Recording captures menu choices and yes/no answers as well as commands, so a wal
 
 Play and Record always start the game with the same random numbers. So a walkthrough that goes through something random, such as a dice roll, a wandering character or a `{random:...}` description, plays out the same way every time. The [`qv walkthrough`](/howto/testing/command-line#running-walkthroughs) command uses the same random numbers too.
 
-A number called the *seed* decides which random numbers a game gets, and the same seed always gives the same numbers. To play a walkthrough with different ones, give it a **Random seed** in the walkthrough editor, which can be any whole number. A sub-walkthrough uses its parent's seed unless it has one of its own. To go back to the usual random numbers, leave the field empty.
+A number called the *seed* decides which random numbers a game gets, and the same seed always gives the same numbers. To play a walkthrough with different ones, give it a **Random seed** in the walkthrough editor, which can be any whole number. A sub-walkthrough uses its parent's seed unless it has one of its own. To go back to the usual random numbers, clear the field.
 
 Changing the seed is a quick way to check that a walkthrough doesn't only pass because of lucky dice rolls. If you know a player's seed, you can also use it to play the game with exactly the random numbers that they had.
 
@@ -111,7 +111,7 @@ If a step doesn't answer what the game is waiting for, the walkthrough stops and
 
 ## Assertions
 
-A line that starts with `assert:` checks an expression that should be true at that point. The walkthrough prints the expression and then "Pass" or "Failed", and stops as soon as an assertion fails.
+A line that starts with `assert:` checks an expression that has to be true at that point. The walkthrough prints the expression and then "Pass" or "Failed", and stops as soon as an assertion fails.
 
 ```xml
 <walkthrough name="main">

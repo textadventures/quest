@@ -56,7 +56,7 @@ The player can't type UNDO *during* the dialogue, though. While a dialogue is on
 
 ## Adding your own undo points
 
-The `start transaction` script command ends the current transaction and starts a new one, with the name that you give it. The editor doesn't offer it when you add a script command, so add it in [code view](/howto/scripting/raw-xml). It's exactly what Pages uses to make each choice an undo point:
+The `start transaction` script command ends the current transaction and starts a new one, with the name that you give it. The editor doesn't offer it when you add a script command, so add it in [code view](/howto/scripting/raw-xml). It's what Pages uses to make each choice an undo point:
 
 ```quest
 start transaction ("page: " + chosenkey)

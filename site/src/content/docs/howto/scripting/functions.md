@@ -104,7 +104,7 @@ Whichever you choose, be clear about what the function expects: that it's given 
 ## Returning a value
 
 1. Set the function's **Return type** to the type of value that it returns.
-   The types include string, boolean, integer, double, object, and the list and dictionary types.
+   The type can be string, boolean, integer, double, object, or one of the list or dictionary types.
 2. End the script with the `return` script command. In the *Scripts* category, this is "Set this function's return value".
 
 ```quest

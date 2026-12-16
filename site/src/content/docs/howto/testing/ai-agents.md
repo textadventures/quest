@@ -70,7 +70,7 @@ qv mcp --debug-tools
 
 How you add a server depends on the agent, but it's usually a few lines in its settings file. Without MCP, an agent can still run `qv check`, `qv walkthrough` and `qv play` as ordinary commands, and the guidance tells it how.
 
-Agents that read documentation from the web can also start at [llms.txt](/llms.txt). It's an index of this documentation, written for agents, which begins with a short guide to writing a game file.
+Agents that read documentation from the web can also start at [llms.txt](/llms.txt). It's an index of this documentation, written for agents. It begins with a short guide to writing a game file.
 
 ## Letting an AI agent play your game
 
