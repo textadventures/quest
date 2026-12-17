@@ -83,7 +83,7 @@ To move a walkthrough that already exists:
 A sub-walkthrough continues from the end of its parent. To try something different partway through a walkthrough, branch it at that step:
 
 1. Select the walkthrough.
-2. In its list of steps, click **Branch from here** (the branch button) next to the step where the new branch starts.
+2. Next to the step where the new branch starts, click **Branch from here** (the branch button).
 
 The walkthrough now ends at that step, and it gets two new sub-walkthroughs:
 
