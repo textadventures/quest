@@ -1,9 +1,9 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { get } from "svelte/store";
-    import { getMapData, getExitsData, modelVersion, selectNode, selectedKey, treeNodes, resolveAssetUrl, matchReturnExit, createExitInDirection, deleteElement, setAttribute, goToProblem, previewPane } from "#lib/editor-store.js";
+    import { assets, getMapData, getExitsData, modelVersion, selectNode, selectedKey, treeNodes, resolveAssetUrl, matchReturnExit, createExitInDirection, deleteElement, setAttribute, goToProblem, previewPane } from "#lib/editor-store.js";
     import { t, tPlural } from "#lib/i18n/index.js";
-    import { COMPASS_ORDER, createEditorMap, returnExitFree, type AddExitRequest, type Direction, type EditorMap, type MapObject, type Scene } from "#lib/map.js";
+    import { COMPASS_ORDER, createEditorMap, returnExitFree, type AddExitRequest, type Direction, type EditorMap, type MapData, type MapObject, type Scene } from "#lib/map.js";
     import { showToast } from "#lib/toast.js";
     import MapAddExit from "./MapAddExit.svelte";
     import X from "@lucide/svelte/icons/x";
@@ -119,6 +119,8 @@
     // Rooms' pictures, and the game's background picture, are assets, whose URLs take a moment to
     // find. Not state: the map is told to redraw once they're found.
     const imageUrls: Record<string, string> = {};
+    // So only the latest lookup is used
+    let imageGeneration = 0;
 
     // The edits the map was last drawn after, so opening it draws it once, not again a moment later
     let drawnVersion = -1;
@@ -132,17 +134,29 @@
         level = map.level;
         compassWords = null;
         // Draw without pictures not found yet, then again once they are
-        const pictures = [...data.rooms.map(r => r.image), data.background?.image];
-        const missing = [...new Set(pictures.filter((f): f is string => !!f && !(f in imageUrls)))];
-        if (missing.length === 0) return;
-        void Promise.all(missing.map(async f => {
-            const url = await resolveAssetUrl(f);
+        if (pictures(data).some(f => !(f in imageUrls))) void findPictures(data);
+    }
+
+    function pictures(data: MapData): string[] {
+        return [...new Set([...data.rooms.map(r => r.image), data.background?.image].filter((f): f is string => !!f))];
+    }
+
+    // Looks up all the map's pictures, and redraws the map if any of their URLs changed
+    async function findPictures(data: MapData): Promise<void> {
+        const generation = ++imageGeneration;
+        const files = pictures(data);
+        const found = await Promise.all(files.map(f => resolveAssetUrl(f)));
+        if (!map || generation !== imageGeneration) return;
+        let changed = false;
+        files.forEach((f, i) => {
+            const url = found[i];
+            if (url === (imageUrls[f] ?? null)) return;
+            changed = true;
             if (url) imageUrls[f] = url;
-        })).then(() => {
-            if (!map || !missing.some(f => f in imageUrls)) return;
-            scene = map.show(data);
-            level = map.level;
+            else delete imageUrls[f];
         });
+        // From the latest edits, which may have come in while the pictures were looked up
+        if (changed) draw();
     }
 
     let pending = 0;
@@ -203,6 +217,18 @@
 
     $effect(() => {
         if ($modelVersion !== drawnVersion) scheduleDraw();
+    });
+
+    // Uploading a picture again under the same name, or deleting it, revokes its URL (issue #3449),
+    // and changes the asset list, so the pictures are looked up again then
+    let shownAssets: unknown = undefined;
+    $effect(() => {
+        const list = $assets;
+        if (shownAssets !== undefined && list !== shownAssets) {
+            const data = getMapData();
+            if (map && data) void findPictures(data);
+        }
+        shownAssets = list;
     });
 
     // The room the selection is, or is in: an object or exit shows the room it's in

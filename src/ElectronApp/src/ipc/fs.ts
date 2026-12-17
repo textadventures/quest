@@ -16,12 +16,12 @@ export function registerFsHandlers(): void {
 
     ipcMain.handle("fs:readDir", async (_event, dirPath: string) => {
         const entries = await fs.readdir(dirPath, { withFileTypes: true });
-        // size lets the Publish dialog show what a publish will include without reading every file.
-        return Promise.all(entries.map(async (entry) => ({
-            name: entry.name,
-            isFile: entry.isFile(),
-            size: entry.isFile() ? (await fs.stat(path.join(dirPath, entry.name)).catch(() => null))?.size ?? null : null,
-        })));
+        // size lets the Publish dialog show what a publish will include without reading every file,
+        // and size and modified let the editor tell that a file changed outside the app.
+        return Promise.all(entries.map(async (entry) => {
+            const stat = entry.isFile() ? await fs.stat(path.join(dirPath, entry.name)).catch(() => null) : null;
+            return { name: entry.name, isFile: entry.isFile(), size: stat?.size ?? null, modified: stat?.mtimeMs ?? null };
+        }));
     });
 
     ipcMain.handle("fs:exists", async (_event, filePath: string) => {

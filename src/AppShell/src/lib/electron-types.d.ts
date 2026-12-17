@@ -12,7 +12,7 @@ interface ElectronFileFilter {
 interface ElectronFsApi {
     readFile(path: string): Promise<Uint8Array>;
     writeFile(path: string, data: Uint8Array | string): Promise<void>;
-    readDir(path: string): Promise<{ name: string; isFile: boolean; size: number | null }[]>;
+    readDir(path: string): Promise<{ name: string; isFile: boolean; size: number | null; modified: number | null }[]>;
     exists(path: string): Promise<boolean>;
     mkdir(path: string): Promise<void>;
     unlink(path: string): Promise<void>;

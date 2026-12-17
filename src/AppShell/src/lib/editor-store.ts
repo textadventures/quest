@@ -575,12 +575,22 @@ const DISK_POLL_MS = 2000;
 // work usually has the focus in the agent's window.
 export function watchForExternalChanges(): () => void {
     const check = () => { void checkForExternalChanges(); };
-    const onVisibility = () => { if (!document.hidden) check(); };
-    window.addEventListener("focus", check);
+    // Coming back to the editor also looks for pictures and other files changed outside it, such
+    // as in Finder (issue #3470). Not on the timer: that reads every file's details.
+    // Coming back fires both focus and visibilitychange, so one refresh at a time
+    let refreshing = false;
+    const checkAll = () => {
+        check();
+        if (refreshing || !_adapter || !get(isLoaded)) return;
+        refreshing = true;
+        void refreshAssets().finally(() => { refreshing = false; });
+    };
+    const onVisibility = () => { if (!document.hidden) checkAll(); };
+    window.addEventListener("focus", checkAll);
     document.addEventListener("visibilitychange", onVisibility);
     const timer = isElectron() ? null : setInterval(() => { if (!document.hidden) check(); }, DISK_POLL_MS);
     return () => {
-        window.removeEventListener("focus", check);
+        window.removeEventListener("focus", checkAll);
         document.removeEventListener("visibilitychange", onVisibility);
         if (timer !== null) clearInterval(timer);
     };
@@ -2077,10 +2087,41 @@ export function parseAssetSource(source: string | null | undefined): AssetFilter
     };
 }
 
-// Also after every asset change, which counts as a change to a local draft (needsBackup).
-export async function refreshAssets(): Promise<void> {
-    assets.set(_adapter ? await _adapter.listAssets() : []);
-    await refreshNeedsBackup();
+// Also after every asset change, which counts as a change to a local draft (needsBackup). A file
+// that's gone, or changed outside the app (its size or modified time is different), has its cached
+// URL released, so pictures show what's in it now (issue #3470). So does a cached file the list
+// doesn't name, such as one in a subfolder (images/room.png), which can't be checked that way.
+//
+// Refreshes can overlap (an upload's, and one from the editor getting the focus back), so only the
+// latest sets the list, and an earlier one waits for it.
+let _assetRefreshSeq = 0;
+let _assetRefresh: Promise<void> = Promise.resolve();
+
+export function refreshAssets(): Promise<void> {
+    const seq = ++_assetRefreshSeq;
+    const run = (async (): Promise<void> => {
+        const adapter = _adapter;
+        let list: AssetInfo[] = [];
+        try {
+            if (adapter) list = await adapter.listAssets();
+        } catch {
+            return; // The folder can't be read just now: keep what's known
+        }
+        if (seq !== _assetRefreshSeq) return _assetRefresh;
+        if (adapter !== _adapter) return;
+        const now = new Map(list.map(a => [a.key, a]));
+        for (const before of get(assets)) {
+            const after = now.get(before.key);
+            if (!after || after.size !== before.size || after.modified !== before.modified) releaseAssetUrl(before.key);
+        }
+        for (const key of [...assetUrlCache.keys()]) {
+            if (!now.has(key)) releaseAssetUrl(key);
+        }
+        assets.set(list);
+        await refreshNeedsBackup();
+    })();
+    _assetRefresh = run;
+    return run;
 }
 
 export async function uploadAsset(file: File): Promise<void> {
@@ -2154,33 +2195,42 @@ export async function deleteAssetByKey(key: string): Promise<void> {
     await refreshAssets();
 }
 
-const assetUrlCache = new Map<string, string>();
+// The lookup, not just its result, so two callers asking at once share one object URL. A key is
+// released by dropping its lookup, whose URL is revoked once it's found: a caller still waiting on
+// it gets a dead URL, but the change that released it also changes the asset list, and callers
+// look their URLs up again when that happens (issue #3449).
+const assetUrlCache = new Map<string, Promise<string | null>>();
+
+function revokeWhenFound(lookup: Promise<string | null>) {
+    lookup.then(url => { if (url) URL.revokeObjectURL(url); }, () => {});
+}
 
 function releaseAssetUrl(key: string) {
     const cached = assetUrlCache.get(key);
     if (cached) {
-        URL.revokeObjectURL(cached);
         assetUrlCache.delete(key);
+        revokeWhenFound(cached);
     }
 }
 
 function clearAssetUrlCache() {
-    for (const url of assetUrlCache.values()) URL.revokeObjectURL(url);
+    for (const lookup of assetUrlCache.values()) revokeWhenFound(lookup);
     assetUrlCache.clear();
 }
 
 // Resolves an asset key to something usable as an <img src>: the asset is
 // read as a Blob and turned into a cached object URL (released when the
 // asset changes or a new game is opened).
-export async function resolveAssetUrl(key: string): Promise<string | null> {
-    if (!key || !_adapter) return null;
+export function resolveAssetUrl(key: string): Promise<string | null> {
+    if (!key || !_adapter) return Promise.resolve(null);
     const cached = assetUrlCache.get(key);
     if (cached) return cached;
-    const blob = await _adapter.getAsset(key);
-    if (!blob) return null;
-    const url = URL.createObjectURL(blob);
-    assetUrlCache.set(key, url);
-    return url;
+    const lookup = _adapter.getAsset(key).then(blob => blob ? URL.createObjectURL(blob) : null);
+    assetUrlCache.set(key, lookup);
+    // A file that isn't there, or can't be read, is looked for again next time
+    const forget = () => { if (assetUrlCache.get(key) === lookup) assetUrlCache.delete(key); };
+    lookup.then(url => { if (!url) forget(); }, forget);
+    return lookup;
 }
 
 // ── List editor functions ────────────────────────────────────────────────────

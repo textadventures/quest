@@ -4,6 +4,11 @@ export interface AssetInfo {
     key: string;
     // Byte size, when the adapter can get it without reading the file (the Publish dialog's summary).
     size?: number;
+    // When the file last changed (ms since 1970), when the adapter can get it without reading the
+    // file. With size, it tells refreshAssets that a file changed outside the app (issue #3470). A
+    // copy that keeps both (cp -p, rsync -t, unzipping) isn't noticed until the game is reopened:
+    // telling would mean reading every file each time the editor gets the focus.
+    modified?: number;
 }
 
 export interface SaveAsResult {

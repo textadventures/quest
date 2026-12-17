@@ -45,13 +45,18 @@
 
     $effect(() => {
         const key = value;
+        // Read so the thumbnail is looked up again when the asset list changes: uploading a file
+        // under the same name revokes the URL it had (issue #3449)
+        void $assets;
         if (!key || filter.kind !== "image") {
             thumbUrl = null;
             return;
         }
+        let current = true;
         resolveAssetUrl(key).then((url) => {
-            if (value === key) thumbUrl = url;
+            if (current) thumbUrl = url;
         });
+        return () => { current = false; };
     });
 
     let inputEl = $state<HTMLInputElement>();

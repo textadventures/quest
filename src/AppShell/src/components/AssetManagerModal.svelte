@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount } from "svelte";
+    import { onMount, untrack } from "svelte";
     import { assets, treeNodes, refreshAssets, uploadAsset, deleteAssetAndOwner, resolveAssetUrl, isImageAsset } from "#lib/editor-store.js";
     import { confirmDialog } from "#lib/confirm.js";
     import { t } from "#lib/i18n/index.js";
@@ -18,14 +18,24 @@
 
     let thumbUrls = $state<Record<string, string>>({});
 
+    // Looked up again whenever the asset list changes: uploading a file under the same name
+    // revokes the URL it had (issue #3449). Unchanged files come from resolveAssetUrl's cache.
     $effect(() => {
-        for (const asset of $assets) {
-            if (isImageAsset(asset.key) && !(asset.key in thumbUrls)) {
-                resolveAssetUrl(asset.key).then((url) => {
-                    if (url) thumbUrls = { ...thumbUrls, [asset.key]: url };
-                });
-            }
+        const images = new Set($assets.filter(a => isImageAsset(a.key)).map(a => a.key));
+        let current = true;
+        untrack(() => {
+            thumbUrls = Object.fromEntries(Object.entries(thumbUrls).filter(([key]) => images.has(key)));
+        });
+        for (const key of images) {
+            resolveAssetUrl(key).then((url) => {
+                if (!current || (thumbUrls[key] ?? null) === url) return;
+                const next = { ...thumbUrls };
+                if (url) next[key] = url;
+                else delete next[key];
+                thumbUrls = next;
+            });
         }
+        return () => { current = false; };
     });
 
     let inputEl: HTMLInputElement;

@@ -3,7 +3,8 @@
 // stretched over the squares the settings give, measured from the start room's top-left corner
 // as the player's map measures them. The settings for where it goes appear once there's a
 // picture, and changing them moves it, to another level too. Removing the picture with the picture
-// control's × button (#3447) takes it off the map again.
+// control's × button (#3447) takes it off the map again. Replacing the picture's file, in the
+// editor (#3449) or outside it (#3470), shows the new picture.
 import { test } from '@playwright/test';
 import { deflateSync, crc32 } from 'node:zlib';
 import { chromium } from '../lib/tracked-chromium.mjs';
@@ -99,6 +100,55 @@ test('map-background', async ({ baseURL }) => {
         check(!!b.href && b.z === '0' && b.under, `choosing a picture puts it on the editor's map, on level 0 under the room (${b.href})`);
         check(b.x === -5 && b.y === -5 && b.width === 10 && b.height === 10,
             `at first it covers 10 by 10 squares, from 5 left of and 5 above the start room (${b.x}, ${b.y}, ${b.width}×${b.height})`);
+
+        // Uploading another file under the same name revokes the old picture's URL (#3449): the
+        // map and the picture control's thumbnail both look the new one up
+        const thumbnail = picture.locator('img');
+        const loads = (selector) => page.evaluate(async (selector) => {
+            const el = document.querySelector(selector);
+            const url = el?.getAttribute('href') ?? el?.getAttribute('src');
+            if (!url) return null;
+            try { await (await fetch(url)).arrayBuffer(); return url; } catch { return null; }
+        }, selector);
+        const before = { map: b.href, thumbnail: await thumbnail.getAttribute('src') };
+        check(!!before.thumbnail, 'the picture control shows a thumbnail of the picture');
+        await picture.locator('input[type="file"]').setInputFiles({ name: 'island.png', mimeType: 'image/png', buffer: makePng(16, 16, [0x88, 0x22, 0x44]) });
+        await page.waitForFunction((old) => {
+            const href = document.querySelector('.map-dock-side .map-panel .qv-map-background-image')?.getAttribute('href');
+            const src = document.querySelector('[data-control-attribute="mapbackgroundimage"] img')?.getAttribute('src');
+            return href && href !== old.map && src && src !== old.thumbnail;
+        }, before, { timeout: 10000 }).catch(() => { throw new Error("uploading the picture again never changed the map's background and the thumbnail"); });
+        const after = {
+            map: await loads('.map-dock-side .map-panel .qv-map-background-image'),
+            thumbnail: await loads('[data-control-attribute="mapbackgroundimage"] img'),
+        };
+        check(!!after.map && after.map !== before.map, `after the picture is uploaded again, the map's background is a URL that loads (${after.map})`);
+        check(!!after.thumbnail && after.thumbnail !== before.thumbnail, `and so is the control's thumbnail (${after.thumbnail})`);
+
+        // A picture changed outside the app (#3470), here written straight into the draft's
+        // folder, is looked up again when the editor gets the focus back
+        const replaced = await page.evaluate(async (bytes) => {
+            const games = await (await navigator.storage.getDirectory()).getDirectoryHandle('games');
+            for await (const [, dir] of games) {
+                if (dir.kind !== 'directory') continue;
+                const file = await dir.getFileHandle('island.png').catch(() => null);
+                if (!file) continue;
+                const writable = await file.createWritable();
+                await writable.write(new Uint8Array(bytes));
+                await writable.close();
+                return true;
+            }
+            return false;
+        }, [...makePng(16, 16, [0x22, 0x44, 0x88])]);
+        check(replaced, "the picture is replaced in the draft's folder");
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        await page.waitForFunction((old) => {
+            const href = document.querySelector('.map-dock-side .map-panel .qv-map-background-image')?.getAttribute('href');
+            const src = document.querySelector('[data-control-attribute="mapbackgroundimage"] img')?.getAttribute('src');
+            return href && href !== old.map && src && src !== old.thumbnail;
+        }, after, { timeout: 10000 }).catch(() => { throw new Error("the picture changed outside the app never showed on the map and the thumbnail"); });
+        const outside = await loads('.map-dock-side .map-panel .qv-map-background-image');
+        check(!!outside && outside !== after.map, `after the editor gets the focus back, the map's background is a new URL that loads (${outside})`);
 
         await x.waitFor({ state: 'visible', timeout: 5000 });
         check(await page.locator('[data-control-attribute="mapbackgroundlevel"] input').count() === 1,
