@@ -147,6 +147,7 @@ export interface WasmBridge {
   CreateWalkthroughWithSteps(name: string, parent: string, stepsJson: string, seed: number): string
   // The walkthrough's own seed or its parent's, or -1 when neither sets one
   GetWalkthroughSeed(elementKey: string): number
+  IsWalkthrough(elementKey: string): boolean
   CreateTemplate(name: string): string
   CreateDynamicTemplate(name: string): string
   CreateObjectType(name: string): string

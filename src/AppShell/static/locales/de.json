@@ -48,6 +48,8 @@
     "previewPane.saveWalkthroughAfter": "Speichere, was du nach „{walkthrough}“ gespielt hast, als Unter-Walkthrough davon",
     "previewPane.saveNothing": "Es gibt noch nichts zu speichern. Spiele zuerst in der Vorschau.",
     "previewPane.saveFailed": "Der Walkthrough wurde nicht gespeichert: {error}",
+    "previewPane.saveUnsaveable": "Der Walkthrough wurde nicht gespeichert: Der Befehl „{command}“ würde als Walkthrough-Schritt gelesen.",
+    "previewPane.saveNoParent": "Der Walkthrough wurde nicht gespeichert: Das Spiel hat keinen Walkthrough „{walkthrough}“ mehr. Spiele zuerst erneut einen Walkthrough ab.",
     "previewPane.debugger": "Debugger",
     "previewPane.openInNewTab": "In neuem Tab öffnen",
     "previewPane.openInNewWindow": "In neuem Fenster öffnen",

@@ -71,7 +71,9 @@ To start a new record, click **Restart**.
 
 When you start the Preview with a walkthrough's **Play** button, and the walkthrough gets to its end, the record starts from there. **Replay to here** then plays the walkthrough again, with your changes, and then replays what you played after it. So you can use a walkthrough to get to a part of the game quickly, and then work on that part.
 
-If the walkthrough stops before its end, the notice says why, and **Replay to here** is off until you click **Restart**.
+If the walkthrough stops before its end during a replay, the notice says why, and the replay stops there. The record stays as it was, so you can fix the walkthrough and click **Replay to here** again.
+
+A walkthrough with `tick:` steps runs only in game time, so it plays the same way each time. In a walkthrough without them, timers run in real time while it plays, so a game whose timers matter might come out differently in the replay.
 
 ## Saving what you played as a walkthrough
 

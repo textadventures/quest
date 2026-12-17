@@ -64,7 +64,8 @@ public class SaveAsWalkthroughTests
     [TestMethod]
     public void ParentMustBeAWalkthrough()
     {
-        Assert.ThrowsExactly<ArgumentException>(() => _controller.CreateNewWalkthrough("w", "player", ["look"], null));
-        Assert.ThrowsExactly<ArgumentException>(() => _controller.CreateNewWalkthrough("w", "nosuch", ["look"], null));
+        Assert.ThrowsExactly<InvalidOperationException>(() => _controller.CreateNewWalkthrough("w", "player", ["look"], null));
+        Assert.ThrowsExactly<InvalidOperationException>(() => _controller.CreateNewWalkthrough("w", "nosuch", ["look"], null));
+        Assert.IsFalse(_controller.IsWalkthrough("player"));
     }
 }

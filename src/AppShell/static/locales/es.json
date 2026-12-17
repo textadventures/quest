@@ -48,6 +48,8 @@
     "previewPane.saveWalkthroughAfter": "Guardar lo que has jugado después de «{walkthrough}» como una subsolución suya",
     "previewPane.saveNothing": "Todavía no hay nada que guardar. Juega primero en la vista previa.",
     "previewPane.saveFailed": "No se guardó la solución: {error}",
+    "previewPane.saveUnsaveable": "No se guardó la solución: el comando «{command}» se leería como un paso de la solución.",
+    "previewPane.saveNoParent": "No se guardó la solución: el juego ya no tiene ninguna solución llamada «{walkthrough}». Reproduce una solución de nuevo primero.",
     "previewPane.debugger": "Depurador",
     "previewPane.openInNewTab": "Abrir en una pestaña nueva",
     "previewPane.openInNewWindow": "Abrir en una ventana nueva",

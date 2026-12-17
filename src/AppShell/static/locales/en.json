@@ -48,6 +48,8 @@
     "previewPane.saveWalkthroughAfter": "Save what you've played after “{walkthrough}” as a sub-walkthrough of it",
     "previewPane.saveNothing": "There's nothing to save yet. Play the game in the Preview first.",
     "previewPane.saveFailed": "The walkthrough wasn't saved: {error}",
+    "previewPane.saveUnsaveable": "The walkthrough wasn't saved: the command “{command}” would be read as a walkthrough step.",
+    "previewPane.saveNoParent": "The walkthrough wasn't saved: the game has no walkthrough called “{walkthrough}” now. Play a walkthrough again first.",
     "previewPane.debugger": "Debugger",
     "previewPane.openInNewTab": "Open in new tab",
     "previewPane.openInNewWindow": "Open in new window",

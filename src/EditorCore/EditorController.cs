@@ -794,6 +794,9 @@ public sealed class EditorController : IDisposable
 
     // The seed a walkthrough's Play and Record use: its own, or its parent's (see Walkthrough.GetSeed),
     // or null when neither sets one.
+    public bool IsWalkthrough(string elementKey) =>
+        WorldModel.Elements.ContainsKey(elementKey) && WorldModel.Elements.Get(elementKey).ElemType == ElementType.Walkthrough;
+
     public int? GetWalkthroughSeed(string elementKey) =>
         WorldModel.Elements.ContainsKey(elementKey) && WorldModel.Elements.Get(elementKey) is { ElemType: ElementType.Walkthrough } e
             ? Walkthrough.GetSeed(e)
@@ -2078,10 +2081,9 @@ public sealed class EditorController : IDisposable
     // seed is the random seed the Preview's game started with, or null to use the parent's.
     public void CreateNewWalkthrough(string name, string? parent, IEnumerable<string> steps, int? seed)
     {
-        if (parent != null && !(WorldModel.Elements.ContainsKey(parent) &&
-                                WorldModel.Elements.Get(parent).ElemType == ElementType.Walkthrough))
+        if (parent != null && !IsWalkthrough(parent))
         {
-            throw new ArgumentException($"'{parent}' is not a walkthrough", nameof(parent));
+            throw new InvalidOperationException($"The game has no walkthrough called \"{parent}\"");
         }
 
         var fields = new Dictionary<string, object> { { "steps", new QuestList<string>(steps) } };

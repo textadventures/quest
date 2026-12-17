@@ -874,6 +874,11 @@ public partial class WasmEditorBridge
     [JSExport]
     public static int GetWalkthroughSeed(string elementKey) => _controller?.GetWalkthroughSeed(elementKey) ?? -1;
 
+    // Whether the game still has this walkthrough, for the Preview's Save as walkthrough: the
+    // walkthrough the Preview started by playing may have been renamed or deleted since.
+    [JSExport]
+    public static bool IsWalkthrough(string elementKey) => _controller?.IsWalkthrough(elementKey) ?? false;
+
     [JSExport]
     public static string GetGameId() => _controller?.GameId ?? string.Empty;
 

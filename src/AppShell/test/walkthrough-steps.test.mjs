@@ -8,16 +8,21 @@ const cmd = (text, elapsedTime = 0) => ({ text, command: true, elapsedTime });
 const step = (text) => ({ text, command: false, elapsedTime: 0 });
 
 test('commands and steps become lines in order', () => {
-    const lines = walkthroughLines({ seed: 1, walkthrough: null, steps: [cmd('look'), step('tick:10'), step('wait:'), step('menu:r'), cmd('x me')] });
+    const { lines, unsaveable } = walkthroughLines({ seed: 1, walkthrough: null, steps: [cmd('look'), step('tick:10'), step('wait:'), step('menu:r'), cmd('x me')] });
     assert.deepEqual(lines, ['look', 'tick:10', 'wait:', 'menu:r', 'x me']);
+    assert.equal(unsaveable, null);
 });
 
 test("a command's elapsed time is a tick before it", () => {
-    assert.deepEqual(walkthroughLines({ seed: 1, walkthrough: null, steps: [cmd('look', 3)] }), ['tick:3', 'look']);
+    assert.deepEqual(walkthroughLines({ seed: 1, walkthrough: null, steps: [cmd('look', 3)] }).lines, ['tick:3', 'look']);
 });
 
 test('an empty command is left out', () => {
-    assert.deepEqual(walkthroughLines({ seed: 1, walkthrough: null, steps: [cmd('  '), cmd('look')] }), ['look']);
+    assert.deepEqual(walkthroughLines({ seed: 1, walkthrough: null, steps: [cmd('  '), cmd('look')] }).lines, ['look']);
+});
+
+test('a command that reads as a step is unsaveable', () => {
+    assert.deepEqual(walkthroughLines({ seed: 1, walkthrough: null, steps: [cmd('look'), cmd('label: me')] }), { lines: [], unsaveable: 'label: me' });
 });
 
 test('the record from the player is checked', () => {

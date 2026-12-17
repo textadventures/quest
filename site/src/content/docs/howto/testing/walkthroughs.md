@@ -160,6 +160,8 @@ wait:
 
 If the walkthrough has no `wait:` or `pause:` step after a wait or pause, it ends it straight away, before the next step.
 
+A walkthrough with any `tick:` steps runs only in game time: the game's clock moves on only at its `tick:` steps, and not while the walkthrough plays. Without them, timers run in real time while it plays, as they do in the game.
+
 [`qv walkthrough`](/howto/testing/command-line#running-walkthroughs) always ends a wait or a pause straight away. So it ignores `wait:` and `pause:` steps, and a timer that ran during a wait in the editor runs after it instead.
 
 ## Timing and display

@@ -429,7 +429,7 @@ async function beginRecordWithReplay(name) {
         walkthroughStatusMode = 'replay';
         updateWalkthroughStatusUi();
         stepsNotRecorded = true;
-        const error = await Bridge.RunWalkthrough(name);
+        const error = await runWalkthroughInGameTime(name);
         if (error) console.error('[Quest] Walkthrough replay before recording failed:', error);
     }
 
@@ -442,7 +442,7 @@ async function runWalkthroughStandalone(name) {
     walkthroughStatusMode = 'play';
     updateWalkthroughStatusUi();
     stepsNotRecorded = true;
-    const error = await Bridge.RunWalkthrough(name);
+    const error = await runWalkthroughInGameTime(name);
     if (error) console.error('[Quest] Walkthrough playback failed:', error);
     else if (Bridge.LastRunCompleted()) {
         // Every step ran, so Replay to here can start from the walkthrough: what's played from
@@ -455,6 +455,25 @@ async function runWalkthroughStandalone(name) {
     walkthroughStatusMode = null;
     updateWalkthroughStatusUi();
     updateReplayUi();
+}
+
+// Runs a walkthrough from the editor's Play or Record. One with tick: steps (a Preview saved as a
+// walkthrough) says how much game time passes, so the real-time clock is stopped meanwhile, as
+// for Replay to here: otherwise its timers would run with the ticks and the real time both. One
+// without keeps the clock, as walkthroughs always have, so a delay: lets its timers run.
+async function runWalkthroughInGameTime(name) {
+    let ticks = false;
+    try {
+        ticks = JSON.parse(Bridge.GetWalkthroughStepsJson(name)).some(step => step.trim().startsWith('tick:'));
+    } catch { /* RunWalkthrough says what's wrong */ }
+    if (!ticks) return Bridge.RunWalkthrough(name);
+    playerUi?.stopClock();
+    holdClock();
+    try {
+        return await Bridge.RunWalkthrough(name);
+    } finally {
+        releaseClock();
+    }
 }
 
 function wireRecordingStopButton() {
@@ -2191,9 +2210,10 @@ async function runReplay(start) {
             bugReportSteps = replay.replayed;
             outputStep = bugReportSteps.at(-1) ?? null;
             // The game started again, which forgot the walkthrough it replayed first. If that
-            // didn't run to the end, the game isn't where the record says.
-            replayBase = walkthroughDone ? walkthrough : null;
-            if (!walkthroughDone) stepsNotRecorded = true;
+            // didn't run to the end, none of the record was replayed: it's kept as it was, so the
+            // author can fix the walkthrough and replay again.
+            replayBase = walkthrough;
+            if (!walkthroughDone) bugReportSteps = steps;
         }
         endReplay();
     }

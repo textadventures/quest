@@ -1315,12 +1315,21 @@ export function replayPreview(): void {
 export async function savePreviewAsWalkthrough(): Promise<void> {
     if (!_bridge) return;
     const record = readReplayRecord(await requestPaneReplayRecord());
-    const steps = record ? walkthroughLines(record) : [];
+    const { lines: steps, unsaveable } = record ? walkthroughLines(record) : { lines: [], unsaveable: null };
+    if (unsaveable != null) {
+        showToast(t("previewPane.saveUnsaveable", { command: unsaveable }), "error");
+        return;
+    }
     if (!record || steps.length === 0) {
         showToast(t("previewPane.saveNothing"), "error");
         return;
     }
     const parent = record.walkthrough;
+    // Renamed or deleted since its Play: without it, the steps would play from the wrong place
+    if (parent != null && !_bridge.IsWalkthrough(parent)) {
+        showToast(t("previewPane.saveNoParent", { walkthrough: parent }), "error");
+        return;
+    }
     // A sub-walkthrough plays with its parent's seed (or Play's default), which the Preview's game
     // started with too, unless the parent's has changed since
     const parentSeed = parent == null ? -1 : _bridge.GetWalkthroughSeed(parent);

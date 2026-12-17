@@ -160,7 +160,8 @@ public class WalkthroughRunner
         if (!_cancelled)
         {
             await FinishStep();
-            Completed = true;
+            // Cancel can come while that last step's ticks run
+            Completed = !_cancelled;
         }
     }
 

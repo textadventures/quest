@@ -44,9 +44,9 @@ export function isWalkthroughStep(line: string): boolean {
 // clock counted before it) becomes a tick: before it, which runs the same timers. Its metadata
 // (an object link's names) can't be written in a walkthrough, so a command from a link is saved
 // as its text. An empty command is left out: a walkthrough has no empty lines. A command that
-// would read as a step (the player typed "label: x", say) can't be told apart, and is saved as it
-// is.
-export function walkthroughLines(record: ReplayRecord): string[] {
+// reads as a step (the player typed "label: x", say) can't be written in a walkthrough, which
+// would run it as that step: it's returned as unsaveable, and the caller doesn't save.
+export function walkthroughLines(record: ReplayRecord): { lines: string[]; unsaveable: string | null } {
     const lines: string[] = [];
     for (const step of record.steps) {
         if (!step.command) {
@@ -55,8 +55,9 @@ export function walkthroughLines(record: ReplayRecord): string[] {
         }
         const text = step.text.trim();
         if (!text) continue;
+        if (isWalkthroughStep(text)) return { lines: [], unsaveable: text };
         if (step.elapsedTime > 0) lines.push(`tick:${step.elapsedTime}`);
         lines.push(text);
     }
-    return lines;
+    return { lines, unsaveable: null };
 }
