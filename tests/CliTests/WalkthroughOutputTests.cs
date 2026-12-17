@@ -9,7 +9,8 @@ public class WalkthroughOutputTests
 {
     private const string Game = """
         <?xml version="1.0"?>
-        <asl version="610">
+        <!--Saved by Quest Viva-->
+        <asl version='610'>
           <include ref="English.aslx" />
           <include ref="Core.aslx" />
           <game name="Walkthrough output test" />
@@ -17,6 +18,7 @@ public class WalkthroughOutputTests
           <object name="room">
             <isroom />
             <description>A plain room.</description>
+            <alias>caf&#233;</alias>
             <object name="player" />
           </object>
           <walkthrough name="route">
@@ -57,6 +59,50 @@ public class WalkthroughOutputTests
         Assert.AreEqual(1, RecordedOutput(text, 1).Split("<value>").Length - 1);
 
         Assert.AreEqual(0, await WalkthroughCommand.RunAsync(_game, null, null, quiet: true));
+    }
+
+    [TestMethod]
+    public async Task AcceptKeepsTheFilesLineEndingsAndByteOrderMark()
+    {
+        var crlf = Game.Replace("\n", "\r\n");
+        File.WriteAllBytes(_game.FullName, [0xEF, 0xBB, 0xBF, ..System.Text.Encoding.UTF8.GetBytes(crlf)]);
+        Assert.AreEqual(0, await WalkthroughCommand.RunAsync(_game, "route", null, quiet: true, accept: true));
+
+        var bytes = File.ReadAllBytes(_game.FullName);
+        CollectionAssert.AreEqual(new byte[] { 0xEF, 0xBB, 0xBF }, bytes[..3]);
+        var text = System.Text.Encoding.UTF8.GetString(bytes[3..]);
+        StringAssert.DoesNotMatch(text, new System.Text.RegularExpressions.Regex("[^\r]\n"));
+        // RecordedOutput starts at the \n of the line break before the element
+        Assert.AreEqual(crlf, text.Replace("\r" + RecordedOutput(text, 0), ""));
+        Assert.AreEqual(0, await WalkthroughCommand.RunAsync(_game, "route", null, quiet: true));
+    }
+
+    [TestMethod]
+    public async Task WalkthroughFromALibraryCantBeAccepted()
+    {
+        var library = Path.Combine(_game.DirectoryName!, $"qv-walkthrough-library-{Guid.NewGuid()}.aslx");
+        File.WriteAllText(library, """
+            <library>
+              <walkthrough name="fromlibrary">
+                <steps>look</steps>
+              </walkthrough>
+            </library>
+            """);
+        try
+        {
+            File.WriteAllText(_game.FullName, Game.Replace("<include ref=\"Core.aslx\" />",
+                $"<include ref=\"Core.aslx\" />\n  <include ref=\"{Path.GetFileName(library)}\" />"));
+            var before = File.ReadAllText(_game.FullName);
+            Assert.AreEqual(1, await WalkthroughCommand.RunAsync(_game, null, null, quiet: true, accept: true));
+            // The game's own walkthroughs are still kept
+            var after = File.ReadAllText(_game.FullName);
+            Assert.AreNotEqual(before, after);
+            Assert.DoesNotContain("fromlibrary", after);
+        }
+        finally
+        {
+            File.Delete(library);
+        }
     }
 
     [TestMethod]

@@ -60,6 +60,19 @@ internal static class WalkthroughCommand
         var failed = 0;
         var first = true;
         var accepted = new Dictionary<string, IReadOnlyList<string>>();
+        ISet<string> inFile = new HashSet<string>();
+        if (accept)
+        {
+            try
+            {
+                inFile = WalkthroughOutputFile.Names(game.FullName);
+            }
+            catch (System.Xml.XmlException ex)
+            {
+                await Console.Error.WriteLineAsync($"Couldn't read {game.Name}: {ex.Message}");
+                return 1;
+            }
+        }
         foreach (var walkthrough in name != null ? [name] : names)
         {
             var walkthroughSeed = seed ?? session.Game.Walkthroughs.Walkthroughs[walkthrough].Seed ?? HeadlessSession.DefaultSeed;
@@ -95,13 +108,21 @@ internal static class WalkthroughCommand
             if (accept && result.Output is { AllStepsRan: true } check && result.StepsRun == result.StepCount &&
                 (result.Passed || result.Failure == HeadlessWalkthrough.OutputChanged))
             {
-                accepted[walkthrough] = check.Entries;
-                Console.WriteLine($"ACCEPTED {result.Name} ({result.StepCount} steps)");
+                if (inFile.Contains(walkthrough))
+                {
+                    accepted[walkthrough] = check.Entries;
+                    Console.WriteLine($"ACCEPTED {result.Name} ({result.StepCount} steps)");
+                    continue;
+                }
+
+                // From an included library, which isn't this file to change
+                Console.WriteLine($"FAIL {result.Name}: it isn't in {game.Name}, so its output can't be kept there.");
+                failed++;
                 continue;
             }
 
             Console.WriteLine(Summary(result));
-            Console.Write(OutputDifference(result) ?? UnrecordedNote(result));
+            Console.Write(OutputDifference(result, AcceptHint) ?? UnrecordedNote(result, "--accept keeps it."));
 
             if (!result.Passed)
             {
@@ -115,7 +136,7 @@ internal static class WalkthroughCommand
             {
                 WalkthroughOutputFile.Save(game.FullName, accepted);
             }
-            catch (Exception ex) when (ex is InvalidOperationException or IOException or System.Xml.XmlException)
+            catch (Exception ex) when (ex is InvalidOperationException or IOException or System.Xml.XmlException or UnauthorizedAccessException)
             {
                 await Console.Error.WriteLineAsync($"Couldn't save the output: {ex.Message}");
                 return 1;
@@ -133,14 +154,17 @@ internal static class WalkthroughCommand
 
     // Steps added or edited since the walkthrough's output was last accepted have none to compare
     // with. A walkthrough with none at all doesn't say so: its author may not want any.
-    public static string UnrecordedNote(WalkthroughResult result) =>
+    public static string UnrecordedNote(WalkthroughResult result, string hint) =>
         result.Passed && result.Output is { HasRecordedOutput: true, Unrecorded: > 0 and var n }
-            ? $"  {n} {(n == 1 ? "step has" : "steps have")} no recorded output to compare with. --accept keeps it.\n"
+            ? $"  {n} {(n == 1 ? "step has" : "steps have")} no recorded output to compare with. {hint}\n"
             : "";
+
+    private const string AcceptHint = "If the new output is right, run again with --accept to keep it.";
 
     // The recorded and new output of the step whose output changed, when that's why the
     // walkthrough failed.
-    public static string? OutputDifference(WalkthroughResult result)
+    // hint says how to keep the new output.
+    public static string? OutputDifference(WalkthroughResult result, string hint)
     {
         if (result.Failure != HeadlessWalkthrough.OutputChanged || result.Output is not { ChangedStep: { } changed } check)
         {
@@ -150,7 +174,7 @@ internal static class WalkthroughCommand
         return $"  Step: {check.StepLine(changed)}\n" +
                $"  Recorded output:\n{Indent(check.RecordedText(changed) ?? "")}" +
                $"  Output now:\n{Indent(check.ActualText(changed))}" +
-               "  If the new output is right, run again with --accept to keep it.\n";
+               $"  {hint}\n";
     }
 
     private static string Indent(string text) => text.Length == 0

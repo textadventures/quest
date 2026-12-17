@@ -472,4 +472,16 @@ after wait</value>
 You drop it.</value>
     </recordedoutput>
   </walkthrough>
+  <walkthrough name="recordedthenfails">
+    <steps>
+      <![CDATA[
+      take lamp
+      assert:lamp.parent = room
+      ]]>
+    </steps>
+    <recordedoutput type="stringlist">
+      <value>take lamp
+You take something else.</value>
+    </recordedoutput>
+  </walkthrough>
 </asl>

@@ -633,6 +633,8 @@ public partial class WasmPlayerBridge
     [JSExport]
     public static async Task<string?> RunWalkthrough(string name)
     {
+        // Until this run's own: a walkthrough that can't run has none
+        _lastWalkthroughOutput = null;
         if (_ui == null || GameDebug == null) return "Debugging is not available for this game";
         if (_ui.Runner != null) return "A walkthrough is already running";
 
@@ -649,7 +651,6 @@ public partial class WasmPlayerBridge
         }
 
         // Each step's output, to compare with the walkthrough's recorded output (WalkthroughOutput).
-        _lastWalkthroughOutput = null;
         runner.StepStarting += _ =>
         {
             _walkthroughStepHtml = [];

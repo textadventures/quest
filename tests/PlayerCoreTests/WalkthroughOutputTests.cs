@@ -78,6 +78,16 @@ public class WalkthroughOutputTests
     }
 
     [TestMethod]
+    public async Task LaterFailureIsReportedRatherThanAnEarlierChangedOutput()
+    {
+        // The run didn't get to the end, so its output can't be accepted: the failure says why.
+        var result = await RunHeadlessAsync("recordedthenfails");
+        Assert.AreEqual(2, result.FailedStep);
+        StringAssert.Contains(result.Failure, "Assert failed");
+        Assert.AreEqual(0, result.Output!.ChangedStep);
+    }
+
+    [TestMethod]
     public async Task EditedStepHasNoRecordedOutputAndPasses()
     {
         var result = await RunHeadlessAsync("recordededited");

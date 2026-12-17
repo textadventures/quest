@@ -281,7 +281,8 @@ internal partial class GameSaver
             writer.WriteStartElement("walkthrough");
             writer.WriteAttributeString("name", e.Name);
 
-            // The only other attribute a walkthrough has: the seed its runs use (Walkthrough.GetSeed).
+            // The seed its runs use (Walkthrough.GetSeed). Its other attributes are its steps and its
+            // recorded output, below.
             if (e.Fields.Get(Walkthrough.SeedAttribute) is int seed)
             {
                 writer.WriteStartElement(Walkthrough.SeedAttribute);

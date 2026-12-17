@@ -9,7 +9,8 @@ public sealed record WalkthroughStep(int Number, string Step, HeadlessStep? Resp
 //
 // Output is the check of the run's output against the walkthrough's recorded output
 // (WalkthroughOutput), or null when it wasn't checked. A step whose output differs fails the
-// walkthrough, but the rest of its steps still run, so that Output has all of their text.
+// walkthrough, but the rest of its steps still run, so that Output has all of their text. Another
+// failure, at any step, is reported instead.
 public sealed record WalkthroughResult(string Name, int StepCount, int StepsRun, int? FailedStep, string? Failure)
 {
     public bool Passed => Failure == null;
@@ -48,18 +49,14 @@ public static class HeadlessWalkthrough
     {
         var indexes = new List<int>();
         var result = await RunStepsAsync(session, name, onStep, checkOutput, indexes);
-        if (result.Output is not { ChangedIndex: { } changed })
+        // Any other failure is the one to report, even after a changed output: the run didn't get
+        // to the end, so its output can't be accepted, and the failure says why.
+        if (result.Failure != null || result.Output is not { ChangedIndex: { } changed })
         {
             return result;
         }
 
-        // The first step that went wrong is the one to report: a changed output, or a failure
-        // after it.
         var number = indexes.IndexOf(changed) + 1;
-        if (result.Failure != null && (result.FailedStep ?? int.MaxValue) <= number)
-        {
-            return result;
-        }
 
         return result with
         {
