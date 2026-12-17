@@ -1,6 +1,6 @@
 <library>
   <function name="GetPlacesObjectsList" type="objectlist">
-    return (ListExclude(ScopeVisibleNotHeldNotScenery(), game.pov))
+    return (SortListedObjectTree(ListExclude(ScopeVisibleNotHeldNotScenery(), game.pov)))
   </function>
 
   <function name="GetExitsList" type="objectlist">
@@ -39,7 +39,98 @@
           list add(result, obj)
         }
       }
+      return (SortListedObjectTree(result))
+    ]]>
+  </function>
+
+  <!--
+    The order objects are listed in: the panes, INVENTORY, and the objects in a room or
+    container. game.objectlistorder chooses it:
+      (not set)      the order they arrived in, as the engine keeps them: the game file's
+                     order to start with, and an object that moves goes at the end
+      alphabetical   by the name the panes show (GetListDisplayAlias), ignoring case
+      custom         by each object's "listposition" number, lowest first. Objects with no
+                     number come after the numbered ones, in the order they arrived.
+    Objects that tie stay in the order they arrived. SortListedObjects sorts the objects of
+    one level (one parent's children); SortListedObjectTree sorts a list that spans levels,
+    as a pane's does, keeping each object's contents straight after it.
+  -->
+  <function name="SortListedObjects" type="objectlist" parameters="objects">
+    <![CDATA[
+      order = GetString(game, "objectlistorder")
+      if (order <> "alphabetical" and order <> "custom") {
+        return (objects)
+      }
+      keys = NewDictionary()
+      foreach (obj, objects) {
+        if (order = "alphabetical") {
+          dictionary add (keys, obj.name, LCase(GetListDisplayAlias(obj)))
+        }
+        else if (HasInt(obj, "listposition")) {
+          dictionary add (keys, obj.name, obj.listposition)
+        }
+      }
+      // A stable selection sort: the lists are short, and objects that tie keep their order
+      remaining = ListCombine(NewObjectList(), objects)
+      result = NewObjectList()
+      while (ListCount(remaining) > 0) {
+        best = null
+        foreach (obj, remaining) {
+          if (best = null) {
+            best = obj
+          }
+          else if (DictionaryContains(keys, obj.name)) {
+            if (not DictionaryContains(keys, best.name)) {
+              best = obj
+            }
+            else if (DictionaryItem(keys, obj.name) < DictionaryItem(keys, best.name)) {
+              best = obj
+            }
+          }
+        }
+        list add (result, best)
+        list remove (remaining, best)
+      }
       return (result)
+    ]]>
+  </function>
+
+  <function name="SortListedObjectTree" type="objectlist" parameters="objects">
+    <![CDATA[
+      order = GetString(game, "objectlistorder")
+      if (order <> "alphabetical" and order <> "custom") {
+        return (objects)
+      }
+      // The objects whose parent isn't in the list start a branch each
+      top = NewObjectList()
+      foreach (obj, objects) {
+        if (obj.parent = null) {
+          list add (top, obj)
+        }
+        else if (not ListContains(objects, obj.parent)) {
+          list add (top, obj)
+        }
+      }
+      result = NewObjectList()
+      foreach (obj, SortListedObjects(top)) {
+        AddListedObjectBranch (result, obj, objects)
+      }
+      return (result)
+    ]]>
+  </function>
+
+  <function name="AddListedObjectBranch" parameters="result, obj, objects">
+    <![CDATA[
+      list add (result, obj)
+      children = NewObjectList()
+      foreach (child, objects) {
+        if (child.parent = obj) {
+          list add (children, child)
+        }
+      }
+      foreach (child, SortListedObjects(children)) {
+        AddListedObjectBranch (result, child, objects)
+      }
     ]]>
   </function>
 

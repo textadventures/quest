@@ -496,6 +496,10 @@ See also [listchildrenprefix](#listchildrenprefix).
 
 "listchildrenprefix" is a [string](/reference/attributes/types#string) attribute, used when listing children of an object. It only applies when [listchildren](#listchildren) is set. The default is the ObjectContains template.
 
+## listposition
+
+"listposition" is an [int](/reference/attributes/types#int) attribute. When the game's [objectlistorder](#objectlistorder) is "custom", it sets where the object goes in lists of objects. Lower numbers come first, and objects without one come after those with one. You set it on the object's _Setup_ tab, as "Position in lists of objects".
+
 ## locked
 
 "locked" is a [boolean](/reference/attributes/types#boolean) attribute, used on a container to specify that it is locked.
@@ -615,6 +619,16 @@ The "namedmale" type is equivalent to [male](#male), but also turns off [usedefa
 ## nokeymessage
 
 "nokeymessage" is a [string](/reference/attributes/types#string) attribute, used with locked containers. Quest Viva prints it when the player tries to lock or unlock the object without the [key](#key) object in their inventory. If not specified, the NoKey template is used.
+
+## objectlistorder
+
+"objectlistorder" is a [string](/reference/attributes/types#string) attribute of the game. It sets the order of the objects in the Inventory and Places and Objects panes, the "inventory" command and the list of objects in a room or container:
+
+- not set: the order they arrived in, the default. Objects start in the game file's order, and an object that moves goes to the end of its new place.
+- "alphabetical": by the name that the panes show, ignoring capital letters.
+- "custom": by each object's [listposition](#listposition), lowest first. Objects without one come after, in the order they arrived in.
+
+You set it on the game's _Interface_ tab, as "Order of objects". See [Lists of objects](/customise/look-and-feel#lists-of-objects).
 
 ## objectslistprefix
 

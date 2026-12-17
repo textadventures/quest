@@ -52,6 +52,10 @@ Games you've already made keep their panes and room descriptions exactly as they
 
 A pane of your own can now list objects as the Inventory pane does, each with its verb buttons, such as what's in the player's hold-all. Use the new "Add a pane that lists objects" script command, or `AddObjectPane`, and give it a function that returns the objects. The pane keeps up by itself after every turn and timer, in both the current and classic interfaces. This replaces libraries such as InvPane2, which stopped working in the new interface. See [A hold-all with its own pane](/howto/objects/holdall-pane).
 
+### Putting objects in order
+
+You can now choose the order of the objects in the Inventory and Places and Objects panes, the "inventory" command and the list of objects in a room. **Order of objects** on the game's _Interface_ tab sorts them alphabetically, or by a number that you give the objects you care about, such as a wallet that should stay at the top of the inventory. By default, objects stay in the order they arrived in, as before. And a worn garment now stays in its place in the inventory, instead of moving to the end when it's put on at the start of the game. See [Lists of objects](/customise/look-and-feel#lists-of-objects).
+
 ### Playing with a game controller
 
 Players can now play any game with a game controller, in the browser, the desktop app and in both the current and classic interfaces. The d-pad moves in all eight compass directions, the shoulder buttons move between links, menu choices and buttons, and other buttons look, check the inventory, wait and read the last output again. It's made with screen reader users in mind: the screen reader reads out each link or choice as the controller reaches it. The Start button opens a menu with the saved games and a guide to the buttons, named as the player's own controller names them. Games don't need changing. See [Playing with a game controller](/customise/game-controllers).

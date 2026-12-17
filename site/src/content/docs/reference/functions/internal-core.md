@@ -303,7 +303,7 @@ GetDescriptor(object)
 GetInventoryObjectsList()
 ```
 
-Used by Quest Viva to display the "Inventory" pane. Returns [ScopeInventory](/reference/functions/scope#scopeinventory) without any object flagged [hidefrominventory](/reference/attributes/all#hidefrominventory), or anything inside one. Games saved before this function existed fall back to ScopeInventory.
+Used by Quest Viva to display the "Inventory" pane. Returns [ScopeInventory](/reference/functions/scope#scopeinventory) without any object flagged [hidefrominventory](/reference/attributes/all#hidefrominventory), or anything inside one, in the order that [SortListedObjectTree](/reference/functions/list#sortlistedobjecttree) gives. Games saved before this function existed fall back to ScopeInventory.
 
 ## GetKeywordsMatchStrength
 ```quest
@@ -330,7 +330,7 @@ GetListableChildren(parent, includeScenery, exclude)
 GetPlacesObjectsList()
 ```
 
-Required by Quest Viva so it can display the "Places and Objects" list. Returns [ScopeVisibleNotHeldNotScenery](/reference/functions/scope#scopevisiblenotheldnotscenery) with the player object excluded.
+Required by Quest Viva so it can display the "Places and Objects" list. Returns [ScopeVisibleNotHeldNotScenery](/reference/functions/scope#scopevisiblenotheldnotscenery) with the player object excluded, in the order that [SortListedObjectTree](/reference/functions/list#sortlistedobjecttree) gives.
 
 ## GetScope
 ```quest

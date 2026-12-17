@@ -254,6 +254,14 @@
   <template name="EditorGameClassicinterfaceHelp">Keeps the interface from older versions of Quest, for a game whose own JavaScript changes it. It has no phone layouts or layout options, and new interface features won't reach it.</template>
   <template name="EditorGameShowpanesInventory,">Show panes (inventory, places and objects, compass)</template>
   <template name="EditorGamePaneOrderHelp">Drag the panes into the order you want, or use the arrow buttons. Untick a pane to hide it. The Status pane only appears when there is something to show in it.</template>
+  <template name="EditorGameObjectListsCaption">Lists of objects</template>
+  <template name="EditorGameObjectListOrder">Order of objects</template>
+  <template name="EditorGameObjectListOrderArrival">The order they arrived in</template>
+  <template name="EditorGameObjectListOrderAlphabetical">Alphabetical</template>
+  <template name="EditorGameObjectListOrderCustom">Custom order</template>
+  <template name="EditorGameObjectListOrderHelp">This is the order of the Inventory pane, the Places and Objects pane, the INVENTORY command and the objects listed in a room or container. With "The order they arrived in", objects start in the order of the tree, and an object that the player picks up or drops goes to the end. With "Custom order", give objects a position on their Setup tab.</template>
+  <template name="EditorObjectSetupListPosition">Position in lists of objects</template>
+  <template name="EditorObjectSetupListPositionHelp">Lower numbers come first. Objects with no number come after the numbered ones, in the order they arrived in.</template>
   <template name="EditorGamePaneOrder">Panes</template>
   <template name="EditorGamePaneMap">Map</template>
   <template name="EditorGamePaneInventory">Inventory</template>

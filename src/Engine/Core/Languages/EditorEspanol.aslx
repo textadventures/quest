@@ -250,6 +250,14 @@
   <template name="EditorGameClassicinterfaceHelp">Mantiene la interfaz de versiones anteriores de Quest, para un juego cuyo propio JavaScript la modifica. No tiene diseños para móvil ni opciones de diseño, y las nuevas funciones de la interfaz no llegarán a ella.</template>
   <template name="EditorGameShowpanesInventory,">Mostrar paneles (inventario, lugares y objetos, brújula)</template>
   <template name="EditorGamePaneOrderHelp">Arrastrar los paneles al orden deseado, o usar los botones de flecha. Desmarcar un panel para ocultarlo. El panel de estado solo aparece cuando hay algo que mostrar en él.</template>
+  <template name="EditorGameObjectListsCaption">Listas de objetos</template>
+  <template name="EditorGameObjectListOrder">Orden de los objetos</template>
+  <template name="EditorGameObjectListOrderArrival">El orden en que llegaron</template>
+  <template name="EditorGameObjectListOrderAlphabetical">Alfabético</template>
+  <template name="EditorGameObjectListOrderCustom">Orden personalizado</template>
+  <template name="EditorGameObjectListOrderHelp">Es el orden del panel de inventario, del panel de lugares y objetos, del comando INVENTARIO y de los objetos que se listan en un lugar o un contenedor. Con «El orden en que llegaron», los objetos empiezan en el orden del árbol, y un objeto que el jugador toma o deja va al final. Con «Orden personalizado», dar a los objetos una posición en su pestaña de configuración.</template>
+  <template name="EditorObjectSetupListPosition">Posición en las listas de objetos</template>
+  <template name="EditorObjectSetupListPositionHelp">Los números menores van primero. Los objetos sin número van después de los numerados, en el orden en que llegaron.</template>
   <template name="EditorGamePaneOrder">Paneles</template>
   <template name="EditorGamePaneMap">Mapa</template>
   <template name="EditorGamePaneInventory">Inventario</template>
