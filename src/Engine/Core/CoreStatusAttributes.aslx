@@ -22,7 +22,8 @@
           value = GetAttribute(element, attr)
           item = NewDictionary()
           dictionary add (item, "name", attr)
-          dictionary add (item, "text", FormatStatusAttribute(attr, value, StringDictionaryItem(statusAttributes, attr)))
+          format = ScoreStatusFormat(element, attr, StringDictionaryItem(statusAttributes, attr))
+          dictionary add (item, "text", FormatStatusAttribute(attr, value, format))
           if (TypeOf(value) = "int" or TypeOf(value) = "double") {
             dictionary add (item, "value", value)
           }
@@ -49,6 +50,20 @@
         }
       }
     ]]>
+  </function>
+
+  <!--
+  The format to show the score with: Core's own "Score: !", or no format at all, becomes
+  "Score: !/10" when the game has a maximum score (game.maxscore, set on the Features tab). Any
+  other format is left as it is.
+  -->
+  <function name="ScoreStatusFormat" parameters="element, attr, format" type="string">
+    if (element = game and attr = "score" and (format = "[Score]: !" or LengthOf(format) = 0) and HasInt(game, "maxscore")) {
+      if (game.maxscore > 0) {
+        return ("[Score]: !/" + game.maxscore)
+      }
+    }
+    return (format)
   </function>
 
   <function name="AddStatusAttributesForElement" parameters="status, element, statusAttributes" type="string">

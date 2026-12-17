@@ -148,6 +148,7 @@
   <template name="EditorGameMapadynamically">Show a map that draws itself as the player explores</template>
   <template name="EditorGamePictureframe">Show a picture frame above the text</template>
   <template name="EditorGameScore">Score</template>
+  <template name="EditorGameMaxscore">Maximum score (0 for none)</template>
   <template name="EditorGameHealth">Health</template>
   <template name="EditorGameMoney">Money</template>
   <template name="EditorGameMoneyformat">Format for money</template>

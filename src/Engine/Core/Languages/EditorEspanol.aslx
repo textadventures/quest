@@ -147,6 +147,7 @@
   <template name="EditorGameMapadynamically">Mostrar un mapa que se dibuja a medida que el jugador explora</template>
   <template name="EditorGamePictureframe">Mostrar un cuadro de imagen encima del texto</template>
   <template name="EditorGameScore">Puntuación</template>
+  <template name="EditorGameMaxscore">Puntuación máxima (0 para ninguna)</template>
   <template name="EditorGameHealth">Salud</template>
   <template name="EditorGameMoney">Dinero</template>
   <template name="EditorGameMoneyformat">Formato de dinero</template>

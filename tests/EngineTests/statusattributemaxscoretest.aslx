@@ -1,0 +1,35 @@
+<asl version="620">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <!--
+    Score is on, with a maximum score of 10. The start script gives 3 points, and RAISE gives 2
+    more and raises the maximum to 12. EXPAND only raises the maximum, to 20.
+  -->
+  <game name="statusattributemaxscoretest">
+    <showscore type="boolean">true</showscore>
+    <maxscore type="int">10</maxscore>
+    <start type="script">
+      IncreaseScore (3)
+    </start>
+  </game>
+  <command name="raise">
+    <pattern>raise</pattern>
+    <script>
+      IncreaseScore (2)
+      game.maxscore = 12
+    </script>
+  </command>
+  <command name="expand">
+    <pattern>expand</pattern>
+    <script>
+      game.maxscore = 20
+    </script>
+  </command>
+  <object name="room">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="editor_object" />
+      <inherit name="editor_player" />
+    </object>
+  </object>
+</asl>
