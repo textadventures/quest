@@ -577,9 +577,13 @@ export function watchForExternalChanges(): () => void {
     const check = () => { void checkForExternalChanges(); };
     // Coming back to the editor also looks for pictures and other files changed outside it, such
     // as in Finder (issue #3470). Not on the timer: that reads every file's details.
+    // Coming back fires both focus and visibilitychange, so one refresh at a time
+    let refreshing = false;
     const checkAll = () => {
         check();
-        if (_adapter && get(isLoaded)) void refreshAssets();
+        if (refreshing || !_adapter || !get(isLoaded)) return;
+        refreshing = true;
+        void refreshAssets().finally(() => { refreshing = false; });
     };
     const onVisibility = () => { if (!document.hidden) checkAll(); };
     window.addEventListener("focus", checkAll);
@@ -2085,16 +2089,39 @@ export function parseAssetSource(source: string | null | undefined): AssetFilter
 
 // Also after every asset change, which counts as a change to a local draft (needsBackup). A file
 // that's gone, or changed outside the app (its size or modified time is different), has its cached
-// URL released, so pictures show what's in it now (issue #3470).
-export async function refreshAssets(): Promise<void> {
-    const list = _adapter ? await _adapter.listAssets() : [];
-    const now = new Map(list.map(a => [a.key, a]));
-    for (const before of get(assets)) {
-        const after = now.get(before.key);
-        if (!after || after.size !== before.size || after.modified !== before.modified) releaseAssetUrl(before.key);
-    }
-    assets.set(list);
-    await refreshNeedsBackup();
+// URL released, so pictures show what's in it now (issue #3470). So does a cached file the list
+// doesn't name, such as one in a subfolder (images/room.png), which can't be checked that way.
+//
+// Refreshes can overlap (an upload's, and one from the editor getting the focus back), so only the
+// latest sets the list, and an earlier one waits for it.
+let _assetRefreshSeq = 0;
+let _assetRefresh: Promise<void> = Promise.resolve();
+
+export function refreshAssets(): Promise<void> {
+    const seq = ++_assetRefreshSeq;
+    const run = (async (): Promise<void> => {
+        const adapter = _adapter;
+        let list: AssetInfo[] = [];
+        try {
+            if (adapter) list = await adapter.listAssets();
+        } catch {
+            return; // The folder can't be read just now: keep what's known
+        }
+        if (seq !== _assetRefreshSeq) return _assetRefresh;
+        if (adapter !== _adapter) return;
+        const now = new Map(list.map(a => [a.key, a]));
+        for (const before of get(assets)) {
+            const after = now.get(before.key);
+            if (!after || after.size !== before.size || after.modified !== before.modified) releaseAssetUrl(before.key);
+        }
+        for (const key of [...assetUrlCache.keys()]) {
+            if (!now.has(key)) releaseAssetUrl(key);
+        }
+        assets.set(list);
+        await refreshNeedsBackup();
+    })();
+    _assetRefresh = run;
+    return run;
 }
 
 export async function uploadAsset(file: File): Promise<void> {

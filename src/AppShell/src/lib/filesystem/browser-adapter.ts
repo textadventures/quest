@@ -173,8 +173,10 @@ export class BrowserFileAdapter implements FileAdapter {
             const assets: AssetInfo[] = [];
             for await (const [name, handle] of this._dir) {
                 if (handle.kind === "file" && !isLibraryFilename(name) && !isJunkAssetName(name)) {
-                    const file = await (handle as FileSystemFileHandle).getFile();
-                    assets.push({ key: name, size: file.size, modified: file.lastModified });
+                    // One that's gone since the folder was read (an editor's save-by-rename) is left out,
+                    // rather than failing the whole list
+                    const file = await (handle as FileSystemFileHandle).getFile().catch(() => null);
+                    if (file) assets.push({ key: name, size: file.size, modified: file.lastModified });
                 }
             }
             return assets;

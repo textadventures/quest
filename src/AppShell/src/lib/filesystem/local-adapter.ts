@@ -497,8 +497,9 @@ export class LocalDraftAdapter implements FileAdapter {
             // just that by name rather than every .aslx (which used to hide library files too,
             // leaving them untracked and un-cleanable — see AddLibraryModal/deleteElement).
             if (name === "meta.json" || name === this._filename) continue;
-            const file = await handle.getFile();
-            assets.push({ key: name, size: file.size, modified: file.lastModified });
+            // One that's gone since the folder was read is left out, rather than failing the list
+            const file = await handle.getFile().catch(() => null);
+            if (file) assets.push({ key: name, size: file.size, modified: file.lastModified });
         }
         return assets;
     }

@@ -28,7 +28,7 @@
         });
         for (const key of images) {
             resolveAssetUrl(key).then((url) => {
-                if (!current) return;
+                if (!current || (thumbUrls[key] ?? null) === url) return;
                 const next = { ...thumbUrls };
                 if (url) next[key] = url;
                 else delete next[key];
