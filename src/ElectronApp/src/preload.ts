@@ -210,6 +210,12 @@ contextBridge.exposeInMainWorld("electronApp", {
         get: (): Promise<"side" | "top" | null> => ipcRenderer.invoke("mapDock:get"),
         set: (dock: "side" | "top"): Promise<void> => ipcRenderer.invoke("mapDock:set", dock),
     },
+    previewTarget: {
+        // Whether the editor's Preview button opens the pane or a window — see ElectronApp's
+        // preview-target-store.ts for why this can't be localStorage.
+        get: (): Promise<"pane" | "tab" | null> => ipcRenderer.invoke("previewTarget:get"),
+        set: (target: "pane" | "tab"): Promise<void> => ipcRenderer.invoke("previewTarget:set", target),
+    },
     paneSizes: {
         // The map's height above the tabs and the Preview pane's width — see ElectronApp's
         // pane-sizes-store.ts for why this can't be localStorage.

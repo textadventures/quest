@@ -11,7 +11,7 @@ The Preview plays your game while you edit it. It opens beside the editor, so yo
 
 1. In the editor's toolbar, click **Preview**.
 
-The game starts in the Preview pane, to the right of the properties. To make the pane wider or narrower, drag the divider at its left edge.
+The game starts in the Preview pane, to the right of the properties. (If you chose to play it in a new tab, it opens there instead. See [Playing in a tab of its own](#playing-in-a-tab-of-its-own).) To make the pane wider or narrower, drag the divider at its left edge.
 
 The pane follows the editor's light or dark setting. If the editor's map is beside the properties, the map moves above them while the pane is open.
 
@@ -97,7 +97,16 @@ To play the game in a browser tab of its own, do one of these:
 - In the Preview pane, click **Open in new tab**.
 - In the toolbar, click the arrow next to **Preview**, then click **Open in new tab**.
 
-The Preview pane closes, and the game opens in a new tab, with its own **Debug**, **Restart** and **Replay to here** buttons at the top of the player. Only one Preview is open at a time.
+The Preview pane closes, and the game opens in a new tab, with its own **Debug**, **Restart** and **Replay to here** buttons at the top of the player. Tabs that you opened before stay open.
+
+After you open the game in a new tab, the toolbar's **Preview** button opens a new tab every time. This is useful on a tablet, where the pane leaves little room for the editor. To use the pane again:
+
+1. In the toolbar, click the arrow next to **Preview**.
+2. Click **Open in the Preview pane**.
+
+**Preview** then opens the pane again. The editor remembers your choice in this browser.
+
+If your browser blocks the new tab, the game opens in the Preview pane instead, and **Preview** goes back to the pane. To use a tab, let the editor's site open pop-ups.
 
 If you played the game in the pane, the new tab doesn't start from the beginning. It replays what you played in the pane, with your changes, as **Replay to here** does, so you can carry on from the same place. If **Replay to here** is off in the pane, the tab starts the game from the beginning.
 
@@ -109,6 +118,6 @@ A walkthrough's **Play** and **Record** buttons also open the game in the Previe
 
 The Preview works the same way in the [desktop app](/download/). The game in the pane can't get to your files. Some things are different:
 
-- The pane's **Open in new tab** button is **Open in new window**. It opens the game in a window of its own.
+- The **Open in new tab** buttons are **Open in new window**. They open the game in a window of its own. After you use one, **Preview** opens a new window every time, until you choose **Open in the Preview pane**.
 - The pane doesn't keep [transcripts](/howto/testing/transcripts). To test transcripts, use **Open in new window**.
 - A game that you save in the pane is lost when you close the app. A game that you save in the Preview window stays.

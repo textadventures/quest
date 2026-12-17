@@ -169,6 +169,13 @@ interface ElectronMapDockApi {
     set(dock: "side" | "top"): Promise<void>;
 }
 
+// Whether the editor's Preview button opens the pane or a window — persisted to a userData file
+// (ElectronApp's preview-target-store.ts), not localStorage — see map-dock-store.ts for why.
+interface ElectronPreviewTargetApi {
+    get(): Promise<"pane" | "tab" | null>;
+    set(target: "pane" | "tab"): Promise<void>;
+}
+
 interface ElectronPaneSizesApi {
     get(): Promise<{ mapHeight?: number; previewWidth?: number; debuggerHeight?: number }>;
     set(name: "mapHeight" | "previewWidth" | "debuggerHeight", value: number): Promise<void>;
@@ -230,6 +237,7 @@ interface ElectronApi {
     dismissedNotices: ElectronDismissedNoticesApi;
     defaultCodeView: ElectronDefaultCodeViewApi;
     mapDock: ElectronMapDockApi;
+    previewTarget: ElectronPreviewTargetApi;
     paneSizes: ElectronPaneSizesApi;
     startTab: ElectronStartTabApi;
     hardwareAcceleration: ElectronHardwareAccelerationApi;

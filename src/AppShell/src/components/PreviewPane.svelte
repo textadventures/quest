@@ -61,8 +61,9 @@
         : pane.steps > 0 ? tPlural("previewPane.replayTitle", pane.steps) : t("previewPane.replayNothing"));
     const saveTitle = $derived(pane?.walkthrough ? t("previewPane.saveWalkthroughAfter", { walkthrough: pane.walkthrough }) : t("previewPane.saveWalkthroughTitle"));
 
+    // Makes a new tab the toolbar's Preview from then on, as its menu's Open in new tab does
     function openInNewTab() {
-        void startPreview({ newTab: true });
+        void startPreview({ newTab: true, remember: true });
     }
 </script>
 

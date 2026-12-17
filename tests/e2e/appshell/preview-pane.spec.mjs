@@ -5,8 +5,8 @@
 //   3. Its Debugger button opens the Debugger panel, and its Replay to here replays what was
 //      played on the edited game.
 //   4. With the map beside the properties, it moves above them while the pane is open.
-//   5. Open in new tab, from the pane's header or the Preview button's menu, closes the pane and
-//      plays the game in a tab of its own.
+//   5. Open in new tab, from the pane's header, closes the pane and plays the game in a tab of its
+//      own, as Preview does from then on (preview-target.spec.mjs tests that choice).
 //   6. Close closes it, and the map goes back beside the properties.
 //   7. On a narrow window the pane is a view of its own, and Back closes it. Going to another view
 //      and back with Preview plays the game again.
@@ -145,9 +145,9 @@ test('preview-pane', async ({ baseURL }) => {
         if (await page.locator('.preview-pane').count()) throw new Error('The pane stayed open after Open in new tab');
         await tab.close();
         const tab2 = await openPreview(page, { mode: 'tab' });
-        await waitForText(tab2, 'The third description.', 'The menu\'s Open in new tab didn\'t play the game');
+        await waitForText(tab2, 'The third description.', 'Preview didn\'t play the game in a tab again');
         await tab2.close();
-        console.log('PASS: Open in new tab, from the pane or the Preview menu, plays the game in a tab instead');
+        console.log('PASS: Open in new tab, from the pane, plays the game in a tab instead, and so does Preview after it');
 
         // 6: Close
         const frame2 = await openPreview(page);

@@ -29,6 +29,7 @@
     import { settingsModalOpen } from "#lib/settings-store.js";
     import { t } from "#lib/i18n/index.js";
     import { isElectron } from "#lib/runtime.js";
+    import { previewTarget } from "#lib/preview-target-store.js";
     import type { TreeNode } from "#lib/types.js";
     import Home from "@lucide/svelte/icons/home";
     import ArrowLeft from "@lucide/svelte/icons/arrow-left";
@@ -38,6 +39,7 @@
     import Redo2 from "@lucide/svelte/icons/redo-2";
     import Plus from "@lucide/svelte/icons/plus";
     import ChevronDown from "@lucide/svelte/icons/chevron-down";
+    import PanelRight from "@lucide/svelte/icons/panel-right";
     import Trash2 from "@lucide/svelte/icons/trash-2";
     import Save from "@lucide/svelte/icons/save";
     import Download from "@lucide/svelte/icons/download";
@@ -114,15 +116,26 @@
         publishModalOpen.set(true);
     }
 
-    // Applies Code View's edits and saves first (startPreview)
-    function handlePreview(newTab = false) {
-        void startPreview({ newTab });
+    // Applies Code View's edits and saves first (startPreview). The main action opens the Preview
+    // where it was last opened (previewTarget, #3402): the pane (or restarts it), or a new tab.
+    function handlePreview() {
+        void startPreview({ newTab: !previewPaneAvailable || $previewTarget === "tab" });
     }
 
-    // The Preview split button's menu (the main action opens or restarts the Preview pane)
-    const previewMenuItems: DropdownMenuItem[] = [
-        { label: t(isElectron() ? "toolbar.previewInNewWindow" : "toolbar.previewInNewTab"), action: () => handlePreview(true), icon: ExternalLink },
-    ];
+    // The split button's menu offers the other place, and choosing it makes that the main action's
+    function handlePreviewElsewhere() {
+        void startPreview({ newTab: $previewTarget !== "tab", remember: true });
+    }
+
+    const newTabLabel = isElectron() ? "toolbar.previewInNewWindow" : "toolbar.previewInNewTab";
+    const previewMenuItems: DropdownMenuItem[] = $derived([
+        $previewTarget === "tab"
+            ? { label: t("toolbar.previewInPane"), action: handlePreviewElsewhere, icon: PanelRight }
+            : { label: t(newTabLabel), action: handlePreviewElsewhere, icon: ExternalLink },
+    ]);
+    const previewTitle = $derived(previewPaneAvailable && $previewTarget === "tab"
+        ? t(isElectron() ? "toolbar.previewGameInNewWindow" : "toolbar.previewGameInNewTab")
+        : t("toolbar.previewGame"));
 
     // While a CodeEditor (per-script Code view, or the raw XML panel) is on screen and editable,
     // Undo/Redo act on its own CodeMirror history instead of Quest's model — otherwise these
@@ -381,9 +394,9 @@
                 <div class="toolbar-divider hidden md:block"></div>
                 {#if $gameFilename}
                     {#if previewPaneAvailable}
-                        <!-- A split button: the Preview pane, or a tab of its own from the menu -->
+                        <!-- A split button: the Preview where it was last opened, or the other place from the menu -->
                         <div class="inline-flex">
-                            <button type="button" class="btn btn-xs preset-filled-primary-500 rounded-r-none" onclick={() => handlePreview()} title={t("toolbar.previewGame")}><Play size={14} /> <span class="hidden min-[800px]:inline">{t("toolbar.preview")}</span></button>
+                            <button type="button" class="btn btn-xs preset-filled-primary-500 rounded-r-none" onclick={handlePreview} title={previewTitle}><Play size={14} /> <span class="hidden min-[800px]:inline">{t("toolbar.preview")}</span></button>
                             <DropdownMenu items={previewMenuItems} align="left">
                                 {#snippet trigger(toggle, open)}
                                     <button type="button" class="btn btn-xs preset-filled-primary-500 rounded-l-none border-l border-primary-700 px-1 min-w-6 h-full" onclick={toggle} title={t("toolbar.previewOptions")} aria-label={t("toolbar.previewOptions")} aria-haspopup="menu" aria-expanded={open}><ChevronDown size={14} /></button>
@@ -391,7 +404,7 @@
                             </DropdownMenu>
                         </div>
                     {:else}
-                        <button type="button" class="btn btn-xs preset-filled-primary-500" onclick={() => handlePreview()} title={t("toolbar.previewGame")}><Play size={14} /> <span class="hidden md:inline">{t("toolbar.preview")}</span></button>
+                        <button type="button" class="btn btn-xs preset-filled-primary-500" onclick={handlePreview} title={t("toolbar.previewGame")}><Play size={14} /> <span class="hidden md:inline">{t("toolbar.preview")}</span></button>
                     {/if}
                 {/if}
                 <!-- Overflow menu: community links + Settings on desktop; also Delete/Assets/
