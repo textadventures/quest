@@ -1,5 +1,5 @@
 <!--Saved by Quest 5.7.6606.27193-->
-<asl version="550">
+<asl version="620">
   <include ref="English.aslx" />
   <include ref="Core.aslx" />
   <game name="play audio Example">

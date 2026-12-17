@@ -549,6 +549,19 @@
   </function>
 
   <!--
+  Whether cmd is the command the player's latest input ran, so a turn script, or anything else the
+  command sets off, can tell what the player just did: if (IsCurrentCommand(Listen)). It stays
+  true until the player's next command runs, so a turn script after a ShowMenu answer still sees
+  the command that asked. False before the first command.
+  -->
+  <function name="IsCurrentCommand" parameters="cmd" type="boolean">
+    if (not HasObject(game.pov, "currentcommandpattern")) {
+      return (false)
+    }
+    return (game.pov.currentcommandpattern = cmd)
+  </function>
+
+  <!--
   Adds var and result to game.pov.currentcommandresolvedelements
   Say the command is PUT THE HAT IN BOX, the pattern is put #object1# in #object2#, and there is an object pink_hat.
   The first iteration, var will be "object1" and result will be the pink_hat object.

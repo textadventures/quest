@@ -326,6 +326,21 @@ Returns a [boolean](/reference/attributes/types#boolean) - **true** if the descr
 - The room's description is text, not a script. In the dark, this is the dark-room description.
 - The automatic room description includes the description.
 
+## IsCurrentCommand
+```quest
+IsCurrentCommand (command)
+```
+
+Returns a [boolean](/reference/attributes/types#boolean) - **true** if **command** is the command that the player's latest input ran. Use it in a turn script, or in anything else the command causes, to check what the player just did:
+
+```quest
+if (not IsCurrentCommand(Listen)) {
+  msg ("You can hear something moving in the dark.")
+}
+```
+
+It stays true until the player's next command runs. So it's still true in a turn script that runs after the player answers a menu that the command showed, and in a timer that runs between commands. It's false before the player's first command. See [What the player did this turn](/howto/time/time-turns-and-timers#what-the-player-did-this-turn).
+
 ## IsSwitchedOn
 ```quest
 IsSwitchedOn (object)

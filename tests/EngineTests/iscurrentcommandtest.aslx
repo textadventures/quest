@@ -1,0 +1,53 @@
+<asl version="620">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+
+  <!--
+  IsCurrentCommand. The start script and the turn script each add to game.log whether the command
+  the player just ran is Listen. "choose" asks a ShowMenu question, so the turn script runs only
+  once it's answered.
+  -->
+  <game name="iscurrentcommandtest">
+    <log type="string"></log>
+    <start type="script">
+      game.log = game.log + "start:" + ToString(IsCurrentCommand(Listen)) + ";"
+    </start>
+  </game>
+
+  <object name="room">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+  </object>
+
+  <command name="Listen">
+    <pattern>listen</pattern>
+    <script>
+      msg ("You listen.")
+    </script>
+  </command>
+
+  <command name="Smell">
+    <pattern>smell</pattern>
+    <script>
+      msg ("You sniff.")
+    </script>
+  </command>
+
+  <command name="Choose">
+    <pattern>choose</pattern>
+    <script>
+      ShowMenu ("Which?", Split("Red;Blue", ";"), false) {
+        msg ("You chose " + result + ".")
+      }
+    </script>
+  </command>
+
+  <turnscript name="logger">
+    <enabled />
+    <script>
+      game.log = game.log + ToString(IsCurrentCommand(Listen)) + "/" + ToString(IsCurrentCommand(Choose)) + ";"
+    </script>
+  </turnscript>
+</asl>
