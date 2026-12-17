@@ -52,9 +52,11 @@
             thumbUrl = null;
             return;
         }
+        let current = true;
         resolveAssetUrl(key).then((url) => {
-            if (value === key) thumbUrl = url;
+            if (current) thumbUrl = url;
         });
+        return () => { current = false; };
     });
 
     let inputEl = $state<HTMLInputElement>();

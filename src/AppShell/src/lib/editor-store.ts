@@ -2154,33 +2154,42 @@ export async function deleteAssetByKey(key: string): Promise<void> {
     await refreshAssets();
 }
 
-const assetUrlCache = new Map<string, string>();
+// The lookup, not just its result, so two callers asking at once share one object URL. A key is
+// released by dropping its lookup, whose URL is revoked once it's found: a caller still waiting on
+// it gets a dead URL, but the change that released it also changes the asset list, and callers
+// look their URLs up again when that happens (issue #3449).
+const assetUrlCache = new Map<string, Promise<string | null>>();
+
+function revokeWhenFound(lookup: Promise<string | null>) {
+    lookup.then(url => { if (url) URL.revokeObjectURL(url); }, () => {});
+}
 
 function releaseAssetUrl(key: string) {
     const cached = assetUrlCache.get(key);
     if (cached) {
-        URL.revokeObjectURL(cached);
         assetUrlCache.delete(key);
+        revokeWhenFound(cached);
     }
 }
 
 function clearAssetUrlCache() {
-    for (const url of assetUrlCache.values()) URL.revokeObjectURL(url);
+    for (const lookup of assetUrlCache.values()) revokeWhenFound(lookup);
     assetUrlCache.clear();
 }
 
 // Resolves an asset key to something usable as an <img src>: the asset is
 // read as a Blob and turned into a cached object URL (released when the
 // asset changes or a new game is opened).
-export async function resolveAssetUrl(key: string): Promise<string | null> {
-    if (!key || !_adapter) return null;
+export function resolveAssetUrl(key: string): Promise<string | null> {
+    if (!key || !_adapter) return Promise.resolve(null);
     const cached = assetUrlCache.get(key);
     if (cached) return cached;
-    const blob = await _adapter.getAsset(key);
-    if (!blob) return null;
-    const url = URL.createObjectURL(blob);
-    assetUrlCache.set(key, url);
-    return url;
+    const lookup = _adapter.getAsset(key).then(blob => blob ? URL.createObjectURL(blob) : null);
+    assetUrlCache.set(key, lookup);
+    // A file that isn't there, or can't be read, is looked for again next time
+    const forget = () => { if (assetUrlCache.get(key) === lookup) assetUrlCache.delete(key); };
+    lookup.then(url => { if (!url) forget(); }, forget);
+    return lookup;
 }
 
 // ── List editor functions ────────────────────────────────────────────────────
