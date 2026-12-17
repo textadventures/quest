@@ -368,6 +368,8 @@
                 "class": "cmdlink elementmenu",
                 tabindex: "0",
                 "data-elementid": data.ElementId == null ? "" : data.ElementId,
+                // The verb menu's commands name it by this, as the Inventory pane's verb buttons do
+                "data-elementname": data.ElementName == null ? "" : data.ElementName,
                 "data-verbs": verbs
             }).html(data.Text == null ? "" : data.Text);
             if (!verbs) $link.addClass("disabled");
@@ -506,7 +508,8 @@
         setPaneContent: function (id, html) {
             if (id === "customstatus") {
                 setCustomStatus(html);
-            } else if (authorPanes[id]) {
+            } else if (authorPanes[id] && !paneLists[id]) {
+                // An object pane (AddObjectPane) keeps its list
                 $("#" + paneDomId(id)).html(html);
             }
         },

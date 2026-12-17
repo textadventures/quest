@@ -8,6 +8,7 @@
 //   objects are in their own pane and not the Inventory pane.
 // - Classic interface: each object is an object link whose pop-up menu has its verbs, and a verb
 //   runs its command.
+// - Both: QuestUI.setPaneContent leaves an object pane's list alone.
 //
 // Requires the WasmPlayer dev server running locally:
 //   node src/WasmPlayer/dev-server.mjs
@@ -44,6 +45,10 @@ test('object-pane', async ({ baseURL }) => {
         const inventory = await items('qv-pane[data-qv-pane="inventory"]');
         check(inventory.includes('lamp') && !inventory.includes('comb') && !inventory.includes('hold-all'),
             `the Inventory pane leaves out the hold-all and its comb (has ${JSON.stringify(inventory)})`);
+
+        // setPaneContent leaves an object pane's list alone
+        await page.evaluate(() => window.QuestUI.setPaneContent('holdall', 'replaced'));
+        check(JSON.stringify(await items(pane)) === '["comb"]', 'setPaneContent leaves the object pane\'s list');
 
         // The comb expands to the verbs the Inventory pane would give it.
         await page.click(`${pane} .qv-pane-item:text-is("comb")`, { timeout: 5000 });
@@ -93,6 +98,11 @@ test('object-pane', async ({ baseURL }) => {
             .catch(() => { throw new Error('the game never started on the classic interface with its hold-all pane filled'); });
         const links = await classic.$$eval(link, (els) => els.map((e) => e.textContent));
         check(JSON.stringify(links) === '["comb"]', `the classic hold-all pane lists the comb (got ${JSON.stringify(links)})`);
+
+        check(await classic.$eval(link, (e) => e.getAttribute('data-elementname')) === 'comb',
+            'the classic pane link names the object for its commands');
+        await classic.evaluate(() => window.QuestUI.setPaneContent('holdall', 'replaced'));
+        check((await classic.$$(link)).length === 1, 'setPaneContent leaves the classic object pane\'s list');
 
         await classic.click(`${link}:text-is("comb")`, { timeout: 5000 });
         await classic.getByRole('menuitem', { name: 'Look at' }).click({ timeout: 5000 })

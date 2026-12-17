@@ -33,6 +33,15 @@
       lamp.parent = holdall
     </script>
   </command>
+  <function name="BrokenObjects" type="objectlist">
+    error ("The pane is broken")
+  </function>
+  <command name="brokenpane">
+    <pattern>brokenpane</pattern>
+    <script>
+      AddObjectPane ("broken", "Broken", "BrokenObjects")
+    </script>
+  </command>
   <command name="badpane">
     <pattern>badpane</pattern>
     <script>

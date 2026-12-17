@@ -13,7 +13,7 @@ AddObjectPane (string id, string title, string functionname)
 
 Adds a pane of your own, as [AddPane](#addpane) does, that lists objects as the Inventory pane does. Each object expands to show its verbs as buttons, the same verbs that the Inventory pane would show. In the [classic interface](/customise/classic/), each object is a link that opens its verb menu.
 
-`functionname` is the name of a function, with no parameters, that returns an [objectlist](/reference/attributes/types#objectlist). Quest Viva calls it after every turn and after a timer, and updates the pane when its objects change, so you don't need a turn script. Calling `AddObjectPane` again for the same `id` changes the function.
+`functionname` is the name of a function, with no parameters, that returns an [objectlist](/reference/attributes/types#objectlist). Quest Viva calls it after every turn and after a timer, and updates the pane when its objects change, so you don't need a turn script. Calling `AddObjectPane` again for the same `id` changes the function. [SetPaneContent](#setpanecontent) does nothing to this pane. If the function has an error, Quest Viva shows it once and stops updating the pane.
 
 The verbs send ordinary commands, such as `drop comb`, so the objects must be where the player can reach them. See [A hold-all with its own pane](/howto/objects/holdall-pane).
 

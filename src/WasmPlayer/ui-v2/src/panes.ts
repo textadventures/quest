@@ -94,6 +94,15 @@ export function updateList(listName: string, items: Record<string, string>): voi
 // The last objects sent for each of the game's own object panes, to draw one made after them.
 const paneLists = new Map<string, EngineListItem[]>();
 
+// A number for each object pane, for its element IDs: an author's pane ID can have characters an
+// element ID can't, and two IDs mustn't come out the same.
+const objectPaneNumbers = new Map<string, number>();
+function objectPaneNumber(name: string): number {
+    let n = objectPaneNumbers.get(name);
+    if (n === undefined) objectPaneNumbers.set(name, (n = objectPaneNumbers.size));
+    return n;
+}
+
 /**
  * The adapter's updatePaneList: the objects in one of the game's own object panes (AddObjectPane),
  * drawn as the Inventory pane's are.
@@ -114,8 +123,7 @@ function drawList(name: string, kept: EngineListItem[], emptyLabel?: string): vo
     if (open !== undefined && !kept.some((item) => itemKey(item) === open)) openItems.delete(name);
     const list = document.createElement('ul');
     list.className = 'qv-pane-list';
-    // An author's pane ID can have spaces, which an element ID can't.
-    const idPart = name.replace(/\s+/g, '-');
+    const idPart = paneLists.has(name) ? `objectpane-${objectPaneNumber(name)}` : name;
     kept.forEach((item, index) => list.append(listEntry(name, item, `qv-${idPart}-verbs-${index}`)));
     if (!list.childElementCount) {
         const empty = document.createElement('p');
@@ -136,6 +144,7 @@ const itemKey = (item: EngineListItem): string => item.ElementId || item.Element
 export function resetPaneItems(): void {
     openItems.clear();
     paneLists.clear();
+    objectPaneNumbers.clear();
     paneOrder = [];
 }
 
@@ -226,7 +235,8 @@ export function setCommands(list: string[] | string): void {
 
 /** QuestUI.setPaneContent: an author pane's HTML, or the custom status pane's. */
 export function setPaneContent(id: string, html: string): void {
-    if (id === 'map' || (id !== 'customstatus' && builtInPanes.includes(id))) return;
+    // An object pane (AddObjectPane) keeps its list
+    if (id === 'map' || paneLists.has(id) || (id !== 'customstatus' && builtInPanes.includes(id))) return;
     pane(id)?.setContent(html);
 }
 

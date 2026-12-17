@@ -13,13 +13,14 @@ public class ObjectPaneTests
     private QuestViva.Engine.WorldModel _worldModel = null!;
     private readonly Dictionary<string, List<ListData>> _panes = [];
     private readonly List<string> _output = [];
+    private readonly List<Exception> _errors = [];
 
     [TestInitialize]
     public async Task Init()
     {
         var gameData = new GameData(File.ReadAllBytes("objectpanetest.aslx"), "objectpanetest.aslx");
         _worldModel = Helpers.CreateWorldModel(gameData);
-        _worldModel.LogError += ex => throw ex;
+        _worldModel.LogError += ex => _errors.Add(ex);
         _worldModel.UpdatePaneList += (paneId, items) => _panes[paneId] = items;
 
         var player = new Mock<IPlayer>();
@@ -30,6 +31,14 @@ public class ObjectPaneTests
         Assert.IsTrue(await _worldModel.Initialise(player.Object), "Initialisation failed");
         await _worldModel.Begin();
     }
+
+    [TestCleanup]
+    public void NoOtherErrors()
+    {
+        if (!_errorsExpected) Assert.IsEmpty(_errors, string.Join("\n", _errors));
+    }
+
+    private bool _errorsExpected;
 
     private List<string?> PaneIds(string paneId) => _panes[paneId].Select(i => i.ElementId).ToList();
 
@@ -65,5 +74,18 @@ public class ObjectPaneTests
         await _worldModel.SendCommand("look");
         _output.Count(t => t.Contains("NoSuchFunction")).ShouldBe(1);
         _panes.ShouldNotContainKey("other");
+    }
+
+    [TestMethod]
+    public async Task ReportsAFunctionsErrorOnce()
+    {
+        _errorsExpected = true;
+        await _worldModel.SendCommand("brokenpane");
+        await _worldModel.SendCommand("look");
+        await _worldModel.Tick(5);
+        Assert.HasCount(1, _errors);
+        _output.Count(t => t.Contains("The pane is broken")).ShouldBe(1);
+        // The other pane carries on
+        PaneIds("holdall").ShouldContain("pen");
     }
 }

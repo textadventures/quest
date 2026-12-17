@@ -2866,7 +2866,8 @@ function Grid_DrawShape(id, border, fill, opacity) {
                 // than crashing on an undefined verb list.
                 return;
             }
-            var text = el.html();
+            // An object pane's link gives the name its commands use, which its text might not be
+            var text = el.attr("data-elementname") || el.html();
             var elementId = el.data("elementid");
             param = buildMenuOptions(verbs, text, elementId);
         }

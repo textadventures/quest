@@ -41,7 +41,7 @@ AddObjectPane ("holdall", "Hold-all", "HoldallObjects")
 
 The first value is the pane's ID, which you use with "Show/hide part of the interface" and in a stylesheet, as for [your own panes](/customise/panes#adding-your-own-panes). The second is its heading, and the third is the name of the function.
 
-The game keeps the pane, so it's still there after the player loads a saved game. When the hold-all is empty, the pane shows "(empty)".
+Don't use "Set the content of a pane" on this pane, because it would replace the list. The pane ignores it. The game keeps the pane, so it's still there after the player loads a saved game. When the hold-all is empty, the pane shows "(empty)". In the classic interface, it's empty, as the classic Inventory pane is.
 
 ## Keeping its objects out of the Inventory pane
 
