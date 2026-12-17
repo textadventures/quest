@@ -1403,7 +1403,8 @@ function buildMenuOptions(verbs, text, elementId) {
 }
 
 function updateObjectLinks(data) {
-    $(".elementmenu").each(function (index, e) {
+    // An object pane's links (questui.js's updatePaneList) carry their own verbs, sent with the pane.
+    $(".elementmenu").not(".qv-pane-objects .elementmenu").each(function (index, e) {
         var $e = $(e);
         var verbs = data[$e.data("elementid")];
         if (verbs) {

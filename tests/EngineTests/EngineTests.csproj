@@ -171,6 +171,9 @@
         <None Update="containerlockabletest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
+        <None Update="objectpanetest.aslx">
+          <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
         <None Update="sceneryinventorytest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>

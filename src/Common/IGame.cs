@@ -4,6 +4,8 @@ public delegate void PrintTextHandler(string text);
 
 public delegate void UpdateListHandler(ListType listType, List<ListData> items);
 
+public delegate void UpdatePaneListHandler(string paneId, List<ListData> items);
+
 public delegate void FinishedHandler();
 
 public delegate void ErrorHandler(Exception ex);
@@ -19,6 +21,16 @@ public interface IGame
     Task SendEvent(string eventName, string param);
     event PrintTextHandler? PrintText;
     event UpdateListHandler? UpdateList;
+
+    // The objects in a pane of the game's own that lists them as the Inventory pane does
+    // (AddObjectPane in CoreOutput.aslx), raised with the other lists. Games before Quest Viva
+    // have none.
+    event UpdatePaneListHandler? UpdatePaneList
+    {
+        add { }
+        remove { }
+    }
+
     event FinishedHandler? Finished;
     event ErrorHandler? LogError;
 

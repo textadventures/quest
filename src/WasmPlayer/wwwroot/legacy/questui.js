@@ -350,7 +350,38 @@
         });
         $("#gamePanesRunning").append(label, content);
         authorPanes[id] = ["#" + domId + "-label", "#" + domId];
+        if (paneLists[id]) drawPaneList(id, paneLists[id]);
     }
+
+    // The game's own object panes (AddObjectPane). The classic Inventory pane's list and verb
+    // buttons are tied to its own elements, so here each object is an object link, as in the
+    // transcript, whose pop-up menu has its verbs. The last list is kept for a pane made after it.
+    var paneLists = {};
+
+    function drawPaneList(id, listData) {
+        if (!authorPanes[id]) return;
+        var $list = $("<ul/>", { "class": "qv-pane-objects" }).css({ "list-style": "none", margin: 0, padding: "2px 4px" });
+        $.each(listData, function (key, value) {
+            var data = JSON.parse(value);
+            var verbs = (data.Verbs || []).map(String).join("/");
+            var $link = $("<a/>", {
+                "class": "cmdlink elementmenu",
+                tabindex: "0",
+                "data-elementid": data.ElementId == null ? "" : data.ElementId,
+                "data-verbs": verbs
+            }).html(data.Text == null ? "" : data.Text);
+            if (!verbs) $link.addClass("disabled");
+            $list.append($("<li/>").append($link));
+        });
+        // Empty, as the classic Inventory pane is with nothing in it
+        $("#" + paneDomId(id)).empty().append($list);
+    }
+
+    window.updatePaneList = function (id, listData) {
+        if (!id || builtInPanes[id]) return;
+        paneLists[id] = listData;
+        drawPaneList(id, listData);
+    };
 
     // ── QuestUI ─────────────────────────────────────────────────────────────
 
@@ -507,6 +538,7 @@
     // this up afresh, so anything kept from the previous run would be applied twice.
     window.resetQuestUIState = function () {
         authorPanes = {};
+        paneLists = {};
         listeners = {};
         resetLists();
         autoScroll = true;

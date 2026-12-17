@@ -1,0 +1,50 @@
+<asl version="610">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="objectpanetest">
+    <start type="script">
+      AddObjectPane ("holdall", "Hold-all", "HoldallObjects")
+    </start>
+  </game>
+  <function name="HoldallObjects" type="objectlist">
+    return (GetDirectChildren(holdall))
+  </function>
+  <object name="room">
+    <object name="player">
+      <inherit name="defaultplayer" />
+      <object name="holdall">
+        <inherit name="editor_object"/>
+        <inherit name="container_open"/>
+        <object name="comb">
+          <inherit name="editor_object"/>
+        </object>
+      </object>
+      <object name="lamp">
+        <inherit name="editor_object"/>
+      </object>
+    </object>
+    <object name="pen">
+      <inherit name="editor_object"/>
+    </object>
+  </object>
+  <command name="pack">
+    <pattern>pack</pattern>
+    <script>
+      lamp.parent = holdall
+    </script>
+  </command>
+  <command name="badpane">
+    <pattern>badpane</pattern>
+    <script>
+      AddObjectPane ("other", "Other", "NoSuchFunction")
+    </script>
+  </command>
+  <timer name="pentimer">
+    <interval>5</interval>
+    <enabled />
+    <script>
+      pen.parent = holdall
+      DisableTimer (pentimer)
+    </script>
+  </timer>
+</asl>

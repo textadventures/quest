@@ -643,6 +643,10 @@ a.cmdlink {
   <template name="EditorScriptsInterfaceAddpane">Añadir un panel</template>
   <template name="EditorScriptsInterfaceAddpaneid">Añadir panel con ID</template>
   <template name="EditorScriptsInterfaceTitle">y título</template>
+  <template name="EditorScriptsInterfaceAddobjectpane">Añadir un panel que muestra objetos</template>
+  <template name="EditorScriptsInterfaceAddobjectpaneid">Añadir panel de objetos con ID</template>
+  <template name="EditorScriptsInterfaceObjectsfromfunction">con los objetos que devuelve esta función</template>
+  <template name="EditorScriptsInterfaceAddobjectpanehelp">La función devuelve una lista de objetos. El panel muestra sus objetos como el panel del inventario, y se actualiza después de cada turno.</template>
   <template name="EditorScriptsInterfaceSetpanecontent">Establecer el contenido de un panel</template>
   <template name="EditorScriptsInterfaceSetcontentofpane">Establecer contenido del panel</template>
   <template name="EditorScriptsInterfaceto">a</template>

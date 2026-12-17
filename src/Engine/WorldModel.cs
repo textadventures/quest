@@ -320,6 +320,7 @@ public partial class WorldModel : IGame, IGameDebug
     public event Action<int>? RequestNextTimerTick;
     public event PrintTextHandler? PrintText;
     public event UpdateListHandler? UpdateList;
+    public event UpdatePaneListHandler? UpdatePaneList;
     public event FinishedHandler? Finished;
     public event ErrorHandler? LogError;
 
@@ -1311,8 +1312,57 @@ public partial class WorldModel : IGame, IGameDebug
     private async Task UpdateListsAsync()
     {
         await UpdateObjectsListAsync();
+        await UpdateObjectPanesAsync();
         await UpdateExitsListAsync();
         await UpdateStatusVariablesAsync();
+    }
+
+    private readonly HashSet<string> _missingPaneFunctions = [];
+
+    // The game's own object panes (AddObjectPane in CoreOutput): game.objectpanes maps each
+    // pane's ID to the function that gives its objects, called afresh with the other lists so the
+    // pane keeps up after a turn and after a timer, as the Inventory pane does.
+    private async Task UpdateObjectPanesAsync()
+    {
+        if (UpdatePaneList == null
+            || Game.Fields.Get("objectpanes") is not QuestDictionary<string> panes
+            || panes.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var (paneId, functionName) in panes.ToList())
+        {
+            if (!Elements.TryGetValue(ElementType.Function, functionName, out var function))
+            {
+                // Said once, not after every turn
+                if (_missingPaneFunctions.Add(functionName))
+                {
+                    await PrintAsync($"Error: AddObjectPane: there is no function '{functionName}' to give the objects in pane '{paneId}'");
+                }
+                continue;
+            }
+
+            try
+            {
+                var result = await RunProcedureAsync(function.Name, null, true);
+                var objects = new List<ListData>();
+                if (result is IEnumerable<object> list)
+                {
+                    foreach (var obj in list.OfType<Element>().Where(e => e.ElemType == ElementType.Object))
+                    {
+                        objects.Add(new ListData(await GetListDisplayAliasAsync(obj), await GetDisplayVerbsAsync(obj),
+                            obj.Name, await GetDisplayAliasAsync(obj)));
+                    }
+                }
+
+                UpdatePaneList(paneId, objects);
+            }
+            catch (Exception ex)
+            {
+                LogException(ex);
+            }
+        }
     }
 
     private async Task UpdateObjectsListAsync()
