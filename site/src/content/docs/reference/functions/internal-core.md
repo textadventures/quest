@@ -88,6 +88,13 @@ AddFontFiles ()
 
 Loads the game's own fonts, the files listed in [fontfiles](/reference/attributes/all#fontfiles). Called when the game starts.
 
+## AddListedObjectBranch
+```quest
+AddListedObjectBranch (result, obj, objects)
+```
+
+Used by [SortListedObjectTree](/reference/functions/list#sortlistedobjecttree). Adds **obj** to **result**, then the objects in **objects** that are inside it, sorted, each followed by its own contents.
+
 ## AddMenuTokens
 ```quest
 AddMenuTokens (tokens)
