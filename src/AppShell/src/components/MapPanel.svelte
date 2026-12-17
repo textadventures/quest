@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { get } from "svelte/store";
-    import { getMapData, getExitsData, modelVersion, selectNode, selectedKey, treeNodes, resolveAssetUrl, matchReturnExit, createExitInDirection, deleteElement, setAttribute, goToProblem, previewPane } from "#lib/editor-store.js";
+    import { assets, getMapData, getExitsData, modelVersion, selectNode, selectedKey, treeNodes, resolveAssetUrl, matchReturnExit, createExitInDirection, deleteElement, setAttribute, goToProblem, previewPane } from "#lib/editor-store.js";
     import { t, tPlural } from "#lib/i18n/index.js";
     import { COMPASS_ORDER, createEditorMap, returnExitFree, type AddExitRequest, type Direction, type EditorMap, type MapObject, type Scene } from "#lib/map.js";
     import { showToast } from "#lib/toast.js";
@@ -117,8 +117,11 @@
     }
 
     // Rooms' pictures, and the game's background picture, are assets, whose URLs take a moment to
-    // find. Not state: the map is told to redraw once they're found.
-    const imageUrls: Record<string, string> = {};
+    // find. Not state: the map is told to redraw once they're found. Every change to the assets
+    // revokes the URLs of the files it changes (issue #3449), so the asset list changing empties
+    // this, and imageGeneration stops a lookup from before that putting an old URL back.
+    let imageUrls: Record<string, string> = {};
+    let imageGeneration = 0;
 
     // The edits the map was last drawn after, so opening it draws it once, not again a moment later
     let drawnVersion = -1;
@@ -135,11 +138,12 @@
         const pictures = [...data.rooms.map(r => r.image), data.background?.image];
         const missing = [...new Set(pictures.filter((f): f is string => !!f && !(f in imageUrls)))];
         if (missing.length === 0) return;
+        const generation = imageGeneration;
         void Promise.all(missing.map(async f => {
             const url = await resolveAssetUrl(f);
-            if (url) imageUrls[f] = url;
+            if (url && generation === imageGeneration) imageUrls[f] = url;
         })).then(() => {
-            if (!map || !missing.some(f => f in imageUrls)) return;
+            if (!map || generation !== imageGeneration || !missing.some(f => f in imageUrls)) return;
             scene = map.show(data);
             level = map.level;
         });
@@ -203,6 +207,18 @@
 
     $effect(() => {
         if ($modelVersion !== drawnVersion) scheduleDraw();
+    });
+
+    // A picture uploaded again under the same name, or deleted, is looked up again
+    let shownAssets: unknown = undefined;
+    $effect(() => {
+        const list = $assets;
+        if (shownAssets !== undefined && list !== shownAssets) {
+            imageUrls = {};
+            imageGeneration++;
+            scheduleDraw();
+        }
+        shownAssets = list;
     });
 
     // The room the selection is, or is in: an object or exit shows the room it's in

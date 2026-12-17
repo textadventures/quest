@@ -18,14 +18,15 @@
 
     let thumbUrls = $state<Record<string, string>>({});
 
+    // Looked up again whenever the asset list changes: uploading a file under the same name
+    // revokes the URL it had (issue #3449). Unchanged files come from resolveAssetUrl's cache.
     $effect(() => {
-        for (const asset of $assets) {
-            if (isImageAsset(asset.key) && !(asset.key in thumbUrls)) {
-                resolveAssetUrl(asset.key).then((url) => {
-                    if (url) thumbUrls = { ...thumbUrls, [asset.key]: url };
-                });
-            }
-        }
+        const images = $assets.filter(a => isImageAsset(a.key));
+        let current = true;
+        void Promise.all(images.map(async a => [a.key, await resolveAssetUrl(a.key)] as const)).then((found) => {
+            if (current) thumbUrls = Object.fromEntries(found.filter((f): f is [string, string] => !!f[1]));
+        });
+        return () => { current = false; };
     });
 
     let inputEl: HTMLInputElement;
