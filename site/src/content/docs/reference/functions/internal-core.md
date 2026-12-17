@@ -1099,6 +1099,11 @@ ResolveNextNameListItem()
 RunTurnScripts()
 ```
 
+## ScoreStatusFormat
+```quest
+ScoreStatusFormat (element, attr, format)
+```
+
 ## SetLinkForegroundColour
 ```quest
 SetLinkForegroundColour(colour)
