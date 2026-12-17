@@ -119,7 +119,7 @@ internal sealed class McpGame(FileInfo? game, int? seed, bool textOnly = false)
                     result.Append(StepText.Format(step.Response, step.Step));
                 }
             }
-        });
+        }, checkOutput: _seed == (session.Game.Walkthroughs.Walkthroughs[name].Seed ?? HeadlessSession.DefaultSeed));
 
         // Without the transcript, the last step's response: where the game was left, or what it
         // said at the step that failed.
@@ -134,6 +134,7 @@ internal sealed class McpGame(FileInfo? game, int? seed, bool textOnly = false)
         }
 
         result.Append(WalkthroughCommand.Summary(outcome)).Append('\n');
+        result.Append(WalkthroughCommand.OutputDifference(outcome) ?? WalkthroughCommand.UnrecordedNote(outcome));
         return result.ToString();
     });
 

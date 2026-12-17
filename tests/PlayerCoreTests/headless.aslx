@@ -389,4 +389,87 @@
       DisableTimer (clock)
     </script>
   </timer>
+  <!-- Output kept by qv walkthrough with accept (WalkthroughOutput). recordedchanged and
+       recordededited are the same walkthrough with its recorded output, or a step, changed. -->
+  <walkthrough name="recorded">
+    <steps>
+      <![CDATA[
+      take lamp
+      assert:lamp.parent = player
+      testwait
+      drop lamp
+      ]]>
+    </steps>
+    <recordedoutput type="stringlist">
+      <value>take lamp
+&gt; take lamp
+You pick it up.</value>
+      <value>assert:lamp.parent = player</value>
+      <value>testwait
+&gt; testwait
+before wait
+after wait</value>
+      <value>drop lamp
+&gt; drop lamp
+You drop it.</value>
+    </recordedoutput>
+    <walkthrough name="recordedchild">
+      <steps>
+        <![CDATA[
+        take lamp
+        ]]>
+      </steps>
+      <recordedoutput type="stringlist">
+        <value>take lamp
+&gt; take lamp
+You pick it up.</value>
+      </recordedoutput>
+    </walkthrough>
+  </walkthrough>
+  <walkthrough name="recordedchanged">
+    <steps>
+      <![CDATA[
+      take lamp
+      assert:lamp.parent = player
+      testwait
+      drop lamp
+      ]]>
+    </steps>
+    <recordedoutput type="stringlist">
+      <value>take lamp
+&gt; take lamp
+You pick it up.</value>
+      <value>assert:lamp.parent = player</value>
+      <value>testwait
+&gt; testwait
+before wait
+after wait</value>
+      <value>drop lamp
+&gt; drop lamp
+You drop the lamp.</value>
+    </recordedoutput>
+  </walkthrough>
+  <walkthrough name="recordededited">
+    <steps>
+      <![CDATA[
+      take lamp
+      assert:lamp.parent = player
+      testwait
+      look
+      ]]>
+    </steps>
+    <recordedoutput type="stringlist">
+      <value>take lamp
+&gt; take lamp
+You pick it up.</value>
+      <value>assert:lamp.parent = player</value>
+      <value>testwait
+&gt; testwait
+before wait
+after wait</value>
+      <value>drop lamp
+&gt; drop lamp
+You drop it.</value>
+    </recordedoutput>
+  </walkthrough>
 </asl>

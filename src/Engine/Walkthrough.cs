@@ -63,6 +63,15 @@ public class Walkthrough : IWalkthrough
 
     internal const string SeedAttribute = "seed";
 
+    // The output of the walkthrough's last accepted run (IWalkthrough.Output), as a stringlist.
+    public const string OutputAttribute = "recordedoutput";
+
+    public string[] OwnSteps => ThisSteps();
+
+    public string[] Output => _element.Fields.Get(OutputAttribute) is IEnumerable<string?> output
+        ? output.Select(entry => entry ?? "").ToArray()
+        : [];
+
     // Steps that aren't a list are an error, not an empty walkthrough: a <steps> element with no
     // type attribute in a game whose libraries don't imply one (a gamebook saved before
     // GamebookCore.aslx implied simplestringlist) loads as one string, and reading that as no

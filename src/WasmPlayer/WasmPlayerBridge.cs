@@ -200,6 +200,7 @@ public partial class WasmPlayerBridge
     {
         _transcript?.Add(new TranscriptChunk(type, text));
         if (_editorPlayTest && type == "text") _ui?.BufferStepOutput(text);
+        if (type == "text") _walkthroughStepHtml?.Add(text);
     }
 
     private static async Task<bool> InitialiseCore(GameData gameData, Stream? saveData)
@@ -636,16 +637,68 @@ public partial class WasmPlayerBridge
         if (_ui.Runner != null) return "A walkthrough is already running";
 
         var runner = new WalkthroughRunner(GameDebug, name);
+        WalkthroughOutputCheck check;
         try
         {
             if (runner.Steps == 0) return $"Walkthrough \"{name}\" was not found or has no steps";
+            check = new WalkthroughOutputCheck(GameDebug.Walkthroughs.Walkthroughs[name]);
         }
         catch (InvalidOperationException ex)
         {
             return ex.Message;
         }
 
-        return await RunRunner(_ui, runner);
+        // Each step's output, to compare with the walkthrough's recorded output (WalkthroughOutput).
+        _lastWalkthroughOutput = null;
+        runner.StepStarting += _ =>
+        {
+            _walkthroughStepHtml = [];
+            return Task.CompletedTask;
+        };
+        runner.StepFinished += index =>
+        {
+            check.Step(index, WalkthroughOutput.FromHtml(_walkthroughStepHtml ?? []));
+            _walkthroughStepHtml = null;
+            return Task.CompletedTask;
+        };
+        try
+        {
+            return await RunRunner(_ui, runner);
+        }
+        finally
+        {
+            _walkthroughStepHtml = null;
+            _lastWalkthroughOutput = OutputData(name, check, _lastRunCompleted);
+        }
+    }
+
+    // The HTML the game has printed during the walkthrough step that's running, while RunWalkthrough
+    // collects it.
+    private static List<string>? _walkthroughStepHtml;
+
+    private static WalkthroughOutputData? _lastWalkthroughOutput;
+
+    // How the output of the last walkthrough RunWalkthrough ran compares with its recorded output,
+    // as JSON, or "null" (WalkthroughOutputData). The editor's Play shows it, and offers to keep the
+    // new output when every step ran.
+    [JSExport]
+    public static string GetLastWalkthroughOutputJson() => _lastWalkthroughOutput == null
+        ? "null"
+        : JsonSerializer.Serialize(_lastWalkthroughOutput, WasmJsonContext.Default.WalkthroughOutputData);
+
+    private static WalkthroughOutputData OutputData(string name, WalkthroughOutputCheck check, bool completed)
+    {
+        var changed = check.ChangedStep;
+        return new WalkthroughOutputData(
+            name,
+            check.OwnStepLines,
+            completed && check.AllStepsRan,
+            check.HasRecordedOutput,
+            changed,
+            changed is { } c ? check.RecordedText(c) : null,
+            changed is { } a ? check.ActualText(a) : null,
+            check.Unrecorded,
+            completed && check.AllStepsRan ? check.Entries.ToArray() : null);
     }
 
     // Replay to here in an editor Preview (docs/preview-pane-and-replay.md, decision 6): runs the
@@ -1419,8 +1472,23 @@ public partial class WasmPlayerBridge
 [JsonSerializable(typeof(TranscriptChunk[]))]
 [JsonSerializable(typeof(RecentErrorsData))]
 [JsonSerializable(typeof(WalkthroughRunner.Step[]))]
+[JsonSerializable(typeof(WalkthroughOutputData))]
 [JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true)]
 internal partial class WasmJsonContext : JsonSerializerContext { }
+
+// How a walkthrough's output compared with its recorded output (WalkthroughOutputCheck). Steps are
+// its own steps, which ChangedStep (0-based) indexes, as the editor's walkthrough list shows them.
+// Completed: every step ran, so Entries, the output to keep if the author accepts it, is set.
+internal record WalkthroughOutputData(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("steps")] string[] Steps,
+    [property: JsonPropertyName("completed")] bool Completed,
+    [property: JsonPropertyName("hadRecordedOutput")] bool HadRecordedOutput,
+    [property: JsonPropertyName("changedStep")] int? ChangedStep,
+    [property: JsonPropertyName("recorded")] string? Recorded,
+    [property: JsonPropertyName("actual")] string? Actual,
+    [property: JsonPropertyName("unrecorded")] int Unrecorded,
+    [property: JsonPropertyName("entries")] string[]? Entries);
 
 // Errors is oldest first; Total counts the ones that have dropped off the front too.
 internal record RecentErrorsData(int Total, RuntimeError[] Errors);

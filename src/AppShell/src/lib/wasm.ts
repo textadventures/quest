@@ -144,6 +144,8 @@ export interface WasmBridge {
   CreateVerb(parent: string): string
   CreateWalkthrough(name: string, parent: string): string
   RecordWalkthroughSteps(name: string, stepsJson: string): string
+  // Keeps a walkthrough run's output (a JSON array of entries) as its recorded output
+  SetWalkthroughOutput(name: string, entriesJson: string): string
   CreateWalkthroughWithSteps(name: string, parent: string, stepsJson: string, seed: number): string
   // The walkthrough's own seed or its parent's, or -1 when neither sets one
   GetWalkthroughSeed(elementKey: string): number

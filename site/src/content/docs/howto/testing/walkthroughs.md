@@ -129,6 +129,33 @@ A line that starts with `assert:` checks an expression that has to be true at th
 
 Assertions turn a walkthrough from "does it still get to the end?" into a real test. Check the things that the player can't see, such as a flag that you set, a score, where an object ended up, or how many turns something took.
 
+## Checking the output
+
+A walkthrough can also remember what the game printed at each step. After that, **Play** checks every step's output against it, and tells you about the first step whose output changed. You find the changes that you didn't mean to make, without an assertion for each one.
+
+To keep a walkthrough's output:
+
+1. Click **Play**.
+2. Check that the game did what you expected.
+3. Above the steps, click **Accept new output**.
+
+The walkthrough now keeps the output of that run in the game file, with its steps. Each later **Play** shows one of these above the steps:
+
+- A message that every step's output is the same as the recorded output.
+- A message that names the first step whose output is different. The step is marked in the list, and the Preview has a notice at that point too. Click **Compare the output** to see the recorded output and the output now.
+
+If the change is one that you meant to make, click **Accept new output** again. If not, fix the game, and click **Play** again. **Accept new output** shows only when every step ran.
+
+When you edit a step, or add or remove one, the steps from there on have no recorded output, because the game might do something different from that point. Accept the output again to check them too.
+
+A sub-walkthrough keeps the output of its own steps only. Its parent checks the steps that they share.
+
+The comparison ignores where the lines break, so a change of spacing doesn't count. Timers that run in real time can print at different steps each time. So a walkthrough that has timers but no `tick:` steps might show changes that aren't real. Use `tick:` steps for timers, as the next section describes.
+
+[`qv walkthrough`](/howto/testing/command-line#running-walkthroughs) checks the output too, and fails a walkthrough whose output changed. `qv walkthrough --accept` keeps the new output instead.
+
+The output is in the game file, so it makes the file bigger. Quest Viva removes it with the walkthroughs when you publish.
+
 ## Comments
 
 The walkthrough ignores a line that starts with `label:`. Use it to mark the sections of a long walkthrough:

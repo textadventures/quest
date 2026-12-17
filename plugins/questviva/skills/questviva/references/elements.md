@@ -225,3 +225,5 @@ Steps are what a player types, plus `assert:` with an ASL expression that must b
 - `tick:<seconds>` to move the game clock on, so that timers that are due run.
 - `wait:` and `pause:` to end a wait or a pause. `qv walkthrough` ends them by itself, so it ignores these steps.
 - `cancel:` to close a menu that can be cancelled.
+
+A walkthrough can keep the output of a run in a `<recordedoutput>` element. It has one entry for each step: the step's line, then what the game printed. `qv walkthrough` then fails a walkthrough when a step's output is different, and shows the old and new output. If the new output is correct, run `qv walkthrough <game> --accept` to keep it. Don't write `<recordedoutput>` by hand.

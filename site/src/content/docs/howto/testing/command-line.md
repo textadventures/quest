@@ -90,10 +90,19 @@ It's stricter than the editor's **Play** button. A walkthrough fails if anything
 - a script error happens
 - a menu answer is not one of the options
 - the game ends before the last step
+- a step's output is different from the walkthrough's [recorded output](/howto/testing/walkthroughs#checking-the-output)
 
 So it's a good way to check that your game can still be won after every change. Because `qv` finishes with a non-zero exit code when a walkthrough fails, you can also run it automatically whenever you change your game, in GitHub Actions for example.
 
 Walkthroughs use the same random numbers as the editor's **Play**: the walkthrough's own **Random seed** if it has one, or otherwise the same fixed seed every time. `--seed` overrides it.
+
+When a step's output changed, `qv` shows the step, its recorded output and its output now. If the new output is right, keep it:
+
+```bash
+qv walkthrough mygame.aslx --accept
+```
+
+`--accept` saves each walkthrough's output in the game file, as **Accept new output** does in the editor. It doesn't save the output of a walkthrough that stops before its end. You can't use it with `--seed`, because the recorded output has to come from the walkthrough's own random numbers. For the same reason, `--seed` doesn't check the output.
 
 ## Previewing in the browser
 

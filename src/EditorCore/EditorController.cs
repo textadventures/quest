@@ -3377,6 +3377,22 @@ public sealed class EditorController : IDisposable
         EndTransaction();
     }
 
+    // Keeps a run's output as the walkthrough's recorded output, which its runs compare with (see
+    // PlayerCore's WalkthroughOutput): one entry for each of its own steps. One undo step: what the
+    // walkthrough's Accept does after its Play.
+    public void SetWalkthroughOutput(string name, IEnumerable<string> entries)
+    {
+        if (!IsWalkthrough(name))
+        {
+            throw new InvalidOperationException($"The game has no walkthrough called \"{name}\"");
+        }
+
+        StartTransaction("Keep walkthrough output");
+        WorldModel.Elements.Get(ElementType.Walkthrough, name).Fields
+            .Set(Walkthrough.OutputAttribute, new QuestList<string>(entries));
+        EndTransaction();
+    }
+
     public void Uninitialise()
     {
         if (_editorDefinitions != null)

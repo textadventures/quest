@@ -95,4 +95,16 @@ public interface IWalkthrough
     /// numbers a player had (for a bug report, say), or null to use the runner's own default.
     /// </summary>
     int? Seed => null;
+
+    /// <summary>
+    /// The walkthrough's own steps, without its parent's, which Steps plays first.
+    /// </summary>
+    string[] OwnSteps => Steps;
+
+    /// <summary>
+    /// The output of the walkthrough's own steps from the run its author last accepted, one entry for
+    /// each step: the step's line, then the game's text on the lines after it (see PlayerCore's
+    /// WalkthroughOutput). Empty when none has been accepted.
+    /// </summary>
+    string[] Output => [];
 }

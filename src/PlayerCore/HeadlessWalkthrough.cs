@@ -6,9 +6,15 @@ public sealed record WalkthroughStep(int Number, string Step, HeadlessStep? Resp
 
 // How a walkthrough went. When it failed, FailedStep is the 1-based number of the step it failed
 // at (null if it failed before any step, or because the game ended early), and Failure says why.
+//
+// Output is the check of the run's output against the walkthrough's recorded output
+// (WalkthroughOutput), or null when it wasn't checked. A step whose output differs fails the
+// walkthrough, but the rest of its steps still run, so that Output has all of their text.
 public sealed record WalkthroughResult(string Name, int StepCount, int StepsRun, int? FailedStep, string? Failure)
 {
     public bool Passed => Failure == null;
+
+    public WalkthroughOutputCheck? Output { get; init; }
 }
 
 // Runs one of a game's built-in walkthroughs in a HeadlessSession, with the step syntax the
@@ -29,11 +35,41 @@ public sealed record WalkthroughResult(string Name, int StepCount, int StepsRun,
 // a whole second at a time as the player's timer does.
 public static class HeadlessWalkthrough
 {
+    // The Failure of a walkthrough whose output changed.
+    public const string OutputChanged = "The output is different from the walkthrough's recorded output.";
+
     public static IReadOnlyList<string> Names(HeadlessSession session) =>
         session.Game.Walkthroughs.Walkthroughs.Keys.ToList();
 
+    // checkOutput: compare each step's output with the walkthrough's recorded output. A run with a
+    // seed other than the walkthrough's own leaves it out, as its random numbers differ.
     public static async Task<WalkthroughResult> RunAsync(HeadlessSession session, string name,
-        Action<WalkthroughStep>? onStep = null)
+        Action<WalkthroughStep>? onStep = null, bool checkOutput = true)
+    {
+        var indexes = new List<int>();
+        var result = await RunStepsAsync(session, name, onStep, checkOutput, indexes);
+        if (result.Output is not { ChangedIndex: { } changed })
+        {
+            return result;
+        }
+
+        // The first step that went wrong is the one to report: a changed output, or a failure
+        // after it.
+        var number = indexes.IndexOf(changed) + 1;
+        if (result.Failure != null && (result.FailedStep ?? int.MaxValue) <= number)
+        {
+            return result;
+        }
+
+        return result with
+        {
+            FailedStep = number,
+            Failure = OutputChanged
+        };
+    }
+
+    private static async Task<WalkthroughResult> RunStepsAsync(HeadlessSession session, string name,
+        Action<WalkthroughStep>? onStep, bool checkOutput, List<int> indexes)
     {
         if (!session.Game.Walkthroughs.Walkthroughs.TryGetValue(name, out var walkthrough))
         {
@@ -43,7 +79,10 @@ public static class HeadlessWalkthrough
         List<string> steps;
         try
         {
-            steps = walkthrough.Steps.Select(s => s.Trim()).Where(s => s.Length > 0).ToList();
+            var all = walkthrough.Steps.Select((s, i) => (Step: s.Trim(), Index: i)).Where(s => s.Step.Length > 0).ToList();
+            steps = all.Select(s => s.Step).ToList();
+            // Each step's index in walkthrough.Steps, which keeps blank lines.
+            indexes.AddRange(all.Select(s => s.Index));
         }
         catch (InvalidOperationException ex)
         {
@@ -53,17 +92,21 @@ public static class HeadlessWalkthrough
 
         var delay = 0;
         var elapsed = 0;
+        var check = checkOutput ? new WalkthroughOutputCheck(walkthrough) : null;
 
         for (var i = 0; i < steps.Count; i++)
         {
             var number = i + 1;
             var step = steps[i];
-            WalkthroughResult Fail(string reason) => new(name, steps.Count, i, number, reason);
+            WalkthroughResult Fail(string reason) => new(name, steps.Count, i, number, reason) { Output = check };
 
             if (session.Finished)
             {
                 return new WalkthroughResult(name, steps.Count, i, null,
-                    $"The game ended after step {i}, with {steps.Count - i} {(steps.Count - i == 1 ? "step" : "steps")} left.");
+                    $"The game ended after step {i}, with {steps.Count - i} {(steps.Count - i == 1 ? "step" : "steps")} left.")
+                {
+                    Output = check
+                };
             }
 
             HeadlessStep? response = null;
@@ -205,6 +248,7 @@ public static class HeadlessWalkthrough
                 }
             }
 
+            check?.Step(indexes[i], response == null ? "" : WalkthroughOutput.FromOutput(response.Output));
             onStep?.Invoke(new WalkthroughStep(number, step, response, assertPassed));
 
             if (assertPassed == false)
@@ -221,7 +265,7 @@ public static class HeadlessWalkthrough
             }
         }
 
-        return new WalkthroughResult(name, steps.Count, steps.Count, null, null);
+        return new WalkthroughResult(name, steps.Count, steps.Count, null, null) { Output = check };
     }
 
     // A step's response followed by the timer output its delay produced, with what the game is

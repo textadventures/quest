@@ -3080,6 +3080,28 @@ public partial class WasmEditorBridge
         }
     }
 
+    // Keeps a walkthrough run's output, a JSON array of entries, as the walkthrough's recorded
+    // output (EditorController.SetWalkthroughOutput): the walkthrough's Accept after its Play.
+    [JSExport]
+    public static string SetWalkthroughOutput(string name, string entriesJson)
+    {
+        if (_controller == null)
+        {
+            return "error:Not initialised";
+        }
+
+        try
+        {
+            var entries = JsonSerializer.Deserialize(entriesJson, WasmEditorJsonContext.Default.ListString);
+            _controller.SetWalkthroughOutput(name, entries ?? []);
+            return "ok";
+        }
+        catch (Exception ex)
+        {
+            return $"error:{ex.Message}";
+        }
+    }
+
     [JSExport]
     public static string CreateTemplate(string name)
     {

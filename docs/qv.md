@@ -19,7 +19,7 @@ The source is `src/Cli`; [headless-session.md](headless-session.md) has the desi
 ## `qv walkthrough`
 
 ```
-qv walkthrough <game> [name] [--seed N] [--quiet]
+qv walkthrough <game> [name] [--seed N] [--quiet] [--accept]
 ```
 
 Runs one of the game's walkthroughs, or with no name every one of them, each from a fresh start. It prints each walkthrough's transcript and then a `PASS` or `FAIL` line; `--quiet` prints only those lines. It exits non-zero if any walkthrough fails, so authors can run it in CI.
@@ -30,6 +30,10 @@ The steps are the ones the player's walkthrough runner understands: a command, `
 - **`delay:` advances the game clock instead of waiting.** In the player a delay is real time between steps, during which timers keep running. Here, after every step from then on, the clock moves on by the delay, a whole second at a time.
 
 The seed is fixed, so a walkthrough that passes once passes every time: the walkthrough's own `seed` attribute (or its parent's, for a sub-walkthrough), or else 1234, as the editor's Play and Record use. `--seed` overrides both.
+
+A walkthrough's output is compared with its recorded output (#3320): its `recordedoutput` stringlist, one entry for each of its own steps (not its parent's), each the step's line and then its text (PlayerCore's `WalkthroughOutput`). Entries match steps from the first, until the first step whose line isn't the entry's, so a step added or edited since has nothing to compare with. A step whose output differs fails the walkthrough, but its other steps still run; the `FAIL` line is followed by the step, its recorded output and its output now. Output is plain text (`HtmlToText`) compared with its whitespace collapsed, and what the game prints after a `wait:` or `pause:` belongs to the step that began the wait, so the editor's Play (`WasmPlayerBridge.RunWalkthrough`) and `qv walkthrough` get the same text. With `--seed` the output isn't compared, as the random numbers differ; `qv mcp`'s `run_walkthrough` compares it only when the game's seed is the walkthrough's.
+
+`--accept` writes each walkthrough's output into the `.aslx` as its recorded output instead of comparing it, for each walkthrough that ran every step (`WalkthroughOutputFile`). Only the `<recordedoutput>` elements change; the rest of the file is written back as it was read, except that an empty element is written `<name />`. It can't be used with `--seed`.
 
 ## `qv check`
 
