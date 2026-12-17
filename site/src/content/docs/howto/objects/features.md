@@ -16,7 +16,7 @@ The game object's _Features_ tab turns on optional systems for the whole game.
 
 | Feature | What it enables |
 | --- | --- |
-| Score | A score attribute for the player, in the status pane. See [Score, health and money](/howto/score/score-health-money). |
+| Score | A score attribute for the player, in the status pane. It also adds "Maximum score", to show the score out of a total, such as "Score: 5/10". See [Score, health and money](/howto/score/score-health-money). |
 | Health | A health attribute for the player, in the status pane. It also adds "script to run when health reaches zero" to the game's _Player_ tab, and "Change health by" to the [_Edible_ tab](/howto/objects/food). |
 | Money | A money attribute for the player, and a "Price" box on each object's [_Inventory_ tab](/howto/objects/taking-and-dropping). |
 | Inventory limits | Limits on how much the player can carry, by number of objects or by volume. See [Inventory limits](/howto/objects/taking-and-dropping#inventory-limits). |

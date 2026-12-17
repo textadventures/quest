@@ -53,14 +53,14 @@
   </function>
 
   <!--
-  The format to show the score with: Core's own "Score: !" becomes "Score: !/10" when the game
-  has a maximum score (game.maxscore, set on the Features tab). A format the author gave the
-  score themselves is left as it is.
+  The format to show the score with: Core's own "Score: !", or no format at all, becomes
+  "Score: !/10" when the game has a maximum score (game.maxscore, set on the Features tab). Any
+  other format is left as it is.
   -->
   <function name="ScoreStatusFormat" parameters="element, attr, format" type="string">
-    if (element = game and attr = "score" and format = "[Score]: !" and HasInt(game, "maxscore")) {
+    if (element = game and attr = "score" and (format = "[Score]: !" or LengthOf(format) = 0) and HasInt(game, "maxscore")) {
       if (game.maxscore > 0) {
-        return (format + "/" + game.maxscore)
+        return ("[Score]: !/" + game.maxscore)
       }
     }
     return (format)

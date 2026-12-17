@@ -144,7 +144,7 @@ To show the score on its own again, set "Maximum score" to 0. In code, the maxim
 game.maxscore = 12
 ```
 
-If you give the score your own format, as in [Changing how they are displayed](#changing-how-they-are-displayed), Quest Viva doesn't add the maximum to it. To show it with your format, put the total in the format, such as `Points: !/10`.
+If you give the score a format of your own, such as `Points: !`, Quest Viva doesn't add the maximum to it. To show the maximum with your format, put the total in the format, such as `Points: !/10`. See [Changing how they are displayed](#changing-how-they-are-displayed).
 
 ## Health
 

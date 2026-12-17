@@ -580,7 +580,7 @@ The player can still zoom anywhere from 0.1 to 10. Text and lines get bigger wit
 
 ## maxscore
 
-"maxscore" is an [int](/reference/attributes/types#int) attribute of the `game` object. When [showscore](#showscore) is on, it is the most points the player can get, and the status pane shows the score out of it, such as "Score: 5/10". If it is 0 or not set, the status pane shows only the score. It doesn't change the format of a score that the game gives its own format. See [Score, health and money](/howto/score/score-health-money#showing-the-maximum-score).
+"maxscore" is an [int](/reference/attributes/types#int) attribute of the `game` object. When [showscore](#showscore) is on, it is the most points the player can get, and the status pane shows the score out of it, such as "Score: 5/10". If it is 0 or not set, the status pane shows only the score. It isn't added to a score that the game gives a format of its own, such as `Points: !`. See [Score, health and money](/howto/score/score-health-money#showing-the-maximum-score).
 
 ## menubackground
 
