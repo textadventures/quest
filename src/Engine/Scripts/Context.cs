@@ -23,6 +23,15 @@ public class Context
     // script after a wait, get input, ask or show menu) runs later with the same context, so its
     // errors are put down to the script it's in.
     internal IScript? Source { get; set; }
+
+    // The context whose script called this one's (with 'do', a function call, a delegate and so
+    // on), for saying what led to a runtime error. Null for a script the engine ran itself, such as
+    // a command's.
+    internal Context? Caller { get; set; }
+
+    // The statement this context's script is running, innermost block first: MultiScript sets it
+    // before each statement. For a caller, that's the statement that made the call.
+    internal IScript? CurrentStatement { get; set; }
 }
 
 [SuppressMessage("Microsoft.Usage", "CA2237:MarkISerializableTypesWithSerializable")]

@@ -178,6 +178,12 @@ public partial class WorldModel : IGame, IGameDebug
     // MoveObject's on-ready (map placement) had a chance to, leaving the second room unplaced.
     private bool _isRunningOnReadyCallback;
 
+    // The context of the script running now, for a script it calls to note as its caller
+    // (Context.Caller), so a runtime error can say what called the script that failed. An
+    // AsyncLocal, so a script run that interleaves with another (a timer during a wait) sees its
+    // own.
+    private readonly AsyncLocal<Context?> _runningContext = new();
+
     private bool _reportingScriptError;
 
     // Guards against unbounded script recursion (e.g. a "changed<field>" script that sets the
@@ -1831,7 +1837,17 @@ public partial class WorldModel : IGame, IGameDebug
                 $"Script execution depth exceeded {MaxScriptExecutionDepth} - this usually means a script is recursing infinitely (e.g. a \"changed<field>\" script that sets the field it's watching)");
         }
 
-        c.Source ??= script;
+        if (c.Source == null)
+        {
+            // A new context's caller is whatever script is running now. A callback (wait, on ready
+            // and so on) runs later with the context it started in, and keeps that one's caller.
+            c.Source = script;
+            c.Caller = _runningContext.Value;
+        }
+
+        // Setting it here only affects this run and what it calls: the caller's is restored when
+        // this async method returns.
+        _runningContext.Value = c;
         _scriptExecutionDepth++;
         try
         {

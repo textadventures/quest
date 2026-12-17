@@ -7,6 +7,7 @@ namespace QuestViva.Engine;
 // can show the attribute the same way: Attribute is "giveto[\"Shopkeeper\"]" for a script
 // dictionary's item. Object is the object the script ran for, when the script comes from a type
 // (Element) the object inherits it from. Statement is the first line of the statement that failed.
+// CalledFrom is what called that script, nearest first (see RuntimeErrorFrame), when anything did.
 public sealed record RuntimeError(
     string Message,
     string? Kind = null,
@@ -14,10 +15,15 @@ public sealed record RuntimeError(
     string? Attribute = null,
     string? Filename = null,
     string? Object = null,
-    string? Statement = null)
+    string? Statement = null,
+    RuntimeErrorFrame[]? CalledFrom = null)
 {
     private const string StatementKey = "QuestViva.Statement";
     private const int MaxStatementLength = 100;
+
+    // Enough to get from Core back to the author's own script, without a recursing script listing
+    // hundreds of calls.
+    internal const int MaxFrames = 5;
 
     // Remembers the statement ex came out of, unless a statement inside it already has.
     internal static void NoteStatement(Exception ex, IScript statement)
@@ -41,24 +47,20 @@ public sealed record RuntimeError(
         try
         {
             error = error with { Statement = StatementText(ex.Data[StatementKey] as IScript) };
-            if (c.Source is not { } source || Find(world, source) is not { } found)
+            if (Where(world, c) is not { } where)
             {
                 return error;
             }
 
-            var (element, attribute) = found;
-
-            var obj = element.ElemType == ElementType.ObjectType &&
-                      c.Parameters?.GetValueOrDefault("this") is Element thisElement
-                ? thisElement.Name
-                : null;
+            var frames = CallersOf(world, c);
             return error with
             {
-                Kind = GameChecker.Kind(element),
-                Element = element.Name,
-                Attribute = attribute,
-                Filename = GameChecker.LibraryFilename(element),
-                Object = obj
+                Kind = where.Kind,
+                Element = where.Element,
+                Attribute = where.Attribute,
+                Filename = where.Filename,
+                Object = where.Object,
+                CalledFrom = frames.Length > 0 ? frames : null
             };
         }
         catch (Exception)
@@ -66,6 +68,43 @@ public sealed record RuntimeError(
             // Saying where is a nicety: never let it get in the way of reporting the error itself.
             return error;
         }
+    }
+
+    // The scripts that called c's, nearest first, each at the statement that made the call. One
+    // that can't be found (a script the engine made up to run) is left out. So are the library
+    // scripts beyond the last of the game's own: the engine runs a command through Core's parser,
+    // and those calls only say how every command is run.
+    private static RuntimeErrorFrame[] CallersOf(WorldModel world, Context c)
+    {
+        var frames = new List<RuntimeErrorFrame>();
+        // Bounded by the script execution depth, as every caller is still running
+        for (var caller = c.Caller; caller != null; caller = caller.Caller)
+        {
+            if (Where(world, caller) is { } where)
+            {
+                frames.Add(where with { Statement = StatementText(caller.CurrentStatement) });
+            }
+        }
+
+        var ownCount = frames.FindLastIndex(frame => frame.Filename == null) + 1;
+        return frames.Take(Math.Min(ownCount, MaxFrames)).ToArray();
+    }
+
+    // Where c's script is, as a frame with no statement yet
+    private static RuntimeErrorFrame? Where(WorldModel world, Context c)
+    {
+        if (c.Source is not { } source || Find(world, source) is not { } found)
+        {
+            return null;
+        }
+
+        var (element, attribute) = found;
+        var obj = element.ElemType == ElementType.ObjectType &&
+                  c.Parameters?.GetValueOrDefault("this") is Element thisElement
+            ? thisElement.Name
+            : null;
+        return new RuntimeErrorFrame(GameChecker.Kind(element), element.Name, attribute,
+            GameChecker.LibraryFilename(element), obj);
     }
 
     // The element and attribute that hold script: its owner's, or failing that (an item in a
@@ -129,3 +168,13 @@ public sealed record RuntimeError(
         return line.Length > MaxStatementLength ? line[..MaxStatementLength] + "…" : line;
     }
 }
+
+// A script that led to a runtime error by calling the one that failed, or one that called it. Its
+// fields are as in RuntimeError; Statement is the one that made the call.
+public sealed record RuntimeErrorFrame(
+    string? Kind,
+    string Element,
+    string? Attribute,
+    string? Filename,
+    string? Object,
+    string? Statement = null);

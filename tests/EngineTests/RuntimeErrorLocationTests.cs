@@ -6,7 +6,7 @@ using Shouldly;
 namespace QuestViva.EngineTests;
 
 // A script error says which element and attribute it happened in, and which statement (#2335),
-// for the Editor's play-test to link to.
+// for the Editor's play-test to link to, and what called that script (#3403).
 [TestClass]
 public class RuntimeErrorLocationTests
 {
@@ -64,6 +64,26 @@ public class RuntimeErrorLocationTests
               }
             ]]></script>
           </command>
+          <command name="callouter">
+            <pattern>callouter</pattern>
+            <script><![CDATA[
+              msg ("start")
+              if (true) {
+                outer
+              }
+            ]]></script>
+          </command>
+          <command name="callremove">
+            <pattern>callremove</pattern>
+            <script><![CDATA[
+              object = NewObjectList()
+              do (remove, "script")
+            ]]></script>
+          </command>
+          <function name="outer"><![CDATA[
+            y = 2
+            broken
+          ]]></function>
           <function name="broken"><![CDATA[
             x = 1
             msg (nosuchfunctionthing.alias)
@@ -93,6 +113,8 @@ public class RuntimeErrorLocationTests
         error.Object.ShouldBeNull();
         error.Statement.ShouldBe("msg (nested.thing.alias)");
         error.Message.ShouldContain("nested.thing.alias");
+        // Core's parser ran the command, which says nothing about this game
+        error.CalledFrom.ShouldBeNull();
     }
 
     [TestMethod]
@@ -136,5 +158,32 @@ public class RuntimeErrorLocationTests
         error.Element.ShouldBe("later");
         error.Attribute.ShouldBe("script");
         error.Statement.ShouldBe("msg (nosuchlater.alias)");
+    }
+
+    [TestMethod]
+    public async Task AFunctionCalledByAFunction_SaysBothCallers_NearestFirst()
+    {
+        var error = await ErrorFromAsync("callouter");
+
+        error.Element.ShouldBe("broken");
+        error.Statement.ShouldBe("msg (nosuchfunctionthing.alias)");
+        var frames = error.CalledFrom.ShouldNotBeNull();
+        frames.Length.ShouldBe(2);
+        frames[0].ShouldBe(new RuntimeErrorFrame("function", "outer", "script", null, null, "broken"));
+        frames[1].ShouldBe(new RuntimeErrorFrame("command", "callouter", "script", null, null, "outer"));
+    }
+
+    [TestMethod]
+    public async Task ACoreScriptRunByTheGame_SaysTheGamesCall()
+    {
+        // As reported: the game runs the remove command's script without the 'multiple' variable
+        // that matching the command sets, so the error is in Core, and the fault in the caller.
+        var error = await ErrorFromAsync("callremove");
+
+        error.Element.ShouldBe("remove");
+        error.Filename.ShouldNotBeNull();
+        error.Message.ShouldContain("multiple");
+        var frame = error.CalledFrom.ShouldNotBeNull().ShouldHaveSingleItem();
+        frame.ShouldBe(new RuntimeErrorFrame("command", "callremove", "script", null, null, "do (remove, \"script\")"));
     }
 }

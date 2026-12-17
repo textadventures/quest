@@ -119,6 +119,7 @@ public class MultiScript : ScriptBase, IScriptParent, IMultiScript
     {
         foreach (var script in _scripts)
         {
+            c.CurrentStatement = script;
             try
             {
                 await script.ExecuteAsync(c);

@@ -286,7 +286,10 @@ public partial class ScriptFactory : IScriptFactory
                     }
                     else
                     {
-                        if (!Lazy)
+                        // A LazyLoadScript keeps its own line, to parse later. A function call or
+                        // an assignment is made at once even when loading lazily, and needs it
+                        // set, for a runtime error to quote it.
+                        if (newScript is not LazyLoadScript)
                         {
                             newScript.Line = line;
                         }

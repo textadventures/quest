@@ -8,7 +8,7 @@
 // and the game's own script can post on that link too. So every answer is checked here and only
 // plain strings, numbers and booleans of the expected shape get through; the Debugger escapes
 // all of them before they reach the page.
-import type { DebugDataItem, DebugError, DebugSource, DebugView } from "../../../WasmPlayer/ui-v2/src/debugger/types.ts";
+import type { DebugDataItem, DebugError, DebugErrorFrame, DebugSource, DebugView } from "../../../WasmPlayer/ui-v2/src/debugger/types.ts";
 import { debugPost, debugRequest, goToProblem } from "./editor-store.js";
 
 export { create } from "../../../WasmPlayer/ui-v2/src/debugger/debugger.ts";
@@ -37,6 +37,20 @@ function cleanError(value: unknown): DebugError | null {
     return {
         Message: value.Message,
         Element: optionalString(value.Element),
+        Attribute: optionalString(value.Attribute),
+        Object: optionalString(value.Object),
+        Filename: optionalString(value.Filename),
+        Statement: optionalString(value.Statement),
+        CalledFrom: Array.isArray(value.CalledFrom)
+            ? value.CalledFrom.map(cleanErrorFrame).filter((f): f is DebugErrorFrame => f !== null)
+            : null,
+    };
+}
+
+function cleanErrorFrame(value: unknown): DebugErrorFrame | null {
+    if (!isRecord(value) || !isString(value.Element)) return null;
+    return {
+        Element: value.Element,
         Attribute: optionalString(value.Attribute),
         Object: optionalString(value.Object),
         Filename: optionalString(value.Filename),

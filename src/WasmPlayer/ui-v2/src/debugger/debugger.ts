@@ -13,7 +13,7 @@
 // There's one Debugger per page: its elements keep their ids (#qv-debugger-list and so on), which
 // debugger.css and the tests use.
 
-import type { DebugDataItem, DebugError, DebuggerHandle, DebuggerOptions, DebugSource, DebugView, LayoutRow } from './types';
+import type { DebugDataItem, DebugError, DebugErrorFrame, DebuggerHandle, DebuggerOptions, DebugSource, DebugView, LayoutRow } from './types';
 
 export const WALKTHROUGH_TAB = 'Walkthrough';
 // The Errors tab lists the script errors printed this session (#2335). It has no object list, so
@@ -248,22 +248,30 @@ export function create(root: HTMLElement, source: DebugSource, options: Debugger
             return;
         }
         const links = source.showInEditorLinks();
-        const rows = errors.slice().reverse().map(error => {
-            let where = '';
-            if (error.Element) {
-                where = `In <b>${esc(error.Attribute ? `${error.Element} › ${error.Attribute}` : error.Element)}</b>`;
-                if (error.Object) where += ` (for ${esc(error.Object)})`;
-                if (error.Filename) where += ` in ${esc(error.Filename)}`;
-                if (links) {
-                    where += ` · <a href="#" class="qv-show-in-editor" data-element="${esc(error.Element)}"`
-                        + (error.Attribute ? ` data-attribute="${esc(error.Attribute)}"` : '')
-                        + '>Show in editor</a>';
-                }
+        // "<lead> X › attr (for obj) in file", with a Show in editor link where the source has them
+        const location = (lead: string, at: DebugErrorFrame): string => {
+            let html = `${lead} <b>${esc(at.Attribute ? `${at.Element} › ${at.Attribute}` : at.Element)}</b>`;
+            if (at.Object) html += ` (for ${esc(at.Object)})`;
+            if (at.Filename) html += ` in ${esc(at.Filename)}`;
+            if (links) {
+                html += ` · <a href="#" class="qv-show-in-editor" data-element="${esc(at.Element)}"`
+                    + (at.Attribute ? ` data-attribute="${esc(at.Attribute)}"` : '')
+                    + '>Show in editor</a>';
             }
+            return html;
+        };
+        const rows = errors.slice().reverse().map(error => {
+            const where = error.Element ? location('In', { ...error, Element: error.Element }) : '';
+            // What called the script that failed, nearest first, each at the statement that called
+            const callers = (error.CalledFrom ?? []).map(frame => '<div class="qv-debugger-error-caller">'
+                + location('called from', frame)
+                + (frame.Statement ? `, at: <code>${esc(frame.Statement)}</code>` : '')
+                + '</div>').join('');
             return '<li class="qv-debugger-error">'
                 + `<div class="qv-debugger-error-message">${esc(error.Message)}</div>`
                 + (where ? `<div class="qv-debugger-error-where">${where}</div>` : '')
                 + (error.Statement ? `<div class="qv-debugger-error-statement">at: <code>${esc(error.Statement)}</code></div>` : '')
+                + callers
                 + '</li>';
         }).join('');
         const note = total > errors.length

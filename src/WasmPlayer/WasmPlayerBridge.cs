@@ -111,21 +111,38 @@ public partial class WasmPlayerBridge
     private static readonly HashSet<string> ReportedScriptFailures = new(StringComparer.Ordinal);
 
     // "In talker › speak (for cindy), at: msg (x.alias) · Show in editor", the link carrying the
-    // element and attribute for wasm-player.js to send to the Editor. Null when it isn't known.
+    // element and attribute for wasm-player.js to send to the Editor, then a line for each script
+    // that called it: "called from greet › script, at: do (cindy, "speak") · Show in editor". Null
+    // when it isn't known.
     internal static string? ScriptErrorLocationHtml(RuntimeError error)
     {
         if (error.Element is not { } element) return null;
 
-        static string Encode(string text) => WebUtility.HtmlEncode(text);
-        var where = error.Attribute is { } attribute ? $"{element} › {attribute}" : element;
-        var html = new StringBuilder($"<span class=\"qv-error-location\">In <b>{Encode(where)}</b>");
-        if (error.Object is { } obj) html.Append($" (for {Encode(obj)})");
-        if (error.Filename is { } filename) html.Append($" in {Encode(filename)}");
-        if (error.Statement is { } statement) html.Append($", at: <code>{Encode(statement)}</code>");
-        html.Append($" · <a href=\"#\" class=\"qv-show-in-editor\" data-element=\"{Encode(element)}\"");
-        if (error.Attribute is { } attr) html.Append($" data-attribute=\"{Encode(attr)}\"");
-        html.Append(">Show in editor</a></span><br/>");
+        var html = new StringBuilder("<span class=\"qv-error-location\">");
+        AppendLocation(html, "In", element, error.Attribute, error.Object, error.Filename, error.Statement);
+        foreach (var frame in error.CalledFrom ?? [])
+        {
+            html.Append("<br/>");
+            AppendLocation(html, "called from", frame.Element, frame.Attribute, frame.Object, frame.Filename,
+                frame.Statement);
+        }
+
+        html.Append("</span><br/>");
         return html.ToString();
+    }
+
+    private static void AppendLocation(StringBuilder html, string lead, string element, string? attribute,
+        string? obj, string? filename, string? statement)
+    {
+        static string Encode(string text) => WebUtility.HtmlEncode(text);
+        var where = attribute is not null ? $"{element} › {attribute}" : element;
+        html.Append($"{lead} <b>{Encode(where)}</b>");
+        if (obj is not null) html.Append($" (for {Encode(obj)})");
+        if (filename is not null) html.Append($" in {Encode(filename)}");
+        if (statement is not null) html.Append($", at: <code>{Encode(statement)}</code>");
+        html.Append($" · <a href=\"#\" class=\"qv-show-in-editor\" data-element=\"{Encode(element)}\"");
+        if (attribute is not null) html.Append($" data-attribute=\"{Encode(attribute)}\"");
+        html.Append(">Show in editor</a>");
     }
 
     // The errors this play session has reported, for the Debugger's Errors view. A restart starts
