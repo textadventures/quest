@@ -28,6 +28,9 @@
         <None Include="..\PlayerCoreTests\headless.aslx" Link="headless.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
+        <None Include="..\PlayerCoreTests\headlessobjectpane.aslx" Link="headlessobjectpane.aslx">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
         <None Include="..\PlayerCoreTests\check.aslx" Link="check.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>

@@ -13,7 +13,8 @@ namespace QuestViva.Cli;
 //
 // Unless textOnly, a step also gives what a browser player sees beside the text: the exits when the
 // game shows its compass (many games leave them out of their room descriptions for that reason),
-// and the status pane, such as score and health, when it shows its panes.
+// and, when it shows its panes, the status pane, such as score and health, and the objects in each of
+// the game's own object panes (AddObjectPane).
 internal sealed class McpGame(FileInfo? game, int? seed, bool textOnly = false)
 {
     private const string NoGame =
@@ -342,6 +343,14 @@ internal sealed class McpGame(FileInfo? game, int? seed, bool textOnly = false)
         if (!textOnly && step is { PanesVisible: true, Finished: false, Status.Count: > 0 })
         {
             result.Append("[Status: ").AppendJoin(" | ", step.Status).Append("]\n");
+        }
+
+        if (!textOnly && step is { PanesVisible: true, Finished: false })
+        {
+            foreach (var pane in step.ObjectPanes.Where(p => p.Objects.Count > 0))
+            {
+                result.Append('[').Append(pane.Title).Append(": ").AppendJoin(", ", pane.Objects).Append("]\n");
+            }
         }
 
         if (step.PendingMenu is { Inline: false } menu)

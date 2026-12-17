@@ -110,6 +110,67 @@ public class HeadlessSessionTests
         Assert.AreEqual("room", await session.EvaluateAsync("player.parent.name"));
     }
 
+    [TestMethod]
+    public async Task ObjectPanesListTheirObjects()
+    {
+        var session = await StartAsync("headlessobjectpane.aslx");
+        var pane = session.Opening.ObjectPanes.Single();
+        Assert.AreEqual("holdall", pane.Id);
+        Assert.AreEqual("Hold-all", pane.Title);
+        CollectionAssert.AreEqual(new[] { "comb" }, pane.Objects.ToList());
+        // hidefrominventory takes the hold-all and its contents out of the inventory, so the pane
+        // is the only place they show.
+        CollectionAssert.AreEqual(new[] { "brass lamp" }, session.Opening.Inventory.ToList());
+
+        var step = await session.SendAsync("pack");
+        CollectionAssert.AreEqual(new[] { "comb", "brass lamp" }, step.ObjectPanes.Single().Objects.ToList());
+
+        step = await session.SendAsync("hidepane");
+        Assert.IsEmpty(step.ObjectPanes);
+    }
+
+    // The engine never raises the list of a pane whose function fails, but a browser player still
+    // shows the pane, empty.
+    [TestMethod]
+    public async Task AnObjectPaneWhoseFunctionFailsIsEmpty()
+    {
+        var session = await StartAsync("headlessobjectpane.aslx");
+        var step = await session.SendAsync("brokenpane");
+        StringAssert.Contains(step.Text, "The pane is broken");
+        CollectionAssert.AreEqual(new[] { "holdall", "broken" }, step.ObjectPanes.Select(p => p.Id).ToList());
+        Assert.IsEmpty(step.ObjectPanes[1].Objects);
+    }
+
+    [TestMethod]
+    public async Task ObjectPaneTitlesAreOneLineOrTheirId()
+    {
+        var session = await StartAsync("headlessobjectpane.aslx");
+        var step = await session.SendAsync("otherpanes");
+        CollectionAssert.AreEqual(new[] { "Hold-all", "untitled", "Big bag" }, step.ObjectPanes.Select(p => p.Title).ToList());
+    }
+
+    [TestMethod]
+    public async Task ObjectPanesAreKeptThroughARestart()
+    {
+        var session = await StartAsync("headlessobjectpane.aslx");
+        await session.SendAsync("pack");
+        await session.SendAsync("restart");
+        var step = await session.SendAsync("1");
+        Assert.IsTrue(step.Restarted);
+        CollectionAssert.AreEqual(new[] { "comb" }, step.ObjectPanes.Single().Objects.ToList());
+    }
+
+    [TestMethod]
+    public async Task ObjectPanesComeBackWithASavedGame()
+    {
+        var session = await StartWithOptionsAsync("headlessobjectpane.aslx");
+        await session.SendAsync("pack");
+        var save = await session.SaveAsync();
+
+        var loaded = await StartWithOptionsAsync("headlessobjectpane.aslx", save);
+        CollectionAssert.AreEqual(new[] { "comb", "brass lamp" }, loaded.Opening.ObjectPanes.Single().Objects.ToList());
+    }
+
     // Games published with Quest 5's Core keep its restart command, which restarts through JS.eval.
     [TestMethod]
     public async Task OlderCoresRestartIsFollowed()

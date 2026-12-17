@@ -26,8 +26,9 @@ Each response also ends with what a browser player sees beside the text:
 
 - When the game shows its compass, the exits that would be lit, such as `[Exits: north, south, up]`. Many games leave exits out of their room descriptions because the compass shows them, so without this an agent has to guess directions.
 - When the game shows its side panes and has a status pane, its lines, such as `[Status: Score: 2 | Health: 100%]`.
+- When the game shows its side panes, each of its own object panes (`AddObjectPane`) that has anything in it, by its title, such as `[Hold-all: comb, lamp]`. A game may hide a hold-all's objects from the inventory, so without this an agent can't see what's in it. A pane the game has hidden with `SetPaneVisible` is left out.
 
-`--text-only` leaves both out, for a game played purely from its text.
+`--text-only` leaves them all out, for a game played purely from its text.
 
 ### Debug tools
 

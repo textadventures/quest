@@ -19,6 +19,10 @@ public enum HeadlessOutputKind
 // game cleared the screen.
 public sealed record HeadlessOutput(HeadlessOutputKind Kind, string Text);
 
+// A pane of the game's own that lists objects as the Inventory pane does (AddObjectPane in
+// CoreOutput.aslx): its ID, its heading, and its objects as display names.
+public sealed record HeadlessObjectPane(string Id, string Title, IReadOnlyList<string> Objects);
+
 // What the host can do that a headless session otherwise says isn't available. With Saving, a save
 // command sets HeadlessStep.SaveRequested for the host to call SaveAsync. With Transcripts, the
 // session tracks whether the game wants a transcript kept (TranscriptOn, TranscriptName) and
@@ -58,6 +62,11 @@ public sealed class HeadlessStep
 
     // The status pane's lines, such as "Score: 5", if the game has any.
     public IReadOnlyList<string> Status { get; init; } = [];
+
+    // The game's own object panes, in the order it added them, leaving out any it has hidden with
+    // SetPaneVisible. A pane's title is on one line, or is its ID if it has none. A game with an object pane may hide its objects from the inventory, so this
+    // can be the only place a player sees them.
+    public IReadOnlyList<HeadlessObjectPane> ObjectPanes { get; init; } = [];
     public bool PanesVisible { get; init; }
     public bool CompassVisible { get; init; }
 
@@ -113,6 +122,9 @@ public sealed partial class HeadlessSession
     private List<ListData> _exits = [];
     private List<ListData> _objects = [];
     private List<ListData> _inventory = [];
+
+    // Each object pane's objects by its ID, as the engine last raised them.
+    private Dictionary<string, List<ListData>> _objectPanes = [];
 
     private HeadlessSession(GameData gameData, int seed, HeadlessOptions options)
     {
@@ -201,6 +213,13 @@ public sealed partial class HeadlessSession
                 OnUpdateList(listType, items);
             }
         };
+        game.UpdatePaneList += (paneId, items) =>
+        {
+            if (game == _game)
+            {
+                _objectPanes[paneId] = items;
+            }
+        };
         game.Finished += () =>
         {
             if (game == _game)
@@ -242,6 +261,7 @@ public sealed partial class HeadlessSession
         _exits = [];
         _objects = [];
         _inventory = [];
+        _objectPanes = [];
 
         if (!await game.Initialise(player))
         {
@@ -459,6 +479,7 @@ public sealed partial class HeadlessSession
             Objects = DisplayNames(_objects.Where(o => !exitKeys.Contains(ListKey(o)))),
             Inventory = DisplayNames(_inventory),
             Status = _player.Status,
+            ObjectPanes = ObjectPanes(),
             PanesVisible = panesVisible,
             CompassVisible = panesVisible && _world?.Game.Fields.GetAsType<bool>("turnoffcompass") != true
         };
@@ -479,6 +500,36 @@ public sealed partial class HeadlessSession
                 break;
         }
     }
+
+    // Only Quest 5 and later games have object panes. AddObjectPane keeps them in game.objectpanes,
+    // and AddPane keeps every pane's title in game.custompanes, in the order the player shows them;
+    // SetPaneVisible keeps the hidden ones in game.hiddenparts. A pane whose function has failed
+    // still shows, empty, as it does in a browser player, though the engine never raised its list.
+    private List<HeadlessObjectPane> ObjectPanes()
+    {
+        if (_world?.Game.Fields.Get("objectpanes") is not IDictionary<string, string> { Count: > 0 } objectPanes
+            || _world.Game.Fields.Get("custompanes") is not IDictionary<string, string> titles)
+        {
+            return [];
+        }
+
+        var hidden = _world.Game.Fields.Get("hiddenparts") is QuestList<string> parts ? parts : [];
+        return titles
+            .Where(p => objectPanes.ContainsKey(p.Key) && !hidden.Contains(p.Key))
+            .Select(p => new HeadlessObjectPane(p.Key, PaneTitle(p.Key, p.Value),
+                DisplayNames(_objectPanes.GetValueOrDefault(p.Key) ?? [])))
+            .ToList();
+    }
+
+    // A pane's title on one line, or its ID if it has none.
+    private static string PaneTitle(string id, string html)
+    {
+        var title = WhitespaceRegex().Replace(HtmlToText(html), " ").Trim();
+        return title.Length > 0 ? title : id;
+    }
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex WhitespaceRegex();
 
     // Quest 1–4 list items have no element id, only a name.
     private static string ListKey(ListData item) => item.ElementId ?? "name:" + item.ElementName;
