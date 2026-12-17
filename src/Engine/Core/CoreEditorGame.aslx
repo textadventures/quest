@@ -105,6 +105,15 @@
       </control>
 
       <control>
+        <controltype>number</controltype>
+        <caption>[EditorGameMaxscore]</caption>
+        <attribute>maxscore</attribute>
+        <onlydisplayif>game.showscore</onlydisplayif>
+        <minimum>0</minimum>
+        <width>80</width>
+      </control>
+
+      <control>
         <controltype>checkbox</controltype>
         <caption>[EditorGameHealth]</caption>
         <attribute>showhealth</attribute>

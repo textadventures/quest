@@ -207,6 +207,12 @@
         <None Update="statusattributepinmaxtest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
+        <None Update="statusattributemaxscoretest.aslx">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
+        <None Update="statusattributemaxscorecustomtest.aslx">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
         <None Update="gridexitvisibilitytest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>

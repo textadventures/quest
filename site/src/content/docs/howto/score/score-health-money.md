@@ -24,6 +24,7 @@ Each feature also shows the settings that go with it:
 
 | Feature | Also adds |
 |---|---|
+| Score | "Maximum score" on the game's _Features_ tab. See [Showing the maximum score](#showing-the-maximum-score) |
 | Health | "Script to run when health reaches zero" on the game's _Player_ tab, and "Change health by" on every edible object's _Edible_ tab |
 | Money | "Format for money" on the game's _Player_ tab, "Starting money" on the player object's _Player_ tab, and "Price" on every object's _Inventory_ tab |
 
@@ -129,6 +130,21 @@ Your score is 6.
 1 for Jumping for joy
 5 for Crossing the chasm
 ```
+
+### Showing the maximum score
+
+If your game has a fixed number of points to earn, the status pane can show the score out of that number, such as "Score: 5/10":
+
+1. Select the `game` object, and open the _Features_ tab.
+2. Below "Score", type the total in "Maximum score".
+
+To show the score on its own again, set "Maximum score" to 0. In code, the maximum is `game.maxscore`. A script can change it, for example when the player finds a hidden part of the game:
+
+```quest
+game.maxscore = 12
+```
+
+If you give the score your own format, as in [Changing how they are displayed](#changing-how-they-are-displayed), Quest Viva doesn't add the maximum to it. To show it with your format, put the total in the format, such as `Points: !/10`.
 
 ## Health
 

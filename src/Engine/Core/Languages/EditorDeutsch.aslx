@@ -149,6 +149,7 @@
   <template name="EditorGameMapadynamically">Eine Karte anzeigen, die sich beim Erkunden selbst zeichnet</template>
   <template name="EditorGamePictureframe">Einen Bilderrahmen über dem Text anzeigen</template>
   <template name="EditorGameScore">Punkte: Der Spieler kann je nach Erfolg Punkte erhalten</template>
+  <template name="EditorGameMaxscore">Höchstpunktzahl (0 für keine)</template>
   <template name="EditorGameHealth">Gesundheit: Der Spieler besitzt eine Gesundheit, die sich faktorenabhängig verschlechtern, sowie verbessern kann</template>
   <template name="EditorGameMoney">Geld: Der Spieler kann Geld erwerben und ausgeben</template>
   <template name="EditorGameMoneyformat">Geldformat</template>
