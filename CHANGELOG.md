@@ -1,5 +1,33 @@
 # Changelog
 
+## [6.2.0-beta.6](https://github.com/textadventures/quest/compare/v6.2.0-beta.5...v6.2.0-beta.6) (2026-12-17)
+
+
+### Features
+
+* **Editor:** branch a walkthrough from any step ([#3473](https://github.com/textadventures/quest/issues/3473)) ([97ac376](https://github.com/textadventures/quest/commit/97ac376b544cc940f16468387a1d1f09ea9a8225))
+* **Editor:** choose the order of objects in the panes and lists ([#3479](https://github.com/textadventures/quest/issues/3479)) ([2bace5b](https://github.com/textadventures/quest/commit/2bace5b231ede224170bb4546e6af760a18eb3ea))
+* **Editor:** open a docs page's example game in the editor ([#3480](https://github.com/textadventures/quest/issues/3480)) ([53f37ac](https://github.com/textadventures/quest/commit/53f37ac5df14a223332d6cfc531d93520e3b0e6b))
+* **Editor:** Preview remembers whether to open in the pane or a new tab ([#3478](https://github.com/textadventures/quest/issues/3478)) ([94b01da](https://github.com/textadventures/quest/commit/94b01dabc6b553e50ab7e452cb6e0905463673e4))
+* **Editor:** save a Preview as a walkthrough, and replay after a walkthrough's Play ([#3471](https://github.com/textadventures/quest/issues/3471)) ([447ee6e](https://github.com/textadventures/quest/commit/447ee6ef93e6a9a9329def5e4672cacf32134815))
+* **Editor:** show whether a local draft is backed up ([#3450](https://github.com/textadventures/quest/issues/3450)) ([17f3a22](https://github.com/textadventures/quest/commit/17f3a226c8f8a6fd3696f2abdc8016a1ebea0315))
+* **Editor:** sort attributes by clicking a column header ([#3443](https://github.com/textadventures/quest/issues/3443)) ([3f391d8](https://github.com/textadventures/quest/commit/3f391d8f2f559a57548bcca7bc5a4dc39e41ccfa))
+* **Editor:** walkthroughs remember their output, and mark the first step that changed ([#3472](https://github.com/textadventures/quest/issues/3472)) ([be17040](https://github.com/textadventures/quest/commit/be170407516d920849d45a48dcbd6fc274630b62))
+* **Player:** a pane of the game's own that lists objects like the Inventory pane ([#3474](https://github.com/textadventures/quest/issues/3474)) ([75a6610](https://github.com/textadventures/quest/commit/75a6610e6c2023f31cd411bfd4736419d551b690))
+* **Player:** let authors set a background picture for the map ([#3448](https://github.com/textadventures/quest/issues/3448)) ([fffee9c](https://github.com/textadventures/quest/commit/fffee9c53b438eb2bf1fdaa5eea70782029666d9))
+* **Player:** let authors set the map's starting zoom ([#3444](https://github.com/textadventures/quest/issues/3444)) ([36e4575](https://github.com/textadventures/quest/commit/36e4575529954fb2d53257e6d20b4452c9eb80d4))
+* **Player:** let authors use a picture for the player on the map ([#3445](https://github.com/textadventures/quest/issues/3445)) ([14c9669](https://github.com/textadventures/quest/commit/14c9669c4e299d20ece1142e955a1a44b665aa58))
+* **Player:** say what called the script when a play-test error happens ([#3477](https://github.com/textadventures/quest/issues/3477)) ([ace37d4](https://github.com/textadventures/quest/commit/ace37d48a9c15e8038ef2c2bc8bb77b5e144f3be))
+* show the game's own object panes in qv serve and qv mcp ([#3476](https://github.com/textadventures/quest/issues/3476)) ([8bec24d](https://github.com/textadventures/quest/commit/8bec24d8c4d3f6cbe2a42d7d5cb52270730afe1b))
+
+
+### Bug Fixes
+
+* **Editor:** add a button to remove a picture or file setting ([#3468](https://github.com/textadventures/quest/issues/3468)) ([9b82019](https://github.com/textadventures/quest/commit/9b82019f6e68a99356664f67a02e120d848d158d))
+* **Editor:** fix the "Not backed up" chip's accessibility and narrow layout ([#3458](https://github.com/textadventures/quest/issues/3458)) ([ad465b5](https://github.com/textadventures/quest/commit/ad465b5d02fd4c9541dbff4331852b680103a5bb))
+* **Editor:** show a picture again after its file is replaced ([#3469](https://github.com/textadventures/quest/issues/3469)) ([54d7677](https://github.com/textadventures/quest/commit/54d76778d91cb4e80c2bd0ce4f2da5903d5cc6b9))
+* **Player:** scroll to a timer's output when the player is at the end ([#3440](https://github.com/textadventures/quest/issues/3440)) ([f29cbb5](https://github.com/textadventures/quest/commit/f29cbb50b07bca6a459c2bf904e27a247bd52664))
+
 ## [6.2.0-beta.5](https://github.com/textadventures/quest/compare/v6.2.0-beta.4...v6.2.0-beta.5) (2026-12-13)
 
 
