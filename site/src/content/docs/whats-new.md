@@ -24,6 +24,8 @@ Preview now plays your game in a pane beside the properties, in the editor and t
 
 Walkthroughs can now remember what the game printed. Click **Accept new output** after a walkthrough's **Play**, and each later **Play** points out the first step whose output changed, so you catch changes you didn't mean without writing an assertion for each one. `qv walkthrough` checks the output too, and `qv walkthrough --accept` keeps the new output. See [Checking the output](/howto/testing/walkthroughs#checking-the-output).
 
+To try something different partway through a walkthrough, click **Branch from here** on one of its steps. The steps after it move into a sub-walkthrough, and you get a new, empty branch to record into. Your walkthroughs become a tree of the ways through your game. See [Branching from a step](/howto/testing/walkthroughs#branching-from-a-step).
+
 The Debugger now opens below the editor, across the whole window, instead of over the game in the Preview. It still updates after every turn, and its "Show in editor" button takes you from an object in the running game to the same object in the editor. See [Debugging your game](/howto/testing/debugging).
 
 ### Drawing on the map by room

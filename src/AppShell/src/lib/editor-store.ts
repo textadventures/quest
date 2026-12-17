@@ -1517,6 +1517,19 @@ export function acceptWalkthroughOutput(name: string): void {
     refreshUndoRedo();
 }
 
+// Branch from here (#3320): splits the walkthrough after its own step `step` (0-based), moving the
+// steps after it into a sub-walkthrough, and selects the new, empty branch beside it, ready to
+// Record into. One undo step.
+export function branchWalkthrough(name: string, step: number): void {
+    if (!_bridge) return;
+    const result = afterCreate(_bridge.BranchWalkthrough(name, step));
+    if (result.startsWith("error:")) {
+        showToast(t("listEditor.branchFailed", { error: result.slice(6) }), "error");
+        return;
+    }
+    forgetWalkthroughOutput(name);
+}
+
 function forgetWalkthroughOutput(name: string): void {
     walkthroughOutputs.update(map => {
         const rest = { ...map };

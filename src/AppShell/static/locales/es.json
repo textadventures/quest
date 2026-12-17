@@ -429,6 +429,9 @@
     "listEditor.acceptOutput": "Aceptar la nueva salida",
     "listEditor.acceptOutputTitle": "Guardar la salida de esta ejecución como la salida grabada de la solución",
     "listEditor.acceptFailed": "No se pudo guardar la salida: {error}",
+    "listEditor.branch": "Ramificar desde aquí",
+    "listEditor.branchTitle": "Crear una rama nueva tras este paso: los pasos siguientes pasan a una subsolución, y una segunda subsolución vacía es la rama nueva",
+    "listEditor.branchFailed": "No se pudo ramificar la solución: {error}",
 
     "scriptDictionaryEditor.inheritedReadOnly": "Este diccionario de programas es heredado — solo lectura.",
     "scriptDictionaryEditor.emptyValue": "(vacío)",

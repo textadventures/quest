@@ -3080,6 +3080,26 @@ public partial class WasmEditorBridge
         }
     }
 
+    // Branch from here on a walkthrough's step (0-based, among its own steps): see
+    // EditorController.BranchWalkthrough. Returns the new, empty branch's name.
+    [JSExport]
+    public static string BranchWalkthrough(string name, int step)
+    {
+        if (_controller == null)
+        {
+            return "error:Not initialised";
+        }
+
+        try
+        {
+            return _controller.BranchWalkthrough(name, step).Branch;
+        }
+        catch (Exception ex)
+        {
+            return $"error:{ex.Message}";
+        }
+    }
+
     // Keeps a walkthrough run's output, a JSON array of entries, as the walkthrough's recorded
     // output (EditorController.SetWalkthroughOutput): the walkthrough's Accept after its Play.
     [JSExport]
