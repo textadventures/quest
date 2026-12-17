@@ -129,6 +129,10 @@ To run it: a new `Bridge.RunSteps(stepsJson)` beside `RunWalkthrough`, with `Wal
 
 **Marking the first changed turn**: after each replayed step, compare its output text with the recorded text. Mark the first that differs with a notice through the UI adapter, and report its index in `state`.
 
+**Starting from a walkthrough** (#3320): when a Preview's walkthrough Play runs every step (`WasmPlayerBridge.LastRunCompleted`), the player keeps the walkthrough's name (`replayBase`) and starts the record afresh. Replay to here then restarts with the kept seed, runs the walkthrough, and replays the record after it. The record carries the name (`walkthrough` in `currentReplayRecord`), so a move to a tab does the same. The walkthrough's own output isn't compared: it has no recorded output yet (part 2 of #3320).
+
+**Save as walkthrough** (#3320): the pane header asks the player for the record (`replay-record-request`, as a move to a tab does), and `walkthrough-steps.ts` turns it into walkthrough lines: a command's elapsed time becomes a `tick:` before it, and its metadata is left out, as a walkthrough line can't carry it. The author names it in the Add walkthrough dialog, and `CreateWalkthroughWithSteps` makes it in one undo step: a sub-walkthrough of `replayBase` if there is one, with the record's seed unless that's the seed the parent plays with anyway.
+
 ### 7. Layout
 
 Reuse the map's dock code.
@@ -173,6 +177,6 @@ Run `find-affected-tests.mjs` on each AppShell PR as usual.
 
 - Is the pane the default from the first release, or does Preview remember the last choice (pane or new tab)? Step 4 makes the pane the default, with **Open in new tab** in the Preview button's menu.
 - Does a plain Restart keep the seed or pick a new one? This plan keeps the game's choice (a new one) for Restart and reuses the seed only for Replay.
-- Should `tick:N` become a documented walkthrough step? Recorded walkthroughs of timer games have the same gap, and `qv walkthrough` would gain it too. This plan keeps it internal for now.
+- Should `tick:N` become a documented walkthrough step? Recorded walkthroughs of timer games have the same gap, and `qv walkthrough` would gain it too. This plan kept it internal. #3320 made `tick:N`, `wait:`, `pause:` and `cancel:` walkthrough steps, for the Preview pane's **Save as walkthrough**: `WalkthroughRunner` now runs a game file's walkthrough through the same step loop as a replay (`FromWalkthrough` marks which lines are commands), and `HeadlessWalkthrough` takes `tick:` and `cancel:`, and ignores `wait:` and `pause:`, as it ends waits by itself.
 - Is losing transcripts in the Electron pane acceptable, or should the pane's port carry them to the editor window? Step 5 leaves them out: Open in new window has them.
 - How long does a replay take on a long session? The design doc's "save every few turns" idea stays in reserve until step 6 gives numbers.

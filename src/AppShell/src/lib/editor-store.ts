@@ -19,9 +19,12 @@ import { t, tPlural, locale } from "./i18n";
 import type { MapData } from "./map";
 import { loadMapOpen, mapOpenByDefault, saveMapOpen } from "./map-open-store";
 import { newHandoffToken } from "./handoff-token";
+import { readReplayRecord, walkthroughLines } from "./walkthrough-steps";
 import type { TreeNode, EditorDataResponse, ScriptBlockData, ScriptCommandCategoriesData, ExpressionTemplateData, ExpressionTemplate, FullAttributeData, ExitsData, VerbInfo, ExpressionFunctionInfo, TextProcessorCommand, FeatureLeftover, CheckProblem, OrderedListItem } from "./types";
 
-export type AddElementModalState = { type: "room" | "object" | "page" | "function" | "timer" | "walkthrough" | "template" | "dynamictemplate" | "type"; parent: string | null; folder: string | null } | null;
+// fromPreview: the walkthrough is the Preview pane's Save as walkthrough, with these steps and seed
+// (-1 for the parent's).
+export type AddElementModalState = { type: "room" | "object" | "page" | "function" | "timer" | "walkthrough" | "template" | "dynamictemplate" | "type"; parent: string | null; folder: string | null; fromPreview?: { steps: string[]; seed: number } } | null;
 
 let _bridge: WasmBridge | null = null;
 let _adapter: FileAdapter | null = null;
@@ -1008,7 +1011,8 @@ let _previewLink: PreviewLink | null = null;
 // window's electronApp. A desktop build without it keeps the Preview window.
 const electronPreviewPlayerUrl = isElectron() ? window.electronApp?.previewPlayerUrl : undefined;
 export const previewPaneAvailable = !isElectron() || !!electronPreviewPlayerUrl;
-export interface PreviewPaneState { src: string; key: number; started: boolean; canDebug: boolean; canReplay: boolean; replaying: boolean; steps: number }
+// walkthrough: the walkthrough the pane's game started by playing, which steps were played after
+export interface PreviewPaneState { src: string; key: number; started: boolean; canDebug: boolean; canReplay: boolean; replaying: boolean; steps: number; walkthrough: string | null }
 export const previewPane = writable<PreviewPaneState | null>(null);
 let _previewPaneKey = 0;
 // What the pane's next frame starts with, sent once it's connected
@@ -1187,7 +1191,7 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
     _previewPaneStart = start;
     _previewPaneWalkthrough = walkthrough != null;
     const dark = document.documentElement.classList.contains("dark");
-    previewPane.set({ src: `${electronPreviewPlayerUrl ?? wasmPlayerUrl}?source=editor&embed=1&scheme=${dark ? "dark" : "light"}`, key: ++_previewPaneKey, started: false, canDebug: false, canReplay: false, replaying: false, steps: 0 });
+    previewPane.set({ src: `${electronPreviewPlayerUrl ?? wasmPlayerUrl}?source=editor&embed=1&scheme=${dark ? "dark" : "light"}`, key: ++_previewPaneKey, started: false, canDebug: false, canReplay: false, replaying: false, steps: 0, walkthrough: null });
     previewPaneFocusPending.set(true);
 }
 
@@ -1207,7 +1211,7 @@ export async function connectPreviewPane(port: MessagePort): Promise<void> {
     link.onMessage(async (data) => {
         if (data.type === "state") {
             if (_paneLink !== paneLink) return;
-            previewPane.update(p => p && { ...p, started: !!data.started, canDebug: !!data.canDebug, canReplay: !!data.canReplay, replaying: !!data.replaying, steps: Number(data.steps) || 0 });
+            previewPane.update(p => p && { ...p, started: !!data.started, canDebug: !!data.canDebug, canReplay: !!data.canReplay, replaying: !!data.replaying, steps: Number(data.steps) || 0, walkthrough: typeof data.walkthrough === "string" && data.walkthrough ? data.walkthrough : null });
             if (!data.started) return;
             if (!paneLink.running && _debuggerWatching) link.post({ type: "debug-watch", on: true });
             paneLink.running = true;
@@ -1302,6 +1306,26 @@ export function restartPreview(): void {
 export function replayPreview(): void {
     _previewLink?.post({ type: "replay" });
     previewPaneFocusPending.set(true);
+}
+
+// Save as walkthrough: asks the pane's player for what Replay to here would replay, and has the
+// author name a walkthrough with those steps. When the Preview started by playing a walkthrough
+// to the end, the new one is its sub-walkthrough, with only the steps played after it. Otherwise
+// it gets the seed the Preview's game started with, so it plays with the same random numbers.
+export async function savePreviewAsWalkthrough(): Promise<void> {
+    if (!_bridge) return;
+    const record = readReplayRecord(await requestPaneReplayRecord());
+    const steps = record ? walkthroughLines(record) : [];
+    if (!record || steps.length === 0) {
+        showToast(t("previewPane.saveNothing"), "error");
+        return;
+    }
+    const parent = record.walkthrough;
+    // A sub-walkthrough plays with its parent's seed (or Play's default), which the Preview's game
+    // started with too, unless the parent's has changed since
+    const parentSeed = parent == null ? -1 : _bridge.GetWalkthroughSeed(parent);
+    const inherited = parent != null && record.seed === (parentSeed >= 0 ? parentSeed : WALKTHROUGH_SEED);
+    addElementModal.set({ type: "walkthrough", parent, folder: null, fromPreview: { steps, seed: inherited ? -1 : record.seed } });
 }
 
 // The player's own Debugger dialog, in the pane's frame: on a narrow window, where the frame fills
@@ -2875,6 +2899,14 @@ export function createVerb(parent: string | null): string {
 export function createWalkthrough(name: string, parent: string | null = null): string {
     if (!_bridge) return "error:not loaded";
     return afterCreate(_bridge.CreateWalkthrough(name, parent ?? ""));
+}
+
+// The Preview pane's Save as walkthrough, once the author has named it (see savePreviewAsWalkthrough)
+export function createWalkthroughFromPreview(name: string, parent: string | null, fromPreview: { steps: string[]; seed: number }): string {
+    if (!_bridge) return "error:not loaded";
+    const result = afterCreate(_bridge.CreateWalkthroughWithSteps(name, parent ?? "", JSON.stringify(fromPreview.steps), fromPreview.seed));
+    if (result.startsWith("error:")) showToast(t("previewPane.saveFailed", { error: result.slice(6) }), "error");
+    return result;
 }
 
 export function createTemplate(name: string): string {

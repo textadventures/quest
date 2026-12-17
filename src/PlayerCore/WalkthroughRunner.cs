@@ -17,9 +17,10 @@ public class WalkthroughRunner
     /// </summary>
     /// <param name="Command">
     /// Whether the step is something the player typed (or a link sent) as a command, which is sent
-    /// as it is, however it starts. Other steps are menu:, answer:, event:, and these, which only
-    /// a step list has: tick:N (N seconds of game time), wait: and pause: (the player ended a wait
-    /// or pause) and cancel: (the player cancelled a menu).
+    /// as it is, however it starts. Other steps are a walkthrough's (menu:, answer:, assert:,
+    /// event: and so on), including the ones Replay to here records: tick:N (N seconds of game
+    /// time), wait: and pause: (the player ended a wait or pause) and cancel: (the player cancelled
+    /// a menu). A walkthrough in the game file can have those too (see FromWalkthrough).
     /// </param>
     public record Step(
         string Text,
@@ -40,6 +41,7 @@ public class WalkthroughRunner
     private bool _questionInline;
     private string _questionCaption = "";
     private bool _waiting;
+    private int _delay;
 
     // Runs a walkthrough from the game file.
     public WalkthroughRunner(IGameDebug game, string walkthrough)
@@ -50,9 +52,8 @@ public class WalkthroughRunner
     }
 
     // Runs a list of steps that isn't in the game file: the editor Preview's Replay to here
-    // (docs/preview-pane-and-replay.md, decision 6). As well as a walkthrough's steps, a step
-    // list can have tick:N, which passes N seconds of game time, as the player's clock did
-    // between two inputs.
+    // (docs/preview-pane-and-replay.md, decision 6). Unlike a walkthrough's lines, its steps say
+    // which are commands, and carry each command's elapsed time and metadata.
     public WalkthroughRunner(IGameDebug game, IReadOnlyList<Step> steps)
     {
         _gameDebug = game;
@@ -79,108 +80,22 @@ public class WalkthroughRunner
 
     public async Task Run()
     {
-        if (_steps != null)
-        {
-            await RunStepList(_steps);
-            return;
-        }
-
-        var delay = 0;
-        var dateStart = DateTime.Now;
-
-        // The game can already be holding the turn when the walkthrough starts: a start script's
-        // wait, say, which the player calls BeginWait for before Run. Click it through first, as
-        // after any step - running steps alongside the suspended script would leave the rest of
-        // that script to run whenever something next finished a wait, if at all (#3042). A menu
-        // or question already showing needs no help here: the first step answers it.
-        if (_waiting || _pausing)
-        {
-            await FinishStep();
-        }
-
-        foreach (var cmd in _gameDebug.Walkthroughs.Walkthroughs[_walkthrough!].Steps)
-        {
-            if (_cancelled)
-            {
-                break;
-            }
-
-            if (_showingMenu)
-            {
-                await SetMenuResponse(cmd);
-            }
-            else if (_showingQuestion)
-            {
-                await SetQuestionResponse(cmd);
-            }
-            else if (cmd.StartsWith("menu:"))
-            {
-                await SetBlockMenuResponse(cmd[5..]);
-            }
-            else if (cmd.StartsWith("answer:"))
-            {
-                // Ask (...) { } is a menu underneath, which IPlayer.ShowQuestion never hears about.
-                throw new Exception("No question is waiting for an answer: " +
-                                    "for Ask (...) { }, use event:ShowMenuResponse;<key>");
-            }
-            else if (cmd.StartsWith("assert:"))
-            {
-                var expr = cmd.Substring(7);
-                WriteLine("<br><b>Assert:</b> " + expr);
-                if (await _gameDebug.AssertAsync(expr))
-                {
-                    WriteLine("<br><span style=\"color:green\"><b>Pass</b></span>");
-                }
-                else
-                {
-                    WriteLine("<br><span style=\"color:red\"><b>Failed</b></span>");
-                    return;
-                }
-            }
-            else if (cmd.StartsWith("label:"))
-            {
-                // ignore
-            }
-            else if (cmd.StartsWith("delay:"))
-            {
-                delay = int.Parse(cmd[6..].Trim());
-            }
-            else if (cmd.StartsWith("event:"))
-            {
-                var eventData = cmd.Substring(6).Split(';', 2);
-                var eventName = eventData[0];
-                var param = eventData[1];
-                await _game.SendEvent(eventName, param);
-            }
-            else if (cmd.StartsWith("runtime:"))
-            {
-                var dateEnd = DateTime.Now;
-                var diff = dateEnd.Subtract(dateStart);
-                var res = $"{diff.Hours}:{diff.Minutes}:{diff.Seconds}";
-                WriteLine("Walkthrough Runtime: " + res);
-            }
-            else
-            {
-                await _game.SendCommand(cmd);
-            }
-
-            await FinishStep();
-
-            if (_cancelled)
-            {
-                break;
-            }
-
-            await Task.Delay(delay);
-        }
-
-        // Runs any tick that arrived during the last step, which would otherwise be dropped - and
-        // the player's timer only restarts once the engine asks for the next tick.
-        if (!_cancelled)
-        {
-            await FinishStep();
-        }
+        await RunStepList(_steps ?? _gameDebug.Walkthroughs.Walkthroughs[_walkthrough!].Steps.Select(FromWalkthrough).ToList());
     }
+
+    // Whether every step ran: the walkthrough wasn't cancelled, and no assert failed. A step that
+    // couldn't run throws from Run instead.
+    public bool Completed { get; private set; }
+
+    // The steps a walkthrough's own lines can start with. Anything else is a command.
+    private static readonly string[] StepPrefixes =
+        ["menu:", "answer:", "assert:", "label:", "delay:", "event:", "runtime:", "tick:"];
+
+    // A line of a walkthrough in the game file, as a step. As well as commands and the steps that
+    // answer menus and questions, a walkthrough can have the steps Replay to here records (see
+    // Step): tick:N, wait:, pause: and cancel:, so a Preview saved as a walkthrough plays the same.
+    public static Step FromWalkthrough(string line) =>
+        new(line, Command: !(line is "wait:" or "pause:" or "cancel:" || StepPrefixes.Any(line.StartsWith)));
 
     // The player's real-time timer keeps running during a walkthrough, since the steps don't go
     // through its own sendCommand (which stops the timer until a turn ends). A tick arriving while
@@ -191,12 +106,20 @@ public class WalkthroughRunner
         Interlocked.Add(ref _queuedTickSeconds, elapsedTime);
     }
 
-    // A step list: the editor Preview's Replay to here. The player's ends of waits and pauses are
-    // steps of their own, so a timer that ticked while a wait was on screen runs before the rest of
-    // the waiting script, as it did. A wait or pause is only clicked through by the runner when no
-    // such step is coming: when an edit has added one, say.
+    // The player's ends of waits and pauses are steps of their own (in Replay to here's record, and
+    // in a walkthrough saved from it), so a timer that ticked while a wait was on screen runs before
+    // the rest of the waiting script, as it did. A wait or pause is only clicked through by the
+    // runner when no such step is coming: when an edit has added one, say, or in a walkthrough
+    // written by hand.
     private async Task RunStepList(IReadOnlyList<Step> steps)
     {
+        var dateStart = DateTime.Now;
+
+        // The game can already be holding the turn when the walkthrough starts: a start script's
+        // wait, say, which the player calls BeginWait for before Run. Click it through first, as
+        // after any step - running steps alongside the suspended script would leave the rest of
+        // that script to run whenever something next finished a wait, if at all (#3042). A menu
+        // or question already showing needs no help here: the first step answers it.
         if (_waiting || _pausing)
         {
             await FinishStep(PromptEndsLater(steps, 0));
@@ -209,7 +132,11 @@ public class WalkthroughRunner
                 await StepStarting.Invoke(index);
             }
 
-            await RunListStep(steps[index]);
+            if (!await RunListStep(steps[index], dateStart))
+            {
+                return;
+            }
+
             await FinishStep(PromptEndsLater(steps, index + 1));
 
             if (_cancelled)
@@ -221,11 +148,19 @@ public class WalkthroughRunner
             {
                 await StepFinished.Invoke(index);
             }
+
+            if (_delay > 0)
+            {
+                await Task.Delay(_delay);
+            }
         }
 
+        // Runs any tick that arrived during the last step, which would otherwise be dropped - and
+        // the player's timer only restarts once the engine asks for the next tick.
         if (!_cancelled)
         {
             await FinishStep();
+            Completed = true;
         }
     }
 
@@ -239,7 +174,9 @@ public class WalkthroughRunner
                 return false;
             }
 
-            if (!step.Text.StartsWith("tick:"))
+            // Steps that don't run a turn don't end the prompt either.
+            if (!step.Text.StartsWith("tick:") && !step.Text.StartsWith("label:") &&
+                !step.Text.StartsWith("delay:") && !step.Text.StartsWith("runtime:"))
             {
                 return step.Text is "wait:" or "pause:";
             }
@@ -248,7 +185,8 @@ public class WalkthroughRunner
         return false;
     }
 
-    private async Task RunListStep(Step step)
+    // Runs one step, and returns false if the walkthrough stops here: an assert failed.
+    private async Task<bool> RunListStep(Step step, DateTime dateStart)
     {
         var text = step.Text;
         if (step.Command)
@@ -269,7 +207,12 @@ public class WalkthroughRunner
         }
         else if (text.StartsWith("tick:"))
         {
-            await _gameDebug.TickUntilSuspended(int.Parse(text[5..].Trim()));
+            if (!int.TryParse(text[5..].Trim(), out var seconds) || seconds < 0)
+            {
+                throw new Exception("A tick must be a whole number of seconds");
+            }
+
+            await _gameDebug.TickUntilSuspended(seconds);
         }
         else if (text == "wait:")
         {
@@ -295,6 +238,7 @@ public class WalkthroughRunner
             }
 
             _showingMenu = false;
+            WriteLine("  - (cancelled)");
             await _game.SetMenuResponse(null);
         }
         else if (text.StartsWith("menu:"))
@@ -308,19 +252,59 @@ public class WalkthroughRunner
                 await SetBlockMenuResponse(text[5..]);
             }
         }
-        else if (text.StartsWith("answer:") && _showingQuestion)
+        else if (text.StartsWith("answer:"))
         {
-            await SetQuestionResponse(text);
+            if (_showingQuestion)
+            {
+                await SetQuestionResponse(text);
+            }
+            else if (_showingMenu)
+            {
+                await SetMenuResponse(text);
+            }
+            else
+            {
+                // Ask (...) { } is a menu underneath, which IPlayer.ShowQuestion never hears about.
+                throw new Exception("No question is waiting for an answer: " +
+                                    "for Ask (...) { }, use event:ShowMenuResponse;<key>");
+            }
+        }
+        else if (text.StartsWith("assert:"))
+        {
+            var expr = text[7..];
+            WriteLine("<br><b>Assert:</b> " + expr);
+            if (!await _gameDebug.AssertAsync(expr))
+            {
+                WriteLine("<br><span style=\"color:red\"><b>Failed</b></span>");
+                return false;
+            }
+
+            WriteLine("<br><span style=\"color:green\"><b>Pass</b></span>");
+        }
+        else if (text.StartsWith("label:"))
+        {
+            // A note for the reader
+        }
+        else if (text.StartsWith("delay:"))
+        {
+            _delay = int.Parse(text[6..].Trim());
         }
         else if (text.StartsWith("event:"))
         {
             var eventData = text[6..].Split(';', 2);
             await _game.SendEvent(eventData[0], eventData.Length > 1 ? eventData[1] : "");
         }
+        else if (text.StartsWith("runtime:"))
+        {
+            var diff = DateTime.Now.Subtract(dateStart);
+            WriteLine($"Walkthrough Runtime: {diff.Hours}:{diff.Minutes}:{diff.Seconds}");
+        }
         else
         {
-            throw new Exception($"The step \"{text}\" can't be replayed here");
+            throw new Exception($"The step \"{text}\" can't be run here");
         }
+
+        return true;
     }
 
     // The prompt the game is holding the turn on, which the runner took from the player and hasn't

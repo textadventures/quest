@@ -2074,6 +2074,25 @@ public sealed class EditorController : IDisposable
         CreateNewElement(ElementType.Walkthrough, "walkthrough", name, parent);
     }
 
+    // A walkthrough with steps already, as one undo step: the editor Preview's Save as walkthrough.
+    // seed is the random seed the Preview's game started with, or null to use the parent's.
+    public void CreateNewWalkthrough(string name, string? parent, IEnumerable<string> steps, int? seed)
+    {
+        if (parent != null && !(WorldModel.Elements.ContainsKey(parent) &&
+                                WorldModel.Elements.Get(parent).ElemType == ElementType.Walkthrough))
+        {
+            throw new ArgumentException($"'{parent}' is not a walkthrough", nameof(parent));
+        }
+
+        var fields = new Dictionary<string, object> { { "steps", new QuestList<string>(steps) } };
+        if (seed != null)
+        {
+            fields.Add("seed", seed.Value);
+        }
+
+        CreateNewElement(ElementType.Walkthrough, "walkthrough", name, parent, fields);
+    }
+
     // content is the library's file, when the caller has it: a library the author has just
     // uploaded isn't available to the engine until the game reloads.
     public string CreateNewIncludedLibrary(string filename, byte[]? content = null)

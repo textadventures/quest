@@ -62,12 +62,31 @@ After the replay, you can carry on playing. The record carries on too, so you ca
 **Replay to here** is off until you play something. Hover over it to see how many steps it'll replay. It's also off when the record doesn't match the game, for example:
 
 - after you load a saved game
-- after you run a walkthrough
+- after you run a walkthrough from the Debugger
 - after you change an attribute in the Debugger
 
 To start a new record, click **Restart**.
 
-**Replay to here** helps while you work on a game. To keep a play-through that you can run again later, record a [walkthrough](/howto/testing/walkthroughs).
+### Replaying after a walkthrough
+
+When you start the Preview with a walkthrough's **Play** button, and the walkthrough gets to its end, the record starts from there. **Replay to here** then plays the walkthrough again, with your changes, and then replays what you played after it. So you can use a walkthrough to get to a part of the game quickly, and then work on that part.
+
+If the walkthrough stops before its end, the notice says why, and **Replay to here** is off until you click **Restart**.
+
+## Saving what you played as a walkthrough
+
+**Replay to here** helps while you work on a game, but the record goes when you close the Preview. To keep a play-through that you can run again later, save it as a [walkthrough](/howto/testing/walkthroughs):
+
+1. Play the game in the Preview pane.
+2. In the pane's header, click **Save as walkthrough**.
+3. Type a name for the walkthrough.
+4. Click **Save walkthrough**.
+
+The new walkthrough has every step that **Replay to here** would replay. It also gets the Preview's random seed, so it plays with the same random numbers. The time that passed between your moves, and when you ended each wait, are steps too, so timers run at the same points as they did. See [Timers and waits](/howto/testing/walkthroughs#timers-and-waits).
+
+If the Preview started with a walkthrough's **Play** button, the new walkthrough is a [sub-walkthrough](/howto/testing/walkthroughs#creating-sub-walkthroughs) of it. It has only the steps that you played after the walkthrough ended.
+
+**Save as walkthrough** is off when **Replay to here** is, and until you've played something.
 
 ## Playing in a tab of its own
 

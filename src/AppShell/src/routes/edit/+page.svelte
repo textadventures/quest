@@ -4,7 +4,7 @@
     import { goto } from "$app/navigation";
     import { base } from "#lib/base-path.js";
     import { get } from "svelte/store";
-    import { isLoaded, isDirty, isEditingField, watchForExternalChanges, markFieldEditing, clearFieldEditing, saveGame, loadingStatus, addElementModal, addJavascriptModalOpen, addLibraryModalOpen, assetManagerOpen, publishModalOpen, codeViewPanelOpen, checkPanelOpen, lastOpenGameError, lastFailedGameBytes, createRoom, createObject, createPage, createFunction, createTimer, createWalkthrough, createTemplate, createDynamicTemplate, createObjectType, createJavascript, createIncludedLibrary, moveElementModal, moveElement, moveToFolderModal, setFunctionFolder, treePanelVisible, backupReminderFocusPending, codeViewCloseRequested, mapPanelOpen, isGamebook, previewPane, closePreviewPane, debuggerPanelOpen, needsBackup } from "#lib/editor-store.js";
+    import { isLoaded, isDirty, isEditingField, watchForExternalChanges, markFieldEditing, clearFieldEditing, saveGame, loadingStatus, addElementModal, addJavascriptModalOpen, addLibraryModalOpen, assetManagerOpen, publishModalOpen, codeViewPanelOpen, checkPanelOpen, lastOpenGameError, lastFailedGameBytes, createRoom, createObject, createPage, createFunction, createTimer, createWalkthrough, createWalkthroughFromPreview, createTemplate, createDynamicTemplate, createObjectType, createJavascript, createIncludedLibrary, moveElementModal, moveElement, moveToFolderModal, setFunctionFolder, treePanelVisible, backupReminderFocusPending, codeViewCloseRequested, mapPanelOpen, isGamebook, previewPane, closePreviewPane, debuggerPanelOpen, needsBackup } from "#lib/editor-store.js";
     import { warnBeforeCloseWithoutBackup } from "#lib/backup-warning-store.js";
     import Toolbar from "#components/Toolbar.svelte";
     import UpgradeBanner from "#components/UpgradeBanner.svelte";
@@ -262,6 +262,7 @@
             if (!key.startsWith("error:") && target) setFunctionFolder(key, target);
         }
         else if (mode.type === "timer") createTimer(name);
+        else if (mode.type === "walkthrough" && mode.fromPreview) createWalkthroughFromPreview(name, mode.parent, mode.fromPreview);
         else if (mode.type === "walkthrough") createWalkthrough(name, mode.parent);
         else if (mode.type === "template") createTemplate(name);
         else if (mode.type === "dynamictemplate") createDynamicTemplate(name);
@@ -389,6 +390,7 @@
             elementType={$addElementModal.type}
             parent={$addElementModal.parent}
             folder={$addElementModal.folder}
+            saveFromPreview={!!$addElementModal.fromPreview}
             onconfirm={handleAddConfirm}
             oncancel={() => addElementModal.set(null)}
         />

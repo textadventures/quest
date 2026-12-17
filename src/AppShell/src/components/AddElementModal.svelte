@@ -10,11 +10,13 @@
         elementType: "room" | "object" | "page" | "function" | "timer" | "walkthrough" | "template" | "dynamictemplate" | "type";
         parent?: string | null;
         folder?: string | null;
+        // The Preview pane's Save as walkthrough, which names the walkthrough it saves
+        saveFromPreview?: boolean;
         onconfirm: (name: string, target: string | null) => void;
         oncancel: () => void;
     }
 
-    const { elementType, parent = null, folder = null, onconfirm, oncancel }: Props = $props();
+    const { elementType, parent = null, folder = null, saveFromPreview = false, onconfirm, oncancel }: Props = $props();
 
     let label = $derived(t(`addElementModal.labels.${elementType}`));
 
@@ -57,7 +59,9 @@
             ? (objectParentTarget || null)
             : parent
     );
-    let heading = $derived(effectiveParent ? t("addElementModal.addHeadingIn", { label, parent: effectiveParent }) : t("addElementModal.addHeading", { label }));
+    let heading = $derived(saveFromPreview
+        ? (effectiveParent ? t("addElementModal.saveWalkthroughHeadingIn", { parent: effectiveParent }) : t("addElementModal.saveWalkthroughHeading"))
+        : effectiveParent ? t("addElementModal.addHeadingIn", { label, parent: effectiveParent }) : t("addElementModal.addHeading", { label }));
 
     let dialogEl: HTMLDivElement;
     let inputEl: HTMLInputElement;
@@ -155,7 +159,7 @@
                 onclick={confirm}
                 disabled={!name || !!error}
             >
-                {t("addElementModal.addHeading", { label })}
+                {saveFromPreview ? t("addElementModal.saveWalkthroughButton") : t("addElementModal.addHeading", { label })}
             </button>
         </div>
     </div>

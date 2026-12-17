@@ -144,6 +144,7 @@ export interface WasmBridge {
   CreateVerb(parent: string): string
   CreateWalkthrough(name: string, parent: string): string
   RecordWalkthroughSteps(name: string, stepsJson: string): string
+  CreateWalkthroughWithSteps(name: string, parent: string, stepsJson: string, seed: number): string
   // The walkthrough's own seed or its parent's, or -1 when neither sets one
   GetWalkthroughSeed(elementKey: string): number
   CreateTemplate(name: string): string

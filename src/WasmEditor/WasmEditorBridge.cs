@@ -3021,6 +3021,36 @@ public partial class WasmEditorBridge
         }
     }
 
+    // The editor Preview's Save as walkthrough: a new walkthrough (a sub-walkthrough of parent, when
+    // the Preview started by playing that) with the Preview's steps and, unless seed is -1, its
+    // random seed. Returns the walkthrough's name, or error:<why>.
+    [JSExport]
+    public static string CreateWalkthroughWithSteps(string name, string? parent, string stepsJson, int seed)
+    {
+        if (_controller == null)
+        {
+            return "error:Not initialised";
+        }
+
+        var validation = _controller.CanAdd(name);
+        if (!validation.Valid)
+        {
+            return $"error:{EditorController.GetValidationError(validation, name)}";
+        }
+
+        try
+        {
+            var steps = JsonSerializer.Deserialize(stepsJson, WasmEditorJsonContext.Default.ListString) ?? [];
+            _controller.CreateNewWalkthrough(name, string.IsNullOrEmpty(parent) ? null : parent, steps,
+                seed < 0 ? null : seed);
+            return name;
+        }
+        catch (Exception ex)
+        {
+            return $"error:{ex.Message}";
+        }
+    }
+
     // Appends steps captured by WasmPlayer's walkthrough recorder (see wasm-player.js's
     // recordWalkthroughName/recordedSteps) onto an existing walkthrough element — the same
     // append-not-replace behaviour as EditorController.RecordWalkthrough, which this just exposes

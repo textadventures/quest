@@ -36,6 +36,19 @@ public class HeadlessWalkthroughTests
     }
 
     [TestMethod]
+    public async Task TicksAndTheEndsOfWaitsAndMenusPass()
+    {
+        // A Preview saved as a walkthrough
+        var steps = new List<WalkthroughStep>();
+        var result = await RunAsync("savedpreview", steps);
+
+        Assert.IsTrue(result.Passed, result.Failure);
+        StringAssert.Contains(steps.Single(s => s.Step == "tick:10").Response!.Text, "tock");
+        Assert.IsNull(steps.Single(s => s.Step == "wait:").Response);
+        StringAssert.Contains(steps.Single(s => s.Step == "cancel:").Response!.Text, "chose");
+    }
+
+    [TestMethod]
     public async Task FailedAssertFailsAtThatStep()
     {
         var result = await RunAsync("failsassert");

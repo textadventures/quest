@@ -29,6 +29,8 @@ Recording captures menu choices and yes/no answers as well as commands, so a wal
 
 **Play** runs the steps without recording.
 
+You can also play the game in the Preview first, and then save what you played as a new walkthrough. See [Saving what you played as a walkthrough](/howto/testing/preview#saving-what-you-played-as-a-walkthrough).
+
 ## Random numbers
 
 Play and Record always start the game with the same random numbers. So a walkthrough that goes through something random, such as a dice roll, a wandering character or a `{random:...}` description, plays out the same way every time. The [`qv walkthrough`](/howto/testing/command-line#running-walkthroughs) command uses the same random numbers too.
@@ -136,6 +138,29 @@ label: the cellar
 open trapdoor
 down
 ```
+
+## Timers and waits
+
+A walkthrough doesn't run in real time. So if a timer has to run at a particular point, the walkthrough has to say how much time passes there. These steps do that, and they're what the Preview's **Save as walkthrough** writes:
+
+| Step | What it does |
+|---|---|
+| `tick:` followed by a number of seconds | The game's clock moves on that many seconds, and any timers that are due run. |
+| `wait:` | Ends the wait that the game is showing, as if the player had pressed a key. |
+| `pause:` | Ends a pause that the game is showing. |
+| `cancel:` | Closes a menu that the player can cancel, without choosing an option. |
+
+For example, this walkthrough lets 10 seconds pass while the game waits, so a 10-second timer runs before the rest of the waiting script:
+
+```
+light fuse
+tick:10
+wait:
+```
+
+If the walkthrough has no `wait:` or `pause:` step after a wait or pause, it ends it straight away, before the next step.
+
+[`qv walkthrough`](/howto/testing/command-line#running-walkthroughs) always ends a wait or a pause straight away. So it ignores `wait:` and `pause:` steps, and a timer that ran during a wait in the editor runs after it instead.
 
 ## Timing and display
 
