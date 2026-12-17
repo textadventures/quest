@@ -2,7 +2,8 @@
 // game's map settings (game.mapbackgroundimage) shows it under the rooms on the editor's map,
 // stretched over the squares the settings give, measured from the start room's top-left corner
 // as the player's map measures them. The settings for where it goes appear once there's a
-// picture, and changing them moves it, to another level too.
+// picture, and changing them moves it, to another level too. Removing the picture with the picture
+// control's × button (#3447) takes it off the map again.
 import { test } from '@playwright/test';
 import { deflateSync, crc32 } from 'node:zlib';
 import { chromium } from '../lib/tracked-chromium.mjs';
@@ -125,6 +126,15 @@ test('map-background', async ({ baseURL }) => {
         b = await background();
         check(b.z === '1' && b.under && b.x === -2 && b.width === 6,
             `changing the level moves it to that level, in the same squares (${b.z})`);
+
+        const remove = picture.getByRole('button', { name: 'Remove file' });
+        check(await remove.count() === 1, 'once there is a picture, its control has a button to remove it');
+        await remove.click();
+        await waitFor(() => !document.querySelector('.map-dock-side .map-panel .qv-map-background-image'),
+            "removing the picture never took it off the editor's map");
+        await x.waitFor({ state: 'detached', timeout: 5000 });
+        check(await picture.locator('input:not([type="file"])').inputValue() === '' && await remove.count() === 0,
+            'removing the picture empties its control, hides the button and the settings for where it goes, and takes it off the map');
 
         if (errors.length) throw new Error('Page errors: ' + errors.join('; '));
     } finally {

@@ -473,6 +473,7 @@
 
     "scriptEditor.libraryFunctionsGroup": "Bibliotheksfunktionen",
 
+    "assetPicker.clear": "Datei entfernen",
     "assetPicker.readonlyTitle": "Kann nach dem Erstellen nicht mehr geändert werden — füge ein neues Element hinzu, um woanders hin zu verweisen",
     "assetPicker.uploadTitle": "Eine neue Datei hochladen",
 

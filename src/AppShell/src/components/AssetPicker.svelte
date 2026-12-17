@@ -2,10 +2,11 @@
     import { assets, uploadAsset, resolveAssetUrl, parseAssetSource, putAssetText } from "#lib/editor-store.js";
     import Combobox from "./Combobox.svelte";
     import FileIcon from "@lucide/svelte/icons/file";
+    import X from "@lucide/svelte/icons/x";
     import { t } from "#lib/i18n/index.js";
     import { showToast } from "#lib/toast.js";
 
-    let { value, source = null, creatable = false, readonly = false, exclude = [], onchange, onEnter, class: className = "input text-xs py-0.5 px-1.5 w-full min-w-0", containerClass = "" }: {
+    let { value, source = null, creatable = false, readonly = false, clearable = false, exclude = [], onchange, onEnter, class: className = "input text-xs py-0.5 px-1.5 w-full min-w-0", containerClass = "" }: {
         value: string;
         source?: string | null;
         // When true, typing a filename that isn't an existing asset creates a blank one under
@@ -16,6 +17,10 @@
         // like the Javascript src file, which can't be repointed once set (see PropertyEditor's
         // "lockedAfterCreate" handling; add a new element to point elsewhere).
         readonly?: boolean;
+        // Shows a × button that sets the value to "" while one is set. The Combobox can't do it
+        // by itself: it empties on focus to show the whole list, so an empty box means "leave it
+        // as it is" (#3447). For settings where "no file" is a valid choice, e.g. a picture.
+        clearable?: boolean;
         // Asset keys to hide from the dropdown — e.g. .js files already pointed to by another
         // Javascript element, which would be pointless to attach a second time.
         exclude?: string[];
@@ -94,6 +99,15 @@
         <span class="text-xs truncate flex-1 min-w-0" title={t("assetPicker.readonlyTitle")}>{value}</span>
     {:else}
         <Combobox {value} {options} onchange={handleComboboxChange} {onEnter} class={className} wrapperClass="flex-1 min-w-0" />
+        {#if clearable && value}
+            <button
+                type="button"
+                class="size-5 flex items-center justify-center rounded shrink-0 text-surface-600-400 hover:bg-surface-100-900 hover:text-surface-950-50"
+                title={t("assetPicker.clear")}
+                aria-label={t("assetPicker.clear")}
+                onclick={() => onchange("")}
+            ><X size={14} aria-hidden="true" /></button>
+        {/if}
         <button
             type="button"
             class="btn btn-xs preset-outlined-primary-500 text-xs px-1.5 py-0.5 whitespace-nowrap shrink-0"
