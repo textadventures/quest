@@ -430,7 +430,8 @@
     "listEditor.acceptOutputTitle": "Die Ausgabe dieses Durchlaufs als aufgezeichnete Ausgabe des Walkthroughs behalten",
     "listEditor.acceptFailed": "Die Ausgabe konnte nicht übernommen werden: {error}",
     "listEditor.branch": "Hier verzweigen",
-    "listEditor.branchTitle": "Nach diesem Schritt einen neuen Zweig anlegen: Die folgenden Schritte wandern in einen Unter-Walkthrough, und ein zweiter, leerer Unter-Walkthrough ist der neue Zweig",
+    "listEditor.branchTitle": "Hier verzweigen: Die Schritte nach diesem wandern in einen Unter-Walkthrough, und ein zweiter, leerer Unter-Walkthrough ist der neue Zweig",
+    "listEditor.branchWhileRecording": "Beende die Aufnahme dieses Walkthroughs, bevor du ihn verzweigst",
     "listEditor.branchFailed": "Der Walkthrough konnte nicht verzweigt werden: {error}",
 
     "scriptDictionaryEditor.inheritedReadOnly": "Dieses Skript-Wörterbuch ist geerbt — nur lesbar.",

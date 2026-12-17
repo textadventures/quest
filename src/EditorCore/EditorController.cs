@@ -3414,7 +3414,7 @@ public sealed class EditorController : IDisposable
         // At the last step there's nothing to move: that's adding a sub-walkthrough.
         if (step < 0 || step >= steps.Count - 1)
         {
-            throw new ArgumentOutOfRangeException(nameof(step), $"A walkthrough can branch only after one of its steps but the last");
+            throw new InvalidOperationException("A walkthrough can branch only after one of its steps but the last");
         }
 
         var (keptOutput, restOutput) = SplitWalkthroughOutput(walkthrough, steps, step + 1);
@@ -3425,9 +3425,13 @@ public sealed class EditorController : IDisposable
 
         StartTransaction($"Branch walkthrough '{name}'");
         walkthrough.Fields[FieldDefinitions.Steps] = new QuestList<string>(steps.Take(step + 1));
-        if (keptOutput != null)
+        if (keptOutput is { Count: > 0 })
         {
             walkthrough.Fields.Set(Walkthrough.OutputAttribute, new QuestList<string>(keptOutput));
+        }
+        else if (keptOutput != null)
+        {
+            walkthrough.Fields.RemoveField(Walkthrough.OutputAttribute);
         }
 
         var rest = WorldModel.GetElementFactory(ElementType.Walkthrough).Create(restName);

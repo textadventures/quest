@@ -1418,7 +1418,8 @@ public class UndoFieldRemove : UndoLogger.IUndoAction
 
     public void DoUndo(WorldModel worldModel)
     {
-        var element = worldModel.Object(_appliesTo);
+        // By name, not as an object: a walkthrough's or a function's field is removed too
+        var element = worldModel.Elements.Get(_appliesTo);
         element.Fields.SetFromUndo(_property, _oldValue);
 
         if (_oldParentIndex >= 0)
@@ -1430,7 +1431,7 @@ public class UndoFieldRemove : UndoLogger.IUndoAction
 
     public void DoRedo(WorldModel worldModel)
     {
-        worldModel.Object(_appliesTo).Fields.RemoveFieldInternal(_property);
+        worldModel.Elements.Get(_appliesTo).Fields.RemoveFieldInternal(_property);
     }
 }
 

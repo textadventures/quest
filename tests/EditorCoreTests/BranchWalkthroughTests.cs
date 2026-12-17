@@ -156,6 +156,22 @@ public class BranchWalkthroughTests
     }
 
     [TestMethod]
+    public async Task RemovesTheRecordedOutputWhenNoneIsLeft()
+    {
+        // "read note" began a wait that the moved steps end, so its entry goes, and it was the only one
+        _controller.CreateNewWalkthrough("route", null, ["read note", "wait:", "n"], null);
+        _controller.SetWalkthroughOutput("route", new[] { "read note", "wait:", "n" }.Select(Entry));
+
+        _controller.BranchWalkthrough("route", 0);
+
+        var saved = _controller.Save();
+        Assert.DoesNotContain("recordedoutput", saved.Split("name=\"route\"")[1].Split("<walkthrough")[0]);
+        Assert.HasCount(2, (await Walkthroughs())["route_1"].Output);
+        await _controller.Undo();
+        Assert.HasCount(3, (await Walkthroughs())["route"].Output);
+    }
+
+    [TestMethod]
     public void TakesTheNextFreeNames()
     {
         _controller.CreateNewWalkthrough("route", null, ["look", "n", "s"], null);
@@ -170,8 +186,8 @@ public class BranchWalkthroughTests
     public void BranchesOnlyAfterAStepButTheLast()
     {
         _controller.CreateNewWalkthrough("route", null, ["look", "n"], null);
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => _controller.BranchWalkthrough("route", 1));
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => _controller.BranchWalkthrough("route", -1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => _controller.BranchWalkthrough("route", 1));
+        Assert.ThrowsExactly<InvalidOperationException>(() => _controller.BranchWalkthrough("route", -1));
         Assert.ThrowsExactly<InvalidOperationException>(() => _controller.BranchWalkthrough("player", 0));
         Assert.IsFalse(_controller.IsWalkthrough("route_1"));
     }

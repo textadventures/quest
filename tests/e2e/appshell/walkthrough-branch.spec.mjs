@@ -7,6 +7,7 @@
 //      recorded output, which was split at the same step.
 //   3. One Undo puts the game back as it was.
 //   4. The last step has no Branch from here.
+//   5. A walkthrough that's recording can't branch.
 //
 // Requires both dev servers running (./dev.sh): AppShell on 5174, proxying /player to WasmPlayer.
 import { test } from '@playwright/test';
@@ -191,6 +192,17 @@ test('walkthrough-branch', async ({ baseURL }) => {
         const undone = await gameXml();
         if (undone !== before) throw new Error(`One Undo didn't put the game back:\n${undone.slice(undone.indexOf('<walkthrough'))}`);
         console.log('PASS: one Undo puts the game back');
+
+        // 5: not while the walkthrough is recording, as Stop appends the recorded steps to its own
+        const recording = await openPreview(page, { clickPreview: () => page.locator('button[title^="Play the game — replaying these steps first"]').click() });
+        await recording.waitForSelector('qv-command-bar input', { state: 'visible', timeout: 60000 });
+        await page.locator('button[data-branch-step][disabled]').first().waitFor({ state: 'visible', timeout: 10000 })
+            .catch(() => { throw new Error('Branch from here is offered while the walkthrough is recording'); });
+        await page.click('.preview-pane button[title="Close the Preview"]');
+        await page.waitForSelector('.preview-pane', { state: 'detached' });
+        await page.locator('button[data-branch-step]:not([disabled])').first().waitFor({ state: 'visible', timeout: 5000 })
+            .catch(() => { throw new Error('Branch from here stays off after the recording Preview closed'); });
+        console.log('PASS: Branch from here is off while the walkthrough is recording');
 
         if (errors.length) throw new Error(`Errors: ${errors.join('\n')}`);
         console.log('PASS: all checks passed');
