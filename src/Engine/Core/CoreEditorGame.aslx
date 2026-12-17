@@ -852,6 +852,25 @@
         <onlydisplayif>game.feature_pictureframe</onlydisplayif>
       </control>
 
+      <!-- game.objectlistorder: the order of the panes, INVENTORY and room/container listings (SortListedObjects in CoreScopes) -->
+      <control>
+        <controltype>title</controltype>
+        <caption>[EditorGameObjectListsCaption]</caption>
+      </control>
+
+      <control>
+        <controltype>dropdown</controltype>
+        <caption>[EditorGameObjectListOrder]</caption>
+        <attribute>objectlistorder</attribute>
+        <validvalues type="simplestringdictionary">=[EditorGameObjectListOrderArrival]; alphabetical=[EditorGameObjectListOrderAlphabetical]; custom=[EditorGameObjectListOrderCustom]</validvalues>
+        <nullable/>
+      </control>
+
+      <control>
+        <controltype>label</controltype>
+        <caption>[EditorGameObjectListOrderHelp]</caption>
+      </control>
+
       <control>
         <controltype>title</controltype>
         <caption>[EditorGamePanesCaption]</caption>

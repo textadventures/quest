@@ -40,6 +40,23 @@
     </control>
 
     <control>
+      <mustnotinherit>editor_room; editor_player</mustnotinherit>
+      <caption>[EditorObjectSetupListPosition]</caption>
+      <controltype>number</controltype>
+      <attribute>listposition</attribute>
+      <width>100</width>
+      <nullable/>
+      <onlydisplayif>GetString(game, "objectlistorder") = "custom"</onlydisplayif>
+    </control>
+
+    <control>
+      <mustnotinherit>editor_room; editor_player</mustnotinherit>
+      <controltype>label</controltype>
+      <caption>[EditorObjectSetupListPositionHelp]</caption>
+      <onlydisplayif>GetString(game, "objectlistorder") = "custom"</onlydisplayif>
+    </control>
+
+    <control>
       <controltype>checkbox</controltype>
       <caption>[EditorObjectSetupUsedefault]</caption>
       <attribute>usedefaultprefix</attribute>

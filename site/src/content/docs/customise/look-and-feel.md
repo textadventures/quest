@@ -166,6 +166,16 @@ At the top of the tab, a preview shows the player in miniature, on a wide screen
 - **Show command bar** - on by default. Without it, the player can only play by clicking links and panes. See [The player interface](/customise/player-interface) before turning it off. **Hint shown in the empty command bar** is a placeholder, such as "What now?".
 - **Show a picture frame above the text** - a fixed area for a picture, which can change from room to room. **Empty the picture frame in rooms without a picture** clears it in rooms without one; otherwise the last picture stays. See [The picture frame](/howto/media/pictures#the-picture-frame).
 
+### Lists of objects
+
+**Order of objects** sets the order of the objects in the Inventory pane, the Places and Objects pane, the "inventory" command, and the "You can see" list in a room or container. The options are:
+
+- **The order they arrived in**, the default. Objects start in the order of the tree, and an object that moves goes to the end of its new place. So an object that the player picks up goes to the end of the inventory.
+- **Alphabetical** - by the name that the panes show, so an object's [listalias](/reference/attributes/important#the-listalias-attribute) counts. Capital letters make no difference.
+- **Custom order** - by a number that you give each object you care about, under **Position in lists of objects** on its _Setup_ tab. Lower numbers come first. Objects without a number come after the ones with a number, in the order they arrived in. So you only need to number the few objects that should stay at the top, such as a wallet or a map.
+
+Objects inside a container are sorted among themselves, and stay straight after the container.
+
 ### Game panes
 
 **Show panes (inventory, places and objects, compass)** is on by default. **Where the panes go** puts them beside the game, in a sheet opened from beside the command bar, or nowhere. Beside the game, they are in a drawer on a phone. **On a phone** can choose differently for a narrow screen.

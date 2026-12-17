@@ -275,6 +275,20 @@ RemoveSceneryObjects(objectlist)
 
 Returns a list where all scenery objects are removed from the list **objectlist**
 
+## SortListedObjects
+```quest
+SortListedObjects(objectlist)
+```
+
+Returns **objectlist** in the order that the game's [objectlistorder](/reference/attributes/all#objectlistorder) chooses: the order it's in already, alphabetical, or custom. Use it for objects that all have the same parent, such as the objects in one room. Lists of objects in the text, such as the "inventory" command's, use it. See [Lists of objects](/customise/look-and-feel#lists-of-objects).
+
+## SortListedObjectTree
+```quest
+SortListedObjectTree(objectlist)
+```
+
+Like [SortListedObjects](#sortlistedobjects), for a list that also has the objects inside some of its objects, as a pane's list does. It sorts each object's contents among themselves, and keeps them straight after it. An object inside a container that isn't in the list goes with the nearest container that is. The Inventory and Places and Objects panes use it. To list the objects in [a pane of your own](/customise/panes#a-pane-that-lists-objects) in the same order, return your list through this function.
+
 ## StringListCompact
 ```quest
 StringListCompact (stringlist list)

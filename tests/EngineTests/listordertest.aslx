@@ -1,0 +1,75 @@
+<asl version="610">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="listordertest"/>
+  <!-- Issue #3415: game.objectlistorder chooses the order of the panes, INVENTORY and room listings -->
+  <object name="room">
+    <object name="player">
+      <inherit name="defaultplayer" />
+      <object name="zebra">
+        <inherit name="editor_object"/>
+        <listposition type="int">3</listposition>
+      </object>
+      <object name="satchel">
+        <inherit name="editor_object"/>
+        <inherit name="container_open"/>
+        <object name="quill">
+          <inherit name="editor_object"/>
+        </object>
+        <object name="inkpot">
+          <inherit name="editor_object"/>
+          <listposition type="int">1</listposition>
+        </object>
+      </object>
+      <object name="mango">
+        <inherit name="editor_object"/>
+        <listposition type="int">1</listposition>
+      </object>
+      <!-- Alphabetical goes by the name the panes show, so this sorts as "amber key" -->
+      <object name="key">
+        <inherit name="editor_object"/>
+        <listalias>amber key</listalias>
+      </object>
+    </object>
+    <object name="vase">
+      <inherit name="editor_object"/>
+    </object>
+    <object name="rock">
+      <inherit name="editor_object"/>
+      <listposition type="int">2</listposition>
+      <take/>
+    </object>
+    <object name="apple">
+      <inherit name="editor_object"/>
+      <take/>
+    </object>
+    <!-- The crate is scenery, so the panes leave it out: the coin in it is listed under the table -->
+    <object name="table">
+      <inherit name="editor_object"/>
+      <inherit name="surface"/>
+      <object name="crate">
+        <inherit name="editor_object"/>
+        <inherit name="container_open"/>
+        <scenery/>
+        <object name="coin">
+          <inherit name="editor_object"/>
+        </object>
+      </object>
+    </object>
+  </object>
+
+  <command name="setorder">
+    <pattern>setorder #text#</pattern>
+    <script>
+      game.objectlistorder = text
+    </script>
+  </command>
+
+  <function name="InvList" type="string">
+    return (FormatInventoryList("Carrying:", game.pov, "and", "."))
+  </function>
+
+  <function name="RoomList" type="string">
+    return (FormatObjectList("Here:", room, "and", "."))
+  </function>
+</asl>

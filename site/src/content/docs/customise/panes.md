@@ -41,6 +41,8 @@ The Status pane appears by itself whenever there is something to show in it: the
 
 To keep Status and Compass from moving up and down as the inventory grows, move them above the Inventory.
 
+The objects in the Inventory and Places and Objects panes are in the order that they arrived in, unless you choose another order with **Order of objects** on the _Interface_ tab. You can sort them alphabetically or by a number that you give each object. See [Lists of objects](/customise/look-and-feel#lists-of-objects).
+
 ### Pane headings
 
 To change the pane headings, add this to the user interface initialisation script. This script runs at the start, and again whenever the player loads a saved game. To see it, tick "Show advanced scripts for the game object" on the _Features_ tab. The script is then on the _Advanced Scripts_ tab:
@@ -186,7 +188,7 @@ A pane of your own can also list objects as the Inventory pane does, each with i
 AddObjectPane ("holdall", "Hold-all", "HoldallObjects")
 ```
 
-Quest Viva calls the function after every turn and after a timer, and updates the pane when the objects change. [A hold-all with its own pane](/howto/objects/holdall-pane) shows the whole thing. Use this, and not HTML copied from the Inventory pane, because the Inventory pane's HTML can change in a later version.
+Quest Viva calls the function after every turn and after a timer, and updates the pane when the objects change. The pane shows the objects in the order that the function gives them. To put them in the same order as the Inventory pane, return them through [SortListedObjectTree](/reference/functions/list#sortlistedobjecttree). [A hold-all with its own pane](/howto/objects/holdall-pane) shows the whole thing. Use this, and not HTML copied from the Inventory pane, because the Inventory pane's HTML can change in a later version.
 
 ### Example: a phone that shows the inventory and exits
 

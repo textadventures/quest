@@ -254,6 +254,14 @@
   <template name="EditorGameClassicinterfaceHelp">Behält die Oberfläche älterer Quest-Versionen bei, für ein Spiel, dessen eigenes JavaScript sie verändert. Sie hat keine Handy-Layouts oder Layout-Optionen, und neue Funktionen der Oberfläche erreichen sie nicht.</template>
   <template name="EditorGameShowpanesInventory,">Spielleisten anzeigen (Inventar, Räume und Objekte, Kompass)</template>
   <template name="EditorGamePaneOrderHelp">Ziehe die Spielleisten in die gewünschte Reihenfolge, oder verwende die Pfeilschaltflächen. Entferne das Häkchen, um eine Spielleiste auszublenden. Die Statusleiste erscheint nur, wenn es etwas darin anzuzeigen gibt.</template>
+  <template name="EditorGameObjectListsCaption">Objektlisten</template>
+  <template name="EditorGameObjectListOrder">Reihenfolge der Objekte</template>
+  <template name="EditorGameObjectListOrderArrival">In der Reihenfolge, in der sie dazukamen</template>
+  <template name="EditorGameObjectListOrderAlphabetical">Alphabetisch</template>
+  <template name="EditorGameObjectListOrderCustom">Eigene Reihenfolge</template>
+  <template name="EditorGameObjectListOrderHelp">Das ist die Reihenfolge im Inventar, in der Leiste „Räume und Objekte“, beim Befehl INVENTAR und bei den Objekten, die in einem Raum oder Behälter aufgelistet werden. Bei „In der Reihenfolge, in der sie dazukamen“ stehen die Objekte zuerst in der Reihenfolge des Baums, und ein Objekt, das der Spieler nimmt oder ablegt, kommt ans Ende. Bei „Eigene Reihenfolge“ gibst du den Objekten auf ihrem Reiter „Konfiguration“ eine Position.</template>
+  <template name="EditorObjectSetupListPosition">Position in Objektlisten</template>
+  <template name="EditorObjectSetupListPositionHelp">Kleinere Zahlen kommen zuerst. Objekte ohne Zahl kommen nach den nummerierten, in der Reihenfolge, in der sie dazukamen.</template>
   <template name="EditorGamePaneOrder">Spielleisten</template>
   <template name="EditorGamePaneMap">Karte</template>
   <template name="EditorGamePaneInventory">Inventar</template>

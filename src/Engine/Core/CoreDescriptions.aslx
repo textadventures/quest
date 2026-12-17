@@ -381,7 +381,7 @@
           list add (result, obj)
         }
       }
-      return (result)
+      return (SortListedObjects(result))
     ]]>
   </function>
 

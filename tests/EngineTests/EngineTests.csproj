@@ -180,6 +180,9 @@
         <None Update="enterroommovetest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
+        <None Update="listordertest.aslx">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
         <None Update="childordertest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>

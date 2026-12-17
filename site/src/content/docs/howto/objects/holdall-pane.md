@@ -31,6 +31,12 @@ return (GetDirectChildren(holdall))
 
 [GetDirectChildren](/reference/functions/scope#getdirectchildren) gives the objects directly inside the hold-all, and not the objects inside those. To list them all, use [GetAllChildObjects](/reference/functions/scope#getallchildobjects) instead.
 
+The pane lists the objects in the order the function returns them. If you've chosen an **Order of objects** on the game's _Interface_ tab (see [Lists of objects](/customise/look-and-feel#lists-of-objects)), use this script instead, so that the hold-all's pane uses the same order as the Inventory pane:
+
+```quest
+return (SortListedObjectTree(GetDirectChildren(holdall)))
+```
+
 ## Adding the pane
 
 Add this to the game's start script, on its _Scripts_ tab. "Add a pane that lists objects" is in the Interface category:
