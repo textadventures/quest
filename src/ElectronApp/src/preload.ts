@@ -71,7 +71,7 @@ contextBridge.exposeInMainWorld("electronApp", {
     fs: {
         readFile: (path: string): Promise<Uint8Array> => ipcRenderer.invoke("fs:readFile", path),
         writeFile: (path: string, data: Uint8Array | string): Promise<void> => ipcRenderer.invoke("fs:writeFile", path, data),
-        readDir: (path: string): Promise<{ name: string; isFile: boolean; size: number | null }[]> => ipcRenderer.invoke("fs:readDir", path),
+        readDir: (path: string): Promise<{ name: string; isFile: boolean; size: number | null; modified: number | null }[]> => ipcRenderer.invoke("fs:readDir", path),
         exists: (path: string): Promise<boolean> => ipcRenderer.invoke("fs:exists", path),
         mkdir: (path: string): Promise<void> => ipcRenderer.invoke("fs:mkdir", path),
         unlink: (path: string): Promise<void> => ipcRenderer.invoke("fs:unlink", path),

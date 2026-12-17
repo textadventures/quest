@@ -173,8 +173,8 @@ export class BrowserFileAdapter implements FileAdapter {
             const assets: AssetInfo[] = [];
             for await (const [name, handle] of this._dir) {
                 if (handle.kind === "file" && !isLibraryFilename(name) && !isJunkAssetName(name)) {
-                    const size = (await (handle as FileSystemFileHandle).getFile()).size;
-                    assets.push({ key: name, size });
+                    const file = await (handle as FileSystemFileHandle).getFile();
+                    assets.push({ key: name, size: file.size, modified: file.lastModified });
                 }
             }
             return assets;

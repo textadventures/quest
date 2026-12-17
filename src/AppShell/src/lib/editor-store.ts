@@ -575,12 +575,18 @@ const DISK_POLL_MS = 2000;
 // work usually has the focus in the agent's window.
 export function watchForExternalChanges(): () => void {
     const check = () => { void checkForExternalChanges(); };
-    const onVisibility = () => { if (!document.hidden) check(); };
-    window.addEventListener("focus", check);
+    // Coming back to the editor also looks for pictures and other files changed outside it, such
+    // as in Finder (issue #3470). Not on the timer: that reads every file's details.
+    const checkAll = () => {
+        check();
+        if (_adapter && get(isLoaded)) void refreshAssets();
+    };
+    const onVisibility = () => { if (!document.hidden) checkAll(); };
+    window.addEventListener("focus", checkAll);
     document.addEventListener("visibilitychange", onVisibility);
     const timer = isElectron() ? null : setInterval(() => { if (!document.hidden) check(); }, DISK_POLL_MS);
     return () => {
-        window.removeEventListener("focus", check);
+        window.removeEventListener("focus", checkAll);
         document.removeEventListener("visibilitychange", onVisibility);
         if (timer !== null) clearInterval(timer);
     };
@@ -2077,9 +2083,17 @@ export function parseAssetSource(source: string | null | undefined): AssetFilter
     };
 }
 
-// Also after every asset change, which counts as a change to a local draft (needsBackup).
+// Also after every asset change, which counts as a change to a local draft (needsBackup). A file
+// that's gone, or changed outside the app (its size or modified time is different), has its cached
+// URL released, so pictures show what's in it now (issue #3470).
 export async function refreshAssets(): Promise<void> {
-    assets.set(_adapter ? await _adapter.listAssets() : []);
+    const list = _adapter ? await _adapter.listAssets() : [];
+    const now = new Map(list.map(a => [a.key, a]));
+    for (const before of get(assets)) {
+        const after = now.get(before.key);
+        if (!after || after.size !== before.size || after.modified !== before.modified) releaseAssetUrl(before.key);
+    }
+    assets.set(list);
     await refreshNeedsBackup();
 }
 
