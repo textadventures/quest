@@ -64,7 +64,7 @@ public sealed class HeadlessStep
     public IReadOnlyList<string> Status { get; init; } = [];
 
     // The game's own object panes, in the order it added them, leaving out any it has hidden with
-    // SetPaneVisible. A game with an object pane may hide its objects from the inventory, so this
+    // SetPaneVisible. A pane's title is on one line, or is its ID if it has none. A game with an object pane may hide its objects from the inventory, so this
     // can be the only place a player sees them.
     public IReadOnlyList<HeadlessObjectPane> ObjectPanes { get; init; } = [];
     public bool PanesVisible { get; init; }
@@ -123,8 +123,7 @@ public sealed partial class HeadlessSession
     private List<ListData> _objects = [];
     private List<ListData> _inventory = [];
 
-    // Each object pane's objects by its ID, in the order the game first raised them, which is the
-    // order it added the panes.
+    // Each object pane's objects by its ID, as the engine last raised them.
     private Dictionary<string, List<ListData>> _objectPanes = [];
 
     private HeadlessSession(GameData gameData, int seed, HeadlessOptions options)
@@ -502,24 +501,35 @@ public sealed partial class HeadlessSession
         }
     }
 
-    // Only Quest 5 and later games have object panes. Their titles and hidden parts are kept by
-    // AddPane and SetPaneVisible in CoreOutput.aslx.
+    // Only Quest 5 and later games have object panes. AddObjectPane keeps them in game.objectpanes,
+    // and AddPane keeps every pane's title in game.custompanes, in the order the player shows them;
+    // SetPaneVisible keeps the hidden ones in game.hiddenparts. A pane whose function has failed
+    // still shows, empty, as it does in a browser player, though the engine never raised its list.
     private List<HeadlessObjectPane> ObjectPanes()
     {
-        if (_world == null || _objectPanes.Count == 0)
+        if (_world?.Game.Fields.Get("objectpanes") is not IDictionary<string, string> { Count: > 0 } objectPanes
+            || _world.Game.Fields.Get("custompanes") is not IDictionary<string, string> titles)
         {
             return [];
         }
 
-        var titles = _world.Game.Fields.Get("custompanes") as IDictionary<string, string>;
         var hidden = _world.Game.Fields.Get("hiddenparts") is QuestList<string> parts ? parts : [];
-        return _objectPanes
-            .Where(p => !hidden.Contains(p.Key))
-            .Select(p => new HeadlessObjectPane(p.Key,
-                HtmlToText(titles?.TryGetValue(p.Key, out var title) == true ? title : p.Key),
-                DisplayNames(p.Value)))
+        return titles
+            .Where(p => objectPanes.ContainsKey(p.Key) && !hidden.Contains(p.Key))
+            .Select(p => new HeadlessObjectPane(p.Key, PaneTitle(p.Key, p.Value),
+                DisplayNames(_objectPanes.GetValueOrDefault(p.Key) ?? [])))
             .ToList();
     }
+
+    // A pane's title on one line, or its ID if it has none.
+    private static string PaneTitle(string id, string html)
+    {
+        var title = WhitespaceRegex().Replace(HtmlToText(html), " ").Trim();
+        return title.Length > 0 ? title : id;
+    }
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex WhitespaceRegex();
 
     // Quest 1–4 list items have no element id, only a name.
     private static string ListKey(ListData item) => item.ElementId ?? "name:" + item.ElementName;

@@ -13,7 +13,8 @@ namespace QuestViva.Cli;
 //
 // Unless textOnly, a step also gives what a browser player sees beside the text: the exits when the
 // game shows its compass (many games leave them out of their room descriptions for that reason),
-// and the status pane, such as score and health, when it shows its panes.
+// and, when it shows its panes, the status pane, such as score and health, and the objects in each of
+// the game's own object panes (AddObjectPane).
 internal sealed class McpGame(FileInfo? game, int? seed, bool textOnly = false)
 {
     private const string NoGame =

@@ -129,6 +129,26 @@ public class HeadlessSessionTests
         Assert.IsEmpty(step.ObjectPanes);
     }
 
+    // The engine never raises the list of a pane whose function fails, but a browser player still
+    // shows the pane, empty.
+    [TestMethod]
+    public async Task AnObjectPaneWhoseFunctionFailsIsEmpty()
+    {
+        var session = await StartAsync("headlessobjectpane.aslx");
+        var step = await session.SendAsync("brokenpane");
+        StringAssert.Contains(step.Text, "The pane is broken");
+        CollectionAssert.AreEqual(new[] { "holdall", "broken" }, step.ObjectPanes.Select(p => p.Id).ToList());
+        Assert.IsEmpty(step.ObjectPanes[1].Objects);
+    }
+
+    [TestMethod]
+    public async Task ObjectPaneTitlesAreOneLineOrTheirId()
+    {
+        var session = await StartAsync("headlessobjectpane.aslx");
+        var step = await session.SendAsync("otherpanes");
+        CollectionAssert.AreEqual(new[] { "Hold-all", "untitled", "Big bag" }, step.ObjectPanes.Select(p => p.Title).ToList());
+    }
+
     [TestMethod]
     public async Task ObjectPanesAreKeptThroughARestart()
     {

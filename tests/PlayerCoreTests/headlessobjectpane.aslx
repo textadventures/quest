@@ -40,6 +40,22 @@
       SetPaneVisible ("holdall", false)
     </script>
   </command>
+  <function name="BrokenObjects" type="objectlist">
+    error ("The pane is broken")
+  </function>
+  <command name="brokenpane">
+    <pattern>brokenpane</pattern>
+    <script>
+      AddObjectPane ("broken", "Broken", "BrokenObjects")
+    </script>
+  </command>
+  <command name="otherpanes">
+    <pattern>otherpanes</pattern>
+    <script>
+      AddObjectPane ("untitled", "", "HoldallObjects")
+      AddObjectPane ("fancy", "&lt;b&gt;Big&lt;/b&gt;&lt;br/&gt;  bag", "HoldallObjects")
+    </script>
+  </command>
   <command name="nopanes">
     <pattern>nopanes</pattern>
     <script>

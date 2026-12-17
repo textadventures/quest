@@ -174,6 +174,14 @@ public class McpGameTests
     }
 
     [TestMethod]
+    public async Task EmptyObjectPanesAreLeftOut()
+    {
+        var game = new McpGame(new FileInfo("headlessobjectpane.aslx"), 1234);
+        await game.StartAsync();
+        Assert.DoesNotContain("[Broken:", await game.SendAsync("brokenpane"));
+    }
+
+    [TestMethod]
     public async Task HiddenObjectPanesAreLeftOut()
     {
         var game = new McpGame(new FileInfo("headlessobjectpane.aslx"), 1234);
