@@ -97,7 +97,7 @@ To play the game in a browser tab of its own, do one of these:
 - In the Preview pane, click **Open in new tab**.
 - In the toolbar, click the arrow next to **Preview**, then click **Open in new tab**.
 
-The Preview pane closes, and the game opens in a new tab, with its own **Debug**, **Restart** and **Replay to here** buttons at the top of the player. Only one Preview is open at a time.
+The Preview pane closes, and the game opens in a new tab, with its own **Debug**, **Restart** and **Replay to here** buttons at the top of the player. Tabs that you opened before stay open.
 
 After you open the game in a new tab, the toolbar's **Preview** button opens a new tab every time. This is useful on a tablet, where the pane leaves little room for the editor. To use the pane again:
 
@@ -105,6 +105,8 @@ After you open the game in a new tab, the toolbar's **Preview** button opens a n
 2. Click **Open in the Preview pane**.
 
 **Preview** then opens the pane again. The editor remembers your choice in this browser.
+
+If your browser blocks the new tab, the game opens in the Preview pane instead, and **Preview** goes back to the pane. To use a tab, let the editor's site open pop-ups.
 
 If you played the game in the pane, the new tab doesn't start from the beginning. It replays what you played in the pane, with your changes, as **Replay to here** does, so you can carry on from the same place. If **Replay to here** is off in the pane, the tab starts the game from the beginning.
 

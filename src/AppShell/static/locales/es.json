@@ -34,6 +34,7 @@
     "toolbar.previewInPane": "Abrir en el panel de vista previa",
     "toolbar.previewGameInNewTab": "Previsualizar el juego en una pestaña nueva",
     "toolbar.previewGameInNewWindow": "Previsualizar el juego en una ventana nueva",
+    "toolbar.previewTabBlocked": "El navegador no abrió una pestaña nueva, así que el juego está en el panel de vista previa. Para usar una pestaña, permite que este sitio abra ventanas emergentes.",
     "toolbar.previewOptions": "Más formas de previsualizar",
     "previewPane.title": "Vista previa",
     "previewPane.back": "Atrás",

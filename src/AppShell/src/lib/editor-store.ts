@@ -15,6 +15,7 @@ import { withGuessedMimeType } from "./filesystem/mime";
 import { savePublishTarget, type PublishTarget } from "./publish-target";
 import { confirmDialog, chooseDialog } from "./confirm";
 import { showToast } from "./toast";
+import { setPreviewTarget } from "./preview-target-store";
 import { t, tPlural, locale } from "./i18n";
 import type { MapData } from "./map";
 import { loadMapOpen, mapOpenByDefault, saveMapOpen } from "./map-open-store";
@@ -1171,6 +1172,14 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
         // lets the page open one.
         const handoff = newHandoffToken();
         const tab = window.open(`${wasmPlayerUrl}?source=editor&handoff=${handoff}`, "_blank", isElectron() ? "noopener" : undefined);
+        // The browser refused the tab (a popup blocker, or the save before it took too long for
+        // the click to still count). Rather than nothing happening, the game opens in the pane,
+        // which Preview goes back to, so the next click isn't refused the same way (#3402).
+        if (!tab && !isElectron() && previewPaneAvailable) {
+            setPreviewTarget("pane");
+            showToast(t("toolbar.previewTabBlocked"), "info");
+            return previewInWasmPlayer(wasmPlayerUrl, { ...opts, newTab: false });
+        }
         const link = broadcastPreviewLink(handoff);
         _previewTabLinks.set(handoff, link);
         if (opts?.recordWalkthrough) {
@@ -1436,8 +1445,12 @@ export function closePreviewPane(): void {
 // author is still typing in (not yet blurred) hasn't committed into the bridge, and Code View's
 // unapplied edits are the same one level up: so those are applied first, and if they're invalid
 // Code View shows why and there's nothing worth previewing yet.
-export async function startPreview(opts?: { newTab?: boolean }): Promise<void> {
+//
+// remember makes where it opens the toolbar Preview's choice from then on (preview-target-store.ts):
+// only once there's something to preview, so invalid Code View XML doesn't change it.
+export async function startPreview(opts?: { newTab?: boolean; remember?: boolean }): Promise<void> {
     if (!(await applyPendingCodeViewEdits())) return;
+    if (opts?.remember) setPreviewTarget(opts.newTab ? "tab" : "pane");
     await saveGame();
     await previewInWasmPlayer(PUBLIC_WASM_PLAYER_URL || "/player/", opts);
 }

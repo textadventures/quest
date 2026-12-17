@@ -34,6 +34,7 @@
     "toolbar.previewInPane": "Open in the Preview pane",
     "toolbar.previewGameInNewTab": "Preview game in a new tab",
     "toolbar.previewGameInNewWindow": "Preview game in a new window",
+    "toolbar.previewTabBlocked": "The browser didn't open a new tab, so the game is in the Preview pane instead. To use a tab, let this site open pop-ups.",
     "toolbar.previewOptions": "More ways to preview",
     "previewPane.title": "Preview",
     "previewPane.back": "Back",

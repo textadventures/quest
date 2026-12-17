@@ -34,6 +34,7 @@
     "toolbar.previewInPane": "Im Vorschaubereich öffnen",
     "toolbar.previewGameInNewTab": "Spiele-Vorschau in neuem Tab",
     "toolbar.previewGameInNewWindow": "Spiele-Vorschau in neuem Fenster",
+    "toolbar.previewTabBlocked": "Der Browser hat keinen neuen Tab geöffnet, daher läuft das Spiel stattdessen im Vorschaubereich. Um einen Tab zu nutzen, erlaube dieser Seite Pop-ups.",
     "toolbar.previewOptions": "Weitere Vorschau-Optionen",
     "previewPane.title": "Vorschau",
     "previewPane.back": "Zurück",

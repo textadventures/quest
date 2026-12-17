@@ -29,7 +29,7 @@
     import { settingsModalOpen } from "#lib/settings-store.js";
     import { t } from "#lib/i18n/index.js";
     import { isElectron } from "#lib/runtime.js";
-    import { previewTarget, setPreviewTarget } from "#lib/preview-target-store.js";
+    import { previewTarget } from "#lib/preview-target-store.js";
     import type { TreeNode } from "#lib/types.js";
     import Home from "@lucide/svelte/icons/home";
     import ArrowLeft from "@lucide/svelte/icons/arrow-left";
@@ -124,9 +124,7 @@
 
     // The split button's menu offers the other place, and choosing it makes that the main action's
     function handlePreviewElsewhere() {
-        const target = $previewTarget === "tab" ? "pane" : "tab";
-        setPreviewTarget(target);
-        void startPreview({ newTab: target === "tab" });
+        void startPreview({ newTab: $previewTarget !== "tab", remember: true });
     }
 
     const newTabLabel = isElectron() ? "toolbar.previewInNewWindow" : "toolbar.previewInNewTab";
