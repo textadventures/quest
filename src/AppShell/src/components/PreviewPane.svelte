@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onDestroy } from "svelte";
+    import { setPreviewTarget } from "#lib/preview-target-store.js";
     import { previewPane, previewPaneFocusPending, connectPreviewPane, previewPaneUnmounted, restartPreview, replayPreview, savePreviewAsWalkthrough, openPreviewDebugger, closePreviewPane, startPreview, debuggerPanelOpen } from "#lib/editor-store.js";
     import { t, tPlural } from "#lib/i18n/index.js";
     import { isElectron } from "#lib/runtime.js";
@@ -61,7 +62,9 @@
         : pane.steps > 0 ? tPlural("previewPane.replayTitle", pane.steps) : t("previewPane.replayNothing"));
     const saveTitle = $derived(pane?.walkthrough ? t("previewPane.saveWalkthroughAfter", { walkthrough: pane.walkthrough }) : t("previewPane.saveWalkthroughTitle"));
 
+    // Makes a new tab the toolbar's Preview from then on, as its menu's Open in new tab does
     function openInNewTab() {
+        setPreviewTarget("tab");
         void startPreview({ newTab: true });
     }
 </script>

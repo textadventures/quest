@@ -16,6 +16,7 @@
     import { initTheme } from "#lib/theme-store.js";
     import { initDefaultCodeView } from "#lib/code-view-store.js";
     import { initMapDock } from "#lib/map-dock-store.js";
+    import { initPreviewTarget } from "#lib/preview-target-store.js";
     import HomeHeader from "#components/HomeHeader.svelte";
     import HomeTabs from "#components/HomeTabs.svelte";
     import BetaBanner from "#components/BetaBanner.svelte";
@@ -94,6 +95,7 @@
     onMount(() => {
         void initDefaultCodeView();
         void initMapDock();
+        void initPreviewTarget();
     });
 
     onMount(() => {

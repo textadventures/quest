@@ -8,7 +8,7 @@
 // inside it) so dist/ and resources/app-static exist.
 import { test } from '@playwright/test';
 import { electron } from '../lib/electron.mjs';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
@@ -44,13 +44,17 @@ test('preview-windows', async () => {
         await win.getByTestId('create-game').click();
         await win.waitForSelector('button[title="Preview game"]', { timeout: 30000 });
 
-        // Opens the game's Preview in a window of its own, from the pane.
+        // Opens the game's Preview in a window of its own: the first time from the pane, which
+        // makes a window the Preview button's choice (#3402), and then from the button itself.
         const openPreviewWindow = async () => {
-            await win.click('button[title="Preview game"]');
-            await win.waitForSelector('.preview-pane iframe', { timeout: 10000 });
+            const opensWindow = await win.locator('button[title="Preview game in a new window"]').count() > 0;
+            if (!opensWindow) {
+                await win.click('button[title="Preview game"]');
+                await win.waitForSelector('.preview-pane iframe', { timeout: 10000 });
+            }
             const [previewWindow] = await Promise.all([
                 app.waitForEvent('window'),
-                win.click('.preview-pane button[title="Open in new window"]'),
+                win.click(opensWindow ? 'button[title="Preview game in a new window"]' : '.preview-pane button[title="Open in new window"]'),
             ]);
             await previewWindow.waitForFunction(() => document.title === 'Pane', null, { timeout: 60000 });
             return previewWindow;
@@ -63,6 +67,10 @@ test('preview-windows', async () => {
         const firstHandoff = new URL(first.url()).searchParams.get('handoff');
         const second = await openPreviewWindow();
         console.log('PASS: two Preview windows are open');
+        // The choice of a window is kept in userData, as the editor's origin changes every launch
+        const target = JSON.parse(readFileSync(join(userDataDir, 'preview-target.json'), 'utf-8'));
+        if (target.target !== 'tab') throw new Error(`Expected preview-target.json to keep the window choice: ${JSON.stringify(target)}`);
+        console.log('PASS: opening a Preview window makes it Preview\'s choice, kept in userData');
 
         // The first one still has its link: a refresh is answered, and so are its files.
         await first.reload();
