@@ -90,10 +90,10 @@ Loads the game's own fonts, the files listed in [fontfiles](/reference/attribute
 
 ## AddListedObjectBranch
 ```quest
-AddListedObjectBranch (result, obj, objects)
+AddListedObjectBranch (result, obj, children)
 ```
 
-Used by [SortListedObjectTree](/reference/functions/list#sortlistedobjecttree). Adds **obj** to **result**, then the objects in **objects** that are inside it, sorted, each followed by its own contents.
+Used by [SortListedObjectTree](/reference/functions/list#sortlistedobjecttree). Adds **obj** to **result**, then the objects listed under it in the dictionary **children**, sorted, each followed by its own.
 
 ## AddMenuTokens
 ```quest

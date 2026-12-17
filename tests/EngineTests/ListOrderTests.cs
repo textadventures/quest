@@ -12,8 +12,8 @@ namespace QuestViva.EngineTests;
 [TestClass]
 public class ListOrderTests
 {
-    private static readonly string[] Held = ["zebra", "satchel", "quill", "inkpot", "mango", "key"];
-    private static readonly string[] InRoom = ["vase", "rock", "apple"];
+    private static readonly string[] Held = ["zebra", "satchel", "quill", "inkpot", "mango", "key", "apple", "rock"];
+    private static readonly string[] InRoom = ["vase", "rock", "apple", "table", "coin"];
 
     private WorldModel _worldModel = null!;
     private List<string> _inventoryPane = [];
@@ -57,14 +57,13 @@ public class ListOrderTests
     public async Task DefaultIsTheOrderTheyArrived()
     {
         _inventoryPane.ShouldBe(["zebra", "satchel", "quill", "inkpot", "mango", "key"]);
-        _objectsPane.ShouldBe(["vase", "rock", "apple"]);
+        _objectsPane.ShouldBe(["vase", "rock", "apple", "table", "coin"]);
         await AssertTextOrder("InvList", "zebra", "satchel", "quill", "inkpot", "mango", "key");
         await AssertTextOrder("RoomList", "vase", "rock", "apple");
 
         // An object the player picks up goes to the end
         await _worldModel.SendCommand("take apple");
-        _inventoryPane.ShouldBe(["zebra", "satchel", "quill", "inkpot", "mango", "key"]);
-        (await _worldModel.AssertAsync("IndexOf(GetInventoryObjectsList(), apple) = ListCount(GetInventoryObjectsList()) - 1")).ShouldBeTrue();
+        _inventoryPane.ShouldBe(["zebra", "satchel", "quill", "inkpot", "mango", "key", "apple"]);
     }
 
     [TestMethod]
@@ -72,9 +71,17 @@ public class ListOrderTests
     {
         await _worldModel.SendCommand("setorder alphabetical");
         _inventoryPane.ShouldBe(["key", "mango", "satchel", "inkpot", "quill", "zebra"]);
-        _objectsPane.ShouldBe(["apple", "rock", "vase"]);
+        _objectsPane.ShouldBe(["apple", "rock", "table", "coin", "vase"]);
         await AssertTextOrder("InvList", "key", "mango", "satchel", "inkpot", "quill", "zebra");
         await AssertTextOrder("RoomList", "apple", "rock", "vase");
+
+        // A scope that holds an object twice lists it once
+        (await _worldModel.AssertAsync(
+            "ListCount(SortListedObjectTree(ListCombine(ScopeInventory(), ScopeInventory()))) = ListCount(ScopeInventory())"))
+            .ShouldBeTrue();
+        (await _worldModel.AssertAsync(
+            "ListCount(SortListedObjects(ListCombine(GetDirectChildren(player), GetDirectChildren(player)))) = ListCount(GetDirectChildren(player))"))
+            .ShouldBeTrue();
     }
 
     [TestMethod]
@@ -82,15 +89,15 @@ public class ListOrderTests
     {
         await _worldModel.SendCommand("setorder custom");
         _inventoryPane.ShouldBe(["mango", "zebra", "satchel", "inkpot", "quill", "key"]);
-        _objectsPane.ShouldBe(["rock", "vase", "apple"]);
+        _objectsPane.ShouldBe(["rock", "vase", "apple", "table", "coin"]);
         await AssertTextOrder("InvList", "mango", "zebra", "satchel", "inkpot", "quill", "key");
         await AssertTextOrder("RoomList", "rock", "vase", "apple");
 
         // A picked-up object without a number goes after the numbered ones and those that
         // arrived before it
         await _worldModel.SendCommand("take apple");
-        (await _worldModel.AssertAsync("IndexOf(GetInventoryObjectsList(), apple) = ListCount(GetInventoryObjectsList()) - 1")).ShouldBeTrue();
+        _inventoryPane.ShouldBe(["mango", "zebra", "satchel", "inkpot", "quill", "key", "apple"]);
         await _worldModel.SendCommand("take rock");
-        (await _worldModel.AssertAsync("IndexOf(GetInventoryObjectsList(), rock) = 1")).ShouldBeTrue();
+        _inventoryPane.ShouldBe(["mango", "rock", "zebra", "satchel", "inkpot", "quill", "key", "apple"]);
     }
 }

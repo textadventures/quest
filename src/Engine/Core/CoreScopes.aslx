@@ -61,6 +61,8 @@
       if (order <> "alphabetical" and order <> "custom") {
         return (objects)
       }
+      // A scope can hold an object twice (a scopebackdrop script, say); list it once
+      objects = ObjectListCompact(objects)
       keys = NewDictionary()
       foreach (obj, objects) {
         if (order = "alphabetical") {
@@ -70,7 +72,7 @@
           dictionary add (keys, obj.name, obj.listposition)
         }
       }
-      // A stable selection sort: the lists are short, and objects that tie keep their order
+      // A stable selection sort: one level of a list is short, and objects that tie keep their order
       remaining = ListCombine(NewObjectList(), objects)
       result = NewObjectList()
       while (ListCount(remaining) > 0) {
@@ -101,35 +103,43 @@
       if (order <> "alphabetical" and order <> "custom") {
         return (objects)
       }
-      // The objects whose parent isn't in the list start a branch each
+      objects = ObjectListCompact(objects)
+      // Each object goes under its nearest container that is in the list too, so something
+      // inside a container the list leaves out (a scenery box on a table) stays with the table.
+      // An object with no such container starts a branch of its own.
       top = NewObjectList()
+      children = NewDictionary()
       foreach (obj, objects) {
-        if (obj.parent = null) {
+        container = obj.parent
+        while (container <> null and not ListContains(objects, container)) {
+          container = container.parent
+        }
+        if (container = null) {
           list add (top, obj)
         }
-        else if (not ListContains(objects, obj.parent)) {
-          list add (top, obj)
+        else {
+          if (not DictionaryContains(children, container.name)) {
+            dictionary add (children, container.name, NewObjectList())
+          }
+          list add (DictionaryItem(children, container.name), obj)
         }
       }
       result = NewObjectList()
       foreach (obj, SortListedObjects(top)) {
-        AddListedObjectBranch (result, obj, objects)
+        AddListedObjectBranch (result, obj, children)
       }
       return (result)
     ]]>
   </function>
 
-  <function name="AddListedObjectBranch" parameters="result, obj, objects">
+  <!-- For SortListedObjectTree: children maps each object's name to the objects listed under it -->
+  <function name="AddListedObjectBranch" parameters="result, obj, children">
     <![CDATA[
       list add (result, obj)
-      children = NewObjectList()
-      foreach (child, objects) {
-        if (child.parent = obj) {
-          list add (children, child)
+      if (DictionaryContains(children, obj.name)) {
+        foreach (child, SortListedObjects(DictionaryItem(children, obj.name))) {
+          AddListedObjectBranch (result, child, children)
         }
-      }
-      foreach (child, SortListedObjects(children)) {
-        AddListedObjectBranch (result, child, objects)
       }
     ]]>
   </function>

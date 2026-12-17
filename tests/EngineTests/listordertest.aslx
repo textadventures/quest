@@ -43,6 +43,19 @@
       <inherit name="editor_object"/>
       <take/>
     </object>
+    <!-- The crate is scenery, so the panes leave it out: the coin in it is listed under the table -->
+    <object name="table">
+      <inherit name="editor_object"/>
+      <inherit name="surface"/>
+      <object name="crate">
+        <inherit name="editor_object"/>
+        <inherit name="container_open"/>
+        <scenery/>
+        <object name="coin">
+          <inherit name="editor_object"/>
+        </object>
+      </object>
+    </object>
   </object>
 
   <command name="setorder">
