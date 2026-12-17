@@ -3393,6 +3393,138 @@ public sealed class EditorController : IDisposable
         EndTransaction();
     }
 
+    // Branch from here (#3320, part 3): splits a walkthrough after its own step `step` (0-based), so
+    // the walkthroughs make a tree of playthroughs like Inform's Skein. The walkthrough keeps its
+    // steps up to and including that one. The steps after it move into a new sub-walkthrough (Moved),
+    // which also takes the walkthrough's sub-walkthroughs, as they played those steps first. A
+    // second, empty sub-walkthrough (Branch) is the new branch for the author to record into. The
+    // two get the next free names "<name>_<n>". Neither has a seed of its own, so both play with the
+    // walkthrough's random numbers (Walkthrough.GetSeed), and so do the moved sub-walkthroughs
+    // without a seed of their own. Every run of every walkthrough plays the same steps as before.
+    // One undo step.
+    public (string Moved, string Branch) BranchWalkthrough(string name, int step)
+    {
+        if (!IsWalkthrough(name))
+        {
+            throw new InvalidOperationException($"The game has no walkthrough called \"{name}\"");
+        }
+
+        var walkthrough = WorldModel.Elements.Get(ElementType.Walkthrough, name);
+        var steps = walkthrough.Fields[FieldDefinitions.Steps]?.ToList() ?? [];
+        // At the last step there's nothing to move: that's adding a sub-walkthrough.
+        if (step < 0 || step >= steps.Count - 1)
+        {
+            throw new InvalidOperationException("A walkthrough can branch only after one of its steps but the last");
+        }
+
+        var (keptOutput, restOutput) = SplitWalkthroughOutput(walkthrough, steps, step + 1);
+        var children = WorldModel.Elements.GetElements(ElementType.Walkthrough)
+            .Where(e => e.Parent == walkthrough).ToList();
+        var restName = NextBranchName(name, null);
+        var branchName = NextBranchName(name, restName);
+
+        StartTransaction($"Branch walkthrough '{name}'");
+        walkthrough.Fields[FieldDefinitions.Steps] = new QuestList<string>(steps.Take(step + 1));
+        if (keptOutput is { Count: > 0 })
+        {
+            walkthrough.Fields.Set(Walkthrough.OutputAttribute, new QuestList<string>(keptOutput));
+        }
+        else if (keptOutput != null)
+        {
+            walkthrough.Fields.RemoveField(Walkthrough.OutputAttribute);
+        }
+
+        var rest = WorldModel.GetElementFactory(ElementType.Walkthrough).Create(restName);
+        rest.Parent = walkthrough;
+        rest.Fields[FieldDefinitions.Steps] = new QuestList<string>(steps.Skip(step + 1));
+        if (restOutput is { Count: > 0 })
+        {
+            rest.Fields.Set(Walkthrough.OutputAttribute, new QuestList<string>(restOutput));
+        }
+
+        foreach (var child in children)
+        {
+            child.Parent = rest;
+        }
+
+        var branch = WorldModel.GetElementFactory(ElementType.Walkthrough).Create(branchName);
+        branch.Parent = walkthrough;
+        EndTransaction();
+
+        return (restName, branchName);
+    }
+
+    private string NextBranchName(string name, string? taken)
+    {
+        for (var n = 1; ; n++)
+        {
+            var candidate = $"{name}_{n}";
+            if (candidate != taken && !WorldModel.Elements.ContainsKey(candidate))
+            {
+                return candidate;
+            }
+        }
+    }
+
+    // Splits a walkthrough's recorded output (PlayerCore's WalkthroughOutput: one entry for each of
+    // its own steps, each starting with the step's line) where its steps split: the first `at`
+    // entries stay, and the rest go with the steps after them. Only the entries a run would compare
+    // with move, those up to the first whose step line isn't its step's; entries after that are
+    // stale. Output printed after a wait: or pause: step is recorded with the step that began the
+    // wait (skipping tick: steps between), so if the moved steps start with such a wait, the entry
+    // of the step that began it - which stays - holds output that the walkthrough's own runs no
+    // longer print, and it and the entries after it are dropped. Returns null for the first when
+    // the walkthrough has no recorded output, which then stays as it is.
+    private static (List<string>? Kept, List<string>? Moved) SplitWalkthroughOutput(Element walkthrough, List<string> steps, int at)
+    {
+        if (walkthrough.Fields.Get(Walkthrough.OutputAttribute) is not IEnumerable<string?> output)
+        {
+            return (null, null);
+        }
+
+        var entries = output.Select(e => e ?? "").ToList();
+        var matching = 0;
+        while (matching < steps.Count && matching < entries.Count &&
+               EntryStep(entries[matching]) == steps[matching].Trim())
+        {
+            matching++;
+        }
+
+        var keep = Math.Min(at, matching);
+        var next = at;
+        while (next < steps.Count && steps[next].Trim().StartsWith("tick:", StringComparison.Ordinal))
+        {
+            next++;
+        }
+
+        if (next < steps.Count && IsWaitEnd(steps[next]))
+        {
+            var began = at - 1;
+            while (began >= 0 && (IsWaitEnd(steps[began]) || steps[began].Trim().StartsWith("tick:", StringComparison.Ordinal)))
+            {
+                began--;
+            }
+
+            // began < 0: the wait began in the parent's steps, and its output was never this
+            // walkthrough's
+            if (began >= 0)
+            {
+                keep = Math.Min(keep, began);
+            }
+        }
+
+        return (entries.Take(keep).ToList(), entries.Skip(at).Take(Math.Max(matching - at, 0)).ToList());
+
+        static string EntryStep(string entry)
+        {
+            entry = entry.Replace("\r\n", "\n");
+            var newline = entry.IndexOf('\n');
+            return newline < 0 ? entry : entry[..newline];
+        }
+
+        static bool IsWaitEnd(string step) => step.Trim() is "wait:" or "pause:";
+    }
+
     public void Uninitialise()
     {
         if (_editorDefinitions != null)

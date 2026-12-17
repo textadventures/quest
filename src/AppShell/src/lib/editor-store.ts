@@ -376,6 +376,7 @@ export async function openGame(bytes: Uint8Array, filename: string, adapter: Fil
         _previewLink?.close();
         _previewLink = null;
         _paneLink = null;
+        setPaneRecording(null);
         previewPane.set(null);
     }
     isSaving.set(false);
@@ -1081,12 +1082,31 @@ type PreviewStart = { recordWalkthrough: string | null; runWalkthrough: string |
 // Display and Interface changes. A link closes when its tab does (watchPreviewTab), when another
 // game is opened, or when this page goes (broadcastPreviewLink's pagehide).
 const _previewTabLinks = new Map<string, PreviewLink>();
+
+// The walkthrough each open Preview is recording: the pane's, and each tab's by its link. Stop
+// appends the recorded steps to the walkthrough's own, so Branch from here refuses a walkthrough
+// while it's recording, as the steps after the branch would no longer be the ones that were played.
+let _paneRecording: string | null = null;
+const _tabRecordings = new Map<PreviewLink, string>();
+export const recordingWalkthroughs = writable<ReadonlySet<string>>(new Set());
+
+function setPaneRecording(name: string | null): void {
+    _paneRecording = name;
+    updateRecordingWalkthroughs();
+}
+
+function updateRecordingWalkthroughs(): void {
+    const names = new Set(_tabRecordings.values());
+    if (_paneRecording) names.add(_paneRecording);
+    recordingWalkthroughs.set(names);
+}
 let _listeningForClosedPreviewWindows = false;
 
 function closePreviewTabLink(handoff: string): void {
     const link = _previewTabLinks.get(handoff);
     if (!link) return;
     _previewTabLinks.delete(handoff);
+    if (_tabRecordings.delete(link)) updateRecordingWalkthroughs();
     _previewInterfaces.delete(link);
     // The newest tab still open takes over the Display and Interface edits.
     if (_previewLink === link) _previewLink = [..._previewTabLinks.values()].at(-1) ?? null;
@@ -1153,6 +1173,10 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
         const tab = window.open(`${wasmPlayerUrl}?source=editor&handoff=${handoff}`, "_blank", isElectron() ? "noopener" : undefined);
         const link = broadcastPreviewLink(handoff);
         _previewTabLinks.set(handoff, link);
+        if (opts?.recordWalkthrough) {
+            _tabRecordings.set(link, opts.recordWalkthrough);
+            updateRecordingWalkthroughs();
+        }
         _previewLink = link;
         watchPreviewTab(handoff, tab);
         // A plain Preview moving out of the pane carries on from where the pane's game is: the tab
@@ -1191,6 +1215,7 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
     _previewLink = null;
     _previewPaneStart = start;
     _previewPaneWalkthrough = walkthrough != null;
+    setPaneRecording(opts?.recordWalkthrough ?? null);
     const dark = document.documentElement.classList.contains("dark");
     previewPane.set({ src: `${electronPreviewPlayerUrl ?? wasmPlayerUrl}?source=editor&embed=1&scheme=${dark ? "dark" : "light"}`, key: ++_previewPaneKey, started: false, canDebug: false, canReplay: false, replaying: false, steps: 0, walkthrough: null });
     previewPaneFocusPending.set(true);
@@ -1229,7 +1254,10 @@ export async function connectPreviewPane(port: MessagePort): Promise<void> {
         } else if (typeof data.type === "string" && data.type.startsWith("debug-")) {
             if (_paneLink === paneLink) handleDebugMessage(data);
         } else {
-            if (data.type === "walkthrough-recorded") paneLink.recording = null;
+            if (data.type === "walkthrough-recorded") {
+                paneLink.recording = null;
+                if (_paneLink === paneLink) setPaneRecording(null);
+            }
             await handlePreviewMessage(link, adapter, sendGame, data);
         }
     });
@@ -1250,6 +1278,7 @@ function detachPaneLink(): void {
     // A Preview tab still open takes over the Display and Interface edits.
     if (_previewLink === link) _previewLink = [..._previewTabLinks.values()].at(-1) ?? null;
     _paneLink = null;
+    setPaneRecording(null);
     link.close();
     // Its answers won't come now
     for (const resolve of _debugPending.values()) resolve(null);
@@ -1399,6 +1428,7 @@ function handleDebugMessage(data: PreviewMessage): void {
 export function closePreviewPane(): void {
     if (!get(previewPane)) return;
     detachPaneLink();
+    setPaneRecording(null);
     previewPane.set(null);
 }
 
@@ -1453,6 +1483,7 @@ async function handlePreviewMessage(link: PreviewLink, adapter: FileAdapter, sen
             showToast(t("checkPanel.notFoundInPlayTest", { element: data.element ?? "" }), "error");
         }
     } else if (data.type === "walkthrough-recorded") {
+        if (_tabRecordings.delete(link)) updateRecordingWalkthroughs();
         if (!_bridge) return;
         _bridge.RecordWalkthroughSteps(data.name, JSON.stringify(data.steps));
         refreshSelectedData();
@@ -1515,6 +1546,27 @@ export function acceptWalkthroughOutput(name: string): void {
     forgetWalkthroughOutput(name);
     refreshSelectedData();
     refreshUndoRedo();
+}
+
+// Branch from here (#3320): splits the walkthrough after its own step `step` (0-based), moving the
+// steps after it into a sub-walkthrough, and selects the new, empty branch beside it, ready to
+// Record into. One undo step. Returns whether it branched.
+export function branchWalkthrough(name: string, step: number): boolean {
+    if (!_bridge) return false;
+    if (get(recordingWalkthroughs).has(name)) {
+        showToast(t("listEditor.branchWhileRecording"), "error");
+        return false;
+    }
+    const result = _bridge.BranchWalkthrough(name, step);
+    if (result.startsWith("error:")) {
+        showToast(t("listEditor.branchFailed", { error: result.slice(6) }), "error");
+        return false;
+    }
+    // The new branch is selected once the tree has it, so meanwhile the walkthrough's list shows its new steps
+    refreshSelectedData();
+    afterCreate(result);
+    forgetWalkthroughOutput(name);
+    return true;
 }
 
 function forgetWalkthroughOutput(name: string): void {

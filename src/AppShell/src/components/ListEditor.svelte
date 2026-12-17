@@ -1,6 +1,7 @@
 <script lang="ts">
-    import { addListItem, removeListItem, updateListItem, recordWalkthrough, playWalkthrough, walkthroughOutputs, acceptWalkthroughOutput } from "#lib/editor-store.js";
+    import { addListItem, removeListItem, updateListItem, recordWalkthrough, playWalkthrough, walkthroughOutputs, acceptWalkthroughOutput, branchWalkthrough, recordingWalkthroughs } from "#lib/editor-store.js";
     import { t, tPlural } from "#lib/i18n/index.js";
+    import GitBranch from "@lucide/svelte/icons/git-branch";
 
     interface Props {
         elementKey: string;
@@ -25,6 +26,17 @@
         return steps.length === result.steps.length && steps.every((step, i) => step === result.steps[i]) ? result : null;
     });
     let changedKey = $derived(output?.changedStep != null ? items[output.changedStep]?.key ?? null : null);
+
+    // Set by Branch from here until the steps shown change: the list keeps showing the steps from
+    // before the branch while the editor selects the new branch, and a step's index there is out
+    // of date.
+    let branchedFrom = $state<string | null>(null);
+    let canBranch = $derived(isWalkthrough && branchedFrom !== value && !$recordingWalkthroughs.has(elementKey));
+
+    function onBranch(index: number) {
+        branchedFrom = value;
+        if (!branchWalkthrough(elementKey, index)) branchedFrom = null;
+    }
 
     let editingItem = $state<{key: string, value: string} | null>(null);
     let newItemValue = $state("");
@@ -102,7 +114,7 @@
             </div>
         {/if}
     {/if}
-    {#each items as item (item.key)}
+    {#each items as item, index (item.key)}
         <div class="flex items-center gap-1 {item.key === changedKey ? "border-l-2 border-error-500 pl-1" : ""}" data-output-changed={item.key === changedKey ? "" : undefined}>
             {#if editingItem?.key === item.key}
                 <input
@@ -123,6 +135,18 @@
                     class="text-xs flex-1 text-left px-1.5 py-0.5 hover:text-primary-600-400"
                     onclick={() => { editingItem = { key: item.key, value: item.value }; }}
                 >{item.value}</button>
+            {/if}
+            {#if isWalkthrough && index < items.length - 1}
+                <!-- Branch from here (#3320). Not on the last step: branching there is adding a sub-walkthrough. -->
+                <button
+                    type="button"
+                    class="btn btn-xs preset-outlined-surface-500 text-xs px-1.5 py-0.5"
+                    title={$recordingWalkthroughs.has(elementKey) ? t("listEditor.branchWhileRecording") : t("listEditor.branchTitle")}
+                    aria-label={t("listEditor.branch")}
+                    data-branch-step
+                    disabled={!canBranch}
+                    onclick={() => onBranch(index)}
+                ><GitBranch size={12} aria-hidden="true" /></button>
             {/if}
             <button
                 type="button"

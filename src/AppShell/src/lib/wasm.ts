@@ -147,6 +147,8 @@ export interface WasmBridge {
   // Keeps a walkthrough run's output (a JSON array of entries) as its recorded output
   SetWalkthroughOutput(name: string, entriesJson: string): string
   CreateWalkthroughWithSteps(name: string, parent: string, stepsJson: string, seed: number): string
+  // Branch from here after a walkthrough's own step (0-based); returns the new branch's name
+  BranchWalkthrough(name: string, step: number): string
   // The walkthrough's own seed or its parent's, or -1 when neither sets one
   GetWalkthroughSeed(elementKey: string): number
   IsWalkthrough(elementKey: string): boolean

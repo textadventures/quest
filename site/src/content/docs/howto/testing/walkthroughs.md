@@ -78,6 +78,26 @@ To move a walkthrough that already exists:
 2. Select **Move to…**.
 3. Select the parent.
 
+### Branching from a step
+
+A sub-walkthrough continues from the end of its parent. To try something different partway through a walkthrough, branch it at that step:
+
+1. Select the walkthrough.
+2. Next to the step where the new branch starts, click **Branch from here** (the branch button).
+
+The walkthrough now ends at that step, and it gets two new sub-walkthroughs:
+
+- The first has the steps that came after that step. The walkthrough's sub-walkthroughs move into it, because they play those steps first. So every walkthrough still plays the same steps as before.
+- The second is empty, and the editor selects it. This is the new branch. Click **Record** to play it from that step, or add its steps by hand.
+
+The two get names from the walkthrough's name, such as "route_1" and "route_2". To give them better names, rename them in the tree.
+
+The recorded output (see [Checking the output](#checking-the-output)) is split at the same step, so each walkthrough keeps the output of its own steps. The new walkthroughs use their parent's [random seed](#random-numbers). **Undo** puts everything back in one step.
+
+The last step has no branch button. To branch there, add a sub-walkthrough.
+
+Over time, branching gives a tree of walkthroughs, one for each way through the game, that share the steps they have in common.
+
 ## Answering menus and questions
 
 When the game stops to ask something, an ordinary step won't do. The walkthrough has to say what type of answer it is.

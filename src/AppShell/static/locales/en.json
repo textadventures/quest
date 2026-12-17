@@ -429,6 +429,10 @@
     "listEditor.acceptOutput": "Accept new output",
     "listEditor.acceptOutputTitle": "Keep this run’s output as the walkthrough’s recorded output",
     "listEditor.acceptFailed": "The output couldn’t be kept: {error}",
+    "listEditor.branch": "Branch from here",
+    "listEditor.branchTitle": "Branch from here: the steps after this one move into a sub-walkthrough, and a second, empty sub-walkthrough is the new branch",
+    "listEditor.branchWhileRecording": "Stop recording this walkthrough before you branch it",
+    "listEditor.branchFailed": "The walkthrough couldn’t branch: {error}",
 
     "scriptDictionaryEditor.inheritedReadOnly": "This script dictionary is inherited — read-only.",
     "scriptDictionaryEditor.emptyValue": "(empty)",
