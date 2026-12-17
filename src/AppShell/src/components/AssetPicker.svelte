@@ -55,7 +55,15 @@
     });
 
     let inputEl = $state<HTMLInputElement>();
+    let uploadButton = $state<HTMLButtonElement>();
     let uploading = $state(false);
+
+    // The × goes once the value is empty, so focus moves to the Upload button next to it
+    // rather than falling to the page.
+    function clear() {
+        onchange("");
+        uploadButton?.focus();
+    }
 
     async function handleUpload(e: Event) {
         const target = e.target as HTMLInputElement;
@@ -99,16 +107,18 @@
         <span class="text-xs truncate flex-1 min-w-0" title={t("assetPicker.readonlyTitle")}>{value}</span>
     {:else}
         <Combobox {value} {options} onchange={handleComboboxChange} {onEnter} class={className} wrapperClass="flex-1 min-w-0" />
-        {#if clearable && value}
+        <!-- Not while uploading: the upload sets the file when it finishes, which would undo it. -->
+        {#if clearable && value && !uploading}
             <button
                 type="button"
                 class="size-5 flex items-center justify-center rounded shrink-0 text-surface-600-400 hover:bg-surface-100-900 hover:text-surface-950-50"
                 title={t("assetPicker.clear")}
                 aria-label={t("assetPicker.clear")}
-                onclick={() => onchange("")}
+                onclick={clear}
             ><X size={14} aria-hidden="true" /></button>
         {/if}
         <button
+            bind:this={uploadButton}
             type="button"
             class="btn btn-xs preset-outlined-primary-500 text-xs px-1.5 py-0.5 whitespace-nowrap shrink-0"
             onclick={() => inputEl?.click()}
