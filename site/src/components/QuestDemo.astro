@@ -7,7 +7,8 @@
 //
 // "Open in editor" (#3314) opens the game as a local draft in the web editor that matches these
 // docs: its /open route fetches the example from this site (site/public/_headers lets it) and
-// accepts only this site's /examples/.
+// accepts only the docs sites' /examples/. The link names the copy on the live site (siteUrl), not
+// the page's own origin, so from a preview deploy or a local build it opens the live copy.
 //
 //   <QuestDemo src="/examples/cloak_of_darkness.aslx" title="Cloak of Darkness" />
 import { playSiteUrl, siteUrl } from "../channel.mjs";

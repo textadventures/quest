@@ -316,10 +316,17 @@
         if (!(await checkBrowserStorage()).ok) return;
         loading = true;
         error = null;
+        let file: File;
         try {
             const response = await fetch(url, { credentials: "omit" });
             if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-            const file = new File([await response.arrayBuffer()], docsExampleFilename(url));
+            file = new File([await response.arrayBuffer()], docsExampleFilename(url));
+        } catch (err) {
+            error = t("openPage.exampleFetchFailed", { detail: String(err) });
+            loading = false;
+            return;
+        }
+        try {
             // A second click on the same example finds the draft the first one made (it has
             // the example's gameid). The reader has most likely been changing it, so opening
             // it is the first choice here.
@@ -351,7 +358,7 @@
             if (ok) { goto(`${base}/edit`); return; }
             error = openGameErrorMessage(t("openPage.failedToLoadGameFile"));
         } catch (err) {
-            error = t("openPage.exampleFetchFailed", { detail: String(err) });
+            error = String(err);
         }
         loading = false;
         void refreshDrafts();
