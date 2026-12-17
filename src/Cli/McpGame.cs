@@ -119,7 +119,7 @@ internal sealed class McpGame(FileInfo? game, int? seed, bool textOnly = false)
                     result.Append(StepText.Format(step.Response, step.Step));
                 }
             }
-        });
+        }, checkOutput: _seed == (session.Game.Walkthroughs.Walkthroughs[name].Seed ?? HeadlessSession.DefaultSeed));
 
         // Without the transcript, the last step's response: where the game was left, or what it
         // said at the step that failed.
@@ -134,6 +134,11 @@ internal sealed class McpGame(FileInfo? game, int? seed, bool textOnly = false)
         }
 
         result.Append(WalkthroughCommand.Summary(outcome)).Append('\n');
+        // The tools can't change the game file: the author keeps new output in the editor, or with
+        // `qv walkthrough --accept`.
+        const string hint = "If the new output is right, keep it with the editor's Accept new output, or `qv walkthrough --accept`.";
+        result.Append(WalkthroughCommand.OutputDifference(outcome, hint) ??
+                      WalkthroughCommand.UnrecordedNote(outcome, "The editor's Accept new output, or `qv walkthrough --accept`, keeps it."));
         return result.ToString();
     });
 

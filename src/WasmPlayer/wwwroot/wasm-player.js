@@ -443,6 +443,7 @@ async function runWalkthroughStandalone(name) {
     updateWalkthroughStatusUi();
     stepsNotRecorded = true;
     const error = await runWalkthroughInGameTime(name);
+    reportWalkthroughOutput();
     if (error) console.error('[Quest] Walkthrough playback failed:', error);
     else if (Bridge.LastRunCompleted()) {
         // Every step ran, so Replay to here can start from the walkthrough: what's played from
@@ -455,6 +456,22 @@ async function runWalkthroughStandalone(name) {
     walkthroughStatusMode = null;
     updateWalkthroughStatusUi();
     updateReplayUi();
+}
+
+// How the output of the walkthrough that just ran compares with the output it recorded
+// (WasmPlayerBridge.GetLastWalkthroughOutputJson, #3320): the first step whose output changed is
+// marked in the output, as Replay to here marks one, and the editor is told, so the walkthrough's
+// list of steps can show it and offer to keep the new output.
+function reportWalkthroughOutput() {
+    let output = null;
+    try {
+        output = JSON.parse(Bridge.GetLastWalkthroughOutputJson());
+    } catch { /* nothing to report */ }
+    if (!output) return;
+    if (Number.isInteger(output.changedStep)) {
+        playerUi?.addReplayNotice(`Changed: the output for step ${output.changedStep + 1} of the walkthrough “${output.name}”, “${output.steps[output.changedStep]}”, is different from its recorded output.`);
+    }
+    if (currentIsPreview && editorChannel) editorChannel.postMessage({ type: 'walkthrough-output', editor: editorLinkId, output });
 }
 
 // Runs a walkthrough from the editor's Play or Record. One with tick: steps (a Preview saved as a
@@ -2181,6 +2198,7 @@ async function runReplay(start) {
         if (started && walkthrough) {
             await new Promise(resolve => setTimeout(resolve, 0));
             const walkthroughError = await Bridge.RunWalkthrough(walkthrough);
+            reportWalkthroughOutput();
             walkthroughDone = !walkthroughError && Bridge.LastRunCompleted();
             if (!walkthroughDone) {
                 const reason = walkthroughError ?? 'it was cancelled, or an assert failed';

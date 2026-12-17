@@ -66,7 +66,7 @@ internal class GameXmlWriter
     }
 
     // Called after ReplaceInvalidChars, so the text has no character a CDATA section can't hold.
-    private static bool UseCDATA(string input)
+    internal static bool UseCDATA(string input)
     {
         return input.Contains('>') || input.Contains('<') || input.Contains('&');
     }
@@ -75,7 +75,7 @@ internal class GameXmlWriter
     // which would make the XmlWriter fail the whole save. Even as a character reference (&#x1;)
     // most XML parsers reject it, including the browser's, which the player and editor use to
     // read a file's gameid. So it becomes U+FFFD, as a UTF-8 encoder makes half a surrogate pair.
-    private static string ReplaceInvalidChars(string input)
+    internal static string ReplaceInvalidChars(string input)
     {
         StringBuilder? result = null;
         for (var i = 0; i < input.Length; i++)

@@ -133,6 +133,8 @@ To run it: a new `Bridge.RunSteps(stepsJson)` beside `RunWalkthrough`, with `Wal
 
 **Save as walkthrough** (#3320): the pane header asks the player for the record (`replay-record-request`, as a move to a tab does), and `walkthrough-steps.ts` turns it into walkthrough lines: a command's elapsed time becomes a `tick:` before it, and its metadata is left out, as a walkthrough line can't carry it. The author names it in the Add walkthrough dialog, and `CreateWalkthroughWithSteps` makes it in one undo step: a sub-walkthrough of `replayBase` if there is one, with the record's seed unless that's the seed the parent plays with anyway.
 
+Walkthroughs remember their output too (#3320, part 2): a walkthrough's Play, in the editor or as the walkthrough a replay starts from, compares each of the walkthrough's own steps' output with its `recordedoutput` (see `qv walkthrough` in `docs/qv.md`). `WasmPlayerBridge.RunWalkthrough` collects each step's text in C#, so it's the same as `qv walkthrough` gets, and `GetLastWalkthroughOutputJson` hands the result to the player, which adds a notice at the first changed step and sends the editor a `walkthrough-output` message. The walkthrough's list (`ListEditor.svelte`) shows it while its steps are the ones that ran, with **Accept new output** (`EditorController.SetWalkthroughOutput`, one undo step) once every step ran.
+
 ### 7. Layout
 
 Reuse the map's dock code.

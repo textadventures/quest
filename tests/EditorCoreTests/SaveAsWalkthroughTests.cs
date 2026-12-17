@@ -68,4 +68,42 @@ public class SaveAsWalkthroughTests
         Assert.ThrowsExactly<InvalidOperationException>(() => _controller.CreateNewWalkthrough("w", "nosuch", ["look"], null));
         Assert.IsFalse(_controller.IsWalkthrough("player"));
     }
+
+    [TestMethod]
+    public async Task KeepsAWalkthroughsOutputAsOneUndoStepAndSavesIt()
+    {
+        // The walkthrough's Accept after its Play (#3320, part 2)
+        _controller.CreateNewWalkthrough("saved", null, ["look", "x me"], null);
+        _controller.SetWalkthroughOutput("saved", ["look\n> look\nA room.\n\nYou can see a lamp.", "x me\n> x me\nLooking good."]);
+
+        var saved = _controller.Save();
+        StringAssert.Contains(saved, "<recordedoutput type=\"stringlist\">");
+        StringAssert.Contains(saved, "A room.\n\nYou can see a lamp.".Replace("\n", Environment.NewLine));
+
+        // Read back as it was kept
+        var game = new QuestViva.Engine.WorldModel(new GameData(Encoding.UTF8.GetBytes(saved), "test.aslx"), null);
+        Assert.IsTrue(await game.InitialiseEdit());
+        var walkthrough = ((IWalkthroughs) new QuestViva.Engine.Walkthroughs(game)).Walkthroughs["saved"];
+        CollectionAssert.AreEqual(new[] { "look\n> look\nA room.\n\nYou can see a lamp.", "x me\n> x me\nLooking good." },
+            walkthrough.Output.Select(e => e.Replace("\r\n", "\n")).ToArray());
+
+        await _controller.Undo();
+        Assert.DoesNotContain("recordedoutput", _controller.Save());
+    }
+
+    [TestMethod]
+    public async Task OutputIsLeftOutOfAPublishedGame()
+    {
+        _controller.CreateNewWalkthrough("saved", null, ["look"], null);
+        _controller.SetWalkthroughOutput("saved", ["look\n> look"]);
+        var game = new QuestViva.Engine.WorldModel(new GameData(Encoding.UTF8.GetBytes(_controller.Save()), "test.aslx"), null);
+        Assert.IsTrue(await game.InitialiseEdit());
+        Assert.DoesNotContain("recordedoutput", game.Save(QuestViva.Engine.GameLoader.SaveMode.Package));
+    }
+
+    [TestMethod]
+    public void OutputCanOnlyBeKeptForAWalkthrough()
+    {
+        Assert.ThrowsExactly<InvalidOperationException>(() => _controller.SetWalkthroughOutput("player", ["look"]));
+    }
 }

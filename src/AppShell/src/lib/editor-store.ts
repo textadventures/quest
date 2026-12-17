@@ -366,6 +366,7 @@ export async function openGame(bytes: Uint8Array, filename: string, adapter: Fil
     // A check's problems belong to the game they were found in.
     checkPanelOpen.set(false);
     checkProblems.set(null);
+    walkthroughOutputs.set({});
     // A Preview that's still open is playing the game being closed, so it gets no more of
     // this one's interface changes (syncPreviewInterface). When it's another game, not this one
     // reloaded, the Preview's Restart plays the game it has, not the one opened now.
@@ -1456,7 +1457,72 @@ async function handlePreviewMessage(link: PreviewLink, adapter: FileAdapter, sen
         _bridge.RecordWalkthroughSteps(data.name, JSON.stringify(data.steps));
         refreshSelectedData();
         refreshUndoRedo();
+    } else if (data.type === "walkthrough-output") {
+        const output = validWalkthroughOutput(data.output);
+        if (output) walkthroughOutputs.update(map => ({ ...map, [output.name]: output }));
     }
+}
+
+// How a walkthrough's last Play compared with its recorded output (#3320), as WasmPlayerBridge's
+// WalkthroughOutputData gives it: steps are its own steps when it ran, which changedStep indexes.
+// entries is the output to keep if the author accepts it, set only when every step ran.
+export type WalkthroughOutputResult = {
+    name: string;
+    steps: string[];
+    completed: boolean;
+    hadRecordedOutput: boolean;
+    changedStep: number | null;
+    recorded: string | null;
+    actual: string | null;
+    unrecorded: number;
+    entries: string[] | null;
+};
+
+// The last Play's result for each walkthrough, by name, until its output is accepted.
+export const walkthroughOutputs = writable<Record<string, WalkthroughOutputResult>>({});
+
+// The Preview's message is the player's, which the game can write to, so it's checked as text.
+function validWalkthroughOutput(o: unknown): WalkthroughOutputResult | null {
+    if (!o || typeof o !== "object") return null;
+    const r = o as Record<string, unknown>;
+    const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => typeof x === "string");
+    const text = (v: unknown) => typeof v === "string" ? v : null;
+    if (typeof r.name !== "string" || !strings(r.steps)) return null;
+    const changed = Number.isInteger(r.changedStep) && (r.changedStep as number) >= 0 && (r.changedStep as number) < r.steps.length
+        ? r.changedStep as number : null;
+    return {
+        name: r.name,
+        steps: r.steps,
+        completed: r.completed === true,
+        hadRecordedOutput: r.hadRecordedOutput === true,
+        changedStep: changed,
+        recorded: text(r.recorded),
+        actual: text(r.actual),
+        unrecorded: Number.isInteger(r.unrecorded) ? r.unrecorded as number : 0,
+        entries: strings(r.entries) ? r.entries : null,
+    };
+}
+
+// The walkthrough's Accept: keeps its last Play's output as its recorded output, as one undo step.
+export function acceptWalkthroughOutput(name: string): void {
+    const output = get(walkthroughOutputs)[name];
+    if (!_bridge || !output?.entries) return;
+    const result = _bridge.SetWalkthroughOutput(name, JSON.stringify(output.entries));
+    if (result.startsWith("error:")) {
+        showToast(t("listEditor.acceptFailed", { error: result.slice(6) }), "error");
+        return;
+    }
+    forgetWalkthroughOutput(name);
+    refreshSelectedData();
+    refreshUndoRedo();
+}
+
+function forgetWalkthroughOutput(name: string): void {
+    walkthroughOutputs.update(map => {
+        const rest = { ...map };
+        delete rest[name];
+        return rest;
+    });
 }
 
 // Same default WasmPlayer URL Toolbar.svelte's Preview button uses, applied
@@ -1467,6 +1533,8 @@ export function recordWalkthrough(elementKey: string): Promise<void> {
 }
 
 export function playWalkthrough(elementKey: string): Promise<void> {
+    // The last Play's result goes until this one's comes
+    forgetWalkthroughOutput(elementKey);
     return previewInWasmPlayer(PUBLIC_WASM_PLAYER_URL || "/player/", { runWalkthrough: elementKey });
 }
 

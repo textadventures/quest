@@ -59,14 +59,18 @@ var walkthroughSeedOption = new Option<int?>("--seed")
 {
     Description = $"Seed the game's random numbers (default {QuestViva.PlayerCore.HeadlessSession.DefaultSeed}, so every run gives the same results)"
 };
+var acceptOption = new Option<bool>("--accept")
+{
+    Description = "Keep each walkthrough's output in the game file as its recorded output, which later runs compare with"
+};
 var walkthrough = new Command("walkthrough",
     "Run a game's built-in walkthroughs, exiting non-zero if any fails, for example in CI")
 {
-    gameArgument, walkthroughNameArgument, walkthroughSeedOption, quietOption
+    gameArgument, walkthroughNameArgument, walkthroughSeedOption, quietOption, acceptOption
 };
 walkthrough.SetAction((parseResult, _) => WalkthroughCommand.RunAsync(parseResult.GetValue(gameArgument)!,
     parseResult.GetValue(walkthroughNameArgument), parseResult.GetValue(walkthroughSeedOption),
-    parseResult.GetValue(quietOption)));
+    parseResult.GetValue(quietOption), parseResult.GetValue(acceptOption)));
 
 var checkGameArgument = new Argument<FileInfo>("game")
 {
