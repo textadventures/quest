@@ -1,0 +1,8 @@
+# Cloudflare Pages response headers for the docs site.
+#
+# The example games: the web editor's /open?url= (a page's "Open in editor"
+# link, site/src/components/QuestDemo.astro, #3314) fetches them from
+# play.questviva.com or play-beta.questviva.com. They're public files anyone
+# can download, so any origin may read them.
+/examples/*
+  Access-Control-Allow-Origin: *

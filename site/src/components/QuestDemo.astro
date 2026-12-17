@@ -5,7 +5,13 @@
 // it doesn't take the focus from the page around it. It follows the page's light or dark setting
 // as it is when the game starts.
 //
+// "Open in editor" (#3314) opens the game as a local draft in the web editor that matches these
+// docs: its /open route fetches the example from this site (site/public/_headers lets it) and
+// accepts only this site's /examples/.
+//
 //   <QuestDemo src="/examples/cloak_of_darkness.aslx" title="Cloak of Darkness" />
+import { playSiteUrl, siteUrl } from "../channel.mjs";
+
 interface Props {
     /** The game, on this site: /examples/<file>.aslx */
     src: string;
@@ -15,12 +21,13 @@ interface Props {
 
 const { src, title } = Astro.props;
 const filename = src.split("/").pop();
+const editorHref = `${playSiteUrl}/open?${new URLSearchParams({ url: new URL(src, siteUrl).href })}`;
 ---
 
 <quest-demo class="quest-demo not-content" data-src={src} data-title={title}>
     <div class="quest-demo-start">
         <button type="button" class="quest-demo-play">Play this example</button>
-        <span class="quest-demo-caption">{title} · <a href={src} download>Download {filename}</a></span>
+        <span class="quest-demo-caption">{title} · <a href={src} download>Download {filename}</a> · <a href={editorHref}>Open in editor</a></span>
     </div>
 </quest-demo>
 

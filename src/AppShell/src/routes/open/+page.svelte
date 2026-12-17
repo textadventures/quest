@@ -31,6 +31,7 @@
     import { t } from "#lib/i18n/index.js";
     import { DOCS_TUTORIAL_URL, DOCS_DOWNLOAD_URL } from "#lib/docs-links.js";
     import { checkBrowserStorage } from "#lib/filesystem/storage-check.js";
+    import { docsExampleUrl, docsExampleFilename } from "#lib/docs-example-url.js";
 
     // Electron always uses window.electronApp (Node fs via IPC), never FSA —
     // its Chromium supports showDirectoryPicker, but docs/electron-desktop-app.md
@@ -290,6 +291,70 @@
             error = String(err);
         }
         loading = false;
+    }
+
+    // A docs page's "Open in editor" link (#3314, site/src/components/QuestDemo.astro) comes
+    // here as ?url=<example>: the example is fetched and imported as a local draft, as Import
+    // game file does, and opened in the editor. Only the docs sites' own examples are accepted
+    // (docs-example-url.ts). Not in Electron: a browser link can't reach the desktop app.
+    onMount(() => {
+        if (isElectronApp) return;
+        const raw = page.url.searchParams.get("url");
+        if (raw !== null) void openDocsExample(raw);
+    });
+
+    async function openDocsExample(raw: string) {
+        // Takes ?url= out of the address first, so going back to this page, or reloading it,
+        // doesn't import the example again.
+        await goto(`${base}/open`, { replace: true, shallow: true });
+        const url = docsExampleUrl(raw);
+        if (!url) {
+            error = t("openPage.exampleNotAllowed");
+            return;
+        }
+        // Wait for the storage check, which shows its own notice when drafts can't be kept.
+        if (!(await checkBrowserStorage()).ok) return;
+        loading = true;
+        error = null;
+        try {
+            const response = await fetch(url, { credentials: "omit" });
+            if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+            const file = new File([await response.arrayBuffer()], docsExampleFilename(url));
+            // A second click on the same example finds the draft the first one made (it has
+            // the example's gameid). The reader has most likely been changing it, so opening
+            // it is the first choice here.
+            let openExisting: string | null = null;
+            const result = await createLocalDraftFromFile(file, async (existing) => {
+                const choice = await chooseDialog<DraftClashChoice | "open">(
+                    t("openPage.exampleClashMessage", { name: existing.filename }), [
+                        { label: t("common.cancel"), value: null },
+                        { label: t("openPage.importClashReplace"), value: "replace", danger: true },
+                        { label: t("openPage.importClashCopy"), value: "copy" },
+                        { label: t("openPage.exampleClashOpen"), value: "open" },
+                    ]);
+                if (choice === "open") {
+                    openExisting = existing.gameId;
+                    return null;
+                }
+                return choice;
+            });
+            if (openExisting !== null) {
+                loading = false;
+                await handleOpenDraft(openExisting);
+                return;
+            }
+            if (result.kind !== "opened") {
+                loading = false;
+                return;
+            }
+            const ok = await openGame(result.bytes, result.adapter.filename, result.adapter);
+            if (ok) { goto(`${base}/edit`); return; }
+            error = openGameErrorMessage(t("openPage.failedToLoadGameFile"));
+        } catch (err) {
+            error = t("openPage.exampleFetchFailed", { detail: String(err) });
+        }
+        loading = false;
+        void refreshDrafts();
     }
 
     // An imported game has the same gameid as a draft that's already here (an

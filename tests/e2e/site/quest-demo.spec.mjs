@@ -49,6 +49,12 @@ test('a docs page plays its example game in an embedded player', async ({ page }
         throw new Error('The download link went away when the game started');
     }
 
+    // "Open in editor" (#3314) goes to the beta editor's /open with this example's URL on the
+    // beta docs site, the only examples that editor accepts.
+    const editorHref = await page.getByRole('link', { name: 'Open in editor' }).getAttribute('href');
+    const expected = 'https://play-beta.questviva.com/open?url=' + encodeURIComponent('https://beta.questviva.com/examples/cloak_of_darkness.aslx');
+    if (editorHref !== expected) throw new Error(`Open in editor links to ${editorHref}, not ${expected}`);
+
     if (errors.length) throw new Error(`Errors on the docs page: ${errors.join('; ')}`);
 });
 
