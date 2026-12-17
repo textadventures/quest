@@ -344,6 +344,14 @@ internal sealed class McpGame(FileInfo? game, int? seed, bool textOnly = false)
             result.Append("[Status: ").AppendJoin(" | ", step.Status).Append("]\n");
         }
 
+        if (!textOnly && step is { PanesVisible: true, Finished: false })
+        {
+            foreach (var pane in step.ObjectPanes.Where(p => p.Objects.Count > 0))
+            {
+                result.Append('[').Append(pane.Title).Append(": ").AppendJoin(", ", pane.Objects).Append("]\n");
+            }
+        }
+
         if (step.PendingMenu is { Inline: false } menu)
         {
             result.Append('\n').Append(menu.Caption).Append('\n');

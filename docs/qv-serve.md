@@ -26,7 +26,7 @@ The same seed and the same requests always give the same responses.
 `start`, `send`, `tick` and `event` return what that step produced and what the game is waiting for now:
 
 ```json
-{"id":3,"ok":true,"text":"What is your favourite colour?\n1: Red\n2: Green\n","errors":[],"menu":{"caption":"What is your favourite colour?","options":[{"key":"Red","text":"Red"},{"key":"Green","text":"Green"}],"allowCancel":false,"inline":true},"question":null,"finished":false,"restarted":false,"exits":[],"objects":[],"inventory":[],"status":[],"panesVisible":true,"compassVisible":true}
+{"id":3,"ok":true,"text":"What is your favourite colour?\n1: Red\n2: Green\n","errors":[],"menu":{"caption":"What is your favourite colour?","options":[{"key":"Red","text":"Red"},{"key":"Green","text":"Green"}],"allowCancel":false,"inline":true},"question":null,"finished":false,"restarted":false,"exits":[],"objects":[],"inventory":[],"status":[],"objectPanes":[],"panesVisible":true,"compassVisible":true}
 ```
 
 - `text` — the step's output as plain text: trailing whitespace trimmed, runs of blank lines collapsed, and the game's echo of the command left out. `""` if there was none.
@@ -36,6 +36,7 @@ The same seed and the same requests always give the same responses.
 - `finished` — the game has ended. Further steps are rejected.
 - `restarted` — the game restarted during the step, as the `restart` command does once the player answers yes. It begins again from the same file contents and seed, and `text` ends with its opening text.
 - `exits`, `objects`, `inventory`, `status` — what a browser player sees in the compass and side panes, as display names: the exits from the current room (compass directions and named places), the objects visible there, and what the player is carrying. `status` is the status pane's lines, such as `"Score: 2"`, as the game formats them. `panesVisible` and `compassVisible` say whether the game shows them at all. They're always included; like `evaluate`, it's up to a harness whether to pass them on to an agent.
+- `objectPanes` — the game's own panes that list objects as the inventory does (`AddObjectPane`), in the order it added them, each as `{"id": ..., "title": ..., "objects": [...]}` with the objects as display names. A pane the game has hidden with `SetPaneVisible` is left out. A game may hide a pane's objects from `inventory`, so this can be the only place they show. Like the other panes, it's included even when `panesVisible` is false.
 
 Waits and pauses are advanced automatically and `SetTimeout` timers are run before a step returns, so a response always reflects a game waiting for the player.
 
@@ -48,7 +49,7 @@ Anything that fails returns `{"ok":false,"error":"..."}`: malformed JSON, an unk
 ```
 $ qv serve
 {"id":1,"op":"start","game":"examples/simple.aslx","seed":1}
-{"id":1,"ok":true,"text":"Simple\n\nYou are in a room.\nYou can see a thing.\n","errors":[],"menu":null,"question":null,"finished":false,"restarted":false,"exits":[],"objects":["thing"],"inventory":[],"status":[],"panesVisible":true,"compassVisible":true}
+{"id":1,"ok":true,"text":"Simple\n\nYou are in a room.\nYou can see a thing.\n","errors":[],"menu":null,"question":null,"finished":false,"restarted":false,"exits":[],"objects":["thing"],"inventory":[],"status":[],"objectPanes":[],"panesVisible":true,"compassVisible":true}
 {"id":2,"op":"send","input":"take thing"}
-{"id":2,"ok":true,"text":"You can't take it.\n","errors":[],"menu":null,"question":null,"finished":false,"restarted":false,"exits":[],"objects":["thing"],"inventory":[],"status":[],"panesVisible":true,"compassVisible":true}
+{"id":2,"ok":true,"text":"You can't take it.\n","errors":[],"menu":null,"question":null,"finished":false,"restarted":false,"exits":[],"objects":["thing"],"inventory":[],"status":[],"objectPanes":[],"panesVisible":true,"compassVisible":true}
 ```

@@ -1,0 +1,49 @@
+<asl version="610">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="headlessobjectpane">
+    <start type="script">
+      AddObjectPane ("holdall", "Hold-all", "HoldallObjects")
+    </start>
+  </game>
+  <function name="HoldallObjects" type="objectlist">
+    return (GetDirectChildren(holdall))
+  </function>
+  <object name="room">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="editor_object" />
+      <inherit name="defaultplayer" />
+      <object name="holdall">
+        <inherit name="editor_object" />
+        <inherit name="container_open" />
+        <hidefrominventory />
+        <object name="comb">
+          <inherit name="editor_object" />
+        </object>
+      </object>
+      <object name="lamp">
+        <inherit name="editor_object" />
+        <alias>brass lamp</alias>
+      </object>
+    </object>
+  </object>
+  <command name="pack">
+    <pattern>pack</pattern>
+    <script>
+      lamp.parent = holdall
+    </script>
+  </command>
+  <command name="hidepane">
+    <pattern>hidepane</pattern>
+    <script>
+      SetPaneVisible ("holdall", false)
+    </script>
+  </command>
+  <command name="nopanes">
+    <pattern>nopanes</pattern>
+    <script>
+      SetPaneVisible ("panes", false)
+    </script>
+  </command>
+</asl>

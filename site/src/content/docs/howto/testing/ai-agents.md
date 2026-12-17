@@ -84,7 +84,7 @@ This runs an MCP server whose tools let an agent start a game and type commands,
 - which puzzles it thought were unfair
 - which descriptions confused it
 
-The agent sees what a player would see, including the exits on the compass and the lines of the status pane.
+The agent sees what a player would see, including the exits on the compass, the lines of the status pane, and what's in the game's own [object panes](/howto/objects/holdall-pane).
 
 For example, to add the server to Claude Code:
 

@@ -165,6 +165,30 @@ public class McpGameTests
     }
 
     [TestMethod]
+    public async Task ObjectPanesAreShownWhenThePanesAreVisible()
+    {
+        var game = new McpGame(new FileInfo("headlessobjectpane.aslx"), 1234);
+        StringAssert.Contains(await game.StartAsync(), "[Hold-all: comb]\n");
+        StringAssert.Contains(await game.SendAsync("pack"), "[Hold-all: comb, brass lamp]\n");
+        Assert.DoesNotContain("[Hold-all:", await game.SendAsync("nopanes"));
+    }
+
+    [TestMethod]
+    public async Task HiddenObjectPanesAreLeftOut()
+    {
+        var game = new McpGame(new FileInfo("headlessobjectpane.aslx"), 1234);
+        await game.StartAsync();
+        Assert.DoesNotContain("[Hold-all:", await game.SendAsync("hidepane"));
+    }
+
+    [TestMethod]
+    public async Task TextOnlyLeavesOutObjectPanes()
+    {
+        var game = new McpGame(new FileInfo("headlessobjectpane.aslx"), 1234, textOnly: true);
+        Assert.DoesNotContain("[Hold-all:", await game.StartAsync());
+    }
+
+    [TestMethod]
     public async Task WalkthroughWithNoNameListsThem()
     {
         StringAssert.Contains(await Game().RunWalkthroughAsync(null, false), "passes");

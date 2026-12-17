@@ -19,6 +19,10 @@ public enum HeadlessOutputKind
 // game cleared the screen.
 public sealed record HeadlessOutput(HeadlessOutputKind Kind, string Text);
 
+// A pane of the game's own that lists objects as the Inventory pane does (AddObjectPane in
+// CoreOutput.aslx): its ID, its heading, and its objects as display names.
+public sealed record HeadlessObjectPane(string Id, string Title, IReadOnlyList<string> Objects);
+
 // What the host can do that a headless session otherwise says isn't available. With Saving, a save
 // command sets HeadlessStep.SaveRequested for the host to call SaveAsync. With Transcripts, the
 // session tracks whether the game wants a transcript kept (TranscriptOn, TranscriptName) and
@@ -58,6 +62,11 @@ public sealed class HeadlessStep
 
     // The status pane's lines, such as "Score: 5", if the game has any.
     public IReadOnlyList<string> Status { get; init; } = [];
+
+    // The game's own object panes, in the order it added them, leaving out any it has hidden with
+    // SetPaneVisible. A game with an object pane may hide its objects from the inventory, so this
+    // can be the only place a player sees them.
+    public IReadOnlyList<HeadlessObjectPane> ObjectPanes { get; init; } = [];
     public bool PanesVisible { get; init; }
     public bool CompassVisible { get; init; }
 
@@ -113,6 +122,10 @@ public sealed partial class HeadlessSession
     private List<ListData> _exits = [];
     private List<ListData> _objects = [];
     private List<ListData> _inventory = [];
+
+    // Each object pane's objects by its ID, in the order the game first raised them, which is the
+    // order it added the panes.
+    private Dictionary<string, List<ListData>> _objectPanes = [];
 
     private HeadlessSession(GameData gameData, int seed, HeadlessOptions options)
     {
@@ -201,6 +214,13 @@ public sealed partial class HeadlessSession
                 OnUpdateList(listType, items);
             }
         };
+        game.UpdatePaneList += (paneId, items) =>
+        {
+            if (game == _game)
+            {
+                _objectPanes[paneId] = items;
+            }
+        };
         game.Finished += () =>
         {
             if (game == _game)
@@ -242,6 +262,7 @@ public sealed partial class HeadlessSession
         _exits = [];
         _objects = [];
         _inventory = [];
+        _objectPanes = [];
 
         if (!await game.Initialise(player))
         {
@@ -459,6 +480,7 @@ public sealed partial class HeadlessSession
             Objects = DisplayNames(_objects.Where(o => !exitKeys.Contains(ListKey(o)))),
             Inventory = DisplayNames(_inventory),
             Status = _player.Status,
+            ObjectPanes = ObjectPanes(),
             PanesVisible = panesVisible,
             CompassVisible = panesVisible && _world?.Game.Fields.GetAsType<bool>("turnoffcompass") != true
         };
@@ -478,6 +500,25 @@ public sealed partial class HeadlessSession
                 _inventory = items;
                 break;
         }
+    }
+
+    // Only Quest 5 and later games have object panes. Their titles and hidden parts are kept by
+    // AddPane and SetPaneVisible in CoreOutput.aslx.
+    private List<HeadlessObjectPane> ObjectPanes()
+    {
+        if (_world == null || _objectPanes.Count == 0)
+        {
+            return [];
+        }
+
+        var titles = _world.Game.Fields.Get("custompanes") as IDictionary<string, string>;
+        var hidden = _world.Game.Fields.Get("hiddenparts") is QuestList<string> parts ? parts : [];
+        return _objectPanes
+            .Where(p => !hidden.Contains(p.Key))
+            .Select(p => new HeadlessObjectPane(p.Key,
+                HtmlToText(titles?.TryGetValue(p.Key, out var title) == true ? title : p.Key),
+                DisplayNames(p.Value)))
+            .ToList();
     }
 
     // Quest 1–4 list items have no element id, only a name.
