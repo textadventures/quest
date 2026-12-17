@@ -14,6 +14,7 @@ export interface DocsIndexEntry {
 
 export const DOCS_INDEX: Readonly<Record<string, DocsIndexEntry>> = {
     "()": { path: "/howto/tasks/about-functions/#using-functions" },
+    "(function)AddObjectPane": { path: "/reference/functions/user-interface/#addobjectpane" },
     "(function)AddPageLink": { path: "/reference/functions/user-interface/#addpagelink", gamebookPath: "/reference/functions/gamebook/#addpagelink" },
     "(function)AddPane": { path: "/reference/functions/user-interface/#addpane" },
     "(function)AddToInventory": { path: "/reference/functions/core/#addtoinventory" },

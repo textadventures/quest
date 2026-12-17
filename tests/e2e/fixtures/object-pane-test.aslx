@@ -1,0 +1,52 @@
+<asl version="610">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="Object pane test">
+    <gameid>8d1c5d0e-3388-4b7a-9a43-0b1ec7a9e3f1</gameid>
+    <start type="script">
+      AddObjectPane ("holdall", "Hold-all", "HoldallObjects")
+    </start>
+  </game>
+  <function name="HoldallObjects" type="objectlist">
+    return (GetDirectChildren(holdall))
+  </function>
+  <object name="hall">
+    <inherit name="editor_room" />
+    <description>A hall.</description>
+    <object name="player">
+      <inherit name="editor_object" />
+      <inherit name="editor_player" />
+      <object name="holdall">
+        <inherit name="editor_object" />
+        <inherit name="container_open" />
+        <alias>hold-all</alias>
+        <hidefrominventory />
+        <object name="comb">
+          <inherit name="editor_object" />
+          <look>A tortoiseshell comb.</look>
+        </object>
+      </object>
+      <object name="lamp">
+        <inherit name="editor_object" />
+      </object>
+    </object>
+    <object name="pen">
+      <inherit name="editor_object" />
+    </object>
+  </object>
+  <command name="pack">
+    <pattern>pack</pattern>
+    <script>
+      lamp.parent = holdall
+      msg ("Packed.")
+    </script>
+  </command>
+  <timer name="pentimer">
+    <interval>5</interval>
+    <enabled />
+    <script>
+      pen.parent = holdall
+      DisableTimer (pentimer)
+    </script>
+  </timer>
+</asl>

@@ -640,6 +640,10 @@ a.cmdlink {
   <template name="EditorScriptsInterfaceAddpane">Add a pane</template>
   <template name="EditorScriptsInterfaceAddpaneid">Add pane with ID</template>
   <template name="EditorScriptsInterfaceTitle">and title</template>
+  <template name="EditorScriptsInterfaceAddobjectpane">Add a pane that lists objects</template>
+  <template name="EditorScriptsInterfaceAddobjectpaneid">Add object pane with ID</template>
+  <template name="EditorScriptsInterfaceObjectsfromfunction">listing the objects that this function returns</template>
+  <template name="EditorScriptsInterfaceAddobjectpanehelp">The function returns an object list. The pane lists its objects as the Inventory pane does, and is updated after every turn.</template>
   <template name="EditorScriptsInterfaceSetpanecontent">Set the content of a pane</template>
   <template name="EditorScriptsInterfaceSetcontentofpane">Set content of pane</template>
   <template name="EditorScriptsInterfaceto">to</template>

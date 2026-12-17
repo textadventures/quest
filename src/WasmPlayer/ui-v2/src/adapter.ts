@@ -30,6 +30,8 @@ export interface PlayerUiAdapter {
     setBackground(colour: string): void;
     setForeground(colour: string): void;
     updateList(listName: string, items: ListItems): void;
+    /** The objects in one of the game's own object panes (AddObjectPane), as updateList's items. */
+    updatePaneList(paneId: string, items: ListItems): void;
     updateCompass(data: string): void;
     updateObjectLinks(verbs: Record<string, string>): void;
     gameFinished(): void;

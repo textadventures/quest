@@ -88,6 +88,34 @@ export function updateList(listName: string, items: Record<string, string>): voi
     const kept = Object.values(items).map((json) => JSON.parse(json) as EngineListItem)
         .filter((item) => listName !== 'placesobjects' || !directions.has(item.Text));
     setList(name, kept.map(listItem));
+    drawList(name, kept, state.interfaceStrings.get(name === 'inventory' ? 'InventoryEmptyLabel' : 'PlacesObjectsEmptyLabel'));
+}
+
+// The last objects sent for each of the game's own object panes, to draw one made after them.
+const paneLists = new Map<string, EngineListItem[]>();
+
+// A number for each object pane, for its element IDs: an author's pane ID can have characters an
+// element ID can't, and two IDs mustn't come out the same.
+const objectPaneNumbers = new Map<string, number>();
+function objectPaneNumber(name: string): number {
+    let n = objectPaneNumbers.get(name);
+    if (n === undefined) objectPaneNumbers.set(name, (n = objectPaneNumbers.size));
+    return n;
+}
+
+/**
+ * The adapter's updatePaneList: the objects in one of the game's own object panes (AddObjectPane),
+ * drawn as the Inventory pane's are.
+ */
+export function updatePaneList(paneId: string, items: Record<string, string>): void {
+    if (!paneId || builtInPanes.includes(paneId) || paneId === 'map') return;
+    const kept = Object.values(items).map((json) => JSON.parse(json) as EngineListItem);
+    paneLists.set(paneId, kept);
+    drawList(paneId, kept);
+}
+
+/** Fills a list pane with its items, each expanding to its verbs, or the empty-list label. */
+function drawList(name: string, kept: EngineListItem[], emptyLabel?: string): void {
     const target = pane(name);
     if (!target) return;
     // The open item is forgotten once its object has left the list.
@@ -95,12 +123,12 @@ export function updateList(listName: string, items: Record<string, string>): voi
     if (open !== undefined && !kept.some((item) => itemKey(item) === open)) openItems.delete(name);
     const list = document.createElement('ul');
     list.className = 'qv-pane-list';
-    kept.forEach((item, index) => list.append(listEntry(name, item, `qv-${name}-verbs-${index}`)));
+    const idPart = paneLists.has(name) ? `objectpane-${objectPaneNumber(name)}` : name;
+    kept.forEach((item, index) => list.append(listEntry(name, item, `qv-${idPart}-verbs-${index}`)));
     if (!list.childElementCount) {
         const empty = document.createElement('p');
         empty.className = 'qv-pane-empty';
-        empty.innerHTML = state.interfaceStrings.get(name === 'inventory' ? 'InventoryEmptyLabel' : 'PlacesObjectsEmptyLabel')
-            ?? state.interfaceStrings.get('EmptyListLabel') ?? '';
+        empty.innerHTML = emptyLabel ?? state.interfaceStrings.get('EmptyListLabel') ?? '';
         target.body.replaceChildren(empty);
     } else {
         target.body.replaceChildren(list);
@@ -115,6 +143,8 @@ const itemKey = (item: EngineListItem): string => item.ElementId || item.Element
 
 export function resetPaneItems(): void {
     openItems.clear();
+    paneLists.clear();
+    objectPaneNumbers.clear();
     paneOrder = [];
 }
 
@@ -205,7 +235,8 @@ export function setCommands(list: string[] | string): void {
 
 /** QuestUI.setPaneContent: an author pane's HTML, or the custom status pane's. */
 export function setPaneContent(id: string, html: string): void {
-    if (id === 'map' || (id !== 'customstatus' && builtInPanes.includes(id))) return;
+    // An object pane (AddObjectPane) keeps its list
+    if (id === 'map' || paneLists.has(id) || (id !== 'customstatus' && builtInPanes.includes(id))) return;
     pane(id)?.setContent(html);
 }
 
@@ -221,6 +252,8 @@ export function addPane(id: string, title?: string, html?: string): void {
     element.setAttribute('label', title ?? id);
     region.append(element);
     element.setContent(html ?? '');
+    const objects = paneLists.get(id);
+    if (objects) drawList(id, objects);
 }
 
 // The last order setPaneOrder was given, for a pane made after it: the map's, which only exists once

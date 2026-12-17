@@ -1806,6 +1806,7 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
         setBackground: (colour) => playerUi.setBackground(colour),
         setForeground: (colour) => playerUi.setForeground(colour),
         updateList: (listName, itemsJson) => playerUi.updateList(listName, JSON.parse(itemsJson)),
+        updatePaneList: (paneId, itemsJson) => playerUi.updatePaneList(paneId, JSON.parse(itemsJson)),
         updateCompass: (data) => {
             window.QuestGamepad?.updateCompass(data);
             playerUi.updateCompass(data);

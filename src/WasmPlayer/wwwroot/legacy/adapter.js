@@ -31,6 +31,7 @@ window.QuestPlayerUis.legacy = {
     setBackground: (colour) => setBackground(colour),
     setForeground: (colour) => setForeground(colour),
     updateList: (listName, items) => updateList(listName, items),
+    updatePaneList: (paneId, items) => window.updatePaneList?.(paneId, items),
     updateCompass: (data) => updateCompass(data),
     updateObjectLinks: (verbs) => updateObjectLinks(verbs),
     gameFinished: () => gameFinished(),

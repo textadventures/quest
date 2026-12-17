@@ -6,6 +6,21 @@ sidebar:
 
 Functions that change what is displayed or how it is displayed or require the player to do something, rather than affecting the game world.
 
+## AddObjectPane
+```quest
+AddObjectPane (string id, string title, string functionname)
+```
+
+Adds a pane of your own, as [AddPane](#addpane) does, that lists objects as the Inventory pane does. Each object expands to show its verbs as buttons, the same verbs that the Inventory pane would show. In the [classic interface](/customise/classic/), each object is a link that opens its verb menu.
+
+`functionname` is the name of a function, with no parameters, that returns an [objectlist](/reference/attributes/types#objectlist). Quest Viva calls it after every turn and after a timer, and updates the pane when its objects change, so you don't need a turn script. Calling `AddObjectPane` again for the same `id` changes the function. [SetPaneContent](#setpanecontent) does nothing to this pane. If the function has an error, Quest Viva shows it once and stops updating the pane.
+
+The verbs send ordinary commands, such as `drop comb`, so the objects must be where the player can reach them. See [A hold-all with its own pane](/howto/objects/holdall-pane).
+
+It is kept when a saved game is loaded. It is available in games saved as version 610 or later.
+
+Does not return a value.
+
 ## AddPageLink
 ```quest
 AddPageLink (object source, object destination, string text)
@@ -18,7 +33,7 @@ Adds an option to the `dialoguepage` **source** linking to **destination**, disp
 AddPane (string id, string title)
 ```
 
-Adds a pane of your own to the panes beside the game, after the built-in ones, headed with `title`. `id` names it: use it with [SetPaneContent](#setpanecontent) to fill the pane and [SetPaneVisible](#setpanevisible) to hide it, and in a stylesheet as `[data-qv-pane=id]`. Adding a pane that is already there does nothing.
+Adds a pane of your own to the panes beside the game, after the built-in ones, headed with `title`. For a pane that lists objects, use [AddObjectPane](#addobjectpane). `id` names it: use it with [SetPaneContent](#setpanecontent) to fill the pane and [SetPaneVisible](#setpanevisible) to hide it, and in a stylesheet as `[data-qv-pane=id]`. Adding a pane that is already there does nothing.
 
 It is kept when a saved game is loaded. It is available in games saved as version 610 or later.
 

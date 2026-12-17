@@ -1168,6 +1168,22 @@
     ]]>
   </function>
 
+  <function name="AddObjectPane" parameters="id, title, functionname">
+    <![CDATA[
+      // A pane of the game's own that lists objects as the Inventory pane does. functionname
+      // names a function that returns an objectlist; the engine calls it after every turn and
+      // timer, with the other lists. Calling it again for the same pane changes the function.
+      AddPane (id, title)
+      if (game.objectpanes = null) {
+        game.objectpanes = NewStringDictionary()
+      }
+      if (DictionaryContains(game.objectpanes, id)) {
+        dictionary remove (game.objectpanes, id)
+      }
+      dictionary add (game.objectpanes, id, functionname)
+    ]]>
+  </function>
+
   <function name="SetCommandPane" parameters="commands">
     <![CDATA[
       // Each entry is a label, or "label:command" when the command differs from it. A string

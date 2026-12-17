@@ -320,6 +320,7 @@ public partial class WorldModel : IGame, IGameDebug
     public event Action<int>? RequestNextTimerTick;
     public event PrintTextHandler? PrintText;
     public event UpdateListHandler? UpdateList;
+    public event UpdatePaneListHandler? UpdatePaneList;
     public event FinishedHandler? Finished;
     public event ErrorHandler? LogError;
 
@@ -1311,8 +1312,66 @@ public partial class WorldModel : IGame, IGameDebug
     private async Task UpdateListsAsync()
     {
         await UpdateObjectsListAsync();
+        await UpdateObjectPanesAsync();
         await UpdateExitsListAsync();
         await UpdateStatusVariablesAsync();
+    }
+
+    // Each object pane, with its function, whose function has failed (see UpdateObjectPanesAsync)
+    private readonly HashSet<(string PaneId, string Function)> _reportedPaneErrors = [];
+
+    // The game's own object panes (AddObjectPane in CoreOutput): game.objectpanes maps each
+    // pane's ID to the function that gives its objects, called afresh with the other lists so the
+    // pane keeps up after a turn and after a timer, as the Inventory pane does.
+    private async Task UpdateObjectPanesAsync()
+    {
+        if (UpdatePaneList == null
+            || Game.Fields.Get("objectpanes") is not QuestDictionary<string> panes
+            || panes.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var (paneId, functionName) in panes.ToList())
+        {
+            // A function that has failed isn't called again, so its error is said once, not after
+            // every turn and timer. AddObjectPane with another function tries again.
+            if (_reportedPaneErrors.Contains((paneId, functionName)))
+            {
+                continue;
+            }
+
+            if (!Elements.TryGetValue(ElementType.Function, functionName, out var function))
+            {
+                _reportedPaneErrors.Add((paneId, functionName));
+                await PrintAsync($"Error: AddObjectPane: there is no function '{functionName}' to give the objects in pane '{paneId}'");
+                continue;
+            }
+
+            try
+            {
+                // A script error has already been shown (RunScriptAsync), and gives null
+                if (await RunProcedureAsync(function.Name, null, true) is not IEnumerable<object> list)
+                {
+                    _reportedPaneErrors.Add((paneId, functionName));
+                    continue;
+                }
+
+                var objects = new List<ListData>();
+                foreach (var obj in list.OfType<Element>().Where(e => e.ElemType == ElementType.Object))
+                {
+                    objects.Add(new ListData(await GetListDisplayAliasAsync(obj), await GetDisplayVerbsAsync(obj),
+                        obj.Name, await GetDisplayAliasAsync(obj)));
+                }
+
+                UpdatePaneList(paneId, objects);
+            }
+            catch (Exception ex)
+            {
+                _reportedPaneErrors.Add((paneId, functionName));
+                LogException(ex);
+            }
+        }
     }
 
     private async Task UpdateObjectsListAsync()

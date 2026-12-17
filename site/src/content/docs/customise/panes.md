@@ -12,6 +12,7 @@ The panes show what the player is carrying and what's in the room, the Status pa
 | Show a number as a bar, such as health out of 100 | A status attribute with a maximum |
 | Give the player one-click commands such as LOOK and WAIT | The command pane |
 | Show your own HTML beside the game | The custom status pane, or a pane of your own |
+| List objects with their verbs, as the Inventory pane does, such as what's in a bag | [A pane that lists objects](#a-pane-that-lists-objects) |
 | Make a pane look like part of the game, such as a phone | A pane of your own, styled with a [stylesheet](#example-a-phone-that-shows-the-inventory-and-exits) |
 | Show or hide a pane partway through the game | The "Show/hide part of the interface" script command |
 
@@ -176,6 +177,16 @@ SetPaneContent ("notes", "The butler was in the kitchen at nine.")
 The ID is how you refer to the pane from then on: with `SetPaneContent`, with "Show/hide part of the interface" to hide it, and in your stylesheet as `[data-qv-pane="notes"]` (see [Styling the player with CSS](/customise/css#part-names)). Use letters, numbers and hyphens in the ID.
 
 The game keeps your panes and their content, so they're still there after the player loads a saved game. Adding a pane that's already there does nothing, so it's safe to do from a script that runs more than once.
+
+### A pane that lists objects
+
+A pane of your own can also list objects as the Inventory pane does, each with its verb buttons. Add it with "Add a pane that lists objects", in the Interface category. Give it the name of a function that returns an object list:
+
+```quest
+AddObjectPane ("holdall", "Hold-all", "HoldallObjects")
+```
+
+Quest Viva calls the function after every turn and after a timer, and updates the pane when the objects change. [A hold-all with its own pane](/howto/objects/holdall-pane) shows the whole thing. Use this, and not HTML copied from the Inventory pane, because the Inventory pane's HTML can change in a later version.
 
 ### Example: a phone that shows the inventory and exits
 

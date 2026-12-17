@@ -250,6 +250,7 @@ public partial class WasmPlayerBridge
         }
 
         _game.UpdateList += (listType, items) => _ui.HandleUpdateList(listType, items);
+        _game.UpdatePaneList += (paneId, items) => _ui.HandleUpdatePaneList(paneId, items);
         _game.Finished += () => _ui.HandleFinished();
         _lastTimerRequest = 0;
         _game.RequestNextTimerTick += seconds =>
@@ -835,6 +836,9 @@ public partial class WasmPlayerBridge
     [JSImport("updateList", "wasm-player")]
     internal static partial void JsUpdateList(string listName, string itemsJson);
 
+    [JSImport("updatePaneList", "wasm-player")]
+    internal static partial void JsUpdatePaneList(string paneId, string itemsJson);
+
     [JSImport("updateObjectLinks", "wasm-player")]
     internal static partial void JsUpdateObjectLinks(string verbsJson);
 
@@ -1018,6 +1022,14 @@ public partial class WasmPlayerBridge
                     var json = JsonSerializer.Serialize(items, WasmJsonContext.Default.DictionaryStringString);
                     _uiBuffer.Add(() => JsUpdateList(listName, json));
                 }
+                else if (identifier == "updatePaneList"
+                         && args?.Length == 2
+                         && args[0] is string paneId
+                         && args[1] is Dictionary<string, string> paneItems)
+                {
+                    var json = JsonSerializer.Serialize(paneItems, WasmJsonContext.Default.DictionaryStringString);
+                    _uiBuffer.Add(() => JsUpdatePaneList(paneId, json));
+                }
                 else if (identifier == "updateCompass"
                          && args?.Length == 1
                          && args[0] is string compassData)
@@ -1130,6 +1142,9 @@ public partial class WasmPlayerBridge
 
         public void HandleUpdateList(ListType listType, List<ListData> items) =>
             _listHandler.UpdateList(listType, items);
+
+        public void HandleUpdatePaneList(string paneId, List<ListData> items) =>
+            _listHandler.UpdatePaneList(paneId, items);
 
         public void ResetLists() => _listHandler.Reset();
 

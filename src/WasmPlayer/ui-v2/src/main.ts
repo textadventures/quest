@@ -20,7 +20,7 @@ import { setPictureFrame } from './picture-frame';
 import { player, QvPlayer } from './player';
 import * as prompts from './prompts';
 import { resetLists } from './lists';
-import { QvPane, resetPaneItems, setDrawerOpen, updateList } from './panes';
+import { QvPane, resetPaneItems, setDrawerOpen, updateList, updatePaneList } from './panes';
 import { renderStatus, resetStatus, updateStatus } from './status';
 import { QuestUI, setCompassDirections, setInterfaceString, setLocation } from './questui';
 import { emit, resetState, state } from './state';
@@ -141,6 +141,7 @@ const adapter: PlayerUiAdapter = {
     setBackground: (colour) => player()?.setTokens({ '--qv-bg': colour }),
     setForeground: ignore,
     updateList,
+    updatePaneList,
     updateCompass,
     updateObjectLinks: (verbs) => player()?.updateLinks('object', verbs),
     gameFinished() {
