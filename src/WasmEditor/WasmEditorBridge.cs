@@ -874,6 +874,11 @@ public partial class WasmEditorBridge
     [JSExport]
     public static int GetWalkthroughSeed(string elementKey) => _controller?.GetWalkthroughSeed(elementKey) ?? -1;
 
+    // Whether the game still has this walkthrough, for the Preview's Save as walkthrough: the
+    // walkthrough the Preview started by playing may have been renamed or deleted since.
+    [JSExport]
+    public static bool IsWalkthrough(string elementKey) => _controller?.IsWalkthrough(elementKey) ?? false;
+
     [JSExport]
     public static string GetGameId() => _controller?.GameId ?? string.Empty;
 
@@ -3013,6 +3018,36 @@ public partial class WasmEditorBridge
         try
         {
             _controller.CreateNewWalkthrough(name, string.IsNullOrEmpty(parent) ? null : parent);
+            return name;
+        }
+        catch (Exception ex)
+        {
+            return $"error:{ex.Message}";
+        }
+    }
+
+    // The editor Preview's Save as walkthrough: a new walkthrough (a sub-walkthrough of parent, when
+    // the Preview started by playing that) with the Preview's steps and, unless seed is -1, its
+    // random seed. Returns the walkthrough's name, or error:<why>.
+    [JSExport]
+    public static string CreateWalkthroughWithSteps(string name, string? parent, string stepsJson, int seed)
+    {
+        if (_controller == null)
+        {
+            return "error:Not initialised";
+        }
+
+        var validation = _controller.CanAdd(name);
+        if (!validation.Valid)
+        {
+            return $"error:{EditorController.GetValidationError(validation, name)}";
+        }
+
+        try
+        {
+            var steps = JsonSerializer.Deserialize(stepsJson, WasmEditorJsonContext.Default.ListString) ?? [];
+            _controller.CreateNewWalkthrough(name, string.IsNullOrEmpty(parent) ? null : parent, steps,
+                seed < 0 ? null : seed);
             return name;
         }
         catch (Exception ex)

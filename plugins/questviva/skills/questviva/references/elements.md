@@ -197,7 +197,7 @@ A `<type>` is a set of attributes that objects take on with `<inherit>`. An obje
 
 - `start` runs once, before the first room's description. It is the place to give attributes a starting value that scripts read later, though setting them in the XML is usually clearer.
 - A `<turnscript>` at the top level runs after every turn while it is enabled. Put one inside a room for one that only runs while the player is there. `EnableTurnScript` and `DisableTurnScript` switch one on and off.
-- A `<timer>` runs every `interval` seconds of real time while it is enabled, with `EnableTimer` and `DisableTimer`. In `qv walkthrough`, a `delay:` step moves the clock on instead of waiting. The `tick` tool does the same while playing with the MCP tools.
+- A `<timer>` runs every `interval` seconds of real time while it is enabled, with `EnableTimer` and `DisableTimer`. In a walkthrough, a `tick:<seconds>` step moves the clock on. In `qv walkthrough`, a `delay:` step does too, instead of waiting. The `tick` tool does the same while playing with the MCP tools.
 
 ## A walkthrough for all of it
 
@@ -222,3 +222,6 @@ Steps are what a player types, plus `assert:` with an ASL expression that must b
 - `answer:yes` and `answer:no` for a question that the game waits on.
 - `delay:<milliseconds>`.
 - `label:` for a note.
+- `tick:<seconds>` to move the game clock on, so that timers that are due run.
+- `wait:` and `pause:` to end a wait or a pause. `qv walkthrough` ends them by itself, so it ignores these steps.
+- `cancel:` to close a menu that can be cancelled.

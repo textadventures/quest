@@ -794,6 +794,9 @@ public sealed class EditorController : IDisposable
 
     // The seed a walkthrough's Play and Record use: its own, or its parent's (see Walkthrough.GetSeed),
     // or null when neither sets one.
+    public bool IsWalkthrough(string elementKey) =>
+        WorldModel.Elements.ContainsKey(elementKey) && WorldModel.Elements.Get(elementKey).ElemType == ElementType.Walkthrough;
+
     public int? GetWalkthroughSeed(string elementKey) =>
         WorldModel.Elements.ContainsKey(elementKey) && WorldModel.Elements.Get(elementKey) is { ElemType: ElementType.Walkthrough } e
             ? Walkthrough.GetSeed(e)
@@ -2072,6 +2075,24 @@ public sealed class EditorController : IDisposable
     public void CreateNewWalkthrough(string name, string? parent)
     {
         CreateNewElement(ElementType.Walkthrough, "walkthrough", name, parent);
+    }
+
+    // A walkthrough with steps already, as one undo step: the editor Preview's Save as walkthrough.
+    // seed is the random seed the Preview's game started with, or null to use the parent's.
+    public void CreateNewWalkthrough(string name, string? parent, IEnumerable<string> steps, int? seed)
+    {
+        if (parent != null && !IsWalkthrough(parent))
+        {
+            throw new InvalidOperationException($"The game has no walkthrough called \"{parent}\"");
+        }
+
+        var fields = new Dictionary<string, object> { { "steps", new QuestList<string>(steps) } };
+        if (seed != null)
+        {
+            fields.Add("seed", seed.Value);
+        }
+
+        CreateNewElement(ElementType.Walkthrough, "walkthrough", name, parent, fields);
     }
 
     // content is the library's file, when the caller has it: a library the author has just

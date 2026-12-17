@@ -189,7 +189,8 @@ function answerGameRequest(data) {
 
 // Tells the editor what its Preview pane's header can offer, as that header has the controls an
 // embedded player doesn't show (see embedded). Sent whenever it may have changed.
-// Also what Replay to here can do: how many inputs there are to replay, whether a replay is
+// Also what Replay to here can do: how many inputs there are to replay (after the walkthrough the
+// game started with, if any), whether a replay is
 // running, and which step's output first differed on the last replay (null when none did). And
 // started: the game has started, so a 'restart' from the editor can be acted on. Until then the
 // pane holds a Restart back.
@@ -202,6 +203,7 @@ function postPreviewState() {
         canDebug: currentCanDebug,
         started: previewStarted,
         steps: inputStepCount(),
+        walkthrough: replayBase,
         canReplay: canReplay(),
         replaying: !!replay,
         changedStep,
@@ -302,6 +304,10 @@ let outputStep = null;
 // get to the same place: a walkthrough run from the Debugger or the editor, or an attribute set
 // in the Debugger.
 let stepsNotRecorded = false;
+// The walkthrough the game started with, when the editor's walkthrough Play ran it to the end: the
+// record's steps come after it, so Replay to here plays it again first, and Save as walkthrough
+// saves the steps as a sub-walkthrough of it.
+let replayBase = null;
 
 // How many inputs the player has given since the game was last saved, loaded or started: when
 // there are some, the Save/Load dialog checks before loading a save or starting again.
@@ -313,6 +319,7 @@ function resetBugReportSteps(fromSave) {
     stepsSinceSave = 0;
     outputStep = null;
     stepsNotRecorded = false;
+    replayBase = null;
     recordSeed = Bridge.GetRandomSeed();
     changedStep = null;
     updateReplayUi();
@@ -364,9 +371,9 @@ function updateWalkthroughStatusUi() {
     const stopBtn = document.getElementById('qv-recording-stop');
     if (walkthroughStatusMode === 'replay') {
         if (status) {
-            status.textContent = replay
-                ? `Replaying — step ${Math.max(replay.index, 0) + 1} of ${replay.steps.length}`
-                : 'Replaying existing steps…';
+            status.textContent = !replay ? 'Replaying existing steps…'
+                : replay.index < 0 && replay.walkthrough ? `Replaying “${replay.walkthrough}”…`
+                    : `Replaying — step ${Math.max(replay.index, 0) + 1} of ${replay.steps.length}`;
         }
         stopBtn?.setAttribute('aria-label', 'Cancel replay');
     } else if (walkthroughStatusMode === 'play') {
@@ -422,7 +429,7 @@ async function beginRecordWithReplay(name) {
         walkthroughStatusMode = 'replay';
         updateWalkthroughStatusUi();
         stepsNotRecorded = true;
-        const error = await Bridge.RunWalkthrough(name);
+        const error = await runWalkthroughInGameTime(name);
         if (error) console.error('[Quest] Walkthrough replay before recording failed:', error);
     }
 
@@ -435,10 +442,38 @@ async function runWalkthroughStandalone(name) {
     walkthroughStatusMode = 'play';
     updateWalkthroughStatusUi();
     stepsNotRecorded = true;
-    const error = await Bridge.RunWalkthrough(name);
+    const error = await runWalkthroughInGameTime(name);
     if (error) console.error('[Quest] Walkthrough playback failed:', error);
+    else if (Bridge.LastRunCompleted()) {
+        // Every step ran, so Replay to here can start from the walkthrough: what's played from
+        // now on is the record (see replayBase). Clock ticks while it ran belong to it.
+        replayBase = name;
+        stepsNotRecorded = false;
+        bugReportSteps = [];
+        outputStep = null;
+    }
     walkthroughStatusMode = null;
     updateWalkthroughStatusUi();
+    updateReplayUi();
+}
+
+// Runs a walkthrough from the editor's Play or Record. One with tick: steps (a Preview saved as a
+// walkthrough) says how much game time passes, so the real-time clock is stopped meanwhile, as
+// for Replay to here: otherwise its timers would run with the ticks and the real time both. One
+// without keeps the clock, as walkthroughs always have, so a delay: lets its timers run.
+async function runWalkthroughInGameTime(name) {
+    let ticks = false;
+    try {
+        ticks = JSON.parse(Bridge.GetWalkthroughStepsJson(name)).some(step => step.trim().startsWith('tick:'));
+    } catch { /* RunWalkthrough says what's wrong */ }
+    if (!ticks) return Bridge.RunWalkthrough(name);
+    playerUi?.stopClock();
+    holdClock();
+    try {
+        return await Bridge.RunWalkthrough(name);
+    } finally {
+        releaseClock();
+    }
 }
 
 function wireRecordingStopButton() {
@@ -1810,7 +1845,7 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
     if (replayRecord) Bridge.SetRandomSeed(replayRecord.seed);
     // From before the game starts, as for Replay to here's restart: the game's start then runs as
     // a replay does, with a pause in it skipped, and its output not taken as a step's.
-    if (replayRecord) beginReplay(replayRecord.steps);
+    if (replayRecord) beginReplay(replayRecord.steps, replayRecord.walkthrough);
     if (testParams.has('transcript')) Bridge.StartTranscriptCapture();
     if (isPreview) Bridge.SetEditorPlayTest();
     if (isPreview || allowDebug) Bridge.SetAuthorSession();
@@ -2052,7 +2087,7 @@ let replay = null; // while replaying: { steps, replayed, index, output }
 let changedStep = null;
 
 function canReplay() {
-    return currentIsPreview && !bugReportFromSave && !stepsNotRecorded && inputStepCount() > 0
+    return currentIsPreview && !bugReportFromSave && !stepsNotRecorded && (inputStepCount() > 0 || replayBase !== null)
         && !replay && !restartInProgress && !walkthroughStatusMode && !runningWalkthroughName;
 }
 
@@ -2077,7 +2112,7 @@ function normaliseOutput(text) {
 
 async function replayToHere() {
     if (!canReplay()) return;
-    beginReplay(bugReportSteps);
+    beginReplay(bugReportSteps, replayBase);
     await runReplay(() => restartGame(null, { seed: recordSeed }));
 }
 
@@ -2088,6 +2123,7 @@ function currentReplayRecord() {
     if (!canReplay()) return null;
     return {
         seed: recordSeed,
+        walkthrough: replayBase,
         steps: bugReportSteps.map(({ text, command, elapsedTime, metadata, output }) => ({ text, command: !!command, elapsedTime: elapsedTime ?? 0, metadata: metadata ?? null, output: output ?? '' })),
     };
 }
@@ -2095,6 +2131,7 @@ function currentReplayRecord() {
 // A record from the editor, as currentReplayRecord gives it, or null if it isn't one.
 function validReplayRecord(record) {
     if (!record || typeof record !== 'object' || !Number.isInteger(record.seed) || !Array.isArray(record.steps)) return null;
+    const walkthrough = typeof record.walkthrough === 'string' && record.walkthrough ? record.walkthrough : null;
     const steps = [];
     for (const step of record.steps) {
         if (!step || typeof step !== 'object' || typeof step.text !== 'string') return null;
@@ -2106,13 +2143,14 @@ function validReplayRecord(record) {
             output: typeof step.output === 'string' ? step.output : '',
         });
     }
-    return steps.length > 0 ? { seed: record.seed, steps } : null;
+    return steps.length > 0 || walkthrough ? { seed: record.seed, walkthrough, steps } : null;
 }
 
 // A replay of steps (as bugReportSteps keeps them) is starting: the clock stops, and the game's
 // output goes to the replay. runReplay then replays them, or endReplay gives up.
-function beginReplay(steps) {
-    replay = { steps, replayed: [], index: -1, output: '' };
+// walkthrough is the record's replayBase, which plays first.
+function beginReplay(steps, walkthrough = null) {
+    replay = { steps, walkthrough, replayed: [], index: -1, output: '' };
     playerUi?.stopClock();
     holdClock();
     walkthroughStatusMode = 'replay';
@@ -2133,11 +2171,24 @@ function endReplay() {
 // already started it.
 async function runReplay(start) {
     const steps = replay.steps;
+    const walkthrough = replay.walkthrough;
     let started = false;
     let error = null;
+    // Whether the record's walkthrough (if any) ran to the end
+    let walkthroughDone = !walkthrough;
     try {
         started = await start();
-        if (started) {
+        if (started && walkthrough) {
+            await new Promise(resolve => setTimeout(resolve, 0));
+            const walkthroughError = await Bridge.RunWalkthrough(walkthrough);
+            walkthroughDone = !walkthroughError && Bridge.LastRunCompleted();
+            if (!walkthroughDone) {
+                const reason = walkthroughError ?? 'it was cancelled, or an assert failed';
+                console.error('[Quest] Replay stopped in the walkthrough:', reason);
+                playerUi.addReplayNotice(`Replay stopped in the walkthrough “${walkthrough}”: ${reason}`);
+            }
+        }
+        if (started && walkthroughDone) {
             // As before a walkthrough (see initWasmPlayer): let Begin's own work settle first.
             await new Promise(resolve => setTimeout(resolve, 0));
             error = await Bridge.RunSteps(JSON.stringify(steps.map(step => ({
@@ -2158,6 +2209,11 @@ async function runReplay(start) {
         if (started) {
             bugReportSteps = replay.replayed;
             outputStep = bugReportSteps.at(-1) ?? null;
+            // The game started again, which forgot the walkthrough it replayed first. If that
+            // didn't run to the end, none of the record was replayed: it's kept as it was, so the
+            // author can fix the walkthrough and replay again.
+            replayBase = walkthrough;
+            if (!walkthroughDone) bugReportSteps = steps;
         }
         endReplay();
     }

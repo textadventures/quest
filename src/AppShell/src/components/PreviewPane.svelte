@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onDestroy } from "svelte";
-    import { previewPane, previewPaneFocusPending, connectPreviewPane, previewPaneUnmounted, restartPreview, replayPreview, openPreviewDebugger, closePreviewPane, startPreview, debuggerPanelOpen } from "#lib/editor-store.js";
+    import { previewPane, previewPaneFocusPending, connectPreviewPane, previewPaneUnmounted, restartPreview, replayPreview, savePreviewAsWalkthrough, openPreviewDebugger, closePreviewPane, startPreview, debuggerPanelOpen } from "#lib/editor-store.js";
     import { t, tPlural } from "#lib/i18n/index.js";
     import { isElectron } from "#lib/runtime.js";
     import X from "@lucide/svelte/icons/x";
@@ -9,6 +9,7 @@
     import FastForward from "@lucide/svelte/icons/fast-forward";
     import Bug from "@lucide/svelte/icons/bug";
     import ExternalLink from "@lucide/svelte/icons/external-link";
+    import ListPlus from "@lucide/svelte/icons/list-plus";
 
     // The Preview pane (#2937, docs/preview-pane-and-replay.md): the game in a frame beside the
     // properties, playing in the player's embedded mode (?embed=1), which leaves its Restart and
@@ -54,6 +55,12 @@
     // The desktop app opens the Preview in a window of its own
     const newTabLabel = isElectron() ? "previewPane.openInNewWindow" : "previewPane.openInNewTab";
 
+    // What Replay to here would do, after the walkthrough the game started by playing, if any
+    const replayTitle = $derived(!pane ? "" : pane.replaying ? t("previewPane.replaying")
+        : pane.walkthrough ? (pane.steps > 0 ? tPlural("previewPane.replayWalkthroughTitle", pane.steps, { walkthrough: pane.walkthrough }) : t("previewPane.replayWalkthroughOnly", { walkthrough: pane.walkthrough }))
+        : pane.steps > 0 ? tPlural("previewPane.replayTitle", pane.steps) : t("previewPane.replayNothing"));
+    const saveTitle = $derived(pane?.walkthrough ? t("previewPane.saveWalkthroughAfter", { walkthrough: pane.walkthrough }) : t("previewPane.saveWalkthroughTitle"));
+
     function openInNewTab() {
         void startPreview({ newTab: true });
     }
@@ -74,8 +81,17 @@
                 class="preview-pane-replay"
                 onclick={replayPreview}
                 disabled={!pane.canReplay}
-                title={pane.replaying ? t("previewPane.replaying") : pane.steps > 0 ? tPlural("previewPane.replayTitle", pane.steps) : t("previewPane.replayNothing")}
+                title={replayTitle}
             ><FastForward size={14} /> <span class="truncate">{pane.replaying ? t("previewPane.replaying") : t("previewPane.replay")}</span></button>
+            <!-- Save as walkthrough (#3320): the steps Replay to here would replay, as a new walkthrough -->
+            <button
+                type="button"
+                class="preview-pane-btn preview-pane-save-walkthrough"
+                onclick={savePreviewAsWalkthrough}
+                disabled={!pane.canReplay || pane.steps === 0}
+                title={saveTitle}
+                aria-label={t("previewPane.saveWalkthrough")}
+            ><ListPlus size={16} /></button>
             <button type="button" class="preview-pane-btn" onclick={restartPreview} title={t("previewPane.restart")} aria-label={t("previewPane.restart")}><RotateCcw size={16} /></button>
             {#if pane.canDebug}
                 <!-- On a wide window the editor's Debugger panel, docked below; on a narrow one, where the
@@ -115,7 +131,11 @@
         border-radius: var(--radius-container);
         color: var(--color-surface-600-400);
     }
-    .preview-pane-btn:hover {
+    .preview-pane-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    .preview-pane-btn:hover:not(:disabled) {
         background-color: var(--color-surface-100-800);
         color: var(--color-primary-600-400);
     }

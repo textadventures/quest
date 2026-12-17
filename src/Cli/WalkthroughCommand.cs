@@ -109,7 +109,5 @@ internal static class WalkthroughCommand
         _ => $"[{step.Step}]"
     };
 
-    private static bool IsCommand(string step) =>
-        !new[] { "menu:", "answer:", "assert:", "label:", "delay:", "event:", "runtime:" }
-            .Any(prefix => step.StartsWith(prefix, StringComparison.Ordinal));
+    private static bool IsCommand(string step) => WalkthroughRunner.FromWalkthrough(step).Command;
 }

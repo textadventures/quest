@@ -14,8 +14,9 @@ public sealed record WalkthroughResult(string Name, int StepCount, int StepsRun,
 // Runs one of a game's built-in walkthroughs in a HeadlessSession, with the step syntax the
 // player's WalkthroughRunner uses: a command, menu:<key> or answer:yes/no while a menu or question
 // is pending (or, for a v600+ menu or question drawn as numbered links, the number recording
-// captures when one is clicked), assert:<expression>, event:<name>;<param>, delay:<ms>, and label:/runtime:, which
-// are ignored.
+// captures when one is clicked), assert:<expression>, event:<name>;<param>, delay:<ms>, tick:<seconds>,
+// cancel: (a menu), and label:/runtime:/wait:/pause:, which are ignored: waits and pauses end by
+// themselves here.
 //
 // Unlike the player's runner, which stops quietly at a failed assert and only shows script errors
 // in the transcript, this is meant for CI and agents, so anything that means the walkthrough no
@@ -69,7 +70,36 @@ public static class HeadlessWalkthrough
             bool? assertPassed = null;
             IReadOnlyList<HeadlessOutput> assertOutput = [];
 
-            if (session.PendingMenu is { } menu)
+            if (step.StartsWith("tick:", StringComparison.Ordinal))
+            {
+                // N seconds of game time, as a Preview saved as a walkthrough records them.
+                if (!int.TryParse(step[5..].Trim(), out var seconds) || seconds < 0)
+                {
+                    return Fail("A tick must be a whole number of seconds.");
+                }
+
+                response = await session.TickAsync(seconds);
+            }
+            else if (step is "wait:" or "pause:")
+            {
+                // The player ended a wait or pause. Here waits and pauses end by themselves as soon
+                // as the game is waiting at one, so there's nothing left to do.
+            }
+            else if (step == "cancel:")
+            {
+                if (session.PendingMenu is not { } cancelled)
+                {
+                    return Fail("No menu is waiting to be cancelled.");
+                }
+
+                if (!cancelled.AllowCancel)
+                {
+                    return Fail($"The menu (\"{cancelled.Caption}\") can't be cancelled.");
+                }
+
+                response = await session.CancelMenuAsync();
+            }
+            else if (session.PendingMenu is { } menu)
             {
                 if (step.StartsWith("menu:", StringComparison.Ordinal))
                 {

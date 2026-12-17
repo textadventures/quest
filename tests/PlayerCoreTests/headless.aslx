@@ -368,6 +368,20 @@
       ]]>
     </steps>
   </walkthrough>
+  <!-- A Preview saved as a walkthrough: the clock's ticks, and the ends of waits and menus. -->
+  <walkthrough name="savedpreview">
+    <steps>
+      <![CDATA[
+      testclock
+      testwait
+      tick:10
+      wait:
+      testmenu
+      cancel:
+      assert:game.chosen = null
+      ]]>
+    </steps>
+  </walkthrough>
   <timer name="clock">
     <interval>10</interval>
     <script>

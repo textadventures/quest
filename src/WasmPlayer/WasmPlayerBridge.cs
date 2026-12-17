@@ -686,8 +686,16 @@ public partial class WasmPlayerBridge
         return await RunRunner(ui, runner);
     }
 
+    // Whether the last walkthrough or step list that ran ran every step: it wasn't cancelled, and
+    // no assert failed. A Preview whose walkthrough Play ran to the end can replay on top of it.
+    private static bool _lastRunCompleted;
+
+    [JSExport]
+    public static bool LastRunCompleted() => _lastRunCompleted;
+
     private static async Task<string?> RunRunner(WasmPlayerUi ui, WalkthroughRunner runner)
     {
+        _lastRunCompleted = false;
         ui.Runner = runner;
         try
         {
@@ -696,6 +704,7 @@ public partial class WasmPlayerBridge
             // its steps would otherwise run alongside the suspended script (#3042).
             ui.HandPromptToRunner(runner);
             await runner.Run();
+            _lastRunCompleted = runner.Completed;
             return null;
         }
         catch (Exception ex)

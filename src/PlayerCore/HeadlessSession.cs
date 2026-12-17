@@ -311,6 +311,19 @@ public sealed partial class HeadlessSession
         return RunStepAsync(() => _game.SetMenuResponse(key));
     }
 
+    // Dismisses a menu that can be cancelled, as the player's Cancel does.
+    public Task<HeadlessStep> CancelMenuAsync()
+    {
+        var menu = PendingMenu ?? throw new InvalidOperationException("No menu is pending.");
+        if (!menu.AllowCancel)
+        {
+            throw new InvalidOperationException("The menu can't be cancelled.");
+        }
+
+        _player.PendingMenu = null;
+        return RunStepAsync(() => _game.SetMenuResponse(null));
+    }
+
     public Task<HeadlessStep> AnswerQuestionAsync(bool answer)
     {
         if (PendingQuestion == null)

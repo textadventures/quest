@@ -20,7 +20,7 @@ Deleting an exit from the tree now offers to delete the exit back too, as the ro
 
 Preview now plays your game in a pane beside the properties, in the editor and the desktop app, so you can change something and try it straight away without switching tabs. Restart in the Preview always picks up your latest changes. If you'd rather play in a tab of your own, it's in the menu beside the Preview button.
 
-**Replay to here** saves playing the same moves again after every fix. It starts the game again with your changes and plays back everything you did, with the same random numbers, then points out the first turn whose output changed. See [Testing in the Preview](/howto/testing/preview).
+**Replay to here** saves playing the same moves again after every fix. It starts the game again with your changes and plays back everything you did, with the same random numbers, then points out the first turn whose output changed. To keep what you played, click **Save as walkthrough**, and it becomes a walkthrough that plays the same way, timers included. And after a walkthrough's **Play**, **Replay to here** plays the walkthrough again and then what you played after it, so a walkthrough can take you quickly to the part of the game you're working on. See [Testing in the Preview](/howto/testing/preview).
 
 The Debugger now opens below the editor, across the whole window, instead of over the game in the Preview. It still updates after every turn, and its "Show in editor" button takes you from an object in the running game to the same object in the editor. See [Debugging your game](/howto/testing/debugging).
 

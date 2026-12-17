@@ -69,6 +69,63 @@ public class WalkthroughRunnerTests
         StringAssert.Contains(ex.Message, message);
     }
 
+    [TestMethod]
+    public async Task WalkthroughCanHaveTheStepsAPreviewRecords()
+    {
+        // A Preview saved as a walkthrough: the clock ticked while the wait was on screen, so the
+        // timer's script runs before the rest of the waiting script, as it did when it was played.
+        var game = new WorldModel(new GameData(File.ReadAllBytes("headless.aslx"), "headless.aslx"), null);
+        var player = DispatchProxy.Create<IPlayer, RunnerPlayer>();
+        var runnerPlayer = (RunnerPlayer) (object) player;
+        Assert.IsTrue(await game.Initialise(player));
+        await game.Begin();
+
+        var runner = new WalkthroughRunner(game, "savedpreview");
+        runnerPlayer.Runner = runner;
+        var runnerOutput = new List<string>();
+        runner.Output += text =>
+        {
+            runnerOutput.Add(text);
+            return Task.CompletedTask;
+        };
+        await runner.Run();
+
+        Assert.IsTrue(runner.Completed);
+        Assert.Contains("Pass", string.Join("\n", runnerOutput));
+        var output = runnerPlayer.Output.ToString();
+        var tock = output.IndexOf("tock", StringComparison.Ordinal);
+        var afterWait = output.IndexOf("after wait", StringComparison.Ordinal);
+        Assert.IsTrue(tock >= 0 && afterWait > tock, output);
+    }
+
+    [TestMethod]
+    [DataRow("look", true)]
+    [DataRow("tick:5", false)]
+    [DataRow("wait:", false)]
+    [DataRow("pause:", false)]
+    [DataRow("cancel:", false)]
+    [DataRow("assert:true", false)]
+    [DataRow("label: here", false)]
+    [DataRow("waiting", true)]
+    public void WalkthroughLineIsACommandUnlessItIsAStep(string line, bool command)
+    {
+        Assert.AreEqual(command, WalkthroughRunner.FromWalkthrough(line).Command);
+    }
+
+    [TestMethod]
+    public async Task FailedAssertStopsTheWalkthroughUncompleted()
+    {
+        var game = new WorldModel(new GameData(File.ReadAllBytes("headless.aslx"), "headless.aslx"), null);
+        var player = DispatchProxy.Create<IPlayer, RunnerPlayer>();
+        Assert.IsTrue(await game.Initialise(player));
+        await game.Begin();
+
+        var runner = new WalkthroughRunner(game, "failsassert");
+        ((RunnerPlayer) (object) player).Runner = runner;
+        await runner.Run();
+        Assert.IsFalse(runner.Completed);
+    }
+
     // A step list, as the editor Preview's Replay to here runs (WasmPlayerBridge.RunSteps): the
     // game's output for each step, and the runner's own output.
     private static async Task<(List<string> StepOutputs, List<string> RunnerOutput)> RunStepsAsync(
