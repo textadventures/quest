@@ -29,9 +29,17 @@ public class Context
     // a command's.
     internal Context? Caller { get; set; }
 
-    // The statement this context's script is running, innermost block first: MultiScript sets it
-    // before each statement. For a caller, that's the statement that made the call.
+    // The caller's statement that made the call, noted then: the caller has moved on by the time a
+    // callback here fails.
+    internal IScript? CallerStatement { get; set; }
+
+    // The statement this context's script is running, in the innermost block: MultiScript sets it
+    // before each statement, and puts the block's own statement back once the block is done.
     internal IScript? CurrentStatement { get; set; }
+
+    // How many runs of this context's script are under way, so a script the engine starts from a
+    // finished script's flow (a deferred FinishTurn after a wait) isn't put down to it.
+    internal int Running { get; set; }
 }
 
 [SuppressMessage("Microsoft.Usage", "CA2237:MarkISerializableTypesWithSerializable")]

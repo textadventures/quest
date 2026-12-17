@@ -25,6 +25,32 @@ public sealed record RuntimeError(
     // hundreds of calls.
     internal const int MaxFrames = 5;
 
+    // CalledFrom by its frames, not the array, so two errors with the same callers are equal
+    public bool Equals(RuntimeError? other) =>
+        other is not null &&
+        Message == other.Message && Kind == other.Kind && Element == other.Element &&
+        Attribute == other.Attribute && Filename == other.Filename && Object == other.Object &&
+        Statement == other.Statement &&
+        (CalledFrom ?? []).SequenceEqual(other.CalledFrom ?? []);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Message);
+        hash.Add(Kind);
+        hash.Add(Element);
+        hash.Add(Attribute);
+        hash.Add(Filename);
+        hash.Add(Object);
+        hash.Add(Statement);
+        foreach (var frame in CalledFrom ?? [])
+        {
+            hash.Add(frame);
+        }
+
+        return hash.ToHashCode();
+    }
+
     // Remembers the statement ex came out of, unless a statement inside it already has.
     internal static void NoteStatement(Exception ex, IScript statement)
     {
@@ -47,20 +73,26 @@ public sealed record RuntimeError(
         try
         {
             error = error with { Statement = StatementText(ex.Data[StatementKey] as IScript) };
+            // Even when the script itself can't be found (invoke on a script in a variable), its
+            // callers say where it came from.
+            var frames = CallersOf(world, c);
+            if (frames.Length > 0)
+            {
+                error = error with { CalledFrom = frames };
+            }
+
             if (Where(world, c) is not { } where)
             {
                 return error;
             }
 
-            var frames = CallersOf(world, c);
             return error with
             {
                 Kind = where.Kind,
                 Element = where.Element,
                 Attribute = where.Attribute,
                 Filename = where.Filename,
-                Object = where.Object,
-                CalledFrom = frames.Length > 0 ? frames : null
+                Object = where.Object
             };
         }
         catch (Exception)
@@ -77,16 +109,27 @@ public sealed record RuntimeError(
     private static RuntimeErrorFrame[] CallersOf(WorldModel world, Context c)
     {
         var frames = new List<RuntimeErrorFrame>();
-        // Bounded by the script execution depth, as every caller is still running
-        for (var caller = c.Caller; caller != null; caller = caller.Caller)
+        var ownCount = 0;
+        // Bounded by the script execution depth, as every caller was running when it called. Once
+        // there are MaxFrames, the first of the game's own scripts settles what's kept.
+        for (var callee = c; callee.Caller is { } caller; callee = caller)
         {
-            if (Where(world, caller) is { } where)
+            if (Where(world, caller) is not { } where)
             {
-                frames.Add(where with { Statement = StatementText(caller.CurrentStatement) });
+                continue;
+            }
+
+            frames.Add(where with { Statement = StatementText(callee.CallerStatement) });
+            if (where.Filename == null)
+            {
+                ownCount = frames.Count;
+                if (ownCount >= MaxFrames)
+                {
+                    break;
+                }
             }
         }
 
-        var ownCount = frames.FindLastIndex(frame => frame.Filename == null) + 1;
         return frames.Take(Math.Min(ownCount, MaxFrames)).ToArray();
     }
 

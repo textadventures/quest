@@ -1839,15 +1839,23 @@ public partial class WorldModel : IGame, IGameDebug
 
         if (c.Source == null)
         {
-            // A new context's caller is whatever script is running now. A callback (wait, on ready
-            // and so on) runs later with the context it started in, and keeps that one's caller.
+            // A new context's caller is whatever script is running now, at the statement it's on.
+            // A callback (wait, on ready and so on) runs later with the context it started in, and
+            // keeps that one's caller. The running context also flows into tasks a script started
+            // and left running, such as a wait's, which can go on to run the engine's own scripts
+            // once that script is done: those have no caller.
             c.Source = script;
-            c.Caller = _runningContext.Value;
+            if (_runningContext.Value is { Running: > 0 } caller)
+            {
+                c.Caller = caller;
+                c.CallerStatement = caller.CurrentStatement;
+            }
         }
 
         // Setting it here only affects this run and what it calls: the caller's is restored when
         // this async method returns.
         _runningContext.Value = c;
+        c.Running++;
         _scriptExecutionDepth++;
         try
         {
@@ -1880,6 +1888,7 @@ public partial class WorldModel : IGame, IGameDebug
         finally
         {
             _scriptExecutionDepth--;
+            c.Running--;
         }
 
         return null;

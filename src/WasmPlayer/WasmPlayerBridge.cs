@@ -113,16 +113,24 @@ public partial class WasmPlayerBridge
     // "In talker › speak (for cindy), at: msg (x.alias) · Show in editor", the link carrying the
     // element and attribute for wasm-player.js to send to the Editor, then a line for each script
     // that called it: "called from greet › script, at: do (cindy, "speak") · Show in editor". Null
-    // when it isn't known.
+    // when none of it is known.
     internal static string? ScriptErrorLocationHtml(RuntimeError error)
     {
-        if (error.Element is not { } element) return null;
+        var frames = error.CalledFrom ?? [];
+        if (error.Element is null && frames.Length == 0) return null;
 
         var html = new StringBuilder("<span class=\"qv-error-location\">");
-        AppendLocation(html, "In", element, error.Attribute, error.Object, error.Filename, error.Statement);
-        foreach (var frame in error.CalledFrom ?? [])
+        var first = true;
+        if (error.Element is { } element)
         {
-            html.Append("<br/>");
+            AppendLocation(html, "In", element, error.Attribute, error.Object, error.Filename, error.Statement);
+            first = false;
+        }
+
+        foreach (var frame in frames)
+        {
+            if (!first) html.Append("<br/>");
+            first = false;
             AppendLocation(html, "called from", frame.Element, frame.Attribute, frame.Object, frame.Filename,
                 frame.Statement);
         }

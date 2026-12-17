@@ -41,8 +41,9 @@ function cleanError(value: unknown): DebugError | null {
         Object: optionalString(value.Object),
         Filename: optionalString(value.Filename),
         Statement: optionalString(value.Statement),
+        // The engine sends at most 5 (RuntimeError.MaxFrames); a game posting on the link could send any number
         CalledFrom: Array.isArray(value.CalledFrom)
-            ? value.CalledFrom.map(cleanErrorFrame).filter((f): f is DebugErrorFrame => f !== null)
+            ? value.CalledFrom.slice(0, 5).map(cleanErrorFrame).filter((f): f is DebugErrorFrame => f !== null)
             : null,
     };
 }

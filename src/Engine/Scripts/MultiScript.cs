@@ -117,25 +117,35 @@ public class MultiScript : ScriptBase, IScriptParent, IMultiScript
 
     public override async Task ExecuteAsync(Context c)
     {
-        foreach (var script in _scripts)
+        // The statement this block belongs to (an 'if', a 'while'), which is running again once
+        // the block is done: its condition can call a function too.
+        var outer = c.CurrentStatement;
+        try
         {
-            c.CurrentStatement = script;
-            try
+            foreach (var script in _scripts)
             {
-                await script.ExecuteAsync(c);
-            }
-            catch (Exception ex)
-            {
-                // The innermost statement is the one that failed: a nested block's MultiScript
-                // gets here first, and the ones around it leave its statement in place.
-                RuntimeError.NoteStatement(ex, script);
-                throw;
-            }
+                c.CurrentStatement = script;
+                try
+                {
+                    await script.ExecuteAsync(c);
+                }
+                catch (Exception ex)
+                {
+                    // The innermost statement is the one that failed: a nested block's MultiScript
+                    // gets here first, and the ones around it leave its statement in place.
+                    RuntimeError.NoteStatement(ex, script);
+                    throw;
+                }
 
-            if (c.IsReturned)
-            {
-                break;
+                if (c.IsReturned)
+                {
+                    break;
+                }
             }
+        }
+        finally
+        {
+            c.CurrentStatement = outer;
         }
     }
 
