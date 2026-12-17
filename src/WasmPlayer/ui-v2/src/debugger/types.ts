@@ -23,6 +23,17 @@ export interface DebugError {
     Object?: string | null;
     Filename?: string | null;
     Statement?: string | null;
+    // The scripts that called the one that failed, nearest first (#3403)
+    CalledFrom?: DebugErrorFrame[] | null;
+}
+
+// A script that called the one that failed, at the statement that made the call
+export interface DebugErrorFrame {
+    Element: string;
+    Attribute?: string | null;
+    Object?: string | null;
+    Filename?: string | null;
+    Statement?: string | null;
 }
 
 export interface DebugQuery {

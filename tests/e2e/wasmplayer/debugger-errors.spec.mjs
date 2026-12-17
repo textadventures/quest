@@ -3,7 +3,8 @@
 // script, the failing statement). In the Editor's play-test (?source=editor) each also has a
 // "Show in editor" link, which posts {type:'show-in-editor'} over the preview channel; elsewhere
 // there's no link. The list refreshes while the dialog is open after a command, the end of a
-// wait and a timer that failed, and a restart (with the dialog open) empties it.
+// wait and a timer that failed, and a restart (with the dialog open) empties it. Issue #3403:
+// each also says what called the script that failed, and in the play-test, so does its output.
 //
 // Requires the WasmPlayer dev server running locally:
 //   node ../../src/WasmPlayer/dev-server.mjs
@@ -34,6 +35,9 @@ async function errorRows(page) {
         message: row.querySelector('.qv-debugger-error-message')?.textContent ?? '',
         where: (row.querySelector('.qv-debugger-error-where')?.textContent ?? '').replace(/\s+/g, ' '),
         statement: row.querySelector('.qv-debugger-error-statement code')?.textContent ?? '',
+        callers: [...row.querySelectorAll('.qv-debugger-error-caller')].map(el => el.textContent.replace(/\s+/g, ' ')),
+        callerLinks: [...row.querySelectorAll('.qv-debugger-error-caller a.qv-show-in-editor')]
+            .map(a => ({ element: a.dataset.element, attribute: a.dataset.attribute })),
         link: row.querySelector('a.qv-show-in-editor')
             ? { element: row.querySelector('a.qv-show-in-editor').dataset.element, attribute: row.querySelector('a.qv-show-in-editor').dataset.attribute }
             : null,
@@ -77,6 +81,11 @@ test('debugger errors: listed after each turn, without a link outside the Editor
             expect(rows[1].message.includes('nosuchthing.alias'), `[${ui}] Unexpected message "${rows[1].message}"`);
             expect(rows[1].where === 'In talker › speak (for cindy)', `[${ui}] Expected "In talker › speak (for cindy)", got "${rows[1].where}"`);
             expect(rows[1].statement === 'msg (nosuchthing.alias)', `[${ui}] Unexpected statement "${rows[1].statement}"`);
+            // What called each: the commands, not Core's parser that ran them
+            expect(JSON.stringify(rows[0].callers) === JSON.stringify(['called from callbroken › script, at: Broken']),
+                `[${ui}] Unexpected callers ${JSON.stringify(rows[0].callers)}`);
+            expect(JSON.stringify(rows[1].callers) === JSON.stringify(['called from speak › script, at: do (cindy, "speak")']),
+                `[${ui}] Unexpected callers ${JSON.stringify(rows[1].callers)}`);
             expect(rows.every(row => row.link === null), `[${ui}] Expected no Show in editor link outside the Editor`);
 
             const tabLabel = await page.textContent('#qv-debugger-tabs [data-tab="Errors"]');
@@ -138,6 +147,15 @@ test('debugger errors: Show in editor in the play-test, cleared by a restart', a
 
         await send(previewPage, 'speak');
         await previewPage.locator('.qv-error-location').first().waitFor({ timeout: 15000 });
+        // The output says what called the script, with a link of its own
+        const output = await previewPage.$eval('.qv-error-location', el => ({
+            text: el.textContent.replace(/\s+/g, ' '),
+            links: [...el.querySelectorAll('a.qv-show-in-editor')].map(a => [a.dataset.element, a.dataset.attribute]),
+        }));
+        expect(output.text.includes('called from speak › script, at: do (cindy, "speak") · Show in editor'),
+            `Expected the output to say what called the script, got "${output.text}"`);
+        expect(JSON.stringify(output.links) === JSON.stringify([['talker', 'speak'], ['speak', 'script']]),
+            `Expected links to talker/speak and speak/script, got ${JSON.stringify(output.links)}`);
         await openErrorsTab(previewPage);
         await waitForErrorCount(previewPage, 1);
 
@@ -146,6 +164,8 @@ test('debugger errors: Show in editor in the play-test, cleared by a restart', a
             `Expected the location with a Show in editor link, got "${row.where}"`);
         expect(row.link?.element === 'talker' && row.link?.attribute === 'speak',
             `Expected the link to point at talker/speak, got ${JSON.stringify(row.link)}`);
+        expect(JSON.stringify(row.callerLinks) === JSON.stringify([{ element: 'speak', attribute: 'script' }]),
+            `Expected the caller's link to point at speak/script, got ${JSON.stringify(row.callerLinks)}`);
 
         await previewPage.click('#qv-debugger-detail a.qv-show-in-editor');
         await senderPage.waitForFunction(() => window.__showInEditor.length > 0, null, { timeout: 5000 });

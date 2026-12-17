@@ -172,7 +172,8 @@
 }
 
 .qv-debugger-error-where,
-.qv-debugger-error-statement {
+.qv-debugger-error-statement,
+.qv-debugger-error-caller {
     margin-top: 0.25rem;
     overflow-wrap: anywhere;
 }
