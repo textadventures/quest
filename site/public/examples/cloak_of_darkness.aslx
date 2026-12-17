@@ -1,4 +1,4 @@
-<asl version="610">
+<asl version="620">
   <include ref="English.aslx" />
   <include ref="Core.aslx" />
   <game name="Cloak of Darkness">
@@ -182,7 +182,7 @@
             msg ("You think it might be a bad idea to disturb things in the dark.")
           }
           otherwise {
-            if (not GetBoolean(player, "suppress_background_sounds")) {
+            if (not IsCurrentCommand(Listen)) {
               msg ("You can hear {random:scratching:something moving in the dark:rasping breathing}.")
             }
           }
@@ -285,7 +285,6 @@
       else {
         msg ("It is quiet as the grave...")
       }
-      player.suppress_background_sounds = true
     </script>
   </command>
   <command name="Smell">
@@ -304,12 +303,6 @@
       }
     </script>
   </command>
-  <turnscript name="z_endturn">
-    <enabled />
-    <script>
-      player.suppress_background_sounds = false
-    </script>
-  </turnscript>
   <command name="Wear">
     <pattern>put #object# on; wear #object#; put on #object#; don #object#</pattern>
     <unresolved>You want to wear what?</unresolved>

@@ -367,25 +367,19 @@ else {
 
 This keeps what a room sounds like *on the room*, as a string attribute called `listen` added on its _Attributes_ tab - exactly where its description already lives. The command never has to change as the game grows, and you can paste it into your next game unaltered. The `switch` version has to be edited every time you add a room.
 
-There is one wrinkle. In the dark bar, `LISTEN` prints the room's `listen` text and then the turn script adds a noise of its own, and the two don't quite sit together. If that bothers you - and it is fair enough if it doesn't, since few players will ever type `LISTEN` - set a flag at the end of the `LISTEN` command:
+There is one wrinkle. In the dark bar, `LISTEN` prints the room's `listen` text and then the turn script adds a noise of its own, and the two don't quite sit together. If that bothers you - and it is fair enough if it doesn't, since few players will ever type `LISTEN` - the bar's turn script can leave its noise out when the player has just listened.
+
+First give the `LISTEN` command a name: type `Listen` in its **Name** box. Then put an `if` around the noise in the bar's turn script, inside the `otherwise`:
 
 ```quest
-player.suppress_background_sounds = true
+otherwise {
+  if (not IsCurrentCommand(Listen)) {
+    msg ("You can hear {random:scratching:something moving in the dark:rasping breathing}.")
+  }
+}
 ```
 
-and test it in the bar's turn script, around the `otherwise` message:
-
-```quest
-if (not GetBoolean(player, "suppress_background_sounds")) {
-```
-
-`GetBoolean` is right here rather than reading the attribute directly, because for most of the game there is no such attribute, and `GetBoolean` reports a missing attribute as false.
-
-The flag then has to be cleared again, at the end of the turn, after everything that might read it. Turn scripts run in alphabetical order, so add a second turn script outside any room, name it something that sorts late like `z_endturn`, enable it at the start, and give it one line:
-
-```quest
-player.suppress_background_sounds = false
-```
+`IsCurrentCommand` tells you which command the player's latest input ran, so a turn script can see what the player just did. The command doesn't have to leave a note for it. Listening still counts as disturbing things, which is right: the player is still blundering about in the dark.
 
 ### Wearing the cloak
 

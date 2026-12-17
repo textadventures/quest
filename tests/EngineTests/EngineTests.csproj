@@ -259,6 +259,9 @@
         <None Update="beforecommandtest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
+        <None Update="iscurrentcommandtest.aslx">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
         <None Update="alllisttest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
