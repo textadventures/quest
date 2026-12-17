@@ -196,7 +196,7 @@ A `<type>` is a set of attributes that objects take on with `<inherit>`. An obje
 ```
 
 - `start` runs once, before the first room's description. It is the place to give attributes a starting value that scripts read later, though setting them in the XML is usually clearer.
-- A `<turnscript>` at the top level runs after every turn while it is enabled. Put one inside a room for one that only runs while the player is there. `EnableTurnScript` and `DisableTurnScript` switch one on and off. To check what the player did this turn, use `IsCurrentCommand(Listen)`, with the command's name (from Quest Viva 6.2). Do not set a flag in the command and clear it in a second turn script.
+- A `<turnscript>` at the top level runs after every turn while it is enabled. Put one inside a room for one that only runs while the player is there. `EnableTurnScript` and `DisableTurnScript` switch one on and off. From Quest Viva 6.2, `IsCurrentCommand(Listen)` checks what the player did this turn: give it the command itself, without quotes. It replaces setting a flag in the command and clearing it in a second turn script.
 - A `<timer>` runs every `interval` seconds of real time while it is enabled, with `EnableTimer` and `DisableTimer`. In a walkthrough, a `tick:<seconds>` step moves the clock on. In `qv walkthrough`, a `delay:` step does too, instead of waiting. The `tick` tool does the same while playing with the MCP tools.
 
 ## A walkthrough for all of it

@@ -5,7 +5,7 @@
   <!--
   IsCurrentCommand. The start script and the turn script each add to game.log whether the command
   the player just ran is Listen. "choose" asks a ShowMenu question, so the turn script runs only
-  once it's answered.
+  once it's answered, and "become" makes bob the player, who has never typed a command.
   -->
   <game name="iscurrentcommandtest">
     <log type="string"></log>
@@ -35,6 +35,20 @@
     </script>
   </command>
 
+  <object name="otherroom">
+    <inherit name="editor_room" />
+    <object name="bob">
+      <inherit name="defaultplayer" />
+    </object>
+  </object>
+
+  <command name="Become">
+    <pattern>become</pattern>
+    <script>
+      ChangePOV (bob)
+    </script>
+  </command>
+
   <command name="Choose">
     <pattern>choose</pattern>
     <script>
@@ -47,7 +61,7 @@
   <turnscript name="logger">
     <enabled />
     <script>
-      game.log = game.log + ToString(IsCurrentCommand(Listen)) + "/" + ToString(IsCurrentCommand(Choose)) + ";"
+      game.log = game.log + ToString(IsCurrentCommand(Listen)) + "/" + ToString(IsCurrentCommand(Choose)) + "/" + ToString(IsCurrentCommand(Become)) + ";"
     </script>
   </turnscript>
 </asl>

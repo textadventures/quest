@@ -77,7 +77,7 @@ This only affects the turn that you call it in.
 
 ### What the player did this turn
 
-A turn script can check which command the player just typed with `IsCurrentCommand`. Give it the command's name. For example, a turn script in a dark room prints a noise every turn, except after LISTEN, which describes the room's sounds itself:
+A turn script can check which command the player just typed with `IsCurrentCommand`. Give it the command itself: its name, without quotes. For example, a turn script in a dark room prints a noise every turn, except after LISTEN, which describes the room's sounds itself:
 
 ```quest
 if (not IsCurrentCommand(Listen)) {
@@ -87,7 +87,7 @@ if (not IsCurrentCommand(Listen)) {
 
 Here, `Listen` is the name of the game's LISTEN command. A command needs a name to be checked like this. Core's own commands already have one, such as `look` and `inventory`. You don't need to set a flag in the command and clear it again at the end of the turn.
 
-`IsCurrentCommand` stays true until the player's next command, so it's also true in a turn script that runs after the player answers a menu that the command showed.
+`IsCurrentCommand` stays true until another command runs. So it's also true in a turn script that runs after the player answers a menu that the command showed. Input that doesn't run a command, such as a command that the game doesn't understand, doesn't change it.
 
 ## Something happening a number of turns later
 

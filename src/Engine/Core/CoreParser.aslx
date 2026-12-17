@@ -250,6 +250,8 @@
 
     // current command object
     game.pov.currentcommandpattern = thiscommand
+    // ... and on game too, for IsCurrentCommand: a command can change game.pov (ChangePOV)
+    game.currentcommandpattern = thiscommand
 
     // string dictionary of variables, e.g. object1="book"; object2="table"
     game.pov.currentcommandvarlist = varlist
@@ -549,16 +551,18 @@
   </function>
 
   <!--
-  Whether cmd is the command the player's latest input ran, so a turn script, or anything else the
-  command sets off, can tell what the player just did: if (IsCurrentCommand(Listen)). It stays
-  true until the player's next command runs, so a turn script after a ShowMenu answer still sees
-  the command that asked. False before the first command.
+  Whether cmd is the latest command that ran, so a turn script, or anything else the command sets
+  off, can tell what the player just did: if (IsCurrentCommand(Listen)). It stays true until
+  another command runs, so a turn script after a ShowMenu answer still sees the command that
+  asked, and input that runs no command (one the game doesn't understand, a * comment) leaves it
+  as it was. False before the first command. Read from game, not game.pov, since the command may
+  have changed game.pov.
   -->
   <function name="IsCurrentCommand" parameters="cmd" type="boolean">
-    if (not HasObject(game.pov, "currentcommandpattern")) {
+    if (not HasObject(game, "currentcommandpattern")) {
       return (false)
     }
-    return (game.pov.currentcommandpattern = cmd)
+    return (game.currentcommandpattern = cmd)
   </function>
 
   <!--

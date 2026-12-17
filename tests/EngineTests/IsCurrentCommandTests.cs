@@ -3,7 +3,7 @@ using Shouldly;
 namespace QuestViva.EngineTests;
 
 // IsCurrentCommand. In iscurrentcommandtest.aslx the start script and a turn script add to
-// game.log whether the player's latest command is Listen (and, in the turn script, Choose).
+// game.log whether the latest command is Listen (and, in the turn script, Choose and Become).
 [TestClass]
 public class IsCurrentCommandTests
 {
@@ -29,7 +29,7 @@ public class IsCurrentCommandTests
         await driver.SendCommandAsync("smell");
         await driver.SendCommandAsync("listen");
 
-        Log(driver).ShouldBe("start:False;True/False;False/False;True/False;");
+        Log(driver).ShouldBe("start:False;True/False/False;False/False/False;True/False/False;");
     }
 
     [TestMethod]
@@ -41,6 +41,17 @@ public class IsCurrentCommandTests
         var output = await driver.SendCommandAsync("2");
 
         output.ShouldContain("You chose Blue.");
-        Log(driver).ShouldBe("start:False;False/True;");
+        Log(driver).ShouldBe("start:False;False/True/False;");
+    }
+
+    [TestMethod]
+    public async Task AfterACommandThatChangesThePlayer_TheTurnScriptsStillSeeIt()
+    {
+        var driver = await LoadAsync();
+
+        await driver.SendCommandAsync("listen");
+        await driver.SendCommandAsync("become");
+
+        Log(driver).ShouldBe("start:False;True/False/False;False/False/True;");
     }
 }

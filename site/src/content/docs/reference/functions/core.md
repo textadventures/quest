@@ -331,7 +331,7 @@ Returns a [boolean](/reference/attributes/types#boolean) - **true** if the descr
 IsCurrentCommand (command)
 ```
 
-Returns a [boolean](/reference/attributes/types#boolean) - **true** if **command** is the command that the player's latest input ran. Use it in a turn script, or in anything else the command causes, to check what the player just did:
+Returns a [boolean](/reference/attributes/types#boolean) - **true** if **command** is the latest command that ran. Give it the command itself, by its name without quotes, not a string. Use it in a turn script, or in anything else the command causes, to check what the player just did:
 
 ```quest
 if (not IsCurrentCommand(Listen)) {
@@ -339,7 +339,7 @@ if (not IsCurrentCommand(Listen)) {
 }
 ```
 
-It stays true until the player's next command runs. So it's still true in a turn script that runs after the player answers a menu that the command showed, and in a timer that runs between commands. It's false before the player's first command. See [What the player did this turn](/howto/time/time-turns-and-timers#what-the-player-did-this-turn).
+It stays true until another command runs. So it's still true in a turn script that runs after the player answers a menu that the command showed, and in a timer that runs between commands. Input that doesn't run a command, such as a command that the game doesn't understand or a `*` comment, doesn't change it. It's false before the player's first command. See [What the player did this turn](/howto/time/time-turns-and-timers#what-the-player-did-this-turn).
 
 ## IsSwitchedOn
 ```quest
