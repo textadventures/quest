@@ -473,6 +473,7 @@
 
     "scriptEditor.libraryFunctionsGroup": "Library functions",
 
+    "assetPicker.clear": "Remove file",
     "assetPicker.readonlyTitle": "Can't be changed after creation — add a new element to point elsewhere",
     "assetPicker.uploadTitle": "Upload a new file",
 

@@ -668,7 +668,8 @@
             source={ctrl.source}
             creatable={!!ctrl.newFile}
             readonly={!!(ctrl.lockedAfterCreate && attrValue(ctrl.attribute!))}
-            onchange={(v) => onTextChange(ctrl.attribute!, ctrl.controlType, v)}
+            clearable
+            onchange={(v) => onTextChange(ctrl.attribute!, ctrl.controlType, v, ctrl.nullable)}
             containerClass="w-full"
         />
     {:else if ctrl.controlType === "list" && ctrl.attribute && $selectedKey}
