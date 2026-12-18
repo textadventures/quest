@@ -1084,24 +1084,26 @@
 
             <!-- Selection toolbar: one horizontally-scrollable row (rather than
                  the buttons getting clipped, or wrapping onto more lines)
-                 when it doesn't fit a narrow screen. -->
+                 when it doesn't fit a narrow screen. Cut, Copy and Delete are
+                 px-2, a little narrower than btn-xs's own padding, so it fits a
+                 375px phone with the count's menu (scripteditor-selection-toolbar). -->
             {#if selectedIndices.size > 0}
                 {@const sel = sortedSelection()}
                 {@const selectionItems = selectionMenuItems(sel)}
                 <div class="flex items-center gap-1 mb-1 px-1 py-1 bg-surface-100-900/60 rounded border border-surface-200-800 text-xs overflow-x-auto">
                     <button
                         type="button"
-                        class="btn btn-xs preset-outlined-primary-500 text-xs py-0.5 flex-shrink-0"
+                        class="btn btn-xs preset-outlined-primary-500 text-xs px-2 py-0.5 flex-shrink-0"
                         onclick={onCutSelected}
                     >{t("common.cut")}</button>
                     <button
                         type="button"
-                        class="btn btn-xs preset-outlined-primary-500 text-xs py-0.5 flex-shrink-0"
+                        class="btn btn-xs preset-outlined-primary-500 text-xs px-2 py-0.5 flex-shrink-0"
                         onclick={onCopySelected}
                     >{t("common.copy")}</button>
                     <button
                         type="button"
-                        class="btn btn-xs preset-tonal-error text-xs py-0.5 flex-shrink-0"
+                        class="btn btn-xs preset-tonal-error text-xs px-2 py-0.5 flex-shrink-0"
                         onclick={onDeleteSelected}
                     >{t("common.delete")}</button>
                     {#if isContiguous(sel)}
@@ -1123,19 +1125,22 @@
                         >↓</button>
                     {/if}
                     <!-- The count opens a menu for widening the selection and Copy for forum, which
-                         keeps those actions off the toolbar itself so it fits a phone without scrolling. -->
-                    <span class="ml-auto flex-shrink-0"></span>
-                    <DropdownMenu items={selectionItems} fixed>
-                        {#snippet trigger(toggle, open)}
-                            <button
-                                type="button"
-                                class="selection-menu btn btn-xs px-1 py-0.5 text-xs flex-shrink-0 text-surface-600-400 hover:text-primary-600-400 gap-0.5"
-                                aria-haspopup="menu"
-                                aria-expanded={open}
-                                onclick={toggle}
-                            >{t("scriptEditor.selectedCount", { count: sel.length })} <ChevronDown size={12} /></button>
-                        {/snippet}
-                    </DropdownMenu>
+                         keeps those actions off the toolbar itself so it fits a phone without scrolling.
+                         It sits in the span that pushes it right, as an empty span before it would
+                         cost the toolbar another gap. -->
+                    <span class="ml-auto flex-shrink-0">
+                        <DropdownMenu items={selectionItems} fixed>
+                            {#snippet trigger(toggle, open)}
+                                <button
+                                    type="button"
+                                    class="selection-menu btn btn-xs px-1 py-0.5 text-xs flex-shrink-0 text-surface-600-400 hover:text-primary-600-400 gap-0.5"
+                                    aria-haspopup="menu"
+                                    aria-expanded={open}
+                                    onclick={toggle}
+                                >{t("scriptEditor.selectedCount", { count: sel.length })} <ChevronDown size={12} /></button>
+                            {/snippet}
+                        </DropdownMenu>
+                    </span>
                     <button
                         type="button"
                         class="btn btn-xs px-1 py-0.5 text-xs leading-none flex-shrink-0 text-surface-600-400 hover:text-primary-600-400"
