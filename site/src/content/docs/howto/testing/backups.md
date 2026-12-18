@@ -19,6 +19,8 @@ Safari can also clear it if you don't use the editor for seven days.
 
 Each browser keeps its own drafts, so a draft in Chrome doesn't show in Firefox, or on a different computer. Different addresses keep different drafts too, such as play.questviva.com and play-beta.questviva.com.
 
+You can open the same draft in two tabs or windows, but the editor asks you first. When you change the draft in one tab, the other tab loads the change. If the other tab has changes that aren't saved yet, it doesn't save over yours. It asks which version to keep.
+
 **Backup…**, in the **File** menu, downloads a `.zip` of your game and its assets, with the date and time in its name, such as `My Game 2026-12-15 14-30.zip`. You can import it again later with **Import game file** on the **Create** tab. To work on a game in a different browser or on a different computer, make a backup, then import it there.
 
 The editor shows when you have changes that are not in a backup:

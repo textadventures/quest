@@ -80,6 +80,10 @@ export function openMoveToFolderModal(key: string) {
 export const gameFilename = writable<string | null>(null);
 export const canSaveAs = writable(false);
 export const canBackup = writable(false);
+// The gameid of the local draft that's open, or null when the game isn't a local draft. The edit
+// page holds a Web Lock for it (draft-lock.ts), and the file-changed banner talks about another
+// tab instead of another program.
+export const openDraftGameId = writable<string | null>(null);
 // The backup reminder for a local draft: a card at the foot of the tree (BackupReminderCard),
 // or, while the tree isn't shown, a download icon on the toolbar's "Saved" chip.
 export const showBackupReminder = writable(false);
@@ -396,6 +400,7 @@ export async function openGame(bytes: Uint8Array, filename: string, adapter: Fil
     _adapter = adapter;
     canSaveAs.set(adapter.canSaveAs);
     canBackup.set(adapter instanceof LocalDraftAdapter);
+    openDraftGameId.set(adapter instanceof LocalDraftAdapter ? adapter.gameId : null);
     if (adapter instanceof LocalDraftAdapter) {
         _storagePersisted = await isStoragePersisted();
         showBackupReminder.set(await shouldShowBackupReminder(adapter.gameId, _storagePersisted));
@@ -560,7 +565,7 @@ export async function checkForExternalChanges(): Promise<void> {
             }
         }
         const result = await reloadInPlace(await adapter.reload());
-        if (result === "ok") showToast(t("fileChangedBanner.reloaded"), "info", 4000);
+        if (result === "ok") showToast(t(get(openDraftGameId) ? "fileChangedBanner.draftReloaded" : "fileChangedBanner.reloaded"), "info", 4000);
         else holdSaves(loadErrorText(result));
     } catch {
         // The next check tries again.
@@ -642,6 +647,8 @@ async function reloadInPlace(bytes: Uint8Array): Promise<string> {
         treeNodes.set(nodes);
         cutElementKeys.set(new Set());
         resetDiskNotices();
+        // A draft replaced in another tab can have a game file of another name.
+        gameFilename.set(_adapter.filename);
         await refreshAssets();
         await refreshLegacyUiHacks(_adapter);
         const keep = previousKey && nodes.some(n => n.key === previousKey)
@@ -1756,6 +1763,7 @@ async function rekeyIfGameIdChanged(): Promise<void> {
     if (!currentGameId || currentGameId === _loadedGameId) return;
     await _adapter.rekey(currentGameId);
     _loadedGameId = currentGameId;
+    if (_adapter instanceof LocalDraftAdapter) openDraftGameId.set(_adapter.gameId);
     // Whether the map is open is remembered by gameid too
     if (!get(isGamebook) && !isNarrowWindow()) saveMapOpen(currentGameId, get(mapPanelOpen));
 }

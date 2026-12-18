@@ -1,5 +1,6 @@
 import { unzipSync } from "fflate";
 import { isJunkAssetName, isLibraryAslxContent, type AssetInfo, type FileAdapter, type SaveAsResult } from "./types";
+import { sameBytes, toBytes, type DiskState } from "./disk-state";
 import { resolveOpfsDir, removeOpfsFile, removeOpfsDir, writeOpfsFile } from "./opfs-writer";
 import { isOpfsTempFile, OPFS_TEMP_SUFFIX, readFileOrSaved } from "./opfs-safe-write";
 import { draftNeedsBackup, persistenceSurvivesRestart } from "./backup-info";
@@ -192,8 +193,9 @@ export async function loadLocalDraft(gameId: string): Promise<{ bytes: Uint8Arra
     if (!meta) return null;
     const dir = await resolveOpfsDir(dirPath(gameId), false);
     if (!dir) return null;
-    const bytes = new Uint8Array(await (await readFileOrSaved(dir, meta.filename)).arrayBuffer());
-    return { bytes, adapter: new LocalDraftAdapter(gameId, meta.filename) };
+    const file = await readFileOrSaved(dir, meta.filename);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    return { bytes, adapter: new LocalDraftAdapter(gameId, meta.filename, bytes, file.lastModified) };
 }
 
 // Creates a draft in OPFS from already-loaded content — used for both "create
@@ -216,18 +218,30 @@ export async function createLocalDraft(
     const existing = await readMeta(gameId);
     if (existing) {
         if (!options?.replace) throw new DraftExistsError(gameId);
-        const data = typeof bytes === "string" ? new TextEncoder().encode(bytes) : bytes;
+        const data = toBytes(bytes);
         await writeOpfsFile(dirPath(gameId), filename, data);
         await updateMeta(gameId, () => ({ filename, lastModified: Date.now(), saveCount: 1 }));
-        if (existing.filename !== filename) {
-            await removeOpfsFile(dirPath(gameId), existing.filename);
-            await removeOpfsFile(dirPath(gameId), existing.filename + OPFS_TEMP_SUFFIX);
-        }
-        return new LocalDraftAdapter(gameId, filename);
+        if (existing.filename !== filename) await removeGameFile(gameId, existing.filename);
+        return new LocalDraftAdapter(gameId, filename, data, await gameFileModified(gameId, filename));
     }
     const adapter = new LocalDraftAdapter(gameId, filename);
     await adapter.saveFile(bytes);
     return adapter;
+}
+
+async function removeGameFile(gameId: string, filename: string): Promise<void> {
+    await removeOpfsFile(dirPath(gameId), filename);
+    await removeOpfsFile(dirPath(gameId), filename + OPFS_TEMP_SUFFIX);
+}
+
+// The game file's timestamp, or null if it can't be read (checkDisk then reads the whole file).
+async function gameFileModified(gameId: string, filename: string): Promise<number | null> {
+    try {
+        const dir = await resolveOpfsDir(dirPath(gameId), false);
+        return dir ? (await readFileOrSaved(dir, filename)).lastModified : null;
+    } catch {
+        return null;
+    }
 }
 
 export class DraftExistsError extends Error {
@@ -419,9 +433,16 @@ export function replaceGameId(raw: Uint8Array): { bytes: Uint8Array; gameId: str
 }
 
 export class LocalDraftAdapter implements FileAdapter {
+    // lastKnown is the game file as this adapter last read or wrote it, which checkDisk() compares
+    // the draft with. Nothing outside the editor can change a draft, but the editor in another tab
+    // or window can: it may have the same draft open, or replace it with an import (#3481).
+    // lastModified is that version's timestamp, which lets checkDisk() skip reading the whole file
+    // when it's unchanged, as BrowserFileAdapter does.
     constructor(
         private _gameId: string,
         private _filename: string,
+        private _lastKnown: Uint8Array | null = null,
+        private _lastModified: number | null = null,
     ) {}
 
     get filename() { return this._filename; }
@@ -432,8 +453,15 @@ export class LocalDraftAdapter implements FileAdapter {
     readonly canSaveAs = false;
 
     async saveFile(data: Uint8Array | string): Promise<void> {
-        const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data;
+        const bytes = toBytes(data);
         await writeOpfsFile(dirPath(this._gameId), this._filename, bytes);
+        this._lastKnown = bytes;
+        this._lastModified = await gameFileModified(this._gameId, this._filename);
+        // Another tab replaced this draft with a game file of another name, and the author kept
+        // this tab's copy: that file would otherwise be left in the folder, where it shows up as
+        // an asset.
+        const previous = await readMeta(this._gameId);
+        if (previous && previous.filename !== this._filename) await removeGameFile(this._gameId, previous.filename);
         // Preserve the existing meta (backupBannerResolvedAt and the rest) rather than
         // overwriting wholesale. This runs on every save, so clobbering here would
         // silently reset the backup reminder's state on the very next edit.
@@ -513,7 +541,37 @@ export class LocalDraftAdapter implements FileAdapter {
     async reload(): Promise<Uint8Array> {
         const dir = await resolveOpfsDir(dirPath(this._gameId), false);
         if (!dir) throw new Error(`Draft folder for ${this._gameId} is gone.`);
-        return new Uint8Array(await (await readFileOrSaved(dir, this._filename)).arrayBuffer());
+        // Replacing the draft in another tab can give it a game file of another name.
+        const meta = await readMeta(this._gameId);
+        if (meta) this._filename = meta.filename;
+        const file = await readFileOrSaved(dir, this._filename);
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        this._lastKnown = bytes;
+        this._lastModified = file.lastModified;
+        return bytes;
+    }
+
+    // Whether another tab has saved or replaced this draft, or deleted it, since this adapter last
+    // read or wrote it (see the constructor).
+    async checkDisk(): Promise<DiskState> {
+        if (!this._lastKnown) return "unchanged";
+        const meta = await readMeta(this._gameId);
+        if (!meta) return "missing";
+        if (meta.filename !== this._filename) return "changed";
+        const dir = await resolveOpfsDir(dirPath(this._gameId), false);
+        if (!dir) return "missing";
+        let file: File;
+        try {
+            file = await readFileOrSaved(dir, this._filename);
+        } catch (err: unknown) {
+            if (err instanceof DOMException && err.name === "NotFoundError") return "missing";
+            throw err;
+        }
+        if (file.lastModified === this._lastModified && file.size === this._lastKnown.length) return "unchanged";
+        if (!sameBytes(new Uint8Array(await file.arrayBuffer()), this._lastKnown)) return "changed";
+        // Written again but the same, so the next check can skip reading it.
+        this._lastModified = file.lastModified;
+        return "unchanged";
     }
 
     // Moves this draft to a new OPFS directory keyed by a new GameId — needed when

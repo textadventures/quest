@@ -62,9 +62,9 @@ export interface FileAdapter {
     // with no user interaction (no picker/dialog), so it's always implemented.
     reload(): Promise<Uint8Array>;
     // Compares the game file with what this adapter last read or wrote, so the editor can
-    // refuse to save over a change made outside it (editor-store.ts's doPersist). Only adapters
-    // over a real folder something else can write to implement it (BrowserFileAdapter,
-    // ElectronFileAdapter): nothing outside the editor can change an OPFS draft.
+    // refuse to save over a change made outside it (editor-store.ts's doPersist): by another program
+    // for a real folder (BrowserFileAdapter, ElectronFileAdapter), or by the editor in another tab
+    // for a local draft (LocalDraftAdapter).
     checkDisk?(): Promise<DiskState>;
 }
 

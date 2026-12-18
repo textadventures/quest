@@ -1,7 +1,8 @@
 <script lang="ts">
     // Asks the author what to do when the open game changed outside the editor and the editor
     // couldn't simply reload it (see checkForExternalChanges in editor-store.ts): there were
-    // unsaved edits here, the changed file doesn't load, or the file is gone.
+    // unsaved edits here, the changed file doesn't load, or the file is gone. For a local draft,
+    // the change came from the editor in another tab or window, so the banner says so.
     import { goto } from "$app/navigation";
     import { base } from "#lib/base-path.js";
     import {
@@ -10,6 +11,7 @@
         savesHeld,
         externalChangeError,
         gameFileMissing,
+        openDraftGameId,
     } from "#lib/editor-store.js";
     import { t } from "#lib/i18n/index.js";
 
@@ -32,7 +34,7 @@
         data-testid="file-changed-banner"
     >
         {#if $gameFileMissing}
-            <span class="flex-1">{t("fileChangedBanner.missingMessage")}</span>
+            <span class="flex-1">{t($openDraftGameId ? "fileChangedBanner.draftMissingMessage" : "fileChangedBanner.missingMessage")}</span>
             <button
                 type="button"
                 class="btn btn-xs preset-filled-warning-500"
@@ -47,7 +49,7 @@
                 disabled={busy}
             >{t("fileChangedBanner.closeGame")}</button>
         {:else if $externalChangeError}
-            <span class="flex-1">{t("fileChangedBanner.loadErrorMessage", { error: $externalChangeError })}</span>
+            <span class="flex-1">{t($openDraftGameId ? "fileChangedBanner.draftLoadErrorMessage" : "fileChangedBanner.loadErrorMessage", { error: $externalChangeError })}</span>
             <button
                 type="button"
                 class="btn btn-xs preset-tonal"
@@ -55,7 +57,7 @@
                 disabled={busy}
             >{t("fileChangedBanner.keepMyChanges")}</button>
         {:else}
-            <span class="flex-1">{t("fileChangedBanner.conflictMessage")}</span>
+            <span class="flex-1">{t($openDraftGameId ? "fileChangedBanner.draftConflictMessage" : "fileChangedBanner.conflictMessage")}</span>
             <button
                 type="button"
                 class="btn btn-xs preset-filled-warning-500"
