@@ -637,7 +637,10 @@
     // The whole script's ⋯ menu, at the foot of the root block
     function scriptMenuItems(): DropdownMenuItem[] {
         const empty = codeViewMode ? scriptCode.trim() === "" : scripts().length === 0;
-        return [{ label: t("scriptEditor.copyForForum"), action: () => void copyForForum(getScriptCode(elementKey, attribute)), disabled: empty }];
+        // In Code view, the text on screen: it may not have applied, and code that doesn't
+        // parse is just what someone would ask the forum about
+        const code = () => codeViewMode ? scriptCode : getScriptCode(elementKey, attribute);
+        return [{ label: t("scriptEditor.copyForForum"), action: () => void copyForForum(code()), disabled: empty }];
     }
 
     // How many scripts sit inside these ones (an if's branches, a wait's body, switch

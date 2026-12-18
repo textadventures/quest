@@ -64,6 +64,21 @@ test('script-copy-for-forum', async ({ baseURL }) => {
         const part = await readClipboard();
         const partPattern = /^```\nmsg \("two"\)\nmsg \("three"\)\n```\nFrom `game\.start` in Quest Viva( \S+)?\n$/;
         if (!partPattern.test(part)) throw new Error(`Unexpected snippet for the selection:\n${part}`);
+
+        // In Code view, code that doesn't parse is copied as it is on screen, not the last code
+        // that applied: it's what someone would ask the forum about
+        await page.click('button:has-text("Code view")');
+        await page.waitForSelector('.cm-editor', { timeout: 5000 });
+        await page.locator('.cm-editor .cm-content').first().click();
+        await page.keyboard.press(selectAllKey);
+        await page.evaluate(t => navigator.clipboard.writeText(t), 'if (x {');
+        await page.keyboard.press(pasteKey);
+        await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
+        await page.waitForSelector('.bg-error-100-900', { timeout: 5000 });
+        await page.getByRole('button', { name: 'Script actions' }).first().click();
+        await page.getByRole('menuitem', { name: 'Copy for forum' }).click();
+        await page.waitForFunction(() => navigator.clipboard.readText().then(t => t.includes('if (x {')), null, { timeout: 5000 })
+            .catch(async () => { throw new Error(`Expected the code on screen in Code view, got:\n${await readClipboard()}`); });
     } finally {
         await browser.close();
     }
