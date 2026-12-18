@@ -634,12 +634,21 @@
         void copyForForum(getScriptsCode(elementKey, attribute, containerPath, sortedSelection()));
     }
 
+    // Whether the visual editor's script is empty. With nothing to copy, the ⋯ menu isn't
+    // shown, as Copy for forum is all it has. Code view always shows it: scriptCode is only
+    // the text as of the editor's last blur, so it can't say whether the text on screen is
+    // empty, and clicking ⋯ blurs the editor and applies the text before the menu opens.
+    function scriptMenuHidden(): boolean {
+        return !codeViewMode && scripts().length === 0;
+    }
+
     // The whole script's ⋯ menu, at the foot of the root block
     function scriptMenuItems(): DropdownMenuItem[] {
-        const empty = codeViewMode ? scriptCode.trim() === "" : scripts().length === 0;
         // In Code view, the text on screen: it may not have applied, and code that doesn't
         // parse is just what someone would ask the forum about
         const code = () => codeViewMode ? scriptCode : getScriptCode(elementKey, attribute);
+        // Worked out as the menu opens, after the blur has applied Code view's text
+        const empty = codeViewMode && scriptCode.trim() === "";
         return [{ label: t("scriptEditor.copyForForum"), action: () => void copyForForum(code()), disabled: empty }];
     }
 
@@ -952,20 +961,27 @@
     }
 </script>
 
+<!-- Not shown for an empty script in the visual editor (see scriptMenuHidden). In a wrapper so the block's
+     focus highlight can leave out the menu's button and items. -->
 {#snippet scriptMenu()}
-    <DropdownMenu items={scriptMenuItems()} fixed>
-        {#snippet trigger(toggle, open)}
-            <button
-                type="button"
-                class="script-menu btn btn-xs preset-outlined-primary-500 text-xs px-1 py-0.5 flex-shrink-0 not-italic"
-                title={t("scriptEditor.scriptMenu")}
-                aria-label={t("scriptEditor.scriptMenu")}
-                aria-haspopup="menu"
-                aria-expanded={open}
-                onclick={toggle}
-            ><Ellipsis size={14} /></button>
-        {/snippet}
-    </DropdownMenu>
+    {#if !scriptMenuHidden()}
+        <span class="script-menu-wrap contents">
+            <DropdownMenu items={scriptMenuItems()} fixed>
+                {#snippet trigger(toggle, open)}
+                    <button
+                        type="button"
+                        class="script-menu btn btn-xs preset-outlined-primary-500 text-xs px-1 py-0.5 flex-shrink-0 not-italic"
+                        title={t("scriptEditor.scriptMenu")}
+                        aria-label={t("scriptEditor.scriptMenu")}
+                        aria-haspopup="menu"
+                        aria-expanded={open}
+                        onclick={toggle}
+                    ><!-- One line of text tall, so the button is as tall as the text buttons beside it
+                    --><span class="inline-flex items-center h-[1lh]"><Ellipsis size={14} /></span></button>
+                {/snippet}
+            </DropdownMenu>
+        </span>
+    {/if}
 {/snippet}
 
 <div class="script-block {indentClass}">
@@ -1921,14 +1937,16 @@
         border-color: var(--color-primary-500);
         background-color: color-mix(in oklab, var(--color-primary-500) 8%, var(--color-surface-50-950));
     }
-    .script-block:focus-within:not(:has(.script-block:focus-within, > .add-row .code-view-toggle:focus)),
+    /* Not while Code view or the script's ⋯ menu (its button or items) has the focus, as
+       neither adds to the block */
+    .script-block:focus-within:not(:has(.script-block:focus-within, > .add-row .code-view-toggle:focus, .script-menu-wrap :global(:focus))),
     .script-block:has(> .add-row :is(.add-script, .paste-script):hover) {
         border-left-color: var(--color-primary-500);
         /* A second pixel outside the 1px rule, so the highlight is visible without the
            block's contents shifting. */
         box-shadow: -1px 0 0 var(--color-primary-500);
     }
-    .script-block:focus-within:not(:has(.script-block:focus-within, > .add-row .code-view-toggle:focus)) > .add-row .add-script {
+    .script-block:focus-within:not(:has(.script-block:focus-within, > .add-row .code-view-toggle:focus, .script-menu-wrap :global(:focus))) > .add-row .add-script {
         background-color: color-mix(in oklab, var(--color-primary-500) 15%, transparent);
     }
 </style>
