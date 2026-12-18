@@ -634,10 +634,12 @@
         void copyForForum(getScriptsCode(elementKey, attribute, containerPath, sortedSelection()));
     }
 
-    // Whether there's any script to copy. With nothing to copy, the ⋯ menu isn't shown, as
-    // Copy for forum is all it has.
-    function scriptIsEmpty(): boolean {
-        return codeViewMode ? scriptCode.trim() === "" : scripts().length === 0;
+    // Whether the visual editor's script is empty. With nothing to copy, the ⋯ menu isn't
+    // shown, as Copy for forum is all it has. Code view always shows it: scriptCode is only
+    // the text as of the editor's last blur, so it can't say whether the text on screen is
+    // empty, and clicking ⋯ blurs the editor and applies the text before the menu opens.
+    function scriptMenuHidden(): boolean {
+        return !codeViewMode && scripts().length === 0;
     }
 
     // The whole script's ⋯ menu, at the foot of the root block
@@ -645,7 +647,9 @@
         // In Code view, the text on screen: it may not have applied, and code that doesn't
         // parse is just what someone would ask the forum about
         const code = () => codeViewMode ? scriptCode : getScriptCode(elementKey, attribute);
-        return [{ label: t("scriptEditor.copyForForum"), action: () => void copyForForum(code()) }];
+        // Worked out as the menu opens, after the blur has applied Code view's text
+        const empty = codeViewMode && scriptCode.trim() === "";
+        return [{ label: t("scriptEditor.copyForForum"), action: () => void copyForForum(code()), disabled: empty }];
     }
 
     // How many scripts sit inside these ones (an if's branches, a wait's body, switch
@@ -957,10 +961,10 @@
     }
 </script>
 
-<!-- Not shown for an empty script, as there's nothing to copy. In a wrapper so the block's
+<!-- Not shown for an empty script in the visual editor (see scriptMenuHidden). In a wrapper so the block's
      focus highlight can leave out the menu's button and items. -->
 {#snippet scriptMenu()}
-    {#if !scriptIsEmpty()}
+    {#if !scriptMenuHidden()}
         <span class="script-menu-wrap contents">
             <DropdownMenu items={scriptMenuItems()} fixed>
                 {#snippet trigger(toggle, open)}

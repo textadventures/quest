@@ -32,9 +32,17 @@ test('script-copy-for-forum', async ({ baseURL }) => {
         const emptyMenus = await page.getByRole('button', { name: 'Script actions' }).count();
         if (emptyMenus !== 0) throw new Error(`Expected no ⋯ menu on an empty script, found ${emptyMenus}`);
 
-        // Three lines, written in Code view
+        // Code view shows ⋯ even for an empty script, as it only knows the text once applied,
+        // but Copy for forum is greyed out while the applied text is empty
         await page.click('button:has-text("Code view")');
         await page.waitForSelector('.cm-editor', { timeout: 5000 });
+        await page.getByRole('button', { name: 'Script actions' }).first().click();
+        if (!await page.getByRole('menuitem', { name: 'Copy for forum' }).isDisabled()) {
+            throw new Error('Expected Copy for forum to be disabled for an empty script in Code view');
+        }
+        await page.keyboard.press('Escape');
+
+        // Three lines, written in Code view
         await page.locator('.cm-editor .cm-content').first().click();
         await page.keyboard.press(selectAllKey);
         await page.evaluate(t => navigator.clipboard.writeText(t), 'msg ("one")\nmsg ("two")\nmsg ("three")');
