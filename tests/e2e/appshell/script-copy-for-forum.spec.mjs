@@ -28,11 +28,9 @@ test('script-copy-for-forum', async ({ baseURL }) => {
         await page.getByRole('button', { name: /^Scripts$/ }).click();
         await page.waitForSelector('text=Start script', { timeout: 5000 });
 
-        // An empty script has nothing to copy
-        await page.getByRole('button', { name: 'Script actions' }).first().click();
-        const emptyItem = page.getByRole('menuitem', { name: 'Copy for forum' });
-        if (!await emptyItem.isDisabled()) throw new Error('Expected Copy for forum to be disabled for an empty script');
-        await page.keyboard.press('Escape');
+        // An empty script has nothing to copy, so no ⋯ menu (every script of a new game is empty)
+        const emptyMenus = await page.getByRole('button', { name: 'Script actions' }).count();
+        if (emptyMenus !== 0) throw new Error(`Expected no ⋯ menu on an empty script, found ${emptyMenus}`);
 
         // Three lines, written in Code view
         await page.click('button:has-text("Code view")');
@@ -46,9 +44,21 @@ test('script-copy-for-forum', async ({ baseURL }) => {
         const checkboxes = page.locator('.script-block input[type="checkbox"]');
         await page.waitForFunction(() => document.querySelectorAll('.script-block input[type="checkbox"]').length >= 3, null, { timeout: 5000 });
 
+        // The ⋯ button is as tall as the text buttons beside it
+        const heights = await page.locator('.add-row').first().evaluate(row =>
+            [...row.querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().height)));
+        if (new Set(heights).size !== 1) throw new Error(`Expected the add row's buttons to be the same height, got ${heights.join(', ')}`);
+
         // The whole script
         await page.evaluate(() => navigator.clipboard.writeText(''));
         await page.getByRole('button', { name: 'Script actions' }).first().click();
+
+        // With the menu open, the block isn't highlighted as if a script were being added to it
+        await page.getByRole('menuitem', { name: 'Copy for forum' }).hover();
+        await page.getByRole('menuitem', { name: 'Copy for forum' }).focus();
+        const addScriptBg = await page.locator('.add-script').first().evaluate(el => getComputedStyle(el).backgroundColor);
+        const transparent = /^(transparent|rgba\(0, 0, 0, 0\))$/.test(addScriptBg);
+        if (!transparent) throw new Error(`Expected Add script to stay unhighlighted while the ⋯ menu is open, got ${addScriptBg}`);
         await page.getByRole('menuitem', { name: 'Copy for forum' }).click();
         await page.waitForSelector('text=Copied as a code block', { timeout: 5000 });
         const whole = await readClipboard();
