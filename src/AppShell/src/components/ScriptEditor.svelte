@@ -453,9 +453,12 @@
 
     // Grows a multiline textbox to exactly fit its content (one line when empty/single-line,
     // taller as more lines are typed) instead of a fixed row count that leaves blank space.
+    // It also sets data-multiline while the text has a line break, live as it's typed, so
+    // a textbox can sit beside its name until it needs lines of its own.
     function autoResizeTextarea(node: HTMLTextAreaElement, value: string) {
         void value; // only needed so Svelte calls `update` below when it changes externally
         function resize() {
+            node.dataset.multiline = String(node.value.includes("\n"));
             node.style.height = "auto";
             node.style.height = `${node.scrollHeight}px`;
         }
@@ -937,12 +940,13 @@
     }
 
     // Right padding reserving room for the action cluster, so it never overlaps the
-    // row's own controls: 5.25rem fits its four buttons, and on touch, where only ⋯
-    // shows, 1.75rem fits that.
+    // row's own controls: 7rem fits its four min-w-6 buttons, their gaps and the
+    // cluster's right-1 inset (6.625rem) with a little to spare, and on touch, where
+    // only ⋯ shows, 1.75rem fits that.
     // Set as --row-actions-pad so full-width nested blocks below the first line
     // (nestedBlockWidth) can reclaim it: the cluster only sits at the top-right,
     // and reserving it at every nesting level squeezed deep nesting (#2544).
-    const rowActionsPadding = "[--row-actions-pad:5.25rem] pointer-coarse:[--row-actions-pad:1.75rem]";
+    const rowActionsPadding = "[--row-actions-pad:7rem] pointer-coarse:[--row-actions-pad:1.75rem]";
 
     // Pulls a nested block (below its row's first line, so never beside the checkbox)
     // left by the width of the row's checkbox column: the label's pl-1.5 + the
@@ -962,11 +966,12 @@
 </script>
 
 <!-- Not shown for an empty script in the visual editor (see scriptMenuHidden). In a wrapper so the block's
-     focus highlight can leave out the menu's button and items. -->
+     focus highlight can leave out the menu's button and items. The menu opens from the button's left edge,
+     like the buttons before it read, unless that would run off the window. -->
 {#snippet scriptMenu()}
     {#if !scriptMenuHidden()}
         <span class="script-menu-wrap contents">
-            <DropdownMenu items={scriptMenuItems()} fixed>
+            <DropdownMenu items={scriptMenuItems()} align="left" fixed>
                 {#snippet trigger(toggle, open)}
                     <button
                         type="button"
@@ -1376,12 +1381,16 @@
                     />
                 {:else if ctrl.multiline}
                     <!-- multiline textbox (e.g. Print's message) - keeps embedded newlines,
-                         auto-sized to the height of its content rather than a fixed row count -->
+                         auto-sized to the height of its content rather than a fixed row count.
+                         One line of text sits beside the name. Once it has a line break it
+                         takes a line of its own below, and as that line is clear of the row's
+                         action buttons, it also takes the room kept for them, keeping the
+                         0.5rem inset that the left has. -->
                     <textarea
                         aria-label={names.accessible ?? undefined}
                         autocapitalize="off"
                         rows="1"
-                        class="input text-xs py-0.5 px-1 min-w-16 w-full resize-none overflow-hidden"
+                        class="input text-xs py-0.5 px-1 min-w-32 flex-1 resize-none overflow-hidden data-[multiline=true]:basis-[calc(100%_+_var(--row-actions-pad)_-_0.5rem)] data-[multiline=true]:-mr-[calc(var(--row-actions-pad)_-_0.5rem)]"
                         value={toSimpleDisplay(ctrl)}
                         use:autoResizeTextarea={toSimpleDisplay(ctrl)}
                         onchange={(e) => onSimpleValueChange(scriptIndex, ctrl, (e.target as HTMLTextAreaElement).value)}
