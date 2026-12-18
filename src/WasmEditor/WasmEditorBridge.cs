@@ -1748,6 +1748,16 @@ public partial class WasmEditorBridge
         }
     }
 
+    // The code of the scripts at these indexes in one block of a script, as Code view would show them
+    [JSExport]
+    public static string GetScriptsCode(string elementKey, string attribute, string containerPath, string indicesJson)
+    {
+        var scripts = GetScripts(elementKey, attribute);
+        var container = scripts == null ? null : ResolveContainer(scripts, containerPath);
+        var indices = JsonSerializer.Deserialize(indicesJson, WasmEditorJsonContext.Default.Int32Array);
+        return container == null || indices == null ? string.Empty : container.CodeOf(indices);
+    }
+
     [JSExport]
     public static string CopyScripts(string elementKey, string attribute, string containerPath, string indicesJson)
     {

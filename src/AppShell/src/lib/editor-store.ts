@@ -2629,6 +2629,11 @@ export function setScriptCode(elementKey: string, attribute: string, code: strin
     return result;
 }
 
+// The code of the scripts at these indexes in one block of a script (the root block when containerPath is "")
+export function getScriptsCode(elementKey: string, attribute: string, containerPath: string, indices: number[]): string {
+    return _bridge?.GetScriptsCode(elementKey, attribute, containerPath, JSON.stringify(indices)) ?? "";
+}
+
 export function copyScripts(elementKey: string, attribute: string, containerPath: string, indices: number[]): string {
     if (!_bridge) return "error";
     const result = _bridge.CopyScripts(elementKey, attribute, containerPath, JSON.stringify(indices));

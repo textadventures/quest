@@ -42,7 +42,8 @@ test('scripteditor-selection-toolbar', async ({ baseURL }) => {
 
         await selectOneRootScript(page);
 
-        const toolbar = page.locator('text=selected').locator('..');
+        // Deselect all sits directly in the toolbar (the count is inside its menu's wrapper)
+        const toolbar = page.getByRole('button', { name: 'Deselect all' }).locator('..');
         const widths = await toolbar.evaluate(el => ({ scroll: el.scrollWidth, client: el.clientWidth }));
         if (widths.scroll > widths.client) throw new Error(`Expected the selection toolbar to fit at 375px width without scrolling, needed ${widths.scroll}px of ${widths.client}px`);
         console.log(`PASS: selection toolbar fits at mobile width (${widths.scroll}px of ${widths.client}px)`);
