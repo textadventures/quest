@@ -2,7 +2,7 @@
 // element, attribute and failing statement) and a "Show in editor" link, which selects that
 // element in the Editor and highlights the attribute's control, as clicking a Check game problem
 // does. A command calls a function that fails, so the error belongs to the function, not the
-// command that called it.
+// command that called it; a line for the command follows it, with a Show in editor of its own.
 //
 // Requires both dev servers running (./dev.sh): AppShell on 5174 (proxies /player to WasmPlayer
 // on 5175, so BroadcastChannel — same-origin only — works between the two tabs).
@@ -72,13 +72,15 @@ test('play-test-error-location', async ({ baseURL }) => {
         const location = preview.locator('.qv-error-location').first();
         await location.waitFor({ timeout: 15000 });
         const text = (await location.innerText()).replace(/\s+/g, ' ');
-        for (const part of ['Broken › script', 'msg (nosuchthing.alias)', 'Show in editor']) {
+        // Then a line for the command that called it (#3477), with a Show in editor of its own
+        for (const part of ['Broken › script', 'msg (nosuchthing.alias)', 'Show in editor', 'called from explode › script']) {
             if (!text.includes(part)) throw new Error(`Expected the error's location to include "${part}", got "${text}"`);
         }
         console.log('PASS: the play-test says the error is in Broken › script, at the failing statement');
 
         // --- Show in editor selects the function and highlights its script ---
-        await location.locator('a.qv-show-in-editor').click();
+        // The first link is the failing statement's; the next is the caller's
+        await location.locator('a.qv-show-in-editor').first().click();
         await page.locator('.control-highlight').first().waitFor({ timeout: 10000 });
         const nameValue = await page.locator('label').filter({ hasText: /^Name:/ })
             .locator('xpath=(.//input | following::input)[1]').inputValue();
