@@ -11,7 +11,8 @@ This page shows you how to read a script as code, how to write one, and where to
 |---|---|
 | Learn what commands exist, and what arguments they take | The script editor - the "+ Add script" list is the whole menu |
 | Write a long or fiddly script quickly | Code view |
-| Copy a script into a forum post, or paste one in | Code view |
+| Share a script in a forum post | [Copy for forum](#sharing-a-script-on-the-forum) |
+| Paste in a script from a forum post | Code view |
 | Rewrite a whole element, or several at once | [The raw XML view](/howto/scripting/raw-xml) |
 
 ## Switching between the two views
@@ -197,6 +198,20 @@ Quest Viva ignores a line that starts with `//`:
 ```quest
 // The clown only appears once the hat is on.
 ```
+
+## Sharing a script on the forum
+
+To ask about a script on [the forum](https://textadventures.co.uk/forum/quest), copy it with **Copy for forum**. It copies the script as a code block that the forum shows as code, with a line that says where the script is and which version of Quest Viva you use. People who help often ask for both.
+
+1. Click the ⋯ button below the script, next to "Code view".
+2. Click **Copy for forum**.
+3. Paste into your forum post.
+
+To share only some of the commands, tick the box beside each of them. Then click the count in the toolbar, such as "2 selected", and click **Copy for forum**.
+
+In code view, **Copy for forum** copies the code as you see it, even if it has an error. That's often the code you want to ask about.
+
+Say what you expected the script to do and what it did instead, and include any error message.
 
 ## Pasting code you were given
 

@@ -495,6 +495,10 @@
     "scriptEditor.nestedInside.other": "(and {count} scripts inside)",
     "scriptEditor.selectToEnd": "Select to end",
     "scriptEditor.selectAll": "Select all",
+    "scriptEditor.copyForForum": "Copy for forum",
+    "scriptEditor.copiedForForum": "Copied as a code block. Paste it into your forum post.",
+    "scriptEditor.copyForForumFailed": "Couldn't copy to the clipboard: {error}",
+    "scriptEditor.scriptMenu": "Script actions",
     "scriptEditor.selectRow": "Select (shift-click to select a range)",
     "scriptEditor.selectRowLabel": "Select {command}",
 

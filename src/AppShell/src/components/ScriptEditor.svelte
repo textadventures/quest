@@ -22,6 +22,7 @@
         scriptClipboardHasContent,
         getScriptData,
         getScriptCode,
+        getScriptsCode,
         setScriptCode,
         straightenScriptQuotes,
         copyScripts,
@@ -57,6 +58,8 @@
         isGamebook,
     } from "#lib/editor-store.js";
     import { defaultCodeView } from "#lib/code-view-store.js";
+    import { forumSnippet, scriptSource } from "#lib/forum-snippet.js";
+    import { displayVersion } from "#lib/channel.js";
     import { measureTextPx } from "#lib/text-measure.js";
     import type {
         ScriptBlockData,
@@ -605,13 +608,39 @@
         for (let r = 0; r < scripts().length; r++) selectedIndices.add(r);
     }
 
-    // The selected-count menu: ways to widen the selection that would add something.
+    // The selected-count menu: ways to widen the selection that would add something, and
+    // Copy for forum, which is out of the toolbar so the toolbar still fits a phone.
     function selectionMenuItems(sel: number[]): DropdownMenuItem[] {
         const items: DropdownMenuItem[] = [];
         const count = scripts().length;
         if (sel.length < count - sel[0]) items.push({ label: t("scriptEditor.selectToEnd"), action: onSelectToEnd });
         if (sel.length < count) items.push({ label: t("scriptEditor.selectAll"), action: onSelectAll });
+        items.push({ label: t("scriptEditor.copyForForum"), action: onCopySelectedForForum, divider: items.length > 0 });
         return items;
+    }
+
+    // Copy for forum (#3486): the code on the system clipboard as a Markdown code block, to
+    // paste into a forum post. Unlike Copy, it's text for elsewhere, not scripts to paste here.
+    async function copyForForum(code: string) {
+        try {
+            await navigator.clipboard.writeText(forumSnippet(code, scriptSource(elementKey, attribute), displayVersion));
+            showToast(t("scriptEditor.copiedForForum"), "info", 4000);
+        } catch (e) {
+            showToast(t("scriptEditor.copyForForumFailed", { error: e instanceof Error ? e.message : String(e) }));
+        }
+    }
+
+    function onCopySelectedForForum() {
+        void copyForForum(getScriptsCode(elementKey, attribute, containerPath, sortedSelection()));
+    }
+
+    // The whole script's ⋯ menu, at the foot of the root block
+    function scriptMenuItems(): DropdownMenuItem[] {
+        const empty = codeViewMode ? scriptCode.trim() === "" : scripts().length === 0;
+        // In Code view, the text on screen: it may not have applied, and code that doesn't
+        // parse is just what someone would ask the forum about
+        const code = () => codeViewMode ? scriptCode : getScriptCode(elementKey, attribute);
+        return [{ label: t("scriptEditor.copyForForum"), action: () => void copyForForum(code()), disabled: empty }];
     }
 
     // How many scripts sit inside these ones (an if's branches, a wait's body, switch
@@ -923,6 +952,22 @@
     }
 </script>
 
+{#snippet scriptMenu()}
+    <DropdownMenu items={scriptMenuItems()} fixed>
+        {#snippet trigger(toggle, open)}
+            <button
+                type="button"
+                class="script-menu btn btn-xs preset-outlined-primary-500 text-xs px-1 py-0.5 flex-shrink-0 not-italic"
+                title={t("scriptEditor.scriptMenu")}
+                aria-label={t("scriptEditor.scriptMenu")}
+                aria-haspopup="menu"
+                aria-expanded={open}
+                onclick={toggle}
+            ><Ellipsis size={14} /></button>
+        {/snippet}
+    </DropdownMenu>
+{/snippet}
+
 <div class="script-block {indentClass}">
     {#if isRoot && isLocked}
         <div class="flex items-center gap-2 py-1 px-2 mb-1 text-xs text-surface-600-400 italic border border-surface-200-800 rounded">
@@ -937,6 +982,7 @@
                 class="btn btn-xs preset-outlined-primary-500 text-xs px-2 py-0.5 flex-shrink-0 not-italic"
                 onclick={() => makeScriptEditable(elementKey, attribute)}
             >{t("common.makeEditableCopy")}</button>
+            {@render scriptMenu()}
         </div>
     {/if}
     {#if codeViewMode}
@@ -1025,7 +1071,7 @@
                  when it doesn't fit a narrow screen. -->
             {#if selectedIndices.size > 0}
                 {@const sel = sortedSelection()}
-                {@const widenItems = selectionMenuItems(sel)}
+                {@const selectionItems = selectionMenuItems(sel)}
                 <div class="flex items-center gap-1 mb-1 px-1 py-1 bg-surface-100-900/60 rounded border border-surface-200-800 text-xs overflow-x-auto">
                     <button
                         type="button"
@@ -1060,24 +1106,20 @@
                             onclick={onMoveDownSelected}
                         >↓</button>
                     {/if}
-                    <!-- The count opens a menu for widening the selection, which keeps those
-                         actions off the toolbar itself so it fits a phone without scrolling. -->
+                    <!-- The count opens a menu for widening the selection and Copy for forum, which
+                         keeps those actions off the toolbar itself so it fits a phone without scrolling. -->
                     <span class="ml-auto flex-shrink-0"></span>
-                    {#if widenItems.length > 0}
-                        <DropdownMenu items={widenItems} fixed>
-                            {#snippet trigger(toggle, open)}
-                                <button
-                                    type="button"
-                                    class="btn btn-xs px-1 py-0.5 text-xs flex-shrink-0 text-surface-600-400 hover:text-primary-600-400 gap-0.5"
-                                    aria-haspopup="menu"
-                                    aria-expanded={open}
-                                    onclick={toggle}
-                                >{t("scriptEditor.selectedCount", { count: sel.length })} <ChevronDown size={12} /></button>
-                            {/snippet}
-                        </DropdownMenu>
-                    {:else}
-                        <span class="flex-shrink-0 text-surface-600-400">{t("scriptEditor.selectedCount", { count: sel.length })}</span>
-                    {/if}
+                    <DropdownMenu items={selectionItems} fixed>
+                        {#snippet trigger(toggle, open)}
+                            <button
+                                type="button"
+                                class="selection-menu btn btn-xs px-1 py-0.5 text-xs flex-shrink-0 text-surface-600-400 hover:text-primary-600-400 gap-0.5"
+                                aria-haspopup="menu"
+                                aria-expanded={open}
+                                onclick={toggle}
+                            >{t("scriptEditor.selectedCount", { count: sel.length })} <ChevronDown size={12} /></button>
+                        {/snippet}
+                    </DropdownMenu>
                     <button
                         type="button"
                         class="btn btn-xs px-1 py-0.5 text-xs leading-none flex-shrink-0 text-surface-600-400 hover:text-primary-600-400"
@@ -1118,6 +1160,7 @@
                     class="code-view-toggle btn btn-xs preset-outlined-primary-500 text-xs py-0.5"
                     onclick={onToggleCodeView}
                 >{codeViewMode ? t("scriptEditor.visualEditor") : t("scriptEditor.codeView")}</button>
+                {@render scriptMenu()}
             {/if}
         </div>
 

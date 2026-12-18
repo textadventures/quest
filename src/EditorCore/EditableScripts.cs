@@ -130,6 +130,30 @@ public class EditableScripts : IEditableScripts, IDataWrapper
         return result;
     }
 
+    // The code of just the scripts at these indexes, as Code view would show them, for copying a selection
+    public string CodeOf(int[] indexes)
+    {
+        var scripts = _underlyingScript.Scripts.ToList();
+        return FormatCode(string.Join(Environment.NewLine,
+            indexes.Where(i => i >= 0 && i < scripts.Count).Select(i => scripts[i].Save())));
+    }
+
+    private static string FormatCode(string code)
+    {
+        var result = Engine.Utility.IndentScript(code, 0, "  ");
+        if (result.StartsWith(Environment.NewLine))
+        {
+            result = result.Substring(Environment.NewLine.Length);
+        }
+
+        if (result.EndsWith(Environment.NewLine))
+        {
+            result = result.Substring(0, result.Length - Environment.NewLine.Length);
+        }
+
+        return result;
+    }
+
     public string? Owner
     {
         get
@@ -157,18 +181,7 @@ public class EditableScripts : IEditableScripts, IDataWrapper
                 return string.Empty;
             }
 
-            var result = Engine.Utility.IndentScript(_underlyingScript.Save(), 0, "  ");
-            if (result.StartsWith(Environment.NewLine))
-            {
-                result = result.Substring(Environment.NewLine.Length);
-            }
-
-            if (result.EndsWith(Environment.NewLine))
-            {
-                result = result.Substring(0, result.Length - Environment.NewLine.Length);
-            }
-
-            return result;
+            return FormatCode(_underlyingScript.Save());
         }
         set
         {

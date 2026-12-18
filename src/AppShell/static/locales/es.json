@@ -495,6 +495,10 @@
     "scriptEditor.nestedInside.other": "(y {count} scripts dentro)",
     "scriptEditor.selectToEnd": "Seleccionar hasta el final",
     "scriptEditor.selectAll": "Seleccionar todo",
+    "scriptEditor.copyForForum": "Copiar para el foro",
+    "scriptEditor.copiedForForum": "Copiado como bloque de código. Pégalo en tu mensaje del foro.",
+    "scriptEditor.copyForForumFailed": "No se pudo copiar al portapapeles: {error}",
+    "scriptEditor.scriptMenu": "Acciones del script",
     "scriptEditor.selectRow": "Seleccionar (Mayús+clic para un rango)",
     "scriptEditor.selectRowLabel": "Seleccionar {command}",
 
