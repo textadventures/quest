@@ -84,6 +84,10 @@ An object, a room, the player or the game can now have a "Before command" script
 
 **Add Library** can now create a new, empty library as well as upload an existing one, so you no longer need a separate text editor to start one. See [Using and creating libraries](/customise/libraries#how-to-add-a-library-to-your-game).
 
+### Asking for help with a script
+
+To ask about a script on the forum, click the new ⋯ button below it and choose **Copy for forum**. It copies the script as a code block, with a line saying where it is in your game and which version of Quest Viva you use, ready to paste into a post. To share only some commands, tick them and use **Copy for forum** in the selection's menu. See [Sharing a script on the forum](/howto/scripting/writing-code#sharing-a-script-on-the-forum).
+
 ### Stop the player leaving
 
 The script editor's _Player_ category has two new commands: **Prevent player leaving**, which makes every exit show your message instead of moving the player, and **Allow player to leave**, which lets them move again. Leave the message empty to use the default one. See [Stopping the player leaving](/howto/rooms/doors#stopping-the-player-leaving).
