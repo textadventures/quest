@@ -1,5 +1,23 @@
 # Changelog
 
+## [6.2.0-beta.7](https://github.com/textadventures/quest/compare/v6.2.0-beta.6...v6.2.0-beta.7) (2026-12-18)
+
+
+### Features
+
+* **Editor:** Copy for forum, to share a script on the forum as a code block ([#3487](https://github.com/textadventures/quest/issues/3487)) ([cee65bd](https://github.com/textadventures/quest/commit/cee65bd3e3009ab3811f5e1dae2c42d413324a81))
+* **Editor:** IsCurrentCommand, so a script can tell which command the player just ran ([#3482](https://github.com/textadventures/quest/issues/3482)) ([8ef880c](https://github.com/textadventures/quest/commit/8ef880cb9defad1bd998849230070100bd05868c))
+* **Editor:** show the score out of a maximum score ([#3483](https://github.com/textadventures/quest/issues/3483)) ([0547ad2](https://github.com/textadventures/quest/commit/0547ad293127433e015b1b4ebb2d473eeff37c4b))
+
+
+### Bug Fixes
+
+* **Editor:** a local draft open in two tabs no longer loses one tab's changes ([#3485](https://github.com/textadventures/quest/issues/3485)) ([c74d248](https://github.com/textadventures/quest/commit/c74d248414f52692432765346ec5c0cdd6dc1ba0))
+* **Editor:** keep Settings switches full width when their label wraps ([#3489](https://github.com/textadventures/quest/issues/3489)) ([24b5b4f](https://github.com/textadventures/quest/commit/24b5b4f659c496e1cac172e92cabef4d45ceecc3))
+* **Editor:** Print's textbox and the script editor's row buttons no longer overlap ([#3491](https://github.com/textadventures/quest/issues/3491)) ([8bf7f0a](https://github.com/textadventures/quest/commit/8bf7f0ae1254f5301d5d4ff8d51e0f9634c3f9f9))
+* **Editor:** the script selection toolbar fits a phone again ([#3490](https://github.com/textadventures/quest/issues/3490)) ([b55e392](https://github.com/textadventures/quest/commit/b55e392c659af84b7547563aa57baf78bbd71a9b))
+* **Editor:** tidy the script's ⋯ menu ([#3488](https://github.com/textadventures/quest/issues/3488)) ([5cf5b14](https://github.com/textadventures/quest/commit/5cf5b145ffca31a6a7bd5570512c10b1f85912a9))
+
 ## [6.2.0-beta.6](https://github.com/textadventures/quest/compare/v6.2.0-beta.5...v6.2.0-beta.6) (2026-12-17)
 
 
