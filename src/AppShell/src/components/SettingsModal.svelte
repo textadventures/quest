@@ -177,7 +177,7 @@
                     checked={$defaultCodeView}
                     onCheckedChange={(e) => setDefaultCodeView(e.checked)}
                 >
-                    <Switch.Control><Switch.Thumb /></Switch.Control>
+                    <Switch.Control class="shrink-0"><Switch.Thumb /></Switch.Control>
                     <Switch.HiddenInput />
                     <Switch.Label class="text-xs text-surface-600-400">{t("settingsModal.defaultCodeView")}</Switch.Label>
                 </Switch>
@@ -190,7 +190,7 @@
                         checked={$warnBeforeCloseWithoutBackup}
                         onCheckedChange={(e) => setWarnBeforeCloseWithoutBackup(e.checked)}
                     >
-                        <Switch.Control><Switch.Thumb /></Switch.Control>
+                        <Switch.Control class="shrink-0"><Switch.Thumb /></Switch.Control>
                         <Switch.HiddenInput />
                         <Switch.Label class="text-xs text-surface-600-400">{t("settingsModal.warnCloseWithoutBackup")}</Switch.Label>
                     </Switch>
@@ -204,7 +204,7 @@
                         checked={hardwareAcceleration}
                         onCheckedChange={(e) => handleHardwareAccelerationChange(e.checked)}
                     >
-                        <Switch.Control><Switch.Thumb /></Switch.Control>
+                        <Switch.Control class="shrink-0"><Switch.Thumb /></Switch.Control>
                         <Switch.HiddenInput />
                         <Switch.Label class="text-xs text-surface-600-400">{t("settingsModal.hardwareAcceleration")}</Switch.Label>
                     </Switch>
@@ -216,7 +216,7 @@
                             checked={forceX11}
                             onCheckedChange={(e) => handleForceX11Change(e.checked)}
                         >
-                            <Switch.Control><Switch.Thumb /></Switch.Control>
+                            <Switch.Control class="shrink-0"><Switch.Thumb /></Switch.Control>
                             <Switch.HiddenInput />
                             <Switch.Label class="text-xs text-surface-600-400">{t("settingsModal.forceX11")}</Switch.Label>
                         </Switch>
