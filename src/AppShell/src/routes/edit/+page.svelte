@@ -1,10 +1,11 @@
 <script lang="ts">
-    import { onMount } from "svelte";
+    import { onDestroy, onMount } from "svelte";
     import { tick } from "svelte";
     import { goto } from "$app/navigation";
     import { base } from "#lib/base-path.js";
     import { get } from "svelte/store";
-    import { isLoaded, isDirty, isEditingField, watchForExternalChanges, markFieldEditing, clearFieldEditing, saveGame, loadingStatus, addElementModal, addJavascriptModalOpen, addLibraryModalOpen, assetManagerOpen, publishModalOpen, codeViewPanelOpen, checkPanelOpen, lastOpenGameError, lastFailedGameBytes, createRoom, createObject, createPage, createFunction, createTimer, createWalkthrough, createWalkthroughFromPreview, createTemplate, createDynamicTemplate, createObjectType, createJavascript, createIncludedLibrary, moveElementModal, moveElement, moveToFolderModal, setFunctionFolder, treePanelVisible, backupReminderFocusPending, codeViewCloseRequested, mapPanelOpen, isGamebook, previewPane, closePreviewPane, debuggerPanelOpen, needsBackup } from "#lib/editor-store.js";
+    import { isLoaded, isDirty, isEditingField, watchForExternalChanges, markFieldEditing, clearFieldEditing, saveGame, loadingStatus, addElementModal, addJavascriptModalOpen, addLibraryModalOpen, assetManagerOpen, publishModalOpen, codeViewPanelOpen, checkPanelOpen, lastOpenGameError, lastFailedGameBytes, createRoom, createObject, createPage, createFunction, createTimer, createWalkthrough, createWalkthroughFromPreview, createTemplate, createDynamicTemplate, createObjectType, createJavascript, createIncludedLibrary, moveElementModal, moveElement, moveToFolderModal, setFunctionFolder, treePanelVisible, backupReminderFocusPending, codeViewCloseRequested, mapPanelOpen, isGamebook, previewPane, closePreviewPane, debuggerPanelOpen, needsBackup, openDraftGameId } from "#lib/editor-store.js";
+    import { holdDraftLock } from "#lib/filesystem/draft-lock.js";
     import { warnBeforeCloseWithoutBackup } from "#lib/backup-warning-store.js";
     import Toolbar from "#components/Toolbar.svelte";
     import UpgradeBanner from "#components/UpgradeBanner.svelte";
@@ -93,6 +94,12 @@
     function previewWidthOrDefault(stored: number | null): number {
         return stored !== null && stored >= PREVIEW_MIN_WIDTH && stored <= PREVIEW_MAX_WIDTH ? stored : 480;
     }
+    // While the editor shows a local draft, other tabs can tell it's open here (#3481): opening or
+    // replacing it there warns first.
+    $effect(() => {
+        void holdDraftLock($isLoaded ? $openDraftGameId : null);
+    });
+    onDestroy(() => { void holdDraftLock(null); });
     let previewWidth = $state(previewWidthOrDefault(storedPaneSize("previewWidth")));
     // In Electron the sizes come through IPC, a moment after the page starts. A size dragged to
     // before then wins.

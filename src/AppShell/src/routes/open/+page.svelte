@@ -20,6 +20,7 @@
         createLocalDraftFromZipEntry, markDraftBackedUp, draftNeedsBackup, backupZipName,
     } from "#lib/filesystem/local-adapter.js";
     import type { LocalDraftSummary, ZipEntries, DraftClashChoice } from "#lib/filesystem/local-adapter.js";
+    import { isDraftOpenElsewhere } from "#lib/filesystem/draft-lock.js";
     import { triggerDownload } from "#lib/filesystem/download.js";
     import { zipSync } from "fflate";
     import FolderOpen from "@lucide/svelte/icons/folder-open";
@@ -333,7 +334,7 @@
             let openExisting: string | null = null;
             const result = await createLocalDraftFromFile(file, async (existing) => {
                 const choice = await chooseDialog<DraftClashChoice | "open">(
-                    t("openPage.exampleClashMessage", { name: existing.filename }), [
+                    await withOpenElsewhereNote(t("openPage.exampleClashMessage", { name: existing.filename }), existing.gameId), [
                         { label: t("common.cancel"), value: null },
                         { label: t("openPage.importClashReplace"), value: "replace", danger: true },
                         { label: t("openPage.importClashCopy"), value: "copy" },
@@ -367,11 +368,24 @@
     // An imported game has the same gameid as a draft that's already here (an
     // old backup of it, or a copy of the same .aslx): ask before writing over it.
     async function askDraftClash(existing: LocalDraftSummary): Promise<DraftClashChoice> {
-        return chooseDialog<DraftClashChoice>(t("openPage.importClashMessage", { name: existing.filename }), [
+        const message = await withOpenElsewhereNote(t("openPage.importClashMessage", { name: existing.filename }), existing.gameId);
+        return chooseDialog<DraftClashChoice>(message, [
             { label: t("common.cancel"), value: null },
             { label: t("openPage.importClashCopy"), value: "copy" },
             { label: t("openPage.importClashReplace"), value: "replace", danger: true },
         ]);
+    }
+
+    // A clash prompt also says when the draft it would replace is open in another tab (#3481).
+    async function withOpenElsewhereNote(message: string, gameId: string): Promise<string> {
+        return (await isDraftOpenElsewhere(gameId)) ? `${message} ${t("openPage.draftOpenElsewhereNote")}` : message;
+    }
+
+    // Opening a draft that's open in another tab asks first (#3481). Both tabs can still edit it:
+    // the disk check makes the second one to save ask which version to keep.
+    async function confirmOpenElsewhere(gameId: string, filename: string): Promise<boolean> {
+        if (!(await isDraftOpenElsewhere(gameId))) return true;
+        return confirmDialog(t("openPage.draftOpenElsewhere", { name: filename }), { confirmLabel: t("openPage.draftOpenElsewhereOpen") });
     }
 
     async function handleOpenDraft(gameId: string) {
@@ -381,7 +395,7 @@
             const loaded = await loadLocalDraft(gameId);
             if (!loaded) {
                 error = t("openPage.couldNotOpenDraft");
-            } else {
+            } else if (await confirmOpenElsewhere(gameId, loaded.adapter.filename)) {
                 const ok = await openGame(loaded.bytes, loaded.adapter.filename, loaded.adapter);
                 if (ok) { goto(`${base}/edit`); return; }
                 error = openGameErrorMessage(t("openPage.failedToLoadGameFile"));
