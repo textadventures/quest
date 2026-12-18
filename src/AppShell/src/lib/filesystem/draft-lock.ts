@@ -3,10 +3,12 @@
 // keeps another tab waiting. Opening or replacing a draft first asks whether another tab holds
 // that lock, and warns if one does.
 //
-// The lock only warns. What stops one tab saving over another's changes is the disk check
-// (LocalDraftAdapter.checkDisk), which works whether or not the browser has Web Locks.
+// That lock only warns. What stops one tab saving over another's changes is the disk check
+// (LocalDraftAdapter.checkDisk), which works whether or not the browser has Web Locks. A second,
+// exclusive lock (withDraftWriteLock) makes a save's check and its write one step.
 
 const LOCK_PREFIX = "questviva-draft:";
+const WRITE_LOCK_PREFIX = "questviva-draft-write:";
 
 interface HeldLock {
     gameId: string;
@@ -43,6 +45,16 @@ async function switchLock(gameId: string | null): Promise<void> {
         }).catch(failed);
     });
     _held = { gameId, release };
+}
+
+// Runs a write to a draft's game file and meta.json while no other tab writes to it: a save's
+// disk check and its write (doPersist), or replacing the draft with an import. Otherwise two tabs
+// saving at almost the same moment could both find the draft unchanged, and the last to write
+// would win. Without Web Locks it just runs. Not re-entrant: fn mustn't take it again.
+export async function withDraftWriteLock<T>(gameId: string, fn: () => Promise<T>): Promise<T> {
+    const manager = locks();
+    if (!manager) return fn();
+    return manager.request(WRITE_LOCK_PREFIX + gameId, { mode: "exclusive" }, fn) as Promise<T>;
 }
 
 // Whether a tab other than this one has this draft open in the editor. False when the browser

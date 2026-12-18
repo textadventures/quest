@@ -4,6 +4,7 @@ import { sameBytes, toBytes, type DiskState } from "./disk-state";
 import { resolveOpfsDir, removeOpfsFile, removeOpfsDir, writeOpfsFile } from "./opfs-writer";
 import { isOpfsTempFile, OPFS_TEMP_SUFFIX, readFileOrSaved } from "./opfs-safe-write";
 import { draftNeedsBackup, persistenceSurvivesRestart } from "./backup-info";
+import { withDraftWriteLock } from "./draft-lock";
 
 export { backupZipName, draftNeedsBackup, persistenceSurvivesRestart } from "./backup-info";
 
@@ -219,10 +220,13 @@ export async function createLocalDraft(
     if (existing) {
         if (!options?.replace) throw new DraftExistsError(gameId);
         const data = toBytes(bytes);
-        await writeOpfsFile(dirPath(gameId), filename, data);
-        await updateMeta(gameId, () => ({ filename, lastModified: Date.now(), saveCount: 1 }));
-        if (existing.filename !== filename) await removeGameFile(gameId, existing.filename);
-        return new LocalDraftAdapter(gameId, filename, data, await gameFileModified(gameId, filename));
+        // Another tab may have the draft open, and save it (#3481)
+        return withDraftWriteLock(gameId, async () => {
+            await writeOpfsFile(dirPath(gameId), filename, data);
+            await updateMeta(gameId, () => ({ filename, lastModified: Date.now(), saveCount: 1 }));
+            if (existing.filename !== filename) await removeGameFile(gameId, existing.filename);
+            return new LocalDraftAdapter(gameId, filename, data, await gameFileModified(gameId, filename));
+        });
     }
     const adapter = new LocalDraftAdapter(gameId, filename);
     await adapter.saveFile(bytes);
@@ -357,13 +361,15 @@ async function openZipEntry(
     if (!target) return null;
     const gameBytes = target.bytes;
 
-    const adapter = await createLocalDraft(target.gameId, target.filename, gameBytes, { replace: target.replace });
+    // The assets go first, then the game file. A tab that has the draft open reloads it once the
+    // game file changes (#3481), and the game may need its included libraries to load.
     const fromFile = new Set<string>();
     for (const [name, bytes] of Object.entries(entries)) {
         if (name === gameEntryName || name.endsWith("/") || isMacZipJunk(name)) continue;
-        await adapter.putAsset(basename(name), new Blob([new Uint8Array(bytes)]));
+        await writeOpfsFile(dirPath(target.gameId), basename(name), new Uint8Array(bytes));
         fromFile.add(basename(name));
     }
+    const adapter = await createLocalDraft(target.gameId, target.filename, gameBytes, { replace: target.replace });
     // After the assets, which count as changes.
     await markImportBackedUp(adapter, fromFile);
     return { bytes: gameBytes, adapter };
@@ -490,6 +496,11 @@ export class LocalDraftAdapter implements FileAdapter {
                 editedOnLaterDay,
             };
         });
+    }
+
+    // See withDraftWriteLock: editor-store.ts's doPersist checks the draft and saves it in here.
+    writeLock<T>(fn: () => Promise<T>): Promise<T> {
+        return withDraftWriteLock(this._gameId, fn);
     }
 
     async saveFileAs(data: Uint8Array | string): Promise<SaveAsResult | null> {

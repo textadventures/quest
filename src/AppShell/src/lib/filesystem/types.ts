@@ -66,6 +66,9 @@ export interface FileAdapter {
     // for a real folder (BrowserFileAdapter, ElectronFileAdapter), or by the editor in another tab
     // for a local draft (LocalDraftAdapter).
     checkDisk?(): Promise<DiskState>;
+    // Runs fn while nothing else writes the game file, so doPersist's disk check and its save
+    // happen as one step. Only LocalDraftAdapter has it: another tab can save the same draft.
+    writeLock?<T>(fn: () => Promise<T>): Promise<T>;
 }
 
 export interface LoadedFile {

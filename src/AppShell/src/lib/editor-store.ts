@@ -647,8 +647,13 @@ async function reloadInPlace(bytes: Uint8Array): Promise<string> {
         treeNodes.set(nodes);
         cutElementKeys.set(new Set());
         resetDiskNotices();
-        // A draft replaced in another tab can have a game file of another name.
+        // A draft replaced in another tab can have a game file of another name, and may have
+        // changes no backup has, or none.
         gameFilename.set(_adapter.filename);
+        if (_adapter instanceof LocalDraftAdapter) {
+            showBackupReminder.set(await shouldShowBackupReminder(_adapter.gameId, _storagePersisted));
+        }
+        await refreshNeedsBackup();
         await refreshAssets();
         await refreshLegacyUiHacks(_adapter);
         const keep = previousKey && nodes.some(n => n.key === previousKey)
@@ -1694,19 +1699,27 @@ async function doPersist(): Promise<void> {
     try {
         const overwrite = _overwriteOnNextSave;
         _overwriteOnNextSave = false;
-        // Before _bridge.Save(), which would clear the bridge's dirty flag for a save that
-        // never happens.
-        const diskState = overwrite ? "unchanged" : await _adapter.checkDisk?.();
-        if (diskState === "changed") {
-            holdSaves();
-            return;
-        }
-        if (diskState === "missing") {
-            markGameFileMissing();
-            return;
-        }
-        await rekeyIfGameIdChanged();
-        await _adapter.saveFile(_bridge.Save()); // Save() clears _isDirty in the bridge
+        const adapter = _adapter;
+        const bridge = _bridge;
+        const checkAndSave = async (): Promise<boolean> => {
+            // Before bridge.Save(), which would clear the bridge's dirty flag for a save that
+            // never happens.
+            const diskState = overwrite ? "unchanged" : await adapter.checkDisk?.();
+            if (diskState === "changed") {
+                holdSaves();
+                return false;
+            }
+            if (diskState === "missing") {
+                markGameFileMissing();
+                return false;
+            }
+            await rekeyIfGameIdChanged();
+            await adapter.saveFile(bridge.Save()); // Save() clears _isDirty in the bridge
+            return true;
+        };
+        // A local draft's other tabs mustn't write between the check and the save (#3481).
+        const saved = adapter.writeLock ? await adapter.writeLock(checkAndSave) : await checkAndSave();
+        if (!saved) return;
         isDirty.set(false);
         saveError.set(null);
         _retryAttempt = 0;

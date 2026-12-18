@@ -5,12 +5,24 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-// One LockManager per tab, all sharing the same held locks, as a browser's tabs do. Only shared
-// mode is needed: it's granted at once.
+// One LockManager per tab, all sharing the same held locks, as a browser's tabs do. A shared lock
+// is granted at once; an exclusive one waits for the last exclusive request for that name.
 const held = [];
+const exclusiveTails = new Map();
 function lockManager(clientId) {
     return {
         async request(name, options, callback) {
+            if (options.mode === 'exclusive') {
+                const before = exclusiveTails.get(name) ?? Promise.resolve();
+                let done;
+                exclusiveTails.set(name, new Promise(resolve => { done = resolve; }));
+                await before;
+                try {
+                    return await callback({ name, mode: 'exclusive', clientId });
+                } finally {
+                    done();
+                }
+            }
             const lock = { name, mode: options.mode, clientId };
             held.push(lock);
             try {
@@ -26,7 +38,7 @@ function lockManager(clientId) {
 }
 
 Object.defineProperty(globalThis, 'navigator', { value: { locks: lockManager('this-tab') }, configurable: true });
-const { holdDraftLock, isDraftOpenElsewhere } = await import('../src/lib/filesystem/draft-lock.ts');
+const { holdDraftLock, isDraftOpenElsewhere, withDraftWriteLock } = await import('../src/lib/filesystem/draft-lock.ts');
 
 // Another tab, which holds a lock until it lets it go.
 async function otherTabOpens(gameId) {
@@ -90,6 +102,29 @@ test('with no Web Locks, nothing is open elsewhere and holding does nothing', as
         await holdDraftLock('i');
         assert.equal(await isDraftOpenElsewhere('i'), false);
         await holdDraftLock(null);
+    } finally {
+        navigator.locks = locks;
+    }
+});
+
+test('writes to the same draft take turns, and give back what they return', async () => {
+    const order = [];
+    const write = (label, ms) => withDraftWriteLock('w', async () => {
+        order.push(`${label} start`);
+        await new Promise(resolve => setTimeout(resolve, ms));
+        order.push(`${label} end`);
+        return label;
+    });
+    const results = await Promise.all([write('first', 20), write('second', 0)]);
+    assert.deepEqual(results, ['first', 'second']);
+    assert.deepEqual(order, ['first start', 'first end', 'second start', 'second end']);
+});
+
+test('with no Web Locks, a write just runs', async () => {
+    const locks = navigator.locks;
+    delete navigator.locks;
+    try {
+        assert.equal(await withDraftWriteLock('x', async () => 'ran'), 'ran');
     } finally {
         navigator.locks = locks;
     }
