@@ -59,6 +59,20 @@ test('script-print-textbox-layout', async ({ baseURL }) => {
         await textarea.blur();
         console.log('PASS: a multi-line message takes a full-width line below Print');
 
+        // Undo back to one line moves it beside Print again: a change from outside the
+        // textbox re-measures from the new text, not the one it replaced.
+        await page.click('button[title="Undo"]');
+        await page.waitForFunction(() => document.querySelector('.script-row textarea')?.value === 'ok', null, { timeout: 5000 });
+        await page.waitForTimeout(100);
+        l = await layout();
+        if (Math.abs(l.textarea.top - l.fx.top) > 4) throw new Error(`After undo, the one-line message should be back beside Print (textarea top ${l.textarea.top}, fx top ${l.fx.top})`);
+        if (l.textarea.height > 30) throw new Error(`After undo, the textbox should be one line tall again (height ${l.textarea.height})`);
+        console.log('PASS: undo back to one line puts the message beside Print again');
+
+        // Redo it, for the expression-mode check below.
+        await page.click('button[title="Redo"]');
+        await page.waitForFunction(() => document.querySelector('.script-row textarea')?.value.includes('\n'), null, { timeout: 5000 });
+
         // Expression mode: the expression box's button stays clear of ↑ ↓ × ⋯.
         await row.locator('[data-mode-toggle]').click();
         await row.locator('input[type=text]').waitFor({ timeout: 5000 });

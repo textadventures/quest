@@ -465,12 +465,13 @@
         resize();
         node.addEventListener("input", resize);
         return {
-            update(newValue: string) {
-                // Skip when this fires for the field's own keystrokes (already resized live by
-                // the "input" listener) and only re-measure for genuinely external changes.
-                if (newValue !== node.value) {
-                    resize();
-                }
+            update() {
+                // Re-measures after an external change (an undo, say). Svelte may call this
+                // before it writes the new value into the textbox, so it waits a microtask
+                // rather than measuring the old text. Comparing the new value with node.value
+                // to skip the field's own edits relied on that order too, and a spare
+                // re-measure after a commit is harmless.
+                queueMicrotask(resize);
             },
             destroy() {
                 node.removeEventListener("input", resize);
