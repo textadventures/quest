@@ -125,9 +125,13 @@ test('walkthrough-branch', async ({ baseURL }) => {
         const playSelected = async () => {
             await play.waitFor({ state: 'visible', timeout: 5000 });
             const frame = await openPreview(page, { clickPreview: () => play.click() });
-            await frame.waitForFunction(() => document.getElementById('qv-recording')?.classList.contains('hidden'), null, { timeout: 60000 });
-            await panel.waitFor({ state: 'visible', timeout: 10000 })
+            // Play clears the last result (playWalkthrough), so the panel shows only once this
+            // Play has reported. It gets the whole time the game takes to boot and Play: the
+            // banner is hidden in the frame's markup until the walkthrough starts, so waiting
+            // for it to be hidden first would pass at once.
+            await panel.waitFor({ state: 'visible', timeout: 60000 })
                 .catch(() => { throw new Error(`The walkthrough's list shows nothing about its output after Play. Console: ${consoleLines.slice(-10).join('\n')}`); });
+            await frame.waitForFunction(() => document.getElementById('qv-recording')?.classList.contains('hidden'), null, { timeout: 10000 });
             const text = await panel.innerText();
             await page.click('.preview-pane button[title="Close the Preview"]');
             await page.waitForSelector('.preview-pane', { state: 'detached' });

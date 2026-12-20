@@ -97,9 +97,13 @@ test('walkthrough-output', async ({ baseURL }) => {
         // Plays the walkthrough, and returns its Preview frame once the editor shows how its output compared
         const playRoute = async () => {
             const frame = await openPreview(page, { clickPreview: () => play.click() });
-            await frame.waitForFunction(() => document.getElementById('qv-recording')?.classList.contains('hidden'), null, { timeout: 60000 });
-            await panel.waitFor({ state: 'visible', timeout: 10000 })
+            // Play clears the last result (playWalkthrough), so the panel shows only once this
+            // Play has reported. It gets the whole time the game takes to boot and Play: the
+            // banner is hidden in the frame's markup until the walkthrough starts, so waiting
+            // for it to be hidden first would pass at once.
+            await panel.waitFor({ state: 'visible', timeout: 60000 })
                 .catch(() => { throw new Error(`The walkthrough's list shows nothing about its output after Play. Console: ${consoleLines.slice(-10).join('\n')}`); });
+            await frame.waitForFunction(() => document.getElementById('qv-recording')?.classList.contains('hidden'), null, { timeout: 10000 });
             return frame;
         };
 
