@@ -25,7 +25,8 @@ import type { TreeNode, EditorDataResponse, ScriptBlockData, ScriptCommandCatego
 
 // fromPreview: the walkthrough is the Preview pane's Save as walkthrough, with these steps and seed
 // (-1 for the parent's).
-export type AddElementModalState = { type: "room" | "object" | "page" | "function" | "timer" | "walkthrough" | "template" | "dynamictemplate" | "type"; parent: string | null; folder: string | null; fromPreview?: { steps: string[]; seed: number } } | null;
+// inParent: the menu item named the parent ("Add Room in ..."), so a room defaults to going there.
+export type AddElementModalState = { type: "room" | "object" | "page" | "function" | "timer" | "walkthrough" | "template" | "dynamictemplate" | "type"; parent: string | null; folder: string | null; inParent?: boolean; fromPreview?: { steps: string[]; seed: number } } | null;
 
 let _bridge: WasmBridge | null = null;
 let _adapter: FileAdapter | null = null;
@@ -47,8 +48,8 @@ export const addElementModal = writable<AddElementModalState>(null);
 // wording/affordances in the tree, toolbar and advanced-adders panel.
 export const isGamebook = writable(false);
 
-export function openAddModal(type: "room" | "object" | "page" | "function" | "timer" | "walkthrough" | "template" | "dynamictemplate" | "type", parent: string | null, folder: string | null = null) {
-    addElementModal.set({ type, parent, folder });
+export function openAddModal(type: "room" | "object" | "page" | "function" | "timer" | "walkthrough" | "template" | "dynamictemplate" | "type", parent: string | null, folder: string | null = null, inParent = false) {
+    addElementModal.set({ type, parent, folder, inParent });
 }
 // A Javascript element's src (the file it points to) can't be changed after creation — see
 // PropertyEditor's "lockedAfterCreate" handling — so unlike the other adders above, creating one

@@ -397,6 +397,7 @@
             elementType={$addElementModal.type}
             parent={$addElementModal.parent}
             folder={$addElementModal.folder}
+            inParent={$addElementModal.inParent}
             saveFromPreview={!!$addElementModal.fromPreview}
             onconfirm={handleAddConfirm}
             oncancel={() => addElementModal.set(null)}
