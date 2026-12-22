@@ -21,6 +21,10 @@ public class TerminalTextTests
     public void WrapsToTwentyColumns(string text, string expected) =>
         Assert.AreEqual(expected, TerminalText.Wrap(text, 20));
 
+    // As a menu's caption can be, when a game's script gives it one that isn't set.
+    [TestMethod]
+    public void NullTextIsKept() => Assert.IsNull(TerminalText.Wrap(null, 20));
+
     [TestMethod]
     public void DoesNotWrapWithoutAWidth()
     {

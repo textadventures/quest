@@ -12,7 +12,7 @@ internal static class TerminalText
 
     public static void Write(string text) => Console.Write(Wrap(text, Width()));
 
-    public static void WriteLine(string line) => Console.WriteLine(Wrap(line, Width()));
+    public static void WriteLine(string? line) => Console.WriteLine(Wrap(line, Width()));
 
     // Asked for each time, as the player can resize the window.
     private static int Width()
@@ -32,7 +32,8 @@ internal static class TerminalText
         }
     }
 
-    public static string Wrap(string text, int width) => width < MinimumWidth
+    // A menu from a game's script can have a null caption, which prints as an empty line.
+    public static string? Wrap(string? text, int width) => text == null || width < MinimumWidth
         ? text
         : string.Join('\n', text.Split('\n').Select(line => WrapLine(line, width)));
 
