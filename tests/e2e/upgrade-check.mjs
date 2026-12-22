@@ -27,9 +27,9 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, wri
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
-import { checkBundle, describeProblems } from '../../tools/build-freshness.mjs';
+import { allowStale, checkBundle, describeProblems, describeUncopiedBuilds } from '../../tools/build-freshness.mjs';
 import { electron } from './lib/electron.mjs';
-import { removeTempDirs } from './lib/electron-cleanup.mjs';
+import { killElectronApp, removeTempDirs } from './lib/electron-cleanup.mjs';
 
 const ORIGIN = 'https://play.questviva.com';
 const GAME_PATH = '/upgrade-check/lamp.aslx';
@@ -79,8 +79,12 @@ function watch(page, label) {
 // gets.
 const COMMAND_BOX = 'qv-command-bar input, #txtCommand';
 
+// canSendCommand is true from when the interface loads, so the start screen has to have gone too.
+const gameReady = page => page.waitForFunction(
+    () => !document.getElementById('qv-start') && window.canSendCommand === true, null, { timeout: BOOT_TIMEOUT });
+
 async function send(page, command) {
-    await page.waitForFunction(() => window.canSendCommand === true, null, { timeout: BOOT_TIMEOUT });
+    await gameReady(page);
     await page.fill(COMMAND_BOX, command);
     await page.press(COMMAND_BOX, 'Enter');
 }
@@ -101,7 +105,6 @@ async function continueFromSave(page, label) {
     const detail = await page.locator('#qv-saves-continue-detail').textContent();
     check(detail.startsWith(SAVE_NAME), `${label}: offers the stable release's save (${JSON.stringify(detail)})`);
     await page.click('#qv-saves-continue');
-    await page.waitForFunction(() => window.canSendCommand === true, null, { timeout: BOOT_TIMEOUT });
     await send(page, 'drop lamp');
     const dropped = await page.getByText('You drop it').first().waitFor({ timeout: 10000 }).then(() => true, () => false);
     check(dropped, `${label}: the save loads with the lamp in hand, and plays on`);
@@ -166,7 +169,7 @@ async function checkBrowser() {
         game = gameAslx(oldVersion);
 
         await page.goto(`${ORIGIN}/player/?url=${GAME_PATH}`);
-        await page.waitForFunction(() => window.canSendCommand === true, null, { timeout: BOOT_TIMEOUT });
+        await gameReady(page);
         console.log(`Stable release: ${await versionOf()}`);
         await playAndSave(page);
 
@@ -247,8 +250,12 @@ async function checkDesktop() {
                 const [player] = await Promise.all([app.waitForEvent('window'), open.click()]);
                 watch(player, `${label}, player`);
                 await play(player, label);
-            } finally {
                 await app.close();
+            } catch (err) {
+                // Asking the app to close would wait for ever: it asks about the game in progress,
+                // and the background hook answers Cancel.
+                await killElectronApp(app).catch(() => {}); // already closed
+                throw err;
             }
         }
     } finally {
@@ -256,12 +263,15 @@ async function checkDesktop() {
     }
 }
 
-const stale = describeProblems([
-    ...['appshell', 'wasmeditor', 'wasmplayer'].map(name => checkBundle(name, { config: 'Release' })),
-]);
-if (stale) {
-    console.error(stale);
-    process.exit(1);
+// The desktop half runs src/ElectronApp's own build, and its copies of the other three.
+const built = ['appshell', 'wasmeditor', 'wasmplayer', ...(stableApp ? ['electron'] : [])];
+const stale = [
+    describeProblems(built.map(name => checkBundle(name, { config: 'Release' }))),
+    stableApp ? describeUncopiedBuilds('Release') : null,
+].filter(Boolean);
+if (stale.length > 0) {
+    console.error(stale.join('\n\n'));
+    if (!allowStale()) process.exit(1);
 }
 
 await checkBrowser();

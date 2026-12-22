@@ -153,3 +153,21 @@ export function describeProblems(results) {
 }
 
 export const allowStale = () => process.env.QV_ALLOW_STALE_BUILD === '1';
+
+// copy-static.mjs copies the three builds into resources/app-static, which is what the Electron
+// app serves. A build that is newer than its copy was rebuilt without copying it again. Returns
+// what to say about it, or null.
+export function describeUncopiedBuilds(config) {
+    const all = bundles(config);
+    const copies = { appshell: 'editor', wasmeditor: 'AppBundle', wasmplayer: 'player' };
+    const notCopied = Object.entries(copies).flatMap(([name, dir]) => {
+        const output = join(repoRoot, all[name].output);
+        if (!existsSync(output)) return []; // checkBundle reports it as missing
+        const copy = join(repoRoot, 'src/ElectronApp/resources/app-static', dir);
+        const built = newestFile(output);
+        const copied = existsSync(copy) ? newestFile(copy) : null;
+        return built && (!copied || copied.mtime < built.mtime) ? [`- ${all[name].label} was rebuilt after it was copied to src/ElectronApp/resources/app-static/${dir}.`] : [];
+    });
+    if (notCopied.length === 0) return null;
+    return `These builds are newer than the copies the app serves:\n${notCopied.join('\n')}\n    Copy them: ${config === 'Release' ? 'WASM_CONFIG=Release ' : ''}npm --prefix src/ElectronApp run build`;
+}
