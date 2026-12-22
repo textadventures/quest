@@ -328,6 +328,35 @@ public class CallbackTests
         afterAnswer.ShouldContain(afterPrompt);
     }
 
+    // Restarting, or loading a save, ends the game while its script is still waiting. The script is
+    // abandoned, and that's not an error to report (#3504).
+    [TestMethod]
+    [DataRow("blockwait")]
+    [DataRow("blockpause")]
+    [DataRow("blockask")]
+    [DataRow("blockmenu")]
+    [DataRow("getinput")]
+    [DataRow("blockpauseinfunction")]
+    public async Task BlockingPrompt_GameEndsWhileWaiting_IsNotAnError(string command)
+    {
+        var driver = await GameDriver.LoadAsync("callbacktest.aslx");
+        await driver.SendCommandAsync(command);
+        var errors = new List<string>();
+        driver.Model.LogError += ex => errors.Add(ex.Message);
+        driver.PlayerMock.Invocations.Clear();
+
+        driver.Model.Finish();
+
+        errors.ShouldBeEmpty();
+        // Neither an error nor the rest of the script
+        var printed = string.Join("\n", driver.PlayerMock.Invocations
+            .SelectMany(i => i.Arguments.OfType<object?[]>())
+            .SelectMany(args => args));
+        printed.ShouldNotContain("Error running script");
+        printed.ShouldNotContain("after blocking");
+        printed.ShouldNotContain("got: ");
+    }
+
     // An answer can reach the engine after its prompt is over: a sound can end twice, for one.
     // Nothing is left to run, so nothing would resolve a new turn signal, and the next command,
     // which waits for the turn before it, would never start.

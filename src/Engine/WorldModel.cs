@@ -1867,6 +1867,11 @@ public partial class WorldModel : IGame, IGameDebug
 
             return c.ReturnValue;
         }
+        catch (Exception ex) when (IsAbandonedByFinish(ex))
+        {
+            // Stop the script that called this one too, rather than let it run on in a game that's over
+            if (c.Caller is { Running: > 0 }) throw;
+        }
         catch (Exception ex)
         {
             LogException(ex);
@@ -2086,8 +2091,22 @@ public partial class WorldModel : IGame, IGameDebug
         _ = PlayerUi.RunScriptAsync("markScrollPosition", null);
     }
 
+    // Whether this is FinishGame cancelling the pause or other prompt a script was waiting on, for
+    // example because the player restarted. That's not an error in the game. An expression that was
+    // waiting (Ask, ShowMenu, GetInput) wraps the cancellation in an exception of its own.
+    private bool IsAbandonedByFinish(Exception ex)
+    {
+        if (State != GameState.Finished) return false;
+        for (var inner = ex; inner != null; inner = inner.InnerException)
+        {
+            if (inner is OperationCanceledException) return true;
+        }
+        return false;
+    }
+
     internal void LogException(Exception ex)
     {
+        if (IsAbandonedByFinish(ex)) return;
         LogError?.Invoke(ex);
     }
 
