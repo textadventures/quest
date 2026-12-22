@@ -9,7 +9,7 @@
 import { decorateLinks, deactivate, resetRestoredLinks, setLinkEnabled } from './links';
 import { stopRestoredVideos } from './media';
 import { finishRestoredEffects } from './text-effects';
-import { moreBelow } from './more';
+import { moreBelow, TOLERANCE } from './more';
 import { pictureFramePending } from './picture-frame';
 import { player } from './player';
 import { emit, state } from './state';
@@ -55,6 +55,9 @@ export class QvOutput extends HTMLElement {
     #tick: { follows: boolean; start: number } | null = null;
     // Where a smooth scroll this output started is going, until it gets there (or is stopped).
     #scrollingTo: number | null = null;
+    // Whether that's the end of the transcript, rather than the start of a turn longer than the
+    // window.
+    #scrollingToEnd = false;
     #scrollingTimer = 0;
 
     connectedCallback(): void {
@@ -247,8 +250,9 @@ export class QvOutput extends HTMLElement {
      */
     beginTick(): void {
         // A smooth scroll to the last tick's output can still be on its way: the player is
-        // following, not reading back, even if the end isn't in view yet.
-        const following = this.#scrollingTo !== null && this.#scrollingTo > window.scrollY;
+        // following, not reading back, even if the end isn't in view yet. A scroll to the start of
+        // a long turn isn't following, since it stops short of the end for the player to read.
+        const following = this.#scrollingToEnd && this.#scrollingTo !== null && this.#scrollingTo > window.scrollY;
         this.#tick = { follows: following || !moreBelow(), start: this.#contentBottom() };
     }
 
@@ -315,6 +319,9 @@ export class QvOutput extends HTMLElement {
         window.scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' });
         if (smooth) {
             this.#scrollingTo = top;
+            // As near as moreBelow counts as the end, so a tick during the scroll is treated as one
+            // just after it would be.
+            this.#scrollingToEnd = bottom - top <= TOLERANCE;
             // In case scrollend never comes (a browser without it).
             clearTimeout(this.#scrollingTimer);
             this.#scrollingTimer = window.setTimeout(this.#onScrollEnd, 1500);

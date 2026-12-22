@@ -15,7 +15,7 @@
 import { player } from './player';
 
 // How far the end can be past the edge and still count as in view, for rounding.
-const TOLERANCE = 4;
+export const TOLERANCE = 4;
 // Showing waits for the page to settle, so a smooth scroll to the start of a turn that ends in
 // view doesn't flash the button on the way. Hiding doesn't wait.
 const SHOW_DELAY = 150;
