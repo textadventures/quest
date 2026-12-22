@@ -9,7 +9,7 @@
 import { decorateLinks, deactivate, resetRestoredLinks, setLinkEnabled } from './links';
 import { stopRestoredVideos } from './media';
 import { finishRestoredEffects } from './text-effects';
-import { moreBelow } from './more';
+import { moreBelow, TOLERANCE } from './more';
 import { pictureFramePending } from './picture-frame';
 import { player } from './player';
 import { emit, state } from './state';
@@ -319,7 +319,9 @@ export class QvOutput extends HTMLElement {
         window.scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' });
         if (smooth) {
             this.#scrollingTo = top;
-            this.#scrollingToEnd = top >= bottom;
+            // As near as moreBelow counts as the end, so a tick during the scroll is treated as one
+            // just after it would be.
+            this.#scrollingToEnd = bottom - top <= TOLERANCE;
             // In case scrollend never comes (a browser without it).
             clearTimeout(this.#scrollingTimer);
             this.#scrollingTimer = window.setTimeout(this.#onScrollEnd, 1500);

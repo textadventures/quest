@@ -138,3 +138,34 @@ test('a timer that prints while a long turn is scrolling into view doesn\'t move
     const startTop = await page.$eval('#longstart', el => el.getBoundingClientRect().top);
     if (startTop < 0 || startTop > 500) throw new Error(`The long turn's start isn't in view (top ${startTop})`);
 });
+
+test('a timer that prints while the page is scrolling to within a few pixels of the end is followed', async ({ page, baseURL }) => {
+    await open(page, baseURL);
+    // Calls the output directly, to make a turn whose start lands exactly 2px short of the end of
+    // the page. "More below" counts that as the end, so the player is following.
+    const { gap, distance } = await page.evaluate(() => {
+        const output = document.querySelector('qv-output');
+        const root = document.scrollingElement;
+        const add = (id, height) => output.addText(`<div id="${id}" style="height:${height}px">${id}</div>`);
+        const end = () => root.scrollHeight - window.innerHeight;
+        add('before', 1500);
+        window.scrollTo({ top: end(), behavior: 'instant' });
+        output.markScrollPosition();
+        add('turn', 300);
+        const turn = document.getElementById('turn');
+        // As #scrollToTurn works it out, with TURN_START_GAP.
+        const target = () => turn.getBoundingClientRect().top + window.scrollY
+            - (document.querySelector('.qv-header')?.offsetHeight ?? 0) - 8;
+        turn.style.height = `${300 + 2 - (end() - target())}px`;
+        const result = { gap: end() - target(), distance: target() - window.scrollY };
+        output.scrollToEnd();
+        // The tick comes before the smooth scroll has moved at all.
+        output.beginTick();
+        add('tick1', 60);
+        output.endTick();
+        return result;
+    });
+    if (Math.abs(gap - 2) > 1) throw new Error(`The turn's start should be 2px short of the end, but it's ${gap}px`);
+    if (distance <= 0) throw new Error('The turn was already in view, so nothing was scrolling');
+    await waitForNewestTickInView(page, 'After a tick during the scroll');
+});
