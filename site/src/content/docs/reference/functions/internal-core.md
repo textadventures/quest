@@ -1144,6 +1144,11 @@ Core.aslx defines an implementation of a StartGame function. It does the followi
 StartNewOutputSection()
 ```
 
+## SplitIntoWords
+```quest
+SplitIntoWords(text)
+```
+
 ## StartTurnOutputSection
 ```quest
 StartTurnOutputSection()

@@ -10,6 +10,17 @@
       }
     </script>
   </command>
+  <function name="ReplaceMenu" parameters="param">
+    idols = NewObjectList()
+    list add (idols, smallidol)
+    list add (idols, largeidol)
+    ShowMenu ("Which idol?", idols, true) {
+      msg ("author menu: " + result)
+    }
+  </function>
+  <function name="CloseMenu" parameters="param">
+    ClearMenu
+  </function>
   <command name="join">
     <pattern>join #object1# to #object2#</pattern>
     <script>
@@ -61,9 +72,27 @@
       <alias>pale crimson key</alias>
       <look>You see the pale crimson key.</look>
     </object>
+    <object name="smith">
+      <alias>Smith, John</alias>
+      <alt type="stringlist"><value>person</value></alt>
+      <look>You see Smith.</look>
+    </object>
+    <object name="watson">
+      <alias>Dr. Watson (old)</alias>
+      <alt type="stringlist"><value>person</value></alt>
+      <look>You see Watson.</look>
+    </object>
     <exit alias="north" to="yard">
       <inherit name="northdirection" />
     </exit>
   </object>
   <object name="yard" />
+  <object name="shop">
+    <object name="smallidol">
+      <alias>small idol</alias>
+    </object>
+    <object name="largeidol">
+      <alias>large idol</alias>
+    </object>
+  </object>
 </asl>

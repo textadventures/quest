@@ -34,6 +34,10 @@ public class DisambiguationAnswerTests
     [DataRow("x bob", "2", "You see the comedian.")]
     [DataRow("x bob", "bob hope", "You see the comedian.")]
     [DataRow("x key", "green", "You see the blue-green key.")]
+    // Punctuation isn't part of a word
+    [DataRow("x person", "smith", "You see Smith.")]
+    [DataRow("x person", "dr watson", "You see Watson.")]
+    [DataRow("x person", "old", "You see Watson.")]
     // A whole alt name beats a word in another option's name
     [DataRow("x key", "crimson", "You see the dark red key.")]
     // As does a whole alias, once "the" has gone
@@ -65,13 +69,16 @@ public class DisambiguationAnswerTests
         (await AnswerAsync("x bob", "hop")).ShouldContain(Unrecognised);
     }
 
+    // Clicking the compass sends the direction's full name, so that isn't an answer either
     [TestMethod]
-    public async Task ACommand_StillReplacesTheMenu()
+    [DataRow("n")]
+    [DataRow("north")]
+    public async Task ADirection_StillMovesThePlayer(string command)
     {
         var driver = await LoadAsync();
         await driver.SendCommandAsync("x door");
 
-        await driver.SendCommandAsync("n");
+        await driver.SendCommandAsync(command);
 
         driver.Model.Elements.Get("player").Fields.Get("parent").ShouldBe(driver.Model.Elements.Get("yard"));
     }
@@ -83,7 +90,7 @@ public class DisambiguationAnswerTests
         await driver.SendCommandAsync("join bob to door");
         await driver.SendCommandAsync("hope");
 
-        (await driver.SendCommandAsync("south")).ShouldContain("joined hope to southdoor");
+        (await driver.SendCommandAsync("the south")).ShouldContain("joined hope to southdoor");
     }
 
     [TestMethod]
@@ -107,5 +114,26 @@ public class DisambiguationAnswerTests
         output.ShouldContain("author menu: Behind the curtain");
         // Turn scripts were skipped here while game.disambiguating was left set
         output.ShouldContain("turn script ran");
+    }
+
+    [TestMethod]
+    public async Task AMenuClosedByAScript_DoesNotAffectAnAuthorsMenu()
+    {
+        var driver = await LoadAsync();
+        await driver.SendCommandAsync("x bob");
+        await driver.SendEventAsync("CloseMenu", "");
+        await driver.SendCommandAsync("authormenu");
+
+        (await driver.SendCommandAsync("1")).ShouldContain("turn script ran");
+    }
+
+    [TestMethod]
+    public async Task AnAuthorsMenuThatReplacesTheParsers_IsNotAnsweredByOneWord()
+    {
+        var driver = await LoadAsync();
+        await driver.SendCommandAsync("x bob");
+        await driver.SendEventAsync("ReplaceMenu", "");
+
+        (await driver.SendCommandAsync("small")).ShouldContain(Unrecognised);
     }
 }
