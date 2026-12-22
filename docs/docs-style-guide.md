@@ -171,6 +171,8 @@ Look for these, which simplifying often causes:
 - A sentence that only led into the next one, or into a joke, and means
   nothing now that the rest has gone. Remove it.
 - An "it" or "they" that can refer to more than one thing. Use the noun.
+- "Neither", "both", "the former" or "the latter" standing in for things in
+  an earlier sentence. Name them again, or join the sentences.
 - "And not" or "but not" in place of "without".
 - "Also" in place of "even" or "including".
 
