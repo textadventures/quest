@@ -52,6 +52,13 @@
       if (not handled) {
         StartTurnOutputSection
         shownlink = false
+        // A {page:...} link clicked outside an active dialogue (CorePages.aslx) sends
+        // the target page's raw object name as the command, which HandleSingleCommand's
+        // fallback below turns into a ShowPage call - don't echo that internal name, to
+        // match the option links inside an active dialogue, which HandlePageTextResponse
+        // intercepts before this echo runs at all and never show it either.
+        targetpage = GetObject(command)
+        openingpagelink = targetpage <> null and DoesInherit(targetpage, "dialoguepage") and GetBoolean(targetpage, "pagelinkshown")
         if (game.echocommand) {
           if (metadata <> null and game.enablehyperlinks and game.echohyperlinks) {
             foreach (key, metadata) {
@@ -67,13 +74,6 @@
             }
           }
           if (not shownlink) {
-            // A {page:...} link clicked outside an active dialogue (CorePages.aslx) sends
-            // the target page's raw object name as the command, which HandleSingleCommand's
-            // fallback below turns into a ShowPage call - don't echo that internal name, to
-            // match the option links inside an active dialogue, which HandlePageTextResponse
-            // intercepts before this echo runs at all and never show it either.
-            targetpage = GetObject(command)
-            openingpagelink = targetpage <> null and DoesInherit(targetpage, "dialoguepage") and GetBoolean(targetpage, "pagelinkshown")
             if (not openingpagelink) {
               msg ("")
               OutputTextRaw ("&gt; " + SafeXML(command))
@@ -81,7 +81,7 @@
           }
         }
         else {
-          if (not GetBoolean(game, "notranscript") and GetBoolean(game, "savingtranscript")){
+          if (not GetBoolean(game, "notranscript") and GetBoolean(game, "savetranscript") and not openingpagelink) {
             JS.QuestUI.transcript.write("<span><br/>> " + SafeXML(command) + "<br/></span>")
           }
         }
