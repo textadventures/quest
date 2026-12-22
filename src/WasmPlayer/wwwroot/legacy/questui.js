@@ -307,8 +307,6 @@
         disable: function () { disableTranscript(); },
         kill: function () { killTranscript(); },
         revive: function () { reviveTranscript(); },
-        // playercore.js's transcriptName is an implicit global, which strict code can't assign
-        // by its bare name.
         setName: function (name) { window.transcriptName = name; },
         setPrefix: function (text) { replaceTranscriptString(text); },
         stampDateAndTime: function () { printTranscriptDateAndTime(); },

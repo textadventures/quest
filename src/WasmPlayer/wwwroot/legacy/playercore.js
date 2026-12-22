@@ -1302,6 +1302,9 @@ function addTextAndScroll(text) {
 // Added by KV for the transcript
 var savingTranscript = false;
 var noTranscript = false;
+// The transcript's name, once it has one. Core before 6.1 sets it through JS.eval; 610 Core can turn
+// the transcript on without naming it, so it has to be declared here (#3502).
+var transcriptName;
 var transcriptString = ""; /* Added in Quest 5.8, but never worked properly */
 
 

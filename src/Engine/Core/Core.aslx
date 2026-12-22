@@ -41,7 +41,13 @@
         JS.QuestUI.transcript.kill ()
       }
       else if (GetBoolean(game,"savetranscript")){
-        JS.QuestUI.transcript.enable ()
+        // A loaded save carries on under the name the transcript was given
+        if (HasString (game, "transcriptname")) {
+          JS.QuestUI.transcript.enable (game.transcriptname)
+        }
+        else {
+          JS.QuestUI.transcript.enable ()
+        }
         JS.QuestUI.transcript.setPrefix (game.transcriptstring)
       }
       tokens = NewStringDictionary()
