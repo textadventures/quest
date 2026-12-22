@@ -267,4 +267,5 @@ for (const path of pages) {
 if (failed) {
   process.exit(1);
 }
-console.log(`${pages.length} page(s) meet the STE-lite rules (docs/docs-style-guide.md).`);
+console.log(`${pages.length} page(s) pass the automatic checks: sentence and paragraph lengths, and words to avoid.`);
+console.log("They can't tell whether a page reads well. If you changed one, check it against docs/docs-style-guide.md too.");
