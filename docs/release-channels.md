@@ -165,9 +165,39 @@ Done on 2026-11-27: 6.1.0 was released from #2969, `release/6.1` set up in #2972
 
 ## 6.2.0 cut runbook
 
-6.2 saves games as ASL 620, which the 6.1 player and `qv` can't open. Until 6.2.0 ships, anything that sends authors or games to the stable release has to stay on 610.
+6.2 saves games as ASL 620, which the 6.1 player and `qv` can't open, and which the `QuestViva.PlayerCore` 6.1.x that textadventures.co.uk reads uploads with can't load either. Until 6.2.0 ships, anything that sends authors or games to the stable release has to stay on 610.
 
-### After the cut
+### Before the cut
 
-- [ ] Claude Code plugin: in `plugins/questviva/skills/questviva/references/asl-primer.md`, change the example's `<asl version="610">` and "The editor always saves the current one, 610" to 620. It's installed from `main` (`/plugin marketplace add textadventures/quest`) but tells authors to install the stable `qv`, so it can't say 620 before then: an agent would write games the stable `qv` won't load.
-- [ ] textadventures.co.uk repo: raise `QuestStablePlayerMaxAslVersion` in `appsettings.json` from 610 to 620, as for 6.1. Until then, its game pages send ASL 620 games to play-beta.questviva.com.
+- [ ] **Clear the milestone.** Every issue in the Quest Viva 6.2 milestone is closed, and so is #3499 (a transcript leaves out commands when command echo is off), which has no milestone. A Core bug matters more than any other here: a game keeps the Core it was published with, so 6.2.1 can't fix one in a game published from 6.2.0.
+- [ ] **Docs pass on `main`.** `whats-new.md` covers all of 6.2, and nothing in the docs only makes sense on a beta. Check `whats-new.md` again for anything merged after this.
+- [ ] **Test the build that ships.** Run all of these against the same commit on `main`, after the last change that isn't docs:
+  - a full e2e run (`gh workflow run e2e.yml --ref main`). The runs on PRs and on the release PR only do the quick checks, so they don't count.
+  - the quest-e2e-tests corpus, both headless and in the browser. Its games are published ones, with their own copy of Core, so it tests the engine and the player but not changes to Core.
+  - `node tests/e2e/upgrade-check.mjs --stable-app="/Applications/Quest Viva.app"`, which makes a draft and saved games with the current stable release and opens them in this build (see its header).
+- [ ] **Get textadventures.co.uk's PR ready** (the first step after the release below), so uploads from 6.2 aren't refused for long.
+
+There's no need for a last beta first. Betas get little use, so problems are more likely to turn up after the release, and to be fixed in a 6.2.x.
+
+### The cut
+
+1. Merge a PR whose squash commit message carries a `Release-As: 6.2.0` footer. GitHub's default squash message won't keep the footer, so type it in by hand when merging. The PR can be any change, for example the docs pass. It turns the open `6.2.0-beta.N` release PR into `chore(main): release 6.2.0`.
+2. Merge that release PR, and check that the release landed everywhere in the table at the top of this page:
+   - play.questviva.com serves 6.2.0, and so does play-beta.questviva.com, whose banner says there's no beta just now.
+   - `v6.2.0` is GitHub's Latest release, with its installers and `qv` binaries attached.
+   - npm's `latest` and NuGet (including `QuestViva.Cli` and `QuestViva.PlayerCore`) have 6.2.0. npm can take 15 minutes to show it.
+   - `finalize-release.yml` logged "textadventures.co.uk stays on 6.0" and didn't redeploy it.
+   - `electron-publish.yml`'s `store-submit` job sent the package to the Microsoft Store. It can fail without failing the workflow, so look at the job itself.
+   - A 6.1 desktop app is offered the update.
+3. textadventures.co.uk repo, as soon as NuGet has 6.2.0, both in one PR:
+   - update `QuestViva.PlayerCore` to 6.2.0. Until then, uploading a `.quest` published from 6.2 fails with "Failed to load file".
+   - raise `QuestStablePlayerMaxAslVersion` in `appsettings.json` and `appsettings.Development.json` from 610 to 620. Until then, game pages send ASL 620 games to play-beta.questviva.com, which plays them too.
+
+   Then upload a game published from play.questviva.com, and play it from its page.
+4. Create `release/6.2` from `v6.2.0`. Give it `release/6.1`'s `release-please-config.json` (`versioning: always-bump-patch`, `prerelease: false`) and a `.release-please-manifest.json` of `6.2.0`. Protect the branch as `release/6.1` is protected.
+5. In the docs site's Cloudflare Pages project, point the production branch at `release/6.2`. Check that questviva.com shows the 6.2 docs with no beta banner, and that beta.questviva.com is still built from `main` and still shows the banner.
+6. Create the `backport release/6.2` label. Fixes for the stable release are backported to `release/6.2` from now on.
+7. Close `release/6.1`'s open release PR (#3413, 6.1.5) without merging it. 6.2.0 already has its fix. `release/6.1` gets no more releases: unlike `release/6.0`, nothing stays on it.
+8. Claude Code plugin: change 610 to 620 in the example and the text of `plugins/questviva/skills/questviva/references/asl-primer.md`, and in the example in `references/gamebooks.md`. The plugin is installed from `main` (`/plugin marketplace add textadventures/quest`) but tells authors to install the stable `qv`, so it can't say 620 before 6.2.0 ships: an agent would write games that the stable `qv` won't load.
+9. Seed the next prerelease line on `main` with a commit carrying a `Release-As: 6.3.0-beta.1` footer. It opens the `6.3.0-beta.1` release PR straight away. Leave that unmerged until there's something to ship.
+10. Update `CLAUDE.md` for the new stable branch: the "Documentation Site", "Git Workflow" and "Releasing" sections, and the release dates and prerelease version. On this page, update "Branches", "Backporting" and "Docs site".
