@@ -57,7 +57,7 @@ qv play mygame.quest-save
 
 To keep a transcript, type `transcript on`, as in the browser. The name that you give it becomes a text file in the folder that you ran `qv` from, and if you've used the name before, `qv` adds to that file. To stop, type `transcript off`.
 
-`qv` breaks long lines between words to fit your terminal, and clears the screen when the game does. It does neither when its output is going to a file or another program.
+When the game clears the screen, so does `qv`, unless its output is going to a file or another program.
 
 ## Checking a game for problems
 
