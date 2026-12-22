@@ -23,6 +23,9 @@
         else {
           if (game.menuallowcancel) {
             ClearMenu
+            // ShowMenuResponse does this when an option is chosen. Left set, it would make the
+            // next menu, whatever it was for, look like the parser's own.
+            game.disambiguating = false
           }
           else {
             msg ("")

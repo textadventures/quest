@@ -321,6 +321,19 @@
       else {
         key = MenuOptionKeyForText(input)
       }
+      if (key = null and GetBoolean(game, "disambiguating")) {
+        matches = DisambiguationMatches(input)
+        if (ListCount(matches) = 1) {
+          obj = ListItem(matches, 0)
+          key = obj.name
+        }
+        else if (ListCount(matches) > 1) {
+          // An answer, but not one that settles it, so keep the menu rather than run it as a command
+          handled = true
+          msg ("")
+          msg ("[PageDialogueChooseOption]")
+        }
+      }
       if (key <> null) {
         handled = true
         if (not GetBoolean(game, "notranscript") and GetBoolean(game, "savetranscript")){
@@ -349,6 +362,76 @@
         }
       }
       return (null)
+    ]]>
+  </function>
+
+  <!-- The objects in the parser's "which do you mean" menu that input could mean, ignoring case and
+       any prefix such as "the". Input that is the whole of an object's display alias or one of its
+       alt names beats input that is only some of the words in one. Only whole words count, unlike
+       in CompareNames, so that N still goes north when one of the options is a north door. -->
+  <function name="DisambiguationMatches" parameters="input" type="objectlist">
+    <![CDATA[
+      fullmatches = NewObjectList()
+      partialmatches = NewObjectList()
+      input = LCase(Trim(input))
+      if (input = "" or TypeOf(game, "menuoptions") <> "objectlist") {
+        return (fullmatches)
+      }
+      values = NewStringList()
+      list add (values, input)
+      foreach (prefix, game.parserignoreprefixes) {
+        if (StartsWith(input, prefix + " ")) {
+          list add (values, Trim(Mid(input, LengthOf(prefix) + 1)))
+        }
+      }
+      foreach (obj, game.menuoptions) {
+        names = NewStringList()
+        list add (names, LCase(GetDisplayAlias(obj)))
+        if (obj.alt <> null) {
+          foreach (altname, obj.alt) {
+            list add (names, LCase(altname))
+          }
+        }
+        isfull = false
+        ispartial = false
+        foreach (name, names) {
+          foreach (value, values) {
+            if (Trim(name) = value) {
+              isfull = true
+            }
+            else if (NameHasWords(name, value)) {
+              ispartial = true
+            }
+          }
+        }
+        if (isfull) {
+          list add (fullmatches, obj)
+        }
+        else if (ispartial) {
+          list add (partialmatches, obj)
+        }
+      }
+      if (ListCount(fullmatches) > 0) {
+        return (fullmatches)
+      }
+      return (partialmatches)
+    ]]>
+  </function>
+
+  <!-- Whether every word in words is also a whole word in name. A hyphen separates words. -->
+  <function name="NameHasWords" parameters="name, words" type="boolean">
+    <![CDATA[
+      namewords = Split(Replace(name, "-", " "), " ")
+      found = false
+      foreach (word, Split(Replace(words, "-", " "), " ")) {
+        if (word <> "") {
+          if (not ListContains(namewords, word)) {
+            return (false)
+          }
+          found = true
+        }
+      }
+      return (found)
     ]]>
   </function>
 

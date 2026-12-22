@@ -221,6 +221,11 @@ DisableMenu()
 DisableMenuOutputSection(section)
 ```
 
+## DisambiguationMatches
+```quest
+DisambiguationMatches(input)
+```
+
 ## DisplayHttpLink
 ```quest
 DisplayHttpLink(string displaylink,string url, boolean https)
@@ -865,6 +870,11 @@ MenuOptionText(key)
 ## MergePOVCoordinates
 ```quest
 MergePOVCoordinates()
+```
+
+## NameHasWords
+```quest
+NameHasWords(name, words)
 ```
 
 ## ObjectForTextProcessor
