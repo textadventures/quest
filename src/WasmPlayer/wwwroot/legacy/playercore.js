@@ -405,6 +405,7 @@ function setGameName(text) {
 
 var _waitMode = false;
 var _pauseMode = false;
+var _pauseTimer = null;
 
 // True between endPause() and pauseEnded(), i.e. while the command bar is
 // hidden only because a finished pause hasn't been able to restore it yet.
@@ -444,7 +445,7 @@ function beginPause(ms) {
     _pauseMode = true;
     $("#txtCommandDiv").hide();
     updateExitStrip();
-    window.setTimeout(function () {
+    _pauseTimer = window.setTimeout(function () {
         endPause()
     }, ms);
 }
@@ -1302,6 +1303,9 @@ function addTextAndScroll(text) {
 // Added by KV for the transcript
 var savingTranscript = false;
 var noTranscript = false;
+// The transcript's name, once it has one. Core before 6.1 sets it through JS.eval; 610 Core can turn
+// the transcript on without naming it, so it has to be declared here (#3502).
+var transcriptName;
 var transcriptString = ""; /* Added in Quest 5.8, but never worked properly */
 
 
@@ -1514,6 +1518,29 @@ function resetGameOutput() {
     $("#divOutput").css("min-height", 0).html("");
     createNewDiv("left");
     clearUnsavedProgress();
+
+    // What the last game left in this file's and player.js's globals, which outlive the markup a
+    // restart or a loaded save replaces (#3504). InitInterface and the engine set up the new game's
+    // own afterwards. Not a function of its own: a game's script could have one of the same name.
+    _waitMode = false;
+    window.clearTimeout(_pauseTimer);
+    _pauseMode = false;
+    _pauseRestorePending = false;
+    _turnPending = true;
+    _gameFinished = false;
+    _waitingForSoundToFinish = false;
+    // The dialogs themselves went with the old markup, so there's no answer to come.
+    _dialogCount++;
+    _dialogPending = false;
+
+    savingTranscript = false;
+    noTranscript = false;
+    transcriptName = undefined;
+
+    _backgroundOpacity = 1;
+    _sidebarBackground = "";
+    _showGrid = false;
+    _exitStripDirections = [];
 }
 
 // Scrollback functions added by KV

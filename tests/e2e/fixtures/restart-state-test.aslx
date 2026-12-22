@@ -1,0 +1,82 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- Commands that each leave the player UI in a state of its own, to restart from
+       (wasmplayer/restart-state.spec.mjs, #3504). -->
+  <game name="RestartStateTest">
+  </game>
+
+  <object name="room">
+    <inherit name="editor_room" />
+    <description>A starting room.</description>
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+  </object>
+
+  <command name="finishit">
+    <pattern>finishit</pattern>
+    <script>
+      msg ("All over.")
+      finish
+    </script>
+  </command>
+
+  <command name="waitit">
+    <pattern>waitit</pattern>
+    <script>
+      msg ("Waiting now.")
+      wait {
+        msg ("Wait over.")
+      }
+    </script>
+  </command>
+
+  <command name="pauseit">
+    <pattern>pauseit</pattern>
+    <script>
+      msg ("Pausing now.")
+      request (Pause, "1500")
+      msg ("Pause over.")
+    </script>
+  </command>
+
+  <command name="menuit">
+    <pattern>menuit</pattern>
+    <script>
+      msg ("Menu now.")
+      show menu ("Pick one", Split("Red;Green", ";"), false) {
+        msg ("Picked " + result)
+      }
+    </script>
+  </command>
+
+  <command name="askit">
+    <pattern>askit</pattern>
+    <script>
+      msg ("Asking now.")
+      ask ("Really?") {
+        msg ("Answered.")
+      }
+    </script>
+  </command>
+
+  <command name="soundit">
+    <pattern>soundit</pattern>
+    <script>
+      msg ("Sound now.")
+      play sound ("restart-state-test.mp3", true, false)
+      msg ("Sound over.")
+    </script>
+  </command>
+
+  <command name="ping">
+    <pattern>ping</pattern>
+    <script>
+      msg ("Pong.")
+    </script>
+  </command>
+
+</asl>

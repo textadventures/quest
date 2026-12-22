@@ -273,6 +273,20 @@
     </script>
   </command>
 
+  <!-- Core's Pause is a function, so the script that calls it is one of two suspended -->
+  <command name="cmd_blockpauseinfunction">
+    <pattern>blockpauseinfunction</pattern>
+    <script>
+      msg ("before blocking pause")
+      BlockPause
+      msg ("after blocking pause")
+    </script>
+  </command>
+
+  <function name="BlockPause">
+    request (Pause, "1000")
+  </function>
+
   <command name="cmd_blockask">
     <pattern>blockask</pattern>
     <script>
