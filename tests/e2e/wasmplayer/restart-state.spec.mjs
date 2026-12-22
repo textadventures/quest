@@ -5,6 +5,7 @@
 // - Restarting during a wait lost the first command typed afterwards.
 // - Restarting a finished game lost the command bar for good at the next pause.
 // - A pause's timer from before the restart ended a pause in the new game early.
+// - A sound the turn was waiting for played on, and ended a wait in the new game when it finished.
 // - Restarting with a menu or question dialog open (games before 600, so legacy only) lost every
 //   command typed afterwards.
 //
@@ -114,6 +115,30 @@ for (const [ui, sel] of Object.entries(uis)) {
             }
             await page.evaluate(() => window.pauseTimers[1].fn());
             await printed('Pause over.');
+        });
+    });
+
+    test(`restart-state on ${ui}: an old sound doesn't end a new wait`, async ({ baseURL }) => {
+        await play(baseURL, async ({ page, send, restart }) => {
+            // A sound that ends when told to, unless it has been stopped.
+            await page.evaluate(() => {
+                window.sounds = [];
+                window.Audio = class extends EventTarget {
+                    constructor() { super(); this.playing = false; window.sounds.push(this); }
+                    play() { this.playing = true; return Promise.resolve(); }
+                    pause() { this.playing = false; }
+                    finish() { if (this.playing) this.dispatchEvent(new Event('ended')); }
+                };
+            });
+            await send('soundit', 'Sound now.');
+            await page.waitForFunction(() => window.sounds[0]?.playing, null, { timeout: 5000 });
+            await restart();
+            await send('waitit', 'Waiting now.');
+            await page.evaluate(() => window.sounds[0].finish());
+            await page.waitForTimeout(1000);
+            if ((await page.textContent(sel.output)).includes('Wait over.')) {
+                throw new Error(`[${ui}] the old game's sound ended the new game's wait`);
+            }
         });
     });
 

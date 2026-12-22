@@ -1518,12 +1518,10 @@ function resetGameOutput() {
     $("#divOutput").css("min-height", 0).html("");
     createNewDiv("left");
     clearUnsavedProgress();
-    resetGameState();
-}
 
-// What the last game left in these globals, which outlive the markup a restart or a loaded save
-// replaces (#3504). InitInterface and the engine set up the new game's own afterwards.
-function resetGameState() {
+    // What the last game left in this file's and player.js's globals, which outlive the markup a
+    // restart or a loaded save replaces (#3504). InitInterface and the engine set up the new game's
+    // own afterwards. Not a function of its own: a game's script could have one of the same name.
     _waitMode = false;
     window.clearTimeout(_pauseTimer);
     _pauseMode = false;

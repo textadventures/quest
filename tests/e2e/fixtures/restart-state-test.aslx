@@ -63,6 +63,15 @@
     </script>
   </command>
 
+  <command name="soundit">
+    <pattern>soundit</pattern>
+    <script>
+      msg ("Sound now.")
+      play sound ("restart-state-test.mp3", true, false)
+      msg ("Sound over.")
+    </script>
+  </command>
+
   <command name="ping">
     <pattern>ping</pattern>
     <script>

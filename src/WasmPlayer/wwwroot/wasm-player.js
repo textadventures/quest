@@ -2348,6 +2348,8 @@ async function restartGameCore(saveBytes, { seed = null } = {}) {
         }
         await whenNoTurnInFlight();
 
+        // The last game's sound: when a synchronous one ended, it would end a wait in the new game.
+        stopSound();
         stageAdjacentFiles(originalAdjacentFiles);
         // Initialise swaps in a fresh copy of the UI (preparePlayerUi), as at boot.
         restartingPlayerUi = true;
