@@ -10,13 +10,15 @@
         elementType: "room" | "object" | "page" | "function" | "timer" | "walkthrough" | "template" | "dynamictemplate" | "type";
         parent?: string | null;
         folder?: string | null;
+        // The menu item named the parent ("Add Room in ..."), so a room defaults to it too
+        inParent?: boolean;
         // The Preview pane's Save as walkthrough, which names the walkthrough it saves
         saveFromPreview?: boolean;
         onconfirm: (name: string, target: string | null) => void;
         oncancel: () => void;
     }
 
-    const { elementType, parent = null, folder = null, saveFromPreview = false, onconfirm, oncancel }: Props = $props();
+    const { elementType, parent = null, folder = null, inParent = false, saveFromPreview = false, onconfirm, oncancel }: Props = $props();
 
     let label = $derived(t(`addElementModal.labels.${elementType}`));
 
@@ -35,9 +37,9 @@
     // at the top level) — scoped to just the clicked element's own ancestor chain, not every
     // object in the game (that's MoveElementModal's job for an existing object). Mirrors
     // MoveElementModal's own options/Combobox. Rooms additionally get an explicit "(top level)"
-    // entry, defaulted to — rooms should default to being created at the top level even when
-    // opened from a room's own "Add Room" menu item, with that room still offered as a
-    // selectable (non-default) option.
+    // entry, defaulted to when opened from a plain "Add Room" (such as a room's own "..." menu),
+    // with the clicked room still offered. The toolbar's "Add Room in ..." names the room, so
+    // that one defaults to it (inParent).
     let objectParentOptions: ControlOption[] = $derived(
         elementType === "object" && parent
             ? getPossibleNewObjectParents(parent).map(name => ({ value: name, label: name }))
@@ -48,12 +50,12 @@
             ]
             : []
     );
-    let objectParentTarget = $state(untrack(() => elementType === "room" ? "" : (parent ?? "")));
+    let objectParentTarget = $state(untrack(() => elementType === "room" && !inParent ? "" : (parent ?? "")));
 
     // Tracks the picker's live selection (when one is shown) rather than the static `parent`
     // prop, so the heading doesn't keep claiming "in {clicked room}" after the user has changed
-    // the Parent field away from it — most visibly for rooms, whose default is now top level
-    // rather than the clicked room.
+    // the Parent field away from it — most visibly for rooms, whose default is usually top
+    // level rather than the clicked room.
     let effectiveParent = $derived(
         (elementType === "object" || elementType === "room") && objectParentOptions.length > 0
             ? (objectParentTarget || null)

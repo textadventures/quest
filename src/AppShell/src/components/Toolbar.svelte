@@ -193,7 +193,7 @@
             { label: t("toolbar.addObjectIn", { name: selectedNode!.text }), action: () => openAddModal("object", selectedNode!.key) },
         ] : []),
         ...(!selectedNode?.isLibrary && nt === "room" ? [
-            { label: t("toolbar.addRoomIn", { name: selectedNode!.text }), action: () => openAddModal("room", selectedNode!.key) },
+            { label: t("toolbar.addRoomIn", { name: selectedNode!.text }), action: () => openAddModal("room", selectedNode!.key, null, true) },
             { label: t("toolbar.addExitFrom", { name: selectedNode!.text }), action: () => createExit(selectedNode!.key) },
         ] : []),
         ...(!selectedNode?.isLibrary && (nt === "room" || nt === "object") ? [
