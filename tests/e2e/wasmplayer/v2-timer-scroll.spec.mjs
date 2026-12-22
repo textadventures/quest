@@ -4,7 +4,8 @@
 //   piles up (it used to stop scrolling once the first tick since the last command had filled the
 //   window, and only "More below" said there was more).
 // - A player still reading a long turn is left where they are when a timer prints, with "More
-//   below" showing, and follows the timer again once they've scrolled to the end.
+//   below" showing, and follows the timer again once they've scrolled to the end. That's so even
+//   when the timer prints while the page is still scrolling to the start of that turn.
 //
 // The timer runs on the real clock (one tick a second): QuestVivaTest.tick goes around the host's
 // uiTick, which is where the player decides whether to follow a tick.
@@ -93,4 +94,47 @@ test('a player still reading isn\'t moved by a timer, and follows it from the en
     const seen = await ticks(page);
     await page.waitForSelector(`#tick${seen + 2}`, { state: 'attached', timeout: 10000 });
     await waitForNewestTickInView(page, 'After scrolling to the end');
+});
+
+test('a timer that prints while a long turn is scrolling into view doesn\'t move the player past it', async ({ page, baseURL }) => {
+    // Makes each smooth scroll last 1.4s, so that the first tick, a second after the command, always
+    // comes in the middle of it, as it sometimes did on a slow machine. The real scroll is replaced
+    // by small instant ones, whose own scrollend events are hidden from the player until the last.
+    await page.addInitScript(() => {
+        const scrollTo = window.scrollTo.bind(window);
+        let run = 0;
+        let scrolling = false;
+        window.addEventListener('scrollend', e => { if (scrolling) e.stopImmediatePropagation(); }, true);
+        window.smoothScrolls = [];
+        window.ticksDuringScroll = 0;
+        window.scrollTo = (options) => {
+            const mine = ++run;
+            if (options.behavior !== 'smooth') { scrolling = false; scrollTo(options); return; }
+            window.smoothScrolls.push(options.top);
+            const from = window.scrollY;
+            const start = performance.now();
+            const before = document.querySelectorAll('[id^="tick"]').length;
+            scrolling = true;
+            const step = () => {
+                if (mine !== run) return;
+                const done = Math.min(1, (performance.now() - start) / 1400);
+                if (done === 1) scrolling = false;
+                scrollTo({ top: from + (options.top - from) * done, behavior: 'instant' });
+                window.ticksDuringScroll += document.querySelectorAll('[id^="tick"]').length > before ? 1 : 0;
+                if (done < 1) requestAnimationFrame(step);
+            };
+            step();
+        };
+    });
+    await open(page, baseURL);
+    await send(page, 'longticker');
+    await page.waitForSelector('#tick2', { state: 'attached', timeout: 10000 });
+    await settle(page);
+
+    const { scrolls, during } = await page.evaluate(() => ({ scrolls: window.smoothScrolls, during: window.ticksDuringScroll }));
+    if (scrolls.length === 0) throw new Error('The long turn never scrolled into view');
+    if (scrolls.length === 1 && during === 0) throw new Error('No tick came while the page was scrolling, so this checked nothing');
+    if (scrolls.length > 1) throw new Error(`A tick scrolled the page on while the long turn was scrolling into view (to ${scrolls.join(', then ')})`);
+    const startTop = await page.$eval('#longstart', el => el.getBoundingClientRect().top);
+    if (startTop < 0 || startTop > 500) throw new Error(`The long turn's start isn't in view (top ${startTop})`);
 });

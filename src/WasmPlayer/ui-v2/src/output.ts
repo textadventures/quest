@@ -55,6 +55,9 @@ export class QvOutput extends HTMLElement {
     #tick: { follows: boolean; start: number } | null = null;
     // Where a smooth scroll this output started is going, until it gets there (or is stopped).
     #scrollingTo: number | null = null;
+    // Whether that's the end of the transcript, rather than the start of a turn longer than the
+    // window.
+    #scrollingToEnd = false;
     #scrollingTimer = 0;
 
     connectedCallback(): void {
@@ -247,8 +250,9 @@ export class QvOutput extends HTMLElement {
      */
     beginTick(): void {
         // A smooth scroll to the last tick's output can still be on its way: the player is
-        // following, not reading back, even if the end isn't in view yet.
-        const following = this.#scrollingTo !== null && this.#scrollingTo > window.scrollY;
+        // following, not reading back, even if the end isn't in view yet. A scroll to the start of
+        // a long turn isn't following, since it stops short of the end for the player to read.
+        const following = this.#scrollingToEnd && this.#scrollingTo !== null && this.#scrollingTo > window.scrollY;
         this.#tick = { follows: following || !moreBelow(), start: this.#contentBottom() };
     }
 
@@ -315,6 +319,7 @@ export class QvOutput extends HTMLElement {
         window.scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' });
         if (smooth) {
             this.#scrollingTo = top;
+            this.#scrollingToEnd = top >= bottom;
             // In case scrollend never comes (a browser without it).
             clearTimeout(this.#scrollingTimer);
             this.#scrollingTimer = window.setTimeout(this.#onScrollEnd, 1500);
