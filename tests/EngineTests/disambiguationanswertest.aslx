@@ -38,12 +38,12 @@
       <inherit name="defaultplayer" />
     </object>
     <object name="barker">
-      <alias>Bob Barker</alias>
-      <alt type="stringlist"><value>game show host</value></alt>
-      <look>You see the host.</look>
+      <alias>Ronnie Barker</alias>
+      <alt type="stringlist"><value>corner shop owner</value></alt>
+      <look>You see the shop owner.</look>
     </object>
-    <object name="hope">
-      <alias>Bob Hope</alias>
+    <object name="corbett">
+      <alias>Ronnie Corbett</alias>
       <alt type="stringlist"><value>comedian</value></alt>
       <look>You see the comedian.</look>
     </object>

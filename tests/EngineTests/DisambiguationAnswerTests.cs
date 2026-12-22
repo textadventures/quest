@@ -2,7 +2,7 @@ using Shouldly;
 
 namespace QuestViva.EngineTests;
 
-// Answering the parser's "Please choose which 'bob' you mean" menu by typing some of the words in
+// Answering the parser's "Please choose which 'ronnie' you mean" menu by typing some of the words in
 // an option's name, in disambiguationanswertest.aslx.
 [TestClass]
 public class DisambiguationAnswerTests
@@ -22,17 +22,17 @@ public class DisambiguationAnswerTests
     }
 
     [TestMethod]
-    [DataRow("x bob", "hope", "You see the comedian.")]
-    [DataRow("x bob", " HOPE ", "You see the comedian.")]
-    [DataRow("x bob", "barker", "You see the host.")]
-    [DataRow("x bob", "the barker", "You see the host.")]
-    [DataRow("x bob", "hope bob", "You see the comedian.")]
+    [DataRow("x ronnie", "corbett", "You see the comedian.")]
+    [DataRow("x ronnie", " CORBETT ", "You see the comedian.")]
+    [DataRow("x ronnie", "barker", "You see the shop owner.")]
+    [DataRow("x ronnie", "the barker", "You see the shop owner.")]
+    [DataRow("x ronnie", "corbett ronnie", "You see the comedian.")]
     // Alt names, whole and in part
-    [DataRow("x bob", "comedian", "You see the comedian.")]
-    [DataRow("x bob", "host", "You see the host.")]
+    [DataRow("x ronnie", "comedian", "You see the comedian.")]
+    [DataRow("x ronnie", "owner", "You see the shop owner.")]
     // What already worked
-    [DataRow("x bob", "2", "You see the comedian.")]
-    [DataRow("x bob", "bob hope", "You see the comedian.")]
+    [DataRow("x ronnie", "2", "You see the comedian.")]
+    [DataRow("x ronnie", "ronnie corbett", "You see the comedian.")]
     [DataRow("x key", "green", "You see the blue-green key.")]
     // Punctuation isn't part of a word
     [DataRow("x person", "smith", "You see Smith.")]
@@ -54,19 +54,19 @@ public class DisambiguationAnswerTests
     public async Task WordsFromSeveralOptions_KeepTheMenu()
     {
         var driver = await LoadAsync();
-        await driver.SendCommandAsync("x bob");
+        await driver.SendCommandAsync("x ronnie");
 
-        var output = await driver.SendCommandAsync("bob");
+        var output = await driver.SendCommandAsync("ronnie");
         output.ShouldContain(ChooseOption);
         output.ShouldNotContain("turn script ran");
 
-        (await driver.SendCommandAsync("hope")).ShouldContain("You see the comedian.");
+        (await driver.SendCommandAsync("corbett")).ShouldContain("You see the comedian.");
     }
 
     [TestMethod]
     public async Task PartOfAWord_IsNotAnAnswer()
     {
-        (await AnswerAsync("x bob", "hop")).ShouldContain(Unrecognised);
+        (await AnswerAsync("x ronnie", "corb")).ShouldContain(Unrecognised);
     }
 
     // Clicking the compass sends the direction's full name, so that isn't an answer either
@@ -87,10 +87,10 @@ public class DisambiguationAnswerTests
     public async Task EachMenuInOneCommand_CanBeAnswered()
     {
         var driver = await LoadAsync();
-        await driver.SendCommandAsync("join bob to door");
-        await driver.SendCommandAsync("hope");
+        await driver.SendCommandAsync("join ronnie to door");
+        await driver.SendCommandAsync("corbett");
 
-        (await driver.SendCommandAsync("the south")).ShouldContain("joined hope to southdoor");
+        (await driver.SendCommandAsync("the south")).ShouldContain("joined corbett to southdoor");
     }
 
     [TestMethod]
@@ -106,7 +106,7 @@ public class DisambiguationAnswerTests
     public async Task ACancelledMenu_DoesNotAffectAnAuthorsMenu()
     {
         var driver = await LoadAsync();
-        await driver.SendCommandAsync("x bob");
+        await driver.SendCommandAsync("x ronnie");
         await driver.SendCommandAsync("authormenu");
 
         var output = await driver.SendCommandAsync("1");
@@ -120,7 +120,7 @@ public class DisambiguationAnswerTests
     public async Task AMenuClosedByAScript_DoesNotAffectAnAuthorsMenu()
     {
         var driver = await LoadAsync();
-        await driver.SendCommandAsync("x bob");
+        await driver.SendCommandAsync("x ronnie");
         await driver.SendEventAsync("CloseMenu", "");
         await driver.SendCommandAsync("authormenu");
 
@@ -131,7 +131,7 @@ public class DisambiguationAnswerTests
     public async Task AnAuthorsMenuThatReplacesTheParsers_IsNotAnsweredByOneWord()
     {
         var driver = await LoadAsync();
-        await driver.SendCommandAsync("x bob");
+        await driver.SendCommandAsync("x ronnie");
         await driver.SendEventAsync("ReplaceMenu", "");
 
         (await driver.SendCommandAsync("small")).ShouldContain(Unrecognised);

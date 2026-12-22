@@ -112,7 +112,7 @@ The game's **Keep a menu in the text after a choice is made** and **Print the ch
 
 ### Answering "Which do you mean?" with a word
 
-When the parser asks which object the player means, they can now answer with any word that only one of the options has, including a word from its other names. If X BOB offers Bob Barker and Bob Hope, `HOPE` or `THE BARKER` picks one. If the answer fits more than one option, the menu stays open. Previously the player had to click, type the number or type the whole name, and anything else ran as a new command. See [Menus and pages](/customise/player-interface#menus-and-pages).
+When the parser asks which object the player means, they can now answer with any word that only one of the options has, including a word from its other names. If X RONNIE offers Ronnie Barker and Ronnie Corbett, `CORBETT` or `THE BARKER` picks one. If the answer fits more than one option, the menu stays open. Previously the player had to click, type the number or type the whole name, and anything else ran as a new command. See [Menus and pages](/customise/player-interface#menus-and-pages).
 
 ### Changing a command's pattern during play
 
