@@ -28,9 +28,23 @@ To try something different partway through a walkthrough, click **Branch from he
 
 The Debugger now opens below the editor, across the whole window, instead of over the game in the Preview. It still updates after every turn, and its "Show in editor" button takes you from an object in the running game to the same object in the editor. See [Debugging your game](/howto/testing/debugging).
 
+### Finding where an error happened
+
+When a script goes wrong in the Preview, the error now says where it happened: the element and attribute that the script is in, and the statement that failed. If another of your scripts called it, the error names that one too. Click **Show in editor** to go straight to the script. The Debugger also has a new _Errors_ tab, which lists the errors since the game started. In a published game, players still only see the error itself. See [Reading error messages](/howto/testing/debugging#reading-error-messages) and [Listing errors](/howto/testing/debugging#listing-errors).
+
+### Knowing whether a draft is backed up
+
+If your game is a local draft in the browser, the toolbar now shows **Not backed up** when you have changes that aren't in a backup. Click it to download one. The _Create_ tab shows when each draft was last backed up, and each backup has the date and time in its name, so you can tell which is the newest. The editor can also warn you when you close a game that isn't backed up. See [Local drafts in the browser](/howto/testing/backups#local-drafts-in-the-browser).
+
 ### Drawing on the map by room
 
 Drawing on the map no longer means working out where rooms are from their sizes and exit lengths. Hover over a room on the editor's map to see where it is, in grid squares. In a script, `Grid_GetRoomX`, `Grid_GetRoomY`, `Grid_GetRoomCentreX` and `Grid_GetRoomCentreY` give a room's position, even for a room the player hasn't reached yet, and the new **Draw arrow between rooms** command draws an arrow from one room to another. See [Where a room is](/howto/rooms/map#where-a-room-is).
+
+Lines and grid lines can now be drawn with an ID, so a script can take away one drawing with the new **Remove drawing** command without clearing the rest. See [The custom drawing layer](/howto/rooms/map#the-custom-drawing-layer).
+
+### Pictures on the map
+
+The map can now look like a map of your own. Choose a **Background picture** to show under the rooms, such as a drawing of the whole area, and a **Picture for the player** to show in place of the dot. With a picture for each room too, you can make a map that's all pictures. You can also set the zoom that the map starts at. The settings are below the map's checkbox on the game's _Interface_ tab, and scripts can change the pictures during the game. See [A background picture](/howto/rooms/map#a-background-picture) and [A picture for the player](/howto/rooms/map#a-picture-for-the-player).
 
 ### New gamebooks: try Squiffy
 
@@ -71,6 +85,10 @@ Status attributes you keep in view, such as the score or the turn count, now liv
 ### The score out of a total
 
 If your game has a fixed number of points, type it in the new "Maximum score" box under "Score" on the game's _Features_ tab. The status then shows the score out of it, such as "Score: 5/10". A script can change the total with `game.maxscore`. See [Showing the maximum score](/howto/score/score-health-money#showing-the-maximum-score).
+
+### Colours for the pane headings
+
+The headings of the panes, such as Inventory and Compass, now have a tinted background in the game's accent colour. To choose your own colours, use the **Pane headings** settings on the game's _Appearance_ tab. See [Pane headings](/customise/look-and-feel#pane-headings).
 
 ### Start a conversation without a script
 
@@ -117,6 +135,23 @@ When the parser asks which object the player means, they can now answer with any
 ### Changing a command's pattern during play
 
 Setting a command's `pattern` attribute in a script now changes what the command matches, from the next command the player types. Previously it changed the attribute but the parser went on matching the original pattern, with no error. The new value is a regular expression. See [How commands work](/howto/commands/how-commands-work).
+
+### More from the qv command-line tool
+
+- **Saving a game.** Type `save` in `qv play` to save the game to a file, and play that file to carry on. It also opens saves from the browser player.
+- **Transcripts.** `transcript on` now records what you play in a text file.
+- **Pictures.** A picture shows as a note such as `[Picture: map.png]`, or with its description if it has one.
+- **Easier reading.** Long lines now wrap between words, and the screen clears when the game clears it.
+- **Trying your game on a phone.** `qv preview --host` lets a phone or tablet on the same Wi-Fi network open the preview, and reloads it when you change the game.
+
+See [The qv command-line tool](/howto/testing/command-line).
+
+### Other editor improvements
+
+- **Finding and replacing code.** The code editor has a new Find and Replace, which counts the matches, and a new Go to line.
+- **Sorting attributes.** Click a column heading in the attributes table to sort by name, value or source.
+- **Text processor buttons for verbs.** A verb's "Print a message" box now has the same toolbar as an object's description.
+- **Examples from these docs.** Each example game in the docs has an **Open in editor** link, which opens a copy that you can change.
 
 ### Games saved in 6.2 are version 620
 
