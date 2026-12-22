@@ -40,7 +40,7 @@ The panes list what the player is carrying and what's in the room, with buttons 
 
 ## Menus and pages
 
-When a script asks the player to choose - "Which do you mean?", or a `ShowMenu` in your own script - the options appear as numbered links in the text. The player can click one or type its number. See [Asking the player](/howto/scripting/asking-the-player).
+When a script asks the player to choose - "Which do you mean?", or a `ShowMenu` in your own script - the options appear as numbered links in the text. The player can click one or type its number. At "Which do you mean?", they can also type a word that only one of the options has: if the options are Ronnie Barker and Ronnie Corbett, `CORBETT` is enough. See [Asking the player](/howto/scripting/asking-the-player).
 
 For conversations, [Pages](/tutorial/using-pages) show some text and a list of options leading to further pages. Every choice is a complete turn, so the player can save or undo at any point.
 

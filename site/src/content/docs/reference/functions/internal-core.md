@@ -221,6 +221,11 @@ DisableMenu()
 DisableMenuOutputSection(section)
 ```
 
+## DisambiguationMatches
+```quest
+DisambiguationMatches(input)
+```
+
 ## DisplayHttpLink
 ```quest
 DisplayHttpLink(string displaylink,string url, boolean https)
@@ -867,6 +872,11 @@ MenuOptionText(key)
 MergePOVCoordinates()
 ```
 
+## NameHasWords
+```quest
+NameHasWords(name, words)
+```
+
 ## ObjectForTextProcessor
 ```quest
 ObjectForTextProcessor(objectname)
@@ -1132,6 +1142,11 @@ Core.aslx defines an implementation of a StartGame function. It does the followi
 ## StartNewOutputSection
 ```quest
 StartNewOutputSection()
+```
+
+## SplitIntoWords
+```quest
+SplitIntoWords(text)
 ```
 
 ## StartTurnOutputSection

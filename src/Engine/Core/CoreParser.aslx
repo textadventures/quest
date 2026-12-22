@@ -764,8 +764,6 @@
         return (null)
       }
       else {
-        // Added this line to resolve issue with new FinishTurn setup in 580
-        game.disambiguating = true
         // Partial matches are only offered when nothing matched the whole name, the same rule
         // as the single-match cases above
         if (ListCount(fullmatches) > 0) {
@@ -803,6 +801,10 @@
             }
           }
         }
+
+        // Tells ShowMenuResponse and HandleMenuTextResponse that this menu is the parser's own.
+        // It has to come after ShowMenu, which clears it.
+        game.disambiguating = true
 
         return (null)
       }

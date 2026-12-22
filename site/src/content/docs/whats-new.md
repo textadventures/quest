@@ -110,6 +110,10 @@ A turn script can now check which command the player just typed with the new `Is
 
 The game's **Keep a menu in the text after a choice is made** and **Print the chosen menu option** options, on the _Interface_ tab, now apply to the `ShowMenu()` and `Ask()` functions too, not just to the "Show a menu" and "Ask a question" script blocks. Previously the functions always removed the menu and `ShowMenu()` always printed the choice, as `- ` and the option, whatever the options were set to. Now a menu looks the same whichever way your script shows it. And when a menu's options come from a string dictionary or a list of objects, the printed choice is now the option the player saw, not the dictionary key or the object's name. See [Links and menus](/customise/look-and-feel#links-and-menus).
 
+### Answering "Which do you mean?" with a word
+
+When the parser asks which object the player means, they can now answer with any word that only one of the options has, including a word from its other names. If X RONNIE offers Ronnie Barker and Ronnie Corbett, `CORBETT` or `THE BARKER` picks one. If the answer fits more than one option, the menu stays open. Previously the player had to click, type the number or type the whole name, and anything else ran as a new command. See [Menus and pages](/customise/player-interface#menus-and-pages).
+
 ### Changing a command's pattern during play
 
 Setting a command's `pattern` attribute in a script now changes what the command matches, from the next command the player types. Previously it changed the attribute but the parser went on matching the original pattern, with no error. The new value is a regular expression. See [How commands work](/howto/commands/how-commands-work).
