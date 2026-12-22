@@ -184,11 +184,11 @@ internal sealed class PlayCommand
         var clear = step.Output.ToList().FindLastIndex(o => o.Kind == HeadlessOutputKind.ClearScreen);
         if (clear >= 0 && ClearConsole())
         {
-            Console.Write(StepText.Format(step.Output.Skip(clear + 1), null));
+            TerminalText.Write(StepText.Format(step.Output.Skip(clear + 1), null));
         }
         else
         {
-            Console.Write(text);
+            TerminalText.Write(text);
         }
 
         Console.WriteLine();
@@ -204,7 +204,7 @@ internal sealed class PlayCommand
 
     private void WriteLine(string line)
     {
-        Console.WriteLine(line);
+        TerminalText.WriteLine(line);
         _transcript?.WriteLine(line);
     }
 

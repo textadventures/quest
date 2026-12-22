@@ -91,7 +91,7 @@ internal static class WalkthroughCommand
 
                 Console.WriteLine($"=== {walkthrough} ===");
                 Console.WriteLine();
-                Console.Write(StepText.Format(session.Opening, null));
+                TerminalText.Write(StepText.Format(session.Opening, null));
             }
 
             first = false;
@@ -183,10 +183,10 @@ internal static class WalkthroughCommand
 
     private static void WriteStep(WalkthroughStep step)
     {
-        Console.WriteLine(StepLine(step));
+        TerminalText.WriteLine(StepLine(step));
         if (step.Response != null)
         {
-            Console.Write(StepText.Format(step.Response, step.Step));
+            TerminalText.Write(StepText.Format(step.Response, step.Step));
         }
     }
 
