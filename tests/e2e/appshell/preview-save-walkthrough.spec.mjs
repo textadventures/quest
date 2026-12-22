@@ -141,8 +141,9 @@ test('preview-save-walkthrough', async ({ baseURL }) => {
         // 2: after the Play, Replay to here and Save as walkthrough start from the walkthrough
         await replayed.waitForFunction(() => window.QuestVivaTest.replayState().canReplay, null, { timeout: 10000 })
             .catch(async () => { throw new Error(`Replay to here is off after the walkthrough's Play: ${JSON.stringify(await replayed.evaluate(() => window.QuestVivaTest.replayState()))}`); });
-        const replayTitle = await page.locator('.preview-pane-replay').getAttribute('title');
-        if (!replayTitle?.includes('saved')) throw new Error(`Replay to here's title doesn't name the walkthrough: ${replayTitle}`);
+        // The editor hears of it in a message from the player, so its button can be a moment behind the frame
+        await page.waitForFunction(() => document.querySelector('.preview-pane-replay')?.title.includes('saved'), null, { timeout: 10000 })
+            .catch(async () => { throw new Error(`Replay to here's title doesn't name the walkthrough: ${await page.locator('.preview-pane-replay').getAttribute('title')}`); });
         await send(replayed, 'south');
         const steps = await inputs(replayed);
         if (JSON.stringify(steps) !== JSON.stringify(['south'])) throw new Error(`The record after the walkthrough isn't just what was played after it: ${JSON.stringify(steps)}`);

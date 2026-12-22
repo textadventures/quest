@@ -37,7 +37,9 @@ test('walkthrough-seed', async ({ baseURL }) => {
         return { seed, value: String(value) };
     }
 
-    const bannerHidden = () => document.getElementById('qv-recording')?.classList.contains('hidden') ?? true;
+    // Replay to here can start from a walkthrough only once its Play has run every step. (The banner
+    // being hidden wouldn't do: it's hidden in the page's markup until the walkthrough starts.)
+    const playFinished = () => window.QuestVivaTest?.replayState().canReplay === true;
     const recording = () => document.getElementById('qv-recording-status')?.textContent?.startsWith('Recording') ?? false;
 
     try {
@@ -69,8 +71,8 @@ test('walkthrough-seed', async ({ baseURL }) => {
         await page.waitForSelector('.save-chip-saved', { timeout: 10000 });
         console.log('PASS: walkthrough "seedtest" created with one step');
 
-        const play1 = await sampleRun(ctx, page, play, bannerHidden);
-        const play2 = await sampleRun(ctx, page, play, bannerHidden);
+        const play1 = await sampleRun(ctx, page, play, playFinished);
+        const play2 = await sampleRun(ctx, page, play, playFinished);
         if (play1.seed !== 1234) throw new Error(`Play didn't use the default seed, 1234: ${play1.seed}`);
         if (play1.value !== play2.value) throw new Error(`Two Plays gave different random numbers: ${play1.value} vs ${play2.value}`);
         console.log(`PASS: two Plays give the same random number (${play1.value})`);
@@ -86,8 +88,8 @@ test('walkthrough-seed', async ({ baseURL }) => {
         await seedField.fill('99');
         await seedField.press('Enter');
         await seedField.blur();
-        const seeded1 = await sampleRun(ctx, page, play, bannerHidden);
-        const seeded2 = await sampleRun(ctx, page, play, bannerHidden);
+        const seeded1 = await sampleRun(ctx, page, play, playFinished);
+        const seeded2 = await sampleRun(ctx, page, play, playFinished);
         if (seeded1.seed !== 99) throw new Error(`Play didn't use the walkthrough's seed: ${seeded1.seed}`);
         if (seeded1.value === play1.value) throw new Error(`Seed 99 gave the same random number as the default seed (${play1.value})`);
         if (seeded1.value !== seeded2.value) throw new Error(`Two Plays with seed 99 differed: ${seeded1.value} vs ${seeded2.value}`);
@@ -98,7 +100,7 @@ test('walkthrough-seed', async ({ baseURL }) => {
         await seedField.fill('');
         await seedField.press('Enter');
         await seedField.blur();
-        const cleared = await sampleRun(ctx, page, play, bannerHidden);
+        const cleared = await sampleRun(ctx, page, play, playFinished);
         if (cleared.value !== play1.value) throw new Error(`Clearing the seed didn't go back to the default: ${cleared.value} vs ${play1.value}`);
         console.log('PASS: clearing the seed goes back to the default seed');
 
@@ -124,7 +126,7 @@ test('walkthrough-seed', async ({ baseURL }) => {
         // In the Preview pane, a plain Preview after a walkthrough's Play loads a fresh frame, rather
         // than restarting with the walkthrough's seed
         const played = await openPreview(page, { clickPreview: () => play.click() });
-        await played.waitForFunction(bannerHidden, null, { timeout: 30000 });
+        await played.waitForFunction(playFinished, null, { timeout: 30000 });
         const plain = await openPreview(page, { clickPreview: () => preview.click() });
         if (plain === played) throw new Error('Preview after a walkthrough\'s Play restarted its frame');
         await plain.waitForSelector('qv-command-bar input', { state: 'visible', timeout: 30000 });
