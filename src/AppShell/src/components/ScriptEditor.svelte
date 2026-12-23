@@ -454,13 +454,18 @@
 
     // Grows a multiline textbox to exactly fit its content (one line when empty/single-line,
     // taller as more lines are typed) instead of a fixed row count that leaves blank space.
-    // It also sets data-multiline while the text has a line break, live as it's typed, so
-    // a textbox can sit beside its name until it needs lines of its own.
+    // It also sets data-multiline while the text needs more than one line beside its name,
+    // whether from a line break or from wrapping, live as it's typed, so a textbox can sit
+    // beside its name until then. That's always measured in the place beside the name, even
+    // if the textbox is below it now: the line below is wider, so measuring there could
+    // make a textbox flip between the two.
     function autoResizeTextarea(getValue: () => string) {
         return (node: HTMLTextAreaElement) => {
             function resize() {
-                node.dataset.multiline = String(node.value.includes("\n"));
+                node.dataset.multiline = "false";
                 node.style.height = "auto";
+                // With rows="1", clientHeight is the height of one line.
+                node.dataset.multiline = String(node.scrollHeight > node.clientHeight + 1);
                 node.style.height = `${node.scrollHeight}px`;
             }
             node.addEventListener("input", resize);
@@ -473,7 +478,25 @@
                 void value;
                 resize();
             });
-            return () => node.removeEventListener("input", resize);
+            // Wrapping depends on the row's width too, which changes with the window or a pane.
+            // The row rather than the textbox, whose own width changes as it moves. In a frame
+            // of its own, as resizing the row inside the observer's callback is reported as an
+            // error ("ResizeObserver loop completed with undelivered notifications").
+            let rowWidth = node.parentElement!.clientWidth;
+            let frame = 0;
+            const observer = new ResizeObserver(() => {
+                const width = node.parentElement?.clientWidth ?? rowWidth;
+                if (width === rowWidth) return;
+                rowWidth = width;
+                cancelAnimationFrame(frame);
+                frame = requestAnimationFrame(resize);
+            });
+            observer.observe(node.parentElement!);
+            return () => {
+                node.removeEventListener("input", resize);
+                observer.disconnect();
+                cancelAnimationFrame(frame);
+            };
         };
     }
 
@@ -1381,8 +1404,8 @@
                 {:else if ctrl.multiline}
                     <!-- multiline textbox (e.g. Print's message) - keeps embedded newlines,
                          auto-sized to the height of its content rather than a fixed row count.
-                         One line of text sits beside the name. Once it has a line break it
-                         takes a line of its own below, and as that line is clear of the row's
+                         One line of text sits beside the name. Once it needs more, from a
+                         line break or from wrapping, it takes a line of its own below, and as that line is clear of the row's
                          action buttons, it also takes the room kept for them, keeping the
                          0.5rem inset that the left has. -->
                     <textarea
