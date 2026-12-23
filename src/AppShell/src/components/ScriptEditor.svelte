@@ -461,13 +461,26 @@
     // make a textbox flip between the two.
     function autoResizeTextarea(getValue: () => string) {
         return (node: HTMLTextAreaElement) => {
+            // The width of the row when the textbox was last measured, or 0 if it still needs
+            // measuring, as there's nothing to measure while its panel is hidden.
+            let measuredWidth = 0;
             function resize() {
+                const row = node.parentElement!;
+                measuredWidth = row.clientWidth;
+                if (measuredWidth === 0) return;
+                // Holds the row's height while the textbox is collapsed to measure it. If the
+                // content got shorter, even for a moment, the panel's scroll could jump.
+                row.style.minHeight = `${row.getBoundingClientRect().height}px`;
                 node.dataset.multiline = "false";
                 node.style.height = "auto";
                 // With rows="1", clientHeight is the height of one line.
                 node.dataset.multiline = String(node.scrollHeight > node.clientHeight + 1);
                 node.style.height = `${node.scrollHeight}px`;
+                row.style.minHeight = "";
             }
+            // The textbox moves within its row while it's measured, so the browser mustn't pick
+            // it to anchor the panel's scroll to, or the scroll would move with it.
+            node.parentElement!.style.setProperty("overflow-anchor", "none");
             node.addEventListener("input", resize);
             // Re-measures after an external change (an undo, say) too. Effects run once the
             // markup is up to date, so the new value is already in the textbox. $derived, as
@@ -482,12 +495,11 @@
             // The row rather than the textbox, whose own width changes as it moves. In a frame
             // of its own, as resizing the row inside the observer's callback is reported as an
             // error ("ResizeObserver loop completed with undelivered notifications").
-            let rowWidth = node.parentElement!.clientWidth;
+            // A hidden row has no width: its textbox keeps the height it had for when it's shown.
             let frame = 0;
             const observer = new ResizeObserver(() => {
-                const width = node.parentElement?.clientWidth ?? rowWidth;
-                if (width === rowWidth) return;
-                rowWidth = width;
+                const width = node.parentElement?.clientWidth ?? 0;
+                if (width === 0 || width === measuredWidth) return;
                 cancelAnimationFrame(frame);
                 frame = requestAnimationFrame(resize);
             });
