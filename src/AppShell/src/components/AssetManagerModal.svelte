@@ -3,7 +3,7 @@
     import { assets, treeNodes, refreshAssets, uploadAsset, deleteAssetAndOwner, resolveAssetUrl, isImageAsset } from "#lib/editor-store.js";
     import { confirmDialog } from "#lib/confirm.js";
     import { t } from "#lib/i18n/index.js";
-    import { trapFocus } from "#lib/actions/trapFocus.js";
+    import { trapFocus } from "#lib/attachments/trapFocus.js";
     import FileIcon from "@lucide/svelte/icons/file";
 
     interface Props {
@@ -96,7 +96,7 @@
     class="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4"
     onclick={onBackdropClick}
     onkeydown={handleKeydown}
-    use:trapFocus
+    {@attach trapFocus}
 >
     <div class="card bg-surface-50-950 rounded-xl shadow-xl w-full max-w-[32rem] max-h-[85dvh] p-6 flex flex-col gap-4">
         <div class="flex items-center justify-between">

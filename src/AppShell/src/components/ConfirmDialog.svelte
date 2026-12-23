@@ -1,6 +1,6 @@
 <script lang="ts">
     import { dialogState } from "#lib/confirm.js";
-    import { trapFocus } from "#lib/actions/trapFocus.js";
+    import { trapFocus } from "#lib/attachments/trapFocus.js";
 
     let dialogEl = $state<HTMLDivElement>();
     $effect(() => { if ($dialogState) dialogEl?.focus(); });
@@ -27,7 +27,7 @@
 </script>
 
 {#if $dialogState}
-    {@const state = $dialogState}
+    {const state = $derived($dialogState);}
     <div
         bind:this={dialogEl}
         role="dialog"
@@ -36,14 +36,14 @@
         class="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4"
         onclick={onBackdropClick}
         onkeydown={handleKeydown}
-        use:trapFocus
+        {@attach trapFocus}
     >
         <div class="card bg-surface-50-950 rounded-xl shadow-xl w-full max-w-sm p-6 flex flex-col gap-4">
             <p class="text-sm whitespace-pre-line">{state.message}</p>
 
             <div class="flex flex-wrap justify-end gap-2">
                 {#each state.choices as choice, i (choice.label)}
-                    {@const isPrimary = i === state.choices.length - 1}
+                    {const isPrimary = $derived(i === state.choices.length - 1);}
                     <button
                         class={`btn btn-xs ${isPrimary ? (choice.danger ? "preset-filled-error-500" : "preset-filled-primary-500") : "preset-tonal"}`}
                         onclick={() => respond(choice.value)}

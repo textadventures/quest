@@ -74,8 +74,7 @@
 
 {#snippet column(phone: boolean)}
     <div
-        class="ip-column"
-        class:ip-bordered={layout.border}
+        class={["ip-column", { "ip-bordered": layout.border }]}
         style:background={look.background}
         style:color={look.text}
         style:--ip-hairline="color-mix(in srgb, {look.text} 12%, {look.background})"
@@ -135,7 +134,7 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<div class="flex flex-col gap-1 px-3 py-1.5" class:ip-clickable={!!onselect} data-interface-preview role="img" aria-label={t("interfacePreview.label", { summary })} {onclick}>
+<div class={["flex flex-col gap-1 px-3 py-1.5", { "ip-clickable": !!onselect }]} data-interface-preview role="img" aria-label={t("interfacePreview.label", { summary })} {onclick}>
     <div class="flex flex-wrap items-end gap-4">
         <figure class="ip-figure m-0" data-ip-screen="wide">
             <figcaption class="text-xs font-semibold text-surface-600-400">{t("interfacePreview.wide")}</figcaption>

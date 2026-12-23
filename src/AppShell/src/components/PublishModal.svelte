@@ -5,7 +5,7 @@
     import { uploadGame, checkStatus, UploadError, type Upload } from "#lib/publish-online.js";
     import { formatFileSize } from "#lib/format-size.js";
     import { t, tPlural } from "#lib/i18n/index.js";
-    import { trapFocus } from "#lib/actions/trapFocus.js";
+    import { trapFocus } from "#lib/attachments/trapFocus.js";
     import { isElectron } from "#lib/runtime.js";
 
     interface Props {
@@ -235,7 +235,7 @@
     class="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4"
     onclick={onBackdropClick}
     onkeydown={handleKeydown}
-    use:trapFocus
+    {@attach trapFocus}
 >
     <div class="card bg-surface-50-950 rounded-xl shadow-xl w-full max-w-[28rem] p-6 flex flex-col gap-4">
         <div class="flex items-center justify-between">
@@ -314,7 +314,7 @@
                     {#if showFiles}
                         <ul class="publish-files-list mt-1 max-h-40 overflow-y-auto text-xs">
                             {#each files as file (file.name)}
-                                <li class="flex justify-between gap-3 py-0.5" class:text-warning-700-300={file.size !== null && file.size >= LARGE_FILE_BYTES} class:font-medium={file.size !== null && file.size >= LARGE_FILE_BYTES}>
+                                <li class={["flex justify-between gap-3 py-0.5", file.size !== null && file.size >= LARGE_FILE_BYTES && "text-warning-700-300 font-medium"]}>
                                     <span class="truncate" title={file.name}>{file.name}</span>
                                     {#if file.size !== null}<span class="shrink-0 tabular-nums">{formatFileSize(file.size)}</span>{/if}
                                 </li>

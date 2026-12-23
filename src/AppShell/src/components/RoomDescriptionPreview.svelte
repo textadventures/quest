@@ -100,7 +100,7 @@
                 {:else if row.kind === "line"}
                     <div data-rd-line={row.id}>{@render line(row.id)}</div>
                 {:else}
-                    <div class:rd-earlier={row.kind === "earlier"} data-rd-command={row.kind === "command" ? "" : undefined}>{row.text}</div>
+                    <div class={{ "rd-earlier": row.kind === "earlier" }} data-rd-command={row.kind === "command" ? "" : undefined}>{row.text}</div>
                 {/if}
             {/each}
         </div>
