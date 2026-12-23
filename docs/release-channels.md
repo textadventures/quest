@@ -169,12 +169,14 @@ Done on 2026-11-27: 6.1.0 was released from #2969, `release/6.1` set up in #2972
 
 ### Before the cut
 
-- [ ] **Clear the milestone.** Every issue in the Quest Viva 6.2 milestone is closed, and so is #3499 (a transcript leaves out commands when command echo is off), which has no milestone. A Core bug matters more than any other here: a game keeps the Core it was published with, so 6.2.1 can't fix one in a game published from 6.2.0.
-- [ ] **Docs pass on `main`.** `whats-new.md` covers all of 6.2, and nothing in the docs only makes sense on a beta. Check `whats-new.md` again for anything merged after this.
-- [ ] **Test the build that ships.** Run all of these against the same commit on `main`, after the last change that isn't docs:
+- [x] **Clear the milestone.** Every issue in the Quest Viva 6.2 milestone is closed, and so is #3499 (a transcript leaves out commands when command echo is off), which has no milestone. A Core bug matters more than any other here: a game keeps the Core it was published with, so 6.2.1 can't fix one in a game published from 6.2.0.
+- [x] **Docs pass on `main`.** `whats-new.md` covers all of 6.2, and nothing in the docs only makes sense on a beta. Check `whats-new.md` again for anything merged after this.
+- [x] **Test the build that ships.** Run all of these against the same commit on `main`, after the last change that isn't docs:
   - a full e2e run (`gh workflow run e2e.yml --ref main`). The runs on PRs and on the release PR only do the quick checks, so they don't count.
   - the quest-e2e-tests corpus, both headless and in the browser. Its games are published ones, with their own copy of Core, so it tests the engine and the player but not changes to Core.
   - `node tests/e2e/upgrade-check.mjs --stable-app="/Applications/Quest Viva.app"`, which makes a draft and saved games with the current stable release and opens them in this build (see its header).
+
+  All three passed on 7c2e635db on 2026-12-23. The headless corpus ran on 7f7bc1791, and nothing in the engine changed between the two.
 - [ ] **Get textadventures.co.uk's PR ready** (the first step after the release below), so uploads from 6.2 aren't refused for long.
 
 There's no need for a last beta first. Betas get little use, so problems are more likely to turn up after the release, and to be fixed in a 6.2.x.
