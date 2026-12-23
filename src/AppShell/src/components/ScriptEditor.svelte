@@ -1405,9 +1405,9 @@
                     <!-- multiline textbox (e.g. Print's message) - keeps embedded newlines,
                          auto-sized to the height of its content rather than a fixed row count.
                          One line of text sits beside the name. Once it needs more, from a
-                         line break or from wrapping, it takes a line of its own below, and as that line is clear of the row's
-                         action buttons, it also takes the room kept for them, keeping the
-                         0.5rem inset that the left has. -->
+                         line break or from wrapping, it takes a line of its own below, and
+                         as that line is clear of the row's action buttons, it also takes the
+                         room kept for them, keeping the 0.5rem inset that the left has. -->
                     <textarea
                         aria-label={names.accessible ?? undefined}
                         autocapitalize="off"
