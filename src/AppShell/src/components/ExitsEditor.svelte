@@ -158,7 +158,7 @@
             </div>
         </div>
     {:else}
-        {@const isOpen = openDirection === dir.direction}
+        {const isOpen = $derived(openDirection === dir.direction);}
         <button
             type="button"
             class="border rounded p-1.5 min-h-14 min-w-0 flex items-center text-left text-xs transition-colors

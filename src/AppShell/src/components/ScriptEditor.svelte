@@ -404,7 +404,7 @@
         return { visible: name, accessible: name };
     }
 
-    // Svelte action: sizes a <select> (the condition/template picker, or a template control's
+    // Attachment: sizes a <select> (the condition/template picker, or a template control's
     // object picker) to fit its own currently selected text rather than a fixed Tailwind max-w
     // class - a plain width class either truncates a long value or, since a native <select>
     // without an explicit width sizes to its widest *option* rather than the selected one, stays
@@ -420,34 +420,35 @@
     // to render that text with its own arrow, on this exact system. `minCh`/`maxCh` stay
     // expressed in roughly character terms for callers, converted using this element's own
     // "0"-glyph width (measureTextPx), since only they still need an actual estimate.
-    function autoWidthSelect(node: HTMLSelectElement, opts: { text: string; minCh: number; maxCh: number }) {
-        const probe = document.createElement("select");
-        probe.className = node.className;
-        probe.style.width = "auto";
-        probe.style.position = "fixed";
-        probe.style.visibility = "hidden";
-        probe.style.left = "-9999px";
-        probe.setAttribute("aria-hidden", "true");
-        probe.tabIndex = -1;
-        document.body.appendChild(probe);
+    //
+    // The options come as a function, read in an effect of their own, so a change re-measures
+    // rather than running the whole attachment (and building the probe) again.
+    type AutoWidthOptions = { text: string; minCh: number; maxCh: number };
+    function autoWidthSelect(getOptions: () => AutoWidthOptions) {
+        return (node: HTMLSelectElement) => {
+            const probe = document.createElement("select");
+            probe.className = node.className;
+            probe.style.width = "auto";
+            probe.style.position = "fixed";
+            probe.style.visibility = "hidden";
+            probe.style.left = "-9999px";
+            probe.setAttribute("aria-hidden", "true");
+            probe.tabIndex = -1;
+            document.body.appendChild(probe);
 
-        function apply(o: typeof opts) {
-            probe.innerHTML = "";
-            const opt = document.createElement("option");
-            opt.textContent = o.text || " ";
-            probe.appendChild(opt);
-            const naturalWidth = probe.getBoundingClientRect().width;
-            const chPx = measureTextPx("0", getComputedStyle(node).font) || 8;
-            const minPx = o.minCh * chPx;
-            const maxPx = o.maxCh * chPx;
-            node.style.width = `${Math.max(minPx, Math.min(maxPx, naturalWidth))}px`;
-        }
-        apply(opts);
-        return {
-            update: apply,
-            destroy() {
-                probe.remove();
-            },
+            $effect(() => {
+                const o = getOptions();
+                probe.innerHTML = "";
+                const opt = document.createElement("option");
+                opt.textContent = o.text || " ";
+                probe.appendChild(opt);
+                const naturalWidth = probe.getBoundingClientRect().width;
+                const chPx = measureTextPx("0", getComputedStyle(node).font) || 8;
+                const minPx = o.minCh * chPx;
+                const maxPx = o.maxCh * chPx;
+                node.style.width = `${Math.max(minPx, Math.min(maxPx, naturalWidth))}px`;
+            });
+            return () => probe.remove();
         };
     }
 
@@ -455,27 +456,24 @@
     // taller as more lines are typed) instead of a fixed row count that leaves blank space.
     // It also sets data-multiline while the text has a line break, live as it's typed, so
     // a textbox can sit beside its name until it needs lines of its own.
-    function autoResizeTextarea(node: HTMLTextAreaElement, value: string) {
-        void value; // only needed so Svelte calls `update` below when it changes externally
-        function resize() {
-            node.dataset.multiline = String(node.value.includes("\n"));
-            node.style.height = "auto";
-            node.style.height = `${node.scrollHeight}px`;
-        }
-        resize();
-        node.addEventListener("input", resize);
-        return {
-            update() {
-                // Re-measures after an external change (an undo, say). Svelte may call this
-                // before it writes the new value into the textbox, so it waits a microtask
-                // rather than measuring the old text. Comparing the new value with node.value
-                // to skip the field's own edits relied on that order too, and a spare
-                // re-measure after a commit is harmless.
-                queueMicrotask(resize);
-            },
-            destroy() {
-                node.removeEventListener("input", resize);
-            },
+    function autoResizeTextarea(getValue: () => string) {
+        return (node: HTMLTextAreaElement) => {
+            function resize() {
+                node.dataset.multiline = String(node.value.includes("\n"));
+                node.style.height = "auto";
+                node.style.height = `${node.scrollHeight}px`;
+            }
+            node.addEventListener("input", resize);
+            // Re-measures after an external change (an undo, say) too. Effects run once the
+            // markup is up to date, so the new value is already in the textbox. $derived, as
+            // every edit replaces all the script's controls: only a textbox whose text changed
+            // should re-measure, since collapsing a tall one can make the panel's scroll jump.
+            const value = $derived(getValue());
+            $effect(() => {
+                void value;
+                resize();
+            });
+            return () => node.removeEventListener("input", resize);
         };
     }
 
@@ -1094,8 +1092,8 @@
                  px-2, a little narrower than btn-xs's own padding, so it fits a
                  375px phone with the count's menu (scripteditor-selection-toolbar). -->
             {#if selectedIndices.size > 0}
-                {@const sel = sortedSelection()}
-                {@const selectionItems = selectionMenuItems(sel)}
+                {const sel = $derived(sortedSelection());}
+                {const selectionItems = $derived(selectionMenuItems(sel));}
                 <div class="flex items-center gap-1 mb-1 px-1 py-1 bg-surface-100-900/60 rounded border border-surface-200-800 text-xs overflow-x-auto">
                     <button
                         type="button"
@@ -1217,15 +1215,15 @@
         <span class="basis-full h-0"></span>
     {/if}
     {#if ctrl.controlType === "label"}
-        {@const nextCtrl = siblingControls[controlIndex + 1]}
-        {@const labelIsRedundant = nextCtrl?.isFunctionParams && matchedFunctionFor(nextCtrl, siblingControls) !== undefined}
+        {const nextCtrl = $derived(siblingControls[controlIndex + 1]);}
+        {const labelIsRedundant = $derived(nextCtrl?.isFunctionParams && matchedFunctionFor(nextCtrl, siblingControls) !== undefined);}
         {#if !labelIsRedundant}
             <span class="text-surface-600-400 select-none">{ctrl.caption ?? ""}</span>
         {/if}
     {:else if ctrl.controlType === "script" && ctrl.attribute != null}
         <!-- Nested script block for commands like for/while/foreach/firsttime -->
-        {@const blockKey = `${siblingScriptId(scriptIndex)}/param/${ctrl.attribute}`}
-        {@const collapsed = collapsedBlocks.has(blockKey)}
+        {const blockKey = $derived(`${siblingScriptId(scriptIndex)}/param/${ctrl.attribute}`);}
+        {const collapsed = $derived(collapsedBlocks.has(blockKey));}
         <div class="{nestedBlockWidth} mt-0.5">
             <!-- The toggle sits in the outdented checkbox column (0.375rem + w-3 + gap-1
                  = 1.375rem), so the caption still lines up with the row's own text. -->
@@ -1261,7 +1259,7 @@
 {/snippet}
 
 {#snippet modeToggle(expression: boolean, accessibleName: string | null, onToggle: () => void)}
-    {@const label = accessibleName ? t("scriptEditor.useExpressionFor", { field: accessibleName }) : t("scriptEditor.useExpression")}
+    {const label = $derived(accessibleName ? t("scriptEditor.useExpressionFor", { field: accessibleName }) : t("scriptEditor.useExpression"));}
     <button
         type="button"
         class="shrink-0 min-w-6 min-h-6 inline-flex items-center justify-center rounded-sm border px-1 text-xs leading-4 italic font-serif {expression
@@ -1280,8 +1278,8 @@
 
 {#snippet valueControl(ctrl: ScriptControlData, scriptIndex: number, siblingControls: ScriptControlData[], controlIndex: number)}
     {#if ctrl.controlType === "expression" && ctrl.simpleEditor != null}
-        {@const simple = inSimpleMode(ctrl, scriptIndex)}
-        {@const names = fieldNames(siblingControls, controlIndex)}
+        {const simple = $derived(inSimpleMode(ctrl, scriptIndex));}
+        {const names = $derived(fieldNames(siblingControls, controlIndex));}
         {#if ctrl.simpleEditor === "boolean"}
             <!-- Boolean: yes / no / expression dropdown (no separate widget). Its options are
                  the values themselves, so it never named the field: the label does. -->
@@ -1393,7 +1391,7 @@
                         rows="1"
                         class="input text-xs py-0.5 px-1 min-w-32 flex-1 resize-none overflow-hidden data-[multiline=true]:basis-[calc(100%_+_var(--row-actions-pad)_-_0.5rem)] data-[multiline=true]:-mr-[calc(var(--row-actions-pad)_-_0.5rem)]"
                         value={toSimpleDisplay(ctrl)}
-                        use:autoResizeTextarea={toSimpleDisplay(ctrl)}
+                        {@attach autoResizeTextarea(() => toSimpleDisplay(ctrl))}
                         onchange={(e) => onSimpleValueChange(scriptIndex, ctrl, (e.target as HTMLTextAreaElement).value)}
                     ></textarea>
                 {:else}
@@ -1440,7 +1438,7 @@
             onclick={() => onSetParam(scriptIndex, ctrl.attribute!, "{}")}
         >+ {ctrl.caption}</button>
     {:else if ctrl.controlType === "textbox" && ctrl.isFunctionPicker}
-        {@const functionOptions = functionPickerOptions()}
+        {const functionOptions = $derived(functionPickerOptions());}
         <Combobox
             value={ctrl.value ?? ""}
             options={functionOptions}
@@ -1458,7 +1456,7 @@
             class={"input text-xs py-0.5 px-1 min-w-16 resize-none overflow-hidden" + (ctrl.expand ? " w-full" : " max-w-48")}
             style={ctrl.colour ? `color: ${ctrl.colour}` : undefined}
             value={ctrl.value ?? ""}
-            use:autoResizeTextarea={ctrl.value ?? ""}
+            {@attach autoResizeTextarea(() => ctrl.value ?? "")}
             onchange={(e) => onSetParam(scriptIndex, ctrl.attribute!, (e.target as HTMLTextAreaElement).value)}
         ></textarea>
     {:else if ctrl.controlType === "textbox" || ctrl.controlType === "richtext"}
@@ -1506,8 +1504,8 @@
 {/snippet}
 
 {#snippet paramListEditor(ctrl: ScriptControlData, scriptIndex: number, siblingControls: ScriptControlData[])}
-    {@const items = parseListItems(ctrl.value)}
-    {@const matchedFn = matchedFunctionFor(ctrl, siblingControls)}
+    {const items = $derived(parseListItems(ctrl.value));}
+    {const matchedFn = $derived(matchedFunctionFor(ctrl, siblingControls));}
     {#if matchedFn}
         <!-- Known, fixed-arity function (see onSelectFunction): one labelled box per declared
              parameter, kept in sync with the signature, instead of the generic +/- list. -->
@@ -1552,12 +1550,12 @@
 {/snippet}
 
 {#snippet switchCasesEditor(ctrl: ScriptControlData, scriptIndex: number)}
-    {@const paramAttribute = ctrl.attribute!}
-    {@const groupKey = caseGroupKey(scriptIndex, paramAttribute)}
-    {@const items = parseListItems(ctrl.value)}
+    {const paramAttribute = $derived(ctrl.attribute!);}
+    {const groupKey = $derived(caseGroupKey(scriptIndex, paramAttribute));}
+    {const items = $derived(parseListItems(ctrl.value));}
     <div class="{nestedBlockWidth} flex flex-col gap-1 mt-0.5">
         {#each items as item (item.key)}
-            {@const expanded = expandedCases.has(`${groupKey}:${item.key}`)}
+            {const expanded = $derived(expandedCases.has(`${groupKey}:${item.key}`));}
             <div class="border border-surface-200-800 rounded">
                 <div class="flex items-center gap-1 px-2 py-1">
                     <button
@@ -1625,9 +1623,9 @@
     overrideKey: string,
     inputClass: string,
 )}
-    {@const templates = templatesFor(expressionType)}
-    {@const tmplData = expressionType && templates.length > 0 ? getExpressionTemplateData(value, expressionType) : null}
-    {@const inTemplateMode = tmplData !== null && !expressionOverrides.has(overrideKey)}
+    {const templates = $derived(templatesFor(expressionType));}
+    {const tmplData = $derived(expressionType && templates.length > 0 ? getExpressionTemplateData(value, expressionType) : null);}
+    {const inTemplateMode = $derived(tmplData !== null && !expressionOverrides.has(overrideKey));}
     {#if templates.length > 0}
         <!-- Template / expression mode toggle - sized to the selected label (not a fixed
              max-width) for the same reason as the object picker below: a native <select>
@@ -1635,11 +1633,11 @@
              staying that wide even once a much shorter condition like "random chance" is picked. -->
         <select
             class="select text-xs py-0 px-1"
-            use:autoWidthSelect={{
+            {@attach autoWidthSelect(() => ({
                 text: inTemplateMode ? tmplData!.templateName : t("scriptEditor.expressionOption"),
                 minCh: 8,
                 maxCh: 36,
-            }}
+            }))}
             value={inTemplateMode ? templateOptionValue(templates.findIndex(tpl => tpl.name === tmplData!.templateName)) : "expression"}
             onchange={(e) => {
                 const v = (e.target as HTMLSelectElement).value;
@@ -1663,7 +1661,7 @@
     {#if inTemplateMode && tmplData}
         <!-- Template controls (e.g. object picker for Got(#object#)) -->
         {#each tmplData.controls as ctrl, ci (ctrl.name)}
-            {@const names = fieldNames(tmplData.controls, ci)}
+            {const names = $derived(fieldNames(tmplData.controls, ci));}
             {#if ctrl.breakBefore}
                 <!-- <breakbefore/> - see the matching break in the script controls loop above. -->
                 <span class="basis-full h-0"></span>
@@ -1672,7 +1670,7 @@
                 <!-- Static caption between controls, e.g. RandomChance's "% of the time" -->
                 <span class="text-surface-600-400 select-none">{ctrl.caption ?? ""}</span>
             {:else if ctrl.simpleEditor === "boolean"}
-                {@const boolSimple = inTemplateParamSimpleMode(overrideKey, ctrl)}
+                {const boolSimple = $derived(inTemplateParamSimpleMode(overrideKey, ctrl));}
                 <!-- Boolean: yes / no / expression dropdown, no separate widget - mirrors
                      valueControl's non-template boolean handling. -->
                 {@render fieldNameLabel(names.visible)}
@@ -1706,8 +1704,8 @@
                     />
                 {/if}
             {:else if ctrl.simpleEditor}
-                {@const paramKey = templateParamKey(overrideKey, ctrl.name)}
-                {@const paramSimple = inTemplateParamSimpleMode(overrideKey, ctrl)}
+                {const paramKey = $derived(templateParamKey(overrideKey, ctrl.name));}
+                {const paramSimple = $derived(inTemplateParamSimpleMode(overrideKey, ctrl));}
                 <!-- Name + fx toggle - every simple editor gets one, since even a plain
                      quoted-string field (e.g. GetBoolean's "flag name") needs an escape hatch to
                      an arbitrary expression, not just object/number pickers whose own widget
@@ -1799,8 +1797,8 @@
 {/snippet}
 
 {#snippet ifBlock(script: ScriptNodeData, i: number)}
-    {@const thenKey = `${script.id}/then`}
-    {@const thenCollapsed = collapsedBlocks.has(thenKey)}
+    {const thenKey = $derived(`${script.id}/then`);}
+    {const thenCollapsed = $derived(collapsedBlocks.has(thenKey));}
     <div class="px-2 py-1 text-xs {rowActionsPadding}">
         <!-- If condition - the only line the hover action cluster can overlap -->
         <div class="flex items-center gap-1 flex-wrap pr-[calc(var(--row-actions-pad)_-_0.5rem)]">
@@ -1835,8 +1833,8 @@
 
         <!-- Else-if blocks -->
         {#each script.elseIfClauses ?? [] as elseIf, ei (elseIf.id)}
-            {@const elseIfKey = `${script.id}/elseif/${elseIf.id}`}
-            {@const elseIfCollapsed = collapsedBlocks.has(elseIfKey)}
+            {const elseIfKey = $derived(`${script.id}/elseif/${elseIf.id}`);}
+            {const elseIfCollapsed = $derived(collapsedBlocks.has(elseIfKey));}
             <div class="mt-1 {nestedBlockOutdent} flex items-center gap-1 flex-wrap">
                 {@render collapseToggle(elseIfKey, elseIfCollapsed)}
                 <span class="text-surface-600-400 font-medium select-none">{t("scriptEditor.elseIfKeyword")}</span>
@@ -1874,8 +1872,8 @@
 
         <!-- Else block -->
         {#if script.elseScripts !== null && script.elseScripts !== undefined}
-            {@const elseKey = `${script.id}/else`}
-            {@const elseCollapsed = collapsedBlocks.has(elseKey)}
+            {const elseKey = $derived(`${script.id}/else`);}
+            {const elseCollapsed = $derived(collapsedBlocks.has(elseKey));}
             <div class="mt-1 {nestedBlockOutdent} flex items-center gap-1">
                 {@render collapseToggle(elseKey, elseCollapsed)}
                 <span class="text-surface-600-400 font-medium select-none">{t("scriptEditor.elseKeyword")}</span>

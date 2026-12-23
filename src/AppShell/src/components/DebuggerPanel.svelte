@@ -59,7 +59,7 @@
     });
 </script>
 
-<section class="debugger-panel flex min-h-0 min-w-0 flex-1 flex-col bg-surface-50-950 px-3 pt-1.5 pb-2" class:waiting={!ready} aria-labelledby="debugger-panel-title">
+<section class={["debugger-panel flex min-h-0 min-w-0 flex-1 flex-col bg-surface-50-950 px-3 pt-1.5 pb-2", { waiting: !ready }]} aria-labelledby="debugger-panel-title">
     <!-- The Debugger draws itself in here (debugger.ts), with the title and close button from the
          holder on its tab row. Kept while there's no game, so its tab, selection and column widths
          are still there when the next one starts: only its tabs and panes are hidden then. -->

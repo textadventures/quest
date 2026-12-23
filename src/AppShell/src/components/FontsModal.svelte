@@ -12,7 +12,7 @@
     } from "#lib/fonts.js";
     import { setAttribute, removeAttribute } from "#lib/editor-store.js";
     import { confirmDialog } from "#lib/confirm.js";
-    import { trapFocus } from "#lib/actions/trapFocus.js";
+    import { trapFocus } from "#lib/attachments/trapFocus.js";
     import { hasMessage, t } from "#lib/i18n/index.js";
     import { docsUrlForPath } from "#lib/docs-links.js";
 
@@ -270,7 +270,7 @@
     class="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4"
     onclick={e => { if (e.target === e.currentTarget) oncancel(); }}
     onkeydown={handleKeydown}
-    use:trapFocus
+    {@attach trapFocus}
     data-fonts-modal
 >
     <!-- A fixed height, so the dialog doesn't change size and jump about as a search changes the list -->
@@ -284,7 +284,7 @@
             <section class="flex flex-col gap-1" aria-labelledby="game-fonts-heading">
                 <h3 id="game-fonts-heading" class="text-xs font-semibold uppercase tracking-wide text-surface-600-400">{t("fontsModal.inGame")}</h3>
                 {#each $gameFonts as font (font.file)}
-                    {@const using = usedFor(font)}
+                    {const using = $derived(usedFor(font));}
                     <div class="font-row" data-game-font-row={font.family}>
                         <span class="flex-1 min-w-0">
                             <span class="block text-lg truncate" style:font-family={font.stack}>{font.family}</span>
@@ -311,7 +311,7 @@
                 <h3 id="add-font-heading" class="text-xs font-semibold uppercase tracking-wide text-surface-600-400">{t("fontsModal.addHeading")}</h3>
                 <input bind:this={fileInput} type="file" accept={FONT_FILE_ACCEPT} multiple class="hidden" onchange={chooseFiles} data-font-file-input />
                 {#if localFont}
-                    {@const font = localFont}
+                    {const font = $derived(localFont);}
                     <div class="flex flex-col gap-3" data-local-font>
                         <div class="flex items-center justify-between gap-2">
                             <label class="flex flex-col gap-1 text-xs text-surface-600-400 flex-1 min-w-0">
@@ -366,7 +366,7 @@
                     <p class="text-sm">{t("fontsModal.offline")}</p>
                     <button type="button" class="btn btn-xs preset-tonal self-start" onclick={() => fileInput?.click()}>{t("fontsModal.fromFile")}</button>
                 {:else if chosen}
-                    {@const font = chosen}
+                    {const font = $derived(chosen);}
                     <div class="flex flex-col gap-3">
                         <div class="flex items-baseline justify-between gap-2">
                             <span class="text-lg font-semibold">{font.family}</span>

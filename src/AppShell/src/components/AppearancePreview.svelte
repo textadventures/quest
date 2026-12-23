@@ -58,7 +58,7 @@
 </script>
 
 {#snippet object(scheme: SchemeLook, index: number)}
-    {@const item = objects[index]}
+    {const item = $derived(objects[index]);}
     {#if links}<span class="appearance-link-wrap"><button
         type="button"
         class="appearance-link"

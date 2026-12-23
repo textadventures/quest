@@ -142,12 +142,13 @@
 <div class="relative px-3 py-1.5">
     <ul bind:this={list} class="flex flex-col gap-1" aria-label={caption ?? undefined} data-ordered-list={source}>
         {#each items as item, index (item.id)}
-            {@const name = label(item.id)}
+            {const name = $derived(label(item.id));}
             <li
-                class="flex items-center gap-1.5 rounded-container border border-surface-200-800 bg-surface-50-950 pl-1 pr-1 min-h-8"
-                class:opacity-60={!item.shown}
-                class:ordered-list-dragging={dragging?.id === item.id}
-                class:ordered-list-gap={item.shown && hasGap(item.id)}
+                class={["flex items-center gap-1.5 rounded-container border border-surface-200-800 bg-surface-50-950 pl-1 pr-1 min-h-8", {
+                    "opacity-60": !item.shown,
+                    "ordered-list-dragging": dragging?.id === item.id,
+                    "ordered-list-gap": item.shown && hasGap(item.id),
+                }]}
                 data-item={item.id}
                 data-shown={item.shown}
             >
@@ -184,7 +185,7 @@
                     </label>
                 {/if}
                 {#if item.shown && blankLineAfter && setBool}
-                    {@const gap = hasGap(item.id)}
+                    {const gap = $derived(hasGap(item.id));}
                     <button
                         type="button"
                         class="btn-icon btn-icon-sm {gap ? "preset-tonal-primary" : "hover:preset-tonal text-surface-500"}"

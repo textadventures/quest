@@ -205,11 +205,11 @@
                 </thead>
                 <tbody>
                     {#each verbs as attr (attr.name)}
-                        {@const isSelected = selectedAttrName === attr.name}
-                        {@const display = verbPatternByAttribute.get(attr.name) ?? attr.name}
+                        {const isSelected = $derived(selectedAttrName === attr.name);}
+                        {const display = $derived(verbPatternByAttribute.get(attr.name) ?? attr.name);}
                         <!-- The attribute name is what do and HasScript take, and often differs from
                              what the author typed ("sit on" is stored as sit), so show it. -->
-                        {@const storedAs = display === attr.name ? null : t("verbsEditor.storedAs", { name: attr.name })}
+                        {const storedAs = $derived(display === attr.name ? null : t("verbsEditor.storedAs", { name: attr.name }));}
                         <tr
                             class="border-b border-surface-100-900 cursor-pointer
                                 {isSelected ? "bg-primary-100-900" : "hover:bg-surface-100-900"}"
@@ -290,7 +290,7 @@
             {/if}
         </div>
         {#if selectedAttr}
-            {@const attr = selectedAttr}
+            {const attr = $derived(selectedAttr);}
             <div class="p-3 flex flex-col gap-2 overflow-y-auto">
                 <div class="font-medium text-surface-700-300 truncate flex-shrink-0" title={verbPatternByAttribute.get(attr.name) ?? attr.name}>
                     {verbPatternByAttribute.get(attr.name) ?? attr.name}

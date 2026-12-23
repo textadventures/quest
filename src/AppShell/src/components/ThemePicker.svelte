@@ -60,14 +60,13 @@
 
 <div class="theme-picker">
     {#each options as opt, i (opt.value)}
-        {@const preview = previewOf.get(opt.value)}
-        {@const font = preview?.font ?? "Georgia, serif"}
-        {@const chosen = opt.value === value}
+        {const preview = $derived(previewOf.get(opt.value));}
+        {const font = $derived(preview?.font ?? "Georgia, serif");}
+        {const chosen = $derived(opt.value === value);}
         <button
             bind:this={buttons[i]}
             type="button"
-            class="theme-card"
-            class:chosen
+            class={["theme-card", { chosen }]}
             aria-pressed={chosen}
             tabindex={i === tabIndex ? 0 : -1}
             data-theme-value={opt.value}

@@ -354,7 +354,7 @@
                 {/snippet}
             </DropdownMenu>
         {/if}
-        <button type="button" class="map-panel-info inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-100-800 hover:text-primary-600-400" class:map-panel-info-on={showNote} title={t("mapPanel.about")} aria-label={t("mapPanel.about")} aria-expanded={showNote} aria-controls="map-panel-note" onclick={() => { showNote = !showNote; }}>
+        <button type="button" class={["map-panel-info inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-100-800 hover:text-primary-600-400", { "map-panel-info-on": showNote }]} title={t("mapPanel.about")} aria-label={t("mapPanel.about")} aria-expanded={showNote} aria-controls="map-panel-note" onclick={() => { showNote = !showNote; }}>
             <Info size={14} />
         </button>
         <button type="button" class="map-panel-fit inline-flex size-6 items-center justify-center rounded-container text-surface-600-400 hover:bg-surface-100-800 hover:text-primary-600-400" title={t("mapPanel.fit")} aria-label={t("mapPanel.fit")} onclick={() => map?.fit()}>
@@ -383,7 +383,7 @@
         {/if}
     </div>
     <!-- Under the header, so it has the width to say it; opens the list of problems -->
-    <div class="border-b border-surface-200-800" class:hidden={overlapCount === 0 && conflictCount === 0}>
+    <div class={["border-b border-surface-200-800", { hidden: overlapCount === 0 && conflictCount === 0 }]}>
         <button type="button" class="map-panel-status flex w-full items-center gap-1 px-3 py-1 text-left text-xs text-warning-600-400 hover:bg-surface-100-900" aria-expanded={showProblems} aria-controls="map-panel-problems" onclick={() => { showProblems = !showProblems; }}>
             <span role="status" class="min-w-0 flex-1">{#if overlapCount > 0 || conflictCount > 0}<TriangleAlert size={12} class="inline align-[-2px]" />
                 {[

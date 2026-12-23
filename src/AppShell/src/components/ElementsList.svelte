@@ -250,8 +250,8 @@
                     {/if}
                 </div>
             {:else}
-                {@const item = row.item}
-                {@const i = row.index}
+                {const item = $derived(row.item);}
+                {const i = $derived(row.index);}
                 <div class="group relative border border-surface-200-800 rounded mb-1 bg-surface-50-950 flex items-center {row.grouped ? "ml-3 border-l-2 border-l-primary-300-700" : ""}">
                     <label class="flex items-center pt-1 pb-1 pl-1.5 pr-0.5 cursor-pointer flex-shrink-0">
                         <input
@@ -268,7 +268,7 @@
                         onclick={() => selectNode(item.key)}
                     >
                         {#if isObjectList}
-                            {@const Icon = nodeIcon(item.key, item.nodeType)}
+                            {const Icon = $derived(nodeIcon(item.key, item.nodeType));}
                             <Icon size={13} class="flex-shrink-0 opacity-70" />
                         {/if}
                         <span class="truncate">{item.text}</span>
@@ -312,7 +312,7 @@
 
     <!-- Selection toolbar -->
     {#if activeSelection.length > 0}
-        {@const sel = activeSelection}
+        {const sel = $derived(activeSelection);}
         <div class="flex items-center gap-1 mt-1 px-1 py-1 bg-surface-100-900 rounded border border-surface-200-800 text-xs">
             <button
                 type="button"
@@ -321,7 +321,7 @@
                 onclick={onDeleteSelected}
             >{t("common.delete")}</button>
             {#if sel.length === 1}
-                {@const idx = items.findIndex(i => i.key === sel[0])}
+                {const idx = $derived(items.findIndex(i => i.key === sel[0]));}
                 <span class="w-px h-4 bg-surface-300-700 mx-0.5"></span>
                 <button
                     type="button"

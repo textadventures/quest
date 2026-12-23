@@ -116,7 +116,7 @@
             class="map-add-exit-room input w-full px-1.5 py-0.5 text-xs"
         />
     {/if}
-    <label class="flex cursor-pointer items-center gap-1.5" class:opacity-60={!backFree}>
+    <label class={["flex cursor-pointer items-center gap-1.5", { "opacity-60": !backFree }]}>
         <input type="checkbox" class="map-add-exit-back checkbox size-3.5" bind:checked={createBack} disabled={!backFree} />
         {t("exitsEditor.alsoCreateReturnExit")}
     </label>

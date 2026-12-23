@@ -860,7 +860,7 @@
 </div>
 
 {#snippet nodeActions(node: HierNode)}
-    {@const opts = nodeMenuOptions(node)}
+    {const opts = $derived(nodeMenuOptions(node));}
     {#if opts.length > 0}
         <!-- Not a button: a tree row can't hold controls of its own (nested-interactive), so this
              is for the mouse, and the keyboard opens the same menu with the Menu key or
@@ -878,7 +878,7 @@
 {/snippet}
 
 {#snippet treeNode(node: HierNode, indexPath: number[])}
-    {@const Icon = nodeIcon(node.id, node.nodeType)}
+    {const Icon = $derived(nodeIcon(node.id, node.nodeType));}
     <TreeView.NodeProvider value={{ node, indexPath }}>
         {#if node.children}
             <TreeView.Branch>

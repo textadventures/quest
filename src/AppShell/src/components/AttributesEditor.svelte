@@ -495,8 +495,8 @@
                     </thead>
                     <tbody bind:this={attrTbodyEl}>
                         {#each sortedAttributes as attr (attr.name)}
-                            {@const dimmed = attr.isInherited || attr.isDefaultType}
-                            {@const isSelected = selectedAttrName === attr.name}
+                            {const dimmed = $derived(attr.isInherited || attr.isDefaultType);}
+                            {const isSelected = $derived(selectedAttrName === attr.name);}
                             <tr
                                 class="border-b border-surface-100-900 cursor-pointer outline-none
                                     focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500
@@ -548,10 +548,7 @@
              space up front. -->
         <div
             bind:this={panelEl}
-            class="w-full @2xl:w-[var(--panel-width)] @2xl:flex-shrink-0 @2xl:min-h-0 flex flex-col overflow-hidden"
-            class:flex-1={!!selectedAttr}
-            class:min-h-0={!!selectedAttr}
-            class:flex-shrink-0={!selectedAttr}
+            class={["w-full @2xl:w-[var(--panel-width)] @2xl:flex-shrink-0 @2xl:min-h-0 flex flex-col overflow-hidden", selectedAttr ? "flex-1 min-h-0" : "flex-shrink-0"]}
             style="--panel-width: {panelWidth}px"
         >
             <div class="px-3 py-1.5 border-b border-surface-100-900 font-semibold text-surface-600-400 uppercase tracking-wide flex-shrink-0 flex items-center justify-between">
@@ -567,7 +564,7 @@
                 {/if}
             </div>
             {#if selectedAttr}
-                {@const attr = selectedAttr}
+                {const attr = $derived(selectedAttr);}
                 <div class="p-3 flex flex-col gap-2 overflow-y-auto flex-1 min-h-0">
                     <div class="font-medium text-surface-700-300 truncate flex-shrink-0" title={attr.name}>{attr.name}</div>
 
@@ -606,9 +603,7 @@
 
                     <!-- Value editor -->
                     <div
-                        class="flex flex-col gap-1"
-                        class:flex-1={attr.type === "string" || attr.type === "simplepattern"}
-                        class:min-h-0={attr.type === "string" || attr.type === "simplepattern"}
+                        class={["flex flex-col gap-1", (attr.type === "string" || attr.type === "simplepattern") && "flex-1 min-h-0"]}
                     >
                         <span class="text-surface-600-400 uppercase tracking-wide text-xs flex-shrink-0">{t("propertyEditor.valueFallback")}</span>
                         {#if attr.type === "null"}

@@ -202,7 +202,7 @@
 
 <div class="flex items-center gap-1 shrink-0">
     {#each commands as cmd (cmd.command)}
-        {@const Icon = PINNED_ICONS[cmd.insertBefore]}
+        {const Icon = $derived(PINNED_ICONS[cmd.insertBefore]);}
         {#if Icon}
             <button
                 type="button"
