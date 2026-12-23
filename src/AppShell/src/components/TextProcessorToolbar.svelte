@@ -133,7 +133,11 @@
         initialText: string;
         range: { start: number; end: number };
     }
+    // Closing the picker leaves activeLinkCommand as it is. The picker's props read from it, and
+    // they're still read while the picker is being removed: that takes the focus off its target
+    // box, whose blur handler looks up its options.
     let activeLinkCommand = $state<ActiveLinkCommand | null>(null);
+    let linkPickerOpen = $state(false);
 
     // Entry point for every toolbar/menu command: link commands (see LINK_COMMANDS) open the
     // picker modal, everything else keeps the old immediate wrap-the-selection insert.
@@ -161,13 +165,14 @@
             initialText: textarea?.value.substring(start, end) ?? "",
             range: { start, end },
         };
+        linkPickerOpen = true;
     }
 
     function confirmLinkCommand(target: string, text: string) {
         if (!activeLinkCommand) return;
         const { config, range } = activeLinkCommand;
         insertComposedText(range, config.format(target, text));
-        activeLinkCommand = null;
+        linkPickerOpen = false;
     }
 
     // Commands not covered by PINNED_ICONS go into the "Insert" dropdown, grouped by
@@ -234,7 +239,7 @@
     ><CircleQuestionMark size={14} aria-hidden="true" /></a>
 </div>
 
-{#if activeLinkCommand}
+{#if linkPickerOpen && activeLinkCommand}
     <LinkPickerModal
         title={activeLinkCommand.title}
         targetLabel={activeLinkCommand.config.targetLabel}
@@ -244,6 +249,6 @@
         textLabel={activeLinkCommand.config.textLabel}
         initialText={activeLinkCommand.initialText}
         onconfirm={confirmLinkCommand}
-        oncancel={() => { activeLinkCommand = null; }}
+        oncancel={() => { linkPickerOpen = false; }}
     />
 {/if}
