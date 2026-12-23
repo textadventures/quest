@@ -465,9 +465,12 @@
             }
             node.addEventListener("input", resize);
             // Re-measures after an external change (an undo, say) too. Effects run once the
-            // markup is up to date, so the new value is already in the textbox.
+            // markup is up to date, so the new value is already in the textbox. $derived, as
+            // every edit replaces all the script's controls: only a textbox whose text changed
+            // should re-measure, since collapsing a tall one can make the panel's scroll jump.
+            const value = $derived(getValue());
             $effect(() => {
-                getValue();
+                void value;
                 resize();
             });
             return () => node.removeEventListener("input", resize);
