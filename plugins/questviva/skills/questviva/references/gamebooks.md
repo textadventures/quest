@@ -7,7 +7,7 @@ Gamebook mode still works but gets no new features. If someone wants to start a 
 ## The file
 
 ```xml
-<asl version="610" templatetype="gamebook">
+<asl version="620" templatetype="gamebook">
   <include ref="GamebookCore.aslx" />
   <game name="The Lighthouse">
     <gameid>3f6c1d92-4b88-4a7e-9c55-2ad0f1e7b634</gameid>
