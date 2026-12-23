@@ -21,6 +21,7 @@
     import DictionaryEditor from "./DictionaryEditor.svelte";
     import ScriptDictionaryEditor from "./ScriptDictionaryEditor.svelte";
     import { t } from "#lib/i18n/index.js";
+    import { dragPanelSplitter, MIN_LIST_WIDTH } from "#lib/split-panel.js";
 
     // Some elements (e.g. the game element's "Status attributes" string
     // dictionary) have other controls alongside the "attributes" control on
@@ -114,30 +115,11 @@
         objectNames = getObjectNames() ?? [];
     });
 
-    // Resizable splitter (pointer events, not mouse — same pattern as
-    // routes/edit/+page.svelte's handleSplitterPointerDown, so iPad-width
-    // touch devices can drag it too)
+    // Resizable splitter (shared with VerbsEditor)
     let panelWidth = $state(360);
 
     function onSplitterPointerDown(e: PointerEvent) {
-        e.preventDefault();
-        const startX = e.clientX;
-        const startWidth = panelWidth;
-        document.body.style.cursor = "col-resize";
-        document.body.style.userSelect = "none";
-
-        function onMove(moveEvent: PointerEvent) {
-            const next = startWidth + (startX - moveEvent.clientX);
-            panelWidth = Math.max(180, Math.min(900, next));
-        }
-        function onUp() {
-            document.removeEventListener("pointermove", onMove);
-            document.removeEventListener("pointerup", onUp);
-            document.body.style.cursor = "";
-            document.body.style.userSelect = "";
-        }
-        document.addEventListener("pointermove", onMove);
-        document.addEventListener("pointerup", onUp);
+        if (panelEl) dragPanelSplitter(e, panelEl, width => { panelWidth = width; });
     }
 
     // Scroll the (possibly stacked-below) assignment panel into view whenever
@@ -495,8 +477,8 @@
                     </thead>
                     <tbody bind:this={attrTbodyEl}>
                         {#each sortedAttributes as attr (attr.name)}
-                            {@const dimmed = attr.isInherited || attr.isDefaultType}
-                            {@const isSelected = selectedAttrName === attr.name}
+                            {const dimmed = $derived(attr.isInherited || attr.isDefaultType);}
+                            {const isSelected = $derived(selectedAttrName === attr.name);}
                             <tr
                                 class="border-b border-surface-100-900 cursor-pointer outline-none
                                     focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500
@@ -548,11 +530,8 @@
              space up front. -->
         <div
             bind:this={panelEl}
-            class="w-full @2xl:w-[var(--panel-width)] @2xl:flex-shrink-0 @2xl:min-h-0 flex flex-col overflow-hidden"
-            class:flex-1={!!selectedAttr}
-            class:min-h-0={!!selectedAttr}
-            class:flex-shrink-0={!selectedAttr}
-            style="--panel-width: {panelWidth}px"
+            class={["w-full @2xl:w-[var(--panel-width)] @2xl:max-w-[calc(100%_-_var(--min-list-width))] @2xl:flex-shrink-0 @2xl:min-h-0 flex flex-col overflow-hidden", selectedAttr ? "flex-1 min-h-0" : "flex-shrink-0"]}
+            style="--panel-width: {panelWidth}px; --min-list-width: {MIN_LIST_WIDTH}px"
         >
             <div class="px-3 py-1.5 border-b border-surface-100-900 font-semibold text-surface-600-400 uppercase tracking-wide flex-shrink-0 flex items-center justify-between">
                 <span>{t("attributesEditor.assignmentHeader")}</span>
@@ -567,7 +546,7 @@
                 {/if}
             </div>
             {#if selectedAttr}
-                {@const attr = selectedAttr}
+                {const attr = $derived(selectedAttr);}
                 <div class="p-3 flex flex-col gap-2 overflow-y-auto flex-1 min-h-0">
                     <div class="font-medium text-surface-700-300 truncate flex-shrink-0" title={attr.name}>{attr.name}</div>
 
@@ -606,9 +585,7 @@
 
                     <!-- Value editor -->
                     <div
-                        class="flex flex-col gap-1"
-                        class:flex-1={attr.type === "string" || attr.type === "simplepattern"}
-                        class:min-h-0={attr.type === "string" || attr.type === "simplepattern"}
+                        class={["flex flex-col gap-1", (attr.type === "string" || attr.type === "simplepattern") && "flex-1 min-h-0"]}
                     >
                         <span class="text-surface-600-400 uppercase tracking-wide text-xs flex-shrink-0">{t("propertyEditor.valueFallback")}</span>
                         {#if attr.type === "null"}

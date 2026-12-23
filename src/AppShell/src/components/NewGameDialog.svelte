@@ -12,7 +12,7 @@
     import { getGameTemplates } from "#lib/game-templates.js";
     import type { GameTemplate } from "#lib/game-templates.js";
     import { loadWasm } from "#lib/wasm.js";
-    import { trapFocus } from "#lib/actions/trapFocus.js";
+    import { trapFocus } from "#lib/attachments/trapFocus.js";
     import { t, locale } from "#lib/i18n/index.js";
     import { SQUIFFY_URL } from "#lib/squiffy-links.js";
 
@@ -192,7 +192,7 @@
     class="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4"
     onclick={onBackdropClick}
     onkeydown={handleKeydown}
-    use:trapFocus
+    {@attach trapFocus}
 >
     <div class="card bg-surface-50-950 rounded-xl shadow-xl w-full max-w-md p-6 flex flex-col gap-4 max-h-full overflow-y-auto">
         <h2 id="new-game-heading" class="text-base font-semibold">{t("openPage.newGame")}</h2>

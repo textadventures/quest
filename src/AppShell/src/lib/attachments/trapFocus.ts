@@ -36,10 +36,8 @@ export function trapFocus(node: HTMLElement) {
 
     node.addEventListener("keydown", onKeydown);
 
-    return {
-        destroy() {
-            node.removeEventListener("keydown", onKeydown);
-            previouslyFocused?.focus();
-        },
+    return () => {
+        node.removeEventListener("keydown", onKeydown);
+        previouslyFocused?.focus();
     };
 }

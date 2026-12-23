@@ -66,11 +66,7 @@
 
     function portal(node: HTMLElement) {
         document.body.appendChild(node);
-        return {
-            destroy() {
-                node.remove();
-            },
-        };
+        return () => node.remove();
     }
 
     let hasEmptyOption = $derived(options.some(o => o.value === ""));
@@ -301,7 +297,7 @@
     {#if open && filtered.length > 0}
         <div
             bind:this={listboxEl}
-            use:portal
+            {@attach portal}
             style={popoverStyle}
             id="{uid}-listbox"
             role="listbox"

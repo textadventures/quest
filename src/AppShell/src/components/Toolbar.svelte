@@ -318,7 +318,7 @@
                             aria-label={t("backupReminder.chipTitle")}
                         ><Download size={13} /> <span class="hidden lg:inline">{t("toolbar.saved")}</span></button>
                     {:else if $gameFilename}
-                        <span class="save-chip save-chip-saved shrink-0" class:save-chip-wide-only={notBackedUpChipShown}><Check size={13} /> <span class="hidden lg:inline">{t("toolbar.saved")}</span></span>
+                        <span class={["save-chip save-chip-saved shrink-0", { "save-chip-wide-only": notBackedUpChipShown }]}><Check size={13} /> <span class="hidden lg:inline">{t("toolbar.saved")}</span></span>
                     {/if}
                 </span>
                 <!-- A local draft with changes no backup has: saved, but only in this browser,
@@ -328,8 +328,7 @@
                 {#if notBackedUpChipShown}
                     <button
                         type="button"
-                        class="save-chip save-chip-not-backed-up shrink-0"
-                        class:save-chip-wide-only={!saveStateQuiet}
+                        class={["save-chip save-chip-not-backed-up shrink-0", { "save-chip-wide-only": !saveStateQuiet }]}
                         onclick={handleBackup}
                         disabled={saving}
                         title={t("toolbar.notBackedUpTitle")}
@@ -389,7 +388,7 @@
                 {#if !$isGamebook}
                     <!-- The room map, beside the properties (MapPanel). Not while the raw XML panel
                          is open, which takes the place of the whole workspace. -->
-                    <button type="button" class="toolbar-icon-btn toolbar-map-btn !hidden md:!inline-flex" class:toolbar-icon-btn-on={$mapPanelOpen} onclick={() => mapPanelOpen.update(open => !open)} disabled={$codeViewPanelOpen} title={t("toolbar.map")} aria-label={t("toolbar.map")} aria-pressed={$mapPanelOpen}><MapIcon size={16} /></button>
+                    <button type="button" class={["toolbar-icon-btn toolbar-map-btn !hidden md:!inline-flex", { "toolbar-icon-btn-on": $mapPanelOpen }]} onclick={() => mapPanelOpen.update(open => !open)} disabled={$codeViewPanelOpen} title={t("toolbar.map")} aria-label={t("toolbar.map")} aria-pressed={$mapPanelOpen}><MapIcon size={16} /></button>
                 {/if}
                 <div class="toolbar-divider hidden md:block"></div>
                 {#if $gameFilename}

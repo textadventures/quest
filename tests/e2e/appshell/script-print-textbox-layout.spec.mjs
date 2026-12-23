@@ -2,7 +2,7 @@
 // its hover buttons (↑ ↓ × ⋯), and that room has to fit all four, or ↑ sits on top
 // of the expression box's own button. The message textbox sits beside "Print"
 // while it's one line, and takes a full-width line of its own below once it has a
-// line break: that line is clear of the buttons, so it doesn't keep room for them.
+// line break or its text wraps: that line is clear of the buttons, so it doesn't keep room for them.
 // The script's ⋯ menu, beside Add script and Code view, opens from its left edge.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
@@ -69,8 +69,54 @@ test('script-print-textbox-layout', async ({ baseURL }) => {
         if (l.textarea.height > 30) throw new Error(`After undo, the textbox should be one line tall again (height ${l.textarea.height})`);
         console.log('PASS: undo back to one line puts the message beside Print again');
 
-        // Redo it, for the expression-mode check below.
-        await page.click('button[title="Redo"]');
+        // Text that wraps moves it below too, as it's typed, without losing the cursor.
+        const isBelow = l => l.textarea.top >= l.fx.bottom;
+        const expectBelow = async (what, expected) => {
+            await page.waitForFunction(want => {
+                const rowEl = document.querySelector('.script-row');
+                const below = rowEl.querySelector('textarea').getBoundingClientRect().top
+                    >= rowEl.querySelector('[data-mode-toggle]').getBoundingClientRect().bottom;
+                return below === want;
+            }, expected, { timeout: 5000 }).catch(() => { throw new Error(`${what}: expected the message ${expected ? 'below' : 'beside'} Print`); });
+        };
+        const oneLineHeight = l.textarea.height;
+        await textarea.click();
+        await page.keyboard.press('End');
+        let typed = 'ok';
+        while (!isBelow(await layout())) {
+            if (typed.length > 600) throw new Error('A message that wraps should go below Print');
+            await page.keyboard.type(' blah');
+            typed += ' blah';
+            l = await layout();
+            if (!isBelow(l) && l.textarea.height > oneLineHeight + 1) throw new Error('A wrapped message should not stay beside Print');
+        }
+        await page.keyboard.type(' end');
+        typed += ' end';
+        if (await textarea.inputValue() !== typed) throw new Error(`Typing should carry on where it was after the textbox moves (got ${JSON.stringify(await textarea.inputValue())})`);
+        l = await layout();
+        if (!isBelow(l)) throw new Error('A wrapped message should stay below Print as more is typed');
+        if (l.row.right - l.textarea.right > 12) throw new Error('A wrapped message should reach the row\'s right edge');
+        console.log('PASS: a message goes below Print as soon as it wraps');
+
+        // Deleting back to one line puts it beside Print again.
+        await textarea.fill('A short message');
+        await expectBelow('Shortened message', false);
+
+        // So does the row's width: this fits on one line only in the wide window.
+        await textarea.fill('A message that fits on one line in a wide window');
+        await textarea.blur();
+        await expectBelow('Narrow window', true);
+        await page.setViewportSize({ width: 1800, height: 800 });
+        await expectBelow('Wide window', false);
+        await page.setViewportSize({ width: 1100, height: 800 });
+        await expectBelow('Narrow window again', true);
+        const fits = await textarea.evaluate(t => t.scrollHeight <= t.clientHeight + 1);
+        if (!fits) throw new Error('A message should be tall enough for its text after the window narrows');
+        console.log('PASS: the message moves as the window\'s width changes');
+
+        // Back to a message with a line break, for the expression-mode check below.
+        await textarea.fill('ok\nyes');
+        await textarea.blur();
         await page.waitForFunction(() => document.querySelector('.script-row textarea')?.value.includes('\n'), null, { timeout: 5000 });
 
         // Expression mode: the expression box's button stays clear of ↑ ↓ × ⋯.

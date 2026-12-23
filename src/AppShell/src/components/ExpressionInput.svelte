@@ -71,11 +71,7 @@
 
     function portal(node: HTMLElement) {
         document.body.appendChild(node);
-        return {
-            destroy() {
-                node.remove();
-            },
-        };
+        return () => node.remove();
     }
 
     // Opens downward by default, flipping upward when there isn't room below — mirrors
@@ -222,7 +218,7 @@
         {#if open}
             <div
                 bind:this={popoverRootEl}
-                use:portal
+                {@attach portal}
                 style={popoverStyle}
                 class="z-50 w-64 max-h-72 flex flex-col rounded border border-surface-200-800 bg-white dark:bg-surface-800 shadow-lg"
             >

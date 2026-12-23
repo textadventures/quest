@@ -223,14 +223,13 @@
                     <div class="font-picker-divider" role="presentation"></div>
                 {/if}
                 {#each group.options as option (option.key)}
-                    {@const index = options.indexOf(option)}
+                    {const index = $derived(options.indexOf(option));}
                     <div
                         id={`${id}-${index}`}
                         role="option"
                         tabindex="-1"
                         aria-selected={option.key === selectedKey}
-                        class="font-picker-option"
-                        class:active={index === active}
+                        class={["font-picker-option", { active: index === active }]}
                         data-index={index}
                         data-font-option={option.label}
                         onclick={(e) => {

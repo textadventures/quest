@@ -449,10 +449,10 @@
             </a>
         {/if}
 
-        {@const activeTabInfo = $selectedData.tabs.find(tab => tab.caption === activeTab)}
+        {const activeTabInfo = $derived($selectedData.tabs.find(tab => tab.caption === activeTab));}
         {#if activeTabInfo?.leftoverFeature && $selectedKey}
-            {@const feature = activeTabInfo.leftoverFeature}
-            {@const featureOwner = activeTabInfo.leftoverFeatureOnGame ? "game" : $selectedKey}
+            {const feature = $derived(activeTabInfo.leftoverFeature);}
+            {const featureOwner = $derived(activeTabInfo.leftoverFeatureOnGame ? "game" : $selectedKey);}
             <div class="mx-3 mt-2 flex flex-wrap items-center gap-2 rounded-container border border-warning-300-700 bg-warning-100-900 px-2 py-1.5 text-xs flex-shrink-0">
                 <span class="flex-1 min-w-48">{t(activeTabInfo.leftoverFeatureOnGame ? "propertyEditor.leftoverFeatureGameMessage" : "propertyEditor.leftoverFeatureMessage")}</span>
                 <button
@@ -468,11 +468,11 @@
             </div>
         {/if}
 
-        {@const viewControls = getControlsForView()}
-        {@const hasAttributesPanel = viewControls.some(c => c.controlType === "attributes")}
-        {@const readOnly = $selectedData.isLibraryElement}
+        {const viewControls = $derived(getControlsForView());}
+        {const hasAttributesPanel = $derived(viewControls.some(c => c.controlType === "attributes"));}
+        {const readOnly = $derived($selectedData.isLibraryElement);}
         {#if hasAttributesPanel}
-            {@const { main, advanced } = partitionControls(viewControls.filter(c => c.controlType !== "attributes"))}
+            {const { main, advanced } = $derived(partitionControls(viewControls.filter(c => c.controlType !== "attributes")));}
             <div class="flex-1 overflow-hidden flex flex-col min-h-0 {readOnly ? "read-only-controls opacity-60" : ""}">
                 <AttributesEditor>
                     {#snippet extraControls()}
@@ -482,7 +482,7 @@
                 </AttributesEditor>
             </div>
         {:else}
-            {@const { main, advanced } = partitionControls(viewControls)}
+            {const { main, advanced } = $derived(partitionControls(viewControls));}
             <div class="flex-1 overflow-y-auto {readOnly ? "read-only-controls opacity-60" : ""}">
                 {@render controlRows(main)}
                 {@render advancedExpander(advanced)}
@@ -495,7 +495,7 @@
     {#if ctrl.overrides}
         <!-- The game's Theme: clears the author's own settings that the theme would otherwise
              provide, keeping the theme itself (choosing the type it already has) -->
-        {@const overrides = ctrl.overrides}
+        {const overrides = $derived(ctrl.overrides);}
         <button
             type="button"
             class="btn btn-xs preset-outlined-primary-500 text-xs px-2 py-0.5 whitespace-nowrap self-start"
@@ -675,17 +675,17 @@
     {:else if ctrl.controlType === "list" && ctrl.attribute && $selectedKey}
         <ListEditor elementKey={$selectedKey} attribute={ctrl.attribute} value={attrValue(ctrl.attribute)} addPrompt={ctrl.addPrompt ?? undefined} isWalkthrough={ctrl.isWalkthrough ?? false} />
     {:else if (ctrl.controlType === "stringdictionary" || ctrl.controlType === "gamebookoptions") && ctrl.attribute}
-        {@const items = (() => { try { return JSON.parse(attrValue(ctrl.attribute) ?? "[]") as {key: string, value: string}[]; } catch { return []; } })()}
-        {@const dk = ctrl.attribute}
-        {@const isObjectSource = ctrl.source === "object"}
-        {@const sourcePool = ctrl.sourceType === "dialoguepage" ? dictSourcePageNames : dictSourceObjectNames}
-        {@const excludedNames = new Set((ctrl.sourceExclude ?? "").split(/[;,]/).map(s => s.trim()).filter(Boolean))}
-        {@const availableObjectNames = isObjectSource ? sourcePool.filter(n => !excludedNames.has(n) && !items.some(i => i.key === n)) : []}
+        {const items = $derived((() => { try { return JSON.parse(attrValue(ctrl.attribute) ?? "[]") as {key: string, value: string}[]; } catch { return []; } })());}
+        {const dk = $derived(ctrl.attribute);}
+        {const isObjectSource = $derived(ctrl.source === "object");}
+        {const sourcePool = $derived(ctrl.sourceType === "dialoguepage" ? dictSourcePageNames : dictSourceObjectNames);}
+        {const excludedNames = $derived(new Set((ctrl.sourceExclude ?? "").split(/[;,]/).map(s => s.trim()).filter(Boolean)));}
+        {const availableObjectNames = $derived(isObjectSource ? sourcePool.filter(n => !excludedNames.has(n) && !items.some(i => i.key === n)) : []);}
         <!-- A page's options are shown to the player in stored order, so the author can reorder them. -->
-        {@const orderable = ctrl.controlType === "gamebookoptions" || ctrl.sourceType === "dialoguepage"}
+        {const orderable = $derived(ctrl.controlType === "gamebookoptions" || ctrl.sourceType === "dialoguepage");}
         <div class="flex flex-col gap-1 w-full">
             {#each items as item, i (item.key)}
-                {@const isEditing = editingItem?.attribute === dk && editingItem?.key === item.key}
+                {const isEditing = $derived(editingItem?.attribute === dk && editingItem?.key === item.key);}
                 <div class="flex items-center gap-1">
                     <span class="text-xs text-surface-600-400 w-24 flex-shrink-0 truncate" title={item.key}>{item.key}</span>
                     {#if isEditing}
@@ -693,7 +693,7 @@
                             type="text"
                             autocapitalize="off"
                             class="input text-xs py-0.5 px-1.5 flex-1"
-                            use:focusOnMount
+                            {@attach focusOnMount}
                             value={editingItem!.value}
                             oninput={(e) => { if (editingItem) editingItem.value = (e.target as HTMLInputElement).value; }}
                             onkeydown={(e) => {
@@ -812,8 +812,8 @@
             </div>
         </div>
         {#if newPageModalFor === dk}
-            {@const treeParent = $treeNodes.find(n => n.key === $selectedKey)?.parent ?? null}
-            {@const newPageParent = treeParent === "_objects" ? null : treeParent}
+            {const treeParent = $derived($treeNodes.find(n => n.key === $selectedKey)?.parent ?? null);}
+            {const newPageParent = $derived(treeParent === "_objects" ? null : treeParent);}
             <AddElementModal
                 elementType="page"
                 parent={newPageParent}
@@ -843,8 +843,8 @@
             style={widthStyle(ctrl)}
         />
     {:else if ctrl.controlType === "multi" && ctrl.options}
-        {@const selectedType = attrValue(ctrl.attribute!) ?? "null"}
-        {@const subEditorType = ctrl.subEditors?.find(e => e.value === selectedType)?.label ?? selectedType}
+        {const selectedType = $derived(attrValue(ctrl.attribute!) ?? "null");}
+        {const subEditorType = $derived(ctrl.subEditors?.find(e => e.value === selectedType)?.label ?? selectedType);}
         <div class="flex flex-col gap-1 w-full">
             <select
                 class="select text-xs py-0.5 px-1.5 w-auto self-start"
@@ -941,7 +941,7 @@
             />
         </div>
     {:else if ctrl.controlType === "texteditor" && ctrl.attribute !== null}
-        {@const filename = attrValue(ctrl.attribute)}
+        {const filename = $derived(attrValue(ctrl.attribute));}
         <!-- The same control type drives both file kinds: a Javascript element's src (.js — the
              original use, editable in place) and an Included Library's filename (.aslx, or .xml
              for compatibility with libraries authored in Quest 5's desktop editor — see
@@ -949,14 +949,14 @@
              consumed at load time, not at play time: custom libraries are written via
              putLibraryAssetText (which flags that a reload is needed), and the engine-shipped
              built-in libraries are shown read-only since they don't belong to the game at all. -->
-        {@const isLibraryFile = !!filename && isLibraryFilename(filename)}
-        {@const builtInLibrary = isLibraryFile && !!filename && isBuiltInLibrary(filename)}
-        {@const language = isLibraryFile ? "xml" : "javascript"}
+        {const isLibraryFile = $derived(!!filename && isLibraryFilename(filename));}
+        {const builtInLibrary = $derived(isLibraryFile && !!filename && isBuiltInLibrary(filename));}
+        {const language = $derived(isLibraryFile ? "xml" : "javascript");}
         <div class="w-full min-h-64">
             {#if !filename}
                 <p class="text-xs text-surface-600-400">{t("propertyEditor.chooseOrUploadPrompt")}</p>
             {:else if builtInLibrary}
-                {@const content = filename ? getLibraryXml(filename) : null}
+                {const content = $derived(filename ? getLibraryXml(filename) : null);}
                 {#if content === null}
                     <p class="text-xs text-surface-600-400">{t("propertyEditor.libraryNotReadable")}</p>
                 {:else}
@@ -1081,7 +1081,7 @@
      text rather than the column every row's first caption shares. Each row is tagged with its
      attribute (data-control-attribute, display: contents) so focusAttribute can find it. -->
 {#snippet controlRow(ctrl: ControlInfo, follower: boolean = false)}
-    <div class="contents" class:control-highlight={highlighted !== null && highlighted === ctrl.attribute} data-control-attribute={ctrl.attribute ?? undefined}>
+    <div class={["contents", { "control-highlight": highlighted !== null && highlighted === ctrl.attribute }]} data-control-attribute={ctrl.attribute ?? undefined}>
         {#if ctrl.leftover && ctrl.attribute !== null}
             <div class="mx-3 mt-2 flex items-center gap-2 rounded-container border border-warning-300-700 bg-warning-100-900 px-2 py-1.5 text-xs">
                 <span class="flex-1">{t("propertyEditor.leftoverMessage")}</span>
@@ -1168,9 +1168,9 @@
                     </span>
                 </label>
             {:else if ctrl.controlType === "multi" && ctrl.options}
-                {@const label = ctrl.caption ?? ctrl.attribute}
-                {@const selectedType = attrValue(ctrl.attribute!) ?? "null"}
-                {@const subEditorType = ctrl.subEditors?.find(e => e.value === selectedType)?.label ?? selectedType}
+                {const label = $derived(ctrl.caption ?? ctrl.attribute);}
+                {const selectedType = $derived(attrValue(ctrl.attribute!) ?? "null");}
+                {const subEditorType = $derived(ctrl.subEditors?.find(e => e.value === selectedType)?.label ?? selectedType);}
                 <div class="flex flex-col gap-1 px-3 py-1.5">
                     <label class="flex items-center gap-2">
                         <span class="text-xs text-surface-600-400 whitespace-nowrap">{label}:</span>
@@ -1250,13 +1250,13 @@
                     {/if}
                 </div>
             {:else}
-                {@const label = ctrl.caption ?? ctrl.attribute}
-                {@const isMultiline = ctrl.controlType === "richtext" || ctrl.controlType === "script" || ctrl.controlType === "texteditor" || ctrl.controlType === "csseditor" || ctrl.controlType === "list" || ctrl.controlType === "stringdictionary" || ctrl.controlType === "scriptdictionary" || ctrl.controlType === "gamebookoptions" || (ctrl.controlType === "dropdowntypes" && !!ctrl.previews)}
+                {const label = $derived(ctrl.caption ?? ctrl.attribute);}
+                {const isMultiline = $derived(ctrl.controlType === "richtext" || ctrl.controlType === "script" || ctrl.controlType === "texteditor" || ctrl.controlType === "csseditor" || ctrl.controlType === "list" || ctrl.controlType === "stringdictionary" || ctrl.controlType === "scriptdictionary" || ctrl.controlType === "gamebookoptions" || (ctrl.controlType === "dropdowntypes" && !!ctrl.previews));}
                 <!-- A long caption goes above its control, except a number's: its box is narrow,
                      so they fit on one row, the caption as wide as it needs -->
-                {@const longLabel = label.length > 20}
-                {@const isNumber = ctrl.controlType === "number" || ctrl.controlType === "numberdouble"}
-                {@const stacksBelowLabel = (longLabel && !isNumber) || isMultiline}
+                {const longLabel = $derived(label.length > 20);}
+                {const isNumber = $derived(ctrl.controlType === "number" || ctrl.controlType === "numberdouble");}
+                {const stacksBelowLabel = $derived((longLabel && !isNumber) || isMultiline);}
                 {#if stacksBelowLabel}
                     <div class="flex flex-col gap-1 px-3 py-1.5">
                         <svelte:element

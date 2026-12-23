@@ -2,7 +2,7 @@
     import Combobox from "./Combobox.svelte";
     import AssetPicker from "./AssetPicker.svelte";
     import { t } from "#lib/i18n/index.js";
-    import { trapFocus } from "#lib/actions/trapFocus.js";
+    import { trapFocus } from "#lib/attachments/trapFocus.js";
     import type { ControlOption } from "#lib/types.js";
 
     interface Props {
@@ -64,7 +64,7 @@
     class="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4"
     onclick={onBackdropClick}
     onkeydown={handleKeydown}
-    use:trapFocus
+    {@attach trapFocus}
 >
     <div class="card bg-surface-50-950 rounded-xl shadow-xl w-full max-w-96 p-6 flex flex-col gap-4">
         <h2 class="text-base font-semibold">{title}</h2>

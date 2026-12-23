@@ -2,7 +2,7 @@
     import { Switch } from "@skeletonlabs/skeleton-svelte";
     import { settingsModalOpen } from "#lib/settings-store.js";
     import { locale, setLocale, SUPPORTED_LOCALES, t } from "#lib/i18n/index.js";
-    import { trapFocus } from "#lib/actions/trapFocus.js";
+    import { trapFocus } from "#lib/attachments/trapFocus.js";
     import { theme, setTheme, type ThemePreference } from "#lib/theme-store.js";
     import { defaultCodeView, setDefaultCodeView } from "#lib/code-view-store.js";
     import { warnBeforeCloseWithoutBackup, setWarnBeforeCloseWithoutBackup } from "#lib/backup-warning-store.js";
@@ -121,7 +121,7 @@
         class="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4"
         onclick={onBackdropClick}
         onkeydown={handleKeydown}
-        use:trapFocus
+        {@attach trapFocus}
     >
         <div class="card bg-surface-50-950 rounded-xl shadow-xl w-full max-w-80 p-6 flex flex-col gap-4">
             <div class="flex items-center justify-between">

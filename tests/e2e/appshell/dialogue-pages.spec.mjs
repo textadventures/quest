@@ -24,7 +24,8 @@ test('dialogue-pages', async ({ baseURL }) => {
 
     const browser = await chromium.launch();
     const page = await browser.newPage();
-    page.on('pageerror', err => console.log('[pageerror]', err.message));
+    const pageErrors = [];
+    page.on('pageerror', err => { pageErrors.push(err.message); console.log('[pageerror]', err.message); });
     page.on('console', msg => { if (msg.type() === 'error') console.log('[console.error]', msg.text()); });
 
     async function run() {
@@ -106,8 +107,23 @@ test('dialogue-pages', async ({ baseURL }) => {
             }
         }
         console.log('PASS: rich-text "Insert" toolbar has a Page Link picker, filtered to pages only');
+        // Closing it takes the focus off its page box, which must not log an error (#3521).
         await page.keyboard.press('Escape');
         await linkDialog.waitFor({ state: 'hidden', timeout: 5000 });
+        await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+        if (pageErrors.length > 0) throw new Error(`Closing the Page Link picker logged an error: ${pageErrors.join('; ')}`);
+        console.log('PASS: Escape closes the Page Link picker without an error');
+
+        // It opens again after that, and inserts the chosen page.
+        await pageLinkButton.click();
+        await linkDialog.waitFor({ timeout: 5000 });
+        await linkDialog.getByRole('combobox').first().click();
+        await page.locator('[role="listbox"] [role="option"]').getByText('guard_intro', { exact: true }).click();
+        await linkDialog.getByRole('button', { name: 'Insert', exact: true }).click();
+        await linkDialog.waitFor({ state: 'hidden', timeout: 5000 });
+        const description = await page.locator('#richtext-description').inputValue();
+        if (!description.includes('{page:guard_intro}')) throw new Error(`Expected the Page Link picker to insert {page:guard_intro}, got: ${description}`);
+        console.log('PASS: the Page Link picker inserts the chosen page');
 
         // Inline "+ New page" creation from the options control must inherit the
         // CURRENT page's parent ("room"), not always create at the top level.
@@ -187,6 +203,7 @@ test('dialogue-pages', async ({ baseURL }) => {
         }
         console.log('PASS: the two checkboxes render on separate lines');
 
+        if (pageErrors.length > 0) throw new Error(`Expected no page errors, got: ${pageErrors.join('; ')}`);
         console.log('PASS: all checks passed');
     }
 

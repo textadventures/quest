@@ -100,7 +100,7 @@
                 {#if onback}
                     <button type="button" class="preview-pane-btn" onclick={openPreviewDebugger} title={t("previewPane.debugger")} aria-label={t("previewPane.debugger")}><Bug size={16} /></button>
                 {:else}
-                    <button type="button" class="preview-pane-btn preview-pane-debugger" class:active={$debuggerPanelOpen} onclick={() => debuggerPanelOpen.update(open => !open)} title={t("previewPane.debugger")} aria-label={t("previewPane.debugger")} aria-pressed={$debuggerPanelOpen}><Bug size={16} /></button>
+                    <button type="button" class={["preview-pane-btn preview-pane-debugger", { active: $debuggerPanelOpen }]} onclick={() => debuggerPanelOpen.update(open => !open)} title={t("previewPane.debugger")} aria-label={t("previewPane.debugger")} aria-pressed={$debuggerPanelOpen}><Bug size={16} /></button>
                 {/if}
             {/if}
             <button type="button" class="preview-pane-btn" onclick={openInNewTab} title={t(newTabLabel)} aria-label={t(newTabLabel)}><ExternalLink size={16} /></button>

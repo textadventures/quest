@@ -76,7 +76,7 @@
 </script>
 
 {#snippet swatch(colour: string, size: string)}
-    {@const trimmed = colour.trim()}
+    {const trimmed = $derived(colour.trim());}
     {#if trimmed === "" && emptyColour}
         <span class="colour-swatch {size}" style:background-color={emptyColour} aria-hidden="true"></span>
     {:else if trimmed === ""}

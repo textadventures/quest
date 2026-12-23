@@ -7,6 +7,7 @@
     import TextProcessorToolbar from "./TextProcessorToolbar.svelte";
     import X from "@lucide/svelte/icons/x";
     import { t } from "#lib/i18n/index.js";
+    import { dragPanelSplitter, MIN_LIST_WIDTH } from "#lib/split-panel.js";
 
     interface Props {
         elementKey: string;
@@ -119,32 +120,14 @@
         }
     }
 
-    // Resizable splitter (matches AttributesEditor's, pointer events not mouse
-    // so iPad-width touch devices can drag it) — defaults wider than that one
+    // Resizable splitter (shared with AttributesEditor) — defaults wider than that one
     // since the verbs list only needs a couple of narrow columns, so most of
     // the width is better spent on the Behaviour panel (script/dictionary
     // editors) rather than left as blank space.
     let panelWidth = $state(480);
 
     function onSplitterPointerDown(e: PointerEvent) {
-        e.preventDefault();
-        const startX = e.clientX;
-        const startWidth = panelWidth;
-        document.body.style.cursor = "col-resize";
-        document.body.style.userSelect = "none";
-
-        function onMove(moveEvent: PointerEvent) {
-            const next = startWidth + (startX - moveEvent.clientX);
-            panelWidth = Math.max(180, Math.min(900, next));
-        }
-        function onUp() {
-            document.removeEventListener("pointermove", onMove);
-            document.removeEventListener("pointerup", onUp);
-            document.body.style.cursor = "";
-            document.body.style.userSelect = "";
-        }
-        document.addEventListener("pointermove", onMove);
-        document.addEventListener("pointerup", onUp);
+        if (panelEl) dragPanelSplitter(e, panelEl, width => { panelWidth = width; });
     }
 
     // Scroll the (possibly stacked-below) behaviour panel into view whenever a
@@ -205,11 +188,11 @@
                 </thead>
                 <tbody>
                     {#each verbs as attr (attr.name)}
-                        {@const isSelected = selectedAttrName === attr.name}
-                        {@const display = verbPatternByAttribute.get(attr.name) ?? attr.name}
+                        {const isSelected = $derived(selectedAttrName === attr.name);}
+                        {const display = $derived(verbPatternByAttribute.get(attr.name) ?? attr.name);}
                         <!-- The attribute name is what do and HasScript take, and often differs from
                              what the author typed ("sit on" is stored as sit), so show it. -->
-                        {@const storedAs = display === attr.name ? null : t("verbsEditor.storedAs", { name: attr.name })}
+                        {const storedAs = $derived(display === attr.name ? null : t("verbsEditor.storedAs", { name: attr.name }));}
                         <tr
                             class="border-b border-surface-100-900 cursor-pointer
                                 {isSelected ? "bg-primary-100-900" : "hover:bg-surface-100-900"}"
@@ -274,8 +257,8 @@
     <!-- Right: selected verb's behaviour -->
     <div
         bind:this={panelEl}
-        class="w-full @2xl:w-[var(--panel-width)] @2xl:flex-shrink-0 flex flex-col overflow-hidden border-l border-surface-200-800"
-        style="--panel-width: {panelWidth}px"
+        class="w-full @2xl:w-[var(--panel-width)] @2xl:max-w-[calc(100%_-_var(--min-list-width))] @2xl:flex-shrink-0 flex flex-col overflow-hidden border-l border-surface-200-800"
+        style="--panel-width: {panelWidth}px; --min-list-width: {MIN_LIST_WIDTH}px"
     >
         <div class="px-3 py-1.5 border-b border-surface-100-900 font-semibold text-surface-600-400 uppercase tracking-wide flex-shrink-0 flex items-center justify-between">
             <span>{t("verbsEditor.behaviour")}</span>
@@ -290,7 +273,7 @@
             {/if}
         </div>
         {#if selectedAttr}
-            {@const attr = selectedAttr}
+            {const attr = $derived(selectedAttr);}
             <div class="p-3 flex flex-col gap-2 overflow-y-auto">
                 <div class="font-medium text-surface-700-300 truncate flex-shrink-0" title={verbPatternByAttribute.get(attr.name) ?? attr.name}>
                     {verbPatternByAttribute.get(attr.name) ?? attr.name}
