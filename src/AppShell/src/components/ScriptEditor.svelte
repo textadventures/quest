@@ -454,15 +454,33 @@
 
     // Grows a multiline textbox to exactly fit its content (one line when empty/single-line,
     // taller as more lines are typed) instead of a fixed row count that leaves blank space.
-    // It also sets data-multiline while the text has a line break, live as it's typed, so
-    // a textbox can sit beside its name until it needs lines of its own.
+    // It also sets data-multiline while the text needs more than one line beside its name,
+    // whether from a line break or from wrapping, live as it's typed, so a textbox can sit
+    // beside its name until then. That's always measured in the place beside the name, even
+    // if the textbox is below it now: the line below is wider, so measuring there could
+    // make a textbox flip between the two.
     function autoResizeTextarea(getValue: () => string) {
         return (node: HTMLTextAreaElement) => {
+            // The width of the row when the textbox was last measured, or 0 if it still needs
+            // measuring, as there's nothing to measure while its panel is hidden.
+            let measuredWidth = 0;
             function resize() {
-                node.dataset.multiline = String(node.value.includes("\n"));
+                const row = node.parentElement!;
+                measuredWidth = row.clientWidth;
+                if (measuredWidth === 0) return;
+                // Holds the row's height while the textbox is collapsed to measure it. If the
+                // content got shorter, even for a moment, the panel's scroll could jump.
+                row.style.minHeight = `${row.getBoundingClientRect().height}px`;
+                node.dataset.multiline = "false";
                 node.style.height = "auto";
+                // With rows="1", clientHeight is the height of one line.
+                node.dataset.multiline = String(node.scrollHeight > node.clientHeight + 1);
                 node.style.height = `${node.scrollHeight}px`;
+                row.style.minHeight = "";
             }
+            // The textbox moves within its row while it's measured, so the browser mustn't pick
+            // it to anchor the panel's scroll to, or the scroll would move with it.
+            node.parentElement!.style.setProperty("overflow-anchor", "none");
             node.addEventListener("input", resize);
             // Re-measures after an external change (an undo, say) too. Effects run once the
             // markup is up to date, so the new value is already in the textbox. $derived, as
@@ -473,7 +491,24 @@
                 void value;
                 resize();
             });
-            return () => node.removeEventListener("input", resize);
+            // Wrapping depends on the row's width too, which changes with the window or a pane.
+            // The row rather than the textbox, whose own width changes as it moves. In a frame
+            // of its own, as resizing the row inside the observer's callback is reported as an
+            // error ("ResizeObserver loop completed with undelivered notifications").
+            // A hidden row has no width: its textbox keeps the height it had for when it's shown.
+            let frame = 0;
+            const observer = new ResizeObserver(() => {
+                const width = node.parentElement?.clientWidth ?? 0;
+                if (width === 0 || width === measuredWidth) return;
+                cancelAnimationFrame(frame);
+                frame = requestAnimationFrame(resize);
+            });
+            observer.observe(node.parentElement!);
+            return () => {
+                node.removeEventListener("input", resize);
+                observer.disconnect();
+                cancelAnimationFrame(frame);
+            };
         };
     }
 
@@ -1381,10 +1416,10 @@
                 {:else if ctrl.multiline}
                     <!-- multiline textbox (e.g. Print's message) - keeps embedded newlines,
                          auto-sized to the height of its content rather than a fixed row count.
-                         One line of text sits beside the name. Once it has a line break it
-                         takes a line of its own below, and as that line is clear of the row's
-                         action buttons, it also takes the room kept for them, keeping the
-                         0.5rem inset that the left has. -->
+                         One line of text sits beside the name. Once it needs more, from a
+                         line break or from wrapping, it takes a line of its own below, and
+                         as that line is clear of the row's action buttons, it also takes the
+                         room kept for them, keeping the 0.5rem inset that the left has. -->
                     <textarea
                         aria-label={names.accessible ?? undefined}
                         autocapitalize="off"
