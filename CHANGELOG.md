@@ -1,5 +1,29 @@
 # Changelog
 
+## [6.2.0](https://github.com/textadventures/quest/compare/v6.2.0-beta.7...v6.2.0) (2026-12-23)
+
+
+### Features
+
+* **Player:** answer "Which do you mean?" by typing a word from an option ([#3498](https://github.com/textadventures/quest/issues/3498)) ([a76459f](https://github.com/textadventures/quest/commit/a76459f60dada40731223cce09f6dba60e1829ec))
+* qv wraps game text between words to fit the terminal ([#3497](https://github.com/textadventures/quest/issues/3497)) ([81690fb](https://github.com/textadventures/quest/commit/81690fb15bafaa841ab672438bd5af6164f40845))
+
+
+### Bug Fixes
+
+* **Editor:** Add Room in "room" puts the new room in that room ([#3496](https://github.com/textadventures/quest/issues/3496)) ([be04b43](https://github.com/textadventures/quest/commit/be04b430252aa844145300ccee88949d6839c23c))
+* **Editor:** closing the link picker no longer logs an error ([#3522](https://github.com/textadventures/quest/issues/3522)) ([bbf961c](https://github.com/textadventures/quest/commit/bbf961c2f04f4a701ba653599f50d4b6c3e6133d))
+* **Editor:** let the Verbs and Attributes splitters use a wide screen ([#3519](https://github.com/textadventures/quest/issues/3519)) ([13cd8d2](https://github.com/textadventures/quest/commit/13cd8d2db6dcd2ba9da2ef5a6180e14e10e079ba))
+* **Editor:** Print's textbox moves below its label when its text wraps ([#3520](https://github.com/textadventures/quest/issues/3520)) ([c031d03](https://github.com/textadventures/quest/commit/c031d0314dea41c510f888260cfc4c68094632fa))
+* **Player:** a timer no longer scrolls past a long turn that's still scrolling into view ([#3506](https://github.com/textadventures/quest/issues/3506)) ([7f7bc17](https://github.com/textadventures/quest/commit/7f7bc179199e51089b6564b97bfe1b15f183a870))
+* **Player:** transcript includes commands when command echo is off ([#3503](https://github.com/textadventures/quest/issues/3503)) ([1fb7cb3](https://github.com/textadventures/quest/commit/1fb7cb34bc7f3021c5b45abb100a5da15fea1e77))
+* **Player:** transcripts and prompts carry over properly when a game restarts or loads a save ([#3505](https://github.com/textadventures/quest/issues/3505)) ([1c546c4](https://github.com/textadventures/quest/commit/1c546c46b73885f5f30a446027e0a68fa294e0b3))
+
+
+### Miscellaneous Chores
+
+* start the 6.2.0 release ([#3523](https://github.com/textadventures/quest/issues/3523)) ([a0e2408](https://github.com/textadventures/quest/commit/a0e24083a292ca285ac6ce10dba3739bcd0a9c6c))
+
 ## [6.2.0-beta.7](https://github.com/textadventures/quest/compare/v6.2.0-beta.6...v6.2.0-beta.7) (2026-12-18)
 
 
