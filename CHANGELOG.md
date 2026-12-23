@@ -2,6 +2,12 @@
 
 ## [6.2.0](https://github.com/textadventures/quest/compare/v6.2.0-beta.7...v6.2.0) (2026-12-23)
 
+The first stable release of Quest Viva 6.2, with everything from the 6.2 betas: a map of your rooms in the editor, a Preview beside the editor that can replay your moves after a change, walkthroughs that check the game's output, errors that say where they happened, your own pictures on the player's map, panes and room descriptions you can put in order, "Before command" scripts, and playing with a game controller. See [What's new in Quest Viva 6.2](https://questviva.com/whats-new/#quest-viva-62) for the full story, and the [changelog](https://github.com/textadventures/quest/blob/main/CHANGELOG.md) for every change in the 6.2.0 betas.
+
+Games saved in 6.2 can't be opened or played in Quest Viva 6.1 or earlier. Games you've already published aren't affected.
+
+Changes since 6.2.0-beta.7:
+
 
 ### Features
 
@@ -18,11 +24,6 @@
 * **Player:** a timer no longer scrolls past a long turn that's still scrolling into view ([#3506](https://github.com/textadventures/quest/issues/3506)) ([7f7bc17](https://github.com/textadventures/quest/commit/7f7bc179199e51089b6564b97bfe1b15f183a870))
 * **Player:** transcript includes commands when command echo is off ([#3503](https://github.com/textadventures/quest/issues/3503)) ([1fb7cb3](https://github.com/textadventures/quest/commit/1fb7cb34bc7f3021c5b45abb100a5da15fea1e77))
 * **Player:** transcripts and prompts carry over properly when a game restarts or loads a save ([#3505](https://github.com/textadventures/quest/issues/3505)) ([1c546c4](https://github.com/textadventures/quest/commit/1c546c46b73885f5f30a446027e0a68fa294e0b3))
-
-
-### Miscellaneous Chores
-
-* start the 6.2.0 release ([#3523](https://github.com/textadventures/quest/issues/3523)) ([a0e2408](https://github.com/textadventures/quest/commit/a0e24083a292ca285ac6ce10dba3739bcd0a9c6c))
 
 ## [6.2.0-beta.7](https://github.com/textadventures/quest/compare/v6.2.0-beta.6...v6.2.0-beta.7) (2026-12-18)
 
