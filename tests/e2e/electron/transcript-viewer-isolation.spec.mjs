@@ -11,6 +11,7 @@
 // inside it) so dist/ and resources/app-static exist.
 import { test } from '@playwright/test';
 import { electron } from '../lib/electron.mjs';
+import { onClick } from '../lib/click-to-run.mjs';
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -46,12 +47,10 @@ test('transcript-viewer-isolation', async () => {
 
         // What a game's script would try: open the viewer, then use its bridge. A game's click
         // handler, so the player's click is the gesture main asks for (#3366).
-        await playerWindow.evaluate(() => {
-            const button = document.createElement('button');
-            button.id = 'game-opens-viewer';
-            button.textContent = 'Open';
-            button.style.cssText = 'position:fixed;top:0;left:0;z-index:2147483647';
-            button.addEventListener('click', () => {
+        // onClick also waits for the page to have painted: the preload sets the bridge before the
+        // page has even a body to put a button in.
+        const openViewer = () => onClick(playerWindow, () => {
+            window.__action = () => {
                 window.__reached = (async () => {
                     const w = window.open('TranscriptViewer/index.html?from=game#x');
                     if (!w) return { gotWindow: false };
@@ -63,12 +62,11 @@ test('transcript-viewer-isolation', async () => {
                     await w.electronTranscripts.delete('Other Game');
                     return { gotWindow: true, bridge: true, names };
                 })();
-            });
-            document.body.appendChild(button);
+            };
         });
         const [viewer] = await Promise.all([
             app.waitForEvent('window'),
-            playerWindow.click('#game-opens-viewer'),
+            openViewer(),
         ]);
         const reached = await playerWindow.evaluate(() => window.__reached);
         if (reached.gotWindow) throw new Error(`window.open gave the game the TranscriptViewer window: ${JSON.stringify(reached)}`);
@@ -86,7 +84,7 @@ test('transcript-viewer-isolation', async () => {
 
         // Opening it again brings the same window forward: a game that can't
         // close the windows it opens can't pile them up either.
-        await playerWindow.click('#game-opens-viewer');
+        await openViewer();
         await viewer.waitForTimeout(1000);
         const viewerCount = await app.evaluate(({ BrowserWindow }) =>
             BrowserWindow.getAllWindows().filter(w => w.webContents.getURL().includes('/player/TranscriptViewer/')).length);
