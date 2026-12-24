@@ -1,5 +1,6 @@
 import { PUBLIC_APPSHELL_VERSION } from "$app/env/public";
-import { writable } from "svelte/store";
+import { get, writable } from "svelte/store";
+import { locale } from "./i18n";
 import { isElectron } from "./runtime";
 
 export interface CatalogGame {
@@ -62,12 +63,13 @@ export interface GameDetails {
     language: string;
 }
 
-// Friendly display name for a game's ISO language code (e.g. "de" -> "German"),
-// falling back to the raw code if the runtime can't resolve it (Intl.DisplayNames
-// is broadly supported, but not guaranteed for every code the server sends).
+// Display name for a game's ISO language code, in the app's own language (e.g. "de" is
+// "German" in English and "Deutsch" in German), falling back to the raw code if the runtime
+// can't resolve it (Intl.DisplayNames is broadly supported, but not guaranteed for every
+// code the server sends).
 export function languageName(code: string): string {
     try {
-        return new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? code;
+        return new Intl.DisplayNames([get(locale)], { type: "language" }).of(code) ?? code;
     } catch {
         return code;
     }
