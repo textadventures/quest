@@ -1,10 +1,10 @@
 name: Backport
 
 # Opens the backport PR for a fix merged into main: label the PR
-# "backport release/6.0" (before or after merging it) and this cherry-picks its
-# squash commit onto release/6.0 and opens "chore(release/6.0): backport #N".
+# "backport release/6.2" (before or after merging it) and this cherry-picks its
+# squash commit onto release/6.2 and opens "chore(release/6.2): backport #N".
 # Any "backport <branch>" label works the same way, for whatever release branch
-# follows release/6.0. If the cherry-pick doesn't apply cleanly, or the push is
+# follows release/6.2. If the cherry-pick doesn't apply cleanly, or the push is
 # refused, it comments on the PR instead, and the backport is done by hand. If
 # only opening the backport PR fails, re-running the workflow opens it.
 # Either way the backport PR is squash-merged, and its description carries a

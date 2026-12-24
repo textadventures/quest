@@ -3,7 +3,7 @@
 **A new game**, as the Quest Viva editor saves it. An `.aslx` file is XML: one `<asl>` element holding the libraries, one `<game>`, and every room, object, command and function. Rooms are objects, and nesting an `<object>` inside another puts it there at the start of the game. The editor adds `<!--Saved by Quest Viva ...-->` above `<asl>`, which is only a comment.
 
 ```xml
-<asl version="610">
+<asl version="620">
   <include ref="English.aslx" />
   <include ref="Core.aslx" />
   <game name="My Game">
@@ -21,7 +21,7 @@
 </asl>
 ```
 
-- `version="610"` is the version of ASL the file was written for. The editor always saves the current one, 610, and newer fixes only apply to games with a high enough number ([game file versions](/reference/asl-versions/)). Keep an existing game's number unless you mean to upgrade it.
+- `version="620"` is the version of ASL the file was written for. The editor always saves the current one, 620, and newer fixes only apply to games with a high enough number ([game file versions](/reference/asl-versions/)). Keep an existing game's number unless you mean to upgrade it.
 - `English.aslx` and `Core.aslx` are built into Quest. They provide the parser, the standard verbs and the default text, so they are not files you need. Do not copy their functions into the game.
 - `gameid` is a GUID unique to each game. Make a new one for a new game, and never change an existing game's.
 - `editor_room` makes an object a room (it sets `isroom`), and `editor_object` and `editor_player` mark an ordinary object and the player. Give every new room and object the same `<inherit>` lines, so the editor shows them as it would its own.
