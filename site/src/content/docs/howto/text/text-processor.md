@@ -68,6 +68,8 @@ If a directive isn't in the menu, just type it yourself: a directive is only tex
 | `{notfirst:text}` | Shows the text every time except the first |
 | `{random:text 1:text 2:text 3}` | Picks one at random. As many options as you like |
 
+An `{either}` condition ends at the first colon, so you can't use `? :` in it. Use the [`if` function](/reference/functions/variables#if) there instead.
+
 ```quest
 An old chest. {either chest.isopen:The lid is open.|The lid is shut.}
 The beach is long, and the sand almost white. {here mary:You can see Mary {random:paddling in the sea:building a sand castle}.}
@@ -277,5 +279,5 @@ Quest Viva matches the key that you add against the start of the section, which 
 ## See also
 
 - [Changing the game's messages](/howto/text/messages) - the built-in text, which is written with these directives
-- [Expressions](/howto/scripting/writing-code#expressions-and-operators) - what you can put in `{either}` and `{=}`
+- [Expressions and operators](/reference/expressions) - what you can put in `{either}` and `{=}`
 - [Pictures](/howto/media/pictures) - more on `{img:}` and the picture frame

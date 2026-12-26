@@ -95,7 +95,10 @@ Anywhere that a value is expected, you can write an expression, and expressions 
 | `=` `<>` | Equal, not equal |
 | `<` `>` `<=` `>=` | Comparison - also works on strings, alphabetically |
 | `and` `or` `not` | Combine conditions |
-| `in` | Whether a list contains an item, or a dictionary contains a key |
+| `in` | Whether a list contains an item, a dictionary contains a key, or text contains other text |
+| `? :` | Chooses between two values: `lamp.lit ? "on" : "off"` |
+
+These are the ones that you'll use most. For all of them, see [Expressions and operators](/reference/expressions).
 
 Multiplication happens before addition, as you'd expect, and brackets change that: `2 + 3 * 4` is `14`, and `(2 + 3) * 4` is `20`. `not` happens after a comparison, so `not x = 3` means `not (x = 3)`. When a condition has more than two parts, use brackets anyway, because they make it easier to read.
 
@@ -260,7 +263,7 @@ The [Debugger](/howto/testing/debugging) shows you what every attribute holds wh
 
 ## See also
 
-- [Script commands](/reference/script-commands/) and [Functions](/reference/functions/) - the full reference
+- [Script commands](/reference/script-commands/), [Expressions and operators](/reference/expressions) and [Functions](/reference/functions/) - the full reference
 - [Values and types](/understanding/values-and-types) - what a value can be, and what happens when an attribute isn't set
 - [Functions](/howto/scripting/functions) - writing your own
 - [When scripts run](/understanding/when-scripts-run) - which script fires when

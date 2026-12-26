@@ -12,12 +12,18 @@ These functions take one floating point number, and give a floating point number
 
 * Abs
 * Acos
+* Acosh
 * Asin
+* Asinh
 * Atan
+* Atanh
+* Cbrt
 * Cos
+* Cosh
 * Exp
 * Log
 * Log10
+* Log2
 * Sin
 * Sinh
 * Sqrt
@@ -41,3 +47,15 @@ These two functions take two parameters. The parameters can be floating point nu
 
 * Max
 * Min
+
+These functions take two floating point numbers, and give a floating point number:
+
+* Atan2(y, x)
+* Log(number, base)
+* Pow(number, power)
+
+This function takes a number, a minimum and a maximum. It gives the number, or the nearest limit if the number is outside them:
+
+* Clamp
+
+If your game has its own function called Acosh, Asinh, Atanh, Cbrt, Clamp or Log2, Quest Viva calls that one. You can't replace the other functions on this page.
