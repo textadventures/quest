@@ -8,12 +8,13 @@
 //    "Use the changed file" loads the outside change.
 // 3. Same again: "Keep my changes" saves over the file.
 // 4. Delete the file: the watcher reports it, and "Save it again" puts it back.
+// 5. Move the file away during an edit, then put it back: the edit is saved by itself.
 //
 // Uses Playwright's Electron launcher (through ../lib/electron.mjs) against the already-built src/ElectronApp/dist — run the
 // build steps in electron.sh once first so dist/ and resources/app-static exist.
 import { test } from '@playwright/test';
 import { electron } from '../lib/electron.mjs';
-import { existsSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
@@ -133,6 +134,21 @@ test('disk-change-save-guard', async () => {
         await banner.waitFor({ state: 'hidden', timeout: 10000 });
         await win.waitForFunction(() => document.querySelector('.save-chip-saved'), null, { timeout: 10000 });
         if (!readFileSync(gameFile, 'utf8').includes(kept)) throw new Error('"Save it again" did not save the game');
+
+        // --- 5. Gone during an edit, then back (as when a network share drops out) ---
+        const returned = `Returned ${Date.now()}`;
+        const box = win.locator('textarea, input[type="text"]:not([placeholder="Filter..."])').first();
+        await box.fill(returned);
+        await box.dispatchEvent('input');
+        renameSync(gameFile, `${gameFile}.away`);
+        await banner.getByText('deleted or moved').waitFor({ timeout: 10000 });
+        await box.dispatchEvent('change');
+        await win.click('.toolbar-divider');
+        await win.locator('.save-chip-unsaved').waitFor({ state: 'visible', timeout: 5000 });
+        renameSync(`${gameFile}.away`, gameFile);
+        await banner.waitFor({ state: 'hidden', timeout: 10000 });
+        await win.locator('.save-chip-saved').waitFor({ state: 'visible', timeout: 10000 });
+        if (!readFileSync(gameFile, 'utf8').includes(returned)) throw new Error('The edit was not saved once the file was back');
     } catch (err) {
         await win?.screenshot({ path: '/tmp/electron-disk-change-save-guard-failure.png' });
         throw err;
