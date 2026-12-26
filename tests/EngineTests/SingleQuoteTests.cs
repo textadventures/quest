@@ -37,6 +37,16 @@ public class SingleQuoteTests
         ex.Message.ShouldContain($"Text must be in double quotes, not single quotes: {quoted}");
     }
 
+    // The text processor's {=...} and {either ...} call Eval too
+    [TestMethod]
+    [DataRow("Eval(\"LCase('ABC')\")", "Text must be in double quotes, not single quotes: 'ABC'")]
+    [DataRow("Eval(\"(1 +\")", "Parenthesis not closed")]
+    public async Task AParserErrorInANestedExpressionSaysWhatIsWrong(string expression, string message)
+    {
+        var ex = await Should.ThrowAsync<Exception>(() => RunExpression(expression));
+        ex.Message.ShouldContain(message);
+    }
+
     [TestMethod]
     [DataRow("\"it's\"", "it's")]
     [DataRow("\"<a href='x y'>\"", "<a href='x y'>")]

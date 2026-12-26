@@ -68,7 +68,7 @@ public class GameCheckTests
     }
 
     [TestMethod]
-    public async Task TextInSingleQuotes()
+    public async Task TextInSingleQuotesAndNamesWithSpaces()
     {
         const string game = """
             <asl version="620">
@@ -78,6 +78,7 @@ public class GameCheckTests
                 <start type="script">
                   msg ('bowler hat')
                   msg (1 + '/' + 2)
+                  msg (NoSuchFunction (big box))
                 </start>
               </game>
               <object name="room">
@@ -89,8 +90,10 @@ public class GameCheckTests
             """;
         var result = await GameCheck.CheckAsync(new GameData(System.Text.Encoding.UTF8.GetBytes(game), "quotes.aslx"));
         Assert.IsTrue(result.Loaded);
-        Assert.HasCount(1, result.Problems);
-        Assert.Contains("Text must be in double quotes, not single quotes: 'bowler hat'", result.Problems[0].Message);
+        Assert.HasCount(2, result.Problems);
+        Single(result.Problems, "Can't parse the expression ''bowler hat'': Text must be in double quotes, not single quotes: 'bowler hat'");
+        // Names and text with spaces are shown as the author wrote them
+        Single(result.Problems, "Unknown function 'NoSuchFunction' in 'NoSuchFunction (big box)'");
     }
 
     [TestMethod]
