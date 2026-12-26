@@ -128,7 +128,7 @@ If you know another programming language, you might be used to different symbols
 
 They mean exactly the same. These pages use the forms on the left.
 
-Don't use a single `&` or `|` to combine conditions. Both of them always work out the second condition, even when the first has already decided the answer. So a check such as `HasAttribute(hat, "price") & hat.price > 10` stops with an error if the price isn't set.
+Don't use a single `&` or `|` to combine conditions. Both of them always work out the second condition, even when the first has already decided the answer. So `HasAttribute(hat, "wet") & hat.wet` stops with an error if `wet` isn't set, but `HasAttribute(hat, "wet") and hat.wet` is safe.
 
 ## The order of operators
 
