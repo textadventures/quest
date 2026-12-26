@@ -277,5 +277,5 @@ Quest Viva matches the key that you add against the start of the section, which 
 ## See also
 
 - [Changing the game's messages](/howto/text/messages) - the built-in text, which is written with these directives
-- [Expressions](/howto/scripting/writing-code#expressions-and-operators) - what you can put in `{either}` and `{=}`
+- [Expressions and operators](/reference/expressions) - what you can put in `{either}` and `{=}`
 - [Pictures](/howto/media/pictures) - more on `{img:}` and the picture frame
