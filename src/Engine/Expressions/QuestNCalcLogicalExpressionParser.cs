@@ -219,9 +219,23 @@ public static class QuestNCalcLogicalExpressionParser
         var booleanFalse = Terms.Text("false", true).AndSkip(Not(identifierContinuation))
             .Then<LogicalExpression>(False);
 
+        // A FLEE character literal, such as '/'. NCalc takes text of any length in single quotes, but
+        // nothing else that reads a script does (Utility.ObscureStrings and so on), so a space, a
+        // bracket or a "//" in it would be read as code: 'bowler hat' became "bowler___SPACE___hat".
+        // Longer text was an error in Quest 5, and is one here, rather than sometimes working.
         var singleQuotesStringValue =
             Terms.String(StringLiteralQuotes.Single)
-                .Then<LogicalExpression>(value => new ValueExpression(value.ToString()!));
+                .Then<LogicalExpression>(value =>
+                {
+                    var text = value.ToString()!;
+                    if (text.Length != 1)
+                    {
+                        throw new NCalcParserException(
+                            $"Text must be in double quotes, not single quotes: '{Utility.ResolveElementName(text)}'");
+                    }
+
+                    return new ValueExpression(text);
+                });
 
         var doubleQuotesStringValue =
             Terms

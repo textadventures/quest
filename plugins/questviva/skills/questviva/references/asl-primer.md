@@ -84,7 +84,7 @@ You can also write an attribute as `<attr name="hit points" type="int">10</attr>
 - A block's `{` goes on the same line as its `if`, `else`, `foreach` and so on. A `{` on the next line is an error.
 - `=` is both assignment and comparison: `x = 3` sets `x`, and `if (x = 3)` tests it. Not equal is `<>`. `and`, `or` and `not` are the logical operators, and `not` covers the comparison after it: `not x = 4` means `not (x = 4)`. The engine also accepts `==`, `!=`, `&&` and `||`, but games and the docs use the ASL forms.
 - There are no `++`, `--`, `+=` or `-=`: write `x = x + 1`.
-- Strings use double quotes, with `\"` for a quote inside one. Do not use single quotes: they do not work like double quotes. `+` joins strings, and turns a number into text along the way: `"Score: " + game.score`.
+- Strings use double quotes, with `\"` for a quote inside one. Text in single quotes is an error. `+` joins strings, and turns a number into text along the way: `"Score: " + game.score`.
 - Dividing two whole numbers gives a whole number: `7 / 2` is 3, and `7 / 2.0` is 3.5.
 - Local variables need no declaration, and last until the script ends. Anything that has to last is an attribute: `game.count = 0` or `this.lit = true`.
 - `object.attribute` reads and sets attributes. An attribute that was never set reads as `null`. It is an error to use `null` as true or false, or in a calculation. So give the attribute a value in the XML. Or use `GetBoolean (obj, "name")`, `GetInt`, `GetString`, `GetAttribute` or `HasAttribute`, which handle a missing one. To set an attribute to `null` removes it.
