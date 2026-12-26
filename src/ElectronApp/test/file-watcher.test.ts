@@ -2,7 +2,7 @@
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { mkdtempSync, rmSync, unlinkSync, utimesSync, writeFileSync, type FSWatcher } from "node:fs";
+import { mkdtempSync, renameSync, rmSync, unlinkSync, utimesSync, writeFileSync, type FSWatcher } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -20,7 +20,7 @@ class FakeWatch extends EventEmitter {
     fail(): void { this.emit("error", new Error("UNKNOWN: unknown error, watch")); }
 }
 
-function setUp(t: TestContext, startError?: Error) {
+function setUp(t: TestContext, startError?: Error, debounceMs = 5) {
     const dir = mkdtempSync(path.join(tmpdir(), "quest-file-watcher-"));
     const file = path.join(dir, "game.aslx");
     writeFileSync(file, "one");
@@ -31,7 +31,7 @@ function setUp(t: TestContext, startError?: Error) {
     const watches: FakeWatch[] = [];
     const reports: string[][] = [];
     const watcher = new FileWatcher((names) => reports.push(names), {
-        debounceMs: 5,
+        debounceMs,
         pollMs: 10,
         watchFolder: (_dir, listener) => {
             if (startError) throw startError;
@@ -81,6 +81,33 @@ test("polls when the watch can't start", async (t) => {
     const { dir, touch, reports, watcher } = setUp(t, new Error("ENOSYS"));
     await watcher.watch(dir, ["game.aslx"]);
     touch();
+    await waitForReports(reports, 1);
+});
+
+test("polling waits until a file has stopped changing", async (t) => {
+    const { dir, touch, watches, reports, watcher } = setUp(t, undefined, 200);
+    await watcher.watch(dir, ["game.aslx"]);
+    watches[0].fail();
+    for (let i = 0; i < 12; i++) {
+        touch();
+        await delay(50);
+        assert.deepEqual(reports, [], "still being written");
+    }
+    await waitForReports(reports, 1);
+    await delay(300);
+    assert.equal(reports.length, 1);
+});
+
+test("polling doesn't report a share that drops out as deleted, but does report it coming back", async (t) => {
+    const { dir, watches, reports, watcher } = setUp(t);
+    const away = `${dir}-away`;
+    t.after(() => rmSync(away, { recursive: true, force: true }));
+    await watcher.watch(dir, ["game.aslx"]);
+    watches[0].fail();
+    renameSync(dir, away);
+    await delay(100);
+    assert.deepEqual(reports, []);
+    renameSync(away, dir);
     await waitForReports(reports, 1);
 });
 

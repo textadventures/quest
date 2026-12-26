@@ -545,7 +545,11 @@ export async function checkForExternalChanges(): Promise<void> {
             return;
         }
         // Back again: an editor's save-by-rename, or the author putting it back.
-        if (get(gameFileMissing)) gameFileMissing.set(false);
+        if (get(gameFileMissing)) {
+            gameFileMissing.set(false);
+            // Finding it missing cancelled the autosave, so start that again.
+            if (state === "unchanged" && get(isDirty)) scheduleAutosave();
+        }
         const gameChanged = state === "changed";
         if (!gameChanged && !(await librariesChanged(adapter))) return;
         if (generation !== _diskGeneration) return;
