@@ -1,5 +1,15 @@
 # Changelog
 
+## [6.2.1](https://github.com/textadventures/quest/compare/v6.2.0...v6.2.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **Desktop:** stop an error showing when a game is on a network share ([#3545](https://github.com/textadventures/quest/issues/3545)) ([b98f878](https://github.com/textadventures/quest/commit/b98f87892942f08d3fe729e5d4962d02bd58fc0e))
+* give a clear error for text in single quotes ([#3539](https://github.com/textadventures/quest/issues/3539)) ([bdd5130](https://github.com/textadventures/quest/commit/bdd51301743f9414bca473ce56451f95db13dff6))
+* **Player:** give whole numbers from &lt;&lt;, &gt;&gt;, &, | and ~ in expressions ([#3538](https://github.com/textadventures/quest/issues/3538)) ([825a045](https://github.com/textadventures/quest/commit/825a045a777590f3a9f4630df6e3c63b138db751))
+* show a game's language in the app's own language ([#3530](https://github.com/textadventures/quest/issues/3530)) ([3f3bcee](https://github.com/textadventures/quest/commit/3f3bcee4518b748d05c12af64f65fbffea644dd6))
+
 ## [6.2.0](https://github.com/textadventures/quest/compare/v6.2.0-beta.7...v6.2.0) (2026-12-23)
 
 The first stable release of Quest Viva 6.2, with everything from the 6.2 betas: a map of your rooms in the editor, a Preview beside the editor that can replay your moves after a change, walkthroughs that check the game's output, errors that say where they happened, your own pictures on the player's map, panes and room descriptions you can put in order, "Before command" scripts, and playing with a game controller. See [What's new in Quest Viva 6.2](https://questviva.com/whats-new/#quest-viva-62) for the full story, and the [changelog](https://github.com/textadventures/quest/blob/main/CHANGELOG.md) for every change in the 6.2.0 betas.
