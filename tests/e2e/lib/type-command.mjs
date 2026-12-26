@@ -8,6 +8,9 @@
 // the box and pressing the key, Enter goes to <body>: the command stays in the box and
 // its turn never starts. Nothing can blur the box in the middle of one page task.
 export async function typeCommand(page, command, { timeout = 15000 } = {}) {
+    // canSendCommand is true from the moment player.js loads, before the game has begun, and
+    // while a synchronous sound holds the turn. The box is hidden in both cases.
+    await page.waitForSelector('#txtCommand', { state: 'visible', timeout });
     // A turn's output is on screen before the turn itself returns: SendCommand flushes
     // it, then yields before canSendCommand flips back to true. runCommand silently drops
     // a command typed in that gap, so seeing the last turn's text isn't enough.
