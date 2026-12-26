@@ -20,6 +20,7 @@
 //   node ../../src/WasmPlayer/dev-server.mjs
 import { test } from '@playwright/test';
 import { chromium } from 'playwright';
+import { typeCommand } from '../lib/type-command.mjs';
 import { deflateSync, crc32 } from 'node:zlib';
 
 test('output-image-loading', async ({ baseURL }) => {
@@ -61,16 +62,6 @@ test('output-image-loading', async ({ baseURL }) => {
     const png = makePng(IMAGE_WIDTH, IMAGE_HEIGHT);
     const browser = await chromium.launch();
 
-    // A turn's output is on screen before the turn itself returns: SendCommand
-    // flushes it, then yields (jsYield, a setTimeout) before canSendCommand flips
-    // back to true. A command typed in that gap is silently dropped by
-    // runCommand, so waiting for the previous turn's text alone isn't enough.
-    async function sendCommand(page, command) {
-        await page.waitForFunction(() => window.canSendCommand === true, null, { timeout: 15000 });
-        await page.fill('#txtCommand', command);
-        await page.press('#txtCommand', 'Enter');
-    }
-
     try {
         const page = await browser.newPage({ viewport: { width: 500, height: 500 } });
         page.on('pageerror', err => console.log('[pageerror]', err.message));
@@ -96,11 +87,11 @@ test('output-image-loading', async ({ baseURL }) => {
         await page.goto(`${baseUrl}/?id=output-image-test`);
         await page.waitForSelector('#txtCommand', { state: 'visible', timeout: 30000 });
 
-        await sendCommand(page, 'filler');
+        await typeCommand(page, 'filler');
         await page.waitForFunction(() => document.querySelector('#divOutput')?.textContent.includes('Filler line 40'));
 
         // #2303 — the <img> has its real size as soon as it's printed.
-        await sendCommand(page, 'fast');
+        await typeCommand(page, 'fast');
         await page.waitForSelector('#afterfast', { timeout: 15000 });
         const printed = await page.$eval(`img[src="${resourceRoot}fast.png"]`, img => ({
             width: img.getAttribute('width'),
@@ -129,7 +120,7 @@ test('output-image-loading', async ({ baseURL }) => {
 
         // #2304 — slower than the preload timeout, so printed unsized; the page
         // must still end up scrolled to show all of it and the command bar.
-        await sendCommand(page, 'slow');
+        await typeCommand(page, 'slow');
         await page.waitForFunction(src => {
             const img = document.querySelector(`img[src="${src}"]`);
             return img?.complete && img.naturalWidth > 0;

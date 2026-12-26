@@ -10,6 +10,7 @@
 //   node src/WasmPlayer/dev-server.mjs
 import { test } from '@playwright/test';
 import { chromium } from 'playwright';
+import { typeCommand } from '../lib/type-command.mjs';
 
 test('inline-sync-prompts', async ({ baseURL }) => {
     const baseUrl = baseURL;
@@ -27,11 +28,7 @@ test('inline-sync-prompts', async ({ baseURL }) => {
     // waiting - generously, since the engine is on the one WASM thread and the first
     // turn after boot is much slower than the rest.
     async function send(command) {
-        // runCommand() silently drops the keystroke if a turn is still in flight
-        // (canSendCommand), so wait for the engine to come back before typing.
-        await page.waitForFunction(() => window.canSendCommand === true, null, { timeout: 15000 });
-        await page.fill('#txtCommand', command);
-        await page.press('#txtCommand', 'Enter');
+        await typeCommand(page, command);
         await page.waitForTimeout(300);
     }
 
