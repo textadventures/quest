@@ -364,6 +364,9 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
         var isEquality = args.BinaryExpression.Type is BinaryExpressionType.Equal or BinaryExpressionType.NotEqual;
         var isInOperator = args.BinaryExpression.Type is BinaryExpressionType.In or BinaryExpressionType.NotIn;
 
+        var isBitwise = args.BinaryExpression.Type is BinaryExpressionType.LeftShift or BinaryExpressionType.RightShift
+            or BinaryExpressionType.BitwiseAnd or BinaryExpressionType.BitwiseOr;
+
         var operatorName = args.BinaryExpression.Type switch
         {
             BinaryExpressionType.Plus => "op_Addition",
@@ -374,7 +377,7 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             _ => null
         };
 
-        if (operatorName == null && !isEquality && !isInOperator) return;
+        if (operatorName == null && !isEquality && !isInOperator && !isBitwise) return;
 
         var state = State;
         state.LastNullPropertyAccessDescription = null;
@@ -397,6 +400,17 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
                 args.Result = args.BinaryExpression.Type == BinaryExpressionType.In ? contains : !contains;
             }
 
+            return;
+        }
+
+        if (isBitwise)
+        {
+            if (left is null || right is null)
+            {
+                throw new Exception(NullInCalculationMessage(left is null ? leftNullDescription : rightNullDescription));
+            }
+
+            args.Result = EvaluateBitwise(args.BinaryExpression.Type, left, right);
             return;
         }
 
@@ -450,6 +464,46 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
         args.Result = type == BinaryExpressionType.BitwiseXOr ? leftBool != rightBool : rightBool;
     }
 
+    // NCalc converts the operands of "<<", ">>", "&" and "|" to UInt64, which isn't a Quest type and
+    // can't hold a negative number.
+    private static object EvaluateBitwise(BinaryExpressionType type, object left, object right)
+    {
+        // "&" and "|" mean the same as "and" and "or" when either side is a boolean, except that
+        // both sides are always evaluated.
+        if (type is BinaryExpressionType.BitwiseAnd or BinaryExpressionType.BitwiseOr && (left is bool || right is bool))
+        {
+            var leftBool = ToBoolean(left);
+            var rightBool = ToBoolean(right);
+            return type == BinaryExpressionType.BitwiseAnd ? leftBool && rightBool : leftBool || rightBool;
+        }
+
+        var l = ToInt64(left);
+        var r = ToInt64(right);
+        return type switch
+        {
+            BinaryExpressionType.BitwiseAnd => l & r,
+            BinaryExpressionType.BitwiseOr => l | r,
+            BinaryExpressionType.LeftShift => ShiftLeft(l, r),
+            _ => l >> ShiftCount(l, r)
+        };
+    }
+
+    // Whole-number literals reach here as longs, so the value rather than the type says whether
+    // this is an int. An int is shifted as 32 bits, as in FLEE, so "1 << 31 >> 31" is -1. Only a
+    // hexadecimal literal such as 0xFFFFFFFF, or a calculation on the way to a result, is bigger.
+    private static long ShiftLeft(long value, long count) =>
+        IsInt32(value) ? (int) value << ShiftCount(value, count) : value << ShiftCount(value, count);
+
+    private static int ShiftCount(long value, long count) => (int) (count & (IsInt32(value) ? 31 : 63));
+
+    private static bool IsInt32(long value) => value is >= int.MinValue and <= int.MaxValue;
+
+    private static long ToInt64(object value) => Convert.ToInt64(value, CultureInfo.InvariantCulture);
+
+    private static string NullInCalculationMessage(string? description) => description != null
+        ? $"'{description}' is null (it has not been set) and cannot be used in this calculation."
+        : "Cannot use this value in a calculation because it has not been set - check whether an attribute or variable has been assigned a value before using it.";
+
     private static bool ToBoolean(object? value) => Convert.ToBoolean(value, CultureInfo.InvariantCulture);
 
     // An attribute rather than #pragma: a pragma only silences the Roslyn analyzer, not the IL
@@ -494,10 +548,7 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             // script error.
             if (!isEquality && (left is null || right is null) && !IsStringConcatenation(args, left, right))
             {
-                var description = left is null ? leftNullDescription : rightNullDescription;
-                throw new Exception(description != null
-                    ? $"'{description}' is null (it has not been set) and cannot be used in this calculation."
-                    : "Cannot use this value in a calculation because it has not been set - check whether an attribute or variable has been assigned a value before using it.");
+                throw new Exception(NullInCalculationMessage(left is null ? leftNullDescription : rightNullDescription));
             }
 
             return;
@@ -662,6 +713,17 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             if (key == null)
                 throw new Exception(NullValueMessage("used as a dictionary key"));
             return _expressionOwner.DictionaryItem(collection, key.ToString());
+        }
+
+        if (name == "__Quest_BitwiseNot__")
+        {
+            State.LastNullPropertyAccessDescription = null;
+            return await args.Parameters.EvaluateAsync(0) switch
+            {
+                null => throw new Exception(NullInCalculationMessage(State.LastNullPropertyAccessDescription)),
+                bool b => !b,
+                var value => ~ToInt64(value)
+            };
         }
 
         if (name.Equals("cast", StringComparison.InvariantCultureIgnoreCase))

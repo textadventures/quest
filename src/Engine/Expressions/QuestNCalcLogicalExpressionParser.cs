@@ -430,9 +430,12 @@ public static class QuestNCalcLogicalExpressionParser
 
         // ( "-" | "~" ) unary | exponential;
         // This is where Quest's parser differs from the NCalc default, as we handle "not" further down.
+        // "~" is a function because NCalc's BitwiseNot returns UInt64, and it raises no event for a
+        // unary operator that would let NcalcExpressionEvaluator evaluate it instead.
         unary.Parser = exponential.Unary(
             (minus, value => new UnaryExpression(UnaryExpressionType.Negate, value)),
-            (bitwiseNot, value => new UnaryExpression(UnaryExpressionType.BitwiseNot, value))
+            (bitwiseNot, value => new Function(new Identifier("__Quest_BitwiseNot__"),
+                new LogicalExpressionList([value])))
         );
 
         // multiplicative => unary ( ( "/" | "*" | "%" ) unary )* ;

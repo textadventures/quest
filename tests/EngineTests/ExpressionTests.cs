@@ -349,6 +349,33 @@ public class ExpressionTests
     [DataRow("not 5 and 0xFF", 250)]
     [DataRow("12 and not 4", 8)]
     [DataRow("not not 5", 5)]
+    // NCalc's own shifts and bitwise operators return UInt64 (issue #3537)
+    [DataRow("1 << 3", 8)]
+    [DataRow("24 >> 3", 3)]
+    [DataRow("-8 >> 1", -4)]
+    [DataRow("-8 << 1", -16)]
+    [DataRow($"{ObjectName}.{IntAttributeName} << 1", IntAttributeValue << 1)]
+    [DataRow($"1 << {ObjectName}.{IntAttributeName}", 1 << (IntAttributeValue & 31))]
+    [DataRow("1 << 31", int.MinValue)]
+    [DataRow("1 << 31 >> 31", -1)]
+    [DataRow("1 << 32", 1)]
+    [DataRow("0xFFFFFFFF >> 28", 15)]
+    [DataRow("1 << 2 + 1", 8)]
+    [DataRow("(1 << 3) + 1", 9)]
+    [DataRow("12 & 10", 8)]
+    [DataRow("12 | 10", 14)]
+    [DataRow("-8 & 0xFF", 248)]
+    [DataRow("-8 | 1", -7)]
+    [DataRow("1 | 6 & 3", 3)]
+    [DataRow("~5", -6)]
+    [DataRow("~-6", 5)]
+    [DataRow("~~5", 5)]
+    [DataRow("12 & ~4", 8)]
+    [DataRow($"~{ObjectName}.{IntAttributeName}", ~IntAttributeValue)]
+    [DataRow("GetRandomInt(8, 1 << 3)", 8)]
+    // A decimal number is rounded, as NCalc does
+    [DataRow("6.0 >> 1", 3)]
+    [DataRow("~5.0", -6)]
     public async Task TestIntExpressions(string expression, int expectedResult)
     {
         var result = await RunExpression<int>(expression);
@@ -394,6 +421,17 @@ public class ExpressionTests
     [DataRow("false xor true", true)]
     [DataRow("false xor false", false)]
     [DataRow("true and true xor true", false)]
+    // & and | combine booleans as "and" and "or" do, and ~ is "not"
+    [DataRow("true & true", true)]
+    [DataRow("true & false", false)]
+    [DataRow("false | true", true)]
+    [DataRow("false | false", false)]
+    [DataRow("1 = 1 & 2 = 3", false)]
+    [DataRow("1 = 1 | 2 = 3", true)]
+    [DataRow("true & 5", true)]
+    [DataRow("0 | false", false)]
+    [DataRow("~true", false)]
+    [DataRow("~false", true)]
     // FLEE precedence, tightest first: not > and > or > xor
     [DataRow("true or false and false", true)]
     [DataRow("false and false or true", true)]
@@ -1047,6 +1085,44 @@ public class ExpressionTests
         var ex2 = await Should.ThrowAsync<Exception>(() => RunExpression<int>($"5 - {ObjectName}.unsetattribute"));
         ex2.Message.ShouldNotContain("Object reference not set");
         ex2.Message.ShouldContain($"'{ObjectName}.unsetattribute' is null");
+    }
+
+    [TestMethod]
+    [DataRow("{0} << 1")]
+    [DataRow("1 << {0}")]
+    [DataRow("{0} >> 1")]
+    [DataRow("1 >> {0}")]
+    [DataRow("{0} & 1")]
+    [DataRow("true & {0}")]
+    [DataRow("{0} | 1")]
+    [DataRow("true | {0}")]
+    [DataRow("~{0}")]
+    public async Task TestUnsetAttribute_UsedInBitwiseOperators_ThrowsFriendlyError(string expression)
+    {
+        var ex = await Should.ThrowAsync<Exception>(() =>
+            RunExpressionGeneric(string.Format(expression, $"{ObjectName}.unsetattribute")));
+        ex.Message.ShouldContain($"'{ObjectName}.unsetattribute' is null");
+        ex.Message.ShouldContain("cannot be used in this calculation");
+    }
+
+    [TestMethod]
+    [DataRow("1 << 3")]
+    [DataRow("8 >> 1")]
+    [DataRow("5 & 4")]
+    [DataRow("5 | 4")]
+    [DataRow("~5")]
+    public async Task TestBitwiseOperators_GiveAnInt(string expression)
+    {
+        (await RunExpressionGeneric(expression)).ShouldBeOfType<int>();
+        (await RunExpression<string>($"TypeOf({expression})")).ShouldBe("int");
+    }
+
+    [TestMethod]
+    public async Task TestShiftAsListIndex()
+    {
+        var expr = new Expression<string>("mylist[1 << 1]", _scriptContext);
+        var c = new Context { Parameters = new Parameters { { "mylist", new QuestList<string>(["a", "b", "c"]) } } };
+        (await expr.ExecuteAsync(c)).ShouldBe("c");
     }
 
     [TestMethod]
