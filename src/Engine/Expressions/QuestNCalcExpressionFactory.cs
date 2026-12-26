@@ -20,7 +20,9 @@ public class QuestNCalcExpressionFactory : ILogicalExpressionFactory
         {
             return QuestNCalcLogicalExpressionParser.Parse(expression, cancellationToken);
         }
-        catch (Exception exception)
+        // A parser error is thrown as it is. Wrapped in another, its message would be too deep for
+        // an expression inside an expression, such as Eval or "{=...}", to report.
+        catch (Exception exception) when (exception is not NCalcParserException)
         {
             throw new NCalcParserException("Error parsing the expression.", exception);
         }
