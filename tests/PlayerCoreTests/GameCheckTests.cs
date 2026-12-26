@@ -49,6 +49,34 @@ public class GameCheckTests
         Assert.AreEqual("description", problem.Attribute);
     }
 
+    // The parser turns each of these into a call to one of the evaluator's own functions.
+    [TestMethod]
+    [DataRow("~5")]
+    [DataRow("AllObjects()[0]")]
+    [DataRow("AllObjects().Count")]
+    [DataRow("\"abc\".StartsWith(\"a\")")]
+    public async Task OperatorsTheEvaluatorHandlesAreNotUnknownFunctions(string expression)
+    {
+        var game = $"""
+            <asl version="600">
+              <include ref="English.aslx" />
+              <include ref="Core.aslx" />
+              <game name="operators">
+                <start type="script">msg ({expression})</start>
+              </game>
+              <object name="room">
+                <object name="player">
+                  <inherit name="defaultplayer" />
+                </object>
+              </object>
+            </asl>
+            """;
+        var result = await GameCheck.CheckAsync(new GameData(System.Text.Encoding.UTF8.GetBytes(game),
+            "operators.aslx", new Dictionary<string, byte[]>()));
+        Assert.IsTrue(result.Loaded);
+        Assert.IsEmpty(result.Problems);
+    }
+
     [TestMethod]
     public async Task TooManyArguments()
     {
