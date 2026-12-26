@@ -27,6 +27,7 @@
 // browser's own audio, if you are running somewhere playback genuinely works.
 import { test } from '@playwright/test';
 import { chromium } from 'playwright';
+import { typeCommand } from '../lib/type-command.mjs';
 
 test('sound-timer', async ({ baseURL }) => {
     const useRealAudio = !!process.env.REAL_AUDIO;
@@ -85,9 +86,7 @@ test('sound-timer', async ({ baseURL }) => {
     }
 
     async function sendCommand(command) {
-        await waitUntilCanSendCommand();
-        await page.fill('#txtCommand', command);
-        await page.press('#txtCommand', 'Enter');
+        await typeCommand(page, command, { timeout: 20000 });
     }
 
     // Each command prints A/B markers synchronously and then arms a 1-second
