@@ -24,7 +24,7 @@ This page lists everything that you can put in an expression. For an introductio
 | The result of a function | `GetDisplayName(hat)` |
 | Two or more values, to use with `in` | `("kitchen", "larder")` |
 
-Use double quotes for text, not single quotes. Some expressions accept `'hat'`, but a script can misread text in single quotes. For example, it can put `___SPACE___` in place of a space.
+Text always goes in double quotes.
 
 ## Arithmetic
 
