@@ -72,6 +72,12 @@ player.health = Min(player.health + 20, 100)
 
 This adds 20 to the player's health, but never takes it above 100.
 
+To set both limits at once, use `Clamp`, with the lowest value and then the highest:
+
+```quest
+player.health = Clamp(player.health + change, 0, 100)
+```
+
 ## Choosing a value with if
 
 You can also use `if` as a function, which takes a condition and two values. It gives you the first value if the condition is true, and the second if it's false:
@@ -92,6 +98,14 @@ else {
 msg ("The lamp is " + s + ".")
 ```
 
+You can also write the same choice with `?` and `:`, as in many other programming languages. Put brackets around it when it's part of a longer expression:
+
+```quest
+msg ("The lamp is " + (lamp.switchedon ? "on" : "off") + ".")
+```
+
+See [Choosing between two values](/reference/expressions#choosing-between-two-values).
+
 ## Checking a list with in
 
 `in` is true if the value on the left is in the list on the right:
@@ -109,6 +123,10 @@ if (game.pov.parent.name in ("kitchen", "larder", "scullery")) {
   msg ("You can smell baking.")
 }
 ```
+
+`not in` is the opposite, so `"pink" not in colours` is true.
+
+`in` also works with text on the right, and tells you if the text on the left is part of it: `"owl" in "bowler"` is true.
 
 ## Getting items from lists and dictionaries
 
@@ -132,8 +150,10 @@ Quest Viva has these other maths functions. It also has the constants `e` and `p
 | `Sqrt(2)` | The square root: 1.4142135623730951 |
 | `Pow(2, 3)` | 2 to the power of 3: 8 |
 | `Exp(7)` | `e` to the power of 7 |
-| `Log(7)`, `Log10(7)` | The natural logarithm, and the logarithm to base 10 |
-| `Sin`, `Cos`, `Tan`, `Asin`, `Acos`, `Atan`, `Sinh`, `Cosh`, `Tanh` | Trigonometry |
+| `Cbrt(27)` | The cube root: 3 |
+| `Log(7)`, `Log10(7)`, `Log2(7)` | The natural logarithm, and the logarithms to base 10 and base 2 |
+| `Log(7, 3)` | The logarithm to the base that you give, such as 3 |
+| `Sin`, `Cos`, `Tan`, `Asin`, `Acos`, `Atan`, `Atan2`, `Sinh`, `Cosh`, `Tanh`, `Asinh`, `Acosh`, `Atanh` | Trigonometry |
 
 The trigonometry functions work in radians, not degrees. To use degrees, multiply by `pi / 180` first:
 

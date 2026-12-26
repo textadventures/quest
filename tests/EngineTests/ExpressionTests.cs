@@ -836,6 +836,112 @@ public class ExpressionTests
         (await RunExpression<string>(expression)).ShouldBe(expectedResult);
     }
 
+    // The conditional operator: like the "if" function, but accepted by authors who know it from
+    // other languages. Core uses it too (English.aslx's TranscriptEnabledMessage).
+    [TestMethod]
+    [DataRow("true ? \"yes\" : \"no\"", "yes")]
+    [DataRow("false ? \"yes\" : \"no\"", "no")]
+    [DataRow("true?\"yes\":\"no\"", "yes")]
+    [DataRow("true ? \"a:b\" : \"c?d\"", "a:b")]
+    [DataRow($"{ObjectName}.{IntAttributeName} > 40 and not false ? \"yes\" : \"no\"", "yes")]
+    [DataRow($"HasString({ObjectName}, \"{AttributeName}\") ? {ObjectName}.{AttributeName} : \"none\"", AttributeValue)]
+    [DataRow($"HasString({ObjectName}, \"unset\") ? {ObjectName}.unset : \"none\"", "none")]
+    [DataRow("\"Hello, \" + (false ? \"you\" : \"Adventurer\") + \"!\"", "Hello, Adventurer!")]
+    [DataRow("true ? 1 + 2 : 3 * 4", 3)]
+    [DataRow("false ? 1 + 2 : 3 * 4", 12)]
+    [DataRow("false ? 1 : (true ? 2 : 3)", 2)]
+    [DataRow("true ? (false ? 1 : 2) : 3", 2)]
+    public async Task TestConditionalOperator(string expression, object expectedResult)
+    {
+        (await RunExpressionGeneric(expression)).ShouldBe(expectedResult);
+    }
+
+    [TestMethod]
+    [DataRow("true ? 1 : 1 / 0")]
+    [DataRow("false ? 1 / 0 : 1")]
+    [DataRow("if(true, 1, 1 / 0)")]
+    [DataRow("if(false, 1 / 0, 1)")]
+    public async Task TestConditionalsOnlyEvaluateTheChosenValue(string expression)
+    {
+        (await RunExpression<int>(expression)).ShouldBe(1);
+    }
+
+    // Unlike an "if" statement, which gives an error for an unset attribute
+    [TestMethod]
+    [DataRow($"{ObjectName}.unset ? \"yes\" : \"no\"")]
+    [DataRow($"if({ObjectName}.unset, \"yes\", \"no\")")]
+    public async Task TestConditionalsTreatUnsetAttributeAsFalse(string expression)
+    {
+        (await RunExpression<string>(expression)).ShouldBe("no");
+    }
+
+    [TestMethod]
+    [DataRow("1 == 1", true)]
+    [DataRow("1 == 2", false)]
+    [DataRow("1 != 2", true)]
+    [DataRow("1 != 1", false)]
+    [DataRow($"{ObjectName}.parent == null", true)]
+    [DataRow($"{ChildName} != {ObjectName}", true)]
+    [DataRow("true && false", false)]
+    [DataRow("true && true", true)]
+    [DataRow("false || true", true)]
+    [DataRow("!true", false)]
+    [DataRow($"!{ObjectName}.{BoolAttributeName}", false)]
+    [DataRow("!(1 = 2)", true)]
+    // As for "not", a comparison comes first
+    [DataRow("!1 = 2", true)]
+    public async Task TestAlternativeOperatorSpellings(string expression, bool expectedResult)
+    {
+        (await RunExpression<bool>(expression)).ShouldBe(expectedResult);
+    }
+
+    [TestMethod]
+    [DataRow("2 in (1, 2, 3)", true)]
+    [DataRow("4 in (1, 2, 3)", false)]
+    [DataRow("4 not in (1, 2, 3)", true)]
+    [DataRow("2 not in (1, 2, 3)", false)]
+    [DataRow("not 4 in (1, 2, 3)", true)]
+    [DataRow("\"b\" in Split(\"a;b\", \";\")", true)]
+    [DataRow("\"c\" not in Split(\"a;b\", \";\")", true)]
+    [DataRow($"\"key1\" not in {ObjectName}.{DictAttributeName}", false)]
+    [DataRow($"\"missing\" not in {ObjectName}.{DictAttributeName}", true)]
+    [DataRow("\"ell\" in \"hello\"", true)]
+    [DataRow("\"ELL\" in \"hello\"", false)]
+    [DataRow("\"xyz\" not in \"hello\"", true)]
+    public async Task TestInAndNotInOperators(string expression, bool expectedResult)
+    {
+        (await RunExpression<bool>(expression)).ShouldBe(expectedResult);
+    }
+
+    [TestMethod]
+    [DataRow("-2 ^ 2", -4.0)]
+    [DataRow("2 ^ 3 ^ 2", 512.0)]
+    [DataRow("2 * 3 ^ 2", 18.0)]
+    [DataRow("1e3", 1000.0)]
+    [DataRow("1.5e-3", 0.0015)]
+    [DataRow(".5", 0.5)]
+    [DataRow("Log(8, 2)", 3.0)]
+    [DataRow("Log2(8)", 3.0)]
+    [DataRow("Cbrt(27)", 3.0)]
+    [DataRow("Clamp(1.5, 2.0, 3.0)", 2.0)]
+    [DataRow("Atan2(1, 1)", Math.PI / 4)]
+    [DataRow("tau", Math.Tau)]
+    [DataRow("Clamp(15, 1, 10)", 10)]
+    [DataRow("Clamp(-5, 1, 10)", 1)]
+    [DataRow("Clamp(5, 1, 10)", 5)]
+    public async Task TestNumberSyntaxAndMathsFunctions(string expression, object expectedResult)
+    {
+        var result = await RunExpressionGeneric(expression);
+        if (expectedResult is double expected)
+        {
+            result.ShouldBeOfType<double>().ShouldBe(expected, 1e-9);
+        }
+        else
+        {
+            result.ShouldBe(expectedResult);
+        }
+    }
+
     [TestMethod]
     public async Task TestIsDefinedFunction()
     {
