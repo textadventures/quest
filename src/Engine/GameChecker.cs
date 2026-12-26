@@ -53,7 +53,8 @@ public static class GameChecker
 {
     // Functions the expression evaluator handles itself, before looking for a game function.
     private static readonly string[] EvaluatorFunctions =
-        ["__Quest_MethodCall__", "__Quest_PropertyAccess__", "__Quest_Index__", "cast", "if", "IsDefined"];
+        ["__Quest_MethodCall__", "__Quest_PropertyAccess__", "__Quest_Index__", "__Quest_BitwiseNot__", "cast", "if",
+            "IsDefined"];
 
     // The .NET methods expressions can call by name, which the evaluator tries before game functions.
     // Math methods that Quest 5 didn't have come after game functions, so they aren't here.
