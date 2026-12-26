@@ -22,7 +22,7 @@ This page lists everything that you can put in an expression. For an introductio
 | An attribute | `hat.price`. You can use more than one dot: `game.pov.parent.name` |
 | An item in a list or dictionary | `colours[0]`, `prices["apple"]` |
 | The result of a function | `GetDisplayName(hat)` |
-| Several values, to use with `in` | `("kitchen", "larder")` |
+| Two or more values, to use with `in` | `("kitchen", "larder")` |
 
 Use double quotes for text, not single quotes. Some expressions accept `'hat'`, but a script can misread text in single quotes. For example, it can put `___SPACE___` in place of a space.
 
@@ -41,7 +41,7 @@ See [Maths](/howto/scripting/maths) for rounding, and for the difference between
 
 ## Text and lists
 
-`+` joins text. If only one side is text, Quest Viva turns the other side into text first, so `"Score: " + 5` is "Score: 5".
+`+` joins text. If only one side is text, Quest Viva turns the other side into text first, so `"Score: " + 5` is "Score: 5". A list is the exception: `"Colours: " + colours` gives a list with one more item. To put a list in a message, use [Join](/reference/functions/string#join): `"Colours: " + Join(colours, ", ")`.
 
 `+` also joins two lists, or adds an item to a list, and `-` removes an item. The result is a new list, so the original doesn't change. See [Lists](/howto/scripting/lists).
 
@@ -62,9 +62,11 @@ What `in` looks for depends on the value on the right:
 
 | On the right | `in` looks for | Example that is true |
 |---|---|---|
-| A list, or values in brackets | An item | `"red" in ("red", "green")` |
+| A list, or two or more values in brackets | An item | `"red" in ("red", "green")` |
 | A dictionary | A key | `"apple" in prices` |
 | Text | Part of the text, with the same capital letters | `"owl" in "bowler"` |
+
+Brackets around a single value don't make a list, so `"hall" in ("small hall")` looks for part of the text, and is true. To compare with one value, use `=`.
 
 ## Combining conditions
 
@@ -87,7 +89,7 @@ Write a condition, then `?`, the value to use if the condition is true, `:`, and
 msg ("The lamp is " + (lamp.switchedon ? "on" : "off") + ".")
 ```
 
-The [`if` function](/reference/functions/variables#if) does the same, so you can use whichever you find easier to read:
+The [`if` function](/reference/functions/variables#if) makes the same choice, so you can use whichever you find easier to read:
 
 ```quest
 msg ("The lamp is " + if (lamp.switchedon, "on", "off") + ".")
@@ -100,6 +102,8 @@ msg ("Hello, " + (HasString(game.pov, "enteredname") ? game.pov.enteredname : "A
 ```
 
 If the condition is an attribute that isn't set, you get the second value. In an [`if` script command](/reference/script-commands#if), an unset attribute is an error.
+
+If the condition is a number, compare it with something, as in `(flags and 4) <> 0`. `? :` counts any number except 0 as true, but the `if` function counts every number as false.
 
 `? :` needs brackets in two places:
 

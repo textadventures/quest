@@ -68,6 +68,8 @@ If a directive isn't in the menu, just type it yourself: a directive is only tex
 | `{notfirst:text}` | Shows the text every time except the first |
 | `{random:text 1:text 2:text 3}` | Picks one at random. As many options as you like |
 
+An `{either}` condition ends at the first colon, so you can't use `? :` in it. Use the [`if` function](/reference/functions/variables#if) there instead.
+
 ```quest
 An old chest. {either chest.isopen:The lid is open.|The lid is shut.}
 The beach is long, and the sand almost white. {here mary:You can see Mary {random:paddling in the sea:building a sand castle}.}
