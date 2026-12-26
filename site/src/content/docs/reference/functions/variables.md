@@ -79,6 +79,10 @@ msg ("The lamp is " + if (lamp.switchedon, "on", "off") + ".")
 
 Only the branch that is taken is evaluated, so the other one is safe to write even if it would fail.
 
+The condition has to be true or false. If it's a number, compare it with something, as in `if (n <> 0, "some", "none")`, because a number on its own always gives the second value.
+
+You can also write this as `lamp.switchedon ? "on" : "off"`. See [Choosing between two values](/reference/expressions#choosing-between-two-values).
+
 Like [cast](#cast), the expression evaluator handles it itself, so it isn't in the editor's function list.
 
 ## IsDefined

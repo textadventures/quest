@@ -86,6 +86,7 @@ You can also write an attribute as `<attr name="hit points" type="int">10</attr>
 - There are no `++`, `--`, `+=` or `-=`: write `x = x + 1`.
 - Strings use double quotes, with `\"` for a quote inside one. Text in single quotes is an error. `+` joins strings, and turns a number into text along the way: `"Score: " + game.score`.
 - Dividing two whole numbers gives a whole number: `7 / 2` is 3, and `7 / 2.0` is 3.5.
+- To choose between two values in an expression, use `if (lamp.lit, "on", "off")` or `(lamp.lit ? "on" : "off")`. Keep the brackets around the second form, and around one inside another. `in` and `not in` test a list, a dictionary's keys or part of a string. Every operator is in the [expressions reference](/reference/expressions/).
 - Local variables need no declaration, and last until the script ends. Anything that has to last is an attribute: `game.count = 0` or `this.lit = true`.
 - `object.attribute` reads and sets attributes. An attribute that was never set reads as `null`. It is an error to use `null` as true or false, or in a calculation. So give the attribute a value in the XML. Or use `GetBoolean (obj, "name")`, `GetInt`, `GetString`, `GetAttribute` or `HasAttribute`, which handle a missing one. To set an attribute to `null` removes it.
 - Objects are referred to by name, without quotes: `lamp.parent = kitchen` moves the lamp to the kitchen. A name with spaces works too: `the box.flag = true`. Names are case-sensitive. To look one up from a string, use `GetObject ("lamp")`.

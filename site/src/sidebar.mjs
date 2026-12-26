@@ -593,6 +593,10 @@ export const sidebar = [
                 "slug": "reference/script-commands"
             },
             {
+                "label": "Expressions and operators",
+                "slug": "reference/expressions"
+            },
+            {
                 "label": "Functions",
                 "collapsed": true,
                 "items": [
