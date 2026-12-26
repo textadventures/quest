@@ -293,6 +293,9 @@ public static class GameChecker
             return;
         }
 
+        // A name with spaces has "___SPACE___" in place of each one by now
+        var shownExpression = Utility.ResolveElementName(expression);
+
         LogicalExpression parsed;
         try
         {
@@ -301,7 +304,7 @@ public static class GameChecker
         catch (Exception ex)
         {
             var reason = ex.InnerException?.Message ?? ex.Message;
-            problems.Add(where.Saying(ProblemText.Of("unparseableExpression", ("expression", expression),
+            problems.Add(where.Saying(ProblemText.Of("unparseableExpression", ("expression", shownExpression),
                 ("reason", reason))));
             return;
         }
@@ -318,7 +321,8 @@ public static class GameChecker
 
             if (procedure == null)
             {
-                problems.Add(where.Saying(ProblemText.Of("unknownFunction", ("name", name), ("expression", expression))));
+                problems.Add(where.Saying(ProblemText.Of("unknownFunction",
+                    ("name", Utility.ResolveElementName(name)), ("expression", shownExpression))));
                 continue;
             }
 
@@ -326,7 +330,7 @@ public static class GameChecker
             if (argCount > paramCount)
             {
                 problems.Add(where.Saying(ProblemText.Of("expressionArgumentCount", ("name", name),
-                    ("count", paramCount), ("arguments", argCount), ("expression", expression))));
+                    ("count", paramCount), ("arguments", argCount), ("expression", shownExpression))));
             }
         }
     }
