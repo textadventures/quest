@@ -1,5 +1,20 @@
 # Changelog
 
+## [6.3.0-beta.1](https://github.com/textadventures/quest/compare/v6.2.0...v6.3.0-beta.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **Desktop:** stop an error showing when a game is on a network share ([#3545](https://github.com/textadventures/quest/issues/3545)) ([2dcc5ac](https://github.com/textadventures/quest/commit/2dcc5ac6cfda82421e9957e223fb9c458d0a709a))
+* give a clear error for text in single quotes ([#3539](https://github.com/textadventures/quest/issues/3539)) ([b361348](https://github.com/textadventures/quest/commit/b36134842cbe15bbd95bd3b93a1d39d3d70dedb1))
+* **Player:** give whole numbers from &lt;&lt;, &gt;&gt;, &, | and ~ in expressions ([#3538](https://github.com/textadventures/quest/issues/3538)) ([54d4381](https://github.com/textadventures/quest/commit/54d4381278f42e8a2f9973529c17ed6c04f24cef))
+* show a game's language in the app's own language ([#3530](https://github.com/textadventures/quest/issues/3530)) ([0dc4651](https://github.com/textadventures/quest/commit/0dc4651a3f8d90dc27ef3f51b1202db483dad677))
+
+
+### Miscellaneous Chores
+
+* move on to 6.3 after the 6.2.0 release ([#3526](https://github.com/textadventures/quest/issues/3526)) ([1de6c47](https://github.com/textadventures/quest/commit/1de6c4709fa4f237a9ecf999e83f81453de5023a))
+
 ## [6.2.0](https://github.com/textadventures/quest/compare/v6.2.0-beta.7...v6.2.0) (2026-12-23)
 
 The first stable release of Quest Viva 6.2, with everything from the 6.2 betas: a map of your rooms in the editor, a Preview beside the editor that can replay your moves after a change, walkthroughs that check the game's output, errors that say where they happened, your own pictures on the player's map, panes and room descriptions you can put in order, "Before command" scripts, and playing with a game controller. See [What's new in Quest Viva 6.2](https://questviva.com/whats-new/#quest-viva-62) for the full story, and the [changelog](https://github.com/textadventures/quest/blob/main/CHANGELOG.md) for every change in the 6.2.0 betas.
