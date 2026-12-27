@@ -384,6 +384,8 @@ Shows or hides part of the interface. The part can be:
 
 Where the game's Interface tab has an option for the part, such as **Show panes**, this changes that option too.
 
+If you hide the command bar, the **Continue** button still shows when the game waits for the player.
+
 It is kept when a saved game is loaded. It is available in games saved as version 610 or later.
 
 Does not return a value.

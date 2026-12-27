@@ -249,7 +249,7 @@ export class QvPlayer extends HTMLElement {
                 this.#setHidden(this.output, !visible);
                 break;
             case 'command-bar':
-                this.#setHidden(this.commandBar, !visible);
+                this.commandBar?.setShown(visible);
                 break;
             case 'location':
                 this.#setHidden(this.location, !visible);

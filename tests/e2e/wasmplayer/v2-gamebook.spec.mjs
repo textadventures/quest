@@ -8,7 +8,8 @@
 //   sound, and its options are full-width choices at least 44px high, a small even gap apart. Choosing one turns the page:
 //   the old choices go, the chosen one is echoed, and keyboard focus moves to the new page's first
 //   choice. A page that asks for input (GamebookCore's GetInput) shows the command bar until it's
-//   answered. A web link option is drawn as a choice too.
+//   answered. A page that waits shows the Continue button until it's continued, on a phone too. A
+//   web link option is drawn as a choice too.
 // - fixtures/v2-gamebook-clear-test.aslx (clearlastpage): each page replaces the last.
 // - With the editor's default colours it follows dark mode (610 GamebookCore sends no colour
 //   tokens then).
@@ -123,6 +124,19 @@ test('v2-gamebook', async ({ baseURL }) => {
             await page.waitForTimeout(400);
         };
 
+        const checkWait = async (page, where) => {
+            await choose(page, 'Wait a moment', 'This page waits.');
+            const button = page.locator('qv-command-bar .qv-continue');
+            await button.waitFor({ state: 'visible', timeout: 10000 })
+                .catch(() => { throw new Error(`${where}: a page that waits has no Continue button`); });
+            check(await page.locator('qv-command-bar form').isHidden(), `${where}: a page that waits shows a Continue button, and no input`);
+            await button.click();
+            await page.waitForFunction(() => window.canSendCommand && document.querySelector('qv-output').textContent.includes('The wait is over.')
+                && document.querySelector('qv-command-bar').hidden, null, { timeout: 15000 })
+                .catch(() => { throw new Error(`${where}: Continue never ended the wait and hid the command bar again`); });
+            check(!(await layout(page)).commandBar, `${where}: and the command bar is hidden again once continued`);
+        };
+
         // ── Wide ────────────────────────────────────────────────────────────────
 
         {
@@ -140,7 +154,7 @@ test('v2-gamebook', async ({ baseURL }) => {
             }));
             check(media.picture === `${resourceRoot}cover.png` && media.video?.includes('7vIi0U4rSX4') && media.sound,
                 'the first page has its picture, YouTube video and sound');
-            check(l.choices.map((c) => c.text).join('|') === 'Turn to page two|Give your name|Visit the website',
+            check(l.choices.map((c) => c.text).join('|') === 'Turn to page two|Give your name|Wait a moment|Visit the website',
                 `its options are the choices (${l.choices.map((c) => c.text).join(', ')})`);
             check(l.choices.every((c) => c.display === 'flex' && c.height >= 44 && Math.abs(c.width - (l.outputWidth - 32)) < 40),
                 `each choice is full width and at least 44px high (${Math.round(l.choices[0].width)}×${Math.round(l.choices[0].height)})`);
@@ -157,7 +171,7 @@ test('v2-gamebook', async ({ baseURL }) => {
             check(l.focused === 'Back to the first page', `keyboard focus moves to the new page's first choice ("${l.focused}")`);
 
             await page.keyboard.press('Enter');
-            await page.waitForFunction(() => window.canSendCommand && document.querySelectorAll('qv-output [data-qv-sections] a:not(.disabled)').length === 3,
+            await page.waitForFunction(() => window.canSendCommand && document.querySelectorAll('qv-output [data-qv-sections] a:not(.disabled)').length === 4,
                 null, { timeout: 15000 }).catch(() => { throw new Error('Enter on the focused choice never turned the page'); });
             check(true, 'Enter on the focused choice turns the page');
             await page.waitForTimeout(400);
@@ -198,6 +212,7 @@ test('v2-gamebook', async ({ baseURL }) => {
             check(colours.background === '#18181b' && colours.text === 'rgb(228, 228, 231)',
                 `a gamebook with the default colours follows dark mode (${colours.text} on ${colours.background})`);
             await audit(page, 'with a gamebook page, dark');
+            await checkWait(page, 'wide');
             if (errors.length) throw new Error(`dark: page errors:\n  ${errors.join('\n  ')}`);
             await page.close();
         }
@@ -212,6 +227,7 @@ test('v2-gamebook', async ({ baseURL }) => {
             check(!(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)),
                 'and no sideways scroll');
             await audit(page, 'with a gamebook page, narrow');
+            await checkWait(page, 'phone');
             if (errors.length) throw new Error(`narrow: page errors:\n  ${errors.join('\n  ')}`);
             await page.close();
         }
