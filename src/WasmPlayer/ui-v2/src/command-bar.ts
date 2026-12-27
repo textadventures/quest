@@ -30,6 +30,8 @@ export class QvCommandBar extends HTMLElement {
     // From when a wait starts until the input is back, so a chained wait doesn't hide the bar and
     // show it again.
     #inWait = false;
+    // What had keyboard focus when a wait showed a bar the game has hidden, to give it back after.
+    #focusBeforeWait: HTMLElement | null = null;
     #history: string[] = [];
     // Where up/down has got to in #history; #history.length means the line being typed.
     #historyIndex = 0;
@@ -72,11 +74,32 @@ export class QvCommandBar extends HTMLElement {
 
     setMode(mode: CommandBarMode): void {
         this.#mode = mode;
+        if (mode === 'continue' && !this.#inWait) this.#rememberFocus();
         if (mode !== 'none') this.#inWait = mode === 'continue';
         this.#updateHidden();
         this.#form.hidden = mode !== 'input';
         this.#continue.hidden = mode !== 'continue';
         if (mode === 'continue') this.#continue.focus({ preventScroll: true });
+        if (mode === 'input') this.#restoreFocus();
+    }
+
+    #rememberFocus(): void {
+        const active = document.activeElement;
+        this.#focusBeforeWait = this.#hiddenByGame && active instanceof HTMLElement
+            && active !== document.body && !this.contains(active) ? active : null;
+    }
+
+    // The Continue button took focus and has gone, along with the bar, so focus would be lost and
+    // Tab would carry on from here, past the output's links. Focus that has moved on (to a gamebook
+    // page's first choice) is left alone.
+    #restoreFocus(): void {
+        const before = this.#focusBeforeWait;
+        this.#focusBeforeWait = null;
+        const active = document.activeElement;
+        if (!before || !this.hidden || (active && active !== document.body && !this.contains(active))) return;
+        if (before.isConnected && !before.classList.contains('disabled') && !before.closest('.qv-hiding')) {
+            before.focus({ preventScroll: true });
+        }
     }
 
     /** The game's setVisible("command-bar", …). */

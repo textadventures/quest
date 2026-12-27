@@ -39,6 +39,14 @@
     </script>
   </command>
 
+  <command name="hiddenlink">
+    <pattern>hiddenlink</pattern>
+    <script>
+      request (Hide, "Command")
+      msg ("{command:waitonce:Wait from a link}")
+    </script>
+  </command>
+
   <command name="hiddenwait">
     <pattern>hiddenwait</pattern>
     <script>

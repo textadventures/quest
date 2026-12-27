@@ -174,6 +174,23 @@ test('v2-prompts', async ({ baseURL }) => {
             await page.evaluate(() => window.QuestUI.setVisible('command-bar', true));
             check(await barShown(), 'until the game shows it');
 
+            // Keyboard focus goes back to the link that started such a wait.
+            const waitsOver = async () => (await outputText()).split('After the wait.').length - 1;
+            await type('hiddenlink');
+            await waitForText('Wait from a link', 'a link with the command bar hidden');
+            await inputBack();
+            const overBefore = await waitsOver();
+            await page.locator('qv-output a', { hasText: 'Wait from a link' }).focus();
+            await page.keyboard.press('Enter');
+            await page.locator(continueButton).waitFor({ state: 'visible', timeout: 10000 });
+            check((await bar()).continueFocused, 'a wait started from a link focuses the Continue button');
+            await page.keyboard.press('x');
+            await page.waitForFunction(() => window.canSendCommand && document.querySelector('qv-command-bar').hidden, null, { timeout: 10000 });
+            check(await waitsOver() === overBefore + 1, 'a key continues it');
+            const focused = await page.evaluate(() => document.activeElement?.textContent ?? '');
+            check(focused === 'Wait from a link', `and focus goes back to the link ("${focused.slice(0, 40)}")`);
+            await page.evaluate(() => window.QuestUI.setVisible('command-bar', true));
+
             // get input
             await type('name');
             await waitForText('What is your name?', 'get input');
