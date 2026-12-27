@@ -1,5 +1,5 @@
 // <qv-command-bar>: the prompt and the command input, with history on the up and down keys. While
-// the game waits, a Continue button takes the input's place.
+// the game waits, a Continue button takes the input's place, even if the game has hidden the bar.
 
 import { canSendCommand, sendCommand } from './engine';
 import { endWait } from './prompts';
@@ -25,6 +25,11 @@ export class QvCommandBar extends HTMLElement {
     #prompt!: HTMLElement;
     #continue!: HTMLButtonElement;
     #mode: CommandBarMode = 'input';
+    // The game's setVisible("command-bar", …), which doesn't apply during a wait: see #updateHidden.
+    #hiddenByGame = false;
+    // From when a wait starts until the input is back, so a chained wait doesn't hide the bar and
+    // show it again.
+    #inWait = false;
     #history: string[] = [];
     // Where up/down has got to in #history; #history.length means the line being typed.
     #historyIndex = 0;
@@ -67,9 +72,24 @@ export class QvCommandBar extends HTMLElement {
 
     setMode(mode: CommandBarMode): void {
         this.#mode = mode;
+        if (mode !== 'none') this.#inWait = mode === 'continue';
+        this.#updateHidden();
         this.#form.hidden = mode !== 'input';
         this.#continue.hidden = mode !== 'continue';
         if (mode === 'continue') this.#continue.focus({ preventScroll: true });
+    }
+
+    /** The game's setVisible("command-bar", …). */
+    setShown(shown: boolean): void {
+        this.#hiddenByGame = !shown;
+        this.#updateHidden();
+    }
+
+    // A bar the game has hidden (as every gamebook does) still shows for a wait, with only the
+    // Continue button in it. Otherwise nothing on screen says the game is waiting, and there's
+    // nothing to tap on a phone. On legacy the Continue link is outside the command bar.
+    #updateHidden(): void {
+        this.hidden = this.#hiddenByGame && !this.#inWait;
     }
 
     get input(): HTMLInputElement {
