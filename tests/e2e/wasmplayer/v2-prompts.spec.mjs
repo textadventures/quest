@@ -2,7 +2,8 @@
 //
 // - fixtures/v2-prompts-test.aslx (610): wait shows a Continue button in place of the input,
 //   continued by the button, any key (not Tab) or, with setContinueOnClick, a click anywhere;
-//   chained waits never show the input in between; pause hides the command bar until it ends;
+//   chained waits never show the input in between; a command bar the game has hidden still shows
+//   for a wait's Continue button, and is hidden again after it; pause hides the command bar until it ends;
 //   get input takes the next command; and show menu/ask are answered through their inline
 //   numbered links, by clicking or typing the number.
 // - fixtures/v2-dialogs-test.aslx (580): before 600, show menu and ask open a modal <dialog>
@@ -139,6 +140,56 @@ test('v2-prompts', async ({ baseURL }) => {
             await waitForText('Clicked through.', 'a click in the output with setContinueOnClick(true)');
             await inputBack();
             console.log('PASS: setContinueOnClick lets a click anywhere continue a wait');
+
+            // A wait with the command bar hidden: the button still shows, across chained waits.
+            const barShown = () => page.locator('qv-command-bar').isVisible();
+            await type('hiddenwait');
+            await waitForText('Hidden, first page.', 'a wait with the command bar hidden');
+            await page.locator(continueButton).waitFor({ state: 'visible', timeout: 10000 })
+                .catch(() => { throw new Error('no Continue button for a wait with the command bar hidden'); });
+            state = await bar();
+            check(state.continue && !state.input && state.continueFocused,
+                'a wait with the command bar hidden still shows the Continue button, with focus, and no input');
+            await page.evaluate(() => {
+                window.barHiddenDuringWaits = false;
+                const commandBar = document.querySelector('qv-command-bar');
+                window.waitObserver = new MutationObserver(() => {
+                    if (commandBar.hidden) window.barHiddenDuringWaits = true;
+                });
+                window.waitObserver.observe(commandBar, { attributes: true, attributeFilter: ['hidden'] });
+            });
+            await page.click(continueButton);
+            await waitForText('Hidden, second page.', 'the second wait with the command bar hidden');
+            await page.locator(continueButton).waitFor({ state: 'visible', timeout: 10000 })
+                .catch(() => { throw new Error('no Continue button for the second wait with the command bar hidden'); });
+            const barHidden = await page.evaluate(() => {
+                window.waitObserver.disconnect();
+                return window.barHiddenDuringWaits;
+            });
+            check(!barHidden, "the bar doesn't come and go between chained waits");
+            await page.click(continueButton);
+            await waitForText('Hidden, third page.', 'after both waits with the command bar hidden');
+            await inputBack();
+            check(!(await barShown()), 'and the command bar is hidden again after them');
+            await page.evaluate(() => window.QuestUI.setVisible('command-bar', true));
+            check(await barShown(), 'until the game shows it');
+
+            // Keyboard focus goes back to the link that started such a wait.
+            const waitsOver = async () => (await outputText()).split('After the wait.').length - 1;
+            await type('hiddenlink');
+            await waitForText('Wait from a link', 'a link with the command bar hidden');
+            await inputBack();
+            const overBefore = await waitsOver();
+            await page.locator('qv-output a', { hasText: 'Wait from a link' }).focus();
+            await page.keyboard.press('Enter');
+            await page.locator(continueButton).waitFor({ state: 'visible', timeout: 10000 });
+            check((await bar()).continueFocused, 'a wait started from a link focuses the Continue button');
+            await page.keyboard.press('x');
+            await page.waitForFunction(() => window.canSendCommand && document.querySelector('qv-command-bar').hidden, null, { timeout: 10000 });
+            check(await waitsOver() === overBefore + 1, 'a key continues it');
+            const focused = await page.evaluate(() => document.activeElement?.textContent ?? '');
+            check(focused === 'Wait from a link', `and focus goes back to the link ("${focused.slice(0, 40)}")`);
+            await page.evaluate(() => window.QuestUI.setVisible('command-bar', true));
 
             // get input
             await type('name');

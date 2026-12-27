@@ -4,7 +4,7 @@
 
   <!-- Player UI v2's gamebook layout (wasmplayer/v2-gamebook.spec.mjs): a first page with a
        picture, a YouTube video and a sound, and options to a second page, a page that asks for
-       the player's name (GamebookCore's GetInput), and a web link. The last page is kept on
+       the player's name (GamebookCore's GetInput), a page that waits, and a web link. The last page is kept on
        screen when a page turns (clearlastpage is off). -->
   <game name="V2GamebookTest">
     <subtitle>A test gamebook</subtitle>
@@ -18,7 +18,7 @@
     <picture>cover.png</picture>
     <youtube>7vIi0U4rSX4</youtube>
     <sound>short-beep.wav</sound>
-    <options type="simplestringdictionary">Page2 = Turn to page two;Ask = Give your name;Site = Visit the website</options>
+    <options type="simplestringdictionary">Page2 = Turn to page two;Ask = Give your name;Wait = Wait a moment;Site = Visit the website</options>
   </object>
 
   <object name="Page2">
@@ -34,6 +34,17 @@
         msg ("Hello, " + result + ".")
       }
     </script>
+  </object>
+
+  <object name="Wait">
+    <inherit name="scripttext" />
+    <description>This page waits.</description>
+    <script type="script">
+      wait {
+        msg ("The wait is over.")
+      }
+    </script>
+    <options type="simplestringdictionary">Page1 = Back to the first page</options>
   </object>
 
   <object name="Site">
