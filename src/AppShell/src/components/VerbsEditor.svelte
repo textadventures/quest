@@ -7,7 +7,7 @@
     import TextProcessorToolbar from "./TextProcessorToolbar.svelte";
     import X from "@lucide/svelte/icons/x";
     import { t } from "#lib/i18n/index.js";
-    import { dragPanelSplitter, MIN_LIST_WIDTH } from "#lib/split-panel.js";
+    import { verbsPanelWidth, MIN_LIST_WIDTH } from "#lib/split-panel.svelte.js";
 
     interface Props {
         elementKey: string;
@@ -120,14 +120,9 @@
         }
     }
 
-    // Resizable splitter (shared with AttributesEditor) — defaults wider than that one
-    // since the verbs list only needs a couple of narrow columns, so most of
-    // the width is better spent on the Behaviour panel (script/dictionary
-    // editors) rather than left as blank space.
-    let panelWidth = $state(480);
-
+    // Resizable splitter (shared with AttributesEditor), its width remembered
     function onSplitterPointerDown(e: PointerEvent) {
-        if (panelEl) dragPanelSplitter(e, panelEl, width => { panelWidth = width; });
+        if (panelEl) verbsPanelWidth.drag(e, panelEl);
     }
 
     // Scroll the (possibly stacked-below) behaviour panel into view whenever a
@@ -258,7 +253,7 @@
     <div
         bind:this={panelEl}
         class="w-full @2xl:w-[var(--panel-width)] @2xl:max-w-[calc(100%_-_var(--min-list-width))] @2xl:flex-shrink-0 flex flex-col overflow-hidden border-l border-surface-200-800"
-        style="--panel-width: {panelWidth}px; --min-list-width: {MIN_LIST_WIDTH}px"
+        style="--panel-width: {verbsPanelWidth.current}px; --min-list-width: {MIN_LIST_WIDTH}px"
     >
         <div class="px-3 py-1.5 border-b border-surface-100-900 font-semibold text-surface-600-400 uppercase tracking-wide flex-shrink-0 flex items-center justify-between">
             <span>{t("verbsEditor.behaviour")}</span>

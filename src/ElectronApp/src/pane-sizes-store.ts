@@ -3,11 +3,12 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 // The sizes the editor's panes were dragged to: the map's height above the properties' tabs, the
-// Preview pane's width, and the Debugger panel's height. AppShell keeps them in localStorage in a browser
+// Preview pane's width, the Debugger panel's height, and the panel widths in the Verbs and
+// Attributes tabs. AppShell keeps them in localStorage in a browser
 // (src/AppShell/src/lib/pane-sizes.ts), which doesn't last here for the same reason as
 // theme-store.ts: static-server.ts's ephemeral port means localStorage set in one session is
 // invisible in the next.
-export const PANE_SIZE_NAMES = ["mapHeight", "previewWidth", "debuggerHeight"] as const;
+export const PANE_SIZE_NAMES = ["mapHeight", "previewWidth", "debuggerHeight", "verbsPanelWidth", "attributesPanelWidth"] as const;
 export type PaneSizeName = (typeof PANE_SIZE_NAMES)[number];
 export type PaneSizes = Partial<Record<PaneSizeName, number>>;
 

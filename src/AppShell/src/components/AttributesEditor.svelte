@@ -21,7 +21,7 @@
     import DictionaryEditor from "./DictionaryEditor.svelte";
     import ScriptDictionaryEditor from "./ScriptDictionaryEditor.svelte";
     import { t } from "#lib/i18n/index.js";
-    import { dragPanelSplitter, MIN_LIST_WIDTH } from "#lib/split-panel.js";
+    import { attributesPanelWidth, MIN_LIST_WIDTH } from "#lib/split-panel.svelte.js";
 
     // Some elements (e.g. the game element's "Status attributes" string
     // dictionary) have other controls alongside the "attributes" control on
@@ -115,11 +115,9 @@
         objectNames = getObjectNames() ?? [];
     });
 
-    // Resizable splitter (shared with VerbsEditor)
-    let panelWidth = $state(360);
-
+    // Resizable splitter (shared with VerbsEditor), its width remembered
     function onSplitterPointerDown(e: PointerEvent) {
-        if (panelEl) dragPanelSplitter(e, panelEl, width => { panelWidth = width; });
+        if (panelEl) attributesPanelWidth.drag(e, panelEl);
     }
 
     // Scroll the (possibly stacked-below) assignment panel into view whenever
@@ -531,7 +529,7 @@
         <div
             bind:this={panelEl}
             class={["w-full @2xl:w-[var(--panel-width)] @2xl:max-w-[calc(100%_-_var(--min-list-width))] @2xl:flex-shrink-0 @2xl:min-h-0 flex flex-col overflow-hidden", selectedAttr ? "flex-1 min-h-0" : "flex-shrink-0"]}
-            style="--panel-width: {panelWidth}px; --min-list-width: {MIN_LIST_WIDTH}px"
+            style="--panel-width: {attributesPanelWidth.current}px; --min-list-width: {MIN_LIST_WIDTH}px"
         >
             <div class="px-3 py-1.5 border-b border-surface-100-900 font-semibold text-surface-600-400 uppercase tracking-wide flex-shrink-0 flex items-center justify-between">
                 <span>{t("attributesEditor.assignmentHeader")}</span>

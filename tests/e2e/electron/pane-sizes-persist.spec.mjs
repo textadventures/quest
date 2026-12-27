@@ -2,7 +2,8 @@
 // properties' tabs, the Preview pane's width, and the Debugger panel's height. The page's origin changes every launch
 // (static-server.ts's ephemeral port), so localStorage doesn't last; they're kept in userData
 // (pane-sizes-store.ts) through window.electronApp.paneSizes. Checks that a size dragged to is
-// written there, and that the next launch starts the panes at it.
+// written there, and that the next launch starts the panes at it. The splitters in the Verbs and
+// Attributes tabs are kept the same way, so one of them is checked too.
 //
 // Uses Playwright's Electron launcher (through ../lib/electron.mjs) against the already-built src/ElectronApp/dist - run
 // electron.sh once first (or the build steps inside it) so dist/ and resources/app-static exist.
@@ -29,9 +30,7 @@ async function launch(userDataDir) {
     return { app, win };
 }
 
-// A new game, which opens with the map beside the properties, then the Preview pane, which moves
-// the map above the tabs, and the Debugger panel below them all, once the game has started
-async function newGameWithPreview(app, win, gamesRoot, name) {
+async function newGame(app, win, gamesRoot, name) {
     await app.evaluate(({ dialog }, dir) => {
         dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] });
     }, gamesRoot);
@@ -44,6 +43,12 @@ async function newGameWithPreview(app, win, gamesRoot, name) {
     await win.waitForFunction((dir) => document.body.innerText.includes(dir), gamesRoot, { timeout: 10000 });
     await win.getByTestId('create-game').click();
     await win.waitForSelector('button[title="Preview game"]', { timeout: 30000 });
+}
+
+// A new game, which opens with the map beside the properties, then the Preview pane, which moves
+// the map above the tabs, and the Debugger panel below them all, once the game has started
+async function newGameWithPreview(app, win, gamesRoot, name) {
+    await newGame(app, win, gamesRoot, name);
     if (await win.locator('button.toolbar-map-btn').getAttribute('aria-pressed') !== 'true') await win.click('button.toolbar-map-btn');
     await win.click('button[title="Preview game"]');
     await win.waitForSelector('.preview-dock', { timeout: 10000 });
@@ -118,6 +123,52 @@ test('pane-sizes-persist', async () => {
     } catch (err) {
         console.error('FAIL:', err.message);
         throw err;
+    } finally {
+        await app?.close();
+        removeTempDirs(userDataDir, gamesRoot);
+    }
+});
+
+// The Attributes tab of the new game's room, with the map closed to leave it room
+async function openAttributes(win) {
+    const mapButton = win.locator('button.toolbar-map-btn');
+    if (await mapButton.getAttribute('aria-pressed') === 'true') await mapButton.click();
+    await win.locator('[data-value="room"][data-part="branch-control"], [data-value="room"][data-part="item"]').first().click();
+    await win.getByRole('button', { name: 'Attributes', exact: true }).click();
+}
+
+test('panel-splitter-persist', async () => {
+    test.setTimeout(120000);
+    const userDataDir = mkdtempSync(join(tmpdir(), 'quest-electron-userdata-'));
+    const gamesRoot = mkdtempSync(join(tmpdir(), 'quest-electron-games-'));
+    // The tab's own splitter, not the page's (those have role="separator")
+    const splitter = '.cursor-col-resize:not([role="separator"])';
+    let app;
+    try {
+        let win;
+        ({ app, win } = await launch(userDataDir));
+        await newGame(app, win, gamesRoot, 'Splitter');
+        await openAttributes(win);
+        const before = (await box(win, `${splitter} + div`)).width;
+        await drag(win, splitter, -80, 0);
+        const after = (await box(win, `${splitter} + div`)).width;
+        if (Math.abs(after - (before + 80)) > 2) throw new Error(`Expected the panel 80px wider: ${before} → ${after}`);
+        await app.evaluate(() => new Promise(r => setTimeout(r, 500)));
+        const stored = JSON.parse(readFileSync(join(userDataDir, 'pane-sizes.json'), 'utf-8'));
+        if (Math.abs(stored.attributesPanelWidth - after) > 2) throw new Error(`Expected pane-sizes.json to hold ${after}, got ${JSON.stringify(stored)}`);
+        await app.close();
+        app = undefined;
+
+        ({ app, win } = await launch(userDataDir));
+        await newGame(app, win, gamesRoot, 'Splitter again');
+        await openAttributes(win);
+        await win.waitForFunction(([selector, width]) => {
+            const panel = document.querySelector(selector)?.nextElementSibling;
+            return !!panel && Math.abs(panel.getBoundingClientRect().width - width) <= 2;
+        }, [splitter, after], { timeout: 10000 }).catch(async () => {
+            throw new Error(`Expected the panel to start at ${after}px, got ${(await box(win, `${splitter} + div`)).width}px`);
+        });
+        console.log('PASS: the next launch starts the Attributes splitter where it was left');
     } finally {
         await app?.close();
         removeTempDirs(userDataDir, gamesRoot);
