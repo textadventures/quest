@@ -11,6 +11,7 @@ export const MIN_LIST_WIDTH = 184;
 // Pointer events, not mouse, so iPad-width touch devices can drag it too. The panel can take
 // all the width its container has except MIN_LIST_WIDTH, however wide the screen is.
 function dragPanelSplitter(e: PointerEvent, panel: HTMLElement, setWidth: (width: number) => void, onDone: () => void) {
+    if (e.button !== 0) return;
     e.preventDefault();
     const startX = e.clientX;
     // As drawn, which is less than the width last set if max-width is holding it back
@@ -19,21 +20,31 @@ function dragPanelSplitter(e: PointerEvent, panel: HTMLElement, setWidth: (width
     const maxWidth = (panel.parentElement?.clientWidth ?? Infinity) - MIN_LIST_WIDTH;
     document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
+    // A frame under the pointer (the Preview's) would take the pointer events
+    document.body.classList.add("dragging-splitter");
 
     function onMove(moveEvent: PointerEvent) {
+        // The button was let go somewhere that didn't say so, such as a context menu
+        if (moveEvent.buttons === 0) {
+            onEnd();
+            return;
+        }
         const next = startWidth + (startX - moveEvent.clientX);
         moved = true;
         setWidth(Math.max(MIN_PANEL_WIDTH, Math.min(maxWidth, next)));
     }
-    function onUp() {
+    function onEnd() {
         document.removeEventListener("pointermove", onMove);
-        document.removeEventListener("pointerup", onUp);
+        document.removeEventListener("pointerup", onEnd);
+        document.removeEventListener("pointercancel", onEnd);
         document.body.style.cursor = "";
         document.body.style.userSelect = "";
+        document.body.classList.remove("dragging-splitter");
         if (moved) onDone();
     }
     document.addEventListener("pointermove", onMove);
-    document.addEventListener("pointerup", onUp);
+    document.addEventListener("pointerup", onEnd);
+    document.addEventListener("pointercancel", onEnd);
 }
 
 // A tab's panel width, remembered (pane-sizes.ts). One for the whole page, not one per editor: the

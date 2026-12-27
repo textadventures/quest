@@ -59,6 +59,32 @@ test('panel-splitter-remembered', async ({ baseURL }) => {
         await dragBy(-60);
         await expectWidth(420, 'Attributes, dragged');
 
+        // A drag ends however the pointer goes: nothing after that moves the splitter, or is saved.
+        // Synthetic events, as a real context menu or a browser's touch pan can't be driven here.
+        const pointer = (target, type, init) => page.evaluate(([sel, eventType, options]) => {
+            const el = sel ? document.querySelector(sel) : document;
+            el.dispatchEvent(new PointerEvent(eventType, { bubbles: true, cancelable: true, ...options }));
+        }, [target, type, init]);
+        const dragging = () => page.evaluate(() => document.body.classList.contains('dragging-splitter'));
+        const splitterSelector = '.cursor-col-resize:not([role="separator"])';
+        const x = (await splitter.boundingBox()).x;
+
+        await pointer(splitterSelector, 'pointerdown', { button: 2, buttons: 2, clientX: x });
+        await pointer(null, 'pointermove', { buttons: 2, clientX: x - 100 });
+        await expectWidth(420, 'Attributes, after a right-click');
+
+        await pointer(splitterSelector, 'pointerdown', { button: 0, buttons: 1, clientX: x });
+        expect(await dragging(), 'frames are kept from taking the pointer during a drag').toBe(true);
+        await pointer(null, 'pointercancel', {});
+        expect(await dragging(), 'a cancelled drag is over').toBe(false);
+        await pointer(null, 'pointermove', { buttons: 1, clientX: x - 100 });
+        await expectWidth(420, 'Attributes, after a cancelled drag');
+
+        await pointer(splitterSelector, 'pointerdown', { button: 0, buttons: 1, clientX: x });
+        await pointer(null, 'pointermove', { buttons: 0, clientX: x - 100 });
+        expect(await dragging(), 'a drag whose release was missed is over').toBe(false);
+        await expectWidth(420, 'Attributes, after a release that was missed');
+
         await addObject('Lamp');
         await openTab('Verbs');
         await expectWidth(630, 'Verbs, on another object');

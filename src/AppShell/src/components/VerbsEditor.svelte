@@ -245,7 +245,7 @@
     <!-- Splitter: desktop only -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
-        class="hidden @2xl:block w-1 flex-shrink-0 cursor-col-resize bg-surface-200-800 hover:bg-primary-400 transition-colors"
+        class="hidden @2xl:block w-1 flex-shrink-0 cursor-col-resize touch-none bg-surface-200-800 hover:bg-primary-400 transition-colors"
         onpointerdown={onSplitterPointerDown}
     ></div>
 
