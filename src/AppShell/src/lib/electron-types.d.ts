@@ -177,8 +177,8 @@ interface ElectronPreviewTargetApi {
 }
 
 interface ElectronPaneSizesApi {
-    get(): Promise<{ mapHeight?: number; previewWidth?: number; debuggerHeight?: number }>;
-    set(name: "mapHeight" | "previewWidth" | "debuggerHeight", value: number): Promise<void>;
+    get(): Promise<{ mapHeight?: number; previewWidth?: number; debuggerHeight?: number; verbsPanelWidth?: number; attributesPanelWidth?: number }>;
+    set(name: "mapHeight" | "previewWidth" | "debuggerHeight" | "verbsPanelWidth" | "attributesPanelWidth", value: number): Promise<void>;
 }
 
 interface ElectronStartTabApi {
