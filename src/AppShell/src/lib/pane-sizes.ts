@@ -1,17 +1,20 @@
 import { isElectron } from "./runtime";
 import { localStorageOrNull } from "./web-storage";
 
-// The sizes the editor's panes were dragged to (routes/edit/+page.svelte): the map's height above
-// the properties' tabs, the Preview pane's width, and the Debugger panel's height. In a browser they're in localStorage. In
-// Electron the page's origin changes every launch (static-server.ts's ephemeral port, see
-// theme-store.ts), so they're in a userData file instead, through IPC (ElectronApp's
+// The sizes the editor's panes were dragged to: the map's height above the properties' tabs, the
+// Preview pane's width and the Debugger panel's height (routes/edit/+page.svelte), and the widths
+// of the panels in the Verbs and Attributes tabs (split-panel.svelte.ts). In a browser they're in
+// localStorage. In Electron the page's origin changes every launch (static-server.ts's ephemeral
+// port, see theme-store.ts), so they're in a userData file instead, through IPC (ElectronApp's
 // pane-sizes-store.ts).
-export type PaneSizeName = "mapHeight" | "previewWidth" | "debuggerHeight";
+export type PaneSizeName = "mapHeight" | "previewWidth" | "debuggerHeight" | "verbsPanelWidth" | "attributesPanelWidth";
 
 const STORAGE_KEYS: Record<PaneSizeName, string> = {
     mapHeight: "questviva-map-height",
     previewWidth: "questviva-preview-width",
     debuggerHeight: "questviva-debugger-height",
+    verbsPanelWidth: "questviva-verbs-panel-width",
+    attributesPanelWidth: "questviva-attributes-panel-width",
 };
 
 /** The size a pane was left at in this browser, or null. Always null in Electron: see loadPaneSize. */
