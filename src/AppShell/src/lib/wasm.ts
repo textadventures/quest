@@ -74,6 +74,7 @@ export interface WasmBridge {
   GetScriptCommandCategories(): Promise<string>
   GetObjectNames(): string
   GetExitNames(): string
+  GetTimerNames(): string
   GetExpressionTemplates(expressionType: string): string
   GetExpressionTemplateData(expression: string, expressionType: string): string | null
   // List editor API
