@@ -530,6 +530,7 @@
     "codeViewPanel.builtInReadOnlyMessage": "This is one of the built-in libraries that ships with the engine, so it's shown read-only. It isn't part of your game file. Copy anything you need into your own game instead.",
     "codeViewPanel.loadingFile": "Loading file…",
     "codeViewPanel.fileNotFound": "That file couldn't be read.",
+    "codeViewPanel.gameNotSaved": "The library wasn't changed, because the game has edits that couldn't be saved. Save the game, then apply again.",
     "codeViewPanel.editorLabel": "XML of {filename}",
     "safeMode.title": "Safe Mode",
     "safeMode.description": "This game couldn't be loaded. Fix the raw XML below and try again, or go back and choose a different game.",
