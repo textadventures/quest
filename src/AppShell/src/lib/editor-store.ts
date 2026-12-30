@@ -763,6 +763,10 @@ export function getLibraryXml(filename: string): string | null {
 //  - putLibraryAssetText (the tree editor) leaves the current session alone and raises the
 //    LibraryReloadBanner instead, so the author keeps editing until they choose to reload.
 export async function setLibraryXml(filename: string, xml: string): Promise<string> {
+    // Before the library is written: reloadGame() refuses to discard edits that can't be saved, which
+    // would leave the new library on disk and the open game still using the old one.
+    await saveGame();
+    if (get(savesHeld) || get(isDirty)) return `error:${t("codeViewPanel.gameNotSaved")}`;
     const result = await validateLibraryXml(filename, xml);
     if (result !== "ok") return result;
     await putAssetText(filename, xml);

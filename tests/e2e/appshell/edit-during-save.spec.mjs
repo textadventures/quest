@@ -78,6 +78,22 @@ async function startHeldSave(page) {
     await page.waitForFunction(() => window.__writes.held === 1, null, { timeout: 10000 });
 }
 
+// A file in the draft's folder in OPFS, as it is on disk
+const readDraftFile = (page, filename) => page.evaluate(async (wanted) => {
+    async function find(dir) {
+        for await (const handle of dir.values()) {
+            if (handle.kind === 'directory') {
+                const text = await find(handle);
+                if (text !== null) return text;
+            } else if (handle.name === wanted) {
+                return (await handle.getFile()).text();
+            }
+        }
+        return null;
+    }
+    return find(await navigator.storage.getDirectory());
+}, filename);
+
 const releaseSave = page => page.evaluate(() => window.__writes.release());
 const reloadButton = page => page.getByRole('button', { name: 'Reload', exact: true });
 
@@ -107,18 +123,7 @@ test('an edit made while a save was running is saved after it', async () => {
         await releaseSave(page);
         await page.locator('.save-chip-saved').first().waitFor({ state: 'visible', timeout: 10000 });
 
-        const xml = await page.evaluate(async () => {
-            async function* files(dir) {
-                for await (const handle of dir.values()) {
-                    if (handle.kind === 'directory') yield* files(handle);
-                    else if (handle.name.endsWith('.aslx')) yield handle;
-                }
-            }
-            for await (const handle of files(await navigator.storage.getDirectory())) {
-                return (await handle.getFile()).text();
-            }
-            return null;
-        });
+        const xml = await readDraftFile(page, 'Edit During Save Autosave.aslx');
         if (!xml?.includes('FirstEdit')) throw new Error('The first edit is not in the draft');
         if (!xml.includes('SecondEdit')) throw new Error('The editor says "Saved", but the second edit is not in the draft');
     });
@@ -140,5 +145,40 @@ test('Reload does not discard edits that could not be saved', async () => {
         await reloadButton(page).waitFor({ state: 'detached', timeout: 30000 });
         await page.getByRole('button', { name: 'Features', exact: true }).waitFor({ timeout: 30000 });
         if (await tree(page).getByText(LIBRARY).count() !== 1) throw new Error('The library is not in the reloaded game');
+    });
+});
+
+test('applying a library in Code View leaves it alone when the game cannot be saved', async () => {
+    await withNewGame('Edit During Save Library', async (page) => {
+        await addLibrary(page);
+        await reloadButton(page).click();
+        await reloadButton(page).waitFor({ state: 'detached', timeout: 30000 });
+
+        await page.evaluate(() => { window.__writes.mode = 'fail'; });
+        await addFunction(page, 'UnsavedEdit');
+        await page.locator('.save-chip-error').waitFor({ state: 'visible', timeout: 10000 });
+
+        await page.click('button[title="Raw XML code view"]');
+        await page.locator('#code-view-file-select').selectOption({ label: LIBRARY });
+        const editor = page.locator('.cm-editor .cm-content').first();
+        await editor.getByText('HeldLibFunction').waitFor({ timeout: 5000 });
+        await editor.click();
+        await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End');
+        await page.keyboard.insertText('<!-- edited -->');
+
+        const apply = async () => {
+            await page.getByRole('button', { name: 'Apply', exact: true }).click();
+            await page.locator('[role="dialog"]').getByRole('button', { name: 'Apply', exact: true }).click();
+        };
+        await apply();
+        await page.getByText("The library wasn't changed").waitFor({ timeout: 10000 });
+        const untouched = await readDraftFile(page, LIBRARY);
+        if (!untouched || untouched.includes('edited')) throw new Error(`The library was written although the game could not be saved: ${untouched}`);
+
+        await page.evaluate(() => { window.__writes.mode = 'normal'; });
+        await apply();
+        await page.locator('#code-view-file-select').waitFor({ state: 'detached', timeout: 30000 });
+        await tree(page).getByText('UnsavedEdit', { exact: true }).waitFor({ state: 'attached', timeout: 10000 });
+        if (!(await readDraftFile(page, LIBRARY))?.includes('edited')) throw new Error('The library edit was not applied');
     });
 });
