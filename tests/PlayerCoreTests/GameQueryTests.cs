@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using QuestViva.PlayerCore;
 
 namespace QuestViva.PlayerCoreTests;
@@ -153,5 +154,127 @@ public class GameQueryTests
         var result = await query.Initialise();
         Assert.IsFalse(result);
         StringAssert.Contains(query.Errors.Single(), "Zipped games");
+    }
+
+    // Opens a file the way a caller with a game on disk does, and keeps count, so a test can tell
+    // whether anything was left open.
+    private class FileOpener(string path)
+    {
+        private readonly List<FileStream> _opened = [];
+        public int OpenedCount => _opened.Count;
+        public int StillOpenCount => _opened.Count(s => s.CanRead);
+
+        public Stream Open()
+        {
+            var stream = File.OpenRead(path);
+            _opened.Add(stream);
+            return stream;
+        }
+    }
+
+    [TestMethod]
+    public async Task TestQuestFromFile()
+    {
+        var file = new FileOpener("resources.quest");
+        var query = new GameQuery("resources.quest", file.Open);
+        Assert.IsTrue(await query.Initialise(), string.Join("; ", query.Errors));
+        Assert.AreEqual(1, file.OpenedCount);
+        Assert.AreEqual(0, file.StillOpenCount);
+
+        CollectionAssert.AreEquivalent(new[] {"game.aslx", "aw.jpg", "ta.png"}, query.GetResourceNames().ToList());
+        Assert.AreEqual(1, file.OpenedCount);
+
+        using var zip = ZipFile.OpenRead("resources.quest");
+        foreach (var name in query.GetResourceNames())
+        {
+            using var expected = new MemoryStream();
+            await using (var entryStream = zip.GetEntry(name)!.Open())
+            {
+                await entryStream.CopyToAsync(expected);
+            }
+
+            var openedBefore = file.OpenedCount;
+            await using var resource = query.GetResource(name.ToUpperInvariant());
+            // Read from the file when asked for, not kept from loading.
+            Assert.AreEqual(openedBefore + 1, file.OpenedCount);
+            Assert.AreEqual(0, file.StillOpenCount);
+            Assert.IsNotNull(resource);
+            Assert.IsTrue(resource.CanSeek);
+            Assert.AreEqual(expected.Length, resource.Length);
+            using var actual = new MemoryStream();
+            await resource.CopyToAsync(actual);
+            CollectionAssert.AreEqual(expected.ToArray(), actual.ToArray());
+        }
+
+        Assert.IsNull(query.GetResource("missing.png"));
+    }
+
+    [TestMethod]
+    [DataRow("test1.quest", true)]
+    [DataRow("test1.asl", true)]
+    [DataRow("headless.aslx", true)]
+    [DataRow("notes.quest", false)] // not a zip
+    public async Task TestFromFileLeavesNothingOpen(string filename, bool valid)
+    {
+        var path = valid ? filename : "headless.aslx";
+        var file = new FileOpener(path);
+        var query = new GameQuery(filename, file.Open);
+        Assert.AreEqual(valid, await query.Initialise(), string.Join("; ", query.Errors));
+        Assert.AreNotEqual(0, file.OpenedCount);
+        Assert.AreEqual(0, file.StillOpenCount);
+    }
+
+    private static byte[] Package(params (string Name, string Contents)[] entries)
+    {
+        using var stream = new MemoryStream();
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var (name, contents) in entries)
+            {
+                using var writer = new StreamWriter(zip.CreateEntry(name).Open());
+                writer.Write(contents);
+            }
+        }
+
+        return stream.ToArray();
+    }
+
+    private const string MinimalGame = "<asl version=\"580\"><game name=\"Test\" /></asl>";
+
+    [TestMethod]
+    public async Task TestFirstOfTwoResourcesWithTheSameNameWins()
+    {
+        var query = new GameQuery("game.quest",
+            Package(("a.txt", "first"), ("game.aslx", MinimalGame), ("A.TXT", "the second")));
+        Assert.IsTrue(await query.Initialise(), string.Join("; ", query.Errors));
+        CollectionAssert.AreEqual(new[] {"a.txt", "game.aslx"}, query.GetResourceNames().ToList());
+        using var reader = new StreamReader(query.GetResource("A.txt")!);
+        Assert.AreEqual("first", await reader.ReadToEndAsync());
+    }
+
+    // Resources aren't kept when loading, but a damaged one is still found then.
+    [TestMethod]
+    public async Task TestDamagedResourceFailsToLoad()
+    {
+        var package = Package(("game.aslx", MinimalGame), ("asset.txt", new string('a', 1000)));
+        // The entry's data comes straight after its name in the local header. 0xff starts a
+        // deflate block of a type that doesn't exist.
+        var data = package.AsSpan().IndexOf("asset.txt"u8) + "asset.txt".Length;
+        package[data] = 0xff;
+
+        var query = new GameQuery("game.quest", package);
+        Assert.IsFalse(await query.Initialise());
+        StringAssert.StartsWith(query.Errors.Single(), "Invalid game file");
+    }
+
+    [TestMethod]
+    public async Task TestPackageReplacedAfterLoading()
+    {
+        var package = Package(("game.aslx", MinimalGame), ("asset.txt", "contents"));
+        var query = new GameQuery("game.quest", () => new MemoryStream(package));
+        Assert.IsTrue(await query.Initialise(), string.Join("; ", query.Errors));
+
+        package = Package(("game.aslx", MinimalGame), ("other.txt", "contents"));
+        Assert.ThrowsExactly<InvalidDataException>(() => query.GetResource("asset.txt"));
     }
 }

@@ -68,6 +68,8 @@ internal partial class GameLoader
 
     private async Task<bool> LoadInternal(GameData gameData, Stream? saveData)
     {
+        // Not every path below reads this to the end and closes it, and it may be an open file.
+        await using var gameDataStream = gameData.Data;
         Stream dataStream;
         Stream gameDataScanStream;
 
