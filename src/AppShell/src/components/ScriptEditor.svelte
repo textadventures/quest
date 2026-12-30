@@ -43,6 +43,7 @@
         getScriptCommandCategories,
         getObjectNames,
         getExitNames,
+        getTimerNames,
         getPageNames,
         getExpressionTemplates,
         getExpressionTemplateData,
@@ -142,10 +143,13 @@
     // Staged "add case" key text, keyed by `${scriptIndex}:${paramAttribute}` - one row of
     // scriptdictionary controls can only appear once per script node, so this is unambiguous.
     let newCaseKeys = $state<Record<string, string>>({});
-    let lookupsLoaded = false;
+    let categoriesLoaded = false;
+    // The element the name lists below were last loaded for.
+    let namesLoadedFor: string | null = null;
     let objectNames = $state<string[]>([]);
     let exitNames = $state<string[]>([]);
     let pageNames = $state<string[]>([]);
+    let timerNames = $state<string[]>([]);
     // Functions callable from a Call function script (WorldModel.Procedure() only resolves aslx
     // Function elements, not native built-ins) — kept as full ExpressionFunctionInfo, not just
     // names, so the picker can group game-authored functions ahead of library ones and the
@@ -198,8 +202,10 @@
         // Which fields the author switched to expression mode is kept by position, so after an
         // undo/redo or a reload from disk it could belong to a different command now. An edit
         // to one script clears it through refresh() instead, in the instance that made it.
+        let namesStale = key !== namesLoadedFor;
         if (version !== overridesVersion) {
             if (overridesVersion !== -1 && untrack(everyScriptChanged)) {
+                namesStale = true;
                 expressionOverrides.clear();
                 templateParamOverrides.clear();
             }
@@ -213,17 +219,24 @@
         selectedIndices.clear();
         for (const i of nextSelection ?? []) selectedIndices.add(i);
         nextSelection = null;
-        // Once per editor instance, not on every scriptVersion bump: with a big nested script
-        // there's one instance per nested block, and a list that's legitimately empty (a game
-        // with no exits or pages) was fetched again by every one of them on every edit (#2747).
-        if (!lookupsLoaded) {
-            lookupsLoaded = true;
+        // Not on every scriptVersion bump: with a big nested script there's one instance per
+        // nested block, and a list that's legitimately empty (a game with no exits or pages) was
+        // fetched again by every one of them on every edit (#2747).
+        if (!categoriesLoaded) {
+            categoriesLoaded = true;
             void getScriptCommandCategories().then(cats => {
                 if (cats) categories = cats.categories;
             });
+        }
+        // An instance is reused when the selection moves between elements of the same kind, so
+        // the names are loaded again then, to include one that was just added (a new timer whose
+        // own script disables it). An undo/redo or a reload from disk can change them too.
+        if (namesStale) {
+            namesLoadedFor = key;
             objectNames = getObjectNames() ?? [];
             exitNames = getExitNames() ?? [];
             pageNames = getPageNames() ?? [];
+            timerNames = getTimerNames() ?? [];
             functionInfos = getExpressionFunctions().filter(f => f.isUserDefined);
         }
         for (const type of EXPRESSION_TEMPLATE_TYPES) {
@@ -317,6 +330,9 @@
     function namesForControl(ctrl: ScriptControlData): string[] {
         if (ctrl.objectType === "exit") return exitNames;
         if (ctrl.objectType === "page") return pageNames;
+        // Timers aren't objects, so the timer commands say <source>timer</source> instead of
+        // giving an <objecttype>.
+        if (ctrl.source === "timer") return timerNames;
         return objectNames;
     }
 
