@@ -2875,6 +2875,13 @@ export function getExitNames(): string[] | null {
     } catch { return null; }
 }
 
+export function getTimerNames(): string[] | null {
+    if (!_bridge) return null;
+    try {
+        return JSON.parse(_bridge.GetTimerNames());
+    } catch { return null; }
+}
+
 // Object names inheriting the dialoguepage type, for dictionary controls declaring
 // <sourcetype>dialoguepage</sourcetype> (the TA page tab's options control).
 export function getPageNames(): string[] | null {

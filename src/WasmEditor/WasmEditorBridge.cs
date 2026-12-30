@@ -2444,6 +2444,18 @@ public partial class WasmEditorBridge
     }
 
     [JSExport]
+    public static string GetTimerNames()
+    {
+        if (_controller == null)
+        {
+            return "[]";
+        }
+
+        var names = SortNames(_controller.GetTimerNames());
+        return JsonSerializer.Serialize(names, WasmEditorJsonContext.Default.ListString);
+    }
+
+    [JSExport]
     public static string GetExpressionTemplates(string expressionType)
     {
         if (_controller == null)
