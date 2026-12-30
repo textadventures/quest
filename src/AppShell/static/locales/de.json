@@ -530,6 +530,7 @@
     "codeViewPanel.builtInReadOnlyMessage": "Dies ist eine der integrierten Bibliotheken, die mit der Engine ausgeliefert werden, und wird daher schreibgeschützt angezeigt. Sie ist kein Teil deiner Spieldatei. Kopiere, was du brauchst, stattdessen in dein eigenes Spiel.",
     "codeViewPanel.loadingFile": "Datei wird geladen…",
     "codeViewPanel.fileNotFound": "Diese Datei konnte nicht gelesen werden.",
+    "codeViewPanel.gameNotSaved": "Die Bibliothek wurde nicht geändert, weil das Spiel Änderungen enthält, die nicht gespeichert werden konnten. Speichere das Spiel und wende die Änderungen dann erneut an.",
     "codeViewPanel.editorLabel": "XML von {filename}",
     "safeMode.title": "Abgesicherter Modus",
     "safeMode.description": "Dieses Spiel konnte nicht geladen werden. Behebe den XML-Quellcode unten und versuche es erneut, oder gehe zurück und wähle ein anderes Spiel.",
