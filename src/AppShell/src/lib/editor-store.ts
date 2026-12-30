@@ -475,8 +475,8 @@ export async function openGame(bytes: Uint8Array, filename: string, adapter: Fil
 export async function reloadGame(): Promise<boolean> {
     if (!_adapter) return false;
     await saveGame();
-    // The save was held (see savesHeld), so reloading now would lose the unsaved edits.
-    if (get(savesHeld)) return false;
+    // The save was held (see savesHeld) or failed, so reloading now would lose the unsaved edits.
+    if (get(savesHeld) || get(isDirty)) return false;
     const bytes = await _adapter.reload();
     return openGame(bytes, _adapter.filename, _adapter);
 }
@@ -1725,7 +1725,8 @@ async function doPersist(): Promise<void> {
         // A local draft's other tabs mustn't write between the check and the save (#3481).
         const saved = adapter.writeLock ? await adapter.writeLock(checkAndSave) : await checkAndSave();
         if (!saved) return;
-        isDirty.set(false);
+        // Not simply false: an edit made while the file was being written isn't in it.
+        isDirty.set(bridge.IsDirty());
         saveError.set(null);
         _retryAttempt = 0;
         if (_retryTimer !== null) { clearTimeout(_retryTimer); _retryTimer = null; }
@@ -1791,10 +1792,18 @@ async function rekeyIfGameIdChanged(): Promise<void> {
 // Electron "Save" menu action, and awaited before navigating away to a
 // different game or on tab hide/close, so nothing is left stranded in the
 // debounce window.
+//
+// Resolves once every edit is in the file, or can't be saved for now. A save that was already
+// running may have taken the game before the last edit, so waiting for that one isn't enough:
+// Reload would then read a file without the edit.
 export async function saveGame(): Promise<void> {
     (document.activeElement as HTMLElement | null)?.blur();
     cancelPendingAutosave();
-    if (get(isDirty)) await persistNow();
+    if (_saveInFlight) await _saveInFlight;
+    while (_bridge && _adapter && get(isDirty)) {
+        await persistNow();
+        if (get(saveError) || get(savesHeld) || get(gameFileMissing)) return;
+    }
 }
 
 // The error page's save (routes/+error.svelte), after an exception the editor didn't catch has
