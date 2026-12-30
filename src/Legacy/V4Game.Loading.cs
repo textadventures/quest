@@ -1038,8 +1038,8 @@ public partial class V4Game
 
     private async Task<string> GetFileData(GameData gameData)
     {
-        var stream = gameData.Data;
-        return await new StreamReader(stream, Encoding.GetEncoding(1252)).ReadToEndAsync();
+        using var reader = new StreamReader(gameData.Data, Encoding.GetEncoding(1252));
+        return await reader.ReadToEndAsync();
     }
 
     private async Task<bool> ParseFile(GameData gameData)
