@@ -43,6 +43,7 @@
         getScriptCommandCategories,
         getObjectNames,
         getExitNames,
+        getTimerNames,
         getPageNames,
         getExpressionTemplates,
         getExpressionTemplateData,
@@ -146,6 +147,7 @@
     let objectNames = $state<string[]>([]);
     let exitNames = $state<string[]>([]);
     let pageNames = $state<string[]>([]);
+    let timerNames = $state<string[]>([]);
     // Functions callable from a Call function script (WorldModel.Procedure() only resolves aslx
     // Function elements, not native built-ins) — kept as full ExpressionFunctionInfo, not just
     // names, so the picker can group game-authored functions ahead of library ones and the
@@ -224,6 +226,7 @@
             objectNames = getObjectNames() ?? [];
             exitNames = getExitNames() ?? [];
             pageNames = getPageNames() ?? [];
+            timerNames = getTimerNames() ?? [];
             functionInfos = getExpressionFunctions().filter(f => f.isUserDefined);
         }
         for (const type of EXPRESSION_TEMPLATE_TYPES) {
@@ -317,6 +320,9 @@
     function namesForControl(ctrl: ScriptControlData): string[] {
         if (ctrl.objectType === "exit") return exitNames;
         if (ctrl.objectType === "page") return pageNames;
+        // Timers aren't objects, so the timer commands say <source>timer</source> instead of
+        // giving an <objecttype>.
+        if (ctrl.source === "timer") return timerNames;
         return objectNames;
     }
 

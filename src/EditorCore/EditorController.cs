@@ -1458,6 +1458,13 @@ public sealed class EditorController : IDisposable
         return GetElements(elementType).Select(e => e.Name);
     }
 
+    // The game's own timers, leaving out any that a library defines, as the object and exit
+    // pickers do.
+    public IEnumerable<string> GetTimerNames()
+    {
+        return GetElements("timer").Where(e => !e.MetaFields[MetaFieldDefinitions.Library]).Select(e => e.Name);
+    }
+
     public IEnumerable<string> GetAddableTypeNames()
     {
         return GetElementNames("type").Where(t => !IsDefaultTypeName(t));
