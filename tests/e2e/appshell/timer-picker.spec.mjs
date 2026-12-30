@@ -69,6 +69,26 @@ test('timer-picker', async ({ baseURL }) => {
         await expect(picker).toHaveCount(COMMANDS.length);
         await expect(picker.first()).toHaveValue('zebra clock');
         await expect(picker.last()).toHaveValue('alarm');
+
+        // A timer added while another one's script is on screen is listed in its own script. The
+        // script editor stays mounted when the selection goes from one timer to the other.
+        await treeNode('alarm').click();
+        await expect(addScript).toBeVisible();
+        await treeNode('_timers').click({ button: 'right' });
+        await page.getByRole('menuitem', { name: 'Add Timer' }).click();
+        await page.fill('#element-name', 'bell');
+        await page.locator('[role="dialog"] button:has-text("Add")').click();
+        await expect(treeNode('bell')).toBeVisible();
+        await addScript.click();
+        await dialog.getByRole('option', { name: 'Timers', exact: true }).click();
+        await dialog.getByRole('option', { name: 'Disable timer' }).click();
+        await dialog.getByRole('button', { name: 'OK', exact: true }).click();
+        await picker.click();
+        await expect(page.locator('[role="listbox"]').last().locator('[role="option"]'))
+            .toHaveText(['(none)', 'alarm', 'bell', 'zebra clock']);
+        await picker.fill('bell');
+        await picker.press('Tab');
+        await expect(picker).toHaveValue('bell');
     } finally {
         await browser.close();
     }
