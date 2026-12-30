@@ -5,12 +5,17 @@ namespace QuestViva.Engine.GameLoader;
 
 internal static class PackageReader
 {
-    // Reads everything out of the package up front, then closes the archive, and gameData.Data
-    // with it (see GameData.Reopen): game.aslx and every resource are copied into memory, so
-    // nothing returned here keeps the archive open.
+    // Copies game.aslx into memory and lists the other files, then closes the archive, and
+    // gameData.Data with it (see GameData.Reopen). GetFile opens the package again for each file
+    // it reads, so nothing returned here keeps the archive open or the resources in memory.
+    //
+    // Every resource is still read through once here, without keeping it, so that a damaged
+    // package fails to load rather than failing later, when the resource is used.
     public static Task<ReadResult> LoadPackage(GameData gameData)
     {
-        using var zip = new ZipArchive(gameData.Data, ZipArchiveMode.Read);
+        // ZipArchive doesn't close the stream if it turns out not to be a zip.
+        using var data = gameData.Data;
+        using var zip = new ZipArchive(data, ZipArchiveMode.Read);
 
         var gameFile = zip.GetEntry("game.aslx");
 
@@ -19,51 +24,86 @@ internal static class PackageReader
             throw new InvalidDataException("Invalid game file");
         }
 
-        return Task.FromResult(new ReadResult(zip, gameFile));
+        return Task.FromResult(new ReadResult(gameData, zip, gameFile));
     }
 
     public class ReadResult
     {
-        private readonly Dictionary<string, byte[]> _files = new(StringComparer.OrdinalIgnoreCase);
+        // Where each file is in the archive, as two entries can have the same name, and its real
+        // size: ZipArchiveEntry.Length is only what the package claims.
+        private readonly Dictionary<string, (int Index, string EntryName, int Length)> _files =
+            new(StringComparer.OrdinalIgnoreCase);
+
+        private readonly GameData _gameData;
 
         public readonly Stream GameFile;
 
-        public ReadResult(ZipArchive zip, ZipArchiveEntry gameFile)
+        public ReadResult(GameData gameData, ZipArchive zip, ZipArchiveEntry gameFile)
         {
-            byte[]? gameFileBytes = null;
+            _gameData = gameData;
 
-            foreach (var entry in zip.Entries)
+            var gameFileStream = new MemoryStream();
+            using (var entryStream = gameFile.Open())
             {
-                var entryName = entry.FullName;
+                entryStream.CopyTo(gameFileStream);
+            }
+
+            gameFileStream.Position = 0;
+            GameFile = gameFileStream;
+
+            var buffer = new byte[81920];
+            for (var index = 0; index < zip.Entries.Count; index++)
+            {
+                var entry = zip.Entries[index];
                 // Bibliographic sidecar for Babel / IF Archive — not a game resource.
-                if (string.Equals(entryName, "metadata.iFiction", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(entry.FullName, "metadata.iFiction", StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
 
-                var bytes = ReadEntry(entry);
-                if (entry == gameFile)
-                {
-                    gameFileBytes = bytes;
-                }
-
-                _files.TryAdd(entryName, bytes);
+                var length = entry == gameFile ? (int) gameFileStream.Length : MeasureEntry(entry, buffer);
+                _files.TryAdd(entry.FullName, (index, entry.FullName, length));
             }
-
-            GameFile = new MemoryStream(gameFileBytes ?? ReadEntry(gameFile), writable: false);
         }
 
-        private static byte[] ReadEntry(ZipArchiveEntry entry)
+        private static int MeasureEntry(ZipArchiveEntry entry, byte[] buffer)
         {
             using var entryStream = entry.Open();
-            using var memoryStream = new MemoryStream();
-            entryStream.CopyTo(memoryStream);
-            return memoryStream.ToArray();
+            long length = 0;
+            int read;
+            while ((read = entryStream.Read(buffer)) > 0)
+            {
+                length += read;
+                if (length > Array.MaxLength)
+                {
+                    throw new InvalidDataException($"'{entry.FullName}' is too big");
+                }
+            }
+
+            return (int) length;
         }
 
+        // Returns a copy in memory, as callers may seek in it or ask for its length, which an
+        // entry's own stream doesn't support.
         public Stream? GetFile(string filename)
         {
-            return _files.TryGetValue(filename, out var bytes) ? new MemoryStream(bytes) : null;
+            if (!_files.TryGetValue(filename, out var file))
+            {
+                return null;
+            }
+
+            using var data = _gameData.Open();
+            using var zip = new ZipArchive(data, ZipArchiveMode.Read);
+
+            if (file.Index >= zip.Entries.Count || zip.Entries[file.Index].FullName != file.EntryName)
+            {
+                throw new InvalidDataException("The game file has changed since it was loaded");
+            }
+
+            var bytes = new byte[file.Length];
+            using var entryStream = zip.Entries[file.Index].Open();
+            entryStream.ReadExactly(bytes);
+            return new MemoryStream(bytes);
         }
 
         public IEnumerable<string> GetFileNames()
