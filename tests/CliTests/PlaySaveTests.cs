@@ -104,6 +104,48 @@ public class PlaySaveTests
     }
 
     [TestMethod]
+    public async Task ShowsStatusAttributesAtTheStartAndWhenTheyChange()
+    {
+        File.WriteAllText(Path.Combine(_folder.FullName, "status.aslx"), """
+            <asl version="610">
+              <include ref="English.aslx" />
+              <include ref="Core.aslx" />
+              <game name="Play status test">
+                <points type="int">0</points>
+                <mood>calm</mood>
+                <statusattributes type="stringdictionary">
+                  <item><key>points</key><value>Points: !</value></item>
+                  <item><key>mood</key><value>Mood: !</value></item>
+                </statusattributes>
+              </game>
+              <object name="room">
+                <isroom />
+                <object name="player" />
+              </object>
+              <command name="gain"><pattern>gain</pattern><script>game.points = game.points + 5</script></command>
+              <command name="hide"><pattern>hide</pattern><script>game.showpanes = false</script></command>
+              <command name="show"><pattern>show</pattern><script>game.showpanes = true</script></command>
+              <command name="win"><pattern>win</pattern><script>
+                game.points = 100
+                finish
+              </script></command>
+            </asl>
+            """);
+        var output = await PlayAsync("transcript on\nmine\ngain\nlook\nhide\ngain\nshow\nrestart\nyes\nwin\n", "status.aslx");
+        var status = output.Split('\n').Where(l => l.Contains("Points:") || l.Contains("Mood:"))
+            .Select(l => l[l.IndexOf('[')..]);
+
+        // All of it at the start and after a restart, otherwise only what changed: nothing after
+        // look, or while the panes are hidden.
+        CollectionAssert.AreEqual(new[]
+        {
+            "[Points: 0 | Mood: calm]", "[Points: 5]", "[Points: 10]", "[Points: 0 | Mood: calm]", "[Points: 100]"
+        }, status.ToList(), output);
+
+        Assert.DoesNotContain("Points:", File.ReadAllText(Path.Combine(_folder.FullName, "mine.txt")));
+    }
+
+    [TestMethod]
     public async Task AQuest4SaveNeedsItsGame()
     {
         File.WriteAllText(Path.Combine(_folder.FullName, "old.qsg"), "QUEST300");

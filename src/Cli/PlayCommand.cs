@@ -13,6 +13,9 @@ internal sealed class PlayCommand
     // The last file the game was saved to or loaded from, which the next save offers first.
     private string? _savePath;
 
+    // The status pane's lines when they were last shown.
+    private IReadOnlyList<string> _shownStatus = [];
+
     private StreamWriter? _transcript;
     private string? _transcriptPath;
 
@@ -136,6 +139,7 @@ internal sealed class PlayCommand
         }
 
         Write(step, input);
+        WriteStatus(step);
 
         if (!_session.TranscriptOn && _transcript != null)
         {
@@ -199,6 +203,30 @@ internal sealed class PlayCommand
         {
             Console.Error.WriteLine($"[error] {error}");
             _transcript?.WriteLine($"[error] {error}");
+        }
+    }
+
+    // The status attributes, such as "Score: 5", which a browser player always sees in the Status
+    // pane. Only the lines that have changed are shown, and not in the transcript, which is the
+    // game's own text.
+    private void WriteStatus(HeadlessStep step)
+    {
+        if (step.Restarted)
+        {
+            _shownStatus = [];
+        }
+
+        if (!step.PanesVisible)
+        {
+            return;
+        }
+
+        var changed = step.Status.Except(_shownStatus).ToList();
+        _shownStatus = step.Status;
+        if (changed.Count > 0)
+        {
+            TerminalText.WriteLine($"[{string.Join(" | ", changed)}]");
+            Console.WriteLine();
         }
     }
 
