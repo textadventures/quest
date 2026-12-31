@@ -122,6 +122,9 @@ public sealed partial class HeadlessSession
     // player was, as a browser player's save does.
     private readonly StringBuilder _outputHtml = new();
 
+    // While a loaded game prints what the player has already seen (HeadlessOptions.ShowLoadedOutput).
+    private bool _hideText;
+
     // _world is the same game as _game for Quest 5 and later, and null for a Quest 1–4 game, which
     // V4Game plays. All three are replaced when the game restarts.
     private IGame _game = null!;
@@ -130,9 +133,6 @@ public sealed partial class HeadlessSession
     private bool _finished;
     private List<HeadlessOutput> _output = [];
     private int _pendingTick;
-
-    // While a loaded game prints what the player has already seen (HeadlessOptions.ShowLoadedOutput).
-    private bool _hideText;
     private List<ListData> _exits = [];
     private List<ListData> _objects = [];
     private List<ListData> _inventory = [];
@@ -226,7 +226,7 @@ public sealed partial class HeadlessSession
         };
         game.PrintText += html => // output path for Quest 1–4 and ASL < v540
         {
-            if (game == _game)
+            if (game == _game && !_hideText)
             {
                 WriteHtml(html);
             }
@@ -277,9 +277,13 @@ public sealed partial class HeadlessSession
             },
             html =>
             {
-                if (game == _game)
+                if (game == _game && _options.ShowLoadedOutput)
                 {
                     ShowLoadedOutput(html);
+                }
+                else if (game == _game)
+                {
+                    _outputHtml.Clear().Append(html);
                 }
             },
             _options);
@@ -622,11 +626,6 @@ public sealed partial class HeadlessSession
         }
 
         _outputHtml.Append(html);
-        if (_hideText)
-        {
-            return;
-        }
-
         var text = HtmlToText(html);
         if (text.Length > 0)
         {
@@ -640,11 +639,6 @@ public sealed partial class HeadlessSession
     private void ShowLoadedOutput(string html)
     {
         _outputHtml.Clear().Append(html);
-        if (!_options.ShowLoadedOutput)
-        {
-            return;
-        }
-
         var lines = Normalise(HtmlToText(BlockEndRegex().Replace(html, "$0<br/>"))).TrimEnd('\n').Split('\n');
         var last = lines.Length;
         do
