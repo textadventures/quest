@@ -1,5 +1,5 @@
 // The "Open in editor" link beside a game attached to a post on textadventures.co.uk's forums goes to
-// /open?url=<attachment> (src/lib/forum-attachment-url.ts, whose unit tests cover which URLs count):
+// /open?url=<attachment> (src/lib/textadventures-game-url.ts, whose unit tests cover which URLs count):
 // - the reader is asked first, and nothing is fetched until they say yes;
 // - a zip opens as a local draft, with the pictures and libraries in it;
 // - a zip with several games in it asks which one to open;
