@@ -97,6 +97,12 @@ const readDraftFile = (page, filename) => page.evaluate(async (wanted) => {
 const releaseSave = page => page.evaluate(() => window.__writes.release());
 const reloadButton = page => page.getByRole('button', { name: 'Reload', exact: true });
 
+// Waits for a reload started by the banner's button to finish. The button going away doesn't show
+// that: its label changes to "Reloading…" as soon as it's clicked. The reloaded editor selects the
+// game, and nothing with a Features tab was selected before (addLibrary leaves the library selected).
+const waitForReloaded = page =>
+    page.getByRole('button', { name: 'Features', exact: true }).waitFor({ timeout: 60000 });
+
 test('Reload keeps an edit made while a save was running', async () => {
     await withNewGame('Edit During Save Reload', async (page) => {
         await startHeldSave(page);
@@ -104,9 +110,7 @@ test('Reload keeps an edit made while a save was running', async () => {
         await reloadButton(page).click();
         await releaseSave(page);
 
-        // The reloaded editor drops the banner and selects the game
-        await reloadButton(page).waitFor({ state: 'detached', timeout: 30000 });
-        await page.getByRole('button', { name: 'Features', exact: true }).waitFor({ timeout: 30000 });
+        await waitForReloaded(page);
         if (await tree(page).getByText(LIBRARY).count() !== 1) {
             throw new Error('Reload lost the library added while the save was running');
         }
@@ -142,8 +146,7 @@ test('Reload does not discard edits that could not be saved', async () => {
         // Once saving works again, the same button reloads the game with the library in it
         await page.evaluate(() => { window.__writes.mode = 'normal'; });
         await reloadButton(page).click();
-        await reloadButton(page).waitFor({ state: 'detached', timeout: 30000 });
-        await page.getByRole('button', { name: 'Features', exact: true }).waitFor({ timeout: 30000 });
+        await waitForReloaded(page);
         if (await tree(page).getByText(LIBRARY).count() !== 1) throw new Error('The library is not in the reloaded game');
     });
 });
@@ -152,7 +155,7 @@ test('applying a library in Code View leaves it alone when the game cannot be sa
     await withNewGame('Edit During Save Library', async (page) => {
         await addLibrary(page);
         await reloadButton(page).click();
-        await reloadButton(page).waitFor({ state: 'detached', timeout: 30000 });
+        await waitForReloaded(page);
 
         await page.evaluate(() => { window.__writes.mode = 'fail'; });
         await addFunction(page, 'UnsavedEdit');
@@ -177,8 +180,9 @@ test('applying a library in Code View leaves it alone when the game cannot be sa
 
         await page.evaluate(() => { window.__writes.mode = 'normal'; });
         await apply();
-        await page.locator('#code-view-file-select').waitFor({ state: 'detached', timeout: 30000 });
-        await tree(page).getByText('UnsavedEdit', { exact: true }).waitFor({ state: 'attached', timeout: 10000 });
+        // The tree is back once the apply has saved the game, checked the library and reloaded, which
+        // takes over 10 seconds on a busy CI runner. (The file select goes as soon as it starts.)
+        await tree(page).getByText('UnsavedEdit', { exact: true }).waitFor({ state: 'attached', timeout: 60000 });
         if (!(await readDraftFile(page, LIBRARY))?.includes('edited')) throw new Error('The library edit was not applied');
     });
 });
