@@ -103,6 +103,125 @@ public class PlaySaveTests
         Assert.DoesNotContain("inventory", transcript);
     }
 
+    [TestMethod]
+    public async Task RestoreGoesBackToTheLastSave()
+    {
+        var output = await PlayAsync("save\nmine\ntake lamp\n/restore\n\ninventory\n/RESTORE\nmine\nsave\n\n", "game.aslx");
+        // Nothing the player has already seen is printed again.
+        StringAssert.Contains(output, "> Restore from (mine.quest-save): Save restored.\n\n> You are not carrying anything.");
+        Assert.AreEqual(2, output.Split("Save restored.").Length - 1);
+        StringAssert.Contains(output, "Save as (mine.quest-save): [Saved to mine.quest-save.");
+    }
+
+    [TestMethod]
+    public async Task ASaveMadeAfterRestoringKeepsTheEarlierOutput()
+    {
+        await PlayAsync("take lamp\nsave\nmine\n/restore\n\nsave\nsecond\n", "game.aslx");
+        StringAssert.Contains(await PlayAsync("", "second.quest-save"), "You pick it up.");
+    }
+
+    [TestMethod]
+    public async Task AFailedRestoreCarriesOnWithTheGame()
+    {
+        // The same file name in another folder, but the ID says it's another game.
+        var other = _folder.CreateSubdirectory("other").FullName;
+        File.WriteAllText(Path.Combine(other, "game.aslx"), Game.Replace("<game name=\"Play save test\" />",
+            "<game name=\"Other\"><gameid>b</gameid></game>"));
+        File.WriteAllText(Path.Combine(_folder.FullName, "withid.aslx"), Game.Replace("<game name=\"Play save test\" />",
+            "<game name=\"This\"><gameid>a</gameid></game>"));
+        await PlayAsync("save\nother\n", Path.Combine(other, "game.aslx"));
+        File.WriteAllText(Path.Combine(_folder.FullName, "bad.quest-save"), "not a save");
+        File.WriteAllText(Path.Combine(_folder.FullName, "broken.quest-save"),
+            "<asl version=\"610\" original=\"withid.aslx\"><game name=\"x\">");
+
+        var output = await PlayAsync(
+            "take lamp\n/restore\n\n/restore\nmissing\n/restore\nbad\n/restore\nbroken\n/restore\nother\n/restore\nwithid.aslx\ninventory\n",
+            "withid.aslx");
+        StringAssert.Contains(output, "Restore from: [Not restored.]");
+        StringAssert.Contains(output, "[Couldn't restore missing.quest-save: there's no such file.]");
+        StringAssert.Contains(output, "[Couldn't restore bad.quest-save: it isn't a saved game.]");
+        StringAssert.Contains(output, "[Couldn't restore broken.quest-save: ");
+        StringAssert.Contains(output, "[Couldn't restore other.quest-save: it's a saved game of game.aslx.]");
+        StringAssert.Contains(output, "[Couldn't restore withid.aslx: it isn't a saved game.]");
+        StringAssert.Contains(output, "You are carrying a lamp.");
+        Assert.DoesNotContain("Save restored.", output);
+    }
+
+    [TestMethod]
+    public async Task ASaveThatCannotStartDoesNotEndTheGame()
+    {
+        File.WriteAllText(Path.Combine(_folder.FullName, "empty.quest-save"),
+            "<asl version=\"610\" original=\"game.aslx\"><game name=\"x\"/></asl>");
+        var output = await PlayAsync("take lamp\n/restore\nempty\ninventory\n", "game.aslx");
+        StringAssert.Contains(output, "[Couldn't restore empty.quest-save: ");
+        StringAssert.Contains(output, "You are carrying a lamp.");
+    }
+
+    [TestMethod]
+    public async Task RestoresTheSaveItWasStartedFromThoughTheGameWasRenamed()
+    {
+        // XmlReader would take the % in the name as an escaped "A".
+        await PlayAsync("save\na%41b\n", "game.aslx");
+        File.Move(Path.Combine(_folder.FullName, "game.aslx"), Path.Combine(_folder.FullName, "renamed.aslx"));
+        var output = await PlayAsync("/restore\n\n", "renamed.aslx", "--load", "a%41b.quest-save");
+        StringAssert.Contains(output, "Restore from (a%41b.quest-save): Save restored.");
+    }
+
+    [TestMethod]
+    public async Task RestoringAnOlderGameDoesNotRepeatItsOutput()
+    {
+        File.WriteAllText(Path.Combine(_folder.FullName, "game.aslx"), Game.Replace("610", "530"));
+        var output = await PlayAsync("take lamp\nsave\nmine\n/restore\n\ninventory\n", "game.aslx");
+        StringAssert.Contains(output, "Save restored.\n\n> ");
+        Assert.AreEqual(2, output.Split("You pick it up.").Length, output);
+    }
+
+    [TestMethod]
+    public async Task RestoringCarriesOnWithTheSameTranscript()
+    {
+        // The save is from before the transcript was turned on, so the game doesn't know about it.
+        await PlayAsync("save\nmine\ntranscript on\nlog\ntake lamp\n/restore\n\ninventory\ntranscript off\nlook\n", "game.aslx");
+        var transcript = File.ReadAllText(Path.Combine(_folder.FullName, "log.txt"));
+        StringAssert.Contains(transcript, "You pick it up.\n\n> /restore\nSave restored.\n\n> inventory\nYou are not carrying anything.\n");
+        StringAssert.Contains(transcript, "> transcript off\n");
+        Assert.DoesNotContain("> look", transcript);
+        Assert.HasCount(1, _folder.GetFiles("*.txt"));
+    }
+
+    [TestMethod]
+    public async Task RestoresAQuest4Save()
+    {
+        File.WriteAllText(Path.Combine(_folder.FullName, "old.asl"), """
+            define game <Old>
+                asl-version <410>
+                start <room>
+            end define
+
+            define room <room>
+                define object <lamp>
+                    take
+                end define
+            end define
+            """);
+        File.WriteAllText(Path.Combine(_folder.FullName, "bad.qsg"), "not a save");
+        var output = await PlayAsync("save\nmine\ntake lamp\n/restore\nbad\n/restore\n\ntake lamp\n", "old.asl");
+        StringAssert.Contains(output, "[Couldn't restore bad.qsg: ");
+
+        File.WriteAllText(Path.Combine(_folder.FullName, "other.asl"), """
+            define game <Other>
+                asl-version <410>
+                start <cave>
+            end define
+
+            define room <cave>
+            end define
+            """);
+        await PlayAsync("save\nother\n", "other.asl");
+        StringAssert.Contains(await PlayAsync("/restore\nother\n", "old.asl"),
+            "[Couldn't restore other.qsg: it isn't a saved game of this one.]");
+        StringAssert.Contains(output, "Restore from (mine.qsg): Save restored.");
+    }
+
     private async Task<(List<string> Status, string Output)> PlayStatusAsync(string input, string game = "")
     {
         File.WriteAllText(Path.Combine(_folder.FullName, "status.aslx"), $"""

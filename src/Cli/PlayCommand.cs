@@ -1,4 +1,6 @@
 using System.Xml;
+using QuestViva.Engine;
+using QuestViva.Legacy;
 using QuestViva.PlayerCore;
 
 namespace QuestViva.Cli;
@@ -7,11 +9,20 @@ namespace QuestViva.Cli;
 // transcripts, as files in the current folder, and clears the screen when the game does.
 internal sealed class PlayCommand
 {
+    // Loads a save without quitting. The slash is there because a game can have a "restore" command
+    // of its own, and is unlikely to have one called this.
+    private const string RestoreCommand = "/restore";
+
     private readonly FileInfo _game;
-    private readonly HeadlessSession _session;
+    private readonly int? _seed;
+    private HeadlessSession _session;
 
     // The last file the game was saved to or loaded from, which the next save offers first.
     private string? _savePath;
+
+    // The game file that the save this was started from names, if any, which needn't be this one's
+    // name: --load takes the player's word for it.
+    private string? _savedAs;
 
     // The status pane's lines when they were last shown.
     private IReadOnlyList<string> _shownStatus = [];
@@ -19,9 +30,10 @@ internal sealed class PlayCommand
     private StreamWriter? _transcript;
     private string? _transcriptPath;
 
-    private PlayCommand(FileInfo game, HeadlessSession session, string? savePath)
+    private PlayCommand(FileInfo game, int? seed, HeadlessSession session, string? savePath)
     {
         _game = game;
+        _seed = seed;
         _session = session;
         _savePath = savePath;
     }
@@ -73,9 +85,10 @@ internal sealed class PlayCommand
             return 1;
         }
 
-        var play = new PlayCommand(game, session, load?.FullName);
+        var play = new PlayCommand(game, seed, session, load?.FullName);
         if (load != null)
         {
+            play._savedAs = OriginalGame(load.FullName);
             Console.WriteLine($"[Carrying on from {Display(load.FullName)}.]");
             Console.WriteLine();
         }
@@ -102,6 +115,12 @@ internal sealed class PlayCommand
 
                 if (input.Trim().Length == 0)
                 {
+                    continue;
+                }
+
+                if (input.Trim().Equals(RestoreCommand, StringComparison.OrdinalIgnoreCase))
+                {
+                    await RestoreAsync();
                     continue;
                 }
 
@@ -271,7 +290,7 @@ internal sealed class PlayCommand
 
     private async Task SaveAsync()
     {
-        var suggested = _savePath ?? Path.GetFullPath(Path.GetFileNameWithoutExtension(_game.Name) + _session.SaveExtension);
+        var suggested = _savePath ?? DefaultSavePath();
         Console.Write($"Save as ({Display(suggested)}): ");
         var answer = Console.ReadLine()?.Trim();
         if (answer == null)
@@ -279,11 +298,7 @@ internal sealed class PlayCommand
             return;
         }
 
-        var path = suggested;
-        if (answer.Length > 0)
-        {
-            path = Path.GetFullPath(Path.GetExtension(answer).Length == 0 ? answer + _session.SaveExtension : answer);
-        }
+        var path = answer.Length > 0 ? SavePath(answer) : suggested;
 
         if (path != _savePath && File.Exists(path))
         {
@@ -305,6 +320,7 @@ internal sealed class PlayCommand
                 ? $"qv play {Quote(Display(path))}"
                 : $"qv play {Quote(Display(_game.FullName))} --load {Quote(Display(path))}";
             Console.WriteLine($"[Saved to {Display(path)}. To carry on from it later: {command}]");
+            Console.WriteLine($"[To go back to it while you're playing, type {RestoreCommand}.]");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -313,6 +329,115 @@ internal sealed class PlayCommand
 
         Console.WriteLine();
     }
+
+    // Starts a new session from a save, and swaps it in only once it has loaded, so that if it can't
+    // be, the player carries on where they were.
+    private async Task RestoreAsync()
+    {
+        // The last save, or one with the name that the first save would be offered.
+        var suggested = _savePath ?? DefaultSavePath();
+        if (!File.Exists(suggested))
+        {
+            suggested = null;
+        }
+
+        Console.Write(suggested == null ? "Restore from: " : $"Restore from ({Display(suggested)}): ");
+        var answer = Console.ReadLine()?.Trim();
+        if (answer == null)
+        {
+            return;
+        }
+
+        var path = answer.Length == 0 ? suggested : SavePath(answer);
+        if (path == null)
+        {
+            Console.WriteLine("[Not restored.]");
+            Console.WriteLine();
+            return;
+        }
+
+        HeadlessSession session;
+        try
+        {
+            session = await LoadSaveAsync(path);
+        }
+        // Whatever loading a damaged save throws, the game being played is untouched.
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Couldn't restore {Display(path)}: {ex.Message}]");
+            Console.WriteLine();
+            return;
+        }
+
+        // The save has its own idea of whether a transcript is being kept, from when it was made.
+        if (_transcript != null)
+        {
+            session.ContinueTranscript(_session.TranscriptName ?? Path.GetFileNameWithoutExtension(_transcriptPath!));
+        }
+
+        _session = session;
+        _savePath = path;
+        _shownStatus = [];
+        _transcript?.WriteLine("> " + RestoreCommand);
+        WriteLine("Save restored.");
+        await AfterStepAsync(session.Opening, null);
+    }
+
+    private async Task<HeadlessSession> LoadSaveAsync(string path)
+    {
+        if (!File.Exists(path))
+        {
+            throw new FileNotFoundException("there's no such file.");
+        }
+
+        // A .quest-save is a whole game, so one of another game would load as that game. A Quest 1–4
+        // save doesn't say which game it's from, but another game's is likely to be in a room that
+        // this one doesn't have.
+        var quest4 = _session.Game is not WorldModel;
+        var original = quest4 ? null : OriginalGame(path);
+        if (!quest4 && string.IsNullOrEmpty(original))
+        {
+            throw new InvalidDataException("it isn't a saved game.");
+        }
+
+        var session = await HeadlessSession.StartAsync(GameFiles.Load(_game), _seed ?? Random.Shared.Next(),
+            options: new HeadlessOptions { Saving = true, Transcripts = true, ShowLoadedOutput = false },
+            saveData: await File.ReadAllBytesAsync(path));
+        if (!quest4 && !IsSameGame(session, original!))
+        {
+            throw new InvalidDataException($"it's a saved game of {FileName(original!)}.");
+        }
+
+        if (session.Game is V4Game { IsInRoom: false })
+        {
+            throw new InvalidDataException("it isn't a saved game of this one.");
+        }
+
+        // An error as the game starts ends it, rather than being thrown.
+        if (session.Finished)
+        {
+            throw new InvalidDataException(session.Opening.Errors.FirstOrDefault() ?? "the game in it has ended.");
+        }
+
+        return session;
+    }
+
+    // Goes by the games' IDs, as a game's file can be renamed, or by its file name if either has none.
+    private bool IsSameGame(HeadlessSession saved, string original)
+    {
+        var id = ((WorldModel) _session.Game).GameID;
+        var savedId = ((WorldModel) saved.Game).GameID;
+        return string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(savedId)
+            ? FileName(original).Equals(_game.Name, StringComparison.OrdinalIgnoreCase)
+              || (_savedAs != null && FileName(original).Equals(FileName(_savedAs), StringComparison.OrdinalIgnoreCase))
+            : id.Trim().Equals(savedId.Trim(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private string DefaultSavePath() =>
+        Path.GetFullPath(Path.GetFileNameWithoutExtension(_game.Name) + _session.SaveExtension);
+
+    private string SavePath(string answer) =>
+        Path.GetFullPath(Path.GetExtension(answer).Length == 0 ? answer + _session.SaveExtension : answer);
 
     // The transcript's file: the name the player gave it, or else the game's, as a .txt file in the
     // current folder. A name that's been used before adds to that file.
@@ -369,25 +494,14 @@ internal sealed class PlayCommand
     // a browser player's save (which only has the game's name) is downloaded next to the game.
     private static FileInfo? FindOriginalGame(FileInfo save, out string error)
     {
-        string? original = null;
-        try
-        {
-            using var reader = XmlReader.Create(save.FullName);
-            reader.MoveToContent();
-            original = reader.GetAttribute("original");
-        }
-        catch (XmlException)
-        {
-        }
-
+        var original = OriginalGame(save.FullName);
         error = $"{save.Name} doesn't say which game it's a save of. Give the game too: qv play <game> --load {save.Name}";
         if (string.IsNullOrEmpty(original))
         {
             return null;
         }
 
-        // Saved on Windows and loaded elsewhere, or the other way round.
-        var name = original.Split('/', '\\').Last();
+        var name = FileName(original);
         foreach (var candidate in new[] { original, Path.Combine(save.DirectoryName!, name) })
         {
             if (Path.IsPathFullyQualified(candidate) && File.Exists(candidate))
@@ -400,6 +514,26 @@ internal sealed class PlayCommand
                 $"Give the game too: qv play <game> --load {save.Name}";
         return null;
     }
+
+    // The game file that a .quest-save says it was saved from, or null if it isn't a save.
+    private static string? OriginalGame(string savePath)
+    {
+        try
+        {
+            // Not by its path, which XmlReader would take as a URI, decoding any % in it.
+            using var file = File.OpenRead(savePath);
+            using var reader = XmlReader.Create(file);
+            reader.MoveToContent();
+            return reader.GetAttribute("original");
+        }
+        catch (XmlException)
+        {
+            return null;
+        }
+    }
+
+    // Path.GetFileName only knows this system's separators, and a save can come from another.
+    private static string FileName(string path) => path.Split('/', '\\').Last();
 
     private static string Display(string path)
     {
