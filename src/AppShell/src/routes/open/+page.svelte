@@ -55,6 +55,8 @@
     // one exact file directly, no folder-then-disambiguate step.
     let pendingDir = $state<FileSystemDirectoryHandle | null>(null);
     let pendingZip = $state<ZipEntries | null>(null);
+    // The idSeed (local-adapter.ts) for whichever game is chosen from pendingZip
+    let pendingIdSeed: string | undefined;
     let pendingFiles = $state<string[]>([]);
 
     // Local drafts (OPFS) — every non-Electron browser, regardless of FSA support.
@@ -210,7 +212,7 @@
             loading = true;
             error = null;
             try {
-                const opened = await createLocalDraftFromZipEntry(entries, filename, askDraftClash);
+                const opened = await createLocalDraftFromZipEntry(entries, filename, askDraftClash, pendingIdSeed);
                 if (!opened) { loading = false; return; }
                 const { bytes, adapter } = opened;
                 const ok = await openGame(bytes, adapter.filename, adapter);
@@ -282,6 +284,7 @@
             }
             if (result.kind === "chooseEntry") {
                 loading = false;
+                pendingIdSeed = undefined;
                 pendingZip = result.entries;
                 pendingFiles = result.names;
                 return;
@@ -347,6 +350,9 @@
             // game's gameid). The reader has most likely been changing it, so opening
             // it is the first choice here.
             let openExisting: string | null = null;
+            // An old game can have no gameid. Not for a forum attachment, which other people open too:
+            // they'd all get the same gameid, and only one of them could publish a game with it.
+            const idSeed = siteGame?.kind === "account" ? url.pathname : undefined;
             const result = await createLocalDraftFromFile(file, async (existing) => {
                 const name = existing.filename;
                 const message = siteGame?.kind === "account" ? t("openPage.accountGameClashMessage", { name })
@@ -364,7 +370,7 @@
                     return null;
                 }
                 return choice;
-            });
+            }, idSeed);
             if (openExisting !== null) {
                 loading = false;
                 await handleOpenDraft(openExisting);
@@ -373,6 +379,7 @@
             if (result.kind === "chooseEntry") {
                 // A zip with several games in it: the page lists them, as for Import game file
                 loading = false;
+                pendingIdSeed = idSeed;
                 pendingZip = result.entries;
                 pendingFiles = result.names;
                 return;

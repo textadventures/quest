@@ -3,7 +3,7 @@
 // URLs count):
 // - the author is asked first, and nothing is fetched until they say yes;
 // - it opens as a local draft, with the pictures in it;
-// - a second click finds the draft the first one made;
+// - a second click finds the draft the first one made, even for an old game with no gameid;
 // - a link that has expired says to go back to Your games.
 // The site isn't running here, so its zip is served by page.route.
 import { test } from '@playwright/test';
@@ -16,6 +16,8 @@ const GAME = readFileSync(fileURLToPath(new URL('../../../site/public/examples/c
 const GAME_ID = GAME.match(/<gameid>(.*?)<\/gameid>/)[1];
 const ADDRESS = 'https://textadventures.co.uk/api/editorgame/7/My%20cloak.zip';
 const ZIP = zipSync({ 'My cloak.aslx': strToU8(GAME), 'cover.png': strToU8('png') });
+const OLD_ADDRESS = 'https://textadventures.co.uk/api/editorgame/8/Old.zip';
+const OLD_ZIP = zipSync({ 'Old.aslx': strToU8(GAME.replace(/<gameid>.*?<\/gameid>/, '')) });
 
 test('open-online-editor-game', async ({ baseURL }) => {
     const browser = await chromium.launch();
@@ -32,11 +34,11 @@ test('open-online-editor-game', async ({ baseURL }) => {
             status: ok ? 200 : 404,
             headers: { 'Access-Control-Allow-Origin': '*' },
             contentType: 'application/zip',
-            body: ok ? Buffer.from(ZIP) : '',
+            body: ok ? Buffer.from(url.pathname.includes('/8/') ? OLD_ZIP : ZIP) : '',
         });
     });
 
-    const openWithKey = key => page.goto(`${baseURL}/open?${new URLSearchParams({ url: `${ADDRESS}?key=${key}` })}`);
+    const openWithKey = (key, address = ADDRESS) => page.goto(`${baseURL}/open?${new URLSearchParams({ url: `${address}?key=${key}` })}`);
     const confirm = page.getByRole('dialog').filter({ hasText: 'from the online editor on textadventures.co.uk?' });
     const accept = () => confirm.getByRole('button', { name: 'Open in the editor' }).click({ timeout: 30000 });
     const editorOpen = () => page.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
@@ -65,6 +67,15 @@ test('open-online-editor-game', async ({ baseURL }) => {
         await openWithKey('good');
         await accept();
         const clash = page.getByRole('dialog').filter({ hasText: 'import the one from textadventures.co.uk as a copy' });
+        await clash.getByRole('button', { name: 'Open my draft' }).click({ timeout: 15000 });
+        await editorOpen();
+
+        // An old game with no gameid is given the same one each time
+        await openWithKey('good', OLD_ADDRESS);
+        await accept();
+        await editorOpen();
+        await openWithKey('good', OLD_ADDRESS);
+        await accept();
         await clash.getByRole('button', { name: 'Open my draft' }).click({ timeout: 15000 });
         await editorOpen();
 

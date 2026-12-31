@@ -274,8 +274,9 @@ async function resolveImportGameId(
     raw: Uint8Array,
     filename: string,
     resolveClash: ResolveDraftClash,
+    idSeed?: string,
 ): Promise<{ bytes: Uint8Array; gameId: string; filename: string; replace: boolean } | null> {
-    const { bytes, gameId } = ensureGameId(raw);
+    const { bytes, gameId } = ensureGameId(raw, idSeed === undefined ? crypto.randomUUID() : await seededGameId(idSeed, raw));
     const existing = await existingDraft(gameId);
     if (!existing) return { bytes, gameId, filename, replace: false };
     const choice = await resolveClash(existing);
@@ -314,7 +315,10 @@ function basename(name: string): string {
 // one to open, same as the FSA folder-picker does for a multi-.aslx directory.
 //
 // resolveClash is asked what to do when a draft already has the game's gameid.
-export async function createLocalDraftFromFile(file: File, resolveClash: ResolveDraftClash): Promise<
+//
+// idSeed is for a game that comes from the same place each time, and says which game it is: if it has
+// no gameid, it's given the same one on every import, so a second import finds the first one's draft.
+export async function createLocalDraftFromFile(file: File, resolveClash: ResolveDraftClash, idSeed?: string): Promise<
     | { kind: "opened"; bytes: Uint8Array; adapter: LocalDraftAdapter }
     | { kind: "chooseEntry"; entries: ZipEntries; names: string[] }
     | { kind: "cancelled" }
@@ -322,7 +326,7 @@ export async function createLocalDraftFromFile(file: File, resolveClash: Resolve
     const raw = new Uint8Array(await file.arrayBuffer());
 
     if (!file.name.toLowerCase().endsWith(".zip")) {
-        const target = await resolveImportGameId(raw, file.name, resolveClash);
+        const target = await resolveImportGameId(raw, file.name, resolveClash, idSeed);
         if (!target) return { kind: "cancelled" };
         const adapter = await createLocalDraft(target.gameId, target.filename, target.bytes, { replace: target.replace });
         await markImportBackedUp(adapter, new Set());
@@ -338,15 +342,15 @@ export async function createLocalDraftFromFile(file: File, resolveClash: Resolve
     if (names.length > 1) return { kind: "chooseEntry", entries, names };
 
     const [entryName] = names;
-    const opened = await openZipEntry(entries, entryName, resolveClash, basename(entryName));
+    const opened = await openZipEntry(entries, entryName, resolveClash, basename(entryName), idSeed);
     return opened ? { kind: "opened", ...opened } : { kind: "cancelled" };
 }
 
 // Continues an import after the user picked which .aslx entry to open from a
 // multi-file zip (see the "chooseEntry" case above). Null when the user
 // cancelled at the gameid clash prompt.
-export function createLocalDraftFromZipEntry(entries: ZipEntries, gameEntryName: string, resolveClash: ResolveDraftClash) {
-    return openZipEntry(entries, gameEntryName, resolveClash, basename(gameEntryName));
+export function createLocalDraftFromZipEntry(entries: ZipEntries, gameEntryName: string, resolveClash: ResolveDraftClash, idSeed?: string) {
+    return openZipEntry(entries, gameEntryName, resolveClash, basename(gameEntryName), idSeed);
 }
 
 async function openZipEntry(
@@ -354,10 +358,11 @@ async function openZipEntry(
     gameEntryName: string,
     resolveClash: ResolveDraftClash,
     displayFilename: string = gameEntryName,
+    idSeed?: string,
 ): Promise<{ bytes: Uint8Array; adapter: LocalDraftAdapter } | null> {
     const rawGameBytes = entries[gameEntryName];
     if (!rawGameBytes) throw new Error(`Zip is missing ${gameEntryName}.`);
-    const target = await resolveImportGameId(rawGameBytes, displayFilename, resolveClash);
+    const target = await resolveImportGameId(rawGameBytes, displayFilename, resolveClash, idSeed);
     if (!target) return null;
     const gameBytes = target.bytes;
 
@@ -395,6 +400,22 @@ export function parseGameIdFromAslx(xmlText: string): string | null {
     }
 }
 
+// A gameid that's the same for the same seed and file. The file's contents are part of it so that
+// nobody else can work it out: textadventures.co.uk refuses to publish a game under a gameid that
+// someone else's game already has.
+async function seededGameId(seed: string, raw: Uint8Array): Promise<string> {
+    const prefix = new TextEncoder().encode(`${seed}\n`);
+    const data = new Uint8Array(prefix.length + raw.length);
+    data.set(prefix);
+    data.set(raw, prefix.length);
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data)).slice(0, 16);
+    // The version and variant bits of a UUID made in a way of our own (version 8)
+    hash[6] = (hash[6] & 0x0f) | 0x80;
+    hash[8] = (hash[8] & 0x3f) | 0x80;
+    const hex = Array.from(hash, byte => byte.toString(16).padStart(2, "0")).join("");
+    return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+}
+
 // Older games (pre-v500-ish exports, or anything hand-assembled) can be missing
 // <gameid> entirely — EditorController.cs does the same repair once a game is
 // already loaded through WASM (WorldModelVersion.v500 check), but the OPFS
@@ -403,7 +424,7 @@ export function parseGameIdFromAslx(xmlText: string): string | null {
 // PropertyEditor.svelte does (crypto.randomUUID(), same v4-UUID shape as the
 // C# side's Guid.NewGuid()) and splice it into the raw XML as the first child
 // of <game>, leaving everything else in the file untouched.
-export function ensureGameId(raw: Uint8Array): { bytes: Uint8Array; gameId: string } {
+export function ensureGameId(raw: Uint8Array, newGameId: string = crypto.randomUUID()): { bytes: Uint8Array; gameId: string } {
     const text = new TextDecoder().decode(raw);
     const existing = parseGameIdFromAslx(text);
     if (existing) return { bytes: raw, gameId: existing };
@@ -411,7 +432,7 @@ export function ensureGameId(raw: Uint8Array): { bytes: Uint8Array; gameId: stri
     const gameTag = text.match(/<game\b[^>]*>/);
     if (!gameTag || gameTag.index === undefined) throw new Error("Could not find a gameid in the imported file.");
 
-    const gameId = crypto.randomUUID();
+    const gameId = newGameId;
     const insertAt = gameTag.index + gameTag[0].length;
     const patched = text.slice(0, insertAt) + `<gameid>${gameId}</gameid>` + text.slice(insertAt);
     return { bytes: new TextEncoder().encode(patched), gameId };
