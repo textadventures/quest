@@ -33,7 +33,7 @@
     import { DOCS_TUTORIAL_URL, DOCS_DOWNLOAD_URL } from "#lib/docs-links.js";
     import { checkBrowserStorage } from "#lib/filesystem/storage-check.js";
     import { docsExampleUrl, docsExampleFilename } from "#lib/docs-example-url.js";
-    import { forumAttachment } from "#lib/forum-attachment-url.js";
+    import { textAdventuresGame } from "#lib/textadventures-game-url.js";
 
     // Electron always uses window.electronApp (Node fs via IPC), never FSA —
     // its Chromium supports showDirectoryPicker, but docs/electron-desktop-app.md
@@ -55,6 +55,8 @@
     // one exact file directly, no folder-then-disambiguate step.
     let pendingDir = $state<FileSystemDirectoryHandle | null>(null);
     let pendingZip = $state<ZipEntries | null>(null);
+    // The idSeed (local-adapter.ts) for whichever game is chosen from pendingZip
+    let pendingIdSeed: string | undefined;
     let pendingFiles = $state<string[]>([]);
 
     // Local drafts (OPFS) — every non-Electron browser, regardless of FSA support.
@@ -210,7 +212,7 @@
             loading = true;
             error = null;
             try {
-                const opened = await createLocalDraftFromZipEntry(entries, filename, askDraftClash);
+                const opened = await createLocalDraftFromZipEntry(entries, filename, askDraftClash, pendingIdSeed);
                 if (!opened) { loading = false; return; }
                 const { bytes, adapter } = opened;
                 const ok = await openGame(bytes, adapter.filename, adapter);
@@ -282,6 +284,7 @@
             }
             if (result.kind === "chooseEntry") {
                 loading = false;
+                pendingIdSeed = undefined;
                 pendingZip = result.entries;
                 pendingFiles = result.names;
                 return;
@@ -298,9 +301,9 @@
     // A docs page's "Open in editor" link (#3314, site/src/components/QuestDemo.astro) comes
     // here as ?url=<example>: the example is fetched and imported as a local draft, as Import
     // game file does, and opened in the editor. Only the docs sites' own examples are accepted
-    // (docs-example-url.ts), and games attached to posts on textadventures.co.uk's forums
-    // (forum-attachment-url.ts), which open the same way once the user has said yes. Not in
-    // Electron: a browser link can't reach the desktop app.
+    // (docs-example-url.ts), and games on textadventures.co.uk that are attached to forum posts or
+    // were made in its own online editor (textadventures-game-url.ts), which open the same way once
+    // the user has said yes. Not in Electron: a browser link can't reach the desktop app.
     onMount(() => {
         if (isElectronApp) return;
         const raw = page.url.searchParams.get("url");
@@ -312,17 +315,19 @@
         // doesn't import the game again.
         await goto(`${base}/open`, { replace: true, shallow: true });
         const exampleUrl = docsExampleUrl(raw);
-        const attachment = exampleUrl ? null : forumAttachment(raw);
-        const url = exampleUrl ?? attachment?.url;
+        const siteGame = exampleUrl ? null : textAdventuresGame(raw);
+        const url = exampleUrl ?? siteGame?.url;
         if (!url) {
             error = t("openPage.linkNotAllowed");
             return;
         }
         // Wait for the storage check, which shows its own notice when drafts can't be kept.
         if (!(await checkBrowserStorage()).ok) return;
-        if (attachment) {
-            const confirmed = await confirmDialog(t("openPage.forumGameConfirm", { name: attachment.filename }),
-                { confirmLabel: t("openPage.forumGameConfirmOpen") });
+        if (siteGame) {
+            const message = siteGame.kind === "account"
+                ? t("openPage.accountGameConfirm", { name: siteGame.filename })
+                : t("openPage.forumGameConfirm", { name: siteGame.filename });
+            const confirmed = await confirmDialog(message, { confirmLabel: t("openPage.forumGameConfirmOpen") });
             if (!confirmed) return;
         }
         loading = true;
@@ -331,11 +336,12 @@
         try {
             const response = await fetch(url, { credentials: "omit" });
             if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-            file = new File([await response.arrayBuffer()], attachment?.filename ?? docsExampleFilename(url));
+            file = new File([await response.arrayBuffer()], siteGame?.filename ?? docsExampleFilename(url));
         } catch (err) {
-            error = attachment
-                ? t("openPage.forumGameFetchFailed", { detail: String(err) })
-                : t("openPage.exampleFetchFailed", { detail: String(err) });
+            const detail = String(err);
+            error = siteGame?.kind === "account" ? t("openPage.accountGameFetchFailed", { detail })
+                : siteGame ? t("openPage.forumGameFetchFailed", { detail })
+                : t("openPage.exampleFetchFailed", { detail });
             loading = false;
             return;
         }
@@ -344,10 +350,14 @@
             // game's gameid). The reader has most likely been changing it, so opening
             // it is the first choice here.
             let openExisting: string | null = null;
+            // An old game can have no gameid. Not for a forum attachment, which other people open too:
+            // they'd all get the same gameid, and only one of them could publish a game with it.
+            const idSeed = siteGame?.kind === "account" ? url.pathname : undefined;
             const result = await createLocalDraftFromFile(file, async (existing) => {
-                const message = attachment
-                    ? t("openPage.forumGameClashMessage", { name: existing.filename })
-                    : t("openPage.exampleClashMessage", { name: existing.filename });
+                const name = existing.filename;
+                const message = siteGame?.kind === "account" ? t("openPage.accountGameClashMessage", { name })
+                    : siteGame ? t("openPage.forumGameClashMessage", { name })
+                    : t("openPage.exampleClashMessage", { name });
                 const choice = await chooseDialog<DraftClashChoice | "open">(
                     await withOpenElsewhereNote(message, existing.gameId), [
                         { label: t("common.cancel"), value: null },
@@ -360,7 +370,7 @@
                     return null;
                 }
                 return choice;
-            });
+            }, idSeed);
             if (openExisting !== null) {
                 loading = false;
                 await handleOpenDraft(openExisting);
@@ -369,6 +379,7 @@
             if (result.kind === "chooseEntry") {
                 // A zip with several games in it: the page lists them, as for Import game file
                 loading = false;
+                pendingIdSeed = idSeed;
                 pendingZip = result.entries;
                 pendingFiles = result.names;
                 return;
