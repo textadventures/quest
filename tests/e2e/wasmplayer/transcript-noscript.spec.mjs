@@ -40,6 +40,7 @@ test('transcript noscript: text the browser hides is left out of the transcript,
             await send(page, sel, 'transcript on', 'name');
             await send(page, sel, NAME, 'DATE AND TIME');
             await send(page, sel, 'hint', 'After.');
+            await send(page, sel, 'unclosed', 'Seen three.');
 
             const shown = await page.evaluate((s) => document.querySelector(s).innerText, sel.output);
             expect(shown.includes('Before.') && !shown.includes('terminal'),
@@ -47,6 +48,9 @@ test('transcript noscript: text the browser hides is left out of the transcript,
             const stored = await page.evaluate((n) => localStorage.getItem(`questtranscript-${n}`) ?? '', NAME);
             expect(stored.includes('Before. After.'),
                 `[${ui}] Expected the transcript to leave out the <noscript>, got ${JSON.stringify(stored.slice(-300))}`);
+            // The page ends a <noscript> at its first end tag, whatever is left open inside it.
+            expect(['Seen one.', 'Seen two.', 'Seen three.'].every(s => stored.includes(s)) && !stored.includes('terminal'),
+                `[${ui}] Expected all the text the browser showed and no more, got ${JSON.stringify(stored.slice(-300))}`);
             await page.close();
         }
     } finally {

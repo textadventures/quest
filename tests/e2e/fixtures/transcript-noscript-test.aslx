@@ -21,4 +21,12 @@
       msg ("Before.<noscript>Only in <b>a terminal</b>.<br/><img src='map.png' alt='a hidden map'></noscript> After.")
     ]]></script>
   </command>
+
+  <command name="unclosed">
+    <pattern>unclosed</pattern>
+    <script><![CDATA[
+      msg ("<noscript><p>Only in a terminal.</noscript>Seen one.")
+      msg ("<p>Seen two.<noscript><p>Only in a terminal.</p></noscript></p>Seen three.")
+    ]]></script>
+  </command>
 </asl>
