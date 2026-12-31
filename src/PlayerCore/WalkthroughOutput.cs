@@ -27,8 +27,17 @@ public static partial class WalkthroughOutput
     }
 
     // The text of HTML the game printed during a step.
-    public static string FromHtml(IEnumerable<string> html) =>
-        Tidy(string.Concat(html.Select(HeadlessSession.HtmlToText)));
+    public static string FromHtml(IEnumerable<string> html)
+    {
+        var midLine = false;
+        var text = new StringBuilder();
+        foreach (var piece in html)
+        {
+            text.Append(HeadlessSession.HtmlToText(piece, ref midLine));
+        }
+
+        return Tidy(text.ToString());
+    }
 
     // The text of a headless step's output, without its errors.
     public static string FromOutput(IEnumerable<HeadlessOutput> output) =>
