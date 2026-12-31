@@ -59,6 +59,12 @@ To keep a transcript, type `transcript on`, as in the browser. The name that you
 
 When the game clears the screen, so does `qv`, unless its output is going to a file or another program.
 
+To print text only in the terminal, put it in a `<noscript>` tag. The browser player hides it, and leaves it out of transcripts:
+
+```quest
+msg ("<noscript>Type HINT for a hint.</noscript>")
+```
+
 ## Checking a game for problems
 
 ```bash
