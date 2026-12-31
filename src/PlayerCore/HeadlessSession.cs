@@ -27,10 +27,13 @@ public sealed record HeadlessObjectPane(string Id, string Title, IReadOnlyList<s
 // command sets HeadlessStep.SaveRequested for the host to call SaveAsync. With Transcripts, the
 // session tracks whether the game wants a transcript kept (TranscriptOn, TranscriptName) and
 // HeadlessStep.TranscriptViewRequested says the player asked to see it; the host keeps it.
+// ShowLoadedOutput says whether a session started from a save begins with the end of what the player
+// had seen when it was saved.
 public sealed record HeadlessOptions
 {
     public bool Saving { get; init; }
     public bool Transcripts { get; init; }
+    public bool ShowLoadedOutput { get; init; } = true;
 }
 
 // Everything one call produced, and what the game is waiting for afterwards.
@@ -151,6 +154,17 @@ public sealed partial class HeadlessSession
     // the game keeps in game.transcriptname.
     public bool TranscriptOn => _player.TranscriptOn;
     public string? TranscriptName => _player.TranscriptName ?? _world?.Game.Fields.GetString("transcriptname");
+
+    // Turns the transcript on under this name, without the game printing anything, for a host that
+    // was already keeping one when it loaded a save. The game is told as Core's EnableTranscript
+    // would, so "transcript off" works afterwards.
+    public void ContinueTranscript(string name)
+    {
+        _player.TranscriptOn = true;
+        _player.TranscriptName = name;
+        _world?.Game.Fields.Set("savetranscript", true);
+        _world?.Game.Fields.Set("transcriptname", name);
+    }
 
     // What a saved game of this one is usually called: .quest-save, or .qsg for Quest 1–4.
     public string SaveExtension => _world != null ? ".quest-save" : ".qsg";
@@ -601,6 +615,11 @@ public sealed partial class HeadlessSession
     private void ShowLoadedOutput(string html)
     {
         _outputHtml.Clear().Append(html);
+        if (!_options.ShowLoadedOutput)
+        {
+            return;
+        }
+
         var lines = Normalise(HtmlToText(BlockEndRegex().Replace(html, "$0<br/>"))).TrimEnd('\n').Split('\n');
         var last = lines.Length;
         do
