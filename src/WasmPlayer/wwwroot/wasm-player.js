@@ -264,6 +264,9 @@ document.addEventListener('click', (event) => {
     try { window.opener?.focus(); } catch { /* no opener, or not allowed */ }
 });
 let resourceRoot = null;
+// For a game that came in a .zip (openZippedGame): gives the data: URL of a file from the zip, or
+// null when it isn't there.
+let zipResourceUrl = null;
 
 // ── Walkthrough recording/playback status banner ────────────────────────────
 // Drives the #qv-recording banner (element ids kept as-is from the original
@@ -570,10 +573,25 @@ function ifidFromAslxText(text) {
     }
 }
 
-// The bytes of one file in a .zip (a .quest package's game.aslx), or null. Reads the central
-// directory, which a .quest written by Packager (System.IO.Compression) always has, and inflates
-// with the browser's own DecompressionStream.
-async function readZipEntry(bytes, entryName) {
+// What the bytes 0x80 to 0xFF are in code page 437, which TextDecoder doesn't have
+const CP437 = 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u00a0';
+
+// A file's name in a .zip. It should be UTF-8 when its flag says so, and many programs write UTF-8
+// without the flag. Windows Explorer uses the system's old DOS code page instead: 437, or 850, which
+// has most accented letters in the same places.
+function decodeZipName(bytes) {
+    try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch {
+        return Array.from(bytes, b => b < 0x80 ? String.fromCharCode(b) : CP437[b - 0x80]).join('');
+    }
+}
+
+// The files in a .zip, as { name, read }, or null when it can't be read as one. Reads the central
+// directory, which a .quest written by Packager (System.IO.Compression) always has. read() inflates
+// that one file with the browser's own DecompressionStream, and gives null for one it can't
+// (another compression method, or an encrypted file).
+function readZipDirectory(bytes) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     // End of central directory: 22 bytes plus a comment of up to 64 KB, at the end.
     let eocd = -1;
@@ -583,28 +601,36 @@ async function readZipEntry(bytes, entryName) {
     if (eocd < 0) return null;
     const count = view.getUint16(eocd + 10, true);
     let p = view.getUint32(eocd + 16, true);
-    const decoder = new TextDecoder();
+    const entries = [];
     for (let n = 0; n < count && p + 46 <= bytes.length; n++) {
         if (view.getUint32(p, true) !== 0x02014b50) return null;
+        const encrypted = (view.getUint16(p + 8, true) & 1) !== 0;
         const method = view.getUint16(p + 10, true);
         const compressedSize = view.getUint32(p + 20, true);
         const nameLength = view.getUint16(p + 28, true);
         const extraLength = view.getUint16(p + 30, true);
         const commentLength = view.getUint16(p + 32, true);
         const localHeader = view.getUint32(p + 42, true);
-        const name = decoder.decode(bytes.subarray(p + 46, p + 46 + nameLength));
-        if (name === entryName) {
-            if (view.getUint32(localHeader, true) !== 0x04034b50) return null;
+        const name = decodeZipName(bytes.subarray(p + 46, p + 46 + nameLength));
+        const read = async () => {
+            if (encrypted || localHeader + 30 > bytes.length || view.getUint32(localHeader, true) !== 0x04034b50) return null;
             const start = localHeader + 30 + view.getUint16(localHeader + 26, true) + view.getUint16(localHeader + 28, true);
             const data = bytes.subarray(start, start + compressedSize);
             if (method === 0) return data;
             if (method !== 8 || typeof DecompressionStream === 'undefined') return null;
             const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
             return new Uint8Array(await new Response(stream).arrayBuffer());
-        }
+        };
+        entries.push({ name, read });
         p += 46 + nameLength + extraLength + commentLength;
     }
-    return null;
+    return entries;
+}
+
+// The bytes of one file in a .zip (a .quest package's game.aslx), or null.
+async function readZipEntry(bytes, entryName) {
+    const entry = readZipDirectory(bytes)?.find(e => e.name === entryName);
+    return entry ? entry.read() : null;
 }
 
 // Whether a game file is ASLX rather than a .quest package or a Quest 1–4 game. The engine plays
@@ -721,6 +747,7 @@ function preloadImageSize(url) {
 }
 
 async function getResourceUrl(name) {
+    if (zipResourceUrl) return await zipResourceUrl(name) ?? name;
     if (resourceRoot) {
         // Resolved, not joined, so a game naming a file by its full address (https://...) gets
         // that address, as it would with no resourceRoot.
@@ -3802,6 +3829,10 @@ function showError(downloadUrl, isLocalFile, error) {
             + '<a class="anchor" href="https://textadventures.co.uk/" target="_blank" rel="noopener">'
             + 'Find other games on textadventures.co.uk</a>. '
             + 'If you have your own copy of the game file, you can still load it with the file picker below.';
+    } else if (error?.noGameInZip) {
+        html = '<strong>There\'s no Quest game in that zip file.</strong> '
+            + 'The player looked for a .quest, .aslx, .asl or .cas file in it. '
+            + 'If you have the game file, you can load it with the file picker below.';
     } else if (Number.isInteger(error?.status)) {
         // We got a real HTTP response, so we know exactly why it failed —
         // no need to guess at CORS. downloadUrl may still be unknown here
@@ -3921,9 +3952,94 @@ async function splitPickedGameFiles(files) {
 }
 
 // The name of an XML file's root element, skipping any XML declaration and comments (TextDecoder drops a BOM).
+// Each one stops at its first end, so that a file with many comments and no element fails quickly.
 function aslxRootElement(bytes) {
     const text = new TextDecoder().decode(bytes.subarray(0, 4096));
-    return /^\s*(?:<\?[\s\S]*?\?>\s*|<!--[\s\S]*?-->\s*)*<([A-Za-z_][\w.-]*)/.exec(text)?.[1] ?? null;
+    return /^\s*(?:<\?(?:(?!\?>)[\s\S])*\?>\s*|<!--(?:(?!-->)[\s\S])*-->\s*)*<([A-Za-z_][\w.-]*)/.exec(text)?.[1] ?? null;
+}
+
+// The types a browser needs to be told, for a file from a zip: it works out the others itself.
+const ZIP_RESOURCE_TYPES = {
+    svg: 'image/svg+xml', css: 'text/css', js: 'text/javascript', json: 'application/json',
+    png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp',
+    mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg',
+};
+
+function isZipFile(filename) {
+    return /\.zip$/i.test(filename);
+}
+
+// The game in a .zip that ?url= or the start screen's URL box named: people share a game's source
+// with its pictures and libraries that way, in a forum post for one. It's the .quest if there is one,
+// or else the .aslx whose root element is <asl> (a library's is <library>), or else a Quest 1-4 game.
+// If there are several, it's the one in the fewest folders. Its own libraries come with it, and
+// resourceUrl finds its pictures and sounds in the zip. Throws an error with noGameInZip set when
+// there's no game to play. textadventures.co.uk decides which forum attachments get a Play button
+// by the same rules (ForumAttachmentGames), so change both together.
+async function openZippedGame(zipBytes) {
+    const depth = path => path.split('/').length;
+    const files = (readZipDirectory(zipBytes) ?? [])
+        // A Mac may write an accented letter as a letter and an accent, where the game has one character
+        .map(({ name, read }) => ({ path: name.replaceAll('\\', '/').normalize('NFC'), read }))
+        // Finder adds a __MACOSX folder and ._ files when it zips a folder
+        .filter(f => !f.path.endsWith('/') && !/(^|\/)(__MACOSX\/|\._)/.test(f.path))
+        .sort((a, b) => depth(a.path) - depth(b.path) || (a.path < b.path ? -1 : 1));
+    const baseName = path => path.slice(path.lastIndexOf('/') + 1);
+    // One file that can't be inflated is as good as missing
+    const readFile = f => f.read().catch(() => null);
+
+    let game = null;
+    let bytes = null;
+    const take = async (pattern, accept = () => true) => {
+        for (const f of files) {
+            if (game || !pattern.test(f.path)) continue;
+            const read = await readFile(f);
+            if (read && accept(read)) {
+                game = f;
+                bytes = read;
+            }
+        }
+    };
+    await take(/\.quest$/i);
+    await take(/\.aslx$/i, read => aslxRootElement(read) === 'asl');
+    await take(/\.(asl|cas)$/i);
+    if (!game) {
+        const err = new Error('There is no Quest game in this zip file.');
+        err.noGameInZip = true;
+        throw err;
+    }
+
+    const folder = game.path.slice(0, game.path.lastIndexOf('/') + 1);
+    const adjacentFiles = {};
+    // A .quest has its libraries in it already
+    if (!/\.quest$/i.test(game.path)) {
+        // The ones beside the game win over others with the same name
+        const taken = new Set();
+        const libraries = files.filter(f => f !== game && /\.(aslx|xml|lib|qlb)$/i.test(f.path));
+        const beside = f => f.path === folder + baseName(f.path);
+        for (const f of [...libraries.filter(beside), ...libraries.filter(f => !beside(f))]) {
+            const name = baseName(f.path);
+            // The bridge ignores case, and refuses two names that differ only in that
+            if (taken.has(name.toLowerCase())) continue;
+            const read = await readFile(f);
+            if (!read) continue;
+            adjacentFiles[name] = read;
+            taken.add(name.toLowerCase());
+        }
+    }
+
+    const resourceUrl = async (name) => {
+        if (/^[a-z][a-z\d+.-]*:/i.test(name)) return null;
+        const wanted = name.replaceAll('\\', '/').replace(/^(\.?\/)+/, '').normalize('NFC').toLowerCase();
+        // Quest was made on Windows, so a name's case needn't match the file's
+        const file = files.find(f => f.path.toLowerCase() === folder.toLowerCase() + wanted)
+            ?? files.find(f => baseName(f.path).toLowerCase() === wanted);
+        const read = file && await readFile(file);
+        if (!read) return null;
+        const type = ZIP_RESOURCE_TYPES[file.path.split('.').pop().toLowerCase()] ?? 'application/octet-stream';
+        return blobToDataUrl(new Blob([read], { type }));
+    };
+    return { bytes, filename: baseName(game.path), adjacentFiles, resourceUrl };
 }
 
 let _startScreenWired = false;
@@ -3951,6 +4067,7 @@ function wireStartScreen() {
                 return;
             }
             gameFromPickedFiles = true;
+            zipResourceUrl = null;
             await startGame(picked.bytes, picked.filename, null, null, false, null, null, picked.adjacentFiles);
         } catch {
             showError(null, true);
@@ -3964,10 +4081,13 @@ function wireStartScreen() {
         if (errorEl) errorEl.style.display = 'none';
         showLoading();
         try {
-            const { bytes, filename, finalUrl } = await fetchGameBytes(url);
+            const fetched = await fetchGameBytes(url);
+            const zipped = isZipFile(fetched.filename) ? await openZippedGame(fetched.bytes) : null;
+            const { bytes, filename } = zipped ?? fetched;
             let gameFolder = null;
-            try { gameFolder = new URL('.', finalUrl).href; } catch { /* a blob: or data: URL has no folder */ }
-            const libraries = await fetchAslLibraries(bytes, filename, gameFolder);
+            try { gameFolder = new URL('.', fetched.finalUrl).href; } catch { /* a blob: or data: URL has no folder */ }
+            const libraries = zipped?.adjacentFiles ?? await fetchAslLibraries(bytes, filename, gameFolder);
+            zipResourceUrl = zipped?.resourceUrl ?? null;
             const ok = await startGame(bytes, filename, null, null, false, null, null, libraries);
             // Don't persist the URL if the game itself failed to load — the
             // engine error is already on screen, and keeping the URL would make
@@ -4343,21 +4463,25 @@ async function fetchAslLibraries(bytes, filename, root) {
         // name a game on its own site as /examples/doors.aslx.
         let absoluteGameUrl = gameUrl;
         try { absoluteGameUrl = new URL(gameUrl, window.location.href).href; } catch { /* fetch reports it */ }
-        const gamePromise = fetchGameBytes(absoluteGameUrl);
+        const gamePromise = (async () => {
+            const fetched = await fetchGameBytes(absoluteGameUrl);
+            return isZipFile(fetched.filename) ? openZippedGame(fetched.bytes) : fetched;
+        })();
 
         document.addEventListener('DOMContentLoaded', async () => {
             showLoading();
             try {
-                const { bytes, filename, finalUrl } = await gamePromise;
+                const { bytes, filename, finalUrl, adjacentFiles: zippedFiles, resourceUrl } = await gamePromise;
                 // Images, sounds and scripts the game asks the player for (GetFileURL, picture,
                 // play sound, its <javascript> files) load from beside the game, wherever a
                 // redirect took it, as they would for a game opened from a folder. A .quest
                 // package's own resources still come from the package (the bridge's GetUrlAsync
                 // asks the game first), so this only reaches files it doesn't have. A stylesheet
                 // the game adds itself, or an <img> written into its text, still resolves against
-                // the page.
-                try { resourceRoot = new URL('.', finalUrl).href; } catch { /* as above */ }
-                const adjacentFiles = await fetchAslLibraries(bytes, filename, resourceRoot);
+                // the page. A game from a .zip gets them from the zip instead.
+                if (resourceUrl) zipResourceUrl = resourceUrl;
+                else try { resourceRoot = new URL('.', finalUrl).href; } catch { /* as above */ }
+                const adjacentFiles = zippedFiles ?? await fetchAslLibraries(bytes, filename, resourceRoot);
                 // An .aslx is an author's source file, so Debug is on for it as for source=local
                 // and source=qv; a published .quest, .asl or .cas gets none. An embedded player
                 // is a reader's example, not the author's work in progress, so it gets none either.

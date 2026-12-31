@@ -47,6 +47,8 @@ If you'd rather not host the player, you can upload just your `.quest` file to y
 
 If that works, the game loads. The address in the browser changes to a link that you can share: `https://play.questviva.com/player/?url=<your game url>`.
 
+The URL can also be a `.zip` file with your game in it. If the zip has a `.quest` file, the player uses that. If not, it plays the `.aslx` file, with the pictures, sounds and libraries in the zip.
+
 You must set your website's CORS headers to let `https://play.questviva.com` get your URL. If you can't change them, publish as HTML instead, which needs no special headers.
 
 ## Host WasmPlayer yourself

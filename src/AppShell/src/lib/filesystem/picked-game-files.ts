@@ -17,9 +17,10 @@ const ASLX_EXTENSION = /\.aslx$/i;
 const LIBRARY_EXTENSION = /\.(aslx|lib|qlb)$/i;
 
 // The name of an XML file's root element, skipping any XML declaration and comments (TextDecoder drops a BOM).
+// Each one stops at its first end, so that a file with many comments and no element fails quickly.
 export function rootElementName(bytes: Uint8Array): string | null {
     const text = new TextDecoder().decode(bytes.subarray(0, 4096));
-    return /^\s*(?:<\?[\s\S]*?\?>\s*|<!--[\s\S]*?-->\s*)*<([A-Za-z_][\w.-]*)/.exec(text)?.[1] ?? null;
+    return /^\s*(?:<\?(?:(?!\?>)[\s\S])*\?>\s*|<!--(?:(?!-->)[\s\S])*-->\s*)*<([A-Za-z_][\w.-]*)/.exec(text)?.[1] ?? null;
 }
 
 // The game among the picked files, or null when there isn't one. A single file is always taken
