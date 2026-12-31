@@ -14,6 +14,8 @@
 
 In every mode, `HeadlessSession.HtmlToText` turns a picture into a marker: `[Picture: <alt>]` from an `<img>`'s `alt` text, `[Picture: <file name>]` without one (Core's `picture` gives none), and nothing for `alt=""`, which marks a decorative picture. Quest 1–4 and pre-v540 games show pictures through `IPlayer.ShowPictureAsync`, which `HeadlessPlayer` turns into the same marker. A walkthrough's transcript shows them too.
 
+`HtmlToText` keeps the text in a `<noscript>`, which a browser hides, so a game can use one to print text only in `qv`. The browser player leaves it out of its transcripts (`transcriptText` in `wasm-player.js`), as the player never saw it.
+
 The source is `src/Cli`; [headless-session.md](headless-session.md) has the design and plans.
 
 ## `qv walkthrough`
