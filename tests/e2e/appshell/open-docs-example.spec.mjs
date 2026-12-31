@@ -1,7 +1,7 @@
 // A docs page's "Open in editor" link (#3314, site/src/components/QuestDemo.astro) goes to
 // /open?url=<example>: the example is fetched, kept as a local draft and opened in the editor.
-// - only the docs sites' own /examples/ are accepted (src/lib/docs-example-url.ts); any other URL
-//   isn't fetched at all;
+// - only the docs sites' own /examples/ and forum attachments (open-forum-attachment.spec.mjs) are
+//   accepted (src/lib/docs-example-url.ts); any other URL isn't fetched at all;
 // - a second click finds the draft the first one made, and Open my draft opens it as it is;
 // - Import as a copy keeps both;
 // - an example that can't be downloaded says so.
