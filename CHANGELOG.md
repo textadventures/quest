@@ -1,5 +1,24 @@
 # Changelog
 
+## [6.2.2](https://github.com/textadventures/quest/compare/v6.2.1...v6.2.2) (2026-12-31)
+
+
+### Features
+
+* load a save during qv play with /restore ([#3580](https://github.com/textadventures/quest/issues/3580)) ([f4bfb12](https://github.com/textadventures/quest/commit/f4bfb124b66a3f5821a408a2c8212fed2979f3cd))
+* open games attached to forum posts in the player and editor, including zips ([#3581](https://github.com/textadventures/quest/issues/3581)) ([4f5bc54](https://github.com/textadventures/quest/commit/4f5bc5442d724530a7eaa25d96ec127776061da7))
+* query a .quest file from disk without holding it in memory ([#3564](https://github.com/textadventures/quest/issues/3564)) ([c6a7a0d](https://github.com/textadventures/quest/commit/c6a7a0dca4bb674484553795c49b001ad73e86ad))
+* show status attributes in qv play when they change ([#3579](https://github.com/textadventures/quest/issues/3579)) ([d166da2](https://github.com/textadventures/quest/commit/d166da2ddffd135f2cbf1469296e916590a74bd9))
+
+
+### Bug Fixes
+
+* **Editor:** don't lose an edit made while the game is being saved ([#3568](https://github.com/textadventures/quest/issues/3568)) ([6b5217d](https://github.com/textadventures/quest/commit/6b5217dd4991463403593c31342749dc4ddda3bb))
+* **Editor:** list timers in the timer script commands' picker ([#3563](https://github.com/textadventures/quest/issues/3563)) ([79ffbf6](https://github.com/textadventures/quest/commit/79ffbf6e9a84bdd0c3e0e1e5d199806b96fdc376))
+* **Editor:** make the "Move to" dialogs readable in dark mode ([#3561](https://github.com/textadventures/quest/issues/3561)) ([f3f172f](https://github.com/textadventures/quest/commit/f3f172f0489081ae825816d214a715737a74ab82))
+* **Player:** leave &lt;noscript&gt; text out of transcripts ([#3577](https://github.com/textadventures/quest/issues/3577)) ([4e748ea](https://github.com/textadventures/quest/commit/4e748ea706c13586a4391c97218c4c5bc9d8843e))
+* print each row of an HTML table on its own line in qv and walkthrough output ([#3578](https://github.com/textadventures/quest/issues/3578)) ([ca7b11f](https://github.com/textadventures/quest/commit/ca7b11f932267aaf0015f7ea4ce650dc392eba7f))
+
 ## [6.2.1](https://github.com/textadventures/quest/compare/v6.2.0...v6.2.1) (2026-12-29)
 
 
