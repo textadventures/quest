@@ -148,6 +148,35 @@ public class PlaySaveTests
     }
 
     [TestMethod]
+    public async Task ASaveThatCannotStartDoesNotEndTheGame()
+    {
+        File.WriteAllText(Path.Combine(_folder.FullName, "empty.quest-save"),
+            "<asl version=\"610\" original=\"game.aslx\"><game name=\"x\"/></asl>");
+        var output = await PlayAsync("take lamp\n/restore\nempty\ninventory\n", "game.aslx");
+        StringAssert.Contains(output, "[Couldn't restore empty.quest-save: ");
+        StringAssert.Contains(output, "You are carrying a lamp.");
+    }
+
+    [TestMethod]
+    public async Task RestoresTheSaveItWasStartedFromThoughTheGameWasRenamed()
+    {
+        // XmlReader would take the % in the name as an escaped "A".
+        await PlayAsync("save\na%41b\n", "game.aslx");
+        File.Move(Path.Combine(_folder.FullName, "game.aslx"), Path.Combine(_folder.FullName, "renamed.aslx"));
+        var output = await PlayAsync("/restore\n\n", "renamed.aslx", "--load", "a%41b.quest-save");
+        StringAssert.Contains(output, "Restore from (a%41b.quest-save): Save restored.");
+    }
+
+    [TestMethod]
+    public async Task RestoringAnOlderGameDoesNotRepeatItsOutput()
+    {
+        File.WriteAllText(Path.Combine(_folder.FullName, "game.aslx"), Game.Replace("610", "530"));
+        var output = await PlayAsync("take lamp\nsave\nmine\n/restore\n\ninventory\n", "game.aslx");
+        StringAssert.Contains(output, "Save restored.\n\n> ");
+        Assert.AreEqual(2, output.Split("You pick it up.").Length, output);
+    }
+
+    [TestMethod]
     public async Task RestoringCarriesOnWithTheSameTranscript()
     {
         // The save is from before the transcript was turned on, so the game doesn't know about it.
@@ -177,30 +206,49 @@ public class PlaySaveTests
         File.WriteAllText(Path.Combine(_folder.FullName, "bad.qsg"), "not a save");
         var output = await PlayAsync("save\nmine\ntake lamp\n/restore\nbad\n/restore\n\ntake lamp\n", "old.asl");
         StringAssert.Contains(output, "[Couldn't restore bad.qsg: ");
+
+        File.WriteAllText(Path.Combine(_folder.FullName, "other.asl"), """
+            define game <Other>
+                asl-version <410>
+                start <cave>
+            end define
+
+            define room <cave>
+            end define
+            """);
+        await PlayAsync("save\nother\n", "other.asl");
+        StringAssert.Contains(await PlayAsync("/restore\nother\n", "old.asl"),
+            "[Couldn't restore other.qsg: it isn't a saved game of this one.]");
         StringAssert.Contains(output, "Restore from (mine.qsg): Save restored.");
     }
 
-    [TestMethod]
-    public async Task ShowsStatusAttributesAtTheStartAndWhenTheyChange()
+    private async Task<(List<string> Status, string Output)> PlayStatusAsync(string input, string game = "")
     {
-        File.WriteAllText(Path.Combine(_folder.FullName, "status.aslx"), """
+        File.WriteAllText(Path.Combine(_folder.FullName, "status.aslx"), $"""
             <asl version="610">
               <include ref="English.aslx" />
               <include ref="Core.aslx" />
               <game name="Play status test">
                 <points type="int">0</points>
                 <mood>calm</mood>
+                <tone>calm</tone>
                 <statusattributes type="stringdictionary">
                   <item><key>points</key><value>Points: !</value></item>
-                  <item><key>mood</key><value>Mood: !</value></item>
+                  <item><key>mood</key><value>!</value></item>
+                  <item><key>tone</key><value>!</value></item>
                 </statusattributes>
+                {game}
               </game>
               <object name="room">
                 <isroom />
                 <object name="player" />
               </object>
               <command name="gain"><pattern>gain</pattern><script>game.points = game.points + 5</script></command>
+              <command name="anger"><pattern>anger</pattern><script>game.mood = "angry"</script></command>
+              <command name="soothe"><pattern>soothe</pattern><script>game.mood = ""</script></command>
+              <command name="nostatus"><pattern>nostatus</pattern><script>game.statusattributes = NewStringDictionary()</script></command>
               <command name="hide"><pattern>hide</pattern><script>game.showpanes = false</script></command>
+              <command name="hidestatus"><pattern>hidestatus</pattern><script>SetPaneVisible ("status", false)</script></command>
               <command name="show"><pattern>show</pattern><script>game.showpanes = true</script></command>
               <command name="win"><pattern>win</pattern><script>
                 game.points = 100
@@ -208,18 +256,72 @@ public class PlaySaveTests
               </script></command>
             </asl>
             """);
-        var output = await PlayAsync("transcript on\nmine\ngain\nlook\nhide\ngain\nshow\nrestart\nyes\nwin\n", "status.aslx");
-        var status = output.Split('\n').Where(l => l.Contains("Points:") || l.Contains("Mood:"))
-            .Select(l => l[l.IndexOf('[')..]);
+        var output = await PlayAsync(input, "status.aslx");
+        return (output.Split('\n').Where(l => l.EndsWith(']')).Select(l => l[l.IndexOf('[')..])
+            .Where(l => !l.Contains("ranscript")).ToList(), output);
+    }
 
-        // All of it at the start and after a restart, otherwise only what changed: nothing after
-        // look, or while the panes are hidden.
+    [TestMethod]
+    public async Task ShowsStatusAttributesAtTheStartAndWhenTheyChange()
+    {
+        // All of it at the start and after a restart, otherwise only what changed.
+        var (status, output) = await PlayStatusAsync(
+            "transcript on\nmine\ngain\nlook\nanger\nrestart\nyes\nwin\n");
         CollectionAssert.AreEqual(new[]
         {
-            "[Points: 0 | Mood: calm]", "[Points: 5]", "[Points: 10]", "[Points: 0 | Mood: calm]", "[Points: 100]"
-        }, status.ToList(), output);
-
+            "[Points: 0 | calm | calm]", "[Points: 5]", "[angry]", "[Points: 0 | calm | calm]", "[Points: 100]"
+        }, status, output);
         Assert.DoesNotContain("Points:", File.ReadAllText(Path.Combine(_folder.FullName, "mine.txt")));
+    }
+
+    [TestMethod]
+    public async Task ShowsTheStatusAgainWhenSomeOfItGoes()
+    {
+        var (status, output) = await PlayStatusAsync("soothe\nnostatus\nlook\n");
+        CollectionAssert.AreEqual(new[] { "[Points: 0 | calm | calm]", "[Points: 0 | calm]", "[Status: none]" }, status, output);
+    }
+
+    [TestMethod]
+    public async Task DoesNotShowAHiddenStatusPane()
+    {
+        var (status, output) = await PlayStatusAsync("hide\ngain\nshow\nhidestatus\ngain\n");
+        CollectionAssert.AreEqual(new[] { "[Points: 0 | calm | calm]", "[Points: 5 | calm | calm]" }, status, output);
+    }
+
+    [TestMethod]
+    public async Task ShowsPinnedStatusAttributesWithNoPanes()
+    {
+        var (status, output) = await PlayStatusAsync("gain\nanger\n",
+            "<showpanes type=\"boolean\">false</showpanes><pinnedstatusattributes type=\"stringlist\"><value>points</value></pinnedstatusattributes>");
+        CollectionAssert.AreEqual(new[] { "[Points: 0]", "[Points: 5]" }, status, output);
+    }
+
+    [TestMethod]
+    public async Task FollowsAQuest4GamesPanes()
+    {
+        File.WriteAllText(Path.Combine(_folder.FullName, "old.asl"), """
+            define game <Old>
+                asl-version <410>
+                start <room>
+                command <gain> inc <money; 5>
+                command <spend> set numeric <money; 0>
+                command <hide> panes off
+                command <show> panes on
+
+                define variable <money>
+                    type numeric
+                    value <5>
+                    display nozero <Money: !>
+                end define
+            end define
+
+            define room <room>
+            end define
+            """);
+        var output = await PlayAsync("gain\nspend\ngain\nhide\ngain\nshow\n", "old.asl");
+        var status = output.Split('\n').Where(l => l.EndsWith(']')).Select(l => l[l.IndexOf('[')..]).ToList();
+        CollectionAssert.AreEqual(
+            new[] { "[Money: 5]", "[Money: 10]", "[Status: none]", "[Money: 5]", "[Money: 10]" }, status, output);
     }
 
     [TestMethod]

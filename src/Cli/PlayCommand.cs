@@ -1,5 +1,6 @@
 using System.Xml;
 using QuestViva.Engine;
+using QuestViva.Legacy;
 using QuestViva.PlayerCore;
 
 namespace QuestViva.Cli;
@@ -18,6 +19,10 @@ internal sealed class PlayCommand
 
     // The last file the game was saved to or loaded from, which the next save offers first.
     private string? _savePath;
+
+    // The game file that the save this was started from names, if any, which needn't be this one's
+    // name: --load takes the player's word for it.
+    private string? _savedAs;
 
     // The status pane's lines when they were last shown.
     private IReadOnlyList<string> _shownStatus = [];
@@ -83,6 +88,7 @@ internal sealed class PlayCommand
         var play = new PlayCommand(game, seed, session, load?.FullName);
         if (load != null)
         {
+            play._savedAs = OriginalGame(load.FullName);
             Console.WriteLine($"[Carrying on from {Display(load.FullName)}.]");
             Console.WriteLine();
         }
@@ -201,6 +207,8 @@ internal sealed class PlayCommand
         var clear = step.Output.ToList().FindLastIndex(o => o.Kind == HeadlessOutputKind.ClearScreen);
         if (clear >= 0 && ClearConsole())
         {
+            // The status went with it.
+            _shownStatus = [];
             TerminalText.Write(StepText.Format(step.Output.Skip(clear + 1), null));
         }
         else
@@ -219,28 +227,36 @@ internal sealed class PlayCommand
         }
     }
 
-    // The status attributes, such as "Score: 5", which a browser player always sees in the Status
-    // pane. Only the lines that have changed are shown, and not in the transcript, which is the
-    // game's own text.
+    // The status attributes, such as "Score: 5", which a browser player always sees. Only the ones
+    // that have changed are shown, unless some have come or gone, and not in the transcript, which
+    // is the game's own text.
     private void WriteStatus(HeadlessStep step)
     {
-        if (step.Restarted)
-        {
-            _shownStatus = [];
-        }
-
-        if (!step.PanesVisible)
+        var before = step.Restarted ? [] : _shownStatus;
+        var now = step.VisibleStatus;
+        _shownStatus = now;
+        if (now.SequenceEqual(before))
         {
             return;
         }
 
-        var changed = step.Status.Except(_shownStatus).ToList();
-        _shownStatus = step.Status;
-        if (changed.Count > 0)
+        var lines = now.Count == before.Count ? now.Where((line, i) => line != before[i]) : now;
+        if (now.Count > 0)
         {
-            TerminalText.WriteLine($"[{string.Join(" | ", changed)}]");
-            Console.WriteLine();
+            TerminalText.WriteLine($"[{string.Join(" | ", lines)}]");
         }
+        // Otherwise the last value shown would still look current. A game that hides the pane
+        // hasn't changed anything in it.
+        else if (step.StatusPaneVisible)
+        {
+            Console.WriteLine("[Status: none]");
+        }
+        else
+        {
+            return;
+        }
+
+        Console.WriteLine();
     }
 
     private void WriteLine(string line)
@@ -375,7 +391,8 @@ internal sealed class PlayCommand
         }
 
         // A .quest-save is a whole game, so one of another game would load as that game. A Quest 1–4
-        // save doesn't say which game it's from.
+        // save doesn't say which game it's from, but another game's is likely to be in a room that
+        // this one doesn't have.
         var quest4 = _session.Game is not WorldModel;
         var original = quest4 ? null : OriginalGame(path);
         if (!quest4 && string.IsNullOrEmpty(original))
@@ -391,6 +408,17 @@ internal sealed class PlayCommand
             throw new InvalidDataException($"it's a saved game of {FileName(original!)}.");
         }
 
+        if (session.Game is V4Game { IsInRoom: false })
+        {
+            throw new InvalidDataException("it isn't a saved game of this one.");
+        }
+
+        // An error as the game starts ends it, rather than being thrown.
+        if (session.Finished)
+        {
+            throw new InvalidDataException(session.Opening.Errors.FirstOrDefault() ?? "the game in it has ended.");
+        }
+
         return session;
     }
 
@@ -401,6 +429,7 @@ internal sealed class PlayCommand
         var savedId = ((WorldModel) saved.Game).GameID;
         return string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(savedId)
             ? FileName(original).Equals(_game.Name, StringComparison.OrdinalIgnoreCase)
+              || (_savedAs != null && FileName(original).Equals(FileName(_savedAs), StringComparison.OrdinalIgnoreCase))
             : id.Trim().Equals(savedId.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
@@ -491,7 +520,9 @@ internal sealed class PlayCommand
     {
         try
         {
-            using var reader = XmlReader.Create(savePath);
+            // Not by its path, which XmlReader would take as a URI, decoding any % in it.
+            using var file = File.OpenRead(savePath);
+            using var reader = XmlReader.Create(file);
             reader.MoveToContent();
             return reader.GetAttribute("original");
         }
