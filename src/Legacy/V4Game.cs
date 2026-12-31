@@ -265,6 +265,9 @@ public partial class V4Game : IGame, IGameDebug
 
     public int RandomSeed => _random.Seed;
 
+    // False after loading a save from another game, unless both have a room of the same name.
+    public bool IsInRoom => GetRoomID(_currentRoom, _nullContext) != 0;
+
     public void SetRandomSeed(int seed) => _random.Reseed(seed);
 
     public event UpdateListHandler UpdateList;

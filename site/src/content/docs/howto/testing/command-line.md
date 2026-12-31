@@ -57,6 +57,8 @@ qv play mygame.quest-save
 
 `qv` looks for the game where it was when you saved, or next to the save. If it can't find it, give the names of both files: `qv play mygame.asl --load mygame.qsg`. Do this for a game from Quest 4 or earlier too, whose saves are `.qsg` files. A save from **Save to file** in the browser player works as well.
 
+To go back to a save without quitting, type `/restore`. `qv` asks which file to load, suggesting the last one that you saved. If it can't load the file, your game carries on.
+
 To keep a transcript, type `transcript on`, as in the browser. The name that you give it becomes a text file in the folder that you ran `qv` from, and if you've used the name before, `qv` adds to that file. To stop, type `transcript off`.
 
 When the game clears the screen, so does `qv`, unless its output is going to a file or another program.

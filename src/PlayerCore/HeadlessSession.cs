@@ -27,10 +27,13 @@ public sealed record HeadlessObjectPane(string Id, string Title, IReadOnlyList<s
 // command sets HeadlessStep.SaveRequested for the host to call SaveAsync. With Transcripts, the
 // session tracks whether the game wants a transcript kept (TranscriptOn, TranscriptName) and
 // HeadlessStep.TranscriptViewRequested says the player asked to see it; the host keeps it.
+// ShowLoadedOutput says whether a session started from a save begins with the end of what the player
+// had seen when it was saved.
 public sealed record HeadlessOptions
 {
     public bool Saving { get; init; }
     public bool Transcripts { get; init; }
+    public bool ShowLoadedOutput { get; init; } = true;
 }
 
 // Everything one call produced, and what the game is waiting for afterwards.
@@ -119,6 +122,9 @@ public sealed partial class HeadlessSession
     // player was, as a browser player's save does.
     private readonly StringBuilder _outputHtml = new();
 
+    // While a loaded game prints what the player has already seen (HeadlessOptions.ShowLoadedOutput).
+    private bool _hideText;
+
     // _world is the same game as _game for Quest 5 and later, and null for a Quest 1–4 game, which
     // V4Game plays. All three are replaced when the game restarts.
     private IGame _game = null!;
@@ -163,6 +169,17 @@ public sealed partial class HeadlessSession
     public bool TranscriptOn => _player.TranscriptOn;
     public string? TranscriptName => _player.TranscriptName ?? _world?.Game.Fields.GetString("transcriptname");
 
+    // Turns the transcript on under this name, without the game printing anything, for a host that
+    // was already keeping one when it loaded a save. The game is told as Core's EnableTranscript
+    // would, so "transcript off" works afterwards.
+    public void ContinueTranscript(string name)
+    {
+        _player.TranscriptOn = true;
+        _player.TranscriptName = name;
+        _world?.Game.Fields.Set("savetranscript", true);
+        _world?.Game.Fields.Set("transcriptname", name);
+    }
+
     // What a saved game of this one is usually called: .quest-save, or .qsg for Quest 1–4.
     public string SaveExtension => _world != null ? ".quest-save" : ".qsg";
 
@@ -180,7 +197,14 @@ public sealed partial class HeadlessSession
         }
 
         await session.LoadAsync(saveData);
-        session.Opening = await session.RunStepAsync(session.BeginAsync);
+        // Before ASL 540, a loaded game prints its earlier output again as it begins, as if it were new.
+        session._hideText = saveData != null && !session._options.ShowLoadedOutput
+            && session._world is { Version: < WorldModelVersion.v540 };
+        session.Opening = await session.RunStepAsync(async () =>
+        {
+            await session.BeginAsync();
+            session._hideText = false;
+        });
         return session;
     }
 
@@ -205,7 +229,7 @@ public sealed partial class HeadlessSession
         };
         game.PrintText += html => // output path for Quest 1–4 and ASL < v540
         {
-            if (game == _game)
+            if (game == _game && !_hideText)
             {
                 WriteHtml(html);
             }
@@ -257,9 +281,13 @@ public sealed partial class HeadlessSession
             },
             html =>
             {
-                if (game == _game)
+                if (game == _game && _options.ShowLoadedOutput)
                 {
                     ShowLoadedOutput(html);
+                }
+                else if (game == _game)
+                {
+                    _outputHtml.Clear().Append(html);
                 }
             },
             _options);
