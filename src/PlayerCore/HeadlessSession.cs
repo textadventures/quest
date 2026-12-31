@@ -60,8 +60,16 @@ public sealed class HeadlessStep
     public IReadOnlyList<string> Objects { get; init; } = [];
     public IReadOnlyList<string> Inventory { get; init; } = [];
 
-    // The status pane's lines, such as "Score: 5", if the game has any.
+    // The status attributes' lines, such as "Score: 5", if the game has any, whether or not it
+    // shows them. PinnedStatus has the ones it keeps in the location bar.
     public IReadOnlyList<string> Status { get; init; } = [];
+    public IReadOnlyList<string> PinnedStatus { get; init; } = [];
+
+    // Whether the game shows the status pane.
+    public bool StatusPaneVisible { get; init; }
+
+    // The lines a browser player shows: the location bar's stay even with no panes.
+    public IReadOnlyList<string> VisibleStatus => StatusPaneVisible ? Status : PinnedStatus;
 
     // The game's own object panes, in the order it added them, leaving out any it has hidden with
     // SetPaneVisible. A pane's title is on one line, or is its ID if it has none. A game with an object pane may hide its objects from the inventory, so this
@@ -463,8 +471,8 @@ public sealed partial class HeadlessSession
 
         // The objects list includes the exits too; a browser player draws those in the compass.
         var exitKeys = _exits.Select(ListKey).ToHashSet();
-        // Quest 1–4 games always show their panes and compass.
-        var panesVisible = _world?.Game.Fields.GetAsType<bool>("showpanes") ?? true;
+        // Quest 1–4 games have only the one setting, for all the panes.
+        var panesVisible = _world?.Game.Fields.GetAsType<bool>("showpanes") ?? _player.PanesVisible;
         return new HeadlessStep
         {
             Output = output,
@@ -479,6 +487,8 @@ public sealed partial class HeadlessSession
             Objects = DisplayNames(_objects.Where(o => !exitKeys.Contains(ListKey(o)))),
             Inventory = DisplayNames(_inventory),
             Status = _player.Status,
+            PinnedStatus = _player.PinnedStatus,
+            StatusPaneVisible = panesVisible && _world?.Game.Fields.GetAsType<bool>("turnoffstatus") != true,
             ObjectPanes = ObjectPanes(),
             PanesVisible = panesVisible,
             CompassVisible = panesVisible && _world?.Game.Fields.GetAsType<bool>("turnoffcompass") != true

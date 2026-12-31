@@ -47,7 +47,7 @@ qv play mygame.aslx
 
 This plays a game in the terminal. Type commands as you would in the browser; menus and questions show as numbered options. To play with the same random numbers every time, add `--seed` and a number.
 
-If your game has [status attributes](/reference/attributes/status), such as a score, `qv` shows them in brackets when the game starts, and again when they change: `[Score: 5]`. It doesn't show them if your game hides the panes.
+If your game has [status attributes](/reference/attributes/status), such as a score, `qv` shows them in brackets when the game starts, and again when they change: `[Score: 5]`. If your game hides the Status pane, `qv` shows only the ones that you keep in view in the location bar.
 
 To save the game, type `save`. `qv` asks what to call the file, suggesting a name, and saves it in the folder that you ran `qv` from. To carry on from the save later, play the save itself:
 

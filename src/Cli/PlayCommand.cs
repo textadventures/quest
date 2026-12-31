@@ -188,6 +188,8 @@ internal sealed class PlayCommand
         var clear = step.Output.ToList().FindLastIndex(o => o.Kind == HeadlessOutputKind.ClearScreen);
         if (clear >= 0 && ClearConsole())
         {
+            // The status went with it.
+            _shownStatus = [];
             TerminalText.Write(StepText.Format(step.Output.Skip(clear + 1), null));
         }
         else
@@ -206,28 +208,36 @@ internal sealed class PlayCommand
         }
     }
 
-    // The status attributes, such as "Score: 5", which a browser player always sees in the Status
-    // pane. Only the lines that have changed are shown, and not in the transcript, which is the
-    // game's own text.
+    // The status attributes, such as "Score: 5", which a browser player always sees. Only the ones
+    // that have changed are shown, unless some have come or gone, and not in the transcript, which
+    // is the game's own text.
     private void WriteStatus(HeadlessStep step)
     {
-        if (step.Restarted)
-        {
-            _shownStatus = [];
-        }
-
-        if (!step.PanesVisible)
+        var before = step.Restarted ? [] : _shownStatus;
+        var now = step.VisibleStatus;
+        _shownStatus = now;
+        if (now.SequenceEqual(before))
         {
             return;
         }
 
-        var changed = step.Status.Except(_shownStatus).ToList();
-        _shownStatus = step.Status;
-        if (changed.Count > 0)
+        var lines = now.Count == before.Count ? now.Where((line, i) => line != before[i]) : now;
+        if (now.Count > 0)
         {
-            TerminalText.WriteLine($"[{string.Join(" | ", changed)}]");
-            Console.WriteLine();
+            TerminalText.WriteLine($"[{string.Join(" | ", lines)}]");
         }
+        // Otherwise the last value shown would still look current. A game that hides the pane
+        // hasn't changed anything in it.
+        else if (step.StatusPaneVisible)
+        {
+            Console.WriteLine("[Status: none]");
+        }
+        else
+        {
+            return;
+        }
+
+        Console.WriteLine();
     }
 
     private void WriteLine(string line)
