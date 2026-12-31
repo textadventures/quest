@@ -259,6 +259,12 @@ public class HeadlessSessionTests
     public void HtmlToTextShowsPictures(string html, string expected) =>
         Assert.AreEqual(expected, HeadlessSession.HtmlToText(html));
 
+    // A browser hides <noscript>, so a game can use it for text that only shows in a terminal.
+    [TestMethod]
+    public void HtmlToTextKeepsNoscript() =>
+        Assert.AreEqual("Type HINT for a hint.\nNext",
+            HeadlessSession.HtmlToText("<noscript>Type <b>HINT</b> for a hint.<br/></noscript>Next"));
+
     [TestMethod]
     public async Task SynchronousSoundIsAdvancedAutomatically()
     {
