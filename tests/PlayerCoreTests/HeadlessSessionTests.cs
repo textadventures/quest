@@ -246,6 +246,26 @@ public class HeadlessSessionTests
     }
 
     [TestMethod]
+    [DataRow("<table><tr><td>LOOK</td><td>Look around</td></tr><tr><td>TAKE</td><td>Pick up</td></tr></table><br/>",
+        "LOOK  Look around\nTAKE  Pick up\n")]
+    // Text around the table, and a table that ends the output.
+    [DataRow("Commands:<table><tr><td>LOOK</td></tr></table>", "Commands:\nLOOK\n")]
+    [DataRow("Commands:<br/><br/><table><tr><td>LOOK</td></tr></table>Done", "Commands:\n\nLOOK\nDone")]
+    [DataRow("<span><table><tr><td>LOOK</td></tr></table></span><br/>Done", "LOOK\nDone")]
+    // The HTML's own layout, sections, a caption, attributes and capitals.
+    [DataRow("<TABLE class=\"a>b\">\n  <caption>Help</caption>\n  <thead>\n    <tr>\n      <th>Word</th>\n      <th>Use</th>\n    </tr>\n  </thead>\n  <tbody><tr><td> <b>LOOK</b> </td><td>Look</td></tr></tbody>\n</TABLE>",
+        "Help\nWord  Use\nLOOK  Look\n")]
+    // End tags are optional.
+    [DataRow("<table><tr><td>A<td>B<tr><td>C<td>D</table>", "A  B\nC  D\n")]
+    // An empty cell still leaves a gap.
+    [DataRow("<table><tr><td></td><td>N</td></tr><tr><td>W</td><td></td><td>E</td></tr></table>", "  N\nW    E\n")]
+    [DataRow("<table><tr><td>A</td><td><table><tr><td>B</td><td>C</td></tr></table></td><td>D</td></tr></table>",
+        "A\nB  C\nD\n")]
+    [DataRow("<table><tr><td><img src=\"a.png\" /></td><td>a &lt; b</td></tr></table>", "[Picture: a.png]  a < b\n")]
+    public void HtmlToTextPutsTableRowsOnLines(string html, string expected) =>
+        Assert.AreEqual(expected, HeadlessSession.HtmlToText(html));
+
+    [TestMethod]
     [DataRow("<img src=\"map.png\" />", "[Picture: map.png]")]
     [DataRow("<IMG SRC='pics/map%20one.png?v=2'>", "[Picture: map one.png]")]
     [DataRow("<img src=\"https://example.com/a/b.jpg#x\"/>", "[Picture: b.jpg]")]

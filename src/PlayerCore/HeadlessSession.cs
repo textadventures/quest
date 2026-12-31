@@ -657,14 +657,95 @@ public sealed partial class HeadlessSession
 
     // Strips the constrained HTML Quest emits down to plain text. A picture becomes a marker
     // saying what it shows, so a player in a terminal knows it's there: its alt text if it has
-    // some, or else its file name. A picture with alt="" is decorative and is left out.
+    // some, or else its file name. A picture with alt="" is decorative and is left out. Each row of
+    // a table goes on its own line.
     public static string HtmlToText(string html)
     {
         var text = ImgTagRegex().Replace(html, m => PictureMarker(m.Value));
+        var hasTable = text.Contains("<table", StringComparison.OrdinalIgnoreCase);
+        if (hasTable)
+        {
+            // Not shown by a browser: the line breaks and indentation of the table's own HTML.
+            text = SpaceAroundTableTagRegex().Replace(text, "${tag}");
+        }
+
         text = Regex.Replace(text, "<br\\s*/?>", "\n");
+        if (hasTable)
+        {
+            text = TablesToLines(text);
+        }
+
         text = Regex.Replace(text, "<[^>]+>", "");
         return WebUtility.HtmlDecode(text);
     }
+
+    // Replaces the tags of tables with line breaks between rows and spaces between cells. Only
+    // whitespace, as recorded walkthrough output is compared with its whitespace collapsed
+    // (WalkthroughOutput): the layout can change without every recorded table differing.
+    private static string TablesToLines(string html)
+    {
+        var result = new StringBuilder();
+        var position = 0;
+        var lineBreak = false;
+        var cells = 0;
+        foreach (Match match in TableTagRegex().Matches(html))
+        {
+            AppendText(html[position..match.Index]);
+            position = match.Index + match.Length;
+            if (!match.Groups["cell"].Success)
+            {
+                lineBreak = true;
+                cells = 0;
+            }
+            else if (!match.Groups["end"].Success)
+            {
+                cells++;
+            }
+        }
+
+        AppendText(html[position..]);
+        if (lineBreak && result.Length > 0 && result[^1] != '\n')
+        {
+            result.Append('\n');
+        }
+
+        return result.ToString();
+
+        void AppendText(string text)
+        {
+            // Other tags, such as a cell's <b> or the end of a <span> around the table, take no space.
+            text = Regex.Replace(text, "<[^>]+>", "");
+            if (text.Length == 0)
+            {
+                return;
+            }
+
+            if (lineBreak && result.Length > 0 && result[^1] != '\n' && !text.StartsWith('\n'))
+            {
+                result.Append('\n');
+            }
+
+            // Two spaces for each cell before this one that hasn't had them yet, so an empty cell
+            // still leaves a gap.
+            if (cells > 0)
+            {
+                result.Append(' ', 2 * (lineBreak ? cells - 1 : cells));
+            }
+
+            lineBreak = false;
+            cells = 0;
+            result.Append(text);
+        }
+    }
+
+    private const string TableTagPattern =
+        """<(?<end>/)?(?:(?<cell>td|th)|table|caption|colgroup|col|thead|tbody|tfoot|tr)(?=[\s/>])(?:"[^"]*"|'[^']*'|[^>"'])*>""";
+
+    [GeneratedRegex(TableTagPattern, RegexOptions.IgnoreCase)]
+    private static partial Regex TableTagRegex();
+
+    [GeneratedRegex(@"\s*(?<tag>" + TableTagPattern + @")\s*", RegexOptions.IgnoreCase)]
+    private static partial Regex SpaceAroundTableTagRegex();
 
     private static string PictureMarker(string tag)
     {
