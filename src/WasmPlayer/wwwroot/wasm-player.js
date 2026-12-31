@@ -1069,14 +1069,19 @@ function appendToTranscript(name, text) {
 // Output HTML as transcript text, as legacy's writeToTranscript has always
 // stored it: images, image map areas and inputs become their alt text, line
 // breaks become @@@NEW_LINE@@@ (which the viewer turns back into lines), and
-// the rest is its text.
+// the rest is its text. <noscript> is left out: the player never saw it, as a
+// game uses it for text that only shows in a terminal (qv). It's taken out of
+// the HTML itself, up to the first </noscript>, as the page reads it. In a
+// <template> its contents are parsed as elements, so an unclosed <p> in there
+// would swallow the text after it.
 //
 // Parsed in a <template>, whose content is inert: an element made in the page's own document loads
 // its images even when it isn't in the page, so an <img onerror> in the output would run its
 // handler a second time while a transcript is recording (#3371).
 const transcriptTemplate = document.createElement('template');
+const noscriptElement = /<noscript(?=[\s/>])[^>]*>[\s\S]*?(?:<\/noscript(?=[\s/>])[^>]*>|$)/gi;
 function transcriptText(html) {
-    transcriptTemplate.innerHTML = html;
+    transcriptTemplate.innerHTML = String(html).replace(noscriptElement, '');
     const holder = transcriptTemplate.content;
     for (const el of holder.querySelectorAll('img, area, input')) {
         el.replaceWith(el.getAttribute('alt') || '');
