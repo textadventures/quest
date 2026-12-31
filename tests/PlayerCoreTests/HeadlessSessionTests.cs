@@ -262,8 +262,35 @@ public class HeadlessSessionTests
     [DataRow("<table><tr><td>A</td><td><table><tr><td>B</td><td>C</td></tr></table></td><td>D</td></tr></table>",
         "A\nB  C\nD\n")]
     [DataRow("<table><tr><td><img src=\"a.png\" /></td><td>a &lt; b</td></tr></table>", "[Picture: a.png]  a < b\n")]
+    // Stray angle brackets in different cells aren't a tag, and a comment isn't shown.
+    [DataRow("<table><tr><td>< 5</td><td>weak</td></tr><tr><td>> 5</td><td>strong</td></tr></table>",
+        "< 5  weak\n> 5  strong\n")]
+    [DataRow("<!-- <table><tr><td>Hidden</td></tr></table> -->Shown", "Shown")]
     public void HtmlToTextPutsTableRowsOnLines(string html, string expected) =>
         Assert.AreEqual(expected, HeadlessSession.HtmlToText(html));
+
+    [TestMethod]
+    public async Task ATableStartsOnItsOwnLineAfterUnfinishedText()
+    {
+        var session = await StartAsync();
+        StringAssert.Contains((await session.SendAsync("testtable")).Text, "Commands:\nLOOK  Look around\n> 5  strong\nafter\n");
+        Assert.AreEqual("Commands:\nLOOK",
+            WalkthroughOutput.FromHtml(["Commands: ", "<table><tr><td>LOOK</td></tr></table>", "<br/>"]));
+    }
+
+    [TestMethod]
+    public async Task LoadingASaveDoesNotTakeATableRowForACommand()
+    {
+        var session = await StartAsync();
+        await session.SendAsync("testtable");
+        // As a browser player saves it, with the command above the table.
+        var html = "&gt; look<br/>A room.<br/>&gt; testtable<br/><table><tr><td>LOOK</td><td>Look around</td></tr>" +
+                   "<tr><td>&gt; 5</td><td>strong</td></tr></table><br/>";
+        var save = await ((QuestViva.Common.IGame) session.Game).SaveAsync(html);
+        var loaded = await StartWithOptionsAsync(saveData: save);
+        StringAssert.StartsWith(loaded.Opening.Text, "> testtable\nLOOK  Look around\n> 5  strong\n");
+        Assert.DoesNotContain("\uE000", loaded.Opening.Text);
+    }
 
     [TestMethod]
     [DataRow("<img src=\"map.png\" />", "[Picture: map.png]")]
