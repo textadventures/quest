@@ -5,7 +5,9 @@
 //      Finder adds to a zip are ignored.
 //   2. A .quest in the zip is played rather than the source beside it.
 //   3. A zip with no game in it says so.
-//   4. The start screen's URL box takes a zip too.
+//   4. Libraries whose names differ only in case, an .xml library, and pictures whose accented names
+//      are in Windows' code page or in the decomposed form a Mac can write, are all found.
+//   5. The start screen's URL box takes a zip too.
 //
 // Requires the WasmPlayer dev server running locally:
 //   node ../../src/WasmPlayer/dev-server.mjs
@@ -48,7 +50,31 @@ const SOURCE = {
     'My game/cover.png': PNG,
 };
 
+// fflate writes names as UTF-8 with no way to choose, so this swaps in the byte code page 437 has for
+// \u00fc, padded with a second letter to keep the length the same.
+const inCodePage = (zip) => {
+    const bytes = Buffer.from(zip);
+    const utf8 = Buffer.from('Schl\u00fcssel.png');
+    const cp437 = Buffer.concat([Buffer.from('Schl'), Buffer.from([0x81]), Buffer.from('ssel_.png')]);
+    let found = 0;
+    for (let i = bytes.indexOf(utf8); i >= 0; i = bytes.indexOf(utf8, i + 1), found++) cp437.copy(bytes, i);
+    if (found !== 2) throw new Error(`Expected the name twice in the zip, found it ${found} times`);
+    return bytes;
+};
+
+const NAMES_GAME = strToU8(new TextDecoder().decode(game('The names game started.', { library: true }))
+    .replace('<include ref="Greeting.aslx" />', '<include ref="Greeting.xml" />')
+    .replace('picture ("Cover.PNG")', 'picture ("Schl\u00fcssel_.png")\n      picture ("caf\u00e9.png")'));
+
 const ZIPS = {
+    'names.zip': inCodePage(zipSync({
+        'game.aslx': NAMES_GAME,
+        'Greeting.xml': LIBRARY,
+        'Spare.aslx': LIBRARY,
+        'old/spare.aslx': LIBRARY,
+        'Schl\u00fcssel.png': PNG,
+        'cafe\u0301.png': PNG,
+    })),
     'source game.zip': zipSync(SOURCE),
     'both.zip': zipSync({
         ...SOURCE,
@@ -77,9 +103,9 @@ test('zipped-game-url', async ({ baseURL }) => {
                 throw new Error(`Expected "${text}", got: ${await page.evaluate(() => document.body.innerText)}`);
             });
         };
-        const showsPicture = page => page.waitForFunction(
-            () => [...document.querySelectorAll('img[src^="data:image/png"]')].some(img => img.naturalWidth === 1),
-            null, { timeout: 10000 });
+        const showsPicture = (page, count = 1) => page.waitForFunction(
+            n => [...document.querySelectorAll('img[src^="data:image/png"]')].filter(img => img.naturalWidth === 1).length === n,
+            count, { timeout: 10000 });
 
         await Promise.all([
             (async () => {
@@ -98,6 +124,13 @@ test('zipped-game-url', async ({ baseURL }) => {
                 const page = await open();
                 await page.goto(play('nothing.zip'));
                 await shows(page, "There's no Quest game in that zip file.");
+            })(),
+            (async () => {
+                const page = await open();
+                await page.goto(play('names.zip'));
+                await shows(page, 'The names game started.');
+                await shows(page, 'The zipped library loaded.');
+                await showsPicture(page, 2);
             })(),
             (async () => {
                 const page = await open();

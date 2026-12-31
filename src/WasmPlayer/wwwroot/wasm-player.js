@@ -573,6 +573,20 @@ function ifidFromAslxText(text) {
     }
 }
 
+// What the bytes 0x80 to 0xFF are in code page 437, which TextDecoder doesn't have
+const CP437 = 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u00a0';
+
+// A file's name in a .zip. It should be UTF-8 when its flag says so, and many programs write UTF-8
+// without the flag. Windows Explorer uses the system's old DOS code page instead: 437, or 850, which
+// has most accented letters in the same places.
+function decodeZipName(bytes) {
+    try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch {
+        return Array.from(bytes, b => b < 0x80 ? String.fromCharCode(b) : CP437[b - 0x80]).join('');
+    }
+}
+
 // The files in a .zip, as { name, read }, or null when it can't be read as one. Reads the central
 // directory, which a .quest written by Packager (System.IO.Compression) always has. read() inflates
 // that one file with the browser's own DecompressionStream, and gives null for one it can't
@@ -587,7 +601,6 @@ function readZipDirectory(bytes) {
     if (eocd < 0) return null;
     const count = view.getUint16(eocd + 10, true);
     let p = view.getUint32(eocd + 16, true);
-    const decoder = new TextDecoder();
     const entries = [];
     for (let n = 0; n < count && p + 46 <= bytes.length; n++) {
         if (view.getUint32(p, true) !== 0x02014b50) return null;
@@ -598,7 +611,7 @@ function readZipDirectory(bytes) {
         const extraLength = view.getUint16(p + 30, true);
         const commentLength = view.getUint16(p + 32, true);
         const localHeader = view.getUint32(p + 42, true);
-        const name = decoder.decode(bytes.subarray(p + 46, p + 46 + nameLength));
+        const name = decodeZipName(bytes.subarray(p + 46, p + 46 + nameLength));
         const read = async () => {
             if (encrypted || localHeader + 30 > bytes.length || view.getUint32(localHeader, true) !== 0x04034b50) return null;
             const start = localHeader + 30 + view.getUint16(localHeader + 26, true) + view.getUint16(localHeader + 28, true);
@@ -3934,9 +3947,10 @@ async function splitPickedGameFiles(files) {
 }
 
 // The name of an XML file's root element, skipping any XML declaration and comments (TextDecoder drops a BOM).
+// Each one stops at its first end, so that a file with many comments and no element fails quickly.
 function aslxRootElement(bytes) {
     const text = new TextDecoder().decode(bytes.subarray(0, 4096));
-    return /^\s*(?:<\?[\s\S]*?\?>\s*|<!--[\s\S]*?-->\s*)*<([A-Za-z_][\w.-]*)/.exec(text)?.[1] ?? null;
+    return /^\s*(?:<\?(?:(?!\?>)[\s\S])*\?>\s*|<!--(?:(?!-->)[\s\S])*-->\s*)*<([A-Za-z_][\w.-]*)/.exec(text)?.[1] ?? null;
 }
 
 // The types a browser needs to be told, for a file from a zip: it works out the others itself.
@@ -3960,7 +3974,8 @@ function isZipFile(filename) {
 async function openZippedGame(zipBytes) {
     const depth = path => path.split('/').length;
     const files = (readZipDirectory(zipBytes) ?? [])
-        .map(({ name, read }) => ({ path: name.replaceAll('\\', '/'), read }))
+        // A Mac may write an accented letter as a letter and an accent, where the game has one character
+        .map(({ name, read }) => ({ path: name.replaceAll('\\', '/').normalize('NFC'), read }))
         // Finder adds a __MACOSX folder and ._ files when it zips a folder
         .filter(f => !f.path.endsWith('/') && !/(^|\/)(__MACOSX\/|\._)/.test(f.path))
         .sort((a, b) => depth(a.path) - depth(b.path) || (a.path < b.path ? -1 : 1));
@@ -3994,19 +4009,23 @@ async function openZippedGame(zipBytes) {
     // A .quest has its libraries in it already
     if (!/\.quest$/i.test(game.path)) {
         // The ones beside the game win over others with the same name
-        const libraries = files.filter(f => f !== game && /\.(aslx|lib|qlb)$/i.test(f.path));
+        const taken = new Set();
+        const libraries = files.filter(f => f !== game && /\.(aslx|xml|lib|qlb)$/i.test(f.path));
         const beside = f => f.path === folder + baseName(f.path);
         for (const f of [...libraries.filter(beside), ...libraries.filter(f => !beside(f))]) {
             const name = baseName(f.path);
-            if (Object.hasOwn(adjacentFiles, name)) continue;
+            // The bridge ignores case, and refuses two names that differ only in that
+            if (taken.has(name.toLowerCase())) continue;
             const read = await readFile(f);
-            if (read) adjacentFiles[name] = read;
+            if (!read) continue;
+            adjacentFiles[name] = read;
+            taken.add(name.toLowerCase());
         }
     }
 
     const resourceUrl = async (name) => {
         if (/^[a-z][a-z\d+.-]*:/i.test(name)) return null;
-        const wanted = name.replaceAll('\\', '/').replace(/^(\.?\/)+/, '').toLowerCase();
+        const wanted = name.replaceAll('\\', '/').replace(/^(\.?\/)+/, '').normalize('NFC').toLowerCase();
         // Quest was made on Windows, so a name's case needn't match the file's
         const file = files.find(f => f.path.toLowerCase() === folder.toLowerCase() + wanted)
             ?? files.find(f => baseName(f.path).toLowerCase() === wanted);

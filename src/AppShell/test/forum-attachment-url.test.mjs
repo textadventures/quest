@@ -9,6 +9,7 @@ const API = 'https://textadventures.co.uk/api/forumattachment';
 test('a game or a zip attached to a forum post is accepted, with its own name', () => {
     assert.equal(forumAttachment(`${API}/69/koww2.zip`).filename, 'koww2.zip');
     assert.equal(forumAttachment(`${API}/72/My%20game%20(v2).ASLX`).filename, 'My game (v2).ASLX');
+    assert.equal(forumAttachment(`${API}/69/koww2.zip?key=CfDJ8_a-b`).url.href, `${API}/69/koww2.zip?key=CfDJ8_a-b`);
 });
 
 test('a name can\'t hold characters that aren\'t safe in a file name', () => {
@@ -23,6 +24,7 @@ test('anything else is refused', () => {
         `${API}/1/game.html`,
         `${API}/x/game.aslx`,
         `${API}/1/game.aslx?next=1`,
+        `${API}/1/game.aslx?key=a&next=1`,
         `${API}/1/%E0%A4%A.aslx`,
         `${API}/../game/1/game.aslx`,
         'http://textadventures.co.uk/api/forumattachment/1/game.aslx',

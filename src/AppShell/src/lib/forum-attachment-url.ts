@@ -20,7 +20,9 @@ export function forumAttachment(raw: string | null): ForumAttachment | null {
         return null;
     }
     if (url.protocol !== "https:" || url.hostname !== "textadventures.co.uk" || url.port !== "") return null;
-    if (url.username || url.password || url.search) return null;
+    if (url.username || url.password) return null;
+    // The site adds a key for a post that's waiting for a moderator, which only some people can see
+    if (url.search && !/^\?key=[\w-]+$/.test(url.search)) return null;
     // URL has already resolved any "..", so the path is what will be fetched
     const name = /^\/api\/forumattachment\/\d+\/([^/]+\.(?:aslx|zip))$/i.exec(url.pathname)?.[1];
     if (!name) return null;
