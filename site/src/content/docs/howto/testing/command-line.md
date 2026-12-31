@@ -63,6 +63,14 @@ To keep a transcript, type `transcript on`, as in the browser. The name that you
 
 When the game clears the screen, so does `qv`, unless its output is going to a file or another program.
 
+To print text only in the terminal, put it in a `<noscript>` tag. The browser player hides it, and leaves it out of transcripts:
+
+```quest
+OutputTextNoBr ("<noscript>Type HINT for a hint.<br/></noscript>")
+```
+
+`msg` would leave a blank line in the browser, because it adds a line break after the tag. Here the line break is inside the tag, so the browser hides that too.
+
 ## Checking a game for problems
 
 ```bash
@@ -116,7 +124,7 @@ qv preview mygame.aslx
 
 This shows the game in Quest Viva's browser player on your own computer, and prints the address to open. The terminal can't show pictures, sounds, your stylesheet or your JavaScript, so this is how you see what players will see.
 
-In the terminal, a picture shows only as a note, such as `[Picture: map.png]`. If you wrote the picture with an `alt` attribute, the note shows the description instead, so `<img src="door.png" alt="A red door" />` shows as `[Picture: A red door]`.
+In the terminal, a picture shows only as a note, such as `[Picture: map.png]`. If you wrote the picture with an `alt` attribute, the note shows the description instead, so `<img src="door.png" alt="A red door" />` shows as `[Picture: A red door]`. A table shows with each row on its own line and spaces between its cells, but its columns don't line up.
 
 Leave the page open while you edit. Whenever a file in the game's folder changes, the page reloads and starts the game again. You can use the Debugger, as in the editor's preview. The player is built into `qv`, and only your own computer can reach it.
 

@@ -1,0 +1,32 @@
+<asl version="610">
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- #3575 (wasmplayer/transcript-noscript.spec.mjs): text in <noscript>, which only a terminal
+       shows, printed while a transcript records. -->
+  <game name="TranscriptNoscriptTest">
+  </game>
+
+  <object name="room">
+    <inherit name="editor_room" />
+    <description>A recording room.</description>
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+  </object>
+
+  <command name="hint">
+    <pattern>hint</pattern>
+    <script><![CDATA[
+      msg ("Before.<noscript>Only in <b>a terminal</b>.<br/><img src='map.png' alt='a hidden map'></noscript> After.")
+    ]]></script>
+  </command>
+
+  <command name="unclosed">
+    <pattern>unclosed</pattern>
+    <script><![CDATA[
+      msg ("<noscript><p>Only in a terminal.</noscript>Seen one.")
+      msg ("<p>Seen two.<noscript><p>Only in a terminal.</p></noscript></p>Seen three.")
+    ]]></script>
+  </command>
+</asl>

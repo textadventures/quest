@@ -92,6 +92,14 @@
       msg ("<img src=\"rule.png\" alt=\"\" />after the rule")
     ]]></script>
   </command>
+  <command name="cmd_table">
+    <pattern>testtable</pattern>
+    <script><![CDATA[
+      OutputTextNoBr ("Commands: ")
+      msg ("<table><tr><td>LOOK</td><td>Look around</td></tr><tr><td>&gt; 5</td><td>strong</td></tr></table>")
+      msg ("after")
+    ]]></script>
+  </command>
   <command name="cmd_nobr">
     <pattern>testnobr</pattern>
     <script>

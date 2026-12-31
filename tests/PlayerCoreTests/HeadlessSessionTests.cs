@@ -246,6 +246,53 @@ public class HeadlessSessionTests
     }
 
     [TestMethod]
+    [DataRow("<table><tr><td>LOOK</td><td>Look around</td></tr><tr><td>TAKE</td><td>Pick up</td></tr></table><br/>",
+        "LOOK  Look around\nTAKE  Pick up\n")]
+    // Text around the table, and a table that ends the output.
+    [DataRow("Commands:<table><tr><td>LOOK</td></tr></table>", "Commands:\nLOOK\n")]
+    [DataRow("Commands:<br/><br/><table><tr><td>LOOK</td></tr></table>Done", "Commands:\n\nLOOK\nDone")]
+    [DataRow("<span><table><tr><td>LOOK</td></tr></table></span><br/>Done", "LOOK\nDone")]
+    // The HTML's own layout, sections, a caption, attributes and capitals.
+    [DataRow("<TABLE class=\"a>b\">\n  <caption>Help</caption>\n  <thead>\n    <tr>\n      <th>Word</th>\n      <th>Use</th>\n    </tr>\n  </thead>\n  <tbody><tr><td> <b>LOOK</b> </td><td>Look</td></tr></tbody>\n</TABLE>",
+        "Help\nWord  Use\nLOOK  Look\n")]
+    // End tags are optional.
+    [DataRow("<table><tr><td>A<td>B<tr><td>C<td>D</table>", "A  B\nC  D\n")]
+    // An empty cell still leaves a gap.
+    [DataRow("<table><tr><td></td><td>N</td></tr><tr><td>W</td><td></td><td>E</td></tr></table>", "  N\nW    E\n")]
+    [DataRow("<table><tr><td>A</td><td><table><tr><td>B</td><td>C</td></tr></table></td><td>D</td></tr></table>",
+        "A\nB  C\nD\n")]
+    [DataRow("<table><tr><td><img src=\"a.png\" /></td><td>a &lt; b</td></tr></table>", "[Picture: a.png]  a < b\n")]
+    // Stray angle brackets in different cells aren't a tag, and a comment isn't shown.
+    [DataRow("<table><tr><td>< 5</td><td>weak</td></tr><tr><td>> 5</td><td>strong</td></tr></table>",
+        "< 5  weak\n> 5  strong\n")]
+    [DataRow("<!-- <table><tr><td>Hidden</td></tr></table> -->Shown", "Shown")]
+    public void HtmlToTextPutsTableRowsOnLines(string html, string expected) =>
+        Assert.AreEqual(expected, HeadlessSession.HtmlToText(html));
+
+    [TestMethod]
+    public async Task ATableStartsOnItsOwnLineAfterUnfinishedText()
+    {
+        var session = await StartAsync();
+        StringAssert.Contains((await session.SendAsync("testtable")).Text, "Commands:\nLOOK  Look around\n> 5  strong\nafter\n");
+        Assert.AreEqual("Commands:\nLOOK",
+            WalkthroughOutput.FromHtml(["Commands: ", "<table><tr><td>LOOK</td></tr></table>", "<br/>"]));
+    }
+
+    [TestMethod]
+    public async Task LoadingASaveDoesNotTakeATableRowForACommand()
+    {
+        var session = await StartAsync();
+        await session.SendAsync("testtable");
+        // As a browser player saves it, with the command above the table.
+        var html = "&gt; look<br/>A room.<br/>&gt; testtable<br/><table><tr><td>LOOK</td><td>Look around</td></tr>" +
+                   "<tr><td>&gt; 5</td><td>strong</td></tr></table><br/>";
+        var save = await ((QuestViva.Common.IGame) session.Game).SaveAsync(html);
+        var loaded = await StartWithOptionsAsync(saveData: save);
+        StringAssert.StartsWith(loaded.Opening.Text, "> testtable\nLOOK  Look around\n> 5  strong\n");
+        Assert.DoesNotContain("\uE000", loaded.Opening.Text);
+    }
+
+    [TestMethod]
     [DataRow("<img src=\"map.png\" />", "[Picture: map.png]")]
     [DataRow("<IMG SRC='pics/map%20one.png?v=2'>", "[Picture: map one.png]")]
     [DataRow("<img src=\"https://example.com/a/b.jpg#x\"/>", "[Picture: b.jpg]")]
@@ -258,6 +305,12 @@ public class HeadlessSessionTests
     [DataRow("<img src=\"a.png\" data-alt=\"no\" />", "[Picture: a.png]")]
     public void HtmlToTextShowsPictures(string html, string expected) =>
         Assert.AreEqual(expected, HeadlessSession.HtmlToText(html));
+
+    // A browser hides <noscript>, so a game can use it for text that only shows in a terminal.
+    [TestMethod]
+    public void HtmlToTextKeepsNoscript() =>
+        Assert.AreEqual("Type HINT for a hint.\nNext",
+            HeadlessSession.HtmlToText("<noscript>Type <b>HINT</b> for a hint.<br/></noscript>Next"));
 
     [TestMethod]
     public async Task SynchronousSoundIsAdvancedAutomatically()

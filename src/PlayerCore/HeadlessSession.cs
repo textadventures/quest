@@ -133,6 +133,9 @@ public sealed partial class HeadlessSession
     private bool _finished;
     private List<HeadlessOutput> _output = [];
     private int _pendingTick;
+
+    // Whether the last text the game printed left its line unfinished.
+    private bool _midLine;
     private List<ListData> _exits = [];
     private List<ListData> _objects = [];
     private List<ListData> _inventory = [];
@@ -272,6 +275,7 @@ public sealed partial class HeadlessSession
             {
                 if (game == _game)
                 {
+                    _midLine = false;
                     Write(new HeadlessOutput(HeadlessOutputKind.ClearScreen, ""));
                 }
             },
@@ -294,6 +298,7 @@ public sealed partial class HeadlessSession
         _player = player;
         _finished = false;
         _pendingTick = 0;
+        _midLine = false;
         _exits = [];
         _objects = [];
         _inventory = [];
@@ -626,7 +631,7 @@ public sealed partial class HeadlessSession
         }
 
         _outputHtml.Append(html);
-        var text = HtmlToText(html);
+        var text = HtmlToText(html, ref _midLine);
         if (text.Length > 0)
         {
             Write(new HeadlessOutput(HeadlessOutputKind.Text, text));
@@ -639,14 +644,16 @@ public sealed partial class HeadlessSession
     private void ShowLoadedOutput(string html)
     {
         _outputHtml.Clear().Append(html);
-        var lines = Normalise(HtmlToText(BlockEndRegex().Replace(html, "$0<br/>"))).TrimEnd('\n').Split('\n');
+        // A line of a table can start with "> " without being a command.
+        var lines = Normalise(HtmlToText(BlockEndRegex().Replace(html, "$0<br/>"), midLine: false, markTables: true))
+            .TrimEnd('\n').Split('\n');
         var last = lines.Length;
         do
         {
             last = Array.FindLastIndex(lines, last - 1, l => l.StartsWith("> ", StringComparison.Ordinal));
         } while (last > 0 && lines.Skip(last + 1).All(l => l.Length == 0 || l.StartsWith("> ", StringComparison.Ordinal)));
 
-        var text = string.Join('\n', lines.Skip(Math.Max(last, 0)));
+        var text = string.Join('\n', lines.Skip(Math.Max(last, 0))).Replace(TableLine.ToString(), "");
         if (text.Trim().Length > 0)
         {
             Write(new HeadlessOutput(HeadlessOutputKind.Text, text + "\n"));
@@ -695,14 +702,128 @@ public sealed partial class HeadlessSession
 
     // Strips the constrained HTML Quest emits down to plain text. A picture becomes a marker
     // saying what it shows, so a player in a terminal knows it's there: its alt text if it has
-    // some, or else its file name. A picture with alt="" is decorative and is left out.
-    public static string HtmlToText(string html)
+    // some, or else its file name. A picture with alt="" is decorative and is left out. Each row of
+    // a table goes on its own line.
+    public static string HtmlToText(string html) => HtmlToText(html, midLine: false);
+
+    // The text of one piece of output after another. midLine says whether the text before it left
+    // its line unfinished, which a table that comes next ends, and is updated for the piece after.
+    internal static string HtmlToText(string html, ref bool midLine)
+    {
+        var text = HtmlToText(html, midLine);
+        if (text.Length > 0)
+        {
+            midLine = text[^1] != '\n';
+        }
+
+        return text;
+    }
+
+    // With markTables, each line of a table starts with TableLine.
+    private static string HtmlToText(string html, bool midLine, bool markTables = false)
     {
         var text = ImgTagRegex().Replace(html, m => PictureMarker(m.Value));
+        var hasTable = text.Contains("<table", StringComparison.OrdinalIgnoreCase);
+        if (hasTable)
+        {
+            // Not shown by a browser: comments, which can have a table in them, and the line breaks
+            // and indentation of the table's own HTML.
+            text = Regex.Replace(text, "<!--.*?-->", "", RegexOptions.Singleline);
+            text = SpaceAroundTableTagRegex().Replace(text, "${tag}");
+        }
+
         text = Regex.Replace(text, "<br\\s*/?>", "\n");
-        text = Regex.Replace(text, "<[^>]+>", "");
+        // TablesToLines takes out the other tags too, before it joins the cells: a stray < in one cell
+        // and > in another aren't a tag.
+        text = hasTable ? TablesToLines(text, midLine, markTables) : Regex.Replace(text, "<[^>]+>", "");
         return WebUtility.HtmlDecode(text);
     }
+
+    // Replaces the tags of tables with line breaks between rows and spaces between cells. Only
+    // whitespace, as recorded walkthrough output is compared with its whitespace collapsed
+    // (WalkthroughOutput): the layout can change without every recorded table differing.
+    private static string TablesToLines(string html, bool midLine, bool markTables)
+    {
+        var result = new StringBuilder();
+        var position = 0;
+        var lineBreak = false;
+        var cells = 0;
+        var depth = 0;
+        foreach (Match match in TableTagRegex().Matches(html))
+        {
+            AppendText(html[position..match.Index]);
+            position = match.Index + match.Length;
+            if (match.Groups["table"].Success)
+            {
+                depth += match.Groups["end"].Success ? -1 : 1;
+            }
+
+            if (!match.Groups["cell"].Success)
+            {
+                lineBreak = true;
+                cells = 0;
+            }
+            else if (!match.Groups["end"].Success)
+            {
+                cells++;
+            }
+        }
+
+        AppendText(html[position..]);
+        if (lineBreak && result.Length > 0 && result[^1] != '\n')
+        {
+            result.Append('\n');
+        }
+
+        return result.ToString();
+
+        void AppendText(string text)
+        {
+            // Other tags, such as a cell's <b> or the end of a <span> around the table, take no space.
+            text = Regex.Replace(text, "<[^>]+>", "");
+            if (text.Length == 0)
+            {
+                return;
+            }
+
+            if (lineBreak && (result.Length > 0 ? result[^1] != '\n' : midLine) && !text.StartsWith('\n'))
+            {
+                result.Append('\n');
+            }
+
+            if (markTables && depth > 0)
+            {
+                text = text.Replace("\n", "\n" + TableLine);
+                if (result.Length == 0 || result[^1] == '\n')
+                {
+                    result.Append(TableLine);
+                }
+            }
+
+            // Two spaces for each cell before this one that hasn't had them yet, so an empty cell
+            // still leaves a gap.
+            if (cells > 0)
+            {
+                result.Append(' ', 2 * (lineBreak ? cells - 1 : cells));
+            }
+
+            lineBreak = false;
+            cells = 0;
+            result.Append(text);
+        }
+    }
+
+    // A private use character, so it isn't in a game's own text.
+    private const char TableLine = '\uE000';
+
+    private const string TableTagPattern =
+        """<(?<end>/)?(?:(?<cell>td|th)|(?<table>table)|caption|colgroup|col|thead|tbody|tfoot|tr)(?=[\s/>])(?:"[^"]*"|'[^']*'|[^>"'])*>""";
+
+    [GeneratedRegex(TableTagPattern, RegexOptions.IgnoreCase)]
+    private static partial Regex TableTagRegex();
+
+    [GeneratedRegex(@"\s*(?<tag>" + TableTagPattern + @")\s*", RegexOptions.IgnoreCase)]
+    private static partial Regex SpaceAroundTableTagRegex();
 
     private static string PictureMarker(string tag)
     {
