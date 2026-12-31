@@ -278,6 +278,8 @@ public static class HeadlessWalkthrough
         Objects = then.Objects,
         Inventory = then.Inventory,
         Status = then.Status,
+        PinnedStatus = then.PinnedStatus,
+        StatusPaneVisible = then.StatusPaneVisible,
         PanesVisible = then.PanesVisible,
         CompassVisible = then.CompassVisible
     };

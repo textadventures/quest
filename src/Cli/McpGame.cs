@@ -340,9 +340,9 @@ internal sealed class McpGame(FileInfo? game, int? seed, bool textOnly = false)
             result.Append("[Exits: ").AppendJoin(", ", step.Exits).Append("]\n");
         }
 
-        if (!textOnly && step is { PanesVisible: true, Finished: false, Status.Count: > 0 })
+        if (!textOnly && step is { Finished: false, VisibleStatus.Count: > 0 })
         {
-            result.Append("[Status: ").AppendJoin(" | ", step.Status).Append("]\n");
+            result.Append("[Status: ").AppendJoin(" | ", step.VisibleStatus).Append("]\n");
         }
 
         if (!textOnly && step is { PanesVisible: true, Finished: false })

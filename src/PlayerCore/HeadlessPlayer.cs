@@ -23,6 +23,12 @@ internal sealed class HeadlessPlayer(Action<string> emit, Action clearScreen, Ac
     // the Quest version and Core library they were published with.
     public IReadOnlyList<string> Status = [];
 
+    // The status lines the game keeps in the location bar (game.pinnedstatusattributes).
+    public IReadOnlyList<string> PinnedStatus = [];
+
+    // Whether a Quest 1–4 game shows its panes. Later ones keep this in game.showpanes.
+    public bool PanesVisible = true;
+
     // With HeadlessOptions.Saving: set when the game asks to be saved, for the host to save it.
     public bool SaveRequested;
 
@@ -65,10 +71,13 @@ internal sealed class HeadlessPlayer(Action<string> emit, Action clearScreen, Ac
         else if (function == "QuestUI.setStatusAttributes" && parameters is [IEnumerable items, ..])
         {
             // A list of dictionaries; "text" is what the pane shows for each.
-            Status = items.OfType<IDictionary>()
-                .Select(item => HeadlessSession.HtmlToText(item["text"]?.ToString() ?? "").Trim())
-                .Where(line => line.Length > 0)
+            var lines = items.OfType<IDictionary>()
+                .Select(item => (Text: HeadlessSession.HtmlToText(item["text"]?.ToString() ?? "").Trim(),
+                    Pinned: item.Contains("pinned") && item["pinned"] is true))
+                .Where(line => line.Text.Length > 0)
                 .ToList();
+            Status = lines.Select(line => line.Text).ToList();
+            PinnedStatus = lines.Where(line => line.Pinned).Select(line => line.Text).ToList();
         }
         else if (function == "QuestUI.restart"
                  // The restart command in Quest 5's Core, and Quest Viva's before QuestUI, which
@@ -168,7 +177,7 @@ internal sealed class HeadlessPlayer(Action<string> emit, Action clearScreen, Ac
         emit($"<img src=\"{System.Net.WebUtility.HtmlEncode(filename)}\" /><br/>");
         return Task.CompletedTask;
     }
-    public void SetPanesVisible(string data) { }
+    public void SetPanesVisible(string data) => PanesVisible = data != "off";
     // Quest 4, and request (SetStatus, ...) in older Core libraries: lines separated by newlines
     // or <br>.
     public void SetStatusText(string text) =>
