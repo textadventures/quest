@@ -13,6 +13,17 @@ internal sealed class PlayCommand
     // of its own, and is unlikely to have one called this.
     private const string RestoreCommand = "/restore";
 
+    private const string KeyPrompt = "[Press any key to continue]";
+
+    // Waits for a key press are only waited for when there's a player at a terminal to see the text and
+    // press one. Otherwise, as when a script pipes commands in, they're skipped.
+    private static readonly HeadlessOptions Options = new()
+    {
+        Saving = true,
+        Transcripts = true,
+        KeyWaits = !Console.IsInputRedirected && !Console.IsOutputRedirected
+    };
+
     private readonly FileInfo _game;
     private readonly int? _seed;
     private HeadlessSession _session;
@@ -26,6 +37,9 @@ internal sealed class PlayCommand
 
     // The status pane's lines when they were last shown.
     private IReadOnlyList<string> _shownStatus = [];
+
+    // Whether the game left a blank line before the wait for a key press that's just ended.
+    private bool _blankBeforeWait;
 
     private StreamWriter? _transcript;
     private string? _transcriptPath;
@@ -76,7 +90,7 @@ internal sealed class PlayCommand
         try
         {
             session = await HeadlessSession.StartAsync(GameFiles.Load(game), seed ?? Random.Shared.Next(),
-                options: new HeadlessOptions { Saving = true, Transcripts = true },
+                options: Options,
                 saveData: load == null ? null : await File.ReadAllBytesAsync(load.FullName));
         }
         catch (InvalidOperationException ex)
@@ -126,7 +140,7 @@ internal sealed class PlayCommand
 
                 _transcript?.WriteLine("> " + input);
                 var step = await _session.SendAsync(input);
-                if (step.PendingMenu != null && step.Output.Count == 0)
+                if (step.PendingMenu != null && !step.PendingWait && step.Output.Count == 0)
                 {
                     WriteLine("Choose an option by its number.");
                     WriteLine("");
@@ -149,18 +163,24 @@ internal sealed class PlayCommand
 
     private async Task AfterStepAsync(HeadlessStep step, string? input)
     {
-        // A transcript the game turned on in this step starts with this step's output, so it has
-        // the game's own "transcript on" message. One it turned off ends before it.
-        if (_session.TranscriptOn && TranscriptPath() != _transcriptPath)
+        WriteText(step, input);
+
+        // The rest of the turn comes a step at a time, each after a key press.
+        while (step.PendingWait)
         {
-            CloseTranscript();
-            OpenTranscript();
+            if (!_session.TranscriptOn)
+            {
+                CloseTranscript();
+            }
+
+            WaitForKey();
+            step = await _session.FinishWaitAsync();
+            WriteText(step, null, afterWait: true);
         }
 
-        Write(step, input);
         WriteStatus(step);
 
-        if (!_session.TranscriptOn && _transcript != null)
+        if (!_session.TranscriptOn)
         {
             CloseTranscript();
         }
@@ -177,6 +197,33 @@ internal sealed class PlayCommand
         {
             await SaveAsync();
         }
+    }
+
+    // The prompt goes once a key is pressed, as the browser player's Continue button does.
+    // Anything typed before it appears is dropped, so that it doesn't end a wait the player hasn't seen.
+    private static void WaitForKey()
+    {
+        while (Console.KeyAvailable)
+        {
+            Console.ReadKey(intercept: true);
+        }
+
+        Console.Write(KeyPrompt);
+        Console.ReadKey(intercept: true);
+        Console.Write($"\r{new string(' ', KeyPrompt.Length)}\r");
+    }
+
+    private void WriteText(HeadlessStep step, string? input, bool afterWait = false)
+    {
+        // A transcript the game turned on in this step starts with this step's output, so it has
+        // the game's own "transcript on" message. One it turned off ends before it.
+        if (_session.TranscriptOn && TranscriptPath() != _transcriptPath)
+        {
+            CloseTranscript();
+            OpenTranscript();
+        }
+
+        Write(step, input, afterWait);
     }
 
     // v600+ games draw menus and questions in their own text. Older ones expect a dialog, so
@@ -198,9 +245,18 @@ internal sealed class PlayCommand
         }
     }
 
-    private void Write(HeadlessStep step, string? input)
+    private void Write(HeadlessStep step, string? input, bool afterWait)
     {
         var text = StepText.Format(step, input);
+        if (step.Restarted)
+        {
+            _shownStatus = [];
+        }
+
+        // Text either side of a wait is only separated by a blank line if the game printed one.
+        var (startsBlank, endsBlank) = StepText.BlankLines(step);
+        var blankFirst = afterWait && text.Length > 0 && (_blankBeforeWait || startsBlank);
+        _blankBeforeWait = step.PendingWait && (endsBlank || (text.Length == 0 && (_blankBeforeWait || startsBlank)));
 
         // The screen only shows what came after the game last cleared it. The transcript keeps
         // everything.
@@ -213,12 +269,25 @@ internal sealed class PlayCommand
         }
         else
         {
+            if (blankFirst)
+            {
+                Console.WriteLine();
+            }
+
             TerminalText.Write(text);
         }
 
-        Console.WriteLine();
+        if (blankFirst)
+        {
+            _transcript?.WriteLine();
+        }
+
         _transcript?.Write(text);
-        _transcript?.WriteLine();
+        if (!step.PendingWait)
+        {
+            Console.WriteLine();
+            _transcript?.WriteLine();
+        }
 
         foreach (var error in StepText.UnprintedErrors(step, text))
         {
@@ -232,7 +301,7 @@ internal sealed class PlayCommand
     // is the game's own text.
     private void WriteStatus(HeadlessStep step)
     {
-        var before = step.Restarted ? [] : _shownStatus;
+        var before = _shownStatus;
         var now = step.VisibleStatus;
         _shownStatus = now;
         if (now.SequenceEqual(before))
@@ -401,7 +470,7 @@ internal sealed class PlayCommand
         }
 
         var session = await HeadlessSession.StartAsync(GameFiles.Load(_game), _seed ?? Random.Shared.Next(),
-            options: new HeadlessOptions { Saving = true, Transcripts = true, ShowLoadedOutput = false },
+            options: Options with { ShowLoadedOutput = false },
             saveData: await File.ReadAllBytesAsync(path));
         if (!quest4 && !IsSameGame(session, original!))
         {

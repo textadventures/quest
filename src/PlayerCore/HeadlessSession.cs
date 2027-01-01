@@ -28,12 +28,14 @@ public sealed record HeadlessObjectPane(string Id, string Title, IReadOnlyList<s
 // session tracks whether the game wants a transcript kept (TranscriptOn, TranscriptName) and
 // HeadlessStep.TranscriptViewRequested says the player asked to see it; the host keeps it.
 // ShowLoadedOutput says whether a session started from a save begins with the end of what the player
-// had seen when it was saved.
+// had seen when it was saved. With KeyWaits, a step ends when the game waits for a key press, with
+// HeadlessStep.PendingWait set, and the host calls FinishWaitAsync once the player has pressed one.
 public sealed record HeadlessOptions
 {
     public bool Saving { get; init; }
     public bool Transcripts { get; init; }
     public bool ShowLoadedOutput { get; init; } = true;
+    public bool KeyWaits { get; init; }
 }
 
 // Everything one call produced, and what the game is waiting for afterwards.
@@ -46,13 +48,18 @@ public sealed class HeadlessStep
     // True when the game has already drawn the question in its text (v600+), as MenuData.Inline is
     // for a menu.
     public bool PendingQuestionInline { get; init; }
+
+    // With HeadlessOptions.KeyWaits: the game is waiting for a key press, part of the way through a
+    // script, and only FinishWaitAsync carries on.
+    public bool PendingWait { get; init; }
     public bool Finished { get; init; }
 
     // True when the game restarted during this step, as Core's restart command does once the player
     // says yes. The output then ends with the restarted game's opening text.
     public bool Restarted { get; init; }
 
-    // With HeadlessOptions.Saving or Transcripts, see there.
+    // With HeadlessOptions.Saving or Transcripts, see there. If the step ended at a wait, they're left
+    // for the step that ends it, as a game can't be saved part of the way through a script.
     public bool SaveRequested { get; init; }
     public bool TranscriptViewRequested { get; init; }
 
@@ -105,8 +112,9 @@ public sealed record HeadlessEvaluation(object? Value, IReadOnlyList<HeadlessOut
 
 // Plays a game with no UI: a command goes in, and that turn's plain text comes back, along with
 // any menu or question the game is now waiting on. Waits, pauses and synchronous sounds are
-// advanced automatically, and SetTimeout timers that come due are drained after every step, so a
-// step returns once the game is waiting for the player again.
+// advanced automatically (except waits for a key with HeadlessOptions.KeyWaits), and SetTimeout
+// timers that come due are drained after every step, so a step returns once the game is waiting for
+// the player again.
 //
 // SendAsync, AnswerMenuAsync and AnswerQuestionAsync are what a player could do. Tick, SendEvent,
 // Assert and Evaluate reach past that - an agent playing the game should not be given them.
@@ -160,6 +168,7 @@ public sealed partial class HeadlessSession
     public MenuData? PendingMenu => _player.PendingMenu;
     public string? PendingQuestion => _player.PendingQuestion;
     public bool PendingQuestionInline => _player.PendingQuestionInline;
+    public bool PendingWait => _options.KeyWaits && !Finished && _player is { IsWaiting: true, IsKeyWait: true };
     public GameState State => _world?.State ?? (_finished ? GameState.Finished : GameState.Running);
     public bool Finished => State == GameState.Finished;
 
@@ -396,6 +405,19 @@ public sealed partial class HeadlessSession
         return RunStepAsync(() => _game.SetQuestionResponse(answer));
     }
 
+    // Carries on from a wait for a key press, which only HeadlessOptions.KeyWaits leaves pending. The
+    // step can end at another one.
+    public Task<HeadlessStep> FinishWaitAsync()
+    {
+        if (!PendingWait)
+        {
+            throw new InvalidOperationException("No wait is pending.");
+        }
+
+        _player.IsWaiting = false;
+        return RunStepAsync(() => _game.FinishWait());
+    }
+
     // The game as it is now, as a browser player saves it: a .quest-save's XML, or for a Quest 1–4
     // game a .qsg. StartAsync's saveData carries on from it.
     public Task<byte[]> SaveAsync() => _game.SaveAsync(_outputHtml.ToString());
@@ -416,7 +438,7 @@ public sealed partial class HeadlessSession
             // A Quest 1–4 timer skips the first tick after it's turned on, however long that tick is,
             // so a single Tick(seconds) would never fire it. Tick a second at a time, as a browser
             // player does, stopping at anything the player has to answer.
-            for (var i = 0; i < seconds && !Finished && PendingMenu == null && PendingQuestion == null; i++)
+            for (var i = 0; i < seconds && !Finished && !PendingWait && PendingMenu == null && PendingQuestion == null; i++)
             {
                 await TickGameAsync(1);
                 await AutoAdvanceAsync();
@@ -472,6 +494,11 @@ public sealed partial class HeadlessSession
             throw new InvalidOperationException("The game has finished.");
         }
 
+        if (PendingWait)
+        {
+            throw new InvalidOperationException("The game is waiting for a key press.");
+        }
+
         await action();
         await AutoAdvanceAsync();
         await DrainTimersAsync();
@@ -497,10 +524,15 @@ public sealed partial class HeadlessSession
 
     private HeadlessStep CurrentStep(IReadOnlyList<HeadlessOutput> output, bool restarted = false)
     {
-        var saveRequested = _player.SaveRequested;
-        var transcriptViewRequested = _player.TranscriptViewRequested;
-        _player.SaveRequested = false;
-        _player.TranscriptViewRequested = false;
+        var saveRequested = false;
+        var transcriptViewRequested = false;
+        if (!PendingWait)
+        {
+            saveRequested = _player.SaveRequested;
+            transcriptViewRequested = _player.TranscriptViewRequested;
+            _player.SaveRequested = false;
+            _player.TranscriptViewRequested = false;
+        }
 
         // The objects list includes the exits too; a browser player draws those in the compass.
         var exitKeys = _exits.Select(ListKey).ToHashSet();
@@ -512,6 +544,7 @@ public sealed partial class HeadlessSession
             PendingMenu = PendingMenu,
             PendingQuestion = PendingQuestion,
             PendingQuestionInline = PendingQuestionInline,
+            PendingWait = PendingWait,
             Finished = Finished,
             Restarted = restarted,
             SaveRequested = saveRequested,
@@ -585,9 +618,9 @@ public sealed partial class HeadlessSession
 
     private async Task AutoAdvanceAsync()
     {
-        while (!Finished && (_player.IsWaiting || _player.IsPausing))
+        while (!Finished && ((_player.IsWaiting && !PendingWait) || _player.IsPausing))
         {
-            if (_player.IsWaiting)
+            if (_player.IsWaiting && !PendingWait)
             {
                 _player.IsWaiting = false;
                 await _game.FinishWait();
@@ -610,7 +643,7 @@ public sealed partial class HeadlessSession
     private async Task DrainTimersAsync()
     {
         var guard = 0;
-        while (!Finished && guard++ < 500 && HasPendingTimeout())
+        while (!Finished && !PendingWait && guard++ < 500 && HasPendingTimeout())
         {
             var seconds = _pendingTick;
             _pendingTick = 0;
