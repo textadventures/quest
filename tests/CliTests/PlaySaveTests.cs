@@ -63,6 +63,17 @@ public class PlaySaveTests
     }
 
     [TestMethod]
+    public async Task SkipsKeyWaitsWhenNotInATerminal()
+    {
+        File.WriteAllText(Path.Combine(_folder.FullName, "wait.aslx"), Game.Replace("<game name=\"Play save test\" />",
+            "<game name=\"Wait\"><start type=\"script\">msg (\"one\")\nWaitForKeyPress\nmsg (\"two\")</start></game>"));
+        var output = await PlayAsync("inventory\n", "wait.aslx");
+        StringAssert.Contains(output, "one\ntwo\n");
+        StringAssert.Contains(output, "You are not carrying anything.");
+        Assert.DoesNotContain("Press any key", output);
+    }
+
+    [TestMethod]
     public async Task SavesToTheNameGivenAndCarriesOnFromIt()
     {
         var output = await PlayAsync("take lamp\nsave\nmine\n", "game.aslx");

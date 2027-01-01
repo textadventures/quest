@@ -13,6 +13,10 @@ internal sealed class HeadlessPlayer(Action<string> emit, Action clearScreen, Ac
     public string? PendingQuestion;
     public bool PendingQuestionInline;
     public bool IsWaiting;
+
+    // Whether the wait is for a key press, rather than for a sound to end.
+    public bool IsKeyWait;
+
     public bool IsPausing;
 
     // Set when the game asks the player to restart it, as Core's restart command does once the
@@ -49,7 +53,12 @@ internal sealed class HeadlessPlayer(Action<string> emit, Action clearScreen, Ac
         PendingQuestionInline = inline;
     }
 
-    public void DoWait() => IsWaiting = true;
+    public void DoWait()
+    {
+        IsWaiting = true;
+        IsKeyWait = true;
+    }
+
     public void DoPause(int ms) => IsPausing = true;
 
     public void WriteHTML(string html) => emit(html);
@@ -160,6 +169,7 @@ internal sealed class HeadlessPlayer(Action<string> emit, Action clearScreen, Ac
         if (synchronous)
         {
             IsWaiting = true;
+            IsKeyWait = false;
         }
 
         return Task.CompletedTask;
