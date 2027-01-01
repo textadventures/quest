@@ -87,7 +87,7 @@ test('print-expression-mode', async ({ baseURL }) => {
         await printModeToggle.click();
         await page.waitForTimeout(200);
         const exprText = '"It weighs " + object.weight + " grams."';
-        const exprInput = printRow.locator('input[type=text]').last();
+        const exprInput = printRow.locator('textarea').last();
         await exprInput.fill(exprText);
         await exprInput.blur();
         await page.waitForTimeout(300);
@@ -96,7 +96,7 @@ test('print-expression-mode', async ({ baseURL }) => {
         if (modeAfterTyping !== 'expression') {
             throw new Error(`Typing a "a" + b + "c"-shaped expression into Print's message field must not flip its mode back to "message" — got "${modeAfterTyping}"`);
         }
-        const valueAfterTyping = await printRow.locator('input[type=text]').last().inputValue();
+        const valueAfterTyping = await printRow.locator('textarea').last().inputValue();
         if (valueAfterTyping !== exprText) {
             throw new Error(`Print's expression field must keep showing the typed expression verbatim — got "${valueAfterTyping}"`);
         }
@@ -111,7 +111,7 @@ test('print-expression-mode', async ({ baseURL }) => {
         if (modeAfterElse !== 'expression') {
             throw new Error(`Adding an "else" branch elsewhere in the script must not revert Print's field to "message" mode — got "${modeAfterElse}"`);
         }
-        const valueAfterElse = await printRow.locator('input[type=text]').last().inputValue();
+        const valueAfterElse = await printRow.locator('textarea').last().inputValue();
         if (valueAfterElse !== exprText) {
             throw new Error(`Adding an "else" branch must not mangle Print's expression text — got "${valueAfterElse}"`);
         }
