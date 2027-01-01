@@ -63,6 +63,8 @@ To keep a transcript, type `transcript on`, as in the browser. The name that you
 
 When the game clears the screen, so does `qv`, unless its output is going to a file or another program.
 
+When the game waits for a key press, such as with `WaitForKeyPress`, `qv` waits too. If you send its input from a file or another program, or its output to one, it carries on without waiting.
+
 To print text only in the terminal, put it in a `<noscript>` tag. The browser player hides it, and leaves it out of transcripts:
 
 ```quest

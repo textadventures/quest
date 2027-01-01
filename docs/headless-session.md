@@ -28,7 +28,7 @@ Pulling this into a supported `HeadlessSession` in PlayerCore, and building a CL
   - `Start(gameData, seed)` / reset
   - `Step(command)` → that turn's plain text, any pending menu/question, finished flag
   - menu and question answers
-  - auto-advance of waits/pauses, timer draining, HTML-to-text
+  - auto-advance of waits/pauses (except key waits with `HeadlessOptions.KeyWaits`, which `qv play` uses), timer draining, HTML-to-text
   - later: structured world-state snapshot, checkpoint/restore
 - **`src/Cli`** — new project, shipped as the `QuestViva.Cli` dotnet tool, whose command is `qv`:
   - `qv play <game>` — interactive terminal play

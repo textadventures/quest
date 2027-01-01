@@ -84,6 +84,31 @@
       }
     </script>
   </command>
+  <command name="cmd_keywaits">
+    <pattern>testkeywaits</pattern>
+    <script>
+      msg ("one")
+      SetTimeout (1) {
+        msg ("timeout")
+      }
+      request (RequestSave, "")
+      WaitForKeyPress
+      ClearScreen
+      msg ("two")
+      WaitForKeyPress
+      msg ("three")
+    </script>
+  </command>
+  <command name="cmd_syncsound">
+    <pattern>testsyncsound</pattern>
+    <script>
+      msg ("before sound")
+      play sound ("test.mp3", true, false)
+      msg ("after sound")
+      request (Pause, "1000")
+      msg ("after pause")
+    </script>
+  </command>
   <command name="cmd_picture">
     <pattern>testpicture</pattern>
     <script><![CDATA[
