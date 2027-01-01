@@ -200,8 +200,14 @@ internal sealed class PlayCommand
     }
 
     // The prompt goes once a key is pressed, as the browser player's Continue button does.
+    // Anything typed before it appears is dropped, so that it doesn't end a wait the player hasn't seen.
     private static void WaitForKey()
     {
+        while (Console.KeyAvailable)
+        {
+            Console.ReadKey(intercept: true);
+        }
+
         Console.Write(KeyPrompt);
         Console.ReadKey(intercept: true);
         Console.Write($"\r{new string(' ', KeyPrompt.Length)}\r");
