@@ -4,7 +4,8 @@
 //      without the last run's timer.
 //   2. Replay to here does too, and replays what was played.
 //   3. The pane's new link works: its header knows the steps, and a picture of the game's loads.
-//   4. A Preview in a tab restarts the same way.
+//   4. A restart that fails to load the game can be tried again, with Restart and Replay to here.
+//   5. A Preview in a tab restarts the same way.
 // The player's side of it is in wasmplayer/restart-fresh-page.spec.mjs.
 //
 // Requires both dev servers running (./dev.sh): AppShell on 5174, proxying /player to WasmPlayer.
@@ -107,7 +108,27 @@ test('preview-restart-script', async ({ baseURL }) => {
         await expect(pane.getByRole('button', { name: 'Replay to here' })).toHaveAttribute('title', /2/);
         console.log('PASS: the new link answers for the game\'s files, and the header knows its steps');
 
-        // 4
+        // 4: the editor sends a game that doesn't load while window.breakGame is set
+        await page.evaluate(() => {
+            const post = MessagePort.prototype.postMessage;
+            MessagePort.prototype.postMessage = function (message, ...rest) {
+                const broken = window.breakGame && message?.type === 'game';
+                return post.call(this, broken ? { ...message, bytes: new TextEncoder().encode('<asl version="610"><nonsense') } : message, ...rest);
+            };
+        });
+        for (const name of ['Replay to here', 'Restart']) {
+            await page.evaluate(() => { window.breakGame = true; });
+            await pane.getByRole('button', { name }).click();
+            await expect(frame.locator('#qv-error')).toBeVisible({ timeout: 30000 });
+            await page.evaluate(() => { window.breakGame = false; });
+            if (name === 'Replay to here') await expect(pane.getByRole('button', { name })).toBeEnabled();
+            await fresh(frame, () => pane.getByRole('button', { name }).click());
+            if (name === 'Replay to here') await expect(output(frame)).toContainText('Script three');
+            else await expect(output(frame)).not.toContainText('Script three');
+        }
+        console.log('PASS: a restart that failed works once the game is fixed');
+
+        // 5
         const tab = await openPreview(page, { mode: 'tab' });
         await ready(tab);
         await disk('game.js', script('four'));

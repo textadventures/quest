@@ -9,7 +9,9 @@
 //      now, and Replay to here replays what was played.
 //   5. A game without a script restarts in the same page, and so does one whose browser can't
 //      store it.
-//   6. Nothing is left in the database.
+//      So does one whose page can't be loaded again, and a Preview about to record a walkthrough.
+//   6. In the pane, a restart that fails can be tried again, and a slow answer is waited for.
+//   7. Nothing is left in the database.
 //
 // Requires the WasmPlayer dev server running locally:
 //   node ../../src/WasmPlayer/dev-server.mjs
@@ -145,10 +147,14 @@ test('a picked file', async ({ page }) => {
 async function standInEditor(editor) {
     await editor.evaluate(({ gameText, scriptText }) => {
         window.version = 'one';
+        window.start = {};
+        window.answerDelay = 0;
+        // Not a file the dev server has, so it has to come from here.
+        gameText = gameText.replace('restart-fresh-page-test.js', 'only-the-editor-has-this.js');
         const answer = (link, data) => {
             const game = extra => link.postMessage({ type: 'game', editor: 'ed1', filename: 'game.aslx',
-                bytes: new TextEncoder().encode(gameText.replace('Version one', `Version ${window.version}`)), ...extra });
-            if (data.type === 'ready') game({});
+                bytes: new TextEncoder().encode(window.version === 'broken' ? '<asl version="610"><nonsense' : gameText.replace('Version one', `Version ${window.version}`)), ...extra });
+            if (data.type === 'ready') setTimeout(() => game(window.start), window.answerDelay);
             else if (data.type === 'game-request') game({ requestId: data.id });
             else if (data.type === 'resource-request') link.postMessage({ type: 'resource-response', id: data.id, dataUrl: `data:text/javascript;base64,${btoa(scriptText)}` });
             else if (data.type === 'state') window.lastState = data;
@@ -207,7 +213,60 @@ test('a Preview in a tab', async ({ context }) => {
     await editor.close();
     await expectFreshPage(page, () => page.evaluate(() => document.getElementById('cmdRestart').click()));
     await expect(output(page)).toContainText('Version three');
+    await expectOneRun(page); // with its script, which the page kept
+    // and again, when it knows the editor has gone
+    await expectFreshPage(page, () => page.evaluate(() => document.getElementById('cmdRestart').click()));
+    await expectOneRun(page);
     expect(problems).toEqual([]);
+});
+
+test('Restart during a replay starts the game from the beginning', async ({ context }) => {
+    const editor = await context.newPage();
+    await editor.goto('/');
+    await standInEditor(editor);
+    const handoff = 'fedcba9876543210fedcba9876543210';
+    await editor.evaluate(h => window.openTab(h), handoff);
+    const page = await context.newPage();
+    const problems = watch(page);
+    // Once told to, restarts as soon as the fresh page is replaying, and counts the page's loads.
+    await page.addInitScript(() => {
+        sessionStorage.loads = Number(sessionStorage.loads ?? 0) + 1;
+        const timer = setInterval(() => {
+            if (!sessionStorage.restartReplay || sessionStorage.loads !== '2' || !document.getElementById('cmdReplay') || document.getElementById('qv-start')
+                || !window.QuestVivaTest?.replayState().replaying) return;
+            clearInterval(timer);
+            delete sessionStorage.restartReplay;
+            window.RestartGame();
+        }, 1);
+    });
+    await page.goto(`/?source=editor&handoff=${handoff}`);
+    await started(page);
+    for (let i = 1; i <= 5; i++) await send(page, 'coin', `Coins: ${i}`);
+    await page.evaluate(() => { sessionStorage.restartReplay = 'yes'; });
+    await page.click('#cmdReplay');
+    await expect(async () => expect(await page.evaluate(() => sessionStorage.loads)).toBe('3')).toPass({ timeout: 60000 });
+    await started(page);
+    await expectOneRun(page);
+    expect(await evaluate(page, 'game.coins')).toBe('0');
+    expect(problems).toEqual([]);
+});
+
+test('a Preview that Record started keeps recording', async ({ context }) => {
+    const editor = await context.newPage();
+    await editor.goto('/');
+    await standInEditor(editor);
+    const handoff = '00112233445566778899aabbccddeeff';
+    await editor.evaluate(h => { window.start = { recordWalkthrough: 'walk' }; window.openTab(h); }, handoff);
+    const page = await context.newPage();
+    await page.addInitScript(() => { sessionStorage.loads = Number(sessionStorage.loads ?? 0) + 1; });
+    await page.goto(`/?source=editor&handoff=${handoff}`);
+    await started(page);
+    // The walkthrough's own last step restarts the game, while it's still playing.
+    await expect(page.locator('#qv-recording')).toContainText('Recording', { timeout: 30000 });
+    await page.waitForTimeout(3000);
+    await expect(page.locator('#qv-restarting')).toBeHidden({ timeout: 30000 });
+    await expect(page.locator('#qv-recording')).toContainText('Recording');
+    expect(await page.evaluate(() => sessionStorage.loads)).toBe('1');
 });
 
 test('a Preview in the pane', async ({ page }) => {
@@ -233,6 +292,37 @@ test('a Preview in the pane', async ({ page }) => {
     await expect(output(frame)).toContainText('Coins: 1');
     await page.waitForFunction(() => window.lastState?.steps > 1 && !window.lastState.replaying, null, { timeout: 20000 });
     expect(await evaluate(frame, 'game.coins')).toBe('1');
+
+    // The author's edit stops the game loading: Replay to here fails, and works once it's fixed.
+    const post = type => page.evaluate(t => window.port.postMessage({ type: t, editor: 'ed1' }), type);
+    const failed = async () => {
+        await page.waitForFunction(() => window.lastState?.failed, null, { timeout: 30000 });
+        await expect(frame.locator('#qv-error')).toBeVisible();
+        await expect(frame.locator('#qv-restarting')).toBeHidden();
+    };
+    await page.evaluate(() => { window.version = 'broken'; });
+    await post('replay');
+    await failed();
+    expect(await page.evaluate(() => window.lastState.canReplay)).toBe(true);
+    await page.evaluate(() => { window.version = 'four'; });
+    await expectFreshPage(frame, () => post('replay'));
+    await expect(output(frame)).toContainText('Version four');
+    await expect(output(frame)).toContainText('Coins: 1');
+    // and so does Restart
+    await page.waitForFunction(() => window.lastState?.started && !window.lastState.replaying, null, { timeout: 20000 });
+    await page.evaluate(() => { window.version = 'broken'; });
+    await post('restart');
+    await failed();
+    await page.evaluate(() => { window.version = 'five'; });
+    await expectFreshPage(frame, () => post('restart'));
+    await expect(output(frame)).toContainText('Version five');
+    expect(await evaluate(frame, 'game.coins')).toBe('0');
+
+    // An editor with a big game takes a while to answer.
+    await page.evaluate(() => { window.version = 'six'; window.answerDelay = 7000; });
+    await expectFreshPage(frame, () => post('restart'));
+    await expect(output(frame)).toContainText('Version six');
+    await expectOneRun(frame);
     expect(problems).toEqual([]);
 });
 
@@ -268,4 +358,16 @@ test('a browser that stores nothing restarts in the page', async ({ page }) => {
     await send(page, 'coin', 'Coins: 1');
     await expectSamePage(page);
     expect(await evaluate(page, 'game.coins')).toBe('0');
+});
+
+test('a page that can\'t be loaded again restarts where it is', async ({ page, context }) => {
+    await page.goto(`/?url=/e2e-fixtures/${GAME}`);
+    await started(page);
+    await send(page, 'coin', 'Coins: 1');
+    await context.setOffline(true);
+    await expectSamePage(page);
+    expect(await evaluate(page, 'game.coins')).toBe('0');
+    await context.setOffline(false);
+    await expectFreshPage(page, () => page.evaluate(() => window.RestartGame()));
+    await expectOneRun(page);
 });

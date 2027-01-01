@@ -30,6 +30,18 @@
     </script>
   </command>
 
+  <command name="again">
+    <pattern>again please</pattern>
+    <script>JS.RestartGame ()</script>
+  </command>
+
+  <walkthrough name="walk">
+    <steps type="simplestringlist">
+      coin
+      again please
+    </steps>
+  </walkthrough>
+
   <object name="room">
     <inherit name="editor_room" />
     <object name="player">
