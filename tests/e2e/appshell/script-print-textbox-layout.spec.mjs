@@ -34,7 +34,7 @@ test('script-print-textbox-layout', async ({ baseURL }) => {
                 cluster: box(rowEl.querySelector('div.absolute.top-1')),
                 fx: box(rowEl.querySelector('[data-mode-toggle]')),
                 textarea: box(rowEl.querySelector('textarea')),
-                exprButton: box(rowEl.querySelector('input[type=text] ~ button')),
+                exprButton: box(rowEl.querySelector('[data-expression-input] textarea ~ button')),
             };
         });
 
@@ -121,7 +121,7 @@ test('script-print-textbox-layout', async ({ baseURL }) => {
 
         // Expression mode: the expression box's button stays clear of ↑ ↓ × ⋯.
         await row.locator('[data-mode-toggle]').click();
-        await row.locator('input[type=text]').waitFor({ timeout: 5000 });
+        await row.locator('[data-expression-input] textarea').waitFor({ timeout: 5000 });
         await row.hover();
         l = await layout();
         if (l.exprButton.right > l.cluster.left) throw new Error(`The expression box's button should stop before the row's buttons (its right ${l.exprButton.right}, buttons left ${l.cluster.left})`);
