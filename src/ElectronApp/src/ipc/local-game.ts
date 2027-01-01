@@ -7,17 +7,14 @@ import { readLocalGame, readGameResource, type LocalGame } from "../local-game-f
 // that opened it.
 const games = new WeakMap<WebContents, LocalGame>();
 
-// Only the page main loads into the window has the game: a later page in it (a game can send its
-// window to another player page) gets nothing, as with saves (save-scope.ts).
+// Only the page main loads into the window has the game, and the same page reloaded, which is how
+// the player restarts a game with its own JavaScript (wasm-player.js's restartInFreshPage). Once
+// another page has loaded in it (a game can send its window to another player page), no page gets it.
 export function setLocalGame(contents: WebContents, game: LocalGame, openedUrl: string): void {
     games.set(contents, game);
-    let opened = false;
     contents.on("did-navigate", (_event, url) => {
-        if (!opened && url === openedUrl) {
-            opened = true;
-        } else {
-            games.delete(contents);
-        }
+        // A link to #somewhere in the game's text changes the address of the same page.
+        if (url.split("#")[0] !== openedUrl) games.delete(contents);
     });
 }
 

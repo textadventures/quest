@@ -2,9 +2,9 @@
 // duplicate DOM elements a game's custom JS injects into the chrome (e.g. a
 // custom sidebar pane), because restartGame() only cleared #divOutput while
 // leaving the rest of the live DOM (and the game's <javascript> resources,
-// which re-run their setup on every restart) untouched. Fixed by having
-// restartGame() rebuild the whole player chrome via swapInPlayerUi(), same as
-// the initial boot. Requires the WasmPlayer dev server running locally:
+// which re-run their setup on every restart) untouched. A game with its own
+// JavaScript now restarts in a fresh page (see restart-fresh-page.spec.mjs).
+// Requires the WasmPlayer dev server running locally:
 //   node ../../src/WasmPlayer/dev-server.mjs
 import { test } from '@playwright/test';
 import { chromium } from 'playwright';
@@ -25,21 +25,13 @@ test('restart-sidebar-dup', async ({ baseURL }) => {
     const restart = async () => {
         await page.click('#cmdSave');
         await page.waitForSelector('#qv-saves', { state: 'visible', timeout: 10000 });
+        await page.evaluate(() => { window.testOldPage = true; });
         await page.click('#qv-saves-restart');
-        // The dialog asks first when anything has happened since the last save.
-        await page.locator('#qv-saves-confirm-yes, #qv-restarting:not(.hidden)').first().waitFor({ timeout: 5000 });
-        if (await page.locator('#qv-saves-confirm-yes').count()) await page.click('#qv-saves-confirm-yes');
-        // #txtCommand is part of the static chrome swapInPlayerUi() puts back
-        // immediately, so it's visible well before Initialise()/Begin() (which
-        // re-parses the whole Core library XML from scratch) actually finish —
-        // not a safe readiness signal, and on a loaded CI runner that work can
-        // easily outlast a flat waitForTimeout, reading the pane count before
-        // the game's StartGame (which adds it) has even run. #qv-restarting is
-        // an opaque, z-index:9999 full-viewport overlay shown for exactly the
-        // duration of that work (wasm-player.js's restartGameCore) — wait for it
-        // to appear and then disappear, which brackets the restart precisely.
-        await page.waitForSelector('#qv-restarting', { state: 'visible', timeout: 5000 });
-        await page.waitForSelector('#qv-restarting', { state: 'hidden', timeout: 30000 });
+        // The dialog asks first when anything has happened since the last save, which it hasn't here.
+        // The game has a script of its own, so it restarts in a fresh page (restartInFreshPage in
+        // wasm-player.js). Its start screen goes once the game's StartGame, which adds the pane, has run.
+        await page.waitForFunction(() => !window.testOldPage && document.readyState === 'complete'
+            && !document.getElementById('qv-start'), null, { timeout: 60000 });
     };
 
     const initial = await countPanes();

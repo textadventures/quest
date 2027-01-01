@@ -1,0 +1,52 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- A game whose own script starts a timer that calls into the game, and declares a const
+       (wasmplayer/restart-fresh-page.spec.mjs). -->
+  <game name="RestartFreshPageTest">
+    <gameid>5a1d3c2e-6c1f-4f0e-9a55-0d5a1f6f7b10</gameid>
+    <attr name="ticks" type="int">0</attr>
+    <attr name="coins" type="int">0</attr>
+    <start type="script">
+      JS.scriptStarted ()
+      msg ("Version one.")
+    </start>
+  </game>
+
+  <javascript src="restart-fresh-page-test.js"/>
+
+  <function name="Tick" parameters="run">
+    game.ticks = game.ticks + 1
+    game.lastrun = run
+  </function>
+
+  <command name="coin">
+    <pattern>coin</pattern>
+    <script>
+      game.coins = game.coins + 1
+      msg ("Coins: " + game.coins)
+    </script>
+  </command>
+
+  <command name="again">
+    <pattern>again please</pattern>
+    <script>JS.RestartGame ()</script>
+  </command>
+
+  <walkthrough name="walk">
+    <steps type="simplestringlist">
+      coin
+      again please
+    </steps>
+  </walkthrough>
+
+  <object name="room">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+  </object>
+
+</asl>
