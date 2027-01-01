@@ -504,6 +504,82 @@ public class HeadlessSessionTests
         StringAssert.Contains((await session.SendAsync("look")).Text, "You are in room.");
     }
 
+    private static Task<HeadlessSession> StartWithKeyWaitsAsync(string filename) =>
+        HeadlessSession.StartAsync(new GameData(File.ReadAllBytes(filename), filename),
+            options: new HeadlessOptions { KeyWaits = true, Saving = true });
+
+    [TestMethod]
+    public async Task KeyWaitsEndTheStepUntilFinished()
+    {
+        var session = await StartWithKeyWaitsAsync("headless.aslx");
+        var step = await session.SendAsync("testkeywaits");
+        Assert.IsTrue(step.PendingWait);
+        StringAssert.Contains(step.Text, "one");
+        Assert.DoesNotContain("two", step.Text);
+        // Neither the save nor the timeout can happen part of the way through the script.
+        Assert.IsFalse(step.SaveRequested);
+        Assert.DoesNotContain("timeout", step.Text);
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => session.SendAsync("look"));
+
+        step = await session.FinishWaitAsync();
+        Assert.IsTrue(step.PendingWait);
+        Assert.AreEqual(HeadlessOutputKind.ClearScreen, step.Output[0].Kind);
+        Assert.AreEqual("two\n", step.Text);
+
+        step = await session.FinishWaitAsync();
+        Assert.IsFalse(step.PendingWait);
+        Assert.IsTrue(step.SaveRequested);
+        Assert.AreEqual("three\ntimeout\n", step.Text);
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => session.FinishWaitAsync());
+    }
+
+    [TestMethod]
+    public async Task KeyWaitsIncludeTheWaitCommandsCallback()
+    {
+        var session = await StartWithKeyWaitsAsync("headless.aslx");
+        var step = await session.SendAsync("testwait");
+        Assert.IsTrue(step.PendingWait);
+        Assert.DoesNotContain("after wait", step.Text);
+        Assert.AreEqual("after wait\n", (await session.FinishWaitAsync()).Text);
+    }
+
+    [TestMethod]
+    public async Task KeyWaitsDontIncludeSoundsOrPauses()
+    {
+        var session = await StartWithKeyWaitsAsync("headless.aslx");
+        var step = await session.SendAsync("testsyncsound");
+        Assert.IsFalse(step.PendingWait);
+        StringAssert.Contains(step.Text, "before sound\nafter sound\nafter pause");
+    }
+
+    [TestMethod]
+    public async Task KeyWaitsAreOffByDefault()
+    {
+        var step = await (await StartAsync()).SendAsync("testkeywaits");
+        Assert.IsFalse(step.PendingWait);
+        StringAssert.Contains(step.Text, "three");
+    }
+
+    [TestMethod]
+    public async Task KeyWaitsStopAQuest4GamesOpening()
+    {
+        var session = await StartWithKeyWaitsAsync("quest4-startwait.asl").WaitAsync(TimeSpan.FromSeconds(5));
+        var steps = new List<HeadlessStep> { session.Opening };
+        while (steps[^1].PendingWait)
+        {
+            steps.Add(await session.FinishWaitAsync().WaitAsync(TimeSpan.FromSeconds(5)));
+        }
+
+        Assert.HasCount(3, steps);
+        // The start script runs before the intro.
+        StringAssert.Contains(steps[0].Text, "Before the wait.");
+        Assert.DoesNotContain("After the wait.", steps[0].Text);
+        StringAssert.Contains(steps[1].Text, "After the wait.\nIntro before the key.");
+        Assert.DoesNotContain("Intro after the key.", steps[1].Text);
+        StringAssert.Contains(steps[2].Text, "Intro after the key.");
+        StringAssert.Contains((await session.SendAsync("look")).Text, "You are in room.");
+    }
+
     [TestMethod]
     public async Task Quest4TimersFireOnTick()
     {

@@ -23,6 +23,16 @@ internal static class StepText
         return normalised.Trim().Length == 0 ? "" : normalised;
     }
 
+    // Whether a step's text starts and ends with a blank line, which Format leaves out.
+    public static (bool Start, bool End) BlankLines(HeadlessStep step)
+    {
+        var lines = string.Concat(step.Output.Where(o => o.Kind == HeadlessOutputKind.Text).Select(o => o.Text))
+            .Split('\n');
+        // A line break at the end leaves an empty last item, which isn't a line.
+        return (lines.Length > 1 && lines[0].Trim().Length == 0,
+            lines.Length > 2 && lines[^1].Trim().Length == 0 && lines[^2].Trim().Length == 0);
+    }
+
     // Errors in a game's scripts are already printed in its text as "Error running script: ...".
     public static IEnumerable<string> UnprintedErrors(HeadlessStep step, string text) =>
         UnprintedErrors(step.Errors, text);
