@@ -11,6 +11,7 @@
     import Combobox from "./Combobox.svelte";
     import ColourInput from "./ColourInput.svelte";
     import ExpressionInput from "./ExpressionInput.svelte";
+    import { autoResizeTextarea } from "#lib/auto-resize-textarea.svelte.js";
     import { t, tPlural } from "#lib/i18n/index.js";
     import { docsUrlForScriptKeyword } from "#lib/docs-links.js";
     import { showToast } from "#lib/toast.js";
@@ -465,66 +466,6 @@
                 node.style.width = `${Math.max(minPx, Math.min(maxPx, naturalWidth))}px`;
             });
             return () => probe.remove();
-        };
-    }
-
-    // Grows a multiline textbox to exactly fit its content (one line when empty/single-line,
-    // taller as more lines are typed) instead of a fixed row count that leaves blank space.
-    // It also sets data-multiline while the text needs more than one line beside its name,
-    // whether from a line break or from wrapping, live as it's typed, so a textbox can sit
-    // beside its name until then. That's always measured in the place beside the name, even
-    // if the textbox is below it now: the line below is wider, so measuring there could
-    // make a textbox flip between the two.
-    function autoResizeTextarea(getValue: () => string) {
-        return (node: HTMLTextAreaElement) => {
-            // The width of the row when the textbox was last measured, or 0 if it still needs
-            // measuring, as there's nothing to measure while its panel is hidden.
-            let measuredWidth = 0;
-            function resize() {
-                const row = node.parentElement!;
-                measuredWidth = row.clientWidth;
-                if (measuredWidth === 0) return;
-                // Holds the row's height while the textbox is collapsed to measure it. If the
-                // content got shorter, even for a moment, the panel's scroll could jump.
-                row.style.minHeight = `${row.getBoundingClientRect().height}px`;
-                node.dataset.multiline = "false";
-                node.style.height = "auto";
-                // With rows="1", clientHeight is the height of one line.
-                node.dataset.multiline = String(node.scrollHeight > node.clientHeight + 1);
-                node.style.height = `${node.scrollHeight}px`;
-                row.style.minHeight = "";
-            }
-            // The textbox moves within its row while it's measured, so the browser mustn't pick
-            // it to anchor the panel's scroll to, or the scroll would move with it.
-            node.parentElement!.style.setProperty("overflow-anchor", "none");
-            node.addEventListener("input", resize);
-            // Re-measures after an external change (an undo, say) too. Effects run once the
-            // markup is up to date, so the new value is already in the textbox. $derived, as
-            // every edit replaces all the script's controls: only a textbox whose text changed
-            // should re-measure, since collapsing a tall one can make the panel's scroll jump.
-            const value = $derived(getValue());
-            $effect(() => {
-                void value;
-                resize();
-            });
-            // Wrapping depends on the row's width too, which changes with the window or a pane.
-            // The row rather than the textbox, whose own width changes as it moves. In a frame
-            // of its own, as resizing the row inside the observer's callback is reported as an
-            // error ("ResizeObserver loop completed with undelivered notifications").
-            // A hidden row has no width: its textbox keeps the height it had for when it's shown.
-            let frame = 0;
-            const observer = new ResizeObserver(() => {
-                const width = node.parentElement?.clientWidth ?? 0;
-                if (width === 0 || width === measuredWidth) return;
-                cancelAnimationFrame(frame);
-                frame = requestAnimationFrame(resize);
-            });
-            observer.observe(node.parentElement!);
-            return () => {
-                node.removeEventListener("input", resize);
-                observer.disconnect();
-                cancelAnimationFrame(frame);
-            };
         };
     }
 
@@ -1010,6 +951,10 @@
     // and over the checkbox column it's outdented into.
     const nestedBlockWidth = `shrink-0 ${nestedBlockOutdent} w-[calc(100%_+_var(--row-actions-pad,0.5rem)_-_0.5rem_+_1.375rem)]`;
 
+    // A multiline textbox's place in its command's row: beside its name while it's one line,
+    // then on a line of its own (see autoResizeTextarea, which sets data-multiline).
+    const multilineRowItem = "min-w-32 flex-1 data-[multiline=true]:basis-[calc(100%_+_var(--row-actions-pad)_-_0.5rem)] data-[multiline=true]:-mr-[calc(var(--row-actions-pad)_-_0.5rem)]";
+
     function openDocs(url: string) {
         window.open(url, "_blank", "noopener,noreferrer");
     }
@@ -1440,7 +1385,7 @@
                         aria-label={names.accessible ?? undefined}
                         autocapitalize="off"
                         rows="1"
-                        class="input text-xs py-0.5 px-1 min-w-32 flex-1 resize-none overflow-hidden data-[multiline=true]:basis-[calc(100%_+_var(--row-actions-pad)_-_0.5rem)] data-[multiline=true]:-mr-[calc(var(--row-actions-pad)_-_0.5rem)]"
+                        class="input text-xs py-0.5 px-1 resize-none overflow-hidden {multilineRowItem}"
                         value={toSimpleDisplay(ctrl)}
                         {@attach autoResizeTextarea(() => toSimpleDisplay(ctrl))}
                         onchange={(e) => onSimpleValueChange(scriptIndex, ctrl, (e.target as HTMLTextAreaElement).value)}
@@ -1456,6 +1401,17 @@
                         onchange={(e) => onSimpleValueChange(scriptIndex, ctrl, (e.target as HTMLInputElement).value)}
                     />
                 {/if}
+            {:else if ctrl.multiline}
+                <!-- Expression mode of a multiline textbox: laid out like its simple mode above. -->
+                <ExpressionInput
+                    value={ctrl.value ?? ""}
+                    onchange={(v) => onSetParam(scriptIndex, ctrl.attribute!, v)}
+                    {objectNames}
+                    ariaLabel={names.accessible ?? undefined}
+                    multiline
+                    rootClass={multilineRowItem}
+                    class="input text-xs py-0.5 px-1 w-full min-w-0"
+                />
             {:else}
                 <!-- Expression mode: raw expression text input. ExpressionInput's own root
                      element isn't a flex item that grows on its own, so it needs a growing

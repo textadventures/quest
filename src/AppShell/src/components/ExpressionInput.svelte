@@ -1,6 +1,8 @@
 <script lang="ts">
     import Wand2 from "@lucide/svelte/icons/wand-2";
     import { getExpressionFunctions, validateExpression } from "#lib/editor-store.js";
+    import { autoResizeTextarea } from "#lib/auto-resize-textarea.svelte.js";
+    import { flattenLineBreaks, joinPastedLines } from "#lib/expression-line-breaks.js";
     import { t } from "#lib/i18n/index.js";
     import { measureTextPx } from "#lib/text-measure.js";
     import type { ExpressionFunctionInfo } from "#lib/types.js";
@@ -20,9 +22,15 @@
         minCh?: number;
         maxCh?: number;
         ariaLabel?: string;
+        // Wraps a long expression in a textbox that grows to fit it, instead of scrolling it
+        // sideways. It's still a single line of script: see onBeforeInput.
+        multiline?: boolean;
+        // Classes for the root element, which gets data-multiline="true" while a multiline
+        // field needs more than one line (see autoResizeTextarea).
+        rootClass?: string;
     }
 
-    let { value, onchange, objectNames, class: className = "", minCh, maxCh, ariaLabel }: Props = $props();
+    let { value, onchange, objectNames, class: className = "", minCh, maxCh, ariaLabel, multiline = false, rootClass = "min-w-0" }: Props = $props();
 
     // Mirrors `value` so the width (and the field itself) can react on every keystroke, not just
     // on the commit-triggering change event - `value` only advances when the caller's onchange
@@ -39,7 +47,40 @@
         return result === "ok" ? "" : result;
     });
 
-    let inputEl = $state<HTMLInputElement | undefined>();
+    let inputEl = $state<HTMLInputElement | HTMLTextAreaElement | undefined>();
+
+    function commit(text: string) {
+        // Refuse to commit an invalid expression (mismatched brackets/quotes) - the field
+        // keeps showing what was typed (liveText already holds it from oninput) so the error
+        // stays visible and the user can fix it, matching Quest 5's behaviour.
+        if (validateExpression(text) !== "ok") return;
+        onchange(text);
+    }
+
+    function commitMultiline() {
+        liveText = flattenLineBreaks(liveText);
+        // Enter commits without leaving the field, so the change event on blur would otherwise
+        // commit the same text again.
+        if (liveText !== value) commit(liveText);
+    }
+
+    // A line break outside a string ends the script command, so a multiline field never lets
+    // one in: Enter commits, as it does in a single-line field, and pasted lines are joined.
+    // beforeinput rather than keydown, so that it covers on-screen keyboards, and not the Enter
+    // that accepts an input method's suggestion.
+    function onBeforeInput(e: InputEvent) {
+        if (e.inputType !== "insertLineBreak" && e.inputType !== "insertParagraph") return;
+        e.preventDefault();
+        commitMultiline();
+    }
+
+    function onPaste(e: ClipboardEvent) {
+        const text = e.clipboardData?.getData("text/plain") ?? "";
+        if (!/[\r\n]/.test(text)) return;
+        e.preventDefault();
+        // Deprecated, but the only way to insert text that the browser's own undo can take back.
+        document.execCommand("insertText", false, joinPastedLines(text));
+    }
 
     // Sized to the field's own measured text rather than a `ch`-per-character estimate, which
     // is off by an amount that depends on the actual character mix (a "0"-glyph-width "ch"
@@ -184,30 +225,40 @@
     });
 </script>
 
-<div class="flex flex-col gap-0.5 min-w-0">
+<div class="flex flex-col gap-0.5 {rootClass}" data-expression-input>
     <!-- The insert button is joined to the box's right-hand end, sharing its border, so it
          reads as part of the input rather than a separate control next to it (e.g. the
          script editor's fx toggle on the box's other side). -->
     <div class="flex items-stretch min-w-0">
-        <input
-            bind:this={inputEl}
-            type="text"
-            autocapitalize="off"
-            class={(className || "input text-xs py-0.5 px-1.5 w-full") + " rounded-r-none" + (error ? " !border-error-500" : "")}
-            style={widthStyle}
-            value={liveText}
-            aria-label={ariaLabel}
-            aria-invalid={error ? "true" : undefined}
-            oninput={(e) => (liveText = (e.target as HTMLInputElement).value)}
-            onchange={(e) => {
-                const newValue = (e.target as HTMLInputElement).value;
-                // Refuse to commit an invalid expression (mismatched brackets/quotes) - the field
-                // keeps showing what was typed (liveText already holds it from oninput above) so
-                // the error stays visible and the user can fix it, matching Quest 5's behaviour.
-                if (validateExpression(newValue) !== "ok") return;
-                onchange(newValue);
-            }}
-        />
+        {#if multiline}
+            <textarea
+                bind:this={inputEl}
+                rows="1"
+                autocapitalize="off"
+                class={className + " resize-none overflow-hidden rounded-r-none" + (error ? " !border-error-500" : "")}
+                value={liveText}
+                aria-label={ariaLabel}
+                aria-invalid={error ? "true" : undefined}
+                {@attach autoResizeTextarea(() => liveText, (node) => node.closest<HTMLElement>("[data-expression-input]")!)}
+                oninput={(e) => (liveText = (e.target as HTMLTextAreaElement).value)}
+                onbeforeinput={onBeforeInput}
+                onpaste={onPaste}
+                onchange={commitMultiline}
+            ></textarea>
+        {:else}
+            <input
+                bind:this={inputEl}
+                type="text"
+                autocapitalize="off"
+                class={(className || "input text-xs py-0.5 px-1.5 w-full") + " rounded-r-none" + (error ? " !border-error-500" : "")}
+                style={widthStyle}
+                value={liveText}
+                aria-label={ariaLabel}
+                aria-invalid={error ? "true" : undefined}
+                oninput={(e) => (liveText = (e.target as HTMLInputElement).value)}
+                onchange={(e) => commit((e.target as HTMLInputElement).value)}
+            />
+        {/if}
         <button
             bind:this={buttonEl}
             type="button"
