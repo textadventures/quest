@@ -119,6 +119,13 @@ test('qv-preview', async () => {
         if (!debugVisible) throw new Error('The Debug button is hidden for an .aslx preview');
         console.log('PASS: Debug is available');
 
+        // The game has a script, so it restarts in a fresh page, which still watches the folder.
+        await page.evaluate(() => { window.testOldPage = true; window.RestartGame(); });
+        await page.waitForFunction(() => !window.testOldPage && window.qvPreviewScriptLoaded === true
+            && document.body && !document.getElementById('qv-start'), null, { timeout: 60000 });
+        await waitForText('Version one.');
+        console.log('PASS: it restarts, with its script');
+
         const reloaded = page.waitForEvent('load', { timeout: 30000 });
         writeFileSync(join(folder, 'game.aslx'), game('Version two.'));
         await reloaded;

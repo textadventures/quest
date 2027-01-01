@@ -78,3 +78,29 @@ test("a locked page can neither claim nor use any game's saves", () => {
     assert.throws(() => scopes.claim(page, ["a.quest"]));
     assert.throws(() => scopes.check(page, "a.quest"));
 });
+
+test("a later page can claim the first page's games again, and no others", () => {
+    const scopes = new SaveScopes<object>();
+    const page = {};
+    scopes.claim(page, ["ifid:abc", "a.quest"]);
+    for (let reload = 0; reload < 2; reload++) {
+        scopes.nextPage(page);
+        assert.throws(() => scopes.check(page, "a.quest"), "before it claims");
+        assert.throws(() => scopes.claim(page, ["b.quest"]));
+        assert.throws(() => scopes.claim(page, ["a.quest", "b.quest"]));
+        scopes.claim(page, ["a.quest"]);
+        assert.equal(scopes.check(page, "a.quest"), "a.quest");
+        assert.throws(() => scopes.check(page, "b.quest"));
+    }
+    // Claiming less on one page doesn't narrow the next one's.
+    scopes.nextPage(page);
+    scopes.claim(page, ["ifid:abc", "a.quest"]);
+});
+
+test("a later page can claim nothing when the first page claimed nothing", () => {
+    const scopes = new SaveScopes<object>();
+    const page = {};
+    scopes.reset(page);
+    scopes.nextPage(page);
+    assert.throws(() => scopes.claim(page, ["a.quest"]));
+});

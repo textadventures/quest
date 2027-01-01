@@ -84,6 +84,8 @@ Because the frame never reloads, the replay record stays in the player's memory,
 
 Restart and Replay are implemented once, in `wasm-player.js`.
 
+There's now an exception to the frame never reloading: a game with its own `.js` files restarts in a fresh page, because their timers, listeners and top-level `const`s can't be cleared from the old one. The record then goes to the new page through IndexedDB (`restartInFreshPage`). In the pane, the frame posts `ready` again, and the editor answers with a new port and the game as it is now, as it does when the pane moves between layouts.
+
 - **In a new tab** the player shows its own Restart and **Replay to here** buttons, as the design doc says.
 - **In the pane** the player hides them, and the pane's header has Restart, Replay to here, Open in new tab and Close. Its buttons post `restart` and `replay`. The player posts `state` (steps recorded, replaying or not, the turn where output first differed) so the header can enable and label them.
 
