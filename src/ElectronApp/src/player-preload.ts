@@ -21,7 +21,7 @@ import { contextBridge, ipcRenderer } from "electron";
 // electronGameSaves: save/list/load/rename/delete/move, keyed by [gameId, slotIndex]
 // exactly like the IndexedDB store this replaces (see save-store.ts). claim
 // says which games' saves the page uses: the player's own startGame calls it
-// once, before any game script can run, and main refuses a second claim and
+// once on each page, before any game script can run, and main refuses a second claim and
 // any call for a game the claim doesn't name (save-scope.ts). So a game can
 // only touch its own save slots, not another game's (#3268).
 //

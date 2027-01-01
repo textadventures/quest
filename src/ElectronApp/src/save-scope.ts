@@ -11,18 +11,22 @@
 // example claims nothing, since it never saves, so a game there can't claim
 // for itself.
 //
-// A claim belongs to one page, and only the page main loaded when it opened
-// the window may make one (see ipc/gamesave.ts). A game can send its window to
-// another player page, such as /player/?url= with a game it chose, named like
-// the game whose saves it wants, and that page's boot code would claim them;
-// so any later page in the window is locked, and so is every page of an
-// editor Preview.
+// A claim belongs to one page, and the page main loaded when it opened the
+// window decides what the window may ever claim (see ipc/gamesave.ts). A game
+// can send its window to another player page, such as /player/?url= with a game
+// it chose, named like the game whose saves it wants, and that page's boot code
+// would claim them. So a later page may only claim games the first one did:
+// that's all the player needs to restart a game in a fresh page
+// (wasm-player.js's restartInFreshPage), and gives a game nothing it didn't
+// have. Every page of an editor Preview is locked.
 //
 // Kept free of any electron import so test/save-scope.test.ts can run it
 // under plain node. Keyed by an object (the window's WebContents in main), so
 // a closed window's claim goes with it.
 export class SaveScopes<K extends object> {
     private readonly claims = new WeakMap<K, ReadonlySet<string>>();
+    // What the window's first page claimed, once a later page has loaded
+    private readonly limits = new WeakMap<K, ReadonlySet<string>>();
 
     // Records the ids this page may use. Throws if the page has claimed already.
     claim(page: K, gameIds: unknown): void {
@@ -31,6 +35,10 @@ export class SaveScopes<K extends object> {
         }
         if (!Array.isArray(gameIds) || !gameIds.every((id) => typeof id === "string")) {
             throw new Error("Invalid game ids for saves");
+        }
+        const limit = this.limits.get(page);
+        if (limit && !gameIds.every((id) => limit.has(id))) {
+            throw new Error("This window may not use those games' saves");
         }
         this.claims.set(page, new Set(gameIds as string[]));
     }
@@ -47,8 +55,16 @@ export class SaveScopes<K extends object> {
         return gameId;
     }
 
-    // A new page is loading: the old page's claim no longer applies.
+    // The window's first page is loading: it may claim any games.
     reset(page: K): void {
+        this.claims.delete(page);
+        this.limits.delete(page);
+    }
+
+    // A later page is loading in the window: the old page's claim no longer
+    // applies, and the new page may only claim games the first page claimed.
+    nextPage(page: K): void {
+        if (!this.limits.has(page)) this.limits.set(page, this.claims.get(page) ?? new Set());
         this.claims.delete(page);
     }
 

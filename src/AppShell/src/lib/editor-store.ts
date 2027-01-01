@@ -1045,9 +1045,10 @@ let _previewPaneStart: PreviewStart | null = null;
 // a fresh one rather than restarting with the walkthrough's seed, or still recording
 let _previewPaneWalkthrough = false;
 // The pane's frame's link, and whether its game has started yet (its 'state' says so): until then
-// it can't restart, so a Restart waits for it. recording is the walkthrough steps it has recorded
+// it can't restart, so a Restart waits for it. failed: its game couldn't be loaded, so a Restart
+// tries again, with what the author has changed since. recording is the walkthrough steps it has recorded
 // and not yet sent with Stop, kept if the frame goes first.
-let _paneLink: { link: PreviewLink; running: boolean; pendingRestart: boolean; recording: { name: string; steps: string[] } | null } | null = null;
+let _paneLink: { link: PreviewLink; running: boolean; failed: boolean; pendingRestart: boolean; recording: { name: string; steps: string[] } | null } | null = null;
 // Asks the pane to move focus into its frame, as a Preview or a Restart is a click on purpose.
 // The pane clears it once it has.
 export const previewPaneFocusPending = writable(false);
@@ -1259,7 +1260,7 @@ export async function connectPreviewPane(port: MessagePort): Promise<void> {
     }
     if (_paneLink) detachPaneLink();
     const link = portPreviewLink(port);
-    const paneLink: NonNullable<typeof _paneLink> = { link, running: false, pendingRestart: false, recording: null };
+    const paneLink: NonNullable<typeof _paneLink> = { link, running: false, failed: false, pendingRestart: false, recording: null };
     _previewLink = link;
     _paneLink = paneLink;
     const adapter = _adapter;
@@ -1268,9 +1269,12 @@ export async function connectPreviewPane(port: MessagePort): Promise<void> {
         if (data.type === "state") {
             if (_paneLink !== paneLink) return;
             previewPane.update(p => p && { ...p, started: !!data.started, canDebug: !!data.canDebug, canReplay: !!data.canReplay, replaying: !!data.replaying, steps: Number(data.steps) || 0, walkthrough: typeof data.walkthrough === "string" && data.walkthrough ? data.walkthrough : null });
-            if (!data.started) return;
-            if (!paneLink.running && _debuggerWatching) link.post({ type: "debug-watch", on: true });
-            paneLink.running = true;
+            paneLink.failed = !!data.failed;
+            if (!data.started && !paneLink.failed) return;
+            if (data.started) {
+                if (!paneLink.running && _debuggerWatching) link.post({ type: "debug-watch", on: true });
+                paneLink.running = true;
+            }
             if (paneLink.pendingRestart) {
                 paneLink.pendingRestart = false;
                 link.post({ type: "restart" });
@@ -1332,7 +1336,8 @@ const _replayRecordPending = new Map<string, (record: unknown) => void>();
 const REPLAY_RECORD_TIMEOUT_MS = 2000;
 
 function requestPaneReplayRecord(): Promise<unknown> {
-    const link = _paneLink?.running ? _paneLink.link : null;
+    // A game that failed to load on a Replay to here still has the record
+    const link = _paneLink?.running || _paneLink?.failed ? _paneLink.link : null;
     if (!link) return Promise.resolve(null);
     const id = `replay-record-${++_replayRecordSeq}`;
     return new Promise((resolve) => {
@@ -1357,7 +1362,7 @@ export function previewPaneUnmounted(): void {
 // The pane header's buttons. Restart has the player ask for the game as it is now. A player
 // that's still starting restarts once it's running.
 export function restartPreview(): void {
-    if (_paneLink && !_paneLink.running) _paneLink.pendingRestart = true;
+    if (_paneLink && !_paneLink.running && !_paneLink.failed) _paneLink.pendingRestart = true;
     else _previewLink?.post({ type: "restart" });
     previewPaneFocusPending.set(true);
 }

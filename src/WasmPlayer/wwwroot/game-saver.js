@@ -368,8 +368,8 @@ const GameSaver = (() => {
         // Whether this page has claimed a game's saves (Electron only), after which main refuses
         // a claim for any other game, so another game started on this page couldn't save (#3353).
         hasClaimed: () => claimed,
-        // Whether main refused this page's claim: the page claimed already, or main locked it
-        // (a page a game sent its window to, ElectronApp's save-scope.ts). Its game can't save,
+        // Whether main refused this page's claim: the page claimed already, or a game sent its
+        // window to this page for a game of another name (ElectronApp's save-scope.ts). Its game can't save,
         // so Save is turned off (WebPlayer.setCanSave) rather than failing every time.
         claimRefused: () => refused,
     }
