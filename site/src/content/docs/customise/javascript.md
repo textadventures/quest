@@ -33,6 +33,8 @@ The file is loaded into the page before the game starts, so its functions are re
 <javascript src="game.js"/>
 ```
 
+When the player restarts the game or loads a saved game, the page loads again and your file runs again from the start. Timers, event listeners and variables from before are gone, so you don't need to clear them yourself. In Preview, **Restart** and **Replay to here** do the same, and use the latest version of your file.
+
 You might see older games and guides build JavaScript up as a string in `<script>` tags, and add it with `JS.addScript`. That only works in the [classic interface](/customise/classic/), and a `.js` file is far easier to read and edit anyway, as you don't need to escape every quote.
 
 ## Calling JavaScript from the game

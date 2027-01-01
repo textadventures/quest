@@ -50,6 +50,15 @@ const assetVersion = window.QuestVivaVersion || '';
 const assetVersionQuery = assetVersion ? `?v=${encodeURIComponent(assetVersion)}` : '';
 const versioned = (url) => (assetVersionQuery && !url.includes('?') ? url + assetVersionQuery : url);
 
+// Set just before the page reloads to restart the game (restartInFreshPage). The player has chosen
+// to restart, so nothing asks whether to leave the page: not the player UIs' warning about unsaved
+// progress, nor one of the game's own. Added here, before any of those listeners, as Chromium
+// runs a window's beforeunload listeners in the order they were added, capturing or not.
+let reloadingToRestart = false;
+window.addEventListener('beforeunload', event => {
+    if (reloadingToRestart) event.stopImmediatePropagation();
+});
+
 var _audio = null;
 
 // Browsers refuse to play sound on a page nobody has clicked or typed in yet. Every play() on a
@@ -193,7 +202,8 @@ function answerGameRequest(data) {
 // game started with, if any), whether a replay is
 // running, and which step's output first differed on the last replay (null when none did). And
 // started: the game has started, so a 'restart' from the editor can be acted on. Until then the
-// pane holds a Restart back.
+// pane holds a Restart back, unless the game failed to load (failed): a restart then tries again,
+// with the game as the author has changed it since.
 let lastPreviewState = null;
 function postPreviewState() {
     if (!embedded || !currentIsPreview || !editorChannel) return;
@@ -202,6 +212,7 @@ function postPreviewState() {
         editor: editorLinkId,
         canDebug: currentCanDebug,
         started: previewStarted,
+        failed: previewFailed,
         steps: inputStepCount(),
         walkthrough: replayBase,
         canReplay: canReplay(),
@@ -267,6 +278,8 @@ let resourceRoot = null;
 // For a game that came in a .zip (openZippedGame): gives the data: URL of a file from the zip, or
 // null when it isn't there.
 let zipResourceUrl = null;
+// That .zip, for a restart in a fresh page to find the files in again (restartInFreshPage).
+let zipBytes = null;
 
 // ── Walkthrough recording/playback status banner ────────────────────────────
 // Drives the #qv-recording banner (element ids kept as-is from the original
@@ -391,7 +404,11 @@ function updateWalkthroughStatusUi() {
     }
 }
 
+// A Preview that Record started, until it's recording: any steps the walkthrough has already play first.
+let recordingToCome = false;
+
 function beginRecording(name) {
+    recordingToCome = false;
     walkthroughStatusMode = 'record';
     recordWalkthroughName = name;
     recordedSteps = [];
@@ -519,6 +536,7 @@ window.addEventListener('pagehide', () => {
 // and never reassigned by a slot/file load.
 let originalGameBytes = null;
 let originalGameFilename = null;
+let originalGameIdOverride = null; // as given to startGame
 // Bytes for every custom (non-built-in) Included Library the game's <include ref="..."/>
 // elements need — see startGame's adjacentFiles param. Re-staged via stageAdjacentFiles()
 // before every Bridge.Initialise/InitialiseWithSave call (initial boot and restartGameCore
@@ -746,6 +764,10 @@ function preloadImageSize(url) {
     });
 }
 
+// The game's .js files that came over editorChannel, by name, as data: URLs. A fresh page the game
+// restarts in (restartInFreshPage) uses these if the editor or the Play tab has gone by then.
+let handedScripts = {};
+
 async function getResourceUrl(name) {
     if (zipResourceUrl) return await zipResourceUrl(name) ?? name;
     if (resourceRoot) {
@@ -756,11 +778,17 @@ async function getResourceUrl(name) {
         if (PRELOADABLE_IMAGE.test(name)) await preloadImageSize(url);
         return url;
     }
-    if (!editorChannel) return Promise.resolve(name);
+    const handedScript = Object.hasOwn(handedScripts, name) ? handedScripts[name] : null;
+    if (!editorChannel || (editorLinkClosed && handedScript)) return handedScript ?? name;
     return new Promise(resolve => {
         const id = crypto.randomUUID();
         const timeoutId = window.setTimeout(() => {
             pendingResources.delete(id);
+            if (handedScript) {
+                console.warn(`[Quest] Nothing answered for "${name}", so the game uses the copy it had before it restarted`);
+                resolve(handedScript);
+                return;
+            }
             // The subsequent fetch of the bare filename will very likely also
             // fail (and the browser will log that on its own) — but that
             // failure alone won't explain itself, so name the actual cause
@@ -772,6 +800,10 @@ async function getResourceUrl(name) {
             window.clearTimeout(timeoutId);
             // null: the host doesn't have the file. The bare name fails to load as it would after
             // the timeout, and whatever asked for it reports that (a <javascript> file, #3346).
+            if (/\.m?js$/i.test(name)) {
+                if (dataUrl) handedScripts[name] = dataUrl;
+                else delete handedScripts[name];
+            }
             resolve(dataUrl ?? name);
         });
         editorChannel.postMessage({ type: 'resource-request', name, id, editor: editorLinkId });
@@ -1015,6 +1047,7 @@ async function beginBehindStartScreen() {
     document.removeEventListener('pointerdown', playBlockedMedia, { capture: true });
     document.removeEventListener('keydown', playBlockedMedia, { capture: true });
     gate.style.display = 'flex';
+    hideFreshPageRestarting();
     button.focus();
     reportProgress('begin');
     const beginShownAt = performance.now();
@@ -1455,6 +1488,10 @@ function addPaperScript() {
 // script tag still only truly executes once per document, same as normal
 // page-load semantics.
 //
+// Once one of them has run, a restart loads a fresh page instead (restartInFreshPage), where none
+// of this matters. It's for the restarts that still stay in the page: one while a walkthrough is
+// being recorded, or in a browser that can't store the game for the fresh page.
+//
 // A restart also wipes and rebuilds the whole player chrome first (see
 // WasmPlayer's swapInPlayerUi()), so by the
 // time Initialise() re-registers scripts against that fresh DOM, the
@@ -1473,6 +1510,16 @@ var _loadedExternalScripts = new Set();
 // until its first request settles.
 var _stalledExternalScripts = new Set();
 
+// Whether one of the game's own scripts has run in this page, whatever it did: its timers, its
+// listeners and its top-level const, let and class all last as long as the page does, so the game
+// then restarts in a fresh one (see restartInFreshPage).
+let gameScriptHasRun = false;
+
+// In a fresh page a game restarted in: the scripts that were still stalled in the page before it,
+// which get STALLED_SCRIPT_RETRY_MS each rather than a full wait again.
+let stalledBeforeRestart = new Set();
+const STALLED_SCRIPT_RETRY_MS = 1000;
+
 // timeoutMs: how long it may take before it rejects, and the game starts without it. The bridge
 // works it out (WasmPlayerBridge.AddGameResourcesAsync), for a server that takes the request and
 // then never answers, which fires neither load nor error.
@@ -1480,6 +1527,7 @@ function addExternalScript(url, timeoutMs) {
     if (_loadedExternalScripts.has(url)) return Promise.resolve();
     if (_stalledExternalScripts.has(url)) return Promise.reject(new Error(`Timed out loading script: ${url}`));
     _loadedExternalScripts.add(url);
+    if (stalledBeforeRestart.has(url)) timeoutMs = Math.min(timeoutMs, STALLED_SCRIPT_RETRY_MS);
 
     return new Promise((resolve, reject) => {
         const script = document.createElement("script");
@@ -1493,6 +1541,8 @@ function addExternalScript(url, timeoutMs) {
         script.src = url;
         script.onload = () => {
             window.clearTimeout(timeoutId);
+            gameScriptHasRun = true;
+            stalledBeforeRestart.delete(url);
             if (timedOut) {
                 // It arrived after the game went on without it, and it runs anyway. Removing the
                 // element wouldn't stop that (the browser runs a script whose fetch has started),
@@ -1722,6 +1772,8 @@ let currentIsPreview = false;
 let currentCanDebug = false;
 // Whether this session's game has started (after the start screen), for postPreviewState
 let previewStarted = false;
+// and whether it failed to load instead
+let previewFailed = false;
 // True when the game came from files the player picked (the start screen's file picker, or the
 // Play tab's): see showGameLoadError's hint about choosing a game's library files too.
 let gameFromPickedFiles = false;
@@ -1793,6 +1845,7 @@ function preloadRuntime() {
 async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, isPreview = false, recordWalkthrough = null, runWalkthrough = null, adjacentFiles = null, allowDebug = false, seed = null, replayRecord = null) {
     currentIsPreview = isPreview;
     currentAllowDebug = allowDebug;
+    recordingToCome = !!recordWalkthrough;
     window.QuestGamepad?.reset();
     prefetchPlayerUi(playerUiOverride() ?? (isPreview ? 'v2' : 'legacy'));
     const builder = await loadRuntimeBuilder();
@@ -1924,6 +1977,11 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
                 pendingResources.delete(data.id);
             } else if (data.type === 'interface' && isPreview) {
                 queueInterfaceChanges(data.attributes);
+            } else if (data.type === 'game' && isPreview && data.requestId == null) {
+                // The answer to 'ready', after resumeRestart stopped waiting for it: too late for the
+                // game, but it says which link this is.
+                editorLinkId = data.editor ?? null;
+                postPreviewState();
             } else if (data.type === 'game' && isPreview) {
                 answerGameRequest(data);
             } else if (data.type === 'closed' && isPreview) {
@@ -1981,7 +2039,18 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
         // pickers; just show the error, editor-style.
         showGameLoadError(errors, !bc, gameFromPickedFiles);
         reportProgress('failed', errors.join(' ') || 'Unknown error');
+        if (isPreview) {
+            previewFailed = true;
+            // What it was going to replay is still the record, so Replay to here can try again once
+            // the author has fixed the game.
+            if (replayRecord) {
+                bugReportSteps = replayRecord.steps;
+                replayBase = replayRecord.walkthrough;
+                recordSeed = replayRecord.seed;
+            }
+        }
         if (replayRecord) endReplay();
+        postPreviewState();
         return false;
     }
     resetBugReportSteps(!!saveBytes);
@@ -2024,6 +2093,7 @@ async function initWasmPlayer(gameBytes, filename, bc = null, saveBytes = null, 
     // to reveal the game UI underneath.
     bootStartScreenEl?.remove();
     bootStartScreenEl = null;
+    hideFreshPageRestarting();
 
     reportProgress('started');
     previewStarted = true;
@@ -2163,18 +2233,21 @@ function normaliseOutput(text) {
 async function replayToHere() {
     if (!canReplay()) return;
     beginReplay(bugReportSteps, replayBase);
-    await runReplay(() => restartGame(null, { seed: recordSeed }));
+    await runReplay(() => restartGame(null, { seed: recordSeed, replaying: true }));
 }
 
 // What Replay to here would replay, for a Preview moving from the editor's pane to a tab of its
 // own (editor-store.ts's previewInWasmPlayer), which starts by replaying it: null when Replay to
 // here couldn't replay it either.
 function currentReplayRecord() {
-    if (!canReplay()) return null;
+    return canReplay() ? replayRecordOf(bugReportSteps, replayBase) : null;
+}
+
+function replayRecordOf(steps, walkthrough) {
     return {
         seed: recordSeed,
-        walkthrough: replayBase,
-        steps: bugReportSteps.map(({ text, command, elapsedTime, metadata, output }) => ({ text, command: !!command, elapsedTime: elapsedTime ?? 0, metadata: metadata ?? null, output: output ?? '' })),
+        walkthrough,
+        steps: steps.map(({ text, command, elapsedTime, metadata, output }) => ({ text, command: !!command, elapsedTime: elapsedTime ?? 0, metadata: metadata ?? null, output: output ?? '' })),
     };
 }
 
@@ -2326,7 +2399,8 @@ async function restartFromEditor() {
 }
 
 // Returns whether the game started. options.seed is the random seed to start it with, once only
-// (Replay to here).
+// (Replay to here). options.replaying: the restart is Replay to here's, so a fresh page goes on to
+// replay. Any other restart ends a replay that's running.
 async function restartGame(saveBytes, options = {}) {
     if (restartInProgress) return false;
     restartInProgress = true;
@@ -2354,7 +2428,7 @@ window.RestartGame = () => {
     setTimeout(() => restartGame(null), 0);
 };
 
-async function restartGameCore(saveBytes, { seed = null } = {}) {
+async function restartGameCore(saveBytes, { seed = null, replaying = false } = {}) {
     document.getElementById('qv-saves')?.close();
 
     // Bridge.Initialise/Begin re-run the whole game's startup (Bridge.Initialise
@@ -2371,14 +2445,18 @@ async function restartGameCore(saveBytes, { seed = null } = {}) {
 
     try {
         // A Preview starts again from the game as it is in the editor now (see requestGameFromEditor).
-        const fromEditor = saveBytes ? null : await requestGameFromEditor();
-        if (fromEditor) {
-            originalGameBytes = fromEditor.bytes;
-            originalGameFilename = fromEditor.filename ?? originalGameFilename;
-            originalAdjacentFiles = fromEditor.adjacentFiles ?? null;
-            applyGameSeed(fromEditor.seed);
-        }
+        // The Preview pane sends the game to every page its frame loads, so a fresh page there
+        // gets it that way.
+        const freshPage = needsFreshPage();
+        const sentToFreshPage = freshPage && currentIsPreview && window.parent !== window;
+        if (!saveBytes && !sentToFreshPage) await takeGameFromEditor();
         await whenNoTurnInFlight();
+        if (freshPage) {
+            if (await restartInFreshPage(saveBytes, replaying)) return await new Promise(() => {}); // the page is going
+            if (!saveBytes && sentToFreshPage) await takeGameFromEditor();
+            // One of the game's timers may have started a turn meanwhile.
+            await whenNoTurnInFlight();
+        }
 
         // The last game's sound: when a synchronous one ended, it would end a wait in the new game.
         stopSound();
@@ -2437,13 +2515,232 @@ async function restartGameCore(saveBytes, { seed = null } = {}) {
     }
 }
 
+async function takeGameFromEditor() {
+    const fromEditor = await requestGameFromEditor();
+    if (!fromEditor) return;
+    originalGameBytes = fromEditor.bytes;
+    originalGameFilename = fromEditor.filename ?? originalGameFilename;
+    originalAdjacentFiles = fromEditor.adjacentFiles ?? null;
+    applyGameSeed(fromEditor.seed);
+}
+
+// ── Restarting in a fresh page ───────────────────────────────────────────────
+// A game's own .js files leave things in the page that nothing can take away again: timers,
+// listeners, global variables. Restarting such a game in the same page left the last game's timers
+// calling ASLEvent in the new one, one more set with each restart, and a file with a top-level
+// const, let or class didn't run again at all ("Identifier 'x' has already been declared"). So once
+// one of its scripts has run, a game restarts by reloading the page. Loading a save and Replay to
+// here restart the game too, so they do the same. Every other game keeps the quicker restart in
+// the page.
+//
+// The page can't simply start again from its address: a game from a file or the editor isn't
+// there, and one that is may have changed, or count as another play. So the game goes to the new
+// page through IndexedDB, with the save or the steps to replay. In the desktop app every player
+// window shares that database, so the record is encrypted, with a key only this window has
+// (history.state, which outlasts a reload): a game in another window can't read the game, or put
+// one of its own there. A browser has no crypto.subtle on a plain http:// site, and the record isn't
+// encrypted there. Nothing is lost by that: games there share their saves already.
+const RESTART_DB = 'quest-restart';
+const RESTART_STORE = 'restarts';
+// A record is read as soon as the page reloads, so one this old was left by a page that closed first.
+const RESTART_RECORD_MAX_AGE_MS = 60_000;
+const PAGE_CHECK_TIMEOUT_MS = 5000;
+// For the editor's pane to answer the fresh page, which takes it a while for a big game: it saves the
+// game and reads its libraries first. Only then does the page go on with the game it had.
+const PANE_ANSWER_TIMEOUT_MS = 30_000;
+
+// Not while recording a walkthrough, or about to: the recording is in this page. A Preview that
+// failed to load always does, as its page has no game to restart.
+function needsFreshPage() {
+    return previewFailed || (gameScriptHasRun && !recordingToCome && walkthroughStatusMode !== 'record');
+}
+
+// Runs use(store) on the restart records, and resolves to its request's result once it's stored.
+async function withRestartStore(use) {
+    const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open(RESTART_DB, 1);
+        request.onupgradeneeded = () => request.result.createObjectStore(RESTART_STORE);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+    try {
+        return await new Promise((resolve, reject) => {
+            const transaction = db.transaction(RESTART_STORE, 'readwrite');
+            const request = use(transaction.objectStore(RESTART_STORE));
+            transaction.oncomplete = () => resolve(request.result);
+            transaction.onerror = transaction.onabort = () => reject(transaction.error);
+        });
+    } finally {
+        db.close();
+    }
+}
+
+// One array of bytes: the length of the JSON, the JSON (details, and each file's name and length),
+// then the files.
+function packRestart(details, files) {
+    const json = new TextEncoder().encode(JSON.stringify({ details, files: files.map(([name, bytes]) => [name, bytes.length]) }));
+    const packed = new Uint8Array(4 + json.length + files.reduce((total, [, bytes]) => total + bytes.length, 0));
+    new DataView(packed.buffer).setUint32(0, json.length);
+    packed.set(json, 4);
+    let offset = 4 + json.length;
+    for (const [, bytes] of files) {
+        packed.set(bytes, offset);
+        offset += bytes.length;
+    }
+    return packed;
+}
+
+function unpackRestart(packed) {
+    let offset = 4 + new DataView(packed.buffer, packed.byteOffset).getUint32(0);
+    const { details, files } = JSON.parse(new TextDecoder().decode(packed.subarray(4, offset)));
+    return { details, files: files.map(([name, length]) => [name, packed.slice(offset, offset += length)]) };
+}
+
+// Stores what the new page needs and reloads. Resolves to false, with this page as it was, if the
+// browser won't store it (a private window, or no space left), or the page can't be loaded again
+// (the player is offline, or `qv preview` has stopped), when reloading would lose the game.
+async function restartInFreshPage(saveBytes, replaying) {
+    const details = {
+        filename: originalGameFilename,
+        gameIdOverride: originalGameIdOverride,
+        isPreview: currentIsPreview,
+        allowDebug: currentAllowDebug,
+        pickedFiles: gameFromPickedFiles,
+        resourceRoot,
+        seed: keptSeed,
+        replay: replaying ? replayRecordOf(replay.steps, replay.walkthrough) : null,
+        editorLinkId,
+        editorLinkClosed,
+        debuggerOpen: !!document.getElementById('questVivaDebugger')?.open,
+        scripts: handedScripts,
+        stalledScripts: [...new Set([...stalledBeforeRestart, ..._stalledExternalScripts])],
+    };
+    const files = [['game', originalGameBytes]];
+    if (saveBytes) files.push(['save', saveBytes]);
+    if (zipBytes) files.push(['zip', zipBytes]);
+    for (const [name, bytes] of Object.entries(originalAdjacentFiles ?? {})) files.push([`adjacent:${name}`, bytes]);
+
+    try {
+        const page = await fetch(window.location.href, { cache: 'no-store', signal: AbortSignal.timeout(PAGE_CHECK_TIMEOUT_MS) });
+        page.body?.cancel().catch(() => {});
+        if (!page.ok) throw new Error(`The page can't be loaded again: HTTP ${page.status}`);
+        let data = packRestart(details, files);
+        const ticket = { id: crypto.getRandomValues(new Uint32Array(4)).join('-'), key: null, iv: null };
+        if (crypto.subtle) {
+            ticket.key = crypto.getRandomValues(new Uint8Array(32));
+            ticket.iv = crypto.getRandomValues(new Uint8Array(12));
+            const key = await crypto.subtle.importKey('raw', ticket.key, 'AES-GCM', false, ['encrypt']);
+            data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: ticket.iv }, key, data));
+        }
+        await withRestartStore(store => {
+            store.openCursor().onsuccess = ({ target: { result: cursor } }) => {
+                if (!cursor) return;
+                if (!(Date.now() - cursor.value.created < RESTART_RECORD_MAX_AGE_MS)) cursor.delete();
+                cursor.continue();
+            };
+            return store.put({ created: Date.now(), data }, ticket.id);
+        });
+        history.replaceState({ ...history.state, questRestart: ticket }, '');
+    } catch (err) {
+        console.warn('[Quest] Could not restart the game in a fresh page, so what its own scripts left in this one stays', err);
+        // No game in this page to go back to, and the editor's pane sends the game to a new one.
+        if (!previewFailed) return false;
+    }
+    reloadingToRestart = true;
+    window.location.reload();
+    return true;
+}
+
+// The restart this page was loaded for, if any. Taken once, so a later refresh starts the page as
+// its address says.
+const restartTicket = (() => {
+    const { questRestart, ...rest } = history.state ?? {};
+    if (!questRestart) return null;
+    history.replaceState(Object.keys(rest).length ? rest : null, '');
+    return questRestart;
+})();
+
+async function readRestart({ id, key, iv }) {
+    let record = null;
+    await withRestartStore(store => {
+        const request = store.get(id);
+        request.onsuccess = () => {
+            record = request.result;
+            store.delete(id);
+        };
+        return request;
+    });
+    if (!record) throw new Error('The restarted game is no longer stored');
+    if (!key) return unpackRestart(record.data);
+    const aesKey = await crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['decrypt']);
+    return unpackRestart(new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, record.data)));
+}
+
+// Starts the game restartInFreshPage stored, in the page it loaded.
+async function resumeRestart({ details, files }) {
+    const file = name => files.find(([fileName]) => fileName === name)?.[1] ?? null;
+    let bytes = file('game');
+    let filename = details.filename;
+    const libraries = files.filter(([name]) => name.startsWith('adjacent:')).map(([name, data]) => [name.slice('adjacent:'.length), data]);
+    let adjacentFiles = libraries.length ? Object.fromEntries(libraries) : null;
+    resourceRoot = details.resourceRoot;
+    gameFromPickedFiles = details.pickedFiles;
+    stalledBeforeRestart = new Set(details.stalledScripts);
+    handedScripts = details.scripts;
+    zipBytes = file('zip');
+    if (zipBytes) zipResourceUrl = (await openZippedGame(zipBytes)).resourceUrl;
+
+    // The link the game's pictures, sounds and scripts come over, as the boot branches below set it up.
+    const params = new URLSearchParams(window.location.search);
+    const handoff = params.get('handoff');
+    let link = null;
+    if (details.isPreview) {
+        editorLinkId = details.editorLinkId;
+        editorLinkClosed = details.editorLinkClosed;
+        if (window.parent !== window) {
+            // The pane gives the new page a link of its own, and the game as it is now over it.
+            const sent = await Promise.race([
+                connectToPreviewPane().then(port => {
+                    // Kept even if the game doesn't come in time: the game's files do come over it.
+                    link = port;
+                    return new Promise(resolve => listenForGame(port, resolve));
+                }),
+                new Promise(resolve => setTimeout(resolve, PANE_ANSWER_TIMEOUT_MS, null)),
+            ]);
+            editorLinkClosed = !link;
+            if (sent) {
+                ({ bytes, filename } = sent);
+                adjacentFiles = sent.adjacentFiles ?? null;
+            }
+        } else if (handoff) {
+            link = new BroadcastChannel(`quest-preview:${handoff}`);
+        }
+    } else if (params.get('source') === 'local') {
+        if (window.electronLocalGame) link = electronLocalGameLink();
+        else if (handoff) link = new BroadcastChannel(`quest-play-local:${handoff}`);
+    } else if (params.get('source') === 'qv') {
+        reloadWhenQvSaysSo();
+    }
+
+    const started = await startGame(bytes, filename, link, details.gameIdOverride, details.isPreview, null, null,
+        adjacentFiles, details.allowDebug, details.seed, details.replay, { saveBytes: file('save') });
+    if (started && details.debuggerOpen && currentCanDebug) await openDebugger();
+}
+
+// The fresh page shows "Restarting…" from its first paint (index.html's head script adds the
+// class), in place of the start screen, until the game has started or has something to say there.
+function hideFreshPageRestarting() {
+    document.documentElement.classList.remove('qv-restart-page');
+}
+
 // Wraps initWasmPlayer with the boot-time "Continue / New Game" prompt: if
 // saves already exist for this game, ask before committing to either the
 // fresh game or a chosen save. Used by all boot entry points below.
-async function startGame(bytes, filename, bc = null, gameIdOverride = null, isPreview = false, recordWalkthrough = null, runWalkthrough = null, adjacentFiles = null, allowDebug = false, seed = null, replayRecord = null) {
+async function startGame(bytes, filename, bc = null, gameIdOverride = null, isPreview = false, recordWalkthrough = null, runWalkthrough = null, adjacentFiles = null, allowDebug = false, seed = null, replayRecord = null, restart = null) {
     originalGameBytes = bytes;
     originalGameFilename = filename;
     originalAdjacentFiles = adjacentFiles;
+    originalGameIdOverride = gameIdOverride;
     // gameIdOverride lets callers with a stronger identity than the filename
     // (e.g. the Text Adventures API's stable game id) use it instead. Otherwise
     // the game's IFID, if it has one (see "Save key" above).
@@ -2466,13 +2763,15 @@ async function startGame(bytes, filename, bc = null, gameIdOverride = null, isPr
         console.warn('Could not claim this game\'s saves:', err);
     }
 
-    let saveBytes = null;
+    // restart is for a game restarting in a fresh page (resumeRestart): the player has already said
+    // whether it starts from the beginning or from a save.
+    let saveBytes = restart?.saveBytes ?? null;
     // Editor-preview sessions (isPreview) are excluded, same rationale as
     // setCanSave's call site below: saving/loading is intentionally not part
     // of the preview experience, so there's nothing to prompt about here
     // either. A source=local play session goes through this same code path
     // as a real play session and should get the boot prompt.
-    if (!isPreview && !demo) {
+    if (!isPreview && !demo && !restart) {
         if (gameId !== fileNameKey && !gameIdOverride) {
             try {
                 await moveSavesToGameKey(fileNameKey, gameId);
@@ -3798,6 +4097,7 @@ function savesClaimedHere() {
 }
 
 function showError(downloadUrl, isLocalFile, error) {
+    hideFreshPageRestarting();
     const pickers = document.getElementById('qv-pickers');
     const msg = document.getElementById('qv-loading-msg');
     const errorEl = document.getElementById('qv-error');
@@ -3881,6 +4181,7 @@ function showError(downloadUrl, isLocalFile, error) {
 // EditorController.cs's "Failed to load game due to the following errors:"),
 // with a blank line between the header and the error message.
 function showGameLoadError(errors, showPickers = true, fromPickedFiles = false) {
+    hideFreshPageRestarting();
     document.documentElement.classList.remove('qv-booting');
     // Desktop: no pickers on a page that has claimed its saves (savesClaimedHere).
     const playTabHint = savesClaimedHere() ? PLAY_TAB_HINT : null;
@@ -3976,9 +4277,9 @@ function isZipFile(filename) {
 // resourceUrl finds its pictures and sounds in the zip. Throws an error with noGameInZip set when
 // there's no game to play. textadventures.co.uk decides which forum attachments get a Play button
 // by the same rules (ForumAttachmentGames), so change both together.
-async function openZippedGame(zipBytes) {
+async function openZippedGame(zip) {
     const depth = path => path.split('/').length;
-    const files = (readZipDirectory(zipBytes) ?? [])
+    const files = (readZipDirectory(zip) ?? [])
         // A Mac may write an accented letter as a letter and an accent, where the game has one character
         .map(({ name, read }) => ({ path: name.replaceAll('\\', '/').normalize('NFC'), read }))
         // Finder adds a __MACOSX folder and ._ files when it zips a folder
@@ -4068,6 +4369,7 @@ function wireStartScreen() {
             }
             gameFromPickedFiles = true;
             zipResourceUrl = null;
+            zipBytes = null;
             await startGame(picked.bytes, picked.filename, null, null, false, null, null, picked.adjacentFiles);
         } catch {
             showError(null, true);
@@ -4088,6 +4390,7 @@ function wireStartScreen() {
             try { gameFolder = new URL('.', fetched.finalUrl).href; } catch { /* a blob: or data: URL has no folder */ }
             const libraries = zipped?.adjacentFiles ?? await fetchAslLibraries(bytes, filename, gameFolder);
             zipResourceUrl = zipped?.resourceUrl ?? null;
+            zipBytes = zipped ? fetched.bytes : null;
             const ok = await startGame(bytes, filename, null, null, false, null, null, libraries);
             // Don't persist the URL if the game itself failed to load — the
             // engine error is already on screen, and keeping the URL would make
@@ -4178,9 +4481,82 @@ async function fetchAslLibraries(bytes, filename, root) {
 
 // ── Boot ─────────────────────────────────────────────────────────────────────
 
-(function () {
+// Calls start once the page has been parsed, which it already has when bootFromAddress runs after all
+// because a restart's stored game couldn't be read.
+function whenPageParsed(start) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+    else start();
+}
+
+// The editor's Preview pane: says this frame is ready, and resolves to the MessagePort that the page
+// around it answers with.
+function connectToPreviewPane() {
+    return new Promise(resolve => {
+        window.addEventListener('message', function takePort(event) {
+            if (event.source !== window.parent || event.data?.type !== 'preview-port' || !event.ports[0]) return;
+            window.removeEventListener('message', takePort);
+            resolve(event.ports[0]);
+        });
+        window.parent.postMessage({ type: 'ready' }, '*');
+    });
+}
+
+// Waits on a link to the editor for the game it sends in answer to 'ready'.
+function listenForGame(link, start) {
+    link.onmessage = ({ data }) => {
+        // An answer to another Preview's restart has a requestId: this Preview waits for the
+        // answer to its 'ready'.
+        if (data.type !== 'game' || data.requestId != null) return;
+        link.onmessage = null;
+        editorLinkId = data.editor ?? null;
+        start(data);
+    };
+}
+
+// `qv preview` sends 'reload' when a file in the game's folder changes.
+function reloadWhenQvSaysSo() {
+    new EventSource('qv/events').addEventListener('reload', () => window.location.reload());
+}
+
+// Stands in for the Play tab's channel in the desktop app: answers the player's resource requests
+// from main (player-preload.ts's electronLocalGame).
+function electronLocalGameLink() {
+    const link = {
+        onmessage: null,
+        postMessage(message) {
+            if (message?.type !== 'resource-request') return;
+            window.electronLocalGame.getResource(message.name)
+                .then(file => file ? blobToDataUrl(new Blob([file.bytes], { type: file.type || 'application/octet-stream' })) : null, () => null)
+                .then(dataUrl => link.onmessage?.({ data: { type: 'resource-response', id: message.id, dataUrl } }));
+        },
+        close() {},
+    };
+    return link;
+}
+
+if (restartTicket) {
+    preloadRuntime();
+    readRestart(restartTicket).then(restart => whenPageParsed(async () => {
+        showLoading(); // behind "Restarting…"
+        try {
+            await resumeRestart(restart);
+        } catch (err) {
+            console.error('[Quest] Failed to restart the game', err);
+            showError(null, false, err);
+        }
+    }), err => {
+        console.warn('[Quest] Could not read the game to restart, so the page starts as usual', err);
+        hideFreshPageRestarting();
+        bootFromAddress();
+    });
+} else {
+    bootFromAddress();
+}
+
+// Starts the game the page's address names, or the start screen.
+function bootFromAddress() {
     if (window.location.protocol === 'file:') {
-        document.addEventListener('DOMContentLoaded', showFileProtocolError);
+        whenPageParsed(showFileProtocolError);
         return;
     }
 
@@ -4195,7 +4571,7 @@ async function fetchAslLibraries(bytes, filename, root) {
             progressUrl = `${apiRoot}gameprogress/${encodeURIComponent(id)}`;
             reportProgress('failed', `Unsupported browser: ${unsupported}`);
         }
-        document.addEventListener('DOMContentLoaded', showUnsupportedBrowserError);
+        whenPageParsed(showUnsupportedBrowserError);
         return;
     }
 
@@ -4208,7 +4584,7 @@ async function fetchAslLibraries(bytes, filename, root) {
         preloadRuntime();
         const bytes = Uint8Array.from(atob(window.QuestVivaEmbeddedGame), c => c.charCodeAt(0));
         const filename = window.QuestVivaEmbeddedGameFilename || 'game.quest';
-        document.addEventListener('DOMContentLoaded', async () => {
+        whenPageParsed(async () => {
             showLoading();
             await startGame(bytes, filename);
         });
@@ -4225,26 +4601,14 @@ async function fetchAslLibraries(bytes, filename, root) {
         // Preview pane (a frame) posts 'ready' to the page around it, which answers with a
         // MessagePort ('preview-port') and sends the game over that: a port reaches only this
         // frame, and works across origins too (docs/preview-pane-and-replay.md, decision 1).
-        const listenForGame = (bc) => bc.onmessage = async ({ data }) => {
-            // An answer to another Preview's restart has a requestId: this Preview waits for the
-            // answer to its 'ready'.
-            if (data.type === 'game' && data.requestId == null) {
-                bc.onmessage = null;
-                editorLinkId = data.editor ?? null;
-                await startGame(data.bytes, data.filename, bc, null, true, data.recordWalkthrough ?? null, data.runWalkthrough ?? null, data.adjacentFiles ?? null, false, data.seed ?? null, data.replay ?? null);
-            }
-        };
+        const start = (link) => listenForGame(link, data => startGame(data.bytes, data.filename, link, null, true,
+            data.recordWalkthrough ?? null, data.runWalkthrough ?? null, data.adjacentFiles ?? null, false, data.seed ?? null, data.replay ?? null));
         if (window.parent !== window) {
             // Before the port comes, on purpose: the editor's pane answers 'ready' at once, and the
             // download overlaps the handoff. A page that frames the player and sends nothing
             // costs a download, as it could by framing a ?url= game.
             preloadRuntime();
-            window.addEventListener('message', function takePort(event) {
-                if (event.source !== window.parent || event.data?.type !== 'preview-port' || !event.ports[0]) return;
-                window.removeEventListener('message', takePort);
-                listenForGame(event.ports[0]);
-            });
-            window.parent.postMessage({ type: 'ready' }, '*');
+            connectToPreviewPane().then(start);
         } else {
             // Named after the token the editor put in this page's URL (editor-store.ts's
             // previewChannelName, #3359), so a game in another window of this origin can't ask for
@@ -4259,7 +4623,7 @@ async function fetchAslLibraries(bytes, filename, root) {
             preloadRuntime();
             const bc = new BroadcastChannel(`quest-preview:${handoff}`);
             bc.postMessage({ type: 'ready' });
-            listenForGame(bc);
+            start(bc);
         }
         return;
     }
@@ -4285,29 +4649,19 @@ async function fetchAslLibraries(bytes, filename, root) {
             // While main reads the game, on purpose: it nearly always has one, and the download
             // overlaps the read. If it hasn't, the window says so after a download it didn't need.
             preloadRuntime();
-            const local = window.electronLocalGame;
-            const link = {
-                onmessage: null,
-                postMessage(message) {
-                    if (message?.type !== 'resource-request') return;
-                    local.getResource(message.name)
-                        .then(file => file ? blobToDataUrl(new Blob([file.bytes], { type: file.type || 'application/octet-stream' })) : null, () => null)
-                        .then(dataUrl => link.onmessage?.({ data: { type: 'resource-response', id: message.id, dataUrl } }));
-                },
-                close() {},
-            };
+            const link = electronLocalGameLink();
             (async () => {
                 let game = null;
                 let failure = null;
                 try {
-                    game = await local.get();
+                    game = await window.electronLocalGame.get();
                 } catch (err) {
                     // The file has gone, or can't be read: say why. (Electron prefixes the main
                     // process's error with where it came from.)
                     failure = String(err?.message ?? err).replace(/^Error invoking remote method '[^']*': (Error: )?/, '');
                 }
                 if (document.readyState === 'loading') {
-                    await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+                    await new Promise(whenPageParsed);
                 }
                 if (!game) {
                     // Not the browser's "the Play tab went away": in the desktop app nothing else
@@ -4392,9 +4746,9 @@ async function fetchAslLibraries(bytes, filename, root) {
         })();
         resourceRoot = 'game/';
 
-        new EventSource('qv/events').addEventListener('reload', () => window.location.reload());
+        reloadWhenQvSaysSo();
 
-        document.addEventListener('DOMContentLoaded', async () => {
+        whenPageParsed(async () => {
             showLoading();
             try {
                 const { bytes, filename, adjacentFiles } = await gamePromise;
@@ -4442,7 +4796,7 @@ async function fetchAslLibraries(bytes, filename, root) {
             return { bytes, filename, adjacentFiles };
         })();
 
-        document.addEventListener('DOMContentLoaded', async () => {
+        whenPageParsed(async () => {
             showLoading();
             try {
                 const { bytes, filename, adjacentFiles } = await gamePromise;
@@ -4465,10 +4819,12 @@ async function fetchAslLibraries(bytes, filename, root) {
         try { absoluteGameUrl = new URL(gameUrl, window.location.href).href; } catch { /* fetch reports it */ }
         const gamePromise = (async () => {
             const fetched = await fetchGameBytes(absoluteGameUrl);
-            return isZipFile(fetched.filename) ? openZippedGame(fetched.bytes) : fetched;
+            if (!isZipFile(fetched.filename)) return fetched;
+            zipBytes = fetched.bytes;
+            return openZippedGame(fetched.bytes);
         })();
 
-        document.addEventListener('DOMContentLoaded', async () => {
+        whenPageParsed(async () => {
             showLoading();
             try {
                 const { bytes, filename, finalUrl, adjacentFiles: zippedFiles, resourceUrl } = await gamePromise;
@@ -4495,5 +4851,5 @@ async function fetchAslLibraries(bytes, filename, root) {
     }
 
     // No game specified — show start screen and wire up controls.
-    document.addEventListener('DOMContentLoaded', wireStartScreen);
-})();
+    whenPageParsed(wireStartScreen);
+}

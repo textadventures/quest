@@ -37,6 +37,11 @@
                 || window.QuestVivaConfig?.defaultGameUrl) {
                 document.documentElement.classList.add('qv-booting');
             }
+            // A restart that loaded this page (restartInFreshPage in wasm-player.js): show
+            // "Restarting…" again at once, as the page before it did.
+            if (history.state?.questRestart) {
+                document.documentElement.classList.add('qv-restart-page');
+            }
             // Embedded mode (see `embedded` in wasm-player.js), set here so the start screen
             // never paints with its branding.
             if (params.get('embed') === '1') {
@@ -51,6 +56,7 @@
     <style type="text/css">
         html.qv-booting #qv-pickers { display: none; }
         html.qv-booting #qv-loading-msg { display: flex; }
+        html.qv-restart-page #qv-restarting { display: flex; }
     </style>
     <!-- The player UI a game plays on (legacy/ or v2/) isn't loaded here: wasm-player.js loads
          just the one the game gets, once it's known (see preparePlayerUi), and puts its

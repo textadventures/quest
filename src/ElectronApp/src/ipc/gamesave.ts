@@ -25,12 +25,12 @@ function sameUrl(a: string, b: string): boolean {
 }
 
 // Sets up a player window's saves before its first page loads. openedUrl is
-// the page main is about to load into it: that page, and only that page, may
-// claim saves. Every later page the window loads (a game can navigate its
-// window to other player pages, or history.replaceState and reload) is locked,
-// as is every page when openedUrl is null (an editor Preview, which never
-// saves). The player never reloads itself in Electron, and player windows
-// have no Reload menu item, so a real game never loses its saves this way.
+// the page main is about to load into it, which may claim its game's saves.
+// Every later page the window loads may only claim the same ones: the player
+// reloads the page to restart a game with its own JavaScript, but a game can
+// also navigate its window to other player pages, or history.replaceState and
+// reload. Every page is locked when openedUrl is null (an editor Preview, which
+// never saves).
 export function trackSaveScope(contents: WebContents, openedUrl: string | null): void {
     if (tracked.has(contents)) return;
     tracked.add(contents);
@@ -40,11 +40,13 @@ export function trackSaveScope(contents: WebContents, openedUrl: string | null):
     // A main-frame load of a new document (not a history.pushState, which
     // keeps the page and its claim).
     contents.on("did-navigate", (_event, url) => {
-        scopes.reset(contents);
-        if (!opened && openedUrl !== null && sameUrl(url, openedUrl)) {
-            opened = true;
-        } else {
+        if (openedUrl === null) {
             scopes.lock(contents);
+        } else if (!opened && sameUrl(url, openedUrl)) {
+            opened = true;
+            scopes.reset(contents);
+        } else {
+            scopes.nextPage(contents);
         }
     });
 }
