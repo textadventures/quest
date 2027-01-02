@@ -376,14 +376,17 @@ A Core element added in 7.x can clash with a game's own element of the same name
 
 **The tutorial game plays** (phase 3, `src/qv7/examples/tutorial-game/`), in the terminal and in the browser. A 123-step walkthrough that tries every part of it gives the same output as the 6.x engine on the original `.aslx`, apart from the recipe card the QV7 version adds (`test/transcripts/tutorial.6x.txt`). The engine and Core gained timers, turn timeouts, verbs, containers, menus, dialogue pages, the score, ASK, TELL, GIVE and USE, and libraries that load before the game.
 
-**Next:** the rest of phase 3, the standard library and the full language, and then the converter (phase 4), whose games say what else is needed.
+**Next:** the two items marked to do below, then the rest of phase 3, the standard library and the full language, and then the converter (phase 4), whose games say what else is needed.
 
-Choices made while building it, where these docs didn't say. They can still change:
+Settled while building it (January 2027). The first two aren't built yet:
 
-- **Timers wait while a script is waiting for input**, and catch up when it finishes. In 6.x they run in the middle of it.
-- **What a timer changes belongs to the turn before it**, so UNDO takes both back.
-- **A line that isn't one of a menu's options cancels the menu**, if it can be cancelled: `ShowMenu` returns null, the turn finishes, and the line then runs as a command in a turn of its own.
-- **Core's verbs have names ending in `_verb`** (`smell_verb`, with `property: "smell"`), so a game can still have a command or an object called `smell`. 6.x's Core verbs have no names at all. It's a stopgap: [After 7.0](#after-70) has the wider problem of Core's names clashing with games'.
+- **Timers run while a script is waiting for input**, as in 6.x, so a timed question works. A timer that asks a question of its own while another is open waits for its turn. **To do:** the engine holds every timer until the waiting script finishes.
+- **Core's commands and verbs have plain names, and clash only with a game's commands and verbs** ([language.md](language.md#names-of-commands-and-verbs)). **To do:** Core's verbs are called `smell_verb` and so on as a stopgap, and an object called `look` is a load error.
+- **A line that isn't one of a menu's options cancels the menu**, if it can be cancelled: `ShowMenu` returns null, the script carries on, and the line then runs as a command in a turn of its own. In 6.x the callback never runs, so the converter adds a check for null.
+- **What a timer changes belongs to the turn before it**, as in 6.x, so one UNDO takes back both. That includes a timer that runs straight after an UNDO, whose changes 6.x doesn't record.
+
+Two smaller points:
+
 - **A list or dictionary in a save drops only the items a newer version can't load**, such as a turn timeout whose script has gone, and keeps the rest.
 - **Names of switched-on descriptions are 6.x's** (`switchedondesc`, `switchedoffdesc`). The original tutorial game uses other names by mistake (#3617), so neither engine shows those texts.
 

@@ -119,7 +119,7 @@ Building the interpreter for Cloak of Darkness settled these (November 2026). Th
 - **Reading a local before it's assigned is an error**, naming it. Locals hold references, attributes hold copies (decision 5), and an inherited list or dictionary is copied the first time the element reads it.
 - **A lambda that assigns to a name it captured is a load error** (decision 6), since the assignment would only change its own copy.
 - **Calls are strict, the engine's are lenient.** A script calling a script with too many or too few arguments is an error. When the engine calls one (a command with its slots, `changedparent` with the old value, `unresolvedcommandhandler` with the input), missing arguments are null and extra ones are dropped, so a script declares only the parameters it uses (`changedparent { ... }`).
-- **Every global name is checked when the game loads**: elements, functions and the standard library share one namespace, and an unknown name is a load error with its file, line and column, not a runtime surprise.
+- **Every global name is checked when the game loads**: elements, functions and the standard library share one namespace, and an unknown name is a load error with its file, line and column, not a runtime surprise. The exception is the [names of Core's commands and verbs](#names-of-commands-and-verbs).
 - **`null` in text is an error**, as other string operations on null are. An element in text shows its `alias`, or its name if it has none.
 - **`..` makes a list**, so `for (i in 0..count - 1)` with a count of 0 does nothing. A `for` over a dictionary goes through its keys, in the order they were added.
 - **Lists and dictionaries have `.count`, and strings `.length`** (in code points, decision 8). The draft uses `worn.count`. One name for both would be tidier, and is for the standard library to settle.
@@ -184,6 +184,12 @@ This settles one of #3102's questions. **The unit of privacy is the library**: C
 It also bears on #3102's question about overriding. `override` works on public names only. A private function can't be replaced, so Core's public functions are its override points, and making a helper public is a decision to support it.
 
 What private functions don't solve is a name Core adds in 7.x that a game already uses. That needs its own rule ([After 7.0](README.md#after-70)).
+
+### Names of commands and verbs
+
+**Settled (January 2027):** a Core command or verb clashes only with a game's command or verb of the same name, which needs `override`. Any other element can use the name. A game's object called `look` loads, and in the game's scripts `look` means the object, while Core's own scripts still get Core's command.
+
+In a rough count of the 21,704 corpus games, about 2% have an object with exactly the name of a Core command or verb, and commands such as `wait`, `sleep`, `help` and `look` account for more of them than verbs do. Scripts rarely need to refer to a command, so the plain name is worth more to the game.
 
 ### Not proposed
 
