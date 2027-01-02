@@ -268,6 +268,35 @@
   <dynamictemplate name="DefaultUseOn">"Du kan ikke bruke " + object2.article + " sånn."</dynamictemplate>
   <verbtemplate name="wear">kle på</verbtemplate>
   <dynamictemplate name="DefaultWear">"Du kan ikke kle " + object.article + " på deg."</dynamictemplate>
+  <template name="Remove">Ta av</template>
+  <verbtemplate name="wear">ta #object# på</verbtemplate>
+  <verbtemplate name="wear">ta på</verbtemplate>
+  <verbtemplate name="wear">ha på</verbtemplate>
+  <verbtemplate name="remove">ta #object# av</verbtemplate>
+  <verbtemplate name="remove">ta av</verbtemplate>
+  <verbtemplate name="remove">kle av</verbtemplate>
+  <dynamictemplate name="WearSuccessful">"Du tar " + object.article + " på deg."</dynamictemplate>
+  <dynamictemplate name="WearUnsuccessful">"Du kan ikke ta " + object.article + " på deg."</dynamictemplate>
+  <dynamictemplate name="AlreadyWearing">"Du har " + object.article + " på deg allerede."</dynamictemplate>
+  <dynamictemplate name="CannotWearIfNotHeld">"Du må ta " + object.article + " først."</dynamictemplate>
+  <dynamictemplate name="CannotWearOver">"Du kan ikke ha det på deg utenpå " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="CannotWearWith">"Du kan ikke ta det på deg så lenge du har på deg " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="RemoveSuccessful">"Du tar " + object.article + " av deg."</dynamictemplate>
+  <dynamictemplate name="CannotRemoveIfNotHeld">"Du må ta " + object.article + " først."</dynamictemplate>
+  <dynamictemplate name="CannotRemoveIfNotWearing">"Du har " + object.article + " ikke på deg."</dynamictemplate>
+  <dynamictemplate name="NotRemovable">"Du kan ikke ta " + object.article + " av deg!"</dynamictemplate>
+  <dynamictemplate name="RemoveFirst">"Du kan ikke ta det av deg så lenge du har på deg " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <template name="NothingToWear">Du har ingenting å ta på deg.</template>
+  <template name="NothingToRemove">Du har ingenting å ta av deg.</template>
+  <template name="NothingToDrop">Du har ingenting å legge fra deg.</template>
+  <template name="NothingToTake">Det er ingenting å ta her.</template>
+  <template name="Nothing">ingenting</template>
+  <template name="MaleWornModifier">i bruk</template>
+  <template name="FemaleWornModifier">i bruk</template>
+  <template name="NeutralWornModifier">i bruk</template>
+  <template name="MalePluralWornModifier">i bruk</template>
+  <template name="FemalePluralWornModifier">i bruk</template>
+  <template name="NeutralPluralWornModifier">i bruk</template>
   <template templatetype="command" name="listen">^lytt$</template>
   <template name="DefaultListen">Du hører ikke noe spesielt.</template>
   <template templatetype="command" name="jump">^hopp$</template>

@@ -264,6 +264,35 @@
   <dynamictemplate name="DefaultUseOn">"Það virkar ekki að nota " + object2.article + " svona."</dynamictemplate>
   <verbtemplate name="wear">klæðast</verbtemplate>
   <dynamictemplate name="DefaultWear">"Þú getur ekki klæðst " + object.article + "."</dynamictemplate>
+  <template name="Remove">Fara úr</template>
+  <verbtemplate name="wear">klæða mig í</verbtemplate>
+  <verbtemplate name="wear">setja á mig</verbtemplate>
+  <verbtemplate name="wear">fara í</verbtemplate>
+  <verbtemplate name="remove">fara úr</verbtemplate>
+  <verbtemplate name="remove">klæða mig úr</verbtemplate>
+  <verbtemplate name="remove">taka af mér</verbtemplate>
+  <dynamictemplate name="WearSuccessful">"Þú ferð í " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="WearUnsuccessful">"Þú getur ekki farið í " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="AlreadyWearing">"Þú hefur nú þegar farið í " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="CannotWearIfNotHeld">"Þú þarft fyrst að taka " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="CannotWearOver">"Þú getur ekki farið í þetta. Fyrir er: " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="CannotWearWith">"Þú getur ekki farið í þetta. Fyrir er: " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="RemoveSuccessful">"Þú tekur " + object.article + " af þér."</dynamictemplate>
+  <dynamictemplate name="CannotRemoveIfNotHeld">"Þú þarft fyrst að taka " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="CannotRemoveIfNotWearing">"Þú hefur ekki farið í " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="NotRemovable">"Þú getur ekki tekið " + object.article + " af þér!"</dynamictemplate>
+  <dynamictemplate name="RemoveFirst">"Þú getur ekki farið úr þessu. Fyrir er: " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <template name="NothingToWear">Þú hefur ekkert til að fara í.</template>
+  <template name="NothingToRemove">Þú hefur ekkert til að fara úr.</template>
+  <template name="NothingToDrop">Þú hefur ekkert til að losa þig við.</template>
+  <template name="NothingToTake">Hér er ekkert til að taka.</template>
+  <template name="Nothing">ekkert</template>
+  <template name="MaleWornModifier">í notkun</template>
+  <template name="FemaleWornModifier">í notkun</template>
+  <template name="NeutralWornModifier">í notkun</template>
+  <template name="MalePluralWornModifier">í notkun</template>
+  <template name="FemalePluralWornModifier">í notkun</template>
+  <template name="NeutralPluralWornModifier">í notkun</template>
   <template templatetype="command" name="listen">^hlusta$</template>
   <template name="DefaultListen">Þú heyrir ekki mikið.</template>
   <template templatetype="command" name="jump">^hoppa$|^stökkva$</template>

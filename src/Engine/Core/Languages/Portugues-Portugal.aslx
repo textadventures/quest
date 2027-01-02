@@ -515,6 +515,39 @@
   <verbtemplate name="wear">vista</verbtemplate>
   <verbtemplate name="wear">vista-#object#</verbtemplate>
   <dynamictemplate name="DefaultWear">"Não " + object.article + " podes vestir."</dynamictemplate>
+  <template name="Remove">Tirar</template>
+  <verbtemplate name="remove">tirar</verbtemplate>
+  <verbtemplate name="remove">tira</verbtemplate>
+  <verbtemplate name="remove">tire</verbtemplate>
+  <verbtemplate name="remove">retirar</verbtemplate>
+  <verbtemplate name="remove">retira</verbtemplate>
+  <verbtemplate name="remove">retire</verbtemplate>
+  <verbtemplate name="remove">despir</verbtemplate>
+  <verbtemplate name="remove">despe</verbtemplate>
+  <verbtemplate name="remove">dispa</verbtemplate>
+  <verbtemplate name="remove">remover</verbtemplate>
+  <dynamictemplate name="WearSuccessful">"Vestiste-" + object.article + "."</dynamictemplate>
+  <dynamictemplate name="WearUnsuccessful">"Não " + object.article + " podes vestir."</dynamictemplate>
+  <dynamictemplate name="AlreadyWearing">"Já " + object.article + " tens vestid" + object.article + "."</dynamictemplate>
+  <dynamictemplate name="CannotWearIfNotHeld">"Primeiro tens de apanhá-l" + object.article + "."</dynamictemplate>
+  <dynamictemplate name="CannotWearOver">"Não podes vestir isso sobre " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="CannotWearWith">"Não podes vestir isso enquanto usas " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="RemoveSuccessful">"Tiraste-" + object.article + "."</dynamictemplate>
+  <dynamictemplate name="CannotRemoveIfNotHeld">"Primeiro tens de apanhá-l" + object.article + "."</dynamictemplate>
+  <dynamictemplate name="CannotRemoveIfNotWearing">"Não " + object.article + " tens vestid" + object.article + "."</dynamictemplate>
+  <dynamictemplate name="NotRemovable">"Não " + object.article + " podes tirar!"</dynamictemplate>
+  <dynamictemplate name="RemoveFirst">"Não podes tirar isso enquanto usas " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <template name="NothingToWear">Não tens nada para vestir.</template>
+  <template name="NothingToRemove">Não tens nada para tirar.</template>
+  <template name="NothingToDrop">Não tens nada para largar.</template>
+  <template name="NothingToTake">Não há nada aqui para apanhar.</template>
+  <template name="Nothing">nada</template>
+  <template name="MaleWornModifier">vestido</template>
+  <template name="FemaleWornModifier">vestida</template>
+  <template name="NeutralWornModifier">vestido</template>
+  <template name="MalePluralWornModifier">vestidos</template>
+  <template name="FemalePluralWornModifier">vestidas</template>
+  <template name="NeutralPluralWornModifier">vestidos</template>
   <template templatetype="command" name="listen">^escutar$|^escuta$|^escute$|^ouvir$|^ouve$|^ouça$</template>
   <template name="DefaultListen">Não ouves nada.</template>
   <template templatetype="command" name="jump">^pular$|^pula$|^pule$|^saltar$|^salta$|^salte$</template>
@@ -641,11 +674,13 @@
   <type name="feminine">
     <gender>isso</gender>
     <article>a</article>
+    <wornmodifier>[FemaleWornModifier]</wornmodifier>
   </type>
 
   <type name="feminineplural">
     <gender>essas</gender>
     <article>as</article>
+    <wornmodifier>[FemalePluralWornModifier]</wornmodifier>
   </type>
 
   <template name="EditorVerbDefaultExpression">"Não " + object.article + " podes #verb#."</template>

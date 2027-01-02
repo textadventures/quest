@@ -529,6 +529,7 @@
   <type name="feminine">
     <gender>lei</gender>
     <article>la</article>
+    <wornmodifier>[FemaleWornModifier]</wornmodifier>
   </type>
 
   <!-- <template name="EditorVerbDefaultExpression">"Non puoi #verb# " + object.alias + "."</template> -->
