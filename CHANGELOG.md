@@ -1,5 +1,45 @@
 # Changelog
 
+## [6.3.0-beta.1](https://github.com/textadventures/quest/compare/v6.2.0...v6.3.0-beta.1) (2027-01-02)
+
+
+### Features
+
+* **Editor:** open games from textadventures.co.uk's online editor in one click ([#3589](https://github.com/textadventures/quest/issues/3589)) ([bb90ada](https://github.com/textadventures/quest/commit/bb90ada4f7bdc6c17876016d282f198909243c5d))
+* load a save during qv play with /restore ([#3580](https://github.com/textadventures/quest/issues/3580)) ([f87128d](https://github.com/textadventures/quest/commit/f87128d0192da797c6940bedb564324d66becdf7))
+* open games attached to forum posts in the player and editor, including zips ([#3581](https://github.com/textadventures/quest/issues/3581)) ([4e29e52](https://github.com/textadventures/quest/commit/4e29e52f615da0917707f6bcb0fa083cb5f4f205))
+* query a .quest file from disk without holding it in memory ([#3564](https://github.com/textadventures/quest/issues/3564)) ([67877c2](https://github.com/textadventures/quest/commit/67877c2ebff4841c25b619a5cf3435fb55e1edcf))
+* show status attributes in qv play when they change ([#3579](https://github.com/textadventures/quest/issues/3579)) ([65c17d9](https://github.com/textadventures/quest/commit/65c17d9a4274ed29ce1fcd384776d1019ef57482))
+* stop for a key press in qv play when the game waits for one ([#3594](https://github.com/textadventures/quest/issues/3594)) ([53e1ce7](https://github.com/textadventures/quest/commit/53e1ce7f675cef73273a71a70abbbe5b592ca654))
+
+
+### Bug Fixes
+
+* **Desktop:** stop an error showing when a game is on a network share ([#3545](https://github.com/textadventures/quest/issues/3545)) ([2dcc5ac](https://github.com/textadventures/quest/commit/2dcc5ac6cfda82421e9957e223fb9c458d0a709a))
+* **Editor:** don't lose an edit made while the game is being saved ([#3568](https://github.com/textadventures/quest/issues/3568)) ([acb9a2c](https://github.com/textadventures/quest/commit/acb9a2c52ca588197618d695e9698b7f308b1149))
+* **Editor:** keep the Verbs and Attributes splitters where they were left ([#3551](https://github.com/textadventures/quest/issues/3551)) ([da27db7](https://github.com/textadventures/quest/commit/da27db7937dc8aef381c64e32203f7bed80bb0f3))
+* **Editor:** list timers in the timer script commands' picker ([#3563](https://github.com/textadventures/quest/issues/3563)) ([b2cdf49](https://github.com/textadventures/quest/commit/b2cdf495c1184d879cca1a2547caab9bc3fbaa31))
+* **Editor:** make the "Move to" dialogs readable in dark mode ([#3561](https://github.com/textadventures/quest/issues/3561)) ([3f43f4d](https://github.com/textadventures/quest/commit/3f43f4d8d80028123aa88e7c56f170983f7739b7))
+* **Editor:** wrap long expressions in multi-line script fields ([#3599](https://github.com/textadventures/quest/issues/3599)) ([e6a83b1](https://github.com/textadventures/quest/commit/e6a83b13edae95c3305956748b0574f3b7da78f4))
+* give a clear error for text in single quotes ([#3539](https://github.com/textadventures/quest/issues/3539)) ([b361348](https://github.com/textadventures/quest/commit/b36134842cbe15bbd95bd3b93a1d39d3d70dedb1))
+* **Player:** correct broken messages and commands in the game languages ([#3610](https://github.com/textadventures/quest/issues/3610)) ([469d702](https://github.com/textadventures/quest/commit/469d702d12bf13b153066cf790c758c025d94a9d))
+* **Player:** give whole numbers from &lt;&lt;, &gt;&gt;, &, | and ~ in expressions ([#3538](https://github.com/textadventures/quest/issues/3538)) ([54d4381](https://github.com/textadventures/quest/commit/54d4381278f42e8a2f9973529c17ed6c04f24cef))
+* **Player:** leave &lt;noscript&gt; text out of transcripts ([#3577](https://github.com/textadventures/quest/issues/3577)) ([bfba947](https://github.com/textadventures/quest/commit/bfba94794fbfe3c87e2b8e6c43fc9834b4423844))
+* **Player:** only let the player give things they're carrying ([#3607](https://github.com/textadventures/quest/issues/3607)) ([95fd930](https://github.com/textadventures/quest/commit/95fd930b289c6f0545b30c60cba60dd40b881891))
+* **Player:** restart games with their own JavaScript in a fresh page ([#3596](https://github.com/textadventures/quest/issues/3596)) ([c942e80](https://github.com/textadventures/quest/commit/c942e80d967f4c8d9288b5dc8fd982291b1e0ca7))
+* **Player:** show the Continue button when the command bar is hidden ([#3548](https://github.com/textadventures/quest/issues/3548)) ([59366e4](https://github.com/textadventures/quest/commit/59366e4b689c2c33dc700c2959e5a56f7f8e119f))
+* **Player:** translate the clothing messages into every game language ([#3616](https://github.com/textadventures/quest/issues/3616)) ([e22f46f](https://github.com/textadventures/quest/commit/e22f46f183e784c65f76062aa513c77039a16262))
+* **Player:** translate the player's own text into every game language ([#3614](https://github.com/textadventures/quest/issues/3614)) ([96d48cf](https://github.com/textadventures/quest/commit/96d48cf4c0ec509a6596e2d705f4fa0ef026370d))
+* **Player:** translate the remaining messages into every game language ([#3624](https://github.com/textadventures/quest/issues/3624)) ([1b3c7cb](https://github.com/textadventures/quest/commit/1b3c7cbfed2a365e0d16fd91899c1c699923a019))
+* **Player:** UNLOCK x WITH its key unlocks it ([#3618](https://github.com/textadventures/quest/issues/3618)) ([88fb29d](https://github.com/textadventures/quest/commit/88fb29d2be8da66b3488c94bf7bebc781ea7b889))
+* print each row of an HTML table on its own line in qv and walkthrough output ([#3578](https://github.com/textadventures/quest/issues/3578)) ([656868b](https://github.com/textadventures/quest/commit/656868bc404049332a4b599c418464a1c9c26b29))
+* show a game's language in the app's own language ([#3530](https://github.com/textadventures/quest/issues/3530)) ([0dc4651](https://github.com/textadventures/quest/commit/0dc4651a3f8d90dc27ef3f51b1202db483dad677))
+
+
+### Miscellaneous Chores
+
+* move on to 6.3 after the 6.2.0 release ([#3526](https://github.com/textadventures/quest/issues/3526)) ([1de6c47](https://github.com/textadventures/quest/commit/1de6c4709fa4f237a9ecf999e83f81453de5023a))
+
 ## [6.2.0](https://github.com/textadventures/quest/compare/v6.2.0-beta.7...v6.2.0) (2026-12-23)
 
 The first stable release of Quest Viva 6.2, with everything from the 6.2 betas: a map of your rooms in the editor, a Preview beside the editor that can replay your moves after a change, walkthroughs that check the game's output, errors that say where they happened, your own pictures on the player's map, panes and room descriptions you can put in order, "Before command" scripts, and playing with a game controller. See [What's new in Quest Viva 6.2](https://questviva.com/whats-new/#quest-viva-62) for the full story, and the [changelog](https://github.com/textadventures/quest/blob/main/CHANGELOG.md) for every change in the 6.2.0 betas.
