@@ -253,8 +253,8 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <dynamictemplate name="DefaultShow">"Ты не можешь " + object.article + " показать."</dynamictemplate>
   <verbtemplate name="sit">сесть на</verbtemplate>
   <verbtemplate name="sit">приземлиться на</verbtemplate>
-  <verbtemplate name="sit">присесть</verbtemplate>
   <verbtemplate name="sit">присесть на</verbtemplate>
+  <verbtemplate name="sit">присесть</verbtemplate>
   <dynamictemplate name="DefaultSit">"Ты не можешь на н" + object.article + " сесть."</dynamictemplate>
   <verbtemplate name="smell">понюхать</verbtemplate>
   <verbtemplate name="smell">нюхать</verbtemplate>

@@ -180,9 +180,9 @@
   <verbtemplate name="lick">liku</verbtemplate>
   <dynamictemplate name="DefaultLick">"Vi ne povas liki " + object.article + "."</dynamictemplate>
   <verbtemplate name="lie">kuŝu</verbtemplate>
+  <verbtemplate name="lie">ripozu sur</verbtemplate>
   <verbtemplate name="lie">ripozu</verbtemplate>
   <verbtemplate name="lie">siestu</verbtemplate>
-  <verbtemplate name="lie">ripozu sur</verbtemplate>
   <dynamictemplate name="DefaultLie">"Vi ne povas kuŝi sur " + object.article + "."</dynamictemplate>
   <verbtemplate name="listento">aŭskultu</verbtemplate>
   <dynamictemplate name="DefaultListenTo">"Vi aŭskultas, sed " + object.gender + " ne aŭdiĝas."</dynamictemplate>
@@ -207,10 +207,10 @@
   <dynamictemplate name="DefaultSearch">"Vi ne povas serĉi " + object.article + "."</dynamictemplate>
   <verbtemplate name="show">montru</verbtemplate>
   <dynamictemplate name="DefaultShow">"Vi ne povas montri " + object.article + "."</dynamictemplate>
-  <verbtemplate name="sit">sidu</verbtemplate>
-  <verbtemplate name="sit">sidiĝu</verbtemplate>
   <verbtemplate name="sit">sidu sur</verbtemplate>
+  <verbtemplate name="sit">sidu</verbtemplate>
   <verbtemplate name="sit">sidiĝu sur</verbtemplate>
+  <verbtemplate name="sit">sidiĝu</verbtemplate>
   <dynamictemplate name="DefaultSit">"Vi ne povas sidi sur " + object.article + "."</dynamictemplate>
   <verbtemplate name="smell">flaru</verbtemplate>
   <verbtemplate name="smell">nazumu</verbtemplate>

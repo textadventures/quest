@@ -193,8 +193,8 @@
   <dynamictemplate name="DefaultKnock">"Vous ne pouvez pas " + object.article + " taper."</dynamictemplate>
   <verbtemplate name="lick">lécher</verbtemplate>
   <dynamictemplate name="DefaultLick">"Vous ne pouvez pas " + object.article + " lécher."</dynamictemplate>
-  <verbtemplate name="lie">se coucher</verbtemplate>
   <verbtemplate name="lie">se coucher sur</verbtemplate>
+  <verbtemplate name="lie">se coucher</verbtemplate>
   <dynamictemplate name="DefaultLie">"Vous ne pouvez pas vous coucher ici."</dynamictemplate>
   <verbtemplate name="listento">écouter</verbtemplate>
   <verbtemplate name="listento">entendre</verbtemplate>

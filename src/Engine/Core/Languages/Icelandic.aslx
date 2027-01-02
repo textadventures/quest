@@ -156,9 +156,9 @@
   <verbtemplate name="lookat">skoða</verbtemplate>
   <verbtemplate name="lookat">skoð</verbtemplate>
   <verbtemplate name="lookat">sko</verbtemplate>
+  <verbtemplate name="take">taka upp</verbtemplate>
   <verbtemplate name="take">taka</verbtemplate>
   <verbtemplate name="take">grípa</verbtemplate>
-  <verbtemplate name="take">taka upp</verbtemplate>
   <template templatetype="command" name="undo">^undo$</template>
   <template templatetype="command" name="inventory">^hlutaskrá$|^i$|^inv$|^inventory$</template>
   <template templatetype="command" name="quit">^quit$</template>

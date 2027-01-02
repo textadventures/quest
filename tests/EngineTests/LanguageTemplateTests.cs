@@ -183,6 +183,29 @@ public class LanguageTemplateTests
             string.Join(",", Regex.Matches(e.Value, @"\[\w+\]").Select(m => m.Value).Order());
     }
 
+    // The first verb that fits is used, so "sit" listed before "sit on" makes SIT ON CHAIR look for "on chair"
+    [TestMethod]
+    [DynamicData(nameof(Languages))]
+    public void ShorterVerbsDoNotHideLongerOnes(string language)
+    {
+        var problems = new List<string>();
+        foreach (var verbs in Load(language).Elements("verbtemplate").GroupBy(Name))
+        {
+            var pattern = Utility.ConvertVerbSimplePattern(string.Join("; ", verbs.Select(v => v.Value)), null);
+            foreach (var verb in verbs.SelectMany(v => v.Value.Split(';', StringSplitOptions.TrimEntries)))
+            {
+                var command = verb.Contains("#object#") ? verb.Replace("#object#", "xyz") : verb + " xyz";
+                var found = Regex.Match(command, pattern, RegexOptions.IgnoreCase).Groups["object"].Value;
+                if (found != "xyz")
+                {
+                    problems.Add($"{verbs.Key}: \"{command}\" looks for \"{found}\"");
+                }
+            }
+        }
+
+        problems.ShouldBeEmpty();
+    }
+
     // These often start with a verb that means "look at", which mustn't take the command instead
     [TestMethod]
     [DynamicData(nameof(Languages))]
