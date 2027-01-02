@@ -346,6 +346,9 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <template name="TranscriptAlreadyDisabled">Запись уже выключена.</template>
   <template name="TranscriptEnterFilename">Введи название для записи.</template>
   <dynamictemplate name="TranscriptEnabledMessage"><![CDATA["<hr/>Начало записи игры:<br/><b>НАЗВАНИЕ: </b>" + game.gamename + "<br/><b>АВТОР: </b>" + game.author + "<br/><b>ВЕРСИЯ: </b>" + game.version + (HasInt(game, "versioncode") ? (" (" + game.versioncode + ")") : "") + "<br/><b>IFID: </b>" + game.gameid]]></dynamictemplate>
+  <template name="VersionTitle">НАЗВАНИЕ:</template>
+  <template name="VersionAuthor">АВТОР:</template>
+  <template name="VersionNumber">ВЕРСИЯ:</template>
   <template name="TranscriptOffAllCaps">ЗАПИСЬ ВЫКЛЮЧЕНА</template>
   <template name="TranscriptViewerMessage">Твои записи хранятся на этом устройстве. Здесь их можно просмотреть, скачать или удалить:</template>
   <template name="TranscriptViewerLinkText">Твои записи</template>
@@ -387,6 +390,33 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <template name="SavedGameTitle">Сохранённая игра</template>
   <template name="LoadSaveConfirm">Загрузить «[name]»? Всё, что сделано с последнего сохранения, будет потеряно.</template>
   <template name="StartAgainConfirm">Начать сначала? Всё, что сделано с последнего сохранения, будет потеряно.</template>
+  <template name="Again1">повторить</template>
+  <template name="NothingToRepeat">Повторять нечего.</template>
+  <template name="NeutralPossessive">его</template>
+  <template name="MalePossessive">его</template>
+  <template name="FemalePossessive">ее</template>
+  <template name="SelfPossessive">твой</template>
+  <template name="NeutralPluralPossessive">их</template>
+  <template name="MalePluralPossessive">их</template>
+  <template name="FemalePluralPossessive">их</template>
+  <template name="Score">Счёт</template>
+  <template name="Health">Здоровье</template>
+  <template name="Money">Деньги</template>
+  <dynamictemplate name="ObjectCannotBeStored">CapFirst(object.article) + " нельзя туда положить."</dynamictemplate>
+  <template templatetype="command" name="tellto"><![CDATA[^(сказать|попросить|приказать|велеть) (?<object>.*?),? чтобы (?<text>.*)$|^(попросить|приказать|велеть) (?<object>.*?) (?<text>\S+(ть|ться|ти)( .*)?)$]]></template>
+  <dynamictemplate name="DefaultTellTo">"Ничего не происходит."</dynamictemplate>
+  <verbtemplate name="enter">войти во</verbtemplate>
+  <verbtemplate name="enter">войти в</verbtemplate>
+  <verbtemplate name="enter">войти</verbtemplate>
+  <verbtemplate name="enter">зайти во</verbtemplate>
+  <verbtemplate name="enter">зайти в</verbtemplate>
+  <verbtemplate name="enter">зайти</verbtemplate>
+  <dynamictemplate name="DefaultEnter">"Туда нельзя войти."</dynamictemplate>
+  <template templatetype="command" name="transcript_on_cmd">^запись( вкл|)$|^включить запись$|^transcript( on|)$</template>
+  <template templatetype="command" name="transcript_off_cmd">^запись выкл$|^выключить запись$|^transcript off$</template>
+  <template templatetype="command" name="view_transcript_cmd">^(показать|посмотреть) запись$|^view transcript$</template>
+  <template templatetype="command" name="version_cmd">^(версия|инфо|об игре|version|info|about)$</template>
+
   <template name="OverwriteSaveConfirm">Перезаписать «[name]»?</template>
   <template name="CancelButton">Отмена</template>
   <template name="CommandInputLabel">Введи команду</template>

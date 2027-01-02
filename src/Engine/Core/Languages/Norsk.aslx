@@ -330,6 +330,9 @@
   <template name="TranscriptAlreadyDisabled">Utskriften er allerede slått av.</template>
   <template name="TranscriptEnterFilename">Skriv inn et navn på utskriften.</template>
   <dynamictemplate name="TranscriptEnabledMessage"><![CDATA["<hr/>Start på utskrift av:<br/><b>TITTEL: </b>" + game.gamename + "<br/><b>FORFATTER: </b>" + game.author + "<br/><b>VERSJON: </b>" + game.version + (HasInt(game, "versioncode") ? (" (" + game.versioncode + ")") : "") + "<br/><b>IFID: </b>" + game.gameid]]></dynamictemplate>
+  <template name="VersionTitle">TITTEL:</template>
+  <template name="VersionAuthor">FORFATTER:</template>
+  <template name="VersionNumber">VERSJON:</template>
   <template name="TranscriptOffAllCaps">UTSKRIFT AV</template>
   <template name="TranscriptViewerMessage">Utskriftene dine lagres på denne enheten. Du kan se, laste ned eller slette dem her:</template>
   <template name="TranscriptViewerLinkText">Utskriftene dine</template>
@@ -371,6 +374,30 @@
   <template name="SavedGameTitle">Lagret spill</template>
   <template name="LoadSaveConfirm">Laste inn «[name]»? Du mister alt du har gjort siden du sist lagret.</template>
   <template name="StartAgainConfirm">Starte på nytt fra begynnelsen? Du mister alt du har gjort siden du sist lagret.</template>
+  <template name="Again1">igjen</template>
+  <template name="NothingToRepeat">Det er ingenting å gjenta.</template>
+  <template name="NeutralPossessive">dens</template>
+  <template name="MalePossessive">hans</template>
+  <template name="FemalePossessive">hennes</template>
+  <template name="SelfPossessive">din</template>
+  <template name="NeutralPluralPossessive">deres</template>
+  <template name="MalePluralPossessive">deres</template>
+  <template name="FemalePluralPossessive">deres</template>
+  <template name="Score">Poeng</template>
+  <template name="Health">Helse</template>
+  <template name="Money">Penger</template>
+  <dynamictemplate name="ObjectCannotBeStored">"Du kan ikke legge " + object.article + " der."</dynamictemplate>
+  <template templatetype="command" name="tellto"><![CDATA[^(be|fortell|si til) (?<object>.*?) (om å|at|å) (?<text>.*)$]]></template>
+  <dynamictemplate name="DefaultTellTo">"Det skjer ingenting."</dynamictemplate>
+  <verbtemplate name="enter">gå inn i</verbtemplate>
+  <verbtemplate name="enter">gå inn på</verbtemplate>
+  <verbtemplate name="enter">gå inn</verbtemplate>
+  <dynamictemplate name="DefaultEnter">"Du kan ikke gå inn der."</dynamictemplate>
+  <template templatetype="command" name="transcript_on_cmd">^utskrift( på|)$|^(slå|skru) på utskrift(en|)$|^transcript( on|)$</template>
+  <template templatetype="command" name="transcript_off_cmd">^utskrift av$|^(slå|skru) av utskrift(en|)$|^transcript off$</template>
+  <template templatetype="command" name="view_transcript_cmd">^(vis|se) utskrift(en|)$|^view transcript$</template>
+  <template templatetype="command" name="version_cmd">^(versjon|om|version|info|about)$</template>
+
   <template name="OverwriteSaveConfirm">Overskrive «[name]»?</template>
   <template name="CancelButton">Avbryt</template>
   <template name="CommandInputLabel">Skriv inn kommandoen din</template>

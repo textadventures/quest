@@ -374,6 +374,9 @@
   <template name="TranscriptAlreadyDisabled">Udskriften er allerede slået fra.</template>
   <template name="TranscriptEnterFilename">Skriv et navn til udskriften.</template>
   <dynamictemplate name="TranscriptEnabledMessage"><![CDATA["<hr/>Start på udskrift af:<br/><b>TITEL: </b>" + game.gamename + "<br/><b>FORFATTER: </b>" + game.author + "<br/><b>VERSION: </b>" + game.version + (HasInt(game, "versioncode") ? (" (" + game.versioncode + ")") : "") + "<br/><b>IFID: </b>" + game.gameid]]></dynamictemplate>
+  <template name="VersionTitle">TITEL:</template>
+  <template name="VersionAuthor">FORFATTER:</template>
+  <template name="VersionNumber">VERSION:</template>
   <template name="TranscriptOffAllCaps">UDSKRIFT FRA</template>
   <template name="TranscriptViewerMessage">Dine udskrifter gemmes på denne enhed. Du kan se, downloade eller slette dem her:</template>
   <template name="TranscriptViewerLinkText">Dine udskrifter</template>
@@ -415,6 +418,11 @@
   <template name="SavedGameTitle">Gemt spil</template>
   <template name="LoadSaveConfirm">Indlæs »[name]«? Du mister alt, hvad du har lavet, siden du sidst gemte.</template>
   <template name="StartAgainConfirm">Start forfra? Du mister alt, hvad du har lavet, siden du sidst gemte.</template>
+  <verbtemplate name="enter">gå ind i</verbtemplate>
+  <verbtemplate name="enter">gå ind</verbtemplate>
+  <verbtemplate name="enter">træd ind i</verbtemplate>
+  <dynamictemplate name="DefaultEnter">"Du kan ikke gå derind."</dynamictemplate>
+
   <template name="OverwriteSaveConfirm">Overskriv »[name]«?</template>
   <template name="CancelButton">Annuller</template>
   <template name="CommandInputLabel">Skriv din kommando</template>

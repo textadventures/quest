@@ -298,6 +298,9 @@
   <template name="TranscriptAlreadyDisabled">La protokolo jam estas malŝaltita.</template>
   <template name="TranscriptEnterFilename">Bonvolu tajpi nomon por la protokolo.</template>
   <dynamictemplate name="TranscriptEnabledMessage"><![CDATA["<hr/>Komenco de protokolo de:<br/><b>TITOLO: </b>" + game.gamename + "<br/><b>AŬTORO: </b>" + game.author + "<br/><b>VERSIO: </b>" + game.version + (HasInt(game, "versioncode") ? (" (" + game.versioncode + ")") : "") + "<br/><b>IFID: </b>" + game.gameid]]></dynamictemplate>
+  <template name="VersionTitle">TITOLO:</template>
+  <template name="VersionAuthor">AŬTORO:</template>
+  <template name="VersionNumber">VERSIO:</template>
   <template name="TranscriptOffAllCaps">PROTOKOLO MALŜALTITA</template>
   <template name="TranscriptViewerMessage">Viaj protokoloj estas konservitaj en ĉi tiu aparato. Vi povas vidi, elŝuti aŭ forigi ilin ĉi tie:</template>
   <template name="TranscriptViewerLinkText">Viaj protokoloj</template>
@@ -339,6 +342,47 @@
   <template name="SavedGameTitle">Konservita ludo</template>
   <template name="LoadSaveConfirm">Ĉu ŝargi “[name]”? Vi perdos ĉion, kion vi faris post la lasta konservo.</template>
   <template name="StartAgainConfirm">Ĉu rekomenci de la komenco? Vi perdos ĉion, kion vi faris post la lasta konservo.</template>
+  <template name="Again1">denove</template>
+  <template name="NothingToRepeat">Estas nenio por ripeti.</template>
+  <template name="NeutralPossessive">ĝia</template>
+  <template name="MalePossessive">lia</template>
+  <template name="FemalePossessive">ŝia</template>
+  <template name="SelfPossessive">via</template>
+  <template name="NeutralPluralPossessive">ilia</template>
+  <template name="MalePluralPossessive">ilia</template>
+  <template name="FemalePluralPossessive">ilia</template>
+  <template name="Score">Poentoj</template>
+  <template name="Health">Sano</template>
+  <template name="Money">Mono</template>
+  <template name="By">de</template>
+  <template name="StatusLabel">Stato</template>
+  <dynamictemplate name="ObjectCannotBeStored">"Vi ne povas meti " + object.article + " tien."</dynamictemplate>
+  <template templatetype="command" name="tellto"><![CDATA[^(petu|ordonu al|diru al) (?<object>.*?),? ke (?<text>.*)$]]></template>
+  <dynamictemplate name="DefaultTellTo">"Nenio okazas."</dynamictemplate>
+  <verbtemplate name="enter">eniru en</verbtemplate>
+  <verbtemplate name="enter">eniru</verbtemplate>
+  <verbtemplate name="enter">iru en</verbtemplate>
+  <dynamictemplate name="DefaultEnter">"Vi ne povas eniri tien."</dynamictemplate>
+  <template templatetype="command" name="transcript_on_cmd">^protokolo( ŝaltita|)$|^ŝaltu (la |)protokolon$|^transcript( on|)$</template>
+  <template templatetype="command" name="transcript_off_cmd">^protokolo malŝaltita$|^malŝaltu (la |)protokolon$|^transcript off$</template>
+  <template templatetype="command" name="view_transcript_cmd">^(montru|rigardu) (la |)protokolon$|^view transcript$</template>
+  <template templatetype="command" name="version_cmd">^(versio|pri|version|info|about)$</template>
+  <dynamictemplate name="FullInventory">"Tio estas tro peza por preni."</dynamictemplate>
+  <dynamictemplate name="MaxObjectsInContainer">"Vi ne povas meti pli da aĵoj tien."</dynamictemplate>
+  <dynamictemplate name="CantGive">"Vi ne povas doni " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="Eaten">"Vi manĝas " + object.article + "."</dynamictemplate>
+  <template name="VerbObjectSeparator">per; kun; uzante</template>
+  <template name="DefaultMultiObjectVerb">Tio ne funkcias.</template>
+  <template name="MultiObjectVerbMenu">Per kiu objekto?</template>
+  <template name="UseOnMenu">Sur kiu objekto?</template>
+  <template name="GiveToMenu">Al kiu?</template>
+  <template name="NoObjectsAvailable">Estas neniu objekto, per kiu vi povus fari tion.</template>
+  <template name="Yes">Jes</template>
+  <template name="No">Ne</template>
+  <template name="TypeHereLabel">Tajpu ĉi tie...</template>
+  <template name="ContinueLabel">Daŭrigu...</template>
+  <verbtemplate name="givesingle">donu</verbtemplate>
+
   <template name="OverwriteSaveConfirm">Ĉu anstataŭigi “[name]”?</template>
   <template name="CancelButton">Nuligi</template>
   <template name="CommandInputLabel">Tajpu vian ordonon</template>

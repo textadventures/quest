@@ -305,6 +305,9 @@
   <template name="TranscriptAlreadyDisabled">Transcrierea este deja dezactivată.</template>
   <template name="TranscriptEnterFilename">Introdu un nume pentru transcriere.</template>
   <dynamictemplate name="TranscriptEnabledMessage"><![CDATA["<hr/>Începutul transcrierii pentru:<br/><b>TITLU: </b>" + game.gamename + "<br/><b>AUTOR: </b>" + game.author + "<br/><b>VERSIUNE: </b>" + game.version + (HasInt(game, "versioncode") ? (" (" + game.versioncode + ")") : "") + "<br/><b>IFID: </b>" + game.gameid]]></dynamictemplate>
+  <template name="VersionTitle">TITLU:</template>
+  <template name="VersionAuthor">AUTOR:</template>
+  <template name="VersionNumber">VERSIUNE:</template>
   <template name="TranscriptOffAllCaps">TRANSCRIERE DEZACTIVATĂ</template>
   <template name="TranscriptViewerMessage">Transcrierile tale sunt salvate pe acest dispozitiv. Le poți vedea, descărca sau șterge aici:</template>
   <template name="TranscriptViewerLinkText">Transcrierile tale</template>
@@ -346,6 +349,31 @@
   <template name="SavedGameTitle">Joc salvat</template>
   <template name="LoadSaveConfirm">Încarci „[name]”? Vei pierde tot ce ai făcut de la ultima salvare.</template>
   <template name="StartAgainConfirm">O iei de la început? Vei pierde tot ce ai făcut de la ultima salvare.</template>
+  <template name="Again1">repeți</template>
+  <template name="NothingToRepeat">Nu este nimic de repetat.</template>
+  <template name="NeutralPossessive">lui</template>
+  <template name="MalePossessive">lui</template>
+  <template name="FemalePossessive">ei</template>
+  <template name="SelfPossessive">tău</template>
+  <template name="NeutralPluralPossessive">lor</template>
+  <template name="MalePluralPossessive">lor</template>
+  <template name="FemalePluralPossessive">lor</template>
+  <template name="Score">Scor</template>
+  <template name="Health">Sănătate</template>
+  <template name="Money">Bani</template>
+  <template name="By">de</template>
+  <template name="StatusLabel">Stare</template>
+  <dynamictemplate name="ObjectCannotBeStored">"Nu poți să " + object.article + " pui acolo."</dynamictemplate>
+  <template templatetype="command" name="tellto"><![CDATA[^(îi spui lui|îi ceri lui|îi spui|îi ceri|(îl |o |îi |le )?rogi pe) (?<object>.*?) să (?<text>.*)$]]></template>
+  <dynamictemplate name="DefaultTellTo">"Nu se întâmplă nimic."</dynamictemplate>
+  <verbtemplate name="enter">intri în</verbtemplate>
+  <verbtemplate name="enter">intri</verbtemplate>
+  <dynamictemplate name="DefaultEnter">"Nu poți intra acolo."</dynamictemplate>
+  <template templatetype="command" name="transcript_on_cmd">^transcriere( pornită|)$|^pornești transcrierea$|^transcript( on|)$</template>
+  <template templatetype="command" name="transcript_off_cmd">^transcriere oprită$|^oprești transcrierea$|^transcript off$</template>
+  <template templatetype="command" name="view_transcript_cmd">^(vezi|arăți) transcrierea$|^view transcript$</template>
+  <template templatetype="command" name="version_cmd">^(versiune|despre|version|info|about)$</template>
+
   <template name="OverwriteSaveConfirm">Suprascrii „[name]”?</template>
   <template name="CancelButton">Anulează</template>
   <template name="CommandInputLabel">Scrie comanda ta</template>

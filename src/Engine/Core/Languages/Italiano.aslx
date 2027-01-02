@@ -431,6 +431,9 @@
   <template name="TranscriptAlreadyDisabled">La trascrizione è già disattivata.</template>
   <template name="TranscriptEnterFilename">Inserisci un nome per la trascrizione.</template>
   <dynamictemplate name="TranscriptEnabledMessage"><![CDATA["<hr/>Inizio della trascrizione di:<br/><b>TITOLO: </b>" + game.gamename + "<br/><b>AUTORE: </b>" + game.author + "<br/><b>VERSIONE: </b>" + game.version + (HasInt(game, "versioncode") ? (" (" + game.versioncode + ")") : "") + "<br/><b>IFID: </b>" + game.gameid]]></dynamictemplate>
+  <template name="VersionTitle">TITOLO:</template>
+  <template name="VersionAuthor">AUTORE:</template>
+  <template name="VersionNumber">VERSIONE:</template>
   <template name="TranscriptOffAllCaps">TRASCRIZIONE DISATTIVATA</template>
   <template name="TranscriptViewerMessage">Le tue trascrizioni sono salvate su questo dispositivo. Puoi vederle, scaricarle o eliminarle qui:</template>
   <template name="TranscriptViewerLinkText">Le tue trascrizioni</template>
@@ -472,6 +475,26 @@
   <template name="SavedGameTitle">Partita salvata</template>
   <template name="LoadSaveConfirm">Caricare «[name]»? Perderai tutto quello che hai fatto dall'ultimo salvataggio.</template>
   <template name="StartAgainConfirm">Ricominciare dall'inizio? Perderai tutto quello che hai fatto dall'ultimo salvataggio.</template>
+  <!-- Not "g", which is short for "giu" -->
+  <template name="Again2">r</template>
+  <template name="NeutralPossessive">suo</template>
+  <template name="MalePossessive">suo</template>
+  <template name="FemalePossessive">suo</template>
+  <template name="SelfPossessive">tuo</template>
+  <template name="NeutralPluralPossessive">loro</template>
+  <template name="MalePluralPossessive">loro</template>
+  <template name="FemalePluralPossessive">loro</template>
+  <verbtemplate name="enter">entra nell'#object#</verbtemplate>
+  <verbtemplate name="enter">entra in</verbtemplate>
+  <verbtemplate name="enter">entra nel</verbtemplate>
+  <verbtemplate name="enter">entra nello</verbtemplate>
+  <verbtemplate name="enter">entra nella</verbtemplate>
+  <verbtemplate name="enter">entra nei</verbtemplate>
+  <verbtemplate name="enter">entra negli</verbtemplate>
+  <verbtemplate name="enter">entra nelle</verbtemplate>
+  <verbtemplate name="enter">entra</verbtemplate>
+  <dynamictemplate name="DefaultEnter">"Non puoi entrarci."</dynamictemplate>
+
   <template name="OverwriteSaveConfirm">Sovrascrivere «[name]»?</template>
   <template name="CancelButton">Annulla</template>
   <template name="CommandInputLabel">Scrivi il tuo comando</template>

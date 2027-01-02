@@ -582,6 +582,9 @@
   <template name="TranscriptAlreadyDisabled">A transcrição já está desativada.</template>
   <template name="TranscriptEnterFilename">Introduz um nome para a transcrição.</template>
   <dynamictemplate name="TranscriptEnabledMessage"><![CDATA["<hr/>Início da transcrição de:<br/><b>TÍTULO: </b>" + game.gamename + "<br/><b>AUTOR: </b>" + game.author + "<br/><b>VERSÃO: </b>" + game.version + (HasInt(game, "versioncode") ? (" (" + game.versioncode + ")") : "") + "<br/><b>IFID: </b>" + game.gameid]]></dynamictemplate>
+  <template name="VersionTitle">TÍTULO:</template>
+  <template name="VersionAuthor">AUTOR:</template>
+  <template name="VersionNumber">VERSÃO:</template>
   <template name="TranscriptOffAllCaps">TRANSCRIÇÃO DESATIVADA</template>
   <template name="TranscriptViewerMessage">As tuas transcrições são guardadas neste dispositivo. Podes vê-las, transferi-las ou eliminá-las aqui:</template>
   <template name="TranscriptViewerLinkText">As tuas transcrições</template>
@@ -623,6 +626,45 @@
   <template name="SavedGameTitle">Jogo guardado</template>
   <template name="LoadSaveConfirm">Carregar «[name]»? Vais perder tudo o que fizeste desde a última vez que guardaste.</template>
   <template name="StartAgainConfirm">Recomeçar do início? Vais perder tudo o que fizeste desde a última vez que guardaste.</template>
+  <template name="Again1">repetir</template>
+  <template name="NothingToRepeat">Não há nada para repetir.</template>
+  <template name="NeutralPossessive">dele</template>
+  <template name="MalePossessive">dele</template>
+  <template name="FemalePossessive">dela</template>
+  <template name="SelfPossessive">teu</template>
+  <template name="NeutralPluralPossessive">deles</template>
+  <template name="MalePluralPossessive">deles</template>
+  <template name="FemalePluralPossessive">delas</template>
+  <template name="Score">Pontuação</template>
+  <template name="Health">Saúde</template>
+  <template name="Money">Dinheiro</template>
+  <dynamictemplate name="ObjectCannotBeStored">"Não " + object.article + " podes pôr aí."</dynamictemplate>
+  <template templatetype="command" name="tellto"><![CDATA[^(pedir|pede|peça|dizer|diz|diga) (a|ao|aos|à|às) (?<object>.*?) (para|que) (?<text>.*)$]]></template>
+  <dynamictemplate name="DefaultTellTo">"Não acontece nada."</dynamictemplate>
+  <verbtemplate name="enter">entrar em</verbtemplate>
+  <verbtemplate name="enter">entrar no</verbtemplate>
+  <verbtemplate name="enter">entrar na</verbtemplate>
+  <verbtemplate name="enter">entrar nos</verbtemplate>
+  <verbtemplate name="enter">entrar nas</verbtemplate>
+  <verbtemplate name="enter">entrar</verbtemplate>
+  <verbtemplate name="enter">entra em</verbtemplate>
+  <verbtemplate name="enter">entra no</verbtemplate>
+  <verbtemplate name="enter">entra na</verbtemplate>
+  <verbtemplate name="enter">entra nos</verbtemplate>
+  <verbtemplate name="enter">entra nas</verbtemplate>
+  <verbtemplate name="enter">entra</verbtemplate>
+  <verbtemplate name="enter">entre em</verbtemplate>
+  <verbtemplate name="enter">entre no</verbtemplate>
+  <verbtemplate name="enter">entre na</verbtemplate>
+  <verbtemplate name="enter">entre nos</verbtemplate>
+  <verbtemplate name="enter">entre nas</verbtemplate>
+  <verbtemplate name="enter">entre</verbtemplate>
+  <dynamictemplate name="DefaultEnter">"Não podes entrar aí."</dynamictemplate>
+  <template templatetype="command" name="transcript_on_cmd">^transcrição( ativada|)$|^ativar (a |)transcrição$|^transcript( on|)$</template>
+  <template templatetype="command" name="transcript_off_cmd">^transcrição desativada$|^desativar (a |)transcrição$|^transcript off$</template>
+  <template templatetype="command" name="view_transcript_cmd">^(ver|mostrar) (a |)transcrição$|^view transcript$</template>
+  <template templatetype="command" name="version_cmd">^(versão|sobre|version|info|about)$</template>
+
   <template name="OverwriteSaveConfirm">Substituir «[name]»?</template>
   <template name="CancelButton">Cancelar</template>
   <template name="CommandInputLabel">Escreve o teu comando</template>

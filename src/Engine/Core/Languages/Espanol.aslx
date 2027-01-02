@@ -722,6 +722,9 @@
   <template name="TranscriptAlreadyDisabled">La transcripción ya está desactivada.</template>
   <template name="TranscriptEnterFilename">Por favor ingresa un nombre para la transcripción.</template>
   <dynamictemplate name="TranscriptEnabledMessage"><![CDATA["<hr/>Inicio de la transcripción de:<br/><b>TÍTULO: </b>" + game.gamename + "<br/><b>AUTOR: </b>" + game.author + "<br/><b>VERSIÓN: </b>" + game.version + (HasInt(game, "versioncode") ? (" (" + game.versioncode + ")") : "") + "<br/><b>IFID: </b>" + game.gameid]]></dynamictemplate>
+  <template name="VersionTitle">TÍTULO:</template>
+  <template name="VersionAuthor">AUTOR:</template>
+  <template name="VersionNumber">VERSIÓN:</template>
   <template name="TranscriptOffAllCaps">TRANSCRIPCIÓN APAGADA</template>
   <template name="TranscriptViewerMessage">Tus transcripciones se guardan en este dispositivo. Puedes verlas, descargarlas o eliminarlas aquí:</template>
   <template name="TranscriptViewerLinkText">Tus transcripciones</template>
@@ -766,6 +769,20 @@
   <template name="SavedGameTitle">Partida guardada</template>
   <template name="LoadSaveConfirm">¿Cargar «[name]»? Perderás lo que hayas hecho desde la última vez que guardaste.</template>
   <template name="StartAgainConfirm">¿Empezar de nuevo desde el principio? Perderás lo que hayas hecho desde la última vez que guardaste.</template>
+  <verbtemplate name="enter">entrar en</verbtemplate>
+  <verbtemplate name="enter">entrar a</verbtemplate>
+  <verbtemplate name="enter">entrar</verbtemplate>
+  <verbtemplate name="enter">entra en</verbtemplate>
+  <verbtemplate name="enter">entra a</verbtemplate>
+  <verbtemplate name="enter">entra</verbtemplate>
+  <verbtemplate name="enter">entre en</verbtemplate>
+  <verbtemplate name="enter">entre a</verbtemplate>
+  <verbtemplate name="enter">entre</verbtemplate>
+  <template templatetype="command" name="transcript_on_cmd">^transcripción( activada|)$|^activar (la |)transcripción$|^transcript( on|)$</template>
+  <template templatetype="command" name="transcript_off_cmd">^transcripción desactivada$|^desactivar (la |)transcripción$|^transcript off$</template>
+  <template templatetype="command" name="view_transcript_cmd">^(ver|mostrar) (la |)transcripción$|^view transcript$</template>
+  <template templatetype="command" name="version_cmd">^(versión|acerca de|version|info|about)$</template>
+
   <template name="OverwriteSaveConfirm">¿Sobrescribir «[name]»?</template>
   <template name="CancelButton">Cancelar</template>
   <template name="CommandInputLabel">Escribe tu comando</template>
