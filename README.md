@@ -24,3 +24,7 @@ When you're ready to publish your game, you can host it on any website.
 
 - [Documentation](https://questviva.com)
 - For help, [join us in Discord](https://textadventures.co.uk/community/discord) or post on [the Quest Viva forum](https://textadventures.co.uk/forum/quest)
+
+## How we use AI
+
+Much of the work in this repo is done with [Claude Code](https://claude.com/claude-code), directed by the maintainer, who reviews changes before they're merged and is responsible for them. Commits and pull requests that Claude worked on say so. Older ones may not, as we used to leave that out.
