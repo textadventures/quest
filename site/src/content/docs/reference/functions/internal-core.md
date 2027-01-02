@@ -41,6 +41,11 @@ _GetWornClothingLocation()
 _HtmlAttribute(text)
 ```
 
+## _IsKeyFor
+```quest
+_IsKeyFor(object, key)
+```
+
 ## _OopsCorrectedCommand
 ```quest
 _OopsCorrectedCommand(newtext)
