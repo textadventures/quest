@@ -82,7 +82,7 @@ public class GiveTests
     [TestMethod]
     [DataRow("Norsk", "flowers", "Du har dem ikke.")]
     // The ending of "aperto" comes from the object's gender, which the jar doesn't have
-    [DataRow("Italiano", "marble", "Non e' apert.")]
+    [DataRow("Italiano", "marble", "Non e' aperto.")]
     [DataRow("Nederlands", "note", "Je draagt het niet.")]
     [DataRow("Russian", "flowers", "У тебя пока их нет.")]
     public async Task RefusalsInOtherLanguages(string language, string objectName, string expected)

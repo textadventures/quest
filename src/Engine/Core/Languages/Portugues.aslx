@@ -91,13 +91,13 @@
   <dynamictemplate name="AlreadyLocked">CapFirst(object.article) + " " + GetDisplayAlias(object) + " já " + Conjugate(object, "estar") + " trancad" + object.article + "."</dynamictemplate>
   <dynamictemplate name="AlreadyUnlocked">CapFirst(object.article) + " " + GetDisplayAlias(object) + " já " + Conjugate(object, "estar") + " destrancad" + object.article + "."</dynamictemplate>
   <dynamictemplate name="CannotLockOpen">"Você não " + object.article + " pode trancar quando " + object.gender + " " + Conjugate(object, "estar") + " abert" + object.article + "."</dynamictemplate>
-  <dynamictemplate name="AlreadySwitchedOn">CapFirst(object.article) + " " + GetDisplayAlias(object) + " já " + Conjugate(object, "estar") + " ativad" + object.article + "."</dynamictemplate>"
-  <dynamictemplate name="AlreadySwitchedOff">CapFirst(object.article) + " " + GetDisplayAlias(object) + " já " + Conjugate(object, "estar") + " desativad" + object.article + "."</dynamictemplate>"
+  <dynamictemplate name="AlreadySwitchedOn">CapFirst(object.article) + " " + GetDisplayAlias(object) + " já " + Conjugate(object, "estar") + " ativad" + object.article + "."</dynamictemplate>
+  <dynamictemplate name="AlreadySwitchedOff">CapFirst(object.article) + " " + GetDisplayAlias(object) + " já " + Conjugate(object, "estar") + " desativad" + object.article + "."</dynamictemplate>
   <dynamictemplate name="SwitchedOn">"Você " + object.article + " ativa."</dynamictemplate>
   <dynamictemplate name="SwitchedOff">"Você " + object.article + " desativa."</dynamictemplate>
   <dynamictemplate name="Eaten">"Você " + object.article + " comeu."</dynamictemplate>
   <template name="DefaultOops">Nada para corrigir.</template>
-  <dynamictemplate name="ObjectDoesNotContain">CapFirst(object1.article) + " " + GetDisplayAlias(object1) + " não " + Conjugate(object1, "conter") + object2.article + " " + GetDisplayAlias(object2) + "."</dynamictemplate>
+  <dynamictemplate name="ObjectDoesNotContain">CapFirst(object1.article) + " " + GetDisplayAlias(object1) + " não " + Conjugate(object1, "conter") + " " + object2.article + " " + GetDisplayAlias(object2) + "."</dynamictemplate>
   <dynamictemplate name="YouLooking">"Você está olhando para " + text + "."</dynamictemplate>
   <dynamictemplate name="LookAtDarkness">"Está escuro demais para ver qualquer coisa."</dynamictemplate>
   <template name="VerbObjectSeparator">com; usando</template>
@@ -153,7 +153,7 @@
   <template name="ContinueLabel">Continuar...</template>
 
   <template templatetype="command" name="go"><![CDATA[^ir para (?<exit>.*)$|^ir (?<exit>.*)$|^(?<exit>norte|leste|sul|oeste|nordeste|noroeste|sudeste|sudoeste|dentro|fora|cima|baixo|nt|le|sl|oe|nd|nr|sd|so|af|ac|ad|ab)$]]></template>
-  <template templatetype="command" name="lookdir"><![CDATA[^olhar para (?<exit>.*)$|^ob (?<exit>norte|leste|sul|oeste|nordeste|noroeste|sudeste|sudoeste|dentro |fora|cima|baixo|nt|le|sl|oe|nd|nr|sd|so|af|ac|ad|ab)$]]></template>
+  <template templatetype="command" name="lookdir"><![CDATA[^olhar para (?<exit>.*)$|^ob (?<exit>norte|leste|sul|oeste|nordeste|noroeste|sudeste|sudoeste|dentro|fora|cima|baixo|nt|le|sl|oe|nd|nr|sd|so|af|ac|ad|ab)$]]></template>
   <template templatetype="command" name="look">^observar$|^observa$|^observe$|^ob$</template>
   <verbtemplate name="lookat">examinar</verbtemplate>
   <verbtemplate name="lookat">examina</verbtemplate>
@@ -202,7 +202,7 @@
   <verbtemplate name="close">fecha-#object#</verbtemplate>
   <verbtemplate name="close">feche</verbtemplate>
   <verbtemplate name="close">feche-#object#</verbtemplate>
-  <template templatetype="command" name="put"><![CDATA[^pôr (?<object1>.*) (em|no|nos|na|nas) (?<object2>.*)$|^pôe (?<object1>.*) (em|no|nos|na|nas) (?<object2>.*)$|^ponha (?<object1>.*) (em|no|nos|na|nas) (?<object2>.*)$]]></template>
+  <template templatetype="command" name="put"><![CDATA[^pôr (?<object1>.*) (em|no|nos|na|nas) (?<object2>.*)$|^põe (?<object1>.*) (em|no|nos|na|nas) (?<object2>.*)$|^ponha (?<object1>.*) (em|no|nos|na|nas) (?<object2>.*)$]]></template>
   <template templatetype="command" name="removefrom"><![CDATA[^tirar (?<object1>.*) (de|do|dos|da|das) (?<object2>.*)$|^tira (?<object1>.*) (de|do|dos|da|das) (?<object2>.*)$|^tire (?<object1>.*) (de|do|dos|da|das) (?<object2>.*)$]]></template>
   <template templatetype="command" name="ask"><![CDATA[^perguntar (?<object>.*) (sobre|acerca de|acerca da|acerca das|acerca do|acerca dos|a respeito de|a respeito da|a respeito das|a respeito do|a respeito dos) (?<text>.*)$|^pergunta (?<object>.*) (sobre|acerca de|acerca da|acerca das|acerca do|acerca dos|a respeito de|a respeito da|a respeito das|a respeito do|a respeito dos) (?<text>.*)$|^pergunte (?<object>.*) (sobre|acerca de|acerca da|acerca das|acerca do|acerca dos|a respeito de|a respeito da|a respeito das|a respeito do|a respeito dos) (?<text>.*)$]]></template>
   <template templatetype="command" name="tell"><![CDATA[^contar (?<object>.*) (sobre|acerca de|acerca da|acerca das|acerca do|acerca dos|a respeito de|a respeito da|a respeito das|a respeito do|a respeito dos) (?<text>.*)$|^conta (?<object>.*) (sobre|acerca de|acerca da|acerca das|acerca do|acerca dos|a respeito de|a respeito da|a respeito das|a respeito do|a respeito dos) (?<text>.*)$|^conte (?<object>.*) (sobre|acerca de|acerca da|acerca das|acerca do|acerca dos|a respeito de|a respeito da|a respeito das|a respeito do|a respeito dos) (?<text>.*)$]]></template>
@@ -329,7 +329,7 @@
   <verbtemplate name="sit">senta-se</verbtemplate>
   <verbtemplate name="sit">sente</verbtemplate>
   <verbtemplate name="sit">sente-se</verbtemplate>
-  <dynamictemplate name="DefaultSit">"Você não pode sentar n" + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultSit">"Você não pode sentar n" + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="smell">cheirar</verbtemplate>
   <verbtemplate name="smell">cheira</verbtemplate>
   <verbtemplate name="smell">cheira-#object#</verbtemplate>
