@@ -32,6 +32,8 @@ Two more sections, **Use (on its own)** and **Give (on its own)**, handle plain 
 
 When nothing matches, the player gets "You can't use it that way." or "She does not want it."
 
+The player must be carrying an object to give it to someone. If they aren't, they get "You are not carrying it." and your give scripts don't run. USE doesn't check this, so that the player can use things that are fixed in place.
+
 ## The command pattern
 
 If USE and GIVE don't fit your action, add a command. The pattern needs two placeholders, and both must start with `object`:

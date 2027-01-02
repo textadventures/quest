@@ -703,12 +703,25 @@
   </command>
 
   <command name="give" pattern="[give]">
-    HandleGiveTo (object1, object2)
+    <scope>object1=inventory|object2=all</scope>
+    <script>
+      HandleGiveTo (object1, object2)
+    </script>
   </command>
 
   <function name="HandleGiveTo" parameters="object1, object2">
     handled = false
-    if (not TestDropGlobal(object1, "")) {
+    // must be carrying object1
+    if (not ListContains(ScopeInventory(), object1)) {
+      msg (DynamicTemplate("NotCarrying", object1))
+      handled = true
+    }
+    // object1 must not be inside a closed container
+    else if (not ListContains(ScopeReachable(), object1)) {
+      msg (BlockingMessage(object1, ""))
+      handled = true
+    }
+    else if (not TestDropGlobal(object1, "")) {
       handled = true
     }
     else if (HasString(object2, "give")) {
