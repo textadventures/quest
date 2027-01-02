@@ -303,7 +303,7 @@
   <template templatetype="command" name="xyzzy">^xyzzy$</template>
   <template name="DefaultXyzzy">De façon surprenante, rien ne se passe.</template>
   <template templatetype="command" name="help">^aide$|^\?$</template>
-  <template templatetype="command" name="save">^sauvegarder$</template>
+  <template templatetype="command" name="save">^sauvegarder$|^save$</template>
   <template name="DefaultHelp"><![CDATA[<br/><u>Liste des commandes principales</u><br/><br/>
 <b>- Objets :</b><br/>  REGARDER... ; PARLER... ; PRENDRE... ; DÉPOSER... ; OUVRIR... ; DONNER... À... ; UTILISER... AVEC... ; POUSSER... ; TIRER... ; METTRE... SUR/DANS... ; ENLEVER... DE... ; INTERROGER... SUR... ; DIRE À... <br/><br/>
 <b>- Inventaire :</b><br/>  Examinez votre inventaire en entrant : I, INV ou INVENTAIRE.<br/><br/>
@@ -320,6 +320,9 @@
   <template name="TranscriptAlreadyDisabled">La transcription est déjà désactivée.</template>
   <template name="TranscriptEnterFilename">Veuillez saisir un nom pour la transcription.</template>
   <dynamictemplate name="TranscriptEnabledMessage"><![CDATA["<hr/>Début de la transcription de :<br/><b>TITRE : </b>" + game.gamename + "<br/><b>AUTEUR : </b>" + game.author + "<br/><b>VERSION : </b>" + game.version + (HasInt(game, "versioncode") ? (" (" + game.versioncode + ")") : "") + "<br/><b>IFID : </b>" + game.gameid]]></dynamictemplate>
+  <template name="VersionTitle">TITRE :</template>
+  <template name="VersionAuthor">AUTEUR :</template>
+  <template name="VersionNumber">VERSION :</template>
   <template name="TranscriptOffAllCaps">TRANSCRIPTION DÉSACTIVÉE</template>
   <template name="TranscriptViewerMessage">Vos transcriptions sont enregistrées sur cet appareil. Vous pouvez les consulter, les télécharger ou les supprimer ici :</template>
   <template name="TranscriptViewerLinkText">Vos transcriptions</template>
@@ -361,6 +364,29 @@
   <template name="SavedGameTitle">Partie sauvegardée</template>
   <template name="LoadSaveConfirm">Charger « [name] » ? Vous perdrez tout ce que vous avez fait depuis votre dernière sauvegarde.</template>
   <template name="StartAgainConfirm">Recommencer depuis le début ? Vous perdrez tout ce que vous avez fait depuis votre dernière sauvegarde.</template>
+  <template name="Again1">répéter</template>
+  <template name="NothingToRepeat">Il n'y a rien à répéter.</template>
+  <template name="NeutralPossessive">son</template>
+  <template name="MalePossessive">son</template>
+  <template name="FemalePossessive">son</template>
+  <template name="SelfPossessive">votre</template>
+  <template name="NeutralPluralPossessive">leur</template>
+  <template name="MalePluralPossessive">leur</template>
+  <template name="FemalePluralPossessive">leur</template>
+  <template name="Score">Score</template>
+  <template name="Health">Santé</template>
+  <template name="Money">Argent</template>
+  <template name="By">par</template>
+  <template name="StatusLabel">État</template>
+  <template templatetype="command" name="tellto"><![CDATA[^(dire|demander|ordonner) (à |au |aux )(?<object>.*?) (de |d'(?!accord$))(?<text>.*)$]]></template>
+  <verbtemplate name="enter">entrer dans l'#object#</verbtemplate>
+  <verbtemplate name="enter">entrer dans</verbtemplate>
+  <verbtemplate name="enter">entrer</verbtemplate>
+  <template templatetype="command" name="transcript_on_cmd">^transcription( activée|)$|^activer (la |)transcription$|^transcript( on|)$</template>
+  <template templatetype="command" name="transcript_off_cmd">^transcription désactivée$|^désactiver (la |)transcription$|^transcript off$</template>
+  <template templatetype="command" name="view_transcript_cmd">^(voir|afficher|montrer) (la |)transcription$|^view transcript$</template>
+  <template templatetype="command" name="version_cmd">^(à propos|version|info|about)$</template>
+
   <template name="OverwriteSaveConfirm">Écraser « [name] » ?</template>
   <template name="CancelButton">Annuler</template>
   <template name="CommandInputLabel">Saisissez votre commande</template>

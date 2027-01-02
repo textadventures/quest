@@ -141,22 +141,11 @@ public class LanguageTemplateTests
         static string Kind(XElement e) => IsCommand(e) ? "command" : e.Name.LocalName;
     }
 
-    // Templates that at least one language leaves in English. Mostly these are still to be translated (#3611), so
-    // this should only get shorter: give a new template a translation in every language instead of adding it here.
-    // ShowMenuResponsePrompt is the same in every language.
-    private static readonly HashSet<string> NotTranslatedEverywhere = [.. """
-        Again1 Again2 AllObjects AlreadyLocked AlreadySwitchedOff AlreadySwitchedOn AlreadyUnlocked alttellto
-        ask By CannotLockOpen CantGive close CompassDirectionSuffix ContinueLabel DefaultAsk DefaultEnter
-        DefaultGive DefaultHelp DefaultKnock DefaultMultiObjectVerb DefaultOops DefaultSelfDescription
-        DefaultTell DefaultTellTo DefaultUseOn Eaten EditorVerbDefaultExpression enter FemalePluralPossessive
-        FemalePossessive FullInventory give givesingle GiveToMenu Health help InOutDirectionSuffix knock
-        LanguageSpecificObjectTypes LockedExit LockedObject LockMessage MalePluralPossessive MalePossessive
-        MaxObjectsInContainer Money MultiObjectVerbMenu NeutralPluralPossessive NeutralPossessive No NoKey
-        NoObjectsAvailable NothingToRepeat ObjectCannotBeStored ObjectDoesNotContain oops open Open
-        ParserIgnorePrefixes removefrom save Score SelfAlias SelfAlt SelfArticle SelfGender SelfPossessive
-        ShowMenuResponsePrompt StatusLabel SwitchedOff SwitchedOn tell tellto transcript_off_cmd
-        transcript_on_cmd TypeHereLabel UnlockMessage UpDownDirectionSuffix UseDefaultPrefixIfNamed useon
-        UseOnMenu VerbObjectSeparator version_cmd view_transcript_cmd Yes
+    // Templates that at least one language leaves out because they'd be the same as in English. Greek has its own
+    // commands for open and close. Give any other new template a translation in every language instead.
+    private static readonly HashSet<string> SameAsEnglish = [.. """
+        Again2 alttellto close CompassDirectionSuffix InOutDirectionSuffix LanguageSpecificObjectTypes open
+        ShowMenuResponsePrompt UpDownDirectionSuffix UseDefaultPrefixIfNamed
         """.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)];
 
     [TestMethod]
@@ -166,10 +155,10 @@ public class LanguageTemplateTests
         var missing = Languages.Select(l => (string)l[0])
             .ToDictionary(l => l, l => english.Except(Load(l).Elements().Where(IsTemplate).Select(Name)).ToList());
 
-        missing.SelectMany(m => m.Value.Except(NotTranslatedEverywhere).Select(name => $"{m.Key}: {name}"))
+        missing.SelectMany(m => m.Value.Except(SameAsEnglish).Select(name => $"{m.Key}: {name}"))
             .ShouldBeEmpty("not translated");
-        NotTranslatedEverywhere.Except(missing.SelectMany(m => m.Value))
-            .ShouldBeEmpty("translated in every language now, so remove from NotTranslatedEverywhere");
+        SameAsEnglish.Except(missing.SelectMany(m => m.Value))
+            .ShouldBeEmpty("in every language now, so remove from SameAsEnglish");
 
         static bool IsTemplate(XElement e) => e.Name.LocalName is "template" or "dynamictemplate" or "verbtemplate";
     }
@@ -220,18 +209,83 @@ public class LanguageTemplateTests
     // These often start with a verb that means "look at", which mustn't take the command instead
     [TestMethod]
     [DynamicData(nameof(Languages))]
-    public async Task LookInVerbsAreUnderstood(string language)
+    public async Task PlaceVerbsAreUnderstood(string language)
     {
         var driver = await LoadGameAsync(language,
             "<object name=\"thing\"><inherit name=\"editor_object\"/><alias>xyz</alias></object>");
         driver.StartError.ShouldBeNull();
         var thing = driver.Model.Elements.Get(ElementType.Object, "thing");
-        var expected = await driver.Model.Template.GetDynamicTextAsync("DefaultLookIn", thing);
+        var problems = new List<string>();
 
-        foreach (var verb in Load(language).Elements("verbtemplate").Where(v => Name(v) == "lookin"))
+        foreach (var (name, template) in new[] { ("lookin", "DefaultLookIn"), ("enter", "DefaultEnter") })
         {
-            var command = verb.Value.Contains("#object#") ? verb.Value.Replace("#object#", "xyz") : verb.Value + " xyz";
-            (await driver.SendCommandAsync(command)).Skip(1).ShouldBe([expected], command);
+            var expected = await driver.Model.Template.GetDynamicTextAsync(template, thing);
+            foreach (var verb in Load(language).Elements("verbtemplate").Where(v => Name(v) == name))
+            {
+                var command = verb.Value.Contains("#object#")
+                    ? verb.Value.Replace("#object#", "xyz")
+                    : verb.Value + " xyz";
+                var reply = string.Join(" / ", (await driver.SendCommandAsync(command)).Skip(1));
+                if (reply != expected) problems.Add($"{command}: \"{reply}\", not \"{expected}\"");
+            }
+        }
+
+        problems.ShouldBeEmpty();
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(Languages))]
+    public async Task AgainRepeatsTheLastCommand(string language)
+    {
+        var driver = await LoadGameAsync(language,
+            "<object name=\"thing\"><inherit name=\"editor_object\"/><alias>xyz</alias></object>");
+        var again = Text(language, "Again1");
+
+        (await driver.SendCommandAsync(again)).Last().ShouldBe(Text(language, "NothingToRepeat"));
+        var first = (await driver.SendCommandAsync(Text(language, "LookAt") + " xyz")).Last();
+        first.ShouldBe(Text(language, "DefaultObjectDescription"));
+        (await driver.SendCommandAsync(again)).Last().ShouldBe(first);
+    }
+
+    // Core looks for the short form of "again" before any command, so it can't also be a direction
+    [TestMethod]
+    [DynamicData(nameof(Languages))]
+    public void AgainIsNotADirection(string language)
+    {
+        var translated = Load(language).Elements("template").Where(t => !IsCommand(t)).Select(Name).ToHashSet();
+        var directions = Directions.SelectMany(d => new[] { $"Compass{d}", $"Compass{d}Short" })
+            .Select(name => Text(language, name).ToLower()).ToList();
+
+        foreach (var name in new[] { "Again1", "Again2" })
+        {
+            directions.ShouldNotContain(Text(translated.Contains(name) ? language : "English", name).ToLower());
+        }
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(Languages))]
+    public async Task VersionIsTranslated(string language)
+    {
+        var driver = await LoadGameAsync(language, "");
+
+        foreach (var word in Load(language).Elements("template").Last(t => Name(t) == "version_cmd").Value
+                     .Trim('^', '$', '(', ')').Split('|'))
+        {
+            string.Join(" ", await driver.SendCommandAsync(word)).ShouldContain(Text(language, "VersionTitle"), customMessage: word);
+        }
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(Languages))]
+    public async Task SavingIsACommand(string language)
+    {
+        var driver = await LoadGameAsync(language, "");
+
+        foreach (var command in Load(language).Elements("template").Last(t => IsCommand(t) && Name(t) == "save").Value
+                     .Split('|').Select(c => c.Trim('^', '$')).Append("save"))
+        {
+            string.Join(" ", await driver.SendCommandAsync(command))
+                .ShouldNotContain(Text(language, "UnrecognisedCommand"), customMessage: command);
         }
     }
 
@@ -469,12 +523,48 @@ public class LanguageTemplateTests
     [DataRow("Portugues", "olha nos box", "Isso contém um coin.")]
     [DataRow("Greek", "κοίτα μέσα στα box", "Το box έχει μέσα ένα coin.")]
     [DataRow("Francais", "regarder à l'intérieur de l'box", "Il/elle contient un coin.")]
+    [DataRow("Esperanto", "petu bob, ke li iru", "Nenio okazas.")]
+    [DataRow("Francais", "demander à bob de partir", "Il ne fait rien.")]
+    [DataRow("Francais", "dire à bob d'attendre", "Il ne fait rien.")]
+    [DataRow("Icelandic", "biðja bob um að fara", "Ekkert gerist.")]
+    [DataRow("Nederlands", "vraag bob om te gaan", "Er gebeurt niets.")]
+    [DataRow("Nederlands", "vraag bob naar het weer", "Je krijgt geen antwoord.")]
+    [DataRow("Nederlands", "vertel bob over het weer", "Je krijgt geen antwoord.")]
+    [DataRow("Nederlands", "geef rød ball aan bob", "Hij wil het niet.")]
+    [DataRow("Nederlands", "geef rød ball", "Je kan het niet geven.")]
+    [DataRow("Nederlands", "gebruik rød ball met box", "Je kan het zo niet gebruiken.")]
+    [DataRow("Nederlands", "haal coin uit box", "Je kan het niet pakken.")]
+    [DataRow("Greek", "χτύπα στο box", "Δεν μπορείς να χτυπήσεις εκεί.")]
+    [DataRow("Nederlands", "pak box op", "Je kan het niet pakken.")]
+    [DataRow("Nederlands", "laat hat vallen", "Je laat het vallen.")]
+    [DataRow("Nederlands", "doe box open", "Het is al open.")]
+    [DataRow("Nederlands", "doe rød ball dicht", "Je kan het niet dicht doen.")]
+    [DataRow("Nederlands", "doe box op slot", "Je kan het niet op slot doen.")]
+    [DataRow("Nederlands", "haal box van het slot", "Je kan het niet openen.")]
+    [DataRow("Nederlands", "zet box aan", "Je kan het niet aanzetten.")]
+    [DataRow("Nederlands", "doe box uit", "Je kan het niet uitzetten.")]
+    [DataRow("Nederlands", "vraag bob om de deur te openen", "Er gebeurt niets.")]
+    [DataRow("Nederlands", "vraag bob om naar huis te gaan", "Er gebeurt niets.")]
+    [DataRow("Nederlands", "vertel bob dat het over is", "Er gebeurt niets.")]
+    [DataRow("Nederlands", "vraag bob naar de weg naar huis", "Je krijgt geen antwoord.")]
+    [DataRow("Nederlands", "pak foto van oma op", "Je kan het niet pakken.")]
+    [DataRow("Russian", "попросить bob помочь", "Ничего не происходит.")]
+    [DataRow("Espanol", "entrar al box", "No puedes entrar en el box.")]
+    [DataRow("Francais", "dire à bob d'accord", "Il ne répond pas.")]
+    [DataRow("Norsk", "be bob om å gå", "Det skjer ingenting.")]
+    [DataRow("Portugues", "pedir a bob para sair", "Nada acontece.")]
+    [DataRow("Portugues-Portugal", "dizer a bob para sair", "Não acontece nada.")]
+    [DataRow("Romana", "îi spui lui bob să plece", "Nu se întâmplă nimic.")]
+    [DataRow("Romana", "îl rogi pe bob să plece", "Nu se întâmplă nimic.")]
+    [DataRow("Russian", "попросить bob уйти", "Ничего не происходит.")]
+    [DataRow("Russian", "сказать bob, чтобы ушел", "Ничего не происходит.")]
     public async Task CommandReplies(string language, string command, string expected)
     {
         var driver = await LoadGameAsync(language, """
             <object name="guard_1"><inherit name="editor_object"/><inherit name="namedmale"/><alias>bob</alias></object>
             <object name="ball_1"><inherit name="editor_object"/><alias>rød ball</alias></object>
             <object name="hat_1"><inherit name="editor_object"/><feature_wearable/><inherit name="wearable"/><alias>hat</alias></object>
+            <object name="photo_1"><inherit name="editor_object"/><alias>foto van oma</alias></object>
             <object name="box_1">
               <inherit name="editor_object"/><inherit name="container_open"/><alias>box</alias>
               <object name="coin_1"><inherit name="editor_object"/><alias>coin</alias></object>

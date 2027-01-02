@@ -109,6 +109,7 @@
 
   <verbtemplate name="lookat">kijk naar</verbtemplate>
   <verbtemplate name="lookat">kijk</verbtemplate>
+  <verbtemplate name="take">pak #object# op</verbtemplate>
   <verbtemplate name="take">pak op</verbtemplate>
   <verbtemplate name="take">pak</verbtemplate>
   <verbtemplate name="take">haal</verbtemplate>
@@ -116,6 +117,7 @@
   <template templatetype="command" name="undo">^undo$</template>
   <template templatetype="command" name="inventory">^i$|^inv$|^inventaris$</template>
   <template templatetype="command" name="quit">^stop$</template>
+  <verbtemplate name="drop">laat #object# vallen</verbtemplate>
   <verbtemplate name="drop">laat vallen</verbtemplate>
   <verbtemplate name="use">gebruik</verbtemplate>
   <verbtemplate name="speakto">praat tegen</verbtemplate>
@@ -123,7 +125,9 @@
   <verbtemplate name="speakto">zeg tegen</verbtemplate>
   <verbtemplate name="speakto">zeg</verbtemplate>
   <verbtemplate name="open">open</verbtemplate>
+  <verbtemplate name="open">doe #object# open</verbtemplate>
   <verbtemplate name="close">sluit</verbtemplate>
+  <verbtemplate name="close">doe #object# dicht</verbtemplate>
   <template templatetype="command" name="put"><![CDATA[^zet (?<object1>.*) (op|in) (?<object2>.*)$]]></template>
 
   <verbtemplate name="buy">koop</verbtemplate>
@@ -152,6 +156,7 @@
   <verbtemplate name="listento">luister naar</verbtemplate>
   <dynamictemplate name="DefaultListenTo">"Je luistert, maar " + object.gender + " maakt geen geluid."</dynamictemplate>
   <verbtemplate name="lock">op slot doen</verbtemplate>
+  <verbtemplate name="lock">doe #object# op slot</verbtemplate>
   <dynamictemplate name="DefaultLock">"Je kan " + object.article + " niet op slot doen."</dynamictemplate>
   <verbtemplate name="move">verplaats</verbtemplate>
   <dynamictemplate name="DefaultMove">"Je kan " + object.article + " niet verplaatsen."</dynamictemplate>
@@ -189,12 +194,18 @@
   <verbtemplate name="touch">aanraken</verbtemplate>
   <dynamictemplate name="DefaultTouch">"Je kan " + object.article + " niet aanraken."</dynamictemplate>
   <verbtemplate name="turnon">zet aan</verbtemplate>
+  <verbtemplate name="turnon">zet #object# aan</verbtemplate>
+  <verbtemplate name="turnon">doe #object# aan</verbtemplate>
   <dynamictemplate name="DefaultTurnOn">"Je kan " + object.article + " niet aanzetten."</dynamictemplate>
   <verbtemplate name="turnoff">zet uit</verbtemplate>
+  <verbtemplate name="turnoff">zet #object# uit</verbtemplate>
+  <verbtemplate name="turnoff">doe #object# uit</verbtemplate>
   <dynamictemplate name="DefaultTurnOff">"Je kan " + object.article + " niet uitzetten."</dynamictemplate>
   <verbtemplate name="turn">draai</verbtemplate>
   <dynamictemplate name="DefaultTurn">"Je kan " + object.article + " niet draaien."</dynamictemplate>
   <verbtemplate name="unlock">openen</verbtemplate>
+  <verbtemplate name="unlock">haal #object# van het slot</verbtemplate>
+  <verbtemplate name="unlock">haal #object# van slot</verbtemplate>
   <dynamictemplate name="DefaultUnlock">"Je kan " + object.article + " niet openen."</dynamictemplate>
   <verbtemplate name="untie">losmaken</verbtemplate>
   <dynamictemplate name="DefaultUntie">"Je kan " + object.article + " niet losmaken."</dynamictemplate>
@@ -256,6 +267,9 @@
   <template name="TranscriptAlreadyDisabled">Het transcript is al uitgeschakeld.</template>
   <template name="TranscriptEnterFilename">Voer een naam in voor het transcript.</template>
   <dynamictemplate name="TranscriptEnabledMessage"><![CDATA["<hr/>Begin van het transcript van:<br/><b>TITEL: </b>" + game.gamename + "<br/><b>AUTEUR: </b>" + game.author + "<br/><b>VERSIE: </b>" + game.version + (HasInt(game, "versioncode") ? (" (" + game.versioncode + ")") : "") + "<br/><b>IFID: </b>" + game.gameid]]></dynamictemplate>
+  <template name="VersionTitle">TITEL:</template>
+  <template name="VersionAuthor">AUTEUR:</template>
+  <template name="VersionNumber">VERSIE:</template>
   <template name="TranscriptOffAllCaps">TRANSCRIPT UIT</template>
   <template name="TranscriptViewerMessage">Je transcripten worden op dit apparaat bewaard. Je kan ze hier bekijken, downloaden of verwijderen:</template>
   <template name="TranscriptViewerLinkText">Je transcripten</template>
@@ -297,6 +311,88 @@
   <template name="SavedGameTitle">Opgeslagen spel</template>
   <template name="LoadSaveConfirm">‘[name]’ laden? Je verliest alles wat je hebt gedaan sinds je voor het laatst hebt opgeslagen.</template>
   <template name="StartAgainConfirm">Opnieuw beginnen vanaf het begin? Je verliest alles wat je hebt gedaan sinds je voor het laatst hebt opgeslagen.</template>
+  <template name="Again1">opnieuw</template>
+  <template name="NothingToRepeat">Er is niets om te herhalen.</template>
+  <template name="NeutralPossessive">zijn</template>
+  <template name="MalePossessive">zijn</template>
+  <template name="FemalePossessive">haar</template>
+  <template name="SelfPossessive">je</template>
+  <template name="NeutralPluralPossessive">hun</template>
+  <template name="MalePluralPossessive">hun</template>
+  <template name="FemalePluralPossessive">hun</template>
+  <template name="Score">Score</template>
+  <template name="Health">Gezondheid</template>
+  <template name="Money">Geld</template>
+  <template name="By">door</template>
+  <template name="StatusLabel">Status</template>
+  <dynamictemplate name="ObjectCannotBeStored">"Je kan " + object.article + " daar niet neerleggen."</dynamictemplate>
+  <template templatetype="command" name="tellto"><![CDATA[^(vraag|vertel|beveel|zeg tegen) (?<object>.*?),? (om te|om|dat|te) (?<text>.*)$]]></template>
+  <dynamictemplate name="DefaultTellTo">"Er gebeurt niets."</dynamictemplate>
+  <verbtemplate name="enter">ga naar binnen in</verbtemplate>
+  <verbtemplate name="enter">ga in</verbtemplate>
+  <verbtemplate name="enter">stap in</verbtemplate>
+  <verbtemplate name="enter">betreed</verbtemplate>
+  <dynamictemplate name="DefaultEnter">"Je kan daar niet naar binnen."</dynamictemplate>
+  <template templatetype="command" name="transcript_on_cmd">^transcript( aan|)$|^zet (het |)transcript aan$|^transcript( on|)$</template>
+  <template templatetype="command" name="transcript_off_cmd">^transcript uit$|^zet (het |)transcript uit$|^transcript off$</template>
+  <template templatetype="command" name="view_transcript_cmd">^(toon|bekijk) (het |)transcript$|^view transcript$</template>
+  <template templatetype="command" name="version_cmd">^(versie|over|version|info|about)$</template>
+  <template name="DefaultSelfDescription">Je ziet er goed uit.</template>
+  <template name="Open">Open</template>
+  <template name="SelfGender">je</template>
+  <template name="SelfArticle">jezelf</template>
+  <template name="SelfAlias">ik</template>
+  <template name="SelfAlt">mij; me; mezelf; mijzelf; jezelf</template>
+  <template name="AllObjects">alles; allemaal</template>
+  <template name="ParserIgnorePrefixes">de; het; een</template>
+  <template name="LockedExit">Die uitgang zit op slot.</template>
+  <template name="NoKey">Je hebt de sleutel niet.</template>
+  <template name="UnlockMessage">Van het slot.</template>
+  <template name="LockMessage">Op slot.</template>
+  <template name="DefaultOops">Er is niets om te verbeteren.</template>
+  <template name="VerbObjectSeparator">met behulp van; met</template>
+  <template name="DefaultMultiObjectVerb">Dat werkt niet.</template>
+  <template name="MultiObjectVerbMenu">Met welk voorwerp?</template>
+  <template name="UseOnMenu">Op welk voorwerp?</template>
+  <template name="GiveToMenu">Aan wie?</template>
+  <template name="NoObjectsAvailable">Er zijn geen voorwerpen waarmee je dat kan doen.</template>
+  <template name="Yes">Ja</template>
+  <template name="No">Nee</template>
+  <template name="TypeHereLabel">Typ hier...</template>
+  <template name="ContinueLabel">Verder...</template>
+  <dynamictemplate name="FullInventory">"Dat is te zwaar om mee te nemen."</dynamictemplate>
+  <dynamictemplate name="MaxObjectsInContainer">"Daar kan je niets meer bij doen."</dynamictemplate>
+  <dynamictemplate name="CantGive">"Je kan " + object.article + " niet geven."</dynamictemplate>
+  <dynamictemplate name="DefaultAsk">"Je krijgt geen antwoord."</dynamictemplate>
+  <dynamictemplate name="DefaultTell">"Je krijgt geen antwoord."</dynamictemplate>
+  <dynamictemplate name="LockedObject">"Dat zit op slot."</dynamictemplate>
+  <dynamictemplate name="AlreadyLocked">"Dat zit al op slot."</dynamictemplate>
+  <dynamictemplate name="AlreadyUnlocked">"Dat is al van het slot."</dynamictemplate>
+  <dynamictemplate name="CannotLockOpen">"Je kan " + object.article + " niet op slot doen zolang het open is."</dynamictemplate>
+  <dynamictemplate name="AlreadySwitchedOn">"Dat staat al aan."</dynamictemplate>
+  <dynamictemplate name="AlreadySwitchedOff">"Dat staat al uit."</dynamictemplate>
+  <dynamictemplate name="SwitchedOn">"Je zet " + object.article + " aan."</dynamictemplate>
+  <dynamictemplate name="SwitchedOff">"Je zet " + object.article + " uit."</dynamictemplate>
+  <dynamictemplate name="Eaten">"Je eet " + object.article + " op."</dynamictemplate>
+  <dynamictemplate name="ObjectDoesNotContain">"In " + GetDisplayAlias(object1) + " zit geen " + GetDisplayAlias(object2) + "."</dynamictemplate>
+  <dynamictemplate name="DefaultGive">CapFirst(object1.gender) + " wil " + object2.article + " niet."</dynamictemplate>
+  <dynamictemplate name="DefaultUseOn">"Je kan " + object2.article + " zo niet gebruiken."</dynamictemplate>
+  <template name="EditorVerbDefaultExpression">"Je kan " + object.article + " niet #verb#."</template>
+  <verbtemplate name="givesingle">geef</verbtemplate>
+  <template templatetype="command" name="removefrom"><![CDATA[^(haal|pak|neem) (?<object1>.*) (uit|van|af) (?<object2>.*)(?<! op)$]]></template>
+  <template templatetype="command" name="ask"><![CDATA[^vraag (?<object>((?! om ).)*?) (over|naar) (?<text>.*)$]]></template>
+  <template templatetype="command" name="tell"><![CDATA[^vertel (?<object>((?! dat ).)*?) over (?<text>.*)$]]></template>
+  <template templatetype="command" name="oops"><![CDATA[^oeps (?<text>.*)$]]></template>
+  <template templatetype="command" name="give"><![CDATA[^geef (?<object1>.*) aan (?<object2>.*)$]]></template>
+  <template templatetype="command" name="useon"><![CDATA[^gebruik (?<object1>.*) (op|met) (?<object2>.*)$]]></template>
+  <template templatetype="command" name="help">^help$|^hulp$|^\?$</template>
+  <template templatetype="command" name="save">^opslaan$|^bewaar$|^save$</template>
+  <template name="DefaultHelp"><![CDATA[<u>Korte hulp</u><br/><br/>
+<b>- Voorwerpen:</b>  Probeer KIJK NAAR..., PRAAT TEGEN..., PAK..., LAAT VALLEN..., OPEN..., GEEF... AAN..., GEBRUIK... OP/MET...<br/>
+<b>- Inventaris:</b>  Typ I, INV of INVENTARIS om te zien wat je bij je hebt.<br/>
+<b>- Rondlopen:</b>  Druk op de knoppen van het kompas, of typ GA NOORD, ZUID, O...<br/>
+<b>- Sneltoetsen:</b>  Druk op pijl omhoog en pijl omlaag om door je eerdere opdrachten te bladeren.]]></template>
+
   <template name="OverwriteSaveConfirm">‘[name]’ overschrijven?</template>
   <template name="CancelButton">Annuleren</template>
   <template name="CommandInputLabel">Typ je opdracht</template>

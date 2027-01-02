@@ -477,7 +477,7 @@
   <template templatetype="command" name="xyzzy">^xyzzy$</template>
   <template name="DefaultXyzzy">De modo surpreendente, nada acontece.</template>
   <template templatetype="command" name="help">^ajuda$|^\?$</template>
-  <template templatetype="command" name="save">^salvar$</template>
+  <template templatetype="command" name="save">^salvar$|^save$</template>
 
   <template name="DefaultHelp"><![CDATA[<u>Ajuda rápida</u><br/><br/>
 <b>- Objetos:</b>  Tente EXAMINAR..., FALAR COM..., PEGAR..., LARGAR..., ABRIR..., DAR... PARA..., USAR... NO/NA/COM...<br/>
@@ -496,6 +496,9 @@
   <template name="TranscriptAlreadyDisabled">A transcrição já está desativada.</template>
   <template name="TranscriptEnterFilename">Digite um nome para a transcrição.</template>
   <dynamictemplate name="TranscriptEnabledMessage"><![CDATA["<hr/>Início da transcrição de:<br/><b>TÍTULO: </b>" + game.gamename + "<br/><b>AUTOR: </b>" + game.author + "<br/><b>VERSÃO: </b>" + game.version + (HasInt(game, "versioncode") ? (" (" + game.versioncode + ")") : "") + "<br/><b>IFID: </b>" + game.gameid]]></dynamictemplate>
+  <template name="VersionTitle">TÍTULO:</template>
+  <template name="VersionAuthor">AUTOR:</template>
+  <template name="VersionNumber">VERSÃO:</template>
   <template name="TranscriptOffAllCaps">TRANSCRIÇÃO DESATIVADA</template>
   <template name="TranscriptViewerMessage">Suas transcrições são salvas neste dispositivo. Você pode vê-las, baixá-las ou excluí-las aqui:</template>
   <template name="TranscriptViewerLinkText">Suas transcrições</template>
@@ -537,6 +540,40 @@
   <template name="SavedGameTitle">Jogo salvo</template>
   <template name="LoadSaveConfirm">Carregar “[name]”? Você perderá tudo o que fez desde a última vez que salvou.</template>
   <template name="StartAgainConfirm">Recomeçar do início? Você perderá tudo o que fez desde a última vez que salvou.</template>
+  <template name="Again1">repetir</template>
+  <template name="NothingToRepeat">Não há nada para repetir.</template>
+  <template name="NeutralPossessive">dele</template>
+  <template name="SelfPossessive">seu</template>
+  <template name="NeutralPluralPossessive">deles</template>
+  <template name="By">por</template>
+  <template name="StatusLabel">Status</template>
+  <dynamictemplate name="ObjectCannotBeStored">"Você não " + object.article + " pode colocar aí."</dynamictemplate>
+  <template templatetype="command" name="tellto"><![CDATA[^(pedir|pede|peça|dizer|diz|diga) (a|ao|aos|à|às) (?<object>.*?) (para|que) (?<text>.*)$]]></template>
+  <dynamictemplate name="DefaultTellTo">"Nada acontece."</dynamictemplate>
+  <verbtemplate name="enter">entrar em</verbtemplate>
+  <verbtemplate name="enter">entrar no</verbtemplate>
+  <verbtemplate name="enter">entrar na</verbtemplate>
+  <verbtemplate name="enter">entrar nos</verbtemplate>
+  <verbtemplate name="enter">entrar nas</verbtemplate>
+  <verbtemplate name="enter">entrar</verbtemplate>
+  <verbtemplate name="enter">entra em</verbtemplate>
+  <verbtemplate name="enter">entra no</verbtemplate>
+  <verbtemplate name="enter">entra na</verbtemplate>
+  <verbtemplate name="enter">entra nos</verbtemplate>
+  <verbtemplate name="enter">entra nas</verbtemplate>
+  <verbtemplate name="enter">entra</verbtemplate>
+  <verbtemplate name="enter">entre em</verbtemplate>
+  <verbtemplate name="enter">entre no</verbtemplate>
+  <verbtemplate name="enter">entre na</verbtemplate>
+  <verbtemplate name="enter">entre nos</verbtemplate>
+  <verbtemplate name="enter">entre nas</verbtemplate>
+  <verbtemplate name="enter">entre</verbtemplate>
+  <dynamictemplate name="DefaultEnter">"Você não pode entrar aí."</dynamictemplate>
+  <template templatetype="command" name="transcript_on_cmd">^transcrição( ativada|)$|^ativar (a |)transcrição$|^transcript( on|)$</template>
+  <template templatetype="command" name="transcript_off_cmd">^transcrição desativada$|^desativar (a |)transcrição$|^transcript off$</template>
+  <template templatetype="command" name="view_transcript_cmd">^(ver|mostrar|exibir) (a |)transcrição$|^view transcript$</template>
+  <template templatetype="command" name="version_cmd">^(versão|sobre|version|info|about)$</template>
+
   <template name="OverwriteSaveConfirm">Substituir “[name]”?</template>
   <template name="CancelButton">Cancelar</template>
   <template name="CommandInputLabel">Digite seu comando</template>

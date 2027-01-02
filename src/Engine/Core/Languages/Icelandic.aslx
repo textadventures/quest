@@ -308,7 +308,7 @@
   <template templatetype="command" name="xyzzy">^xyzzy$</template>
   <template name="DefaultXyzzy">Vá, akkúrat ekkert gerist!</template>
   <template templatetype="command" name="help">^hjálp$|^\?$</template>
-  <template templatetype="command" name="save">^bjarga$</template>
+  <template templatetype="command" name="save">^bjarga$|^save$</template>
 
   <template name="DefaultHelp"><![CDATA[<u>Quick Help</u><br/><br/>
 <b>- Objects:</b>  Prófaður horfa á..., tala við..., taka..., fleygja..., opna..., gefa... skoða..., nota hlut á hlut... sofa...<br/>
@@ -326,6 +326,9 @@
   <template name="TranscriptAlreadyDisabled">Nú þegar er slökkt á endurritinu.</template>
   <template name="TranscriptEnterFilename">Sláðu inn heiti á endurritið.</template>
   <dynamictemplate name="TranscriptEnabledMessage"><![CDATA["<hr/>Upphaf endurrits af:<br/><b>TITILL: </b>" + game.gamename + "<br/><b>HÖFUNDUR: </b>" + game.author + "<br/><b>ÚTGÁFA: </b>" + game.version + (HasInt(game, "versioncode") ? (" (" + game.versioncode + ")") : "") + "<br/><b>IFID: </b>" + game.gameid]]></dynamictemplate>
+  <template name="VersionTitle">TITILL:</template>
+  <template name="VersionAuthor">HÖFUNDUR:</template>
+  <template name="VersionNumber">ÚTGÁFA:</template>
   <template name="TranscriptOffAllCaps">SLÖKKT Á ENDURRITI</template>
   <template name="TranscriptViewerMessage">Endurritin þín eru vistuð í þessu tæki. Þú getur skoðað þau, sótt þau eða eytt þeim hér:</template>
   <template name="TranscriptViewerLinkText">Endurritin þín</template>
@@ -367,6 +370,29 @@
   <template name="SavedGameTitle">Vistaður leikur</template>
   <template name="LoadSaveConfirm">Hlaða „[name]“? Þú tapar öllu sem þú hefur gert síðan þú vistaðir síðast.</template>
   <template name="StartAgainConfirm">Byrja aftur frá upphafi? Þú tapar öllu sem þú hefur gert síðan þú vistaðir síðast.</template>
+  <template name="Again1">aftur</template>
+  <template name="NothingToRepeat">Það er ekkert til að endurtaka.</template>
+  <template name="NeutralPossessive">þess</template>
+  <template name="MalePossessive">hans</template>
+  <template name="FemalePossessive">hennar</template>
+  <template name="SelfPossessive">þinn</template>
+  <template name="NeutralPluralPossessive">þeirra</template>
+  <template name="MalePluralPossessive">þeirra</template>
+  <template name="FemalePluralPossessive">þeirra</template>
+  <template name="Score">Stig</template>
+  <template name="Health">Heilsa</template>
+  <template name="Money">Peningar</template>
+  <dynamictemplate name="ObjectCannotBeStored">"Þú getur ekki sett " + object.article + " þangað."</dynamictemplate>
+  <template templatetype="command" name="tellto"><![CDATA[^(segja|biðja|skipa) (?<object>.*?) (um að|að) (?<text>.*)$]]></template>
+  <dynamictemplate name="DefaultTellTo">"Ekkert gerist."</dynamictemplate>
+  <verbtemplate name="enter">fara inn í</verbtemplate>
+  <verbtemplate name="enter">ganga inn í</verbtemplate>
+  <dynamictemplate name="DefaultEnter">"Þú getur ekki farið þangað inn."</dynamictemplate>
+  <template templatetype="command" name="transcript_on_cmd">^endurrit( á|)$|^(kveikja á|virkja) endurriti?$|^transcript( on|)$</template>
+  <template templatetype="command" name="transcript_off_cmd">^endurrit af$|^(slökkva á|óvirkja) endurriti?$|^transcript off$</template>
+  <template templatetype="command" name="view_transcript_cmd">^(sýna|skoða) endurrit$|^view transcript$</template>
+  <template templatetype="command" name="version_cmd">^(útgáfa|um|version|info|about)$</template>
+
   <template name="OverwriteSaveConfirm">Skrifa yfir „[name]“?</template>
   <template name="CancelButton">Hætta við</template>
   <template name="CommandInputLabel">Sláðu inn skipun</template>
