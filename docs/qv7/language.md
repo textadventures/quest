@@ -124,9 +124,9 @@ Building the interpreter for Cloak of Darkness settled these (November 2026). Th
 - **`..` makes a list**, so `for (i in 0..count - 1)` with a count of 0 does nothing. A `for` over a dictionary goes through its keys, in the order they were added.
 - **Lists and dictionaries have `.count`, and strings `.length`** (in code points, decision 8). The draft uses `worn.count`. One name for both would be tidier, and is for the standard library to settle.
 
-## Proposed: null, and checks that need no annotations
+## Null, and checks that need no annotations
 
-Status: proposed, December 2026. Not settled, and not in the slice.
+Status: settled, January 2027. Not built yet.
 
 6.x's #3284 is the reason to look at this now. A null got into a typed list, and nothing complained until the game was saved, when the save failed. QV7 can't have that exact bug, because its values are plain data with no typed collections. But the cause is still here: null can turn up anywhere, and it means several different things.
 
@@ -142,7 +142,7 @@ What goes wrong is that null can mean any of these:
 - the result of a function that returned nothing
 - a mistake somewhere earlier
 
-**Proposed: null means "there's nothing here", and it's something a script reads, not something it stores.** These rules follow from that.
+**Settled: null means "there's nothing here", and it's something a script reads, not something it stores.** These rules follow from that.
 
 1. **A list can't hold null.** `items.add(null)`, `[a, null]` and a `map` whose script gives null are errors at that line, which name what was tried. A `for` loop then never meets a hole, and the mistake shows up where it was made, not at a later turn or a save. To leave things out of a `map`, use `filter` first.
 2. **A dictionary can't hold null either, and setting a key to null removes the key.** `d[key]` is already null when the key is missing. With this rule that's the only time it's null, so `d[key] ?? fallback` and `d[key] == null` mean exactly "no such key".
@@ -168,7 +168,7 @@ For the converter, rule 1 is the one to watch. A 6.x game that adds null to a li
 
 Optional type hints help authors who write them. Most authors won't. These checks need no annotations, because the game's own data says what's expected. All are `qv check` and editor warnings, not errors.
 
-- **An attribute's kind of value comes from what it's given.** `health: 10` on the player makes `health` an int. A script that sets `player.health = "low"`, or tests `player.health == "low"`, gets a warning. An attribute that's given two kinds on purpose (a `look` that's a string on one object and a script on another) is left alone: the check only speaks when every other use agrees.
+- **An attribute's type comes from what it's given.** `health: 10` on the player makes `health` an int. A script that sets `player.health = "low"`, or tests `player.health == "low"`, gets a warning. An attribute that's given two types on purpose (a `look` that's a string on one object and a script on another) is left alone: the check only speaks when every other use agrees.
 - **A string compared with an attribute should be one the attribute can have.** The parser's `ParseResult.kind` is `"run"`, `"ambiguous"`, `"unresolved"` or `"none"`, and today only a comment says so. If every value given to an attribute is a string literal, comparing it with a literal that's never given to it (`door.state == "opne"`) is a warning. This is the same idea as the read-but-never-set check, for values rather than names. An `enum` would do the job more strictly, but it's a new kind of element for authors to learn, so it waits to see whether the warning is enough.
 - **A local that's assigned and never read.** There's no declaration keyword (decision 6), so `cuont = count + 1` quietly makes a new local. Reading a local that was never assigned is already an error. This is the other half.
 - **A misspelt record field**, once `qv check` knows a local's type, which [parser.md](parser.md#the-four-open-questions) already expects.
@@ -177,13 +177,34 @@ Optional type hints help authors who write them. Most authors won't. These check
 
 Elements, functions and the standard library share one namespace. Two libraries that define the same name are a load error, which is loud, but neither author can fix it without editing a library. A namespace for each library (`Clothing.Wear(o)`) is the usual answer.
 
-**Proposed: QV7 doesn't get namespaces in 7.0.** Private functions (#3102) remove most of the need. The names that clash in practice are helpers: #3102 found four corpus games with their own `RunCommand`, which a Core helper of that name would have met. A library's public names are few and chosen with care. The corpus also shows libraries are few and small: the most shared one is in about 65 of 11,423 text adventures ([syntax.md](syntax.md#what-the-corpus-shows)).
+**Settled: QV7 doesn't get namespaces in 7.0.** Private functions (#3102) remove most of the need. The names that clash in practice are helpers: #3102 found four corpus games with their own `RunCommand`, which a Core helper of that name would have met. A library's public names are few and chosen with care. The corpus also shows libraries are few and small: the most shared one is in about 65 of 11,423 text adventures ([syntax.md](syntax.md#what-the-corpus-shows)).
 
 This settles one of #3102's questions. **The unit of privacy is the library**: Core, the language library, or one library folder (the folder with its own `qv.json`, under `libraries/`). It isn't the file. Core is several files that call each other's helpers, and the library is the unit a namespace would use if QV7 ever needs one, so nothing is lost by waiting. A game's own files are one unit too, so a game can have private functions, though it has less reason to.
 
 It also bears on #3102's question about overriding. `override` works on public names only. A private function can't be replaced, so Core's public functions are its override points, and making a helper public is a decision to support it.
 
 What private functions don't solve is a name Core adds in 7.x that a game already uses. That needs its own rule ([After 7.0](README.md#after-70)).
+
+### Running an inherited script
+
+In 6.x an object can only replace a script it inherits, so changing a type's script for one object means copying all of it and editing the copy. An author on Discord hit this with `beforecommand` on an NPC type.
+
+**Settled (January 2027, not built yet): `super(...)` runs the version of the script that this one replaces.**
+
+```
+object Bob in lounge is guard
+  beforecommand(command, slots) {
+    msg("Bob looks up.")
+    super(command, slots)
+  }
+```
+
+- **It's always the same script**, so there's no name to repeat or get wrong.
+- **`this` is still the object**, not the kind that the inherited script is written on.
+- **The next version is the one the object would have without this one**, so a kind's script can call `super(...)` too, and an object with several kinds goes through them in the order it lists them.
+- **In an `override function` or `override command`, it runs the version that was overridden**, Core's or a library's. An override can then add to Core without copying it.
+
+To decide when it's built: what `super(...)` does when there's nothing to run. An object that doesn't have another version can't always be seen when the game loads, since it depends on which other kinds it has.
 
 ### Names of commands and verbs
 
