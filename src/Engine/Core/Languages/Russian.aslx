@@ -19,7 +19,7 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <template name="UnresolvedLocation">Ты не можешь туда пойти</template>
   <template name="DefaultObjectDescription">Ничего из ряда вон выходящего</template>
   <template name="DefaultSelfDescription">Хорошо выглядишь</template>
-  <dynamictemplate name="TakeSuccessful">"Отлично. Теперь у тебя есть " + object.alias +"."</dynamictemplate>
+  <dynamictemplate name="TakeSuccessful">"Отлично. Теперь у тебя есть " + GetDisplayAlias(object) +"."</dynamictemplate>
   <dynamictemplate name="TakeUnsuccessful">CapFirst(object.article) + " нельзя взять."</dynamictemplate>
   <dynamictemplate name="FullInventory">CapFirst(object.gender) + " слишком много весит, чтобы брать с собой."</dynamictemplate>
   <dynamictemplate name="MaxObjectsInInventory">"Ты не можешь забрать больше предметов"</dynamictemplate>
@@ -88,7 +88,7 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <template name="SurfaceContentsPrefix">на которой есть</template>
   <!--<dynamictemplate name="ObjectContains">WriteVerb(object, "contain")</dynamictemplate>-->
   <dynamictemplate name="ObjectContains">"В " + object.name + GetSkl(object,"Pre")+ " находится"</dynamictemplate>
-  <dynamictemplate name="ContainerFull">CapFirst(object.alias) + " наполнен" + GetString(object,"suffix") + "."</dynamictemplate>
+  <dynamictemplate name="ContainerFull">CapFirst(GetDisplayAlias(object)) + " наполнен" + GetString(object,"suffix") + "."</dynamictemplate>
   <dynamictemplate name="DisambiguateMenu">"Пожалуйста, выбери какой '" + text + "' ты имеешь в виду:"</dynamictemplate>
   <dynamictemplate name="UndoTurn">"Отменено: " + text</dynamictemplate>
   <template name="LockedExit">Этот путь закрыт.</template>
@@ -103,9 +103,9 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <dynamictemplate name="CannotLockOpen">"Ты не можешь запереть " + object.article + " когда " + object.gender + " открыт" + GetString(object,"suffix") + "."</dynamictemplate>
   <dynamictemplate name="AlreadySwitchedOn">CapFirst(object.gender) + " уже включен" + GetString(object,"suffix") + "."</dynamictemplate>
   <dynamictemplate name="AlreadySwitchedOff">CapFirst(object.gender) + " уже выключен" + GetString(object,"suffix") + "."</dynamictemplate>
-  <dynamictemplate name="SwitchedOn">CapFirst(object.alias) + " теперь включен" + GetString(object,"suffix") + "."</dynamictemplate>
-  <dynamictemplate name="SwitchedOff">CapFirst(object.alias) + " теперь выключен" + GetString(object,"suffix") + "."</dynamictemplate>
-  <dynamictemplate name="Eaten">CapFirst(object.alias) + " был" + GetString(object,"suffix") + " тобой съеден" + GetString(object,"suffix") + "."</dynamictemplate>
+  <dynamictemplate name="SwitchedOn">CapFirst(GetDisplayAlias(object)) + " теперь включен" + GetString(object,"suffix") + "."</dynamictemplate>
+  <dynamictemplate name="SwitchedOff">CapFirst(GetDisplayAlias(object)) + " теперь выключен" + GetString(object,"suffix") + "."</dynamictemplate>
+  <dynamictemplate name="Eaten">CapFirst(GetDisplayAlias(object)) + " был" + GetString(object,"suffix") + " тобой съеден" + GetString(object,"suffix") + "."</dynamictemplate>
   <template name="DefaultOops">Нечего исправлять.</template>
   <dynamictemplate name="ObjectDoesNotContain">"В " + object1.name + GetSkl(object1, "Pre") + " нет " + GetDisplayAlias(object2) + "."</dynamictemplate>
   <dynamictemplate name="YouLooking">"Ты смотришь " + text + "."</dynamictemplate>
@@ -212,7 +212,7 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <verbtemplate name="givesingle">передать</verbtemplate>
   <verbtemplate name="givesingle">отдать</verbtemplate>
   <template templatetype="command" name="give"><![CDATA[^дать (?<object1>.*) (?<object2>.*)$]]></template>
-  <dynamictemplate name="DefaultGive">CapFirst(object1.alias) + " не хочет " + object2.article + "."</dynamictemplate>
+  <dynamictemplate name="DefaultGive">CapFirst(GetDisplayAlias(object1)) + " не хочет " + object2.article + "."</dynamictemplate>
   <verbtemplate name="hit">ударить</verbtemplate>
   <dynamictemplate name="DefaultHit">"Ты не можешь " + object.article + " ударить."</dynamictemplate>
   <verbtemplate name="kill">убить</verbtemplate>

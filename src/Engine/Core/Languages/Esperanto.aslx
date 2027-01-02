@@ -40,7 +40,7 @@
   <template name="Close">Fermu</template>
   <template name="Eat">Manĝu</template>
   <template name="Wear">Vestu</template>
-  <dynamictemplate name="ObjectNotOpen">CapFirst(object.name) + " ne estas malfermita."</dynamictemplate>
+  <dynamictemplate name="ObjectNotOpen">CapFirst(GetDisplayAlias(object)) + " ne estas malfermita."</dynamictemplate>
   <template name="NeutralGender">ĝi</template>
   <template name="MaleGender">li</template>
   <template name="FemaleGender">ŝi</template>
@@ -130,9 +130,9 @@
   <template name="PlacesObjectsEmptyLabel">Estas nenio ĉi tie.</template>
   <template name="NothingSelectedLabel">(nenion elektita)</template>
 
-  <template templatetype="command" name="go"><![CDATA[^(iru al |iru )?(?<exit>nordokcidente|norde|nordoriente|okcidente|oriente|sudokcidente|sude|sudoriente|supre|malsupre|interne|ekstere|nok|n|nor|ok|e|sok|s|sor|sup|malsup|int|eks)n?$|^iru al (?<exit>.*)o$|^iru (?<exit>.*)en$|^(?<exit>.*)e$|^(?<exit>.*)en$|^(?<exit>.*)o$]]></template>
+  <template templatetype="command" name="go"><![CDATA[^(iru al |iru )?(?<exit>nordokcidente|norde|nordoriente|okcidente|oriente|sudokcidente|sude|sudoriente|supre|malsupre|interne|ekstere)n?$|^(iru al |iru )?(?<exit>nordokcident|nord|nordorient|okcident|orient|sudokcident|sud|sudorient|supr|malsupr|intern|ekster|nok|n|nor|ok|e|sok|s|sor|sup|malsup|int|eks)$|^iru al (?<exit>.+)o$|^iru (?<exit>.+)en$|^(?<exit>.+)e$|^(?<exit>.+)en$|^(?<exit>.+)o$]]></template>
 
-  <template templatetype="command" name="lookdir"><![CDATA[^rigardu (?<exit>nordokcidente|norde|nordoriente|okcidente|oriente|sudokcidente|sude|sudoriente|supre|malsupre|interne|ekstere|nok|n|nor|ok|e|sok|s|sor|sup|malsup|int|eks)n?$]]></template>
+  <template templatetype="command" name="lookdir"><![CDATA[^rigardu (?<exit>nordokcidente|norde|nordoriente|okcidente|oriente|sudokcidente|sude|sudoriente|supre|malsupre|interne|ekstere)n?$|^rigardu (?<exit>nordokcident|nord|nordorient|okcident|orient|sudokcident|sud|sudorient|supr|malsupr|intern|ekster|nok|n|nor|ok|e|sok|s|sor|sup|malsup|int|eks)$]]></template>
   <template templatetype="command" name="look">^rigardu$</template>
   <verbtemplate name="lookat">rigardu</verbtemplate>
   <verbtemplate name="lookat">r</verbtemplate>

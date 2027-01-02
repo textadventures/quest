@@ -187,7 +187,7 @@
   <verbtemplate name="eat">spis</verbtemplate>
   <dynamictemplate name="DefaultEat">"Du kan ikke spise " + object.article + "."</dynamictemplate>
   <verbtemplate name="givesingle">gi</verbtemplate>
-  <template templatetype="command" name="give"><![CDATA[^gi (?<object1>.*) til (?<object2>.*)$|^gi (?<object2>.*) (?<object1>.*)$]]></template>
+  <template templatetype="command" name="give"><![CDATA[^gi (?<object1>.*) til (?<object2>.*)$]]></template>
   <dynamictemplate name="DefaultGive">CapFirst(object1.gender) + " vil ikke ha " + object2.article + "."</dynamictemplate>
   <verbtemplate name="hit">slå</verbtemplate>
   <dynamictemplate name="DefaultHit">"Du kan ikke slå " + object.article + "."</dynamictemplate>

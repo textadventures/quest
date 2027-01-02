@@ -345,7 +345,7 @@
   <verbtemplate name="sit">sento-me</verbtemplate>
   <verbtemplate name="sit">sente</verbtemplate>
   <verbtemplate name="sit">sente-se</verbtemplate>
-  <dynamictemplate name="DefaultSit">"Não te podes sentar n" + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultSit">"Não te podes sentar n" + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="smell">cheirar</verbtemplate>
   <verbtemplate name="smell">cheira</verbtemplate>
   <verbtemplate name="smell">cheira-#object#</verbtemplate>

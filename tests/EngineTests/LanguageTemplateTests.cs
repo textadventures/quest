@@ -68,6 +68,7 @@ public class LanguageTemplateTests
         string[] types = ["namedmale", "namedfemale", "plural", .. root.Elements("type").Select(Name)];
         var objects = types.Distinct().ToDictionary(t => "a_" + t, t => $"<inherit name=\"{t}\"/>");
         objects["plain"] = "";
+        objects["internalname"] = "";
         // Words that can't be mistaken for anything in the template
         objects["marked"] = "<gender>GGG</gender><article>AAA</article>";
         var driver = await LoadGameAsync(language, string.Concat(objects.Select(
@@ -101,7 +102,9 @@ public class LanguageTemplateTests
                 var malformed = key == "marked"
                     ? Regex.IsMatch(text, @"(GGG|AAA|NNN|TTT)\p{L}")
                       || !JoinsToPronoun.Contains(language) && Regex.IsMatch(text, @"\p{L}(GGG|AAA|NNN|TTT)")
-                    : text.Contains("  ") || Regex.IsMatch(text, @" [.,](\s|$)") || text.Contains("Object: ");
+                    : text.Contains("  ") || Regex.IsMatch(text, @" [.,](\s|$)") || text.Contains("Object: ")
+                      // Russian adds case endings to an object's name, so there it has to be the word's stem
+                      || language != "Russian" && text.Contains("internalname", StringComparison.OrdinalIgnoreCase);
                 if (malformed) problems.Add($"{name} ({key}): {text}");
             }
         }
@@ -214,5 +217,45 @@ public class LanguageTemplateTests
         }
 
         problems.ShouldBeEmpty();
+    }
+
+    [TestMethod]
+    // A direction that's also the start or end of another word
+    [DataRow("Esperanto", "iru norden", "toN")]
+    [DataRow("Esperanto", "orient", "toE")]
+    [DataRow("Esperanto", "iru en", "room")]
+    public async Task DirectionForms(string language, string command, string expected)
+    {
+        var driver = await LoadGameAsync(language, $"""
+            <exit alias="{Text(language, "CompassN")}" to="toN"><inherit name="northdirection"/></exit>
+            <exit alias="{Text(language, "CompassE")}" to="toE"><inherit name="eastdirection"/></exit>
+            """);
+
+        await driver.SendCommandAsync(command);
+
+        driver.Model.Elements.Get(ElementType.Object, "player").Parent?.Name.ShouldBe(expected);
+    }
+
+    [TestMethod]
+    [DataRow("Norsk", "gi rød ball", "Du kan ikke gi det.")]
+    [DataRow("Norsk", "gi rød ball til bob", "Han vil ikke ha det.")]
+    [DataRow("Deutsch", "bitte bob zu gehen", "Es passiert nichts.")]
+    [DataRow("Deutsch", "bitte bob, das Buch zu nehmen", "Es passiert nichts.")]
+    [DataRow("Espanol", "dar rød ball a bob", "El bob no lo quiere.")]
+    [DataRow("Italiano", "indossa hat", "Indossi un hat.")]
+    public async Task CommandReplies(string language, string command, string expected)
+    {
+        var driver = await LoadGameAsync(language, """
+            <object name="guard_1"><inherit name="editor_object"/><inherit name="namedmale"/><alias>bob</alias></object>
+            <object name="ball_1"><inherit name="editor_object"/><alias>rød ball</alias></object>
+            <object name="hat_1"><inherit name="editor_object"/><feature_wearable/><inherit name="wearable"/><alias>hat</alias></object>
+            """);
+        var player = driver.Model.Elements.Get(ElementType.Object, "player");
+        foreach (var name in new[] { "ball_1", "hat_1" })
+        {
+            driver.Model.Elements.Get(ElementType.Object, name).Parent = player;
+        }
+
+        (await driver.SendCommandAsync(command)).Skip(1).ShouldBe([expected]);
     }
 }

@@ -22,8 +22,8 @@
   <template name="UnresolvedLocation">Non puoi andare la'.</template>
   <template name="DefaultObjectDescription">Non si tratta di niente di straordinario.</template>
   <template name="DefaultSelfDescription">Sembri a posto.</template>
-  <!-- riga modificata da Cordella--> <dynamictemplate name="TakeSuccessful">"Fatto. Ora hai con te " + object.article + " " + object.alias + "."</dynamictemplate>
-  <dynamictemplate name="TakeUnsuccessful">"Non puoi prendere " + object.article + " " + object.alias + "."</dynamictemplate>
+  <!-- riga modificata da Cordella--> <dynamictemplate name="TakeSuccessful">"Fatto. Ora hai con te " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
+  <dynamictemplate name="TakeUnsuccessful">"Non puoi prendere " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <template name="SeeListHeader">Vedi</template>
   <template name="GoListHeader">Puoi andare</template>
   <template name="And">e</template>
@@ -31,16 +31,16 @@
   <template name="NothingToUndo">Non c'e' niente per cui fare UNDO!</template>
   <template name="NotCarryingAnything">Non stai portando niente.</template>
   <template name="CarryingListHeader">Stai portando</template>
-  <dynamictemplate name="DropSuccessful">"Lasci qui "+ object.article + " " + object.alias + "."</dynamictemplate>
-  <dynamictemplate name="DropUnsuccessful">"Non puoi lasciare " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DropSuccessful">"Lasci qui "+ object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
+  <dynamictemplate name="DropUnsuccessful">"Non puoi lasciare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <!-- riga originale
-   <dynamictemplate name="AlreadyTaken">"Stai gia' portando " + object.article + " " + object.alias + "."</dynamictemplate>
+   <dynamictemplate name="AlreadyTaken">"Stai gia' portando " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   -->
-  <!-- riga modificata da Cordella --> <dynamictemplate name="AlreadyTaken">"Ma hai gia' con te " + object.article + " " + object.alias + "."</dynamictemplate>
+  <!-- riga modificata da Cordella --> <dynamictemplate name="AlreadyTaken">"Ma hai gia' con te " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
 
-  <!-- riga aggiunta da Cordella -->  <dynamictemplate name="NotCarrying">"Ma non hai con te " + object.article + " " + object.alias + "."</dynamictemplate>
+  <!-- riga aggiunta da Cordella -->  <dynamictemplate name="NotCarrying">"Ma non hai con te " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
 
-  <dynamictemplate name="CantUse">"Non puoi usare " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="CantUse">"Non puoi usare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <!-- riga originale
   <dynamictemplate name="DefaultSpeakTo">WriteVerb(object, "dice") + " niente."</dynamictemplate>
   -->
@@ -89,10 +89,10 @@
 
   <!-- Modificate da Cordella --> <dynamictemplate name="AlreadyClosed">"Ma " + WriteVerb(object, "essere") + " gia' chius" + GetSuffix (object) + "."</dynamictemplate>
 
-  <dynamictemplate name="CantOpen">"Non puoi aprire " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="CantOpen">"Non puoi aprire " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <dynamictemplate name="CantClose">"Non puoi chiudere " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
-  <dynamictemplate name="OpenSuccessful">"Apri " + object.article + " " + object.alias + "."</dynamictemplate>
-  <dynamictemplate name="CloseSuccessful">"Chiudi " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="OpenSuccessful">"Apri " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
+  <dynamictemplate name="CloseSuccessful">"Chiudi " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <template name="CannotDoThat">Non puoi farlo.</template>
   <!-- riga sotto, da vedere -->
   <dynamictemplate name="AlreadyThere">WriteVerb(object, "essere") + " gia' li'."</dynamictemplate>
@@ -214,13 +214,13 @@
   <template templatetype="command" name="oops"><![CDATA[^oops (?<text>.*)$]]></template>
 
   <verbtemplate name="buy">compra</verbtemplate>
-  <dynamictemplate name="DefaultBuy">"Non puoi comprare " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultBuy">"Non puoi comprare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="climb">arrampicati</verbtemplate>
   <dynamictemplate name="DefaultClimb">"Non ti ci puoi arrampicare."</dynamictemplate>
   <verbtemplate name="drink">bevi</verbtemplate>
-  <dynamictemplate name="DefaultDrink">"Non puoi bere " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultDrink">"Non puoi bere " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="eat">mangia</verbtemplate>
-  <dynamictemplate name="DefaultEat">"Non puoi mangiare " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultEat">"Non puoi mangiare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <template templatetype="command" name="give"><![CDATA[^dai (?<object1>.*) a (?<object2>.*)$]]></template>
   <!-- riga originale  -->
   <dynamictemplate name="DefaultGive">"Non vuole " + object2.article + " " + GetDisplayAlias(object2) + "."</dynamictemplate>
@@ -230,15 +230,15 @@
   <!-- riga modificata  <dynamictemplate name="DefaultGive">"Non ha molto senso."</dynamictemplate> -->
 
   <verbtemplate name="hit">colpisci</verbtemplate>
-  <dynamictemplate name="DefaultHit">"Non puoi colpire " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultHit">"Non puoi colpire " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="kill">uccidi</verbtemplate>
-  <dynamictemplate name="DefaultKill">"Non puoi uccidere " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultKill">"Non puoi uccidere " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="kiss">bacia</verbtemplate>
-  <dynamictemplate name="DefaultKiss">"Non puoi baciare " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultKiss">"Non puoi baciare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="knock">picchia</verbtemplate>
-  <dynamictemplate name="DefaultKnock">"Non puoi picchiare " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultKnock">"Non puoi picchiare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="lick">lecca</verbtemplate>
-  <dynamictemplate name="DefaultLick">"Non puoi leccare " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultLick">"Non puoi leccare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="lie">sdraiati sul</verbtemplate>
   <verbtemplate name="lie">sdraiati sulla</verbtemplate>
   <verbtemplate name="lie">sdraiati sui</verbtemplate>
@@ -263,22 +263,22 @@
 
   <verbtemplate name="lock">chiudi a chiave</verbtemplate>
 
-  <dynamictemplate name="DefaultLock">"Non puoi bloccare " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultLock">"Non puoi bloccare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="move">muovi</verbtemplate>
   <verbtemplate name="move">sposta</verbtemplate>
-  <dynamictemplate name="DefaultMove">"Non puoi spostare " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultMove">"Non puoi spostare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="pull">tira</verbtemplate>
-  <dynamictemplate name="DefaultPull">"Non puoi tirare " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultPull">"Non puoi tirare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="push">premi</verbtemplate>
   <verbtemplate name="push">spingi</verbtemplate>
-  <dynamictemplate name="DefaultPush">"Non puoi spingere " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultPush">"Non puoi spingere " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="read">leggi</verbtemplate>
-  <dynamictemplate name="DefaultRead">"Non puoi leggere " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultRead">"Non puoi leggere " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="search">cerca</verbtemplate>
-  <dynamictemplate name="DefaultSearch">"Non puoi cercare " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultSearch">"Non puoi cercare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="show">mostra</verbtemplate>
   <verbtemplate name="show">fai vedere</verbtemplate>
-  <dynamictemplate name="DefaultShow">"Non puoi mostrare " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultShow">"Non puoi mostrare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
 
   <template name="Again1">ancora</template>
   <template name="NothingToRepeat">Non c'è niente da ripetere.</template>
@@ -290,16 +290,16 @@
   <template name="NothingToRemove">Non hai niente da togliere.</template>
   <dynamictemplate name="ObjectCannotBeStored">"Non puoi mettere " + object.article + " " + GetDisplayAlias(object) + " lì."</dynamictemplate>
 
-  <dynamictemplate name="WearSuccessful">"Indossi " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
-  <dynamictemplate name="WearUnsuccessful">"Non puoi indossare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
-  <dynamictemplate name="CannotWearIfNotHeld">"Devi prendere " + object.article + " " + GetDisplayAlias(object) + " prima di poter indossare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
-  <dynamictemplate name="CannotRemoveIfNotHeld">"Devi prendere " + object.article + " " + GetDisplayAlias(object) + " prima di poter togliere " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
-  <dynamictemplate name="AlreadyWearing">"Stai già indossando " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
-  <dynamictemplate name="CannotRemoveIfNotWearing">"Non stai indossando " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
-  <dynamictemplate name="NotRemovable">"Non puoi togliere " + object.article + " " + GetDisplayAlias(object) + "!"</dynamictemplate>
+  <dynamictemplate name="WearSuccessful">"Indossi " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="WearUnsuccessful">"Non puoi indossare " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="CannotWearIfNotHeld">"Devi prendere " + GetDisplayGarment(object) + " prima di poter indossare " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="CannotRemoveIfNotHeld">"Devi prendere " + GetDisplayGarment(object) + " prima di poter togliere " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="AlreadyWearing">"Stai già indossando " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="CannotRemoveIfNotWearing">"Non stai indossando " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="NotRemovable">"Non puoi togliere " + GetDisplayGarment(object) + "!"</dynamictemplate>
   <dynamictemplate name="CannotWearOver">"Non puoi indossare ciò sopra " + GetDisplayGarment(object) + "."</dynamictemplate>
   <dynamictemplate name="CannotWearWith">"Non puoi indossare ciò assieme a " + GetDisplayGarment(object) + "."</dynamictemplate>
-  <dynamictemplate name="RemoveSuccessful">"Ti togli " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
+  <dynamictemplate name="RemoveSuccessful">"Ti togli " + GetDisplayGarment(object) + "."</dynamictemplate>
   <dynamictemplate name="RemoveFirst">"Non puoi toglierti ciò mentre indossi " + GetDisplayGarment(object) + "."</dynamictemplate>
   <template name="Wear">Indossa</template>
   <template name="Remove">Togli</template>
@@ -353,34 +353,34 @@
   <verbtemplate name="smell">odora</verbtemplate>
   <dynamictemplate name="DefaultSmell">"Annusi, ma non sa di niente."</dynamictemplate>
   <verbtemplate name="taste">assaggia</verbtemplate>
-  <dynamictemplate name="DefaultTaste">"Non puoi assaggiare " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultTaste">"Non puoi assaggiare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="throw">lancia</verbtemplate>
   <verbtemplate name="throw">scaglia</verbtemplate>
   <verbtemplate name="throw">getta</verbtemplate>
-  <dynamictemplate name="DefaultThrow">"Non puoi lanciare " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultThrow">"Non puoi lanciare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="tie">lega</verbtemplate>
-  <dynamictemplate name="DefaultTie">"Non puoi legare " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultTie">"Non puoi legare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="touch">tocca</verbtemplate>
 
   <!-- nella riga sotto, ho tolto capfirst, per evitare casini con articoli -->
   <dynamictemplate name="DefaultTouch">"Tocchi, ma non succede niente."</dynamictemplate>
 
   <verbtemplate name="turnon">accendi</verbtemplate>
-  <dynamictemplate name="DefaultTurnOn">"Non puoi accendere " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultTurnOn">"Non puoi accendere " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="turnoff">spegni</verbtemplate>
-  <dynamictemplate name="DefaultTurnOff">"Non puoi spegnere " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultTurnOff">"Non puoi spegnere " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="turn">gira</verbtemplate>
-  <dynamictemplate name="DefaultTurn">"Non puoi girare " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultTurn">"Non puoi girare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="unlock">sblocca</verbtemplate>
-  <dynamictemplate name="DefaultUnlock">"Non puoi sbloccare " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultUnlock">"Non puoi sbloccare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <verbtemplate name="untie">slega</verbtemplate>
-  <dynamictemplate name="DefaultUntie">"Non puoi slegare " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultUntie">"Non puoi slegare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <template templatetype="command" name="useon"><![CDATA[^usa (?<object1>.*) (su|con|sui|sulle|sull'|sugli|sullo|sulla) (?<object2>.*)$]]></template>
   <dynamictemplate name="DefaultUseOn">"Non puoi usare " + object2.article + " " + GetDisplayAlias(object2) + " in questo modo."</dynamictemplate>
   <verbtemplate name="wear">indossa</verbtemplate>
   <verbtemplate name="wear">metti</verbtemplate>
   <verbtemplate name="remove">togli</verbtemplate>
-  <dynamictemplate name="DefaultWear">"Non puoi indossare " + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="DefaultWear">"Non puoi indossare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <template templatetype="command" name="listen">^ascolta$</template> <!-- a che serve questa sintassi? -->
   <template name="DefaultListen">Non senti niente di particolare.</template>
   <template templatetype="command" name="jump">^salta$</template>
