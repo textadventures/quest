@@ -35,7 +35,9 @@ import { playSiteUrl } from '../channel.mjs';
 			<a href="https://textadventures.co.uk/" class="family-footer-logo">
 				<img src="/family/ta-logo.png" alt="textadventures.co.uk" width="185" height="16" />
 			</a>
-			<span>Quest Viva is free, open source, and part of textadventures.co.uk</span>
+			<span>
+				Created by <a href="https://textadventures.co.uk/about">Alex Warren</a> · Quest Viva is free, open source, and part of textadventures.co.uk
+			</span>
 		</div>
 	</div>
 </footer>
@@ -103,6 +105,11 @@ import { playSiteUrl } from '../channel.mjs';
 		border-top: 1px solid #2a2d35;
 		color: #9ca1ab;
 		font-size: 0.875rem;
+	}
+
+	/* Underlined, as colour alone would not show that it is a link within the text */
+	.family-footer-bottom span a {
+		text-decoration: underline;
 	}
 
 	.family-footer-logo {
