@@ -1,5 +1,19 @@
 # Changelog
 
+## [6.2.3](https://github.com/textadventures/quest/compare/v6.2.2...v6.2.3) (2027-01-02)
+
+
+### Features
+
+* **Editor:** open games from textadventures.co.uk's online editor in one click ([#3589](https://github.com/textadventures/quest/issues/3589)) ([0855a09](https://github.com/textadventures/quest/commit/0855a09d89e45670c12b2c9147ae4cd58b52ea67))
+* stop for a key press in qv play when the game waits for one ([#3594](https://github.com/textadventures/quest/issues/3594)) ([ddd986f](https://github.com/textadventures/quest/commit/ddd986ffc76e748bf4e3c323e2a1af2f0071d1d3))
+
+
+### Bug Fixes
+
+* **Editor:** wrap long expressions in multi-line script fields ([#3599](https://github.com/textadventures/quest/issues/3599)) ([5e1e29b](https://github.com/textadventures/quest/commit/5e1e29be4ec8bd34ca909e97e8e01991569579da))
+* **Player:** restart games with their own JavaScript in a fresh page ([#3596](https://github.com/textadventures/quest/issues/3596)) ([ec5a80b](https://github.com/textadventures/quest/commit/ec5a80b5727deb2520460e1a72b861ed95cb6129))
+
 ## [6.2.2](https://github.com/textadventures/quest/compare/v6.2.1...v6.2.2) (2026-12-31)
 
 
