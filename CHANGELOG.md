@@ -1,5 +1,14 @@
 # Changelog
 
+## [6.2.4](https://github.com/textadventures/quest/compare/v6.2.3...v6.2.4) (2027-01-02)
+
+
+### Bug Fixes
+
+* **Player:** correct broken messages and commands in the game languages ([#3610](https://github.com/textadventures/quest/issues/3610)) ([9423929](https://github.com/textadventures/quest/commit/94239296a40b01ff49339bb2582e6dc6c0735081))
+* **Player:** let games in Italian be saved ([#3614](https://github.com/textadventures/quest/issues/3614)) ([1a85064](https://github.com/textadventures/quest/commit/1a85064e50cb842d200bb5866b8f25d81cdd2af9))
+* **Player:** UNLOCK x WITH its key unlocks it ([#3618](https://github.com/textadventures/quest/issues/3618)) ([5c20788](https://github.com/textadventures/quest/commit/5c20788ad26ff5e43d90e869a84761a1098251a8))
+
 ## [6.2.3](https://github.com/textadventures/quest/compare/v6.2.2...v6.2.3) (2027-01-02)
 
 
