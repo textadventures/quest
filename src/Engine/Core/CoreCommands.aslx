@@ -1040,9 +1040,8 @@
     </script>
   </command>
 
-  <command name="save">
+  <command name="save" pattern="[save]">
     <nobeforecommand/>
-    <pattern type="string">^save$</pattern>
     <script>
       request(RequestSave, "")
       SuppressTurnscripts
@@ -1052,11 +1051,11 @@
   <command name="version_cmd" pattern="[version_cmd]">
     <nobeforecommand/>
     <script><![CDATA[
-        s = "<b>TITLE: </b>" + game.gamename + "<br/>"
+        s = "<b>" + Template("VersionTitle") + " </b>" + game.gamename + "<br/>"
         if (HasAttribute (game, "author")) {
-          s = s + "<b>AUTHOR: </b>" + game.author + "<br/>"
+          s = s + "<b>" + Template("VersionAuthor") + " </b>" + game.author + "<br/>"
         }
-        s = s + "<b>VERSION: </b>" + game.version
+        s = s + "<b>" + Template("VersionNumber") + " </b>" + game.version
         if (HasInt (game, "versioncode")) {
           s = s + " (" + game.versioncode + ")"
         }
