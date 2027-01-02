@@ -1,0 +1,40 @@
+name: QV7
+
+# The QV7 engine's type check and tests (src/qv7, docs/qv7/README.md). QV7 work is pushed straight
+# to the qv7 branch without pull requests, so this is the only check it gets on GitHub: quick, and it
+# blocks nothing. The qv7-* e2e specs run locally (they need a WasmPlayer build).
+
+on:
+  push:
+    branches: [qv7]
+    paths:
+      - 'src/qv7/**'
+      - '.github/workflows/qv7.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qv7-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: src/qv7
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/qv7/package-lock.json
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm test

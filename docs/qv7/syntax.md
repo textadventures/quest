@@ -2,7 +2,7 @@
 
 Status: settled (November 2026), and played unchanged by the vertical slice. Part of the [Quest Viva 7 plan](README.md) (tracking issue #2997).
 
-This works out the QV7 file syntax by writing real games in it. The first is Cloak of Darkness, rewritten by hand from `site/public/examples/cloak_of_darkness.aslx`. It's written the way an author would write it in QV7, not as the converter's output, so it uses the new language where that's clearer. The differences from a mechanical conversion are noted.
+This works out the QV7 file syntax by writing real games in it. The first is Cloak of Darkness, rewritten by hand from `site/public/examples/cloak_of_darkness.aslx` as it was in November 2026 (kept in `src/qv7/test/original/`). It's written the way an author would write it in QV7, not as the converter's output, so it uses the new language where that's clearer. The differences from a mechanical conversion are noted.
 
 Cloak of Darkness covers rooms, exits, objects, commands, a function, turn scripts, game settings, text processor use and a walkthrough. It doesn't cover types, verbs, functions with parameters, timers, dictionaries, script dictionaries, libraries or an `editor` definition. Those need a larger game (see Next).
 

@@ -278,8 +278,8 @@ The QV7 engine is written in TypeScript (#2187, and the comment on #2997). The c
 November 2026. The slice runs inside 6.x's WasmPlayer for now, borrowing its host and its UI v2, because that was the quickest way to play a QV7 game in a real player UI. When QV7 gets its own player, this moves out of WasmPlayer.
 
 - **Packages.** A QV7 game reaches the player as a `.qvg` package: a zip of `qv.json`, the game's `.qv` files, and Core frozen in under `.qv/core/` ([syntax.md](syntax.md#files) has the layout and why; `src/qv7/src/package.ts`; `node src/cli.ts publish` makes one). WasmPlayer's dev server packages `src/qv7/examples/<name>/` on each request as `/qv7-examples/<name>.qvg`, so the player only ever sees what a published game would be.
-- **Choosing the engine.** `initWasmPlayer` checks the game's file name: a `.qvg` goes to `initQvPlayer`, which imports `qv7/qv-engine.js` (the engine, bundled from `src/qv7` by WasmPlayer's `npm run build`: 68 KB, 20 KB gzipped), swaps in UI v2 (`?ui=legacy` doesn't apply) and answers the UI's `WebPlayer.sendCommand` with the engine's turns. The engine's semantic output becomes the HTML the adapter's `addTextAndScroll` takes in `src/qv7/src/browser.ts`, the host's layer, not in Core. For `?url=` ending `.qvg`, the .NET runtime isn't downloaded or preloaded.
-- **Saving, loading and restarting** use the host's own Saves dialog, IndexedDB slots, boot prompt and Save to file. The host asks the engine for a save's bytes (`WebPlayer.uiSaveGame`) and hands a loaded save to a fresh session from the game's package, so restarting or loading leaves nothing of the earlier game behind. A save is checked before the Saves dialog closes, so one that can't be loaded leaves the dialog open with the reason. A save chosen at the boot prompt that can't be loaded starts the game from the beginning and says why. The save file is a `.qvsave` (see [Saveable state](#saveable-state)).
+- **Choosing the engine.** `initWasmPlayer` checks the game's file name: a `.qvg` goes to `playQv7Game`, which imports `qv7/qv7-player.js`: QV7's side of the host (`src/WasmPlayer/qv7/player.js`), bundled with the engine from `src/qv7` by WasmPlayer's `npm run build`. It swaps in UI v2 (`?ui=legacy` doesn't apply) and puts an object of the .NET bridge's shape in `Bridge`, so the host's own code for commands, saving and bug reports drives the QV7 engine too. The engine's semantic output becomes the HTML the adapter's `addTextAndScroll` takes in `src/qv7/src/browser.ts`, the host's layer, not in Core. For `?url=` ending `.qvg`, the .NET runtime isn't downloaded or preloaded.
+- **Saving, loading and restarting** use the host's own Saves dialog, IndexedDB slots, boot prompt and Save to file. The host asks the engine for a save's bytes (through `Bridge`) and hands a loaded save to a fresh session from the game's package, so restarting or loading leaves nothing of the earlier game behind. A save is checked before the Saves dialog closes, so one that can't be loaded leaves the dialog open with the reason. A save chosen at the boot prompt that can't be loaded starts the game from the beginning and says why. The save file is a `.qvsave` (see [Saveable state](#saveable-state)).
 - **The panes, location bar, status, links and interface settings** work as for a 6.x game, from the output items in [Semantic output](#semantic-output).
 - **Not yet:** interface settings that name a file in the game (`backgroundimage`, `locationbarimage`, `fontfiles`), the map, themes, colour changes made mid-game with 6.x's `SetBackgroundColour` and friends, and a game's own stylesheets and JavaScript. The slice's Core has no USE, so the inventory doesn't offer it.
 
@@ -341,7 +341,7 @@ The order would be Glulx first, to prove the compiler, then the profile checks, 
 
 The whole plan, in order. Each phase is a task of its own for a session, or several.
 
-1. **Design. Done.** This doc, then more detailed ones for the format, the language and the parser's data model and hook API, designed together since they depend on each other. See [Where it stands](#where-it-stands-end-of-november-2026).
+1. **Design. Done.** This doc, then more detailed ones for the format, the language and the parser's data model and hook API, designed together since they depend on each other. See [Where it stands](#where-it-stands-january-2027).
 2. **Vertical slice. Done**, apart from running it in `qv`. Cloak of Darkness running end to end on the TypeScript engine: the new format, the language's parser, the interpreter with saveable state, a minimal Core and a basic new command parser, played in a browser player UI. It tested the hardest decisions to change (syntax, saveable frames, the shape of parser hooks) and whether the language and interpreter can carry a parser written in QV7, and gave a real engine to measure.
 3. **Engine core, starting with the tutorial game. Next.** The full loader, world model, language, interpreter and standard library, checked by script-level tests. The tutorial game ([tutorial-game.md](tutorial-game.md)) comes first, since it's already written by hand and needs what Cloak of Darkness doesn't: types, verbs, timers and a library. It moves into `src/qv7/examples/tutorial-game/`, with its baking library under `libraries/`, and the doc quotes the files, as [syntax.md](syntax.md) does Cloak of Darkness. It's parsed first, then played, and its walkthrough is checked against the original `site/public/examples/tutorial-game.aslx` on 6.x. Decided in November 2026: a second working game sooner, and a richer engine for the converter to aim at. The converted corpus then drives the rest of the engine (phase 4).
 4. **The converter**, the largest single piece. It reads an `.aslx` with the C# loader and writes a QV7 game folder, applying the converter rules collected in the syntax docs:
@@ -372,34 +372,44 @@ The whole plan, in order. Each phase is a task of its own for a session, or seve
 
 A Core element added in 7.x can clash with a game's own element of the same name, since names share one namespace and replacing one needs `override` ([language.md](language.md)). Private functions (#3102) keep Core's helpers out of the way, but before Core grows in 7.x it needs a rule for its new public names, such as a game's own definition winning over a Core name newer than the game's format revision.
 
-### Where it stands (end of November 2026)
+### Where it stands (January 2027)
+
+**Next:** phase 3, the tutorial game on the engine. Three [open questions](#open-questions) don't hold up the tutorial game but need settling after it: the renamed words before the converter (phase 4), and the rules for null and running an inherited script before Core is ported (phase 6).
 
 **The design is written down**, and nothing in it is still open except where noted (the docs are listed at the top).
 
 **The vertical slice works** (`src/qv7/`, its `README.md` says how to run it):
 
-- Cloak of Darkness plays from its `.qv` files on the TypeScript engine, on the command line and in the browser from a `.qvg`, with no .NET downloaded. Its walkthrough's output is byte for byte the same as the C# engine's on the original `.aslx` (`test/transcripts/walkthrough.6x.txt`).
+- Cloak of Darkness plays from its `.qv` files on the TypeScript engine, on the command line and in the browser from a `.qvg`, with no .NET downloaded. Its walkthrough's output is byte for byte the same as the C# engine's on the original `.aslx` (`test/transcripts/walkthrough.6x.txt`; the original is kept in `test/original/`, since the docs sample has changed since).
 - The command parser is written in QV7 as part of Core, at under 2 ms a turn with 200 objects in scope in Node and about 1.3 ms in Chromium.
 - Saving, loading, restarting and undo work, including mid-question, with saves loading into newer versions of a game.
-- The panes, location, status, links and interface settings match 6.x's look.
+- The panes, location, status, links and interface settings match 6.x's look, apart from the settings 6.2 added, such as the pane heading colours and the order of the panes.
 - Checks: `npm test` in `src/qv7` (35 tests), and the `qv7-*` specs in `tests/e2e/wasmplayer/`.
 
 Smaller items left over from the slice, to pick up as they're needed: interface settings that name files, the map, themes, mid-game colour changes, a game's own stylesheets and JavaScript, and USE. textadventures.co.uk needs to accept and list `.qvg` uploads before QV7 games can be published there.
 
-**Working on it:** QV7 work goes on the `qv7` branch and is pushed directly, without pull requests, until it's ready to start landing on `main`. Design decisions are Alex's: when work hits a question these docs don't answer, ask rather than guess, and record the answer in the doc it belongs to, in the same commit as the code.
+Design decisions are Alex's: when work hits a question these docs don't answer, ask rather than guess, and record the answer in the doc it belongs to, in the same commit as the code.
+
+### Working on it: the `qv7` branch
+
+Settled in January 2027.
+
+- **QV7 lives on the long-lived `qv7` branch until phase 8**, when QV7 gets its own player and editor. Almost all of it is new files, so the branch costs little to keep.
+- **Work is pushed straight to `qv7`, with no pull requests.** One small workflow (`.github/workflows/qv7.yml`) type-checks and tests the engine on each push, and blocks nothing. Before pushing a change to the engine, Core or the player, run `npm test` in `src/qv7`, and the `qv7-*` specs in `tests/e2e/wasmplayer` against a fresh WasmPlayer build.
+- **Merge `main` into `qv7` about once a week**, with a merge commit. Don't rebase or force-push. A merge with no conflicts can still break QV7, since the host it borrows changes on `main`: in January 2027, `main` had started asking the .NET engine for the random seed on every start, and it treated a `.qvg` as an `.aslx`. So run the `qv7-*` specs after every merge.
+- **Keep QV7 out of files that 6.x changes.** QV7's side of the player is `src/WasmPlayer/qv7/player.js`, and `wasm-player.js` has only the one-line checks that send a QV7 game there. A change to shared code that is worth having in 6.x too goes to `main` as its own pull request, and reaches `qv7` with the next merge.
+- **The switch, at the start of phase 8.** 6.x moves to its last release branch, the way 6.2 did (`docs/release-channels.md`), `qv7` is merged into `main`, and `main` becomes the 7.0 prerelease line, with pull requests and the full CI again. Use a merge commit, so the history survives (`main`'s pull requests are squash-merged by default), and check what release-please makes of the branch's `feat:` and `fix:` commits before merging its release PR. Any 6.x feature release after that comes from the 6.x branch, which Quest Viva 6's own site and the desktop app's Quest 1–6 runtime are built from too.
 
 ### Quest Viva 6 meanwhile
 
-6.x is the stable line. 6.2 is its next feature release, and there may be a 6.3, but from here on 6.x mostly gets:
+6.x is the stable line, and `main` is where it's developed: 6.2 shipped in December 2026, and 6.3 is next. New features wait for QV7 unless there's a reason not to, and 6.x mostly gets:
 
 - player-facing fixes for the existing catalogue, such as startup time (#2817, #2864), since old games are most of what's played for years, on 6.x
 - the converter, if it lives in 6.x (see [The converter](#the-converter))
-- work that carries over to QV7: host JavaScript (Preview replay #2790, docs embeds #2338, game controllers #3044), the player UI and the docs site
-- small bug fixes for authors, and small hooks authors need now: `beforecommand` (#2838) is in 6.2 because it's small and has the same shape as QV7's
+- work that carries over to QV7: host JavaScript, the player UI and the docs site
+- small bug fixes and small features for authors
 
-Large new Core and Editor features, and changes to the parser's internals, wait for QV7, so they're built once. When a feature splits, 6.x gets the half that uses the data shapes it already has or that carries over, and the rest waits: a read-only rooms map in the editor (#2917) but not editing on it, a conversation start page (#2336) but not conditional page options (#3058). The milestones are the record of what's where: the 6.2 milestone holds 6.x work, the 7.0 milestone what 7.0 needs, and the 7.x milestone what waits for QV7 but can follow 7.0 ([After 7.0](#after-70)).
-
-When QV7 work starts landing on `main`, 6.x moves to a release branch the way 6.1 did (`docs/release-channels.md`), and `main` becomes the 7.0 prerelease line. That release branch is what Quest Viva 6's own site, and the desktop app's Quest 1–6 runtime, are built from. Until then, QV7 work happens on the `qv7` branch.
+Large new Core and Editor features, and changes to the parser's internals, wait for QV7, so they're built once. When a feature splits, 6.x gets the half that uses the data shapes it already has or that carries over, and the rest waits: a conversation start page (#2336) but not conditional page options (#3058). The milestones are the record of what's where: the 6.3 milestone holds 6.x work, the 7.0 milestone what 7.0 needs, and the 7.x milestone what waits for QV7 but can follow 7.0 ([After 7.0](#after-70)). A new feature request goes to 7.0 or 7.x by default.
 
 ### Telling authors
 
