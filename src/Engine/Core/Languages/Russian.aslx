@@ -34,7 +34,7 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <dynamictemplate name="DropSuccessful">"Ты оставляешь " + object.article + " здесь."</dynamictemplate>
   <dynamictemplate name="DropUnsuccessful">"Ты не можешь " + object.article + "оставить."</dynamictemplate>
   <dynamictemplate name="AlreadyTaken">"Ты " + object.article + "уже взял."</dynamictemplate>
-  <dynamictemplate name="NotCarrying">"У тебя пока " + object.article + "нет."</dynamictemplate>
+  <dynamictemplate name="NotCarrying">"У тебя пока " + object.article + " нет."</dynamictemplate>
   <dynamictemplate name="CantUse">"Ты не можешь " + object.article + " использовать."</dynamictemplate>
   <dynamictemplate name="CantGive">"Ты не можешь дать " + object.article + "."</dynamictemplate>
   <dynamictemplate name="DefaultSpeakTo">WriteVerb(object, "say") + " nothing."</dynamictemplate>

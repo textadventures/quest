@@ -33,6 +33,9 @@
         <None Update="doverbtest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>
+        <None Update="givetest.aslx">
+            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+        </None>
         <None Update="lookintest.aslx">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </None>

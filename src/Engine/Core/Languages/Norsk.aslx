@@ -22,7 +22,7 @@
   <dynamictemplate name="DropSuccessful">"Du legger " + object.article + " fra deg."</dynamictemplate>
   <dynamictemplate name="DropUnsuccessful">"Du kan ikke legge " + object.article + " fra deg."</dynamictemplate>
   <dynamictemplate name="AlreadyTaken">"Du har " + object.article + " allerede."</dynamictemplate>
-  <dynamictemplate name="NotCarrying">"Du har " + object.article " + ikke."</dynamictemplate>
+  <dynamictemplate name="NotCarrying">"Du har " + object.article + " ikke."</dynamictemplate>
   <dynamictemplate name="CantUse">"Du kan ikke bruke " + object.article + "."</dynamictemplate>
   <dynamictemplate name="CantGive">"Du kan ikke gi " + object.article + "."</dynamictemplate>
   <dynamictemplate name="DefaultSpeakTo">WriteVerb(object, "si") + " ingenting."</dynamictemplate>

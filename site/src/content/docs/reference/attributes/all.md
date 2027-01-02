@@ -344,6 +344,8 @@ See also [article](#article).
 -   If a [scriptdictionary](/reference/attributes/types#scriptdictionary), the keys of the dictionary specify objects that can be given to this object. The script values specify scripts to run when that object is given.
 -   If a [string](/reference/attributes/types#string), that string is printed whenever an object is given to this object.
 
+The player must be carrying the other object. If not, neither the script nor the string is used.
+
 See also [useon](#useon), [giveanything](#giveanything).
 
 ## giveanything
