@@ -231,11 +231,11 @@ public class LanguageTemplateTests
     {
         var translated = Load(language).Elements("template").Where(t => !IsCommand(t)).Select(Name).ToHashSet();
         var directions = Directions.SelectMany(d => new[] { $"Compass{d}", $"Compass{d}Short" })
-            .Select(name => Text(language, name)).ToList();
+            .Select(name => Text(language, name).ToLower()).ToList();
 
         foreach (var name in new[] { "Again1", "Again2" })
         {
-            directions.ShouldNotContain(Text(translated.Contains(name) ? language : "English", name));
+            directions.ShouldNotContain(Text(translated.Contains(name) ? language : "English", name).ToLower());
         }
     }
 
@@ -249,6 +249,20 @@ public class LanguageTemplateTests
                      .Trim('^', '$', '(', ')').Split('|'))
         {
             string.Join(" ", await driver.SendCommandAsync(word)).ShouldContain(Text(language, "VersionTitle"), customMessage: word);
+        }
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(Languages))]
+    public async Task SavingIsACommand(string language)
+    {
+        var driver = await LoadGameAsync(language, "");
+
+        foreach (var command in Load(language).Elements("template").Last(t => IsCommand(t) && Name(t) == "save").Value
+                     .Split('|').Select(c => c.Trim('^', '$')).Append("save"))
+        {
+            string.Join(" ", await driver.SendCommandAsync(command))
+                .ShouldNotContain(Text(language, "UnrecognisedCommand"), customMessage: command);
         }
     }
 
@@ -506,6 +520,14 @@ public class LanguageTemplateTests
     [DataRow("Nederlands", "haal box van het slot", "Je kan het niet openen.")]
     [DataRow("Nederlands", "zet box aan", "Je kan het niet aanzetten.")]
     [DataRow("Nederlands", "doe box uit", "Je kan het niet uitzetten.")]
+    [DataRow("Nederlands", "vraag bob om de deur te openen", "Er gebeurt niets.")]
+    [DataRow("Nederlands", "vraag bob om naar huis te gaan", "Er gebeurt niets.")]
+    [DataRow("Nederlands", "vertel bob dat het over is", "Er gebeurt niets.")]
+    [DataRow("Nederlands", "vraag bob naar de weg naar huis", "Je krijgt geen antwoord.")]
+    [DataRow("Nederlands", "pak foto van oma op", "Je kan het niet pakken.")]
+    [DataRow("Russian", "попросить bob помочь", "Ничего не происходит.")]
+    [DataRow("Espanol", "entrar al box", "No puedes entrar en el box.")]
+    [DataRow("Francais", "dire à bob d'accord", "Il ne répond pas.")]
     [DataRow("Norsk", "be bob om å gå", "Det skjer ingenting.")]
     [DataRow("Portugues", "pedir a bob para sair", "Nada acontece.")]
     [DataRow("Portugues-Portugal", "dizer a bob para sair", "Não acontece nada.")]
@@ -519,6 +541,7 @@ public class LanguageTemplateTests
             <object name="guard_1"><inherit name="editor_object"/><inherit name="namedmale"/><alias>bob</alias></object>
             <object name="ball_1"><inherit name="editor_object"/><alias>rød ball</alias></object>
             <object name="hat_1"><inherit name="editor_object"/><feature_wearable/><inherit name="wearable"/><alias>hat</alias></object>
+            <object name="photo_1"><inherit name="editor_object"/><alias>foto van oma</alias></object>
             <object name="box_1">
               <inherit name="editor_object"/><inherit name="container_open"/><alias>box</alias>
               <object name="coin_1"><inherit name="editor_object"/><alias>coin</alias></object>

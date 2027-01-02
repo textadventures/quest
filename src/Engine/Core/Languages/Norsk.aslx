@@ -94,7 +94,7 @@
   <dynamictemplate name="ObjectDoesNotContain">CapFirst(GetDisplayAlias(object1)) + " inneholder ikke " + GetDisplayAlias(object2) + "."</dynamictemplate>
   <dynamictemplate name="YouLooking">"Du ser " + text +"."</dynamictemplate>
   <dynamictemplate name="LookAtDarkness">"Det er for mørkt til å se noe."</dynamictemplate>
-  <template name="VerbObjectSeparator">med; med hjelp av</template>
+  <template name="VerbObjectSeparator">med hjelp av; med</template>
   <template name="DefaultMultiObjectVerb">Det fungerer ikke.</template>
   <template name="MultiObjectVerbMenu">Med hvilket objekt?</template>
   <template name="UseOnMenu">På hvilket objekt?</template>
@@ -312,7 +312,7 @@
   <template templatetype="command" name="xyzzy">^xyzzy$</template>
   <template name="DefaultXyzzy">Stor overraskelse: ingenting skjer.</template>
   <template templatetype="command" name="help">^hjelp$|^\?$</template>
-  <template templatetype="command" name="save">^lagre$</template>
+  <template templatetype="command" name="save">^lagre$|^save$</template>
 
   <template name="DefaultHelp"><![CDATA[<u>Hjelp</u><br/><br/>
 <b>- Objekter:</b>  Prøv å SE PÅ..., SNAKK TIL..., TA..., SLIPP..., ÅPNE..., GI... TIL..., BRUK... PÅ/MED...<br/>

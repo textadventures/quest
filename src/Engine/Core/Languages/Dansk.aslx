@@ -332,7 +332,7 @@
   <template templatetype="command" name="xyzzy">^xyzzy$</template>
   <template name="DefaultXyzzy">Overraskende nok sker der ikke noget som helst.</template>
   <template templatetype="command" name="help">^hjælp$|^\?$</template>
-  <template templatetype="command" name="save">^gem$</template>
+  <template templatetype="command" name="save">^gem$|^save$</template>
   <dynamictemplate name="DefaultTellTo">CapFirst(object.gender) + " gør ingenting."</dynamictemplate>
 
   <template templatetype="command" name="transcript_on_cmd">^scriptet$|^udskrift$</template>

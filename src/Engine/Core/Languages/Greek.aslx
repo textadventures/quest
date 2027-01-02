@@ -407,7 +407,7 @@
   <template templatetype="command" name="xyzzy">^xyzzy$</template>
   <template name="DefaultXyzzy">Δεν γίνεται απολύτως τίποτα.</template>
   <template templatetype="command" name="help">^βοήθεια$|^\?$</template>
-  <template templatetype="command" name="save">^σώσε$|^αποθήκευσε$</template>
+  <template templatetype="command" name="save">^σώσε$|^αποθήκευσε$|^save$</template>
 
   <template templatetype="command" name="transcript_on_cmd">^ιστορικό$|^ιστορικό ενεργό$</template>
   <template templatetype="command" name="transcript_off_cmd">^ιστορικό ανενεργό$</template>

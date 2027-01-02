@@ -477,7 +477,7 @@
   <template templatetype="command" name="xyzzy">^xyzzy$</template>
   <template name="DefaultXyzzy">De modo surpreendente, nada acontece.</template>
   <template templatetype="command" name="help">^ajuda$|^\?$</template>
-  <template templatetype="command" name="save">^salvar$</template>
+  <template templatetype="command" name="save">^salvar$|^save$</template>
 
   <template name="DefaultHelp"><![CDATA[<u>Ajuda rápida</u><br/><br/>
 <b>- Objetos:</b>  Tente EXAMINAR..., FALAR COM..., PEGAR..., LARGAR..., ABRIR..., DAR... PARA..., USAR... NO/NA/COM...<br/>

@@ -308,7 +308,7 @@
   <template templatetype="command" name="xyzzy">^xyzzy$</template>
   <template name="DefaultXyzzy">Vá, akkúrat ekkert gerist!</template>
   <template templatetype="command" name="help">^hjálp$|^\?$</template>
-  <template templatetype="command" name="save">^bjarga$</template>
+  <template templatetype="command" name="save">^bjarga$|^save$</template>
 
   <template name="DefaultHelp"><![CDATA[<u>Quick Help</u><br/><br/>
 <b>- Objects:</b>  Prófaður horfa á..., tala við..., taka..., fleygja..., opna..., gefa... skoða..., nota hlut á hlut... sofa...<br/>

@@ -326,7 +326,7 @@
   <template name="By">door</template>
   <template name="StatusLabel">Status</template>
   <dynamictemplate name="ObjectCannotBeStored">"Je kan " + object.article + " daar niet neerleggen."</dynamictemplate>
-  <template templatetype="command" name="tellto"><![CDATA[^(vraag|vertel|beveel|zeg tegen) (?<object>.*?),? (om te|dat|te) (?<text>.*)$]]></template>
+  <template templatetype="command" name="tellto"><![CDATA[^(vraag|vertel|beveel|zeg tegen) (?<object>.*?),? (om te|om|dat|te) (?<text>.*)$]]></template>
   <dynamictemplate name="DefaultTellTo">"Er gebeurt niets."</dynamictemplate>
   <verbtemplate name="enter">ga naar binnen in</verbtemplate>
   <verbtemplate name="enter">ga in</verbtemplate>
@@ -342,7 +342,7 @@
   <template name="SelfGender">je</template>
   <template name="SelfArticle">jezelf</template>
   <template name="SelfAlias">ik</template>
-  <template name="SelfAlt">mij; mezelf; mijzelf; jezelf</template>
+  <template name="SelfAlt">mij; me; mezelf; mijzelf; jezelf</template>
   <template name="AllObjects">alles; allemaal</template>
   <template name="ParserIgnorePrefixes">de; het; een</template>
   <template name="LockedExit">Die uitgang zit op slot.</template>
@@ -350,7 +350,7 @@
   <template name="UnlockMessage">Van het slot.</template>
   <template name="LockMessage">Op slot.</template>
   <template name="DefaultOops">Er is niets om te verbeteren.</template>
-  <template name="VerbObjectSeparator">met; met behulp van</template>
+  <template name="VerbObjectSeparator">met behulp van; met</template>
   <template name="DefaultMultiObjectVerb">Dat werkt niet.</template>
   <template name="MultiObjectVerbMenu">Met welk voorwerp?</template>
   <template name="UseOnMenu">Op welk voorwerp?</template>
@@ -379,9 +379,9 @@
   <dynamictemplate name="DefaultUseOn">"Je kan " + object2.article + " zo niet gebruiken."</dynamictemplate>
   <template name="EditorVerbDefaultExpression">"Je kan " + object.article + " niet #verb#."</template>
   <verbtemplate name="givesingle">geef</verbtemplate>
-  <template templatetype="command" name="removefrom"><![CDATA[^(haal|pak|neem) (?<object1>.*) (uit|van|af) (?<object2>.*)$]]></template>
-  <template templatetype="command" name="ask"><![CDATA[^vraag (?<object>.*) (over|naar) (?<text>.*)$]]></template>
-  <template templatetype="command" name="tell"><![CDATA[^vertel (?<object>.*) over (?<text>.*)$]]></template>
+  <template templatetype="command" name="removefrom"><![CDATA[^(haal|pak|neem) (?<object1>.*) (uit|van|af) (?<object2>.*)(?<! op)$]]></template>
+  <template templatetype="command" name="ask"><![CDATA[^vraag (?<object>((?! om ).)*?) (over|naar) (?<text>.*)$]]></template>
+  <template templatetype="command" name="tell"><![CDATA[^vertel (?<object>((?! dat ).)*?) over (?<text>.*)$]]></template>
   <template templatetype="command" name="oops"><![CDATA[^oeps (?<text>.*)$]]></template>
   <template templatetype="command" name="give"><![CDATA[^geef (?<object1>.*) aan (?<object2>.*)$]]></template>
   <template templatetype="command" name="useon"><![CDATA[^gebruik (?<object1>.*) (op|met) (?<object2>.*)$]]></template>

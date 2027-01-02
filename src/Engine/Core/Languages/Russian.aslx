@@ -328,7 +328,7 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <template templatetype="command" name="xyzzy">^фыва$</template>
   <template name="DefaultXyzzy">Как ни странно, ничего не происходит.</template>
   <template templatetype="command" name="help">^помощь$|^\?$</template>
-  <template templatetype="command" name="save">^сохранить$</template>
+  <template templatetype="command" name="save">^сохранить$|^save$</template>
 
   <template name="DefaultHelp"><![CDATA[<u>Скорая Помощь</u><br/><br/>
 <b>- Предметы:</b>  Попробуй ПОСМОТРЕТЬ НА..., ПОГОВОРИТЬ С..., ВЗЯТЬ..., ПОЛОЖИТЬ..., ОТКРЫТЬ..., ДАТЬ... К..., ИСПОЛЬЗОВАТЬ... НА/С...<br/>
@@ -403,7 +403,7 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <template name="Health">Здоровье</template>
   <template name="Money">Деньги</template>
   <dynamictemplate name="ObjectCannotBeStored">CapFirst(object.article) + " нельзя туда положить."</dynamictemplate>
-  <template templatetype="command" name="tellto"><![CDATA[^(сказать|попросить|приказать|велеть) (?<object>.*?),? чтобы (?<text>.*)$|^(попросить|приказать|велеть) (?<object>.*?) (?<text>\S+(ть|ться|ти)( .*)?)$]]></template>
+  <template templatetype="command" name="tellto"><![CDATA[^(сказать|попросить|приказать|велеть) (?<object>.*?),? чтобы (?<text>.*)$|^(попросить|приказать|велеть) (?<object>.*?) (?<text>\S+(ть|ться|ти|тись|чь|чься)( .*)?)$]]></template>
   <dynamictemplate name="DefaultTellTo">"Ничего не происходит."</dynamictemplate>
   <verbtemplate name="enter">войти во</verbtemplate>
   <verbtemplate name="enter">войти в</verbtemplate>

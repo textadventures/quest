@@ -287,7 +287,7 @@
   <template templatetype="command" name="xyzzy">^xyzzy$</template>
   <template name="DefaultXyzzy">Surprinzător, dar nu se întâmplă absolut nimic.</template>
   <template templatetype="command" name="help">^ajutor$|^\?$</template>
-  <template templatetype="command" name="save">^salvează$</template>
+  <template templatetype="command" name="save">^salvează$|^save$</template>
 
   <template name="DefaultHelp"><![CDATA[<u>Ajutor</u><br/><br/>
 <b>- Obiecte:</b>Încearcă TE UIȚI LA..., VORBEȘTI CU..., IEI..., ARUNCI..., DESCHIZI..., DAI... LUI..., FOLOSEȘTI... PE/CU...<br/>

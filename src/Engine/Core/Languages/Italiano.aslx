@@ -408,7 +408,7 @@
   <template templatetype="command" name="xyzzy">^xyzzy$</template>
   <template name="DefaultXyzzy">Sorprendentemente, non accade nulla.</template>
   <template templatetype="command" name="help">^aiuto$|^\?$</template>
-  <template templatetype="command" name="save">^salva$</template>
+  <template templatetype="command" name="save">^salva$|^save$</template>
 
   <template templatetype="command" name="transcript_on_cmd">^trascrizione$</template>
   <template templatetype="command" name="transcript_off_cmd">^trascrizione off$|^spegni trascrizione$</template>

@@ -1040,9 +1040,8 @@
     </script>
   </command>
 
-  <command name="save">
+  <command name="save" pattern="[save]">
     <nobeforecommand/>
-    <pattern type="string">^save$</pattern>
     <script>
       request(RequestSave, "")
       SuppressTurnscripts

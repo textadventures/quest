@@ -281,7 +281,7 @@
   <template name="DefaultXyzzy">Surprize, absolute nenio okazas.</template>
   <template templatetype="command" name="help">^help$|^helpu$|^\?$</template>
   <template templatetype="command" name="help">^helpon$|^\?$</template>
-  <template templatetype="command" name="save">^savu$</template>
+  <template templatetype="command" name="save">^savu$|^save$</template>
   <template name="DefaultHelp"><![CDATA[<u>Rapida helpo</u><br/><br/>
 <b>- Objectoj:</b>  Provu RIGARDU..., PAROLU KUN..., PRENU..., LASU..., MALFERMU..., MALFERMU..., DONU... AL..., UZU... KUN...<br/>
 <b>- Inventario:</b> Por scii kiujn objektojn vi kunportas, tajpu I, INV aux INVENTARIO.<br/>

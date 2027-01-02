@@ -11,7 +11,7 @@
 
   <template name="WantRestartGame">¿Estás seguro de que quieres reiniciar el juego?</template>
   <template name="Again1">Otra vez</template>
-  <template name="Again2">O</template>
+  <template name="Again2">r</template>
   <template name="NothingToRepeat">No hay nada para repetir.</template>
 
   <template name="UnresolvedObject">No veo eso.</template>
@@ -534,7 +534,7 @@
   <template templatetype="command" name="xyzzy">^xyzzy$</template>
   <template name="DefaultXyzzy">Sorprendentemente no pasa absolutamente nada.</template>
   <template templatetype="command" name="help">^ayuda$|^\?$</template>
-  <template templatetype="command" name="save">^grabar$|^salvar$</template>
+  <template templatetype="command" name="save">^grabar$|^salvar$|^save$</template>
   <template templatetype="command" name="tellto"><![CDATA[^(di|dile|diga|dígale|pide|pídele) a (?<object>.*) que (?<text>.*)$]]></template>
   <template templatetype="command" name="alttellto"><![CDATA[^(?<object>.*), (?<text>.*)$]]></template>
     <template name="DefaultHelp"><![CDATA[<u>Ayuda rápida</u><br/><br/>
@@ -770,12 +770,15 @@
   <template name="LoadSaveConfirm">¿Cargar «[name]»? Perderás lo que hayas hecho desde la última vez que guardaste.</template>
   <template name="StartAgainConfirm">¿Empezar de nuevo desde el principio? Perderás lo que hayas hecho desde la última vez que guardaste.</template>
   <verbtemplate name="enter">entrar en</verbtemplate>
+  <verbtemplate name="enter">entrar al</verbtemplate>
   <verbtemplate name="enter">entrar a</verbtemplate>
   <verbtemplate name="enter">entrar</verbtemplate>
   <verbtemplate name="enter">entra en</verbtemplate>
+  <verbtemplate name="enter">entra al</verbtemplate>
   <verbtemplate name="enter">entra a</verbtemplate>
   <verbtemplate name="enter">entra</verbtemplate>
   <verbtemplate name="enter">entre en</verbtemplate>
+  <verbtemplate name="enter">entre al</verbtemplate>
   <verbtemplate name="enter">entre a</verbtemplate>
   <verbtemplate name="enter">entre</verbtemplate>
   <template templatetype="command" name="transcript_on_cmd">^transcripción( activada|)$|^activar (la |)transcripción$|^transcript( on|)$</template>
