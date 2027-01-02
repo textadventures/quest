@@ -72,6 +72,32 @@ actually uses (the same reasoning as German above), not by asking an LLM
 to guess in isolation per-string - that's exactly the failure mode that
 prompted this file.
 
+## Player text in the other languages
+
+These languages have only the player layer (`<Language>.aslx`), so they aren't
+`supported: true`. Their player text was backfilled by AI without a native
+speaker's review (#3611), so treat a correction from one as authoritative, and
+update this table with it. Each keeps the register its file already had.
+
+| Language | Register | Transcript | Saved game | Controller |
+|---|---|---|---|---|
+| Dansk | du | udskrift | gemt spil | controller |
+| Esperanto | vi | protokolo | konservita ludo | ludregilo |
+| Francais | vous | transcription | partie sauvegardée, sauvegarde | manette |
+| Greek | εσύ | ιστορικό | αποθηκευμένο παιχνίδι | χειριστήριο |
+| Icelandic | þú | endurrit | vistaður leikur | fjarstýring |
+| Italiano | tu | trascrizione | partita salvata, salvataggio | controller |
+| Nederlands | je (with "je kan") | transcript | opgeslagen spel | controller |
+| Norsk | du | utskrift | lagret spill | kontroller |
+| Portugues (Brazil) | você | transcrição | jogo salvo | controle |
+| Portugues-Portugal | tu | transcrição | jogo guardado | comando |
+| Romana | tu | transcriere | joc salvat | controler |
+| Russian | ты | запись | сохранённая игра, сохранение | геймпад |
+
+`ControllerNoExit`'s `[direction]` is the bare compass word. Where that can't
+follow "go" without a preposition or an ending, say "No exit: [direction]"
+instead.
+
 ## Terminology consistency
 
 The `.aslx` language files repeat plain English words like "Scripts",

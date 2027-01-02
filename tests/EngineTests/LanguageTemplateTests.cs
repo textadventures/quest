@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using QuestViva.Common;
 using QuestViva.Engine;
+using QuestViva.Engine.GameLoader;
 using Shouldly;
 
 namespace QuestViva.EngineTests;
@@ -138,6 +139,113 @@ public class LanguageTemplateTests
             .ShouldBeEmpty();
 
         static string Kind(XElement e) => IsCommand(e) ? "command" : e.Name.LocalName;
+    }
+
+    // Templates that at least one language leaves in English. Mostly these are still to be translated (#3611), so
+    // this should only get shorter: give a new template a translation in every language instead of adding it here.
+    // ShowMenuResponsePrompt is the same in every language.
+    private static readonly HashSet<string> NotTranslatedEverywhere = [.. """
+        Again1 Again2 AllObjects AlreadyLocked AlreadySwitchedOff AlreadySwitchedOn AlreadyUnlocked
+        AlreadyWearing alttellto ask By CannotLockOpen CannotRemoveIfNotHeld CannotRemoveIfNotWearing
+        CannotWearIfNotHeld CannotWearOver CannotWearWith CantGive close CompassDirectionSuffix ContinueLabel
+        DefaultAsk DefaultEnter DefaultGive DefaultHelp DefaultKnock DefaultMultiObjectVerb DefaultOops
+        DefaultSelfDescription DefaultTell DefaultTellTo DefaultUseOn Eaten EditorVerbDefaultExpression enter
+        FemalePluralArticle FemalePluralGender FemalePluralPossessive FemalePluralWornModifier FemalePossessive
+        FemaleWornModifier FullInventory give givesingle GiveToMenu Health help InOutDirectionSuffix knock
+        LanguageSpecificObjectTypes LockedExit LockedObject LockMessage LookAtDarkness MalePluralArticle
+        MalePluralGender MalePluralPossessive MalePluralWornModifier MalePossessive MaleWornModifier
+        MaxObjectsInContainer MaxObjectsInInventory Money MultiObjectVerbMenu NeutralPluralArticle
+        NeutralPluralGender NeutralPluralPossessive NeutralPluralWornModifier NeutralPossessive
+        NeutralWornModifier No NoKey NoObjectsAvailable Nothing NothingToDrop NothingToRemove NothingToRepeat
+        NothingToTake NothingToWear NotRemovable ObjectCannotBeStored ObjectContains ObjectDoesNotContain oops
+        open Open ParserIgnorePrefixes remove Remove RemoveFirst removefrom RemoveSuccessful save Score
+        SelfAlias SelfAlt SelfArticle SelfGender SelfPossessive ShowMenuResponsePrompt StatusLabel SwitchedOff
+        SwitchedOn tell tellto transcript_off_cmd transcript_on_cmd TypeHereLabel UnlockMessage
+        UpDownDirectionSuffix UseDefaultPrefixIfNamed useon UseOnMenu VerbObjectSeparator version_cmd
+        view_transcript_cmd WearSuccessful WearUnsuccessful Yes
+        """.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)];
+
+    [TestMethod]
+    public void EveryLanguageTranslatesNewTemplates()
+    {
+        var english = Load("English").Elements().Where(IsTemplate).Select(Name).ToHashSet();
+        var missing = Languages.Select(l => (string)l[0])
+            .ToDictionary(l => l, l => english.Except(Load(l).Elements().Where(IsTemplate).Select(Name)).ToList());
+
+        missing.SelectMany(m => m.Value.Except(NotTranslatedEverywhere).Select(name => $"{m.Key}: {name}"))
+            .ShouldBeEmpty("not translated");
+        NotTranslatedEverywhere.Except(missing.SelectMany(m => m.Value))
+            .ShouldBeEmpty("translated in every language now, so remove from NotTranslatedEverywhere");
+
+        static bool IsTemplate(XElement e) => e.Name.LocalName is "template" or "dynamictemplate" or "verbtemplate";
+    }
+
+    // Such as the [name] of a saved game, which the player fills in
+    [TestMethod]
+    [DynamicData(nameof(Languages))]
+    public void PlaceholdersAreKept(string language)
+    {
+        var english = Load("English").Elements("template").Where(t => !IsCommand(t))
+            .ToDictionary(Name, Placeholders);
+
+        foreach (var template in Load(language).Elements("template").Where(t => !IsCommand(t)))
+        {
+            if (english.TryGetValue(Name(template), out var placeholders) && placeholders != "")
+            {
+                Placeholders(template).ShouldBe(placeholders, $"{Name(template)}: {template.Value}");
+            }
+        }
+
+        static string Placeholders(XElement e) =>
+            string.Join(",", Regex.Matches(e.Value, @"\[\w+\]").Select(m => m.Value).Order());
+    }
+
+    // These often start with a verb that means "look at", which mustn't take the command instead
+    [TestMethod]
+    [DynamicData(nameof(Languages))]
+    public async Task LookInVerbsAreUnderstood(string language)
+    {
+        var driver = await LoadGameAsync(language,
+            "<object name=\"thing\"><inherit name=\"editor_object\"/><alias>xyz</alias></object>");
+        driver.StartError.ShouldBeNull();
+        var thing = driver.Model.Elements.Get(ElementType.Object, "thing");
+        var expected = await driver.Model.Template.GetDynamicTextAsync("DefaultLookIn", thing);
+
+        foreach (var verb in Load(language).Elements("verbtemplate").Where(v => Name(v) == "lookin"))
+        {
+            var command = verb.Value.Contains("#object#") ? verb.Value.Replace("#object#", "xyz") : verb.Value + " xyz";
+            (await driver.SendCommandAsync(command)).Skip(1).ShouldBe([expected], command);
+        }
+    }
+
+    // Saving compiles every function, so one that isn't valid stops every game in the language being saved
+    [TestMethod]
+    [DynamicData(nameof(Languages))]
+    public async Task GamesCanBeSaved(string language)
+    {
+        var driver = await LoadGameAsync(language, "");
+        driver.StartError.ShouldBeNull();
+
+        driver.Model.Save(SaveMode.SavedGame).ShouldNotBeNullOrEmpty();
+    }
+
+    [TestMethod]
+    [DataRow("player", "masculine", "il tuo")]
+    [DataRow("player", "feminine", "la tua")]
+    [DataRow("bob", "maleplural", "i suoi")]
+    [DataRow("bob", "namedfemale", "la sua")]
+    [DataRow("them", "femaleplural", "le loro")]
+    public async Task ItalianPossessives(string owner, string type, string expected)
+    {
+        var driver = await LoadGameAsync("Italiano", $"""
+            <object name="bob"><inherit name="editor_object"/><inherit name="namedmale"/></object>
+            <object name="them"><inherit name="editor_object"/><inherit name="maleplural"/></object>
+            <object name="thing"><inherit name="editor_object"/><inherit name="{type}"/></object>
+            <command name="whose"><pattern>whose</pattern><script>msg (Possessive({owner}, thing))</script></command>
+            """);
+        driver.StartError.ShouldBeNull();
+
+        (await driver.SendCommandAsync("whose")).Skip(1).ShouldBe([expected]);
     }
 
     [TestMethod]

@@ -216,6 +216,13 @@
   <dynamictemplate name="DefaultPush">"Ekki er hægt að ýta " + object.article + "."</dynamictemplate>
   <verbtemplate name="read">lesa</verbtemplate>
   <dynamictemplate name="DefaultRead">"Það er ekkert læsilegt á " + object.article + ", nema ef þú ímyndar þér eitthvað."</dynamictemplate>
+  <verbtemplate name="lookin">horfa í</verbtemplate>
+  <verbtemplate name="lookin">horfa inn í</verbtemplate>
+  <verbtemplate name="lookin">kíkja í</verbtemplate>
+  <verbtemplate name="lookin">líta í</verbtemplate>
+  <dynamictemplate name="DefaultLookIn">"Þú getur ekki horft þar inn."</dynamictemplate>
+  <dynamictemplate name="LookInClosed">"Það þarf að opna fyrst."</dynamictemplate>
+  <dynamictemplate name="LookInEmpty">"Það er ekkert þar inni."</dynamictemplate>
   <verbtemplate name="search">leita</verbtemplate>
   <dynamictemplate name="DefaultSearch">"Ekki er hægt að leita á " + object.article + "."</dynamictemplate>
   <verbtemplate name="show">sína</verbtemplate>
@@ -279,6 +286,97 @@
 <b>- Inventory:</b>  Skoðaðu hvaða hluti þú hefur með því að skrifa I eða hlutaskrá.<br/>
 <b>- Moving around:</b>  Skrifaðu norður,suður,vestur eða austur ef þú vilt fara í annað herbergi.<br/>
 <b>- Shortcuts:</b>  Til að skrifa aftur það sem þú skrifaðir áður, ýttu á örvatakkana upp eða niður.]]></template>
+
+  <!-- The player's own text: transcripts, saving and loading, the map and game controllers. Keep words in
+       [square brackets] as they are. -->
+  <template name="WantRestartGame">Ertu viss um að þú viljir byrja leikinn upp á nýtt?</template>
+  <template name="NotAllowedToExit">Þú getur ekki farið neitt núna.</template>
+  <template name="NoTranscriptFeature">Þessi leikur býður ekki upp á endurrit.</template>
+  <template name="TranscriptAlreadyEnabled">Nú þegar er kveikt á endurritinu.</template>
+  <template name="TranscriptDisabled">Endurriti lýkur.</template>
+  <template name="TranscriptAlreadyDisabled">Nú þegar er slökkt á endurritinu.</template>
+  <template name="TranscriptEnterFilename">Sláðu inn heiti á endurritið.</template>
+  <dynamictemplate name="TranscriptEnabledMessage"><![CDATA["<hr/>Upphaf endurrits af:<br/><b>TITILL: </b>" + game.gamename + "<br/><b>HÖFUNDUR: </b>" + game.author + "<br/><b>ÚTGÁFA: </b>" + game.version + (HasInt(game, "versioncode") ? (" (" + game.versioncode + ")") : "") + "<br/><b>IFID: </b>" + game.gameid]]></dynamictemplate>
+  <template name="TranscriptOffAllCaps">SLÖKKT Á ENDURRITI</template>
+  <template name="TranscriptViewerMessage">Endurritin þín eru vistuð í þessu tæki. Þú getur skoðað þau, sótt þau eða eytt þeim hér:</template>
+  <template name="TranscriptViewerLinkText">Endurritin þín</template>
+  <template name="Noted">Skráð.</template>
+  <template name="PageDialogueChooseOption">Veldu einn af kostunum hér að ofan.</template>
+  <template name="SaveLoadTitle">Vista / Hlaða</template>
+  <template name="ContinueYourGamePrompt">Viltu halda áfram með leikinn þinn?</template>
+  <template name="StartFromBeginning">Byrja frá upphafi</template>
+  <template name="SavedGamesHeading">Vistaðir leikir</template>
+  <template name="NoSavedGamesYet">Engir vistaðir leikir enn.</template>
+  <template name="SavingNotAvailable">Ekki er hægt að vista hér því að vafrinn lokar á geymslu (til dæmis í huliðsglugga). Þú getur samt vistað í skrá og hlaðið úr skrá.</template>
+  <template name="SaveFailed">Ekki tókst að vista leikinn.</template>
+  <template name="SavingOff">Þú getur ekki vistað hér.</template>
+  <template name="DeleteSave">Eyða</template>
+  <template name="SaveNameOptional">Heiti (valfrjálst)</template>
+  <template name="SaveButton">Vista</template>
+  <template name="SaveToFile">Vista í skrá</template>
+  <template name="LoadFromFile">Hlaða úr skrá</template>
+  <template name="CopyBugReport">Afrita fyrir villutilkynningu</template>
+  <template name="BugReportCopied">Afritað. Límdu það í villutilkynninguna þína.</template>
+  <template name="BugReportCopyFailed">Afritaðu þetta í villutilkynninguna þína:</template>
+  <template name="UnnamedSave">þessi vistaði leikur</template>
+  <template name="SaveWrongGame">Þessi vistun er úr öðrum leik — opnaðu þann leik fyrst og reyndu svo aftur.</template>
+  <template name="CloseDialog">Loka</template>
+  <template name="SavingBusy">Vistar…</template>
+  <template name="RestartingBusy">Byrjar upp á nýtt…</template>
+  <template name="DeleteSaveConfirm">Eyða „[name]“? Ekki er hægt að afturkalla þetta.</template>
+  <template name="SavedGameDefaultLabel">Vistaður leikur — [timestamp]</template>
+  <template name="ContinueGame">Halda áfram</template>
+  <template name="OtherSaves">Aðrir vistaðir leikir</template>
+  <template name="LoadSave">Hlaða</template>
+  <template name="SaveOptions">Valkostir fyrir „[name]“</template>
+  <template name="OverwriteSave">Skrifa yfir</template>
+  <template name="RenameSave">Endurnefna</template>
+  <template name="RenameSaveLabel">Nýtt heiti</template>
+  <template name="StartAgain">Byrja aftur</template>
+  <template name="SavedToday">Í dag, [time]</template>
+  <template name="SavedYesterday">Í gær, [time]</template>
+  <template name="SavedGameTitle">Vistaður leikur</template>
+  <template name="LoadSaveConfirm">Hlaða „[name]“? Þú tapar öllu sem þú hefur gert síðan þú vistaðir síðast.</template>
+  <template name="StartAgainConfirm">Byrja aftur frá upphafi? Þú tapar öllu sem þú hefur gert síðan þú vistaðir síðast.</template>
+  <template name="OverwriteSaveConfirm">Skrifa yfir „[name]“?</template>
+  <template name="CancelButton">Hætta við</template>
+  <template name="CommandInputLabel">Sláðu inn skipun</template>
+  <template name="ShowPanesButton">Sýna spjöld</template>
+  <template name="MapLabel">Kort</template>
+  <template name="ColourSchemeButton">Ljóst eða dökkt</template>
+  <template name="ColourSchemeSystem">Eins og tækið mitt</template>
+  <template name="ColourSchemeLight">Ljóst</template>
+  <template name="ColourSchemeDark">Dökkt</template>
+  <template name="MapZoomIn">Þysja inn</template>
+  <template name="MapZoomOut">Þysja út</template>
+  <template name="MoreBelowButton">Meira fyrir neðan</template>
+  <template name="YouTubeVideoTitle">YouTube-myndband</template>
+  <template name="VimeoVideoTitle">Vimeo-myndband</template>
+  <template name="GameSaved">Leikur vistaður.</template>
+  <template name="ControllerConnected">Fjarstýring tengd. Ýttu á [button] til að opna valmynd fjarstýringarinnar.</template>
+  <template name="ControllerDisconnected">Fjarstýring aftengd.</template>
+  <template name="ControllerNotRecognised">Fjarstýring tengd en hnappar hennar þekkjast ekki.</template>
+  <template name="ControllerMenuTitle">Valmynd fjarstýringar</template>
+  <template name="ControllerHelpTitle">Hnappar fjarstýringar</template>
+  <template name="ControllerDpad">Stefnuhnappar</template>
+  <template name="ControllerButtonCross">Kross</template>
+  <template name="ControllerButtonCircle">Hringur</template>
+  <template name="ControllerButtonSquare">Ferningur</template>
+  <template name="ControllerButtonTriangle">Þríhyrningur</template>
+  <template name="ControllerHelpMove">Fara norður, suður, vestur eða austur</template>
+  <template name="ControllerHelpMoveVertical">Fara upp, niður, út eða inn</template>
+  <template name="ControllerHelpChoices">Fyrri eða næsti tengill eða hnappur</template>
+  <template name="ControllerHelpUse">Nota valinn tengil eða hnapp</template>
+  <template name="ControllerHelpCancel">Loka valmynd eða hætta við</template>
+  <template name="ControllerHelpLook">Litast um</template>
+  <template name="ControllerHelpInventory">Hlutaskrá</template>
+  <template name="ControllerHelpWait">Bíða</template>
+  <template name="ControllerHelpReadAgain">Lesa síðasta texta aftur</template>
+  <template name="ControllerHelpMenu">Opna valmynd fjarstýringarinnar</template>
+  <template name="ControllerDpadCorner">Tvær örvar á stefnuhnöppunum</template>
+  <template name="ControllerHelpMoveDiagonal">Fara norðaustur, norðvestur, suðaustur eða suðvestur</template>
+  <template name="ControllerNoExit">Engin útgönguleið: [direction].</template>
+  <template name="SaveRefused">Þú getur ekki vistað núna.</template>
 
   <template name="LanguageSpecificObjectTypes">hvorukyn=Inanimate object (hvorukyn); kvenkyn=Inanimate object (kvenkyn); karlkyn=Inanimate object (karlkyn); </template>
 

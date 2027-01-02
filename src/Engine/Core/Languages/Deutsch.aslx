@@ -558,10 +558,10 @@
   <dynamictemplate name="DefaultEnter">"Du kannst " + object.article + " nicht betreten."</dynamictemplate>
 
   <template name="NoTranscriptFeature">Dieses Spiel unterstützt kein Transkript.</template>
-  <template name="TranscriptAlreadyEnabled">Das Tanskript ist schon aktiviert.</template>
+  <template name="TranscriptAlreadyEnabled">Das Transkript ist schon aktiviert.</template>
   <template name="TranscriptDisabled">Ende des Transkripts.</template>
-  <template name="TranscriptAlreadyDisabled">Das Tanskript ist schon deaktiviert.</template>
-  <template name="TranscriptEnterFilename">Please enter a transcript name.</template>
+  <template name="TranscriptAlreadyDisabled">Das Transkript ist schon deaktiviert.</template>
+  <template name="TranscriptEnterFilename">Bitte gib einen Namen für das Transkript ein.</template>
   <dynamictemplate name="TranscriptEnabledMessage"><![CDATA["<hr/>Start des Transkripts:<br/><b>TITEL: </b>" + game.gamename + "<br/><b>AUTOR: </b>" + game.author + "<br/><b>VERSION: </b>" + game.version + (HasInt(game, "versioncode") ? (" (" + game.versioncode + ")") : "") + "<br/><b>IFID: </b>" + game.gameid]]></dynamictemplate>
   <template name="TranscriptOffAllCaps">TRANSKRIPT AUS</template>
   <template name="TranscriptViewerMessage">Deine Transkripte werden auf diesem Gerät gespeichert. Du kannst sie hier ansehen, herunterladen oder löschen:</template>
