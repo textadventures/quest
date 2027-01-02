@@ -109,9 +109,9 @@
 
   <verbtemplate name="lookat">kijk naar</verbtemplate>
   <verbtemplate name="lookat">kijk</verbtemplate>
+  <verbtemplate name="take">pak op</verbtemplate>
   <verbtemplate name="take">pak</verbtemplate>
   <verbtemplate name="take">haal</verbtemplate>
-  <verbtemplate name="take">pak op</verbtemplate>
   <verbtemplate name="take">neem</verbtemplate>
   <template templatetype="command" name="undo">^undo$</template>
   <template templatetype="command" name="inventory">^i$|^inv$|^inventaris$</template>

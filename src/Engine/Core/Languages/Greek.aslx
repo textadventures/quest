@@ -263,8 +263,8 @@
   <verbtemplate name="use">χρησιμοποίησε</verbtemplate>
   <verbtemplate name="speakto">μίλα με</verbtemplate>
   <verbtemplate name="speakto">μίλα</verbtemplate>
-  <verbtemplate name="speakto">μίλησε</verbtemplate>
   <verbtemplate name="speakto">μίλησε με</verbtemplate>
+  <verbtemplate name="speakto">μίλησε</verbtemplate>
   <verbtemplate name="speakto">συζήτησε με</verbtemplate>
   <verbtemplate name="speakto">κουβέντιασε με</verbtemplate>
   <verbtemplate name="speakto">συζήτησε</verbtemplate>

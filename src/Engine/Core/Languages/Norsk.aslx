@@ -156,10 +156,10 @@
   <verbtemplate name="lookat">undersøk</verbtemplate>
   <verbtemplate name="lookat">studer</verbtemplate>
   <verbtemplate name="lookat">studér</verbtemplate>
+  <verbtemplate name="take">ta opp</verbtemplate>
   <verbtemplate name="take">ta</verbtemplate>
   <verbtemplate name="take">plukk opp</verbtemplate>
   <verbtemplate name="take">grip</verbtemplate>
-  <verbtemplate name="take">ta opp</verbtemplate>
   <template templatetype="command" name="undo">^angre$</template>
   <template templatetype="command" name="inventory">^u$|^uts$|^utstyr$</template>
   <template templatetype="command" name="quit">^avslutt$</template>
