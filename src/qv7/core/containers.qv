@@ -1,0 +1,115 @@
+// Containers, and what the player can see into and reach (6.x: CoreScopes.aslx,
+// and the container functions in CoreCommands.aslx and CoreDescriptions.aslx).
+
+function CanReachThrough(o: object): boolean {
+  return o.isopen and not o.hidechildren
+}
+
+function CanSeeThrough(o: object): boolean {
+  return o.transparent or CanReachThrough(o)
+}
+
+// What stops the player reaching an object: the nearest thing it's in that
+// isn't open, or null if nothing does.
+function GetBlockingObject(o: object) {
+  place = o.parent
+  while (place != null and place != game.pov and not place.isroom) {
+    if (not CanReachThrough(place)) {
+      return place
+    }
+    place = place.parent
+  }
+  return null
+}
+
+// Say that an object can't be reached, if it can't.
+function IsBlocked(o: object): boolean {
+  blocking = GetBlockingObject(o)
+  if (blocking == null) {
+    return false
+  }
+  msg(blocking.blockingmessage ?? gametext.ObjectNotOpen(blocking))
+  return true
+}
+
+// Whether an object is somewhere inside another.
+function Contains(container: object, o: object): boolean {
+  place = o.parent
+  while (place != null) {
+    if (place == container) {
+      return true
+    }
+    place = place.parent
+  }
+  return false
+}
+
+// The player is holding it, or it's in something they're holding.
+function Got(o: object): boolean {
+  return ScopeInventory().contains(o)
+}
+
+// What's directly in a room or container, to list. Scenery is listed only
+// among what the player is carrying.
+function ListableChildren(container: object, includescenery: boolean): list {
+  return GetDirectChildren(container).filter(o => o.visible and o != game.pov and (includescenery or not o.scenery) and not (includescenery and o.hidefrominventory))
+}
+
+// A list of what's in something, with what's in each of those after it:
+// "a cupboard (containing some flour and a brass key) and a window".
+function FormatContents(container: object, includescenery: boolean): string {
+  return JoinList(ListableChildren(container, includescenery).map(o => NameWithContents(o, includescenery)), ",", gametext.And)
+}
+
+function NameWithContents(o: object, includescenery: boolean): string {
+  name = GetDisplayName(o)
+  if (CanSeeThrough(o)) {
+    contents = FormatContents(o, includescenery)
+    if (contents != "") {
+      name += " ({o.contentsprefix ?? gametext.ContainerContentsPrefix} {contents})"
+    }
+  }
+  return name
+}
+
+// "It contains a hat and a scarf." False if there's nothing to list.
+function ShowContents(o: object): boolean {
+  contents = FormatContents(o, false)
+  if (contents == "") {
+    return false
+  }
+  msg("{o.listchildrenprefix ?? gametext.ObjectContains(o)} {contents}.")
+  return true
+}
+
+// What's in an object with listchildren, when it's examined or opened.
+function ListObjectContents(o: object) {
+  if (o.listchildren and (o.isopen or o.transparent)) {
+    if (o.hidechildren) {
+      o.hidechildren = false
+    }
+    ShowContents(o)
+  }
+}
+
+// --- Opening and closing ---
+
+function OpenObject(o: object) {
+  msg(o.openmsg ?? gametext.OpenSuccessful(o))
+  o.isopen = true
+  ListObjectContents(o)
+}
+
+function CloseObject(o: object) {
+  msg(o.closemsg ?? gametext.CloseSuccessful(o))
+  o.isopen = false
+}
+
+// Open or close something without saying so, for its openscript or closescript.
+function HelperOpenObject(o: object) {
+  o.isopen = true
+}
+
+function HelperCloseObject(o: object) {
+  o.isopen = false
+}

@@ -109,7 +109,9 @@ export function natives(): Map<string, NativeFunction> {
   });
   f.set("GetExits", (vm, args) => new List(vm.world.children(element(vm, arg(vm, args, 0, "GetExits"), "GetExits"), "exit")));
   f.set("AllTurnScripts", (vm) => new List(vm.world.ofKind("turnscript")));
-  f.set("AllCommands", (vm) => new List(vm.world.ofKind("command")));
+  f.set("AllTimers", (vm) => new List(vm.world.ofKind("timer")));
+  // Verbs are commands too, as in 6.x.
+  f.set("AllCommands", (vm) => new List(vm.world.ofKind("command", "verb")));
 
   // The parser's support from the engine (docs/qv7/parser.md).
   // ReadOnly(script) runs a script in which changing the world or printing is an error, and returns its result.
@@ -154,7 +156,7 @@ export function methods(): Map<string, Map<string, NativeFunction>> {
   list.set("add", (vm, args, _n, r) => {
     const x = arg(vm, args, 0, "add");
     vm.mutating(asList(r));
-    asList(r).items.push(x);
+    asList(r).items.push(vm.stored(asList(r), x));
     return null;
   });
   list.set("remove", (vm, args, _n, r) => {

@@ -34,11 +34,26 @@ export interface WalkthroughResult {
   failure?: string;
 }
 
-function print(lines: OutputLine[], into: string[]): void {
-  for (const line of lines) into.push(line.text);
+/** A line as text: several spaces show as one, as they do in a browser, and none at the end. */
+function plainLine(line: OutputLine): string {
+  return line.text.replace(/[ \t]+/g, " ").trimEnd();
 }
 
-const NOT_COMMANDS = ["menu:", "answer:", "assert:", "label:", "delay:", "event:", "runtime:"];
+/** One step's output, tidied as qv's is: no blank lines at its start or end, and never two together. */
+function print(lines: OutputLine[], into: string[]): void {
+  const text = lines.map(plainLine).filter((t, i, all) => t !== "" || (i > 0 && all[i - 1] !== ""));
+  while (text.length > 0 && text[text.length - 1] === "") text.pop();
+  into.push(...text);
+}
+
+/** Steps with a prefix that aren't commands. `label:` and `runtime:` do nothing. */
+const NOT_COMMANDS = ["menu:", "answer:", "assert:", "label:", "delay:", "tick:", "event:", "runtime:"];
+
+/** A step's number: `tick:20` is seconds, `delay:500` is milliseconds. */
+function stepNumber(step: string): number | null {
+  const text = step.slice(step.indexOf(":") + 1).trim();
+  return /^\d+$/.test(text) ? Number(text) : null;
+}
 
 /** Run a walkthrough element's steps on a fresh game (gap 13: `assert:` is an expression). */
 export function runWalkthrough(game: Game, name?: string): WalkthroughResult {
@@ -55,6 +70,9 @@ export function runWalkthrough(game: Game, name?: string): WalkthroughResult {
   });
   game.start();
   print(game.takeOutput(), transcript);
+  // delay: is real time in the player after every step from then on. Here it's game time.
+  let delay = 0;
+  let elapsed = 0;
   for (let i = 0; i < stepCount; i++) {
     const step = steps.items[i];
     const number = i + 1;
@@ -76,15 +94,39 @@ export function runWalkthrough(game: Game, name?: string): WalkthroughResult {
       if (value !== true) return result({ failedStep: number, failure: `Assert failed: ${text.slice(7)}` });
       continue;
     }
-    if (NOT_COMMANDS.some((prefix) => text.startsWith(prefix))) {
-      if (!text.startsWith("label:") && !text.startsWith("runtime:")) {
-        return result({ failedStep: number, failure: `The slice doesn't run '${text.split(":")[0]}:' steps yet.` });
+    const prefix = NOT_COMMANDS.find((p) => text.startsWith(p));
+    transcript.push(prefix ? `[${text}]` : `> ${text}`);
+    switch (prefix) {
+      case "label:":
+      case "runtime:":
+        break;
+      case "event:":
+        return result({ failedStep: number, failure: "'event:' steps don't run yet." });
+      case "tick:": {
+        const seconds = stepNumber(text);
+        if (seconds === null) return result({ failedStep: number, failure: "A tick must be a whole number of seconds." });
+        game.tick(seconds);
+        break;
       }
-      transcript.push(`[${text}]`);
-      continue;
+      case "delay:": {
+        const ms = stepNumber(text);
+        if (ms === null) return result({ failedStep: number, failure: "A delay must be a whole number of milliseconds." });
+        delay = ms;
+        break;
+      }
+      case "menu:":
+      case "answer:":
+        if (!game.waiting) return result({ failedStep: number, failure: `Nothing is waiting for an answer, but the step is ${prefix}.` });
+        game.input(text.slice(prefix.length).trim());
+        break;
+      default:
+        game.input(text);
     }
-    transcript.push(`> ${text}`);
-    game.input(text);
+    if (delay > 0 && !game.finished) {
+      elapsed += delay;
+      if (elapsed >= 1000) game.tick(Math.floor(elapsed / 1000));
+      elapsed %= 1000;
+    }
     const output = game.takeOutput();
     print(output, transcript);
     const error = output.find((l) => l.kind === "error");
@@ -116,7 +158,7 @@ function parseArgs(argv: string[]): { positional: string[]; seed?: number } {
 
 async function play(game: Game): Promise<void> {
   const out = (lines: OutputLine[]) => {
-    for (const line of lines) console.log(line.text);
+    for (const line of lines) console.log(plainLine(line));
   };
   game.start();
   out(game.takeOutput());

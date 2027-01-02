@@ -29,23 +29,25 @@ const ui = {
     updateLocation: (text) => playerUi.updateLocation(text),
     updateStatus: (text) => playerUi.updateStatus(text),
     applyInterface: (settings) => playerUi.applyInterface(settings),
+    requestNextTimerTick: (seconds) => whenClockRuns(() => playerUi.requestNextTimerTick(seconds)),
 };
 
 function bridgeFor(session) {
     let saveBytes = null;
     return {
         // A turn runs synchronously on the engine, so it's over when input() returns.
-        SendCommand(command) {
+        // tickCount is the seconds since the last command or tick.
+        SendCommand(command, tickCount) {
             try {
-                session.input(command);
+                session.input(command, tickCount);
             } catch (err) {
                 canSendCommand = true; // an engine bug: leave the player able to save or go on
                 throw err;
             }
         },
-        // No timers or events yet: the slice's Core has none.
+        // No events yet: Core has none.
         SendEvent() {},
-        Tick() {},
+        Tick(seconds) { session.tick(seconds); },
         // A .qvsave's bytes, which GameSaver keeps as it does a 6.x game's save.
         PrepareSaveGame(html) { saveBytes = session.save(html); },
         GetSaveGameBytes: () => saveBytes,

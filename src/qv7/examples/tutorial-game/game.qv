@@ -1,4 +1,5 @@
 game
+  showtitle: false
   showscore
   feature_asktell
 

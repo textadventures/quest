@@ -1,7 +1,8 @@
 // The English language library (6.x: Languages/English.aslx), with only the
 // messages and grammar lines the slice's Core uses. 6.x writes most messages
 // through WriteVerb(game.pov, ...), so they change with the point of view;
-// these are fixed to "you" until the rest of Core comes across.
+// these are fixed to "you" until the rest of Core comes across. Messages about
+// an object do follow it: "It is open", "They are open".
 
 strings gametext
   UnresolvedLocation: "You can't go there."
@@ -24,7 +25,45 @@ strings gametext
   DropSuccessful(object): "You drop {object.article}."
   NotCarrying(object): "You are not carrying {object.article}."
   DefaultRead(object): "You can't read {object.article}."
-  CannotPutOn(object): "You can't put things on {object.article}."
+  CannotDoThat: "You can't do that."
+  AlreadyThere(object): "{WriteVerb(object, "be")} already there."
+  MaleArticle: "him"
+  MaleGender: "he"
+  FemaleArticle: "her"
+  FemaleGender: "she"
+  PluralArticle: "them"
+  PluralGender: "they"
+  Score: "Score"
+  ObjectNotOpen(object): "{CapFirst(GetDefiniteName(object))} {Conjugate(object, "be")} not open."
+  OpenSuccessful(object): "You open {object.article}."
+  CloseSuccessful(object): "You close {object.article}."
+  AlreadyOpen(object): "{WriteVerb(object, "be")} already open."
+  AlreadyClosed(object): "{WriteVerb(object, "be")} already closed."
+  CantOpen(object): "You can't open {object.article}."
+  CantClose(object): "You can't close {object.article}."
+  ContainerContentsPrefix: "containing"
+  SurfaceContentsPrefix: "on which there is"
+  ObjectContains(object): "{WriteVerb(object, "contain")}"
+  DefaultLookIn(object): "You can't see inside {object.article}."
+  LookInClosed(object): "{WriteVerb(object, "be")} closed."
+  LookInEmpty(object): "{WriteVerb(object, "be")} empty."
+  SwitchedOn(object): "You switch {object.article} on."
+  SwitchedOff(object): "You switch {object.article} off."
+  AlreadySwitchedOn(object): "{WriteVerb(object, "be")} already switched on."
+  AlreadySwitchedOff(object): "{WriteVerb(object, "be")} already switched off."
+  DefaultTurnOn(object): "You can't turn {object.article} on."
+  DefaultTurnOff(object): "You can't turn {object.article} off."
+  DefaultSpeakTo(object): "{WriteVerb(object, "say")} nothing."
+  DefaultAsk(object): "{WriteVerb(object, "do")} not reply."
+  DefaultTell(object): "{WriteVerb(object, "do")} not reply."
+  DefaultGive(object1, object2): "{WriteVerb(object1, "do")} not want {object2.article}."
+  CantUse(object): "You can't use {object.article}."
+  DefaultUseOn(object1, object2): "You can't use {object2.article} that way."
+  DefaultSit(object): "You can't sit on {object.article}."
+  DefaultSmell(object): "You sniff, but {object.gender} {Conjugate(object, "do")}n't smell of much."
+  DefaultUnlock(object): "You can't unlock {object.article}."
+  DefaultXyzzy: "Surprisingly, absolutely nothing happens."
+  ChooseOption: "Please choose one of the options above."
   ObjectNotFound(text): "I can't see that."
   ObjectNotFoundIn(text): "I can't see that. ({text})"
   WhichDoYouMean(objects): "Which do you mean, {JoinList(objects.map(o => GetDefiniteName(o)), ",", gametext.Or)}?"
@@ -34,6 +73,12 @@ strings gametext
   LookAt: "Look at"
   Take: "Take"
   Drop: "Drop"
+  Use: "Use"
+  SpeakTo: "Speak to"
+  Open: "Open"
+  Close: "Close"
+  SwitchOn: "Switch on"
+  SwitchOff: "Switch off"
   SaveNotASave: "That isn't a saved game."
   SaveForOtherGame(title): "That save is for a different game ({title})."
   SaveNeedsSameVersion(version): "That game was saved while a question was waiting for an answer, so it can only be loaded into the version of the game it was saved with ({version})."
@@ -61,7 +106,22 @@ strings patterns
   read: p"read {object}"
   take: p"take {object} | get {object} | pick up {object} | pick {object} up"
   drop: p"drop {object} | put down {object} | put {object} down"
-  put: p"put {object1} on {object2}"
+  put: p"put {object1} on [to] {object2} | put {object1} onto {object2} | put {object1} in [to] {object2} | put {object1} into {object2} | drop {object1} in {object2} | drop {object1} into {object2} | drop {object1} on {object2} | drop {object1} onto {object2} | insert {object1} in [to] {object2} | insert {object1} into {object2} | place {object1} on {object2} | place {object1} in {object2}"
+  open: p"open {object}"
+  close: p"close {object}"
+  use: p"use {object}"
+  useon: p"use {object1} on {object2} | use {object1} with {object2}"
+  give: p"give {object1} to {object2}"
+  ask: p"ask {object} about {text: text}"
+  tell: p"tell {object} about {text: text}"
+  speak: p"speak [to] {object} | talk [to] {object}"
+  sit: p"sit [down] on {object} | sit [down] upon {object}"
+  smell: p"smell {object} | sniff {object}"
+  unlock: p"unlock {object}"
+  turnon: p"turn on {object} | turn {object} on | switch on {object} | switch {object} on"
+  turnoff: p"turn off {object} | turn {object} off | switch off {object} | switch {object} off"
+  lookin: p"look in {object} | look inside {object}"
+  xyzzy: p"xyzzy"
   go: p"go [to] {exit: exit} | {exit: direction}"
   inventory: p"i | inv | inventory"
   undo: p"undo"
@@ -99,6 +159,40 @@ function GetDefiniteName(o: object): string {
     return "the " + GetDisplayAlias(o)
   }
   return GetDisplayName(o)
+}
+
+// "It opens", "They open": an object's pronoun and a verb that agrees with it.
+function WriteVerb(o: object, verb: string): string {
+  return CapFirst(o.gender) + " " + Conjugate(o, verb)
+}
+
+function Conjugate(o: object, verb: string): string {
+  singular = o.gender == "it" or o.gender == "he" or o.gender == "she"
+  if (verb == "be") {
+    if (singular) {
+      return "is"
+    }
+    if (o.gender == "I") {
+      return "am"
+    }
+    return "are"
+  }
+  if (not singular) {
+    return verb
+  }
+  if (verb == "have") {
+    return "has"
+  }
+  if (["can", "can't", "won't", "must", "would", "could", "should"].contains(verb)) {
+    return verb
+  }
+  if (verb.endsWith("y") and not verb.endsWith("ay") and not verb.endsWith("ey") and not verb.endsWith("oy")) {
+    return verb.substring(0, verb.length - 1) + "ies"
+  }
+  if (["s", "sh", "ch", "o", "x", "z"].filter(ending => verb.endsWith(ending)).count > 0) {
+    return verb + "es"
+  }
+  return verb + "s"
 }
 
 function IndefiniteArticle(word: string): string {

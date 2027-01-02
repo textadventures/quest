@@ -60,7 +60,7 @@ function AddVisibleContents(container: object, items: list) {
   for (o in GetDirectChildren(container)) {
     if (o.visible) {
       items.add(o)
-      if (o == game.pov or o is surface) {
+      if (o == game.pov or CanSeeThrough(o)) {
         AddVisibleContents(o, items)
       }
     }
@@ -81,9 +81,9 @@ function ShowRoomDescription() {
       }
     }
     else if (i == game.autodescription_youcansee) {
-      objects = GetDirectChildren(room).filter(o => o.visible and not o.scenery and o != game.pov)
-      if (objects.count > 0) {
-        msg("{gametext.YouCanSee} {FormatList(objects, ",", gametext.And, "")}.")
+      contents = FormatContents(room, false)
+      if (contents != "") {
+        msg("{gametext.YouCanSee} {contents}.")
       }
     }
     else if (i == game.autodescription_youcango) {
@@ -154,6 +154,9 @@ function PaneItemFor(o: object) {
 // "Name: value".
 function StatusLines(): list {
   lines = []
+  if (game.showscore) {
+    lines.add("{gametext.Score}: {game.score}")
+  }
   AddStatusLines(game, lines)
   AddStatusLines(game.pov, lines)
   return lines

@@ -78,7 +78,7 @@ Writing this down turned up nine places where the drafts were silent or 6.x beha
 In 6.x a list is shared by reference, and a list inherited from a type is locked: changing it raises "Clone it before attempting to modify".
 
 **Settled:**
-- **A list or dictionary stored in an attribute belongs to that attribute.** Storing it in another attribute stores a copy. Local variables hold references, so `items.add(o)` changes the list a local refers to, as the drafts assume.
+- **A list or dictionary stored in an attribute belongs to that attribute.** Storing it in another attribute stores a copy. Local variables hold references, so `items.add(o)` changes the list a local refers to, as the drafts assume. Putting a list, dictionary or record into an attribute's list stores a copy too.
 - **An inherited list is copied on first change**, so `this.displayverbs.add("Read")` gives the object its own copy rather than an error.
 - The result is that no two attributes ever share a list. A save then never has to record shared structure, and changing one object's list can't change another's.
 
@@ -94,6 +94,8 @@ In 6.x a list is shared by reference, and a list inherited from a type is locked
 `AllObjects()`, scope, the parser's candidates and lists of what's in a room all come out in some order. With one `.aslx` file that's file order. With a folder of `.qv` files it isn't defined.
 
 **Settled:** files are read in path order (comparing code points, so it doesn't depend on the machine either), and elements in file order within each. Libraries come before the game, in path order too. Moving an element to another file can then change the order, which is worth noting in the editor, and which the corpus transcript tests would show if it mattered.
+
+What's in a room or container is listed in that order until something moves. As in 6.x, an object that changes parent goes to the end of its new parent's list, so a dropped object is listed last. The order is saved and undone like everything else.
 
 ### 8. Strings
 

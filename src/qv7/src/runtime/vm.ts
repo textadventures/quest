@@ -587,6 +587,10 @@ export class VM {
     const copy = deepCopy(value);
     setOwner(copy, { element, attribute: name });
     element.attrs.set(name, { kind: "value", value: copy });
+    if (name === "parent" && oldValue !== value && (element.kind === "object" || element.kind === "exit")) {
+      this.log({ kind: "moved", element, old: element.moved });
+      element.moved = ++this.world.moves;
+    }
     // As in 6.x, a script attribute called changed<name> runs after the change, given the old value.
     const changed = element.lookup("changed" + name);
     if (changed?.slot.kind === "code" && changed.slot.mode === "callable") {
@@ -637,11 +641,11 @@ export class VM {
     if (target instanceof List) {
       if (typeof index !== "number" || index < 0 || index >= target.items.length) this.fail(`Index ${describe(index)} is outside the list`);
       this.mutating(target);
-      target.items[index] = value;
+      target.items[index] = this.stored(target, value);
     } else if (target instanceof Dictionary) {
       if (!isText(index)) this.fail(`A dictionary key must be a string, not ${describe(index)}`);
       this.mutating(target);
-      target.map.set(plainText(index), value);
+      target.map.set(plainText(index), this.stored(target, value));
     } else if (target instanceof Element) {
       if (!isText(index)) this.fail(`An attribute name must be a string, not ${describe(index)}`);
       this.setAttribute(target, plainText(index), value);
@@ -668,7 +672,7 @@ export class VM {
   private setField(target: RecordValue, name: string, value: Value): void {
     if (!target.fields.has(name)) this.fail(`A ${target.type.name} has no field '${name}'`);
     this.mutating(target);
-    target.fields.set(name, value);
+    target.fields.set(name, this.stored(target, value));
   }
 
   // --- Changes, read-only mode and undo ---
@@ -712,10 +716,28 @@ export class VM {
     }
   }
 
+  /**
+   * A value about to go into a container. Putting one into an attribute's list
+   * (or dictionary, or record) copies it, as assigning it to an attribute does
+   * (decision 5), and the copy belongs to the attribute, so a change to it is
+   * a change to the world. Call mutating(container) first.
+   */
+  stored(container: Container, value: Value): Value {
+    if (container.owner === null) return value;
+    const copy = deepCopy(value);
+    setOwner(copy, container.owner);
+    return copy;
+  }
+
   /** Start a turn's change log. The host calls it for each line of input. */
   beginTurn(input: string, start = false): void {
     const turns = this.world.turns;
-    if (turns[turns.length - 1]?.discard) turns.pop();
+    if (turns[turns.length - 1]?.discard) {
+      // What has changed since an UNDO (a timer that ran, say) belongs to the turn before it, so
+      // undoing that one takes it back too.
+      const discarded = turns.pop()!;
+      turns[turns.length - 1]?.changes.push(...discarded.changes);
+    }
     turns.push({ input, random: this.random.state, changes: [], start });
     // Keep the start (which can't be undone) out of the count.
     while (turns.length > UNDO_TURNS + 1) turns.splice(turns[0].start ? 1 : 0, 1);
@@ -725,6 +747,8 @@ export class VM {
     for (const change of [...turn.changes].reverse()) {
       if (change.kind === "seen") {
         this.world.seen.delete(change.key);
+      } else if (change.kind === "moved") {
+        change.element.moved = change.old;
       } else if (change.old === undefined) {
         change.element.attrs.delete(change.name);
       } else {

@@ -52,7 +52,7 @@ A command's `pattern` is a `p"..."` literal (#3004), parsed when the game loads 
 - **optional parts** (`[up]`)
 - **slots**: `{name}` is a noun phrase slot, and `{name: kind}` is a slot of another kind: `text`, `number` or `direction`
 
-Grammar lines come from a game's commands, its verbs (a verb's `pattern`, or its name), and the language library's `strings patterns` for Core's commands.
+Grammar lines come from a game's commands, its verbs (a verb's `pattern`, or its name: `verb watch` is `watch {object}`), and the language library's `strings patterns` for Core's commands.
 
 ### Readings
 

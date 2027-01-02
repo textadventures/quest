@@ -1,4 +1,4 @@
-// Core for the QV7 vertical slice: just enough to play Cloak of Darkness.
+// Core for QV7: so far, what Cloak of Darkness and the tutorial game need.
 // Each part follows its 6.x counterpart in src/Engine/Core, simplified. The
 // command parser is in parser.qv.
 
@@ -12,6 +12,13 @@ type defaultgame
   autodescription_description: 4
   autodescription_youarein_useprefix
   suppressturnscripts: false
+  // Print the title, and the author's name, when the game starts.
+  showtitle
+  // Seconds since the game started, and the scripts waiting for a turn (timers.qv).
+  timeelapsed: 0
+  turntimeouts: []
+  // Shown as a status line if showscore is set.
+  score: 0
   // Show each command the player types, as 6.x does.
   echocommand
   // A word this long or longer matches the start of a name (#2841).
@@ -51,10 +58,9 @@ type defaultobject
   usedefaultprefix
   article: gametext.NeutralArticle
   gender: gametext.NeutralGender
-  // The verbs the panes and object links offer (6.x: [LookAt];[Take] and [LookAt];[Use];[Drop]).
-  // The slice's Core has no USE yet, so the inventory doesn't offer it.
+  // The verbs the panes and object links offer.
   displayverbs: [gametext.LookAt, gametext.Take]
-  inventoryverbs: [gametext.LookAt, gametext.Drop]
+  inventoryverbs: [gametext.LookAt, gametext.Use, gametext.Drop]
 
   // Moving the player into a room describes it, as in 6.x.
   changedparent(oldparent) {
@@ -63,21 +69,30 @@ type defaultobject
     }
   }
 
+  // onopen and onclose run however an object is opened or closed.
+  changedisopen(old) {
+    if (this.isopen and not old and this.onopen != null) {
+      this.onopen()
+    }
+    else if (old and not this.isopen and this.onclose != null) {
+      this.onclose()
+    }
+  }
+
 type defaultexit
   visible
-
-// Things can be put on a surface, and what's on it can be seen.
-type surface
 
 function StartGame() {
   if (game.pov == null) {
     game.pov = GetObject("player")
   }
-  msg("{b: {game.title}}")
-  msg("")
-  if (game.author != null) {
-    msg("by {game.author}")
+  if (game.showtitle) {
+    msg("{b: {game.title}}")
     msg("")
+    if (game.author != null) {
+      msg("by {game.author}")
+      msg("")
+    }
   }
   if (game.start != null) {
     game.start()
@@ -101,11 +116,20 @@ function SuppressTurnscripts() {
 }
 
 // Turn scripts run in element order. One in a room runs only while the
-// player is in it.
+// player is in it. None run while a dialogue page is showing, unless it was
+// shown with runturnscripts.
 function RunTurnScripts() {
+  if (game.currentpage != null and not game.pageturnscripts) {
+    return
+  }
   for (t in AllTurnScripts()) {
     if (t.enabled and (t.parent == null or t.parent == game.pov.parent)) {
       t.script()
     }
   }
+  RunTurnTimeouts()
+}
+
+function IncreaseScore(amount: int) {
+  game.score += amount
 }

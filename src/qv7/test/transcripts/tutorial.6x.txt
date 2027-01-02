@@ -1,0 +1,324 @@
+=== walkthrough ===
+
+You are in a lounge.
+You can see a TV, a sofa, a table, a newspaper, Bob and a defibrillator.
+You can go south.
+This is quite a plain lounge with an old beige carpet that has seen better days and peeling wallpaper. You have lived here for six years, and you still hate that wallpaper.
+> look
+You are in a lounge.
+You can see a TV, a sofa, a table, a newspaper, Bob and a defibrillator.
+You can go south.
+This is quite a plain lounge with an old beige carpet that has seen better days and peeling wallpaper.
+> examine tv
+The TV is an old model, possibly 20 years old.
+> watch tv
+You watch for a few minutes, thinking that the latest episode of 'Big Brother' is even more boring than usual. You then realise that the TV is in fact switched off.
+> watch sofa
+You can't watch it.
+> watch bob
+You can't watch him.
+> turn on the television
+You switch the TV on. It shows an old western.
+> switch on telly
+It is already switched on.
+> x tv
+The TV is an old model, possibly 20 years old.
+> watch tv
+You watch for a few minutes. As your will to live slowly ebbs away, you remember that you've always hated watching westerns.
+> switch tv off
+You switch the TV off.
+> turn off tv
+It is already switched off.
+> turn on sofa
+You can't turn it on.
+> sit
+There's no time for lounging about now.
+> sit on sofa
+There's no time for lounging about now.
+> sit on table
+You can't sit on it.
+> x table
+A low coffee table with a ring-shaped stain in the middle.
+> take table
+You can't take it.
+> read newspaper
+You read about a local man who has been banned from every library in the county.
+> read table
+You can't read it.
+> take newspaper
+You fold the newspaper and place it neatly under your arm.
+> take newspaper
+You are already carrying it.
+> x newspaper
+Yesterday's paper. The crossword has been started and abandoned.
+> x wallpaper
+The horrible beige wallpaper hangs loosely on the walls.
+> take carpet
+You can't take it.
+> x bob
+Bob is lying on the floor, a lot more still than usual.
+> take bob
+You can't take him.
+> speak to bob
+Bob says nothing.
+> speak to sofa
+It says nothing.
+> ask bob about heart
+Bob is in no state to answer.
+> ask bob about the weather
+He does not reply.
+> ask table about legs
+It does not reply.
+> tell bob about cheese
+He does not reply.
+> use newspaper
+You can't use it.
+> use newspaper on bob
+You can't use it that way.
+> give newspaper to bob
+He does not want it.
+> open tv
+You can't open it.
+> smell tv
+You sniff, but it doesn't smell of much.
+> inventory
+You are carrying a newspaper.
+> say Hello There, Bob
+You say "Hello There, Bob", but nobody replies.
+> xyzzy
+Surprisingly, absolutely nothing happens.
+> x unicorn
+I can't see that.
+> take defibrillator
+You pick it up.
+> go south
+You are in a kitchen.
+You can see a cupboard and a window.
+You can go north or south.
+The kitchen is cold and the stench of the overflowing bin makes you feel somewhat faint. The back door is in the south wall.
+> look
+You are in a kitchen.
+You can see a cupboard and a window.
+You can go north or south.
+The kitchen is cold and the stench of the overflowing bin makes you feel somewhat faint. The back door is in the south wall.
+> x bin
+You decide not to look too closely.
+> smell bin
+You lean over the bin and inhale. This was a mistake.
+> x oven door
+I can't see that.
+> x cupboard
+A cupboard above the worktop.
+> x flour
+I can't see that.
+> look in cupboard
+It is closed.
+You can still taste that bin.
+> open cupboard
+You open it.
+It contains some flour, some eggs, some sugar and a brass key.
+> open cupboard
+It is already open.
+> look in cupboard
+It contains some flour, some eggs, some sugar and a brass key.
+> x cupboard
+A cupboard above the worktop.
+It contains some flour, some eggs, some sugar and a brass key.
+> look
+You are in a kitchen.
+You can see a cupboard (containing some flour, some eggs, some sugar and a brass key) and a window.
+You can go north or south.
+The kitchen is cold and the stench of the overflowing bin makes you feel somewhat faint. The back door is in the south wall.
+> x eggs
+A box of eggs, weighing 250 grams.
+> x flour
+A paper bag of plain flour.
+> weigh eggs
+It weighs 250 grams.
+> weigh cupboard
+You can't weigh that.
+> take flour
+You pick it up.
+> take eggs
+You pick them up.
+> drop eggs
+You drop them.
+> put flour in cupboard
+Done.
+> put defibrillator in cupboard
+Done.
+> put newspaper in bin
+You can't do that.
+> take defibrillator
+You pick it up.
+> close cupboard
+You close it.
+> close cupboard
+It is already closed.
+> take flour
+I can't see that.
+> i
+You are carrying a newspaper and a defibrillator.
+> unlock back door
+It is locked, and you do not have the key.
+> unlock cupboard
+You can't unlock it.
+> go south
+The back door is locked.
+[tick:20]
+> x window
+A small window over the sink.
+> open window
+You open the window, and a bee flies into the kitchen.
+> look
+You are in a kitchen.
+You can see a cupboard, a window, some eggs and a bee.
+You can go north or south.
+The kitchen is cold and the stench of the overflowing bin makes you feel somewhat faint. A cold draught comes in through the open window. The back door is in the south wall.
+[tick:19]
+[tick:1]
+The bee buzzes past you. Pesky bee.
+[tick:40]
+The bee buzzes past you. Pesky bee.
+> open window
+It is already open.
+> close window
+You close it.
+> open window
+You open the window. Nothing much happens this time.
+> close bob
+I can't see that.
+> use defibrillator
+It would be remarkable for a defibrillator to work at this range.
+> open cupboard
+You open it.
+It contains some sugar, a brass key and some flour.
+> take brass key
+You pick it up.
+> x key
+A small brass key.
+> unlock back door
+You unlock the back door with the brass key.
+> unlock back door
+You unlock the back door with the brass key.
+> undo
+Undo: unlock back door
+> look
+You are in a kitchen.
+You can see a cupboard (containing some sugar and some flour), a window, some eggs and a bee.
+You can go north or south.
+The kitchen is cold and the stench of the overflowing bin makes you feel somewhat faint. A cold draught comes in through the open window. The back door is in the south wall.
+> sit
+There's nothing to sit on here.
+> go west
+You can't go there.
+> go north
+You are in a lounge.
+You can see a TV, a sofa, a table and Bob.
+You can go south.
+This is quite a plain lounge with an old beige carpet that has seen better days and peeling wallpaper.
+[tick:20]
+> use defibrillator
+Miraculously, the defibrillator lived up to its promise, and Bob is now alive again. He says his head feels kind of fuzzy.
+> use defibrillator
+Bob is already about as alive as he gets.
+> x bob
+Bob is sitting up, appearing to feel somewhat under the weather.
+> ask bob about cardiac arrest
+"One moment I was enjoying a cheeseburger, the next everything went dark. Then you showed up."
+> ask bob about the heart attack
+"One moment I was enjoying a cheeseburger, the next everything went dark. Then you showed up."
+> speak to bob
+Bob rubs his chest gingerly. "What do you want to know?" he asks.
+
+1: Ask about the defibrillator
+2: Ask about his heart attack
+> 1
+Ask about the defibrillator
+
+"That thing? No idea how it works, but I'm glad you had it handy," he says.
+> speak to bob
+Bob rubs his chest gingerly. "What do you want to know?" he asks.
+
+1: Ask about the defibrillator
+2: Ask about his heart attack
+> 2
+Ask about his heart attack
+
+"One moment I was enjoying a cheeseburger, the next everything went dark. Then you showed up," he says.
+
+1: Ask something else
+> 1
+Ask something else
+
+Bob rubs his chest gingerly. "What do you want to know?" he asks.
+
+1: Ask about the defibrillator
+2: Ask about his heart attack
+> 2
+Ask about his heart attack
+
+"One moment I was enjoying a cheeseburger, the next everything went dark. Then you showed up," he says.
+
+1: Ask something else
+> speak to bob
+Bob rubs his chest gingerly. "What do you want to know?" he asks.
+
+1: Ask about the defibrillator
+2: Ask about his heart attack
+> 7
+I don't understand your command.
+> speak to bob
+Bob rubs his chest gingerly. "What do you want to know?" he asks.
+
+1: Ask about the defibrillator
+2: Ask about his heart attack
+> x bob
+Bob is sitting up, appearing to feel somewhat under the weather.
+> speak to bob
+Bob rubs his chest gingerly. "What do you want to know?" he asks.
+
+1: Ask about the defibrillator
+2: Ask about his heart attack
+> bob_heart
+Ask about his heart attack
+
+"One moment I was enjoying a cheeseburger, the next everything went dark. Then you showed up," he says.
+
+1: Ask something else
+> look
+You are in a lounge.
+You can see a TV, a sofa, a table and Bob.
+You can go south.
+This is quite a plain lounge with an old beige carpet that has seen better days and peeling wallpaper.
+> use defibrillator on bob
+Bob is already about as alive as he gets.
+> drop newspaper
+You drop it.
+> look
+You are in a lounge.
+You can see a TV, a sofa, a table, Bob and a newspaper.
+You can go south.
+This is quite a plain lounge with an old beige carpet that has seen better days and peeling wallpaper.
+> shout help
+You say "help", but nobody replies.
+> undo
+Undo: shout help
+> i
+You are carrying a defibrillator and a brass key.
+> s
+You are in a kitchen.
+You can see a cupboard (containing some sugar and some flour), a window, some eggs and a bee.
+You can go north or south.
+The kitchen is cold and the stench of the overflowing bin makes you feel somewhat faint. A cold draught comes in through the open window. The back door is in the south wall.
+> unlock back door
+You unlock the back door with the brass key.
+> s
+You are in a garden.
+You can go north.
+Fresh air at last. The grass needs cutting, but it is a beautiful afternoon.
+You step out into the garden and close the door behind you.
+
+You have escaped the house, with 10 points out of 10.
+
+PASS walkthrough (123 steps)

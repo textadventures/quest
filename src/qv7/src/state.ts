@@ -21,6 +21,7 @@ import type { Game } from "./game.ts";
 import { Closure, Decimal, Dictionary, GrammarLine, List, Native, RecordValue, RichText, isText, plainText, setOwner } from "./runtime/values.ts";
 import type { RecordType, Value } from "./runtime/values.ts";
 import { GRAMMAR_PART } from "./runtime/grammar.ts";
+import type { Chunk } from "./runtime/compiler.ts";
 import type { AttrSlot, Change, TurnLog } from "./runtime/world.ts";
 import { UNSET } from "./runtime/vm.ts";
 import type { Frame, Iteration, Slot } from "./runtime/vm.ts";
@@ -31,8 +32,12 @@ type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export interface GameState {
   /** Changed attributes, by element and attribute name. `{absent: true}` is one that was removed. */
   attributes: Record<string, Record<string, Json>>;
+  /** When each object that has changed parent last did (Element.moved). */
+  moved?: Record<string, number>;
   seen: string[];
   random: number;
+  /** Seconds that passed while a script was waiting for input (Game.tick). */
+  lateTime?: number;
   status: string;
   waiting: Json;
   frames: Json[];
@@ -60,6 +65,11 @@ export interface SaveFile {
   state: GameState;
 }
 
+/** The names of the locals a lambda captured, in the order of its captures. */
+function captureNames(chunk: Chunk): string[] {
+  return chunk.captureSlots.map((slot) => chunk.locals[slot]);
+}
+
 function encode(v: Slot): Json {
   if (v === UNSET) return { $unset: true };
   if (v === null || typeof v === "boolean" || typeof v === "number" || typeof v === "string") return v;
@@ -72,7 +82,7 @@ function encode(v: Slot): Json {
   if (v instanceof Dictionary) return { $dictionary: [...v.map].map(([k, x]) => [k, encode(x)]) };
   if (v instanceof RecordValue) return { $record: v.type.name, fields: [...v.fields].map(([k, x]) => [k, encode(x)]) };
   if (v instanceof Element) return { $element: v.name };
-  if (v instanceof Closure) return { $closure: v.chunk.id, self: encode(v.self), captures: v.captures.map(encode) };
+  if (v instanceof Closure) return { $closure: v.chunk.id, self: encode(v.self), captures: v.captures.map((c, i) => [captureNames(v.chunk)[i], encode(c)]) };
   if (v instanceof Native) return { $native: v.name, receiver: encode(v.receiver) };
   const it = v as Iteration;
   return { $iteration: it.iterate.map(encode), index: it.index };
@@ -87,7 +97,7 @@ function encodeSlot(slot: AttrSlot | undefined): Json {
 
 function encodeTurn(t: TurnLog): Json {
   const changes = t.changes.map((c: Change): Json =>
-    c.kind === "seen" ? { seen: c.key } : { element: c.element.name, name: c.name, old: encodeSlot(c.old) });
+    c.kind === "seen" ? { seen: c.key } : c.kind === "moved" ? { moved: c.element.name, old: c.old } : { element: c.element.name, name: c.name, old: encodeSlot(c.old) });
   return { input: t.input, random: t.random, start: !!t.start, discard: !!t.discard, changes };
 }
 
@@ -109,7 +119,9 @@ export function saveState(game: Game): GameState {
     self: encode(f.self), onReturn: f.onReturn,
   }));
   return {
-    attributes, seen: [...game.world.seen], random: vm.random.state, status: vm.status,
+    attributes,
+    moved: Object.fromEntries(game.world.elements.filter((e) => e.moved > 0).map((e) => [e.name, e.moved])),
+    seen: [...game.world.seen], random: vm.random.state, lateTime: game.lateTime, status: vm.status,
     waiting: vm.waiting ? { kind: vm.waiting.kind, prompt: encode(vm.waiting.prompt ?? null) } : null,
     frames,
     turns: game.world.turns.map(encodeTurn),
@@ -143,8 +155,12 @@ export function loadState(game: Game, state: GameState, sameVersion = true): voi
     if ("$decimal" in j) return new Decimal(j.$decimal as number);
     if ("$text" in j) return new RichText(j.$text as { text: string; styles: string[] }[]);
     if ("$pattern" in j) return new GrammarLine(j.$pattern as string);
-    if ("$list" in j) return new List((j.$list as Json[]).map(decode) as Value[]);
-    if ("$dictionary" in j) return new Dictionary(new Map((j.$dictionary as [string, Json][]).map(([k, x]) => [k, decode(x) as Value])));
+    // In a newer version, an item that refers to something it no longer has is dropped, and the
+    // rest of the list or dictionary kept (so one turn timeout's script going doesn't lose the others).
+    if ("$list" in j) return new List((j.$list as Json[]).flatMap((x) => tolerant(() => [decode(x) as Value], [])));
+    if ("$dictionary" in j) {
+      return new Dictionary(new Map((j.$dictionary as [string, Json][]).flatMap(([k, x]) => tolerant<[string, Value][]>(() => [[k, decode(x) as Value]], []))));
+    }
     if ("$record" in j) {
       const name = j.$record as string;
       const type: RecordType | undefined = name === GRAMMAR_PART.name ? GRAMMAR_PART : game.world.get(name)?.recordType;
@@ -154,7 +170,16 @@ export function loadState(game: Game, state: GameState, sameVersion = true): voi
       return new RecordValue(type, new Map(type.fields.map((f) => [f, saved.has(f) ? saved.get(f)! : type.defaults.get(f)!])));
     }
     if ("$element" in j) return element(j.$element as string);
-    if ("$closure" in j) return new Closure(chunk(j.$closure as string), decode(j.self) as Value, (j.captures as Json[]).map(decode) as Value[]);
+    if ("$closure" in j) {
+      // A newer version's script can capture other locals than the saved one did. Then it can't run.
+      const c = chunk(j.$closure as string);
+      const saved = new Map(j.captures as [string, Json][]);
+      const captures = captureNames(c).map((name) => {
+        if (!saved.has(name)) throw new Missing(`The saved state has no value for '${name}' in ${c.id}`);
+        return decode(saved.get(name)!) as Value;
+      });
+      return new Closure(c, decode(j.self) as Value, captures);
+    }
     if ("$native" in j) return new Native(j.$native as string, decode(j.receiver) as Value);
     if ("$iteration" in j) return { iterate: (j.$iteration as Json[]).map(decode) as Value[], index: j.index as number };
     throw new Error("Unknown value in saved state");
@@ -190,6 +215,12 @@ export function loadState(game: Game, state: GameState, sameVersion = true): voi
     }
   }
 
+  for (const [name, moved] of Object.entries(state.moved ?? {})) {
+    const e = game.world.get(name);
+    if (e) e.moved = moved;
+    game.world.moves = Math.max(game.world.moves, moved);
+  }
+
   const decodeSlot = (j: { [k: string]: Json }): AttrSlot | undefined => {
     if ("absent" in j) return undefined;
     if ("value" in j) return { kind: "value", value: decode(j.value) as Value };
@@ -201,10 +232,13 @@ export function loadState(game: Game, state: GameState, sameVersion = true): voi
     input: t.input as string, random: t.random as number, start: t.start as boolean, discard: t.discard as boolean,
     changes: (t.changes as { [k: string]: Json }[]).flatMap((c): Change[] => "seen" in c
       ? [{ kind: "seen", key: c.seen as string }]
+      : "moved" in c
+      ? tolerant(() => [{ kind: "moved", element: element(c.moved as string), old: c.old as number }], [])
       : tolerant(() => [{ kind: "attr", element: element(c.element as string), name: c.name as string, old: decodeSlot(c.old as { [k: string]: Json }) }], [])),
   }));
   game.world.seen = new Set(state.seen);
   vm.random.state = state.random;
+  game.lateTime = state.lateTime ?? 0;
   vm.status = state.status as typeof vm.status;
   const waiting = state.waiting as { kind: string; prompt: Json } | null;
   vm.waiting = waiting ? { kind: waiting.kind, prompt: decode(waiting.prompt) as Value } : null;

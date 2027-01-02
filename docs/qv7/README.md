@@ -343,7 +343,7 @@ The whole plan, in order. Each phase is a task of its own for a session, or seve
 
 1. **Design. Done.** This doc, then more detailed ones for the format, the language and the parser's data model and hook API, designed together since they depend on each other. See [Where it stands](#where-it-stands-january-2027).
 2. **Vertical slice. Done**, apart from running it in `qv`. Cloak of Darkness running end to end on the TypeScript engine: the new format, the language's parser, the interpreter with saveable state, a minimal Core and a basic new command parser, played in a browser player UI. It tested the hardest decisions to change (syntax, saveable frames, the shape of parser hooks) and whether the language and interpreter can carry a parser written in QV7, and gave a real engine to measure.
-3. **Engine core, starting with the tutorial game. Next.** The full loader, world model, language, interpreter and standard library, checked by script-level tests. The tutorial game ([tutorial-game.md](tutorial-game.md)) comes first, since it's already written by hand and needs what Cloak of Darkness doesn't: types, verbs, timers and a library. It moves into `src/qv7/examples/tutorial-game/`, with its baking library under `libraries/`, and the doc quotes the files, as [syntax.md](syntax.md) does Cloak of Darkness. It's parsed first, then played, and its walkthrough is checked against the original `site/public/examples/tutorial-game.aslx` on 6.x. Decided in November 2026: a second working game sooner, and a richer engine for the converter to aim at. The converted corpus then drives the rest of the engine (phase 4).
+3. **Engine core, starting with the tutorial game. In progress:** the tutorial game plays. The full loader, world model, language, interpreter and standard library, checked by script-level tests. The tutorial game ([tutorial-game.md](tutorial-game.md)) comes first, since it's already written by hand and needs what Cloak of Darkness doesn't: types, verbs, timers and a library. It moves into `src/qv7/examples/tutorial-game/`, with its baking library under `libraries/`, and the doc quotes the files, as [syntax.md](syntax.md) does Cloak of Darkness. It's parsed first, then played, and its walkthrough is checked against the original `site/public/examples/tutorial-game.aslx` on 6.x. Decided in November 2026: a second working game sooner, and a richer engine for the converter to aim at. The converted corpus then drives the rest of the engine (phase 4).
 4. **The converter**, the largest single piece. It reads an `.aslx` with the C# loader and writes a QV7 game folder, applying the converter rules collected in the syntax docs:
    - names with spaces
    - text processor syntax
@@ -374,13 +374,20 @@ A Core element added in 7.x can clash with a game's own element of the same name
 
 ### Where it stands (January 2027)
 
-**Next:** phase 3, the tutorial game on the engine. Its files are in `src/qv7/examples/tutorial-game/`, and they all parse. Loading it reports what Core and the standard library still need:
+**The tutorial game plays** (phase 3, `src/qv7/examples/tutorial-game/`), in the terminal and in the browser. A 123-step walkthrough that tries every part of it gives the same output as the 6.x engine on the original `.aslx`, apart from the recipe card the QV7 version adds (`test/transcripts/tutorial.6x.txt`). The engine and Core gained timers, turn timeouts, verbs, containers, menus, dialogue pages, the score, ASK, TELL, GIVE and USE, and libraries that load before the game.
 
-- types: `plural`, `namedmale`, `openable`, `container_closed`, `switchable`, `dialoguepage`
-- functions: `IncreaseScore`, `Got`, `UnlockExit`, `HelperOpenObject`, `ShowMenu`, `ShowPage`, `EnableTimer`, `SetTurnTimeout`
-- behaviour that loading can't report, such as verbs, timers, and the `ask` and `useon` dictionaries
+**Next:** the rest of phase 3, the standard library and the full language, and then the converter (phase 4), whose games say what else is needed.
 
-Four [open questions](#open-questions) don't hold up the tutorial game but need settling after it: the renamed words before the converter (phase 4), the rules for null and running an inherited script before Core is ported (phase 6), and how a statement's `display` names its parts before the editor is built (phase 8).
+Choices made while building it, where these docs didn't say. They can still change:
+
+- **Timers wait while a script is waiting for input**, and catch up when it finishes. In 6.x they run in the middle of it.
+- **What a timer changes belongs to the turn before it**, so UNDO takes both back.
+- **A line that isn't one of a menu's options cancels the menu**, if it can be cancelled: `ShowMenu` returns null, the turn finishes, and the line then runs as a command in a turn of its own.
+- **Core's verbs have names ending in `_verb`** (`smell_verb`, with `property: "smell"`), so a game can still have a command or an object called `smell`. 6.x's Core verbs have no names at all. It's a stopgap: [After 7.0](#after-70) has the wider problem of Core's names clashing with games'.
+- **A list or dictionary in a save drops only the items a newer version can't load**, such as a turn timeout whose script has gone, and keeps the rest.
+- **Names of switched-on descriptions are 6.x's** (`switchedondesc`, `switchedoffdesc`). The original tutorial game uses other names by mistake (#3617), so neither engine shows those texts.
+
+Four [open questions](#open-questions) need settling soon: the renamed words before the converter (phase 4), the rules for null and running an inherited script before Core is ported (phase 6), and how a statement's `display` names its parts before the editor is built (phase 8).
 
 **The design is written down**, and nothing in it is still open except where noted (the docs are listed at the top).
 
@@ -390,9 +397,9 @@ Four [open questions](#open-questions) don't hold up the tutorial game but need 
 - The command parser is written in QV7 as part of Core, at under 2 ms a turn with 200 objects in scope in Node and about 1.3 ms in Chromium.
 - Saving, loading, restarting and undo work, including mid-question, with saves loading into newer versions of a game.
 - The panes, location, status, links and interface settings match 6.x's look, apart from the settings 6.2 added, such as the pane heading colours and the order of the panes.
-- Checks: `npm test` in `src/qv7` (35 tests), and the `qv7-*` specs in `tests/e2e/wasmplayer/`.
+- Checks: `npm test` in `src/qv7` (57 tests), and the `qv7-*` specs in `tests/e2e/wasmplayer/`.
 
-Smaller items left over from the slice, to pick up as they're needed: interface settings that name files, the map, themes, mid-game colour changes, a game's own stylesheets and JavaScript, and USE. textadventures.co.uk needs to accept and list `.qvg` uploads before QV7 games can be published there.
+Smaller items left over from the slice, to pick up as they're needed: interface settings that name files, the map, themes, mid-game colour changes, and a game's own stylesheets and JavaScript. textadventures.co.uk needs to accept and list `.qvg` uploads before QV7 games can be published there.
 
 Design decisions are Alex's: when work hits a question these docs don't answer, ask rather than guess, and record the answer in the doc it belongs to, in the same commit as the code.
 

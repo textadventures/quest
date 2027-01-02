@@ -11,31 +11,24 @@ command look
 command examine
   pattern: patterns.examine
   script {
-    description = object.look
-    if (description == null) {
-      msg(gametext.DefaultObjectDescription)
+    description = object.look ?? gametext.DefaultObjectDescription
+    state = object.switchedoffdesc
+    if (object.switchedon) {
+      state = object.switchedondesc
     }
-    else if (TypeOf(description) == "script") {
+    if (TypeOf(description) == "script") {
       description()
+      if (state != null) {
+        msg(state)
+      }
+    }
+    else if (state != null) {
+      msg("{description} {state}")
     }
     else {
       msg(description)
     }
-  }
-
-command read
-  pattern: patterns.read
-  script {
-    text = object.read
-    if (text == null) {
-      msg(gametext.DefaultRead(object))
-    }
-    else if (TypeOf(text) == "script") {
-      text()
-    }
-    else {
-      msg(text)
-    }
+    ListObjectContents(object)
   }
 
 command take
@@ -52,12 +45,26 @@ command take
     if (object.parent == game.pov) {
       msg(gametext.AlreadyTaken(object))
     }
-    else if (not object.take) {
-      msg(gametext.TakeUnsuccessful(object))
-    }
-    else {
-      object.parent = game.pov
-      msg(gametext.TakeSuccessful(object))
+    else if (not IsBlocked(object)) {
+      take = object.take
+      if (TypeOf(take) == "script") {
+        take()
+      }
+      else if (TypeOf(take) == "string") {
+        object.parent = game.pov
+        msg(take)
+      }
+      else if (take) {
+        object.parent = game.pov
+        msg(object.takemsg ?? gametext.TakeSuccessful(object))
+      }
+      else {
+        msg(object.takemsg ?? gametext.TakeUnsuccessful(object))
+      }
+      // Something the player has picked up isn't part of the scenery any more.
+      if (object.scenery and object.parent == game.pov) {
+        object.scenery = false
+      }
     }
   }
 
@@ -84,17 +91,177 @@ command drop
 command put
   pattern: patterns.put
   script {
-    if (object1.parent != game.pov) {
+    if (object1.parent == object2) {
+      msg(gametext.AlreadyThere(object1))
+    }
+    else if (not Got(object1)) {
       msg(gametext.NotCarrying(object1))
     }
-    else if (not (object2 is surface)) {
-      msg(gametext.CannotPutOn(object2))
-    }
-    else {
-      object1.parent = object2
-      msg(gametext.Done)
+    else if (not IsBlocked(object1) and not IsBlocked(object2)) {
+      if (not object2.container) {
+        msg(gametext.CannotDoThat)
+      }
+      else if (not object2.isopen) {
+        msg(gametext.ObjectNotOpen(object2))
+      }
+      else if (object1 == object2 or Contains(object1, object2)) {
+        msg(gametext.CannotDoThat)
+      }
+      else {
+        if (object2.hidechildren) {
+          object2.hidechildren = false
+        }
+        object1.parent = object2
+        msg(gametext.Done)
+      }
     }
   }
+
+command open
+  pattern: patterns.open
+  script {
+    if (not IsBlocked(object)) {
+      if (not object.open) {
+        msg(gametext.CantOpen(object))
+      }
+      else if (object.isopen) {
+        msg(gametext.AlreadyOpen(object))
+      }
+      else if (object.openscript != null) {
+        object.openscript()
+      }
+      else {
+        OpenObject(object)
+      }
+    }
+  }
+
+command close
+  pattern: patterns.close
+  script {
+    if (not IsBlocked(object)) {
+      if (not object.close) {
+        msg(gametext.CantClose(object))
+      }
+      else if (not object.isopen) {
+        msg(gametext.AlreadyClosed(object))
+      }
+      else if (object.closescript != null) {
+        object.closescript()
+      }
+      else {
+        CloseObject(object)
+      }
+    }
+  }
+
+command use
+  pattern: patterns.use
+  script {
+    response = object.use
+    if (TypeOf(response) == "script" or TypeOf(response) == "string") {
+      SayOrRun(response)
+    }
+    else {
+      msg(gametext.CantUse(object))
+    }
+  }
+
+// USE object1 ON object2: `useon[object1]` on object2, or `selfuseon[object2]` on object1.
+command useon
+  pattern: patterns.useon
+  script {
+    if (not RespondTo(object2, "useon", "useanything", object1) and not RespondTo(object1, "selfuseon", "selfuseanything", object2)) {
+      msg(gametext.DefaultUseOn(object2, object1))
+    }
+  }
+
+// GIVE object1 TO object2: `give[object1]` on object2, or `giveto[object2]` on object1.
+command give
+  pattern: patterns.give
+  script {
+    if (not Got(object1)) {
+      msg(gametext.NotCarrying(object1))
+    }
+    else if (not IsBlocked(object1)) {
+      if (not RespondTo(object2, "give", "giveanything", object1) and not RespondTo(object1, "giveto", "givetoanything", object2)) {
+        msg(gametext.DefaultGive(object2, object1))
+      }
+    }
+  }
+
+// What an object does about another: an attribute that's text, or a dictionary
+// of scripts and texts by the other's name, with a script attribute for any
+// other object. False if it says nothing.
+function RespondTo(o: object, attribute: string, anything: string, other: object): boolean {
+  response = o[attribute]
+  if (TypeOf(response) == "string") {
+    msg(response)
+    return true
+  }
+  if (TypeOf(response) == "dictionary") {
+    if (response[other.name] != null) {
+      SayOrRun(response[other.name])
+      return true
+    }
+    if (o[anything] != null) {
+      o[anything](other)
+      return true
+    }
+  }
+  return false
+}
+
+command ask
+  pattern: patterns.ask
+  script {
+    AskOrTell(object, text, object.ask, object.askdefault, gametext.DefaultAsk)
+  }
+
+command tell
+  pattern: patterns.tell
+  script {
+    AskOrTell(object, text, object.tell, object.telldefault, gametext.DefaultTell)
+  }
+
+// topics is a dictionary of scripts and texts, by the keywords of each. The
+// topic that matches best answers, and the later of two that match equally well.
+function AskOrTell(o: object, text: string, topics, fallback, message) {
+  best = 0
+  answer = null
+  if (TypeOf(topics) == "dictionary") {
+    for (keywords in topics) {
+      strength = KeywordStrength(keywords.lower(), text.lower())
+      if (strength > 0 and strength >= best) {
+        best = strength
+        answer = topics[keywords]
+      }
+    }
+  }
+  if (answer != null) {
+    SayOrRun(answer)
+  }
+  else if (fallback != null) {
+    fallback(text)
+  }
+  else {
+    msg(message(o))
+  }
+}
+
+// How well a topic's keywords match what was typed: the length of every
+// keyword that starts one of its words, added up.
+function KeywordStrength(keywords: string, text: string): int {
+  strength = 0
+  for (word in text.split(" ")) {
+    for (keyword in keywords.split(" ").filter(k => k != "")) {
+      if (word.startsWith(keyword)) {
+        strength += keyword.length
+      }
+    }
+  }
+  return strength
+}
 
 command go
   pattern: patterns.go
@@ -110,16 +277,30 @@ command go
     }
   }
 
+function LockExit(exit: object) {
+  exit.locked = true
+}
+
+function UnlockExit(exit: object) {
+  exit.locked = false
+}
+
 command inventory
   pattern: patterns.inventory
   script {
-    items = ScopeInventory()
-    if (items.count == 0) {
+    contents = FormatContents(game.pov, true)
+    if (contents == "") {
       msg(gametext.NotCarryingAnything)
     }
     else {
-      msg("{gametext.CarryingListHeader} {FormatList(items, ",", gametext.And, "")}.")
+      msg("{gametext.CarryingListHeader} {contents}.")
     }
+  }
+
+command xyzzy
+  pattern: patterns.xyzzy
+  script {
+    msg(gametext.DefaultXyzzy)
   }
 
 // UNDO takes back the last turn (gap 11), including an open question.
@@ -135,3 +316,46 @@ command undo
     }
     SuppressTurnscripts()
   }
+
+// --- Verbs: commands that do what an attribute of the object says ---
+// Their names end in _verb so that a game can have a command or object called `smell`.
+
+verb read_verb
+  property: "read"
+  pattern: patterns.read
+  defaulttemplate: gametext.DefaultRead
+
+verb speak_verb
+  property: "speak"
+  pattern: patterns.speak
+  defaulttemplate: gametext.DefaultSpeakTo
+
+verb sit_verb
+  property: "sit"
+  pattern: patterns.sit
+  defaulttemplate: gametext.DefaultSit
+
+verb smell_verb
+  property: "smell"
+  pattern: patterns.smell
+  defaulttemplate: gametext.DefaultSmell
+
+verb unlock_verb
+  property: "unlock"
+  pattern: patterns.unlock
+  defaulttemplate: gametext.DefaultUnlock
+
+verb turnon_verb
+  property: "turnon"
+  pattern: patterns.turnon
+  defaulttemplate: gametext.DefaultTurnOn
+
+verb turnoff_verb
+  property: "turnoff"
+  pattern: patterns.turnoff
+  defaulttemplate: gametext.DefaultTurnOff
+
+verb lookin_verb
+  property: "lookin"
+  pattern: patterns.lookin
+  defaulttemplate: gametext.DefaultLookIn

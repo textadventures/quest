@@ -29,6 +29,8 @@ record Slot
   // "object" (a noun phrase), "text", "direction" or "exit"
   kind: "object"
   words: []
+  // Where in the line those words start.
+  start: 0
   candidates: []
   // The object (or exit, or text) once there's only one.
   value: null
@@ -71,6 +73,12 @@ function HandleInput(text: string) {
   if (game.echocommand and tokens.count > 0) {
     EchoCommand(text)
   }
+  // A dialogue page's options first (menus.qv).
+  if (game.currentpage != null and tokens.count > 0) {
+    if (AnswerPage(text)) {
+      return
+    }
+  }
   question = game.pov.parserquestion
   if (question != null) {
     game.pov.parserquestion = null
@@ -88,13 +96,17 @@ function HandleInput(text: string) {
 }
 
 function Tokenise(text: string): list {
-  return text.trim().lower().split(" ").filter(w => w != "")
+  return Words(text.lower())
+}
+
+function Words(text: string): list {
+  return text.trim().split(" ").filter(w => w != "")
 }
 
 // Act on what parsing found. This isn't read-only.
 function Proceed(result, text: string) {
   if (result.kind == "run") {
-    RunReading(result.reading)
+    RunReading(result.reading, text)
   }
   else if (result.kind == "ambiguous") {
     objects = result.reading.slots[result.slot].candidates.map(c => c.object)
@@ -195,7 +207,7 @@ function MatchParts(parts: list, tokens: list, pos: int, slots: dictionary, word
   else {
     for (end in pos + 1..tokens.count) {
       s = slots.copy()
-      s[part.name] = Slot(kind: part.slotkind, words: tokens.slice(pos, end))
+      s[part.name] = Slot(kind: part.slotkind, words: tokens.slice(pos, end), start: pos)
       MatchParts(rest, tokens, end, s, words, command, line, out)
     }
   }
@@ -310,7 +322,7 @@ function MatchScope(words: list, scope: list): list {
   for (o in scope) {
     match = MatchQuality(o, words)
     if (match >= 0) {
-      candidates.add(Candidate(object: o, match: match, recent: o == game.pov.pronoun_it))
+      candidates.add(Candidate(object: o, match: match, reachable: GetBlockingObject(o) == null, recent: o == game.pov.pronoun_it))
     }
   }
   return candidates
@@ -583,13 +595,17 @@ function AnswerQuestion(question, tokens: list) {
 
 // --- Running a command ---
 
-function RunReading(reading) {
+// text is the line as it was typed, since a text slot keeps its capitals.
+function RunReading(reading, text: string) {
   command = reading.command
   values = {}
   it = null
   for (name in reading.slots) {
     slot = reading.slots[name]
     values[name] = slot.value
+    if (slot.kind == "text") {
+      values[name] = Words(text).slice(slot.start, slot.start + slot.words.count).join(" ")
+    }
     if (it == null and slot.kind == "object") {
       it = slot.value
     }

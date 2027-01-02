@@ -2,7 +2,7 @@ room kitchen
   hasoven
   description: """
     The kitchen is cold and the stench of the overflowing bin makes you feel
-    somewhat faint.{if window.isopen: A cold draught comes in through the open
+    somewhat faint. {if window.isopen: A cold draught comes in through the open
     window.} The back door is in the south wall.
     """
 

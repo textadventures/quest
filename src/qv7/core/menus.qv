@@ -1,0 +1,143 @@
+// Menus and dialogue pages (6.x: ShowMenu in CoreFunctions.aslx, and
+// CorePages.aslx).
+
+// Ask the player to choose, and return the choice: an item of a list (objects
+// or text), or the key of a dictionary of texts. The script waits for the
+// answer. If allowcancel is set, a line that isn't one of the options cancels
+// the menu, which returns null, and runs as a command after this turn.
+function ShowMenu(caption: string, options, allowcancel: boolean) {
+  keys = []
+  labels = []
+  for (option in options) {
+    keys.add(option)
+    if (TypeOf(options) == "dictionary") {
+      labels.add(options[option])
+    }
+    else if (TypeOf(option) == "object") {
+      labels.add(GetDisplayAlias(option))
+    }
+    else {
+      labels.add(option)
+    }
+  }
+  msg(caption)
+  ShowOptions(labels)
+  while (true) {
+    reply = GetInput()
+    choice = ChosenOption(reply, keys, labels)
+    if (choice != null) {
+      if (game.echocommand) {
+        EchoCommand(reply)
+      }
+      return choice
+    }
+    if (allowcancel) {
+      if (reply.trim() != "") {
+        game.nextinput = reply
+      }
+      return null
+    }
+    msg(gametext.ChooseOption)
+  }
+}
+
+// The options, numbered, each a link that sends its number.
+function ShowOptions(labels: list) {
+  for (i in 0..labels.count - 1) {
+    n = "" + (i + 1)
+    label = labels[i]
+    msg("{n}: {command n: {label}}")
+  }
+}
+
+// The key of the option the player typed the number, text or name of, or null.
+function ChosenOption(reply: string, keys: list, labels: list) {
+  words = reply.trim().lower()
+  for (i in 0..labels.count - 1) {
+    if (words == "" + (i + 1) or words == labels[i].lower()) {
+      return keys[i]
+    }
+  }
+  for (key in keys) {
+    if (words == KeyText(key).lower()) {
+      return key
+    }
+  }
+  return null
+}
+
+function KeyText(key): string {
+  if (TypeOf(key) == "object") {
+    return key.name
+  }
+  return key
+}
+
+// --- Dialogue pages ---
+
+// A page has a description, and options: a dictionary of page names and the
+// text of each option. Like the parser's question, the page being shown is an
+// attribute (game.currentpage), not a waiting script.
+type dialoguepage
+  visible: false
+
+function ShowPage(page: object, allowcancel: boolean, runturnscripts: boolean) {
+  game.pageallowcancel = allowcancel
+  game.pageturnscripts = runturnscripts
+  GoToPage(page)
+}
+
+function GoToPage(page: object) {
+  game.currentpage = page
+  page.visited = true
+  if (page.script != null) {
+    page.script()
+  }
+  // The script may have gone to another page, or ended the dialogue.
+  if (game.currentpage != page) {
+    return
+  }
+  description = page.description
+  if (description != null) {
+    SayOrRun(description)
+    msg("")
+  }
+  options = page.options ?? {}
+  ShowOptions(options.values())
+  if (options.count == 0) {
+    EndPageDialogue()
+  }
+}
+
+function EndPageDialogue() {
+  game.currentpage = null
+}
+
+// A line typed while a page is showing: true if that's all it was. Otherwise
+// the dialogue is over, and the line is a command.
+function AnswerPage(text: string): boolean {
+  options = game.currentpage.options
+  choice = ChosenOption(text, options.keys(), options.values())
+  if (choice == null) {
+    if (game.pageallowcancel) {
+      EndPageDialogue()
+      return false
+    }
+    msg(gametext.ChooseOption)
+    return true
+  }
+  label = options[choice]
+  msg("")
+  msg("{b: {label}}")
+  msg("")
+  if (not game.pageturnscripts) {
+    SuppressTurnscripts()
+  }
+  GoToPage(GetObject(choice))
+  EndTurn()
+  return true
+}
+
+function HasSeenPage(page: object): boolean {
+  return page.visited ?? false
+}

@@ -44,6 +44,11 @@ export interface QvUi {
   updateStatus(text: string): void;
   /** The game's interface settings, as data: the UI maps them to its own styles. */
   applyInterface(settings: Record<string, unknown>): void;
+  /**
+   * Called after every turn and tick: count seconds from now, and call
+   * QvSession.tick after this many, or only give the count to the next input if it's 0.
+   */
+  requestNextTimerTick(seconds: number): void;
 }
 
 const STYLE_TAGS: Record<string, string> = { i: "i", b: "b", u: "u" };
@@ -166,6 +171,7 @@ export class QvSession {
     }
     text();
     if (this.game.finished) this.ui.gameFinished();
+    this.ui.requestNextTimerTick(this.game.nextTick());
   }
 
   private send(key: string, value: unknown, f: () => void): void {
@@ -202,8 +208,16 @@ export class QvSession {
     this.flush();
   }
 
-  input(command: string): void {
+  /** A line of input, and the seconds since the last one or the last tick, which pass first. */
+  input(command: string, seconds = 0): void {
+    if (seconds > 0) this.game.tick(seconds);
     this.game.input(command);
+    this.flush();
+  }
+
+  /** Some seconds have passed: run the timers that are due. */
+  tick(seconds: number): void {
+    this.game.tick(seconds);
     this.flush();
   }
 }

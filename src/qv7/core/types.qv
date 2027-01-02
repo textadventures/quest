@@ -1,0 +1,131 @@
+// The types games give their objects (6.x: CoreTypes.aslx), as far as the
+// tutorial game needs them.
+
+// --- People and plurals ---
+
+type npc_type
+  displayverbs: [gametext.LookAt, gametext.SpeakTo]
+
+type male is npc_type
+  gender: gametext.MaleGender
+  article: gametext.MaleArticle
+
+type namedmale is male
+  usedefaultprefix: false
+
+type female is npc_type
+  gender: gametext.FemaleGender
+  article: gametext.FemaleArticle
+
+type namedfemale is female
+  usedefaultprefix: false
+
+type plural
+  gender: gametext.PluralGender
+  article: gametext.PluralArticle
+
+// --- Things that open ---
+
+type openable
+  displayverbs += [gametext.Open, gametext.Close]
+  inventoryverbs += [gametext.Open, gametext.Close]
+  open
+  close
+
+// Containers. What's in one is in scope while it's open or transparent, and
+// can be reached while it's open.
+type container_base
+  container
+  contentsprefix: gametext.ContainerContentsPrefix
+  // LOOK IN lists what's inside whether or not listchildren is set, because the player asked.
+  lookin {
+    if (not this.isopen and not this.transparent) {
+      msg(gametext.LookInClosed(this))
+    }
+    else {
+      if (this.hidechildren) {
+        this.hidechildren = false
+      }
+      if (not ShowContents(this)) {
+        msg(gametext.LookInEmpty(this))
+      }
+    }
+  }
+
+type container_closed is container_base, openable
+
+type container_open is container_base, openable
+  isopen
+
+type container is container_open
+
+// Things can be put on a surface, and what's on it can be seen.
+type surface is container_base
+  isopen
+  transparent
+  contentsprefix: gametext.SurfaceContentsPrefix
+
+// --- Things that switch on ---
+
+type switchable
+  displayverbs += [gametext.SwitchOn, gametext.SwitchOff]
+  inventoryverbs += [gametext.SwitchOn, gametext.SwitchOff]
+  switchedon: false
+  turnon {
+    if (GetBlockingObject(this) != null) {
+      msg(gametext.DefaultTurnOn(this))
+    }
+    else if (this.switchedon) {
+      msg(gametext.AlreadySwitchedOn(this))
+    }
+    else if (this.cannotswitchon != null) {
+      msg(this.cannotswitchon)
+    }
+    else {
+      msg(this.switchonmsg ?? gametext.SwitchedOn(this))
+      this.switchedon = true
+    }
+  }
+  turnoff {
+    if (GetBlockingObject(this) != null) {
+      msg(gametext.DefaultTurnOff(this))
+    }
+    else if (not this.switchedon) {
+      msg(gametext.AlreadySwitchedOff(this))
+    }
+    else {
+      msg(this.switchoffmsg ?? gametext.SwitchedOff(this))
+      this.switchedon = false
+    }
+  }
+
+// --- Verbs ---
+
+// Every verb has this type. A verb runs or prints the attribute with its name
+// (or its `property`), and if the object has none, its own message:
+// `default(object): "..."`, or `defaulttemplate`, which refers to a strings entry.
+type defaultverb
+  script(object) {
+    response = object[this.property ?? this.name]
+    if (TypeOf(response) == "script" or TypeOf(response) == "string") {
+      SayOrRun(response)
+    }
+    else {
+      message = this.default ?? this.defaulttemplate ?? gametext.CannotDoThat
+      if (TypeOf(message) == "script") {
+        msg(message(object))
+      }
+      else {
+        msg(message)
+      }
+    }
+  }
+
+function SayOrRun(response) {
+  if (TypeOf(response) == "script") {
+    response()
+  }
+  else {
+    msg(response)
+  }
+}

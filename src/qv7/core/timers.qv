@@ -1,0 +1,109 @@
+// Time: timers, which run as real time passes, and turn timeouts, which count
+// turns (6.x: the engine's TimerRunner, and CoreTimers.aslx and
+// CoreTurnScripts.aslx).
+//
+// The host says how much time has passed (Game.tick), and asks when it should
+// next say so. All the state is attributes, so it's saved and undone like
+// everything else.
+
+type defaulttimer
+  enabled: false
+  interval: 1
+  // Starting a timer, or starting it again, waits for a whole interval.
+  changedenabled(old) {
+    if (this.enabled) {
+      this.trigger = game.timeelapsed + this.interval
+    }
+  }
+
+function EnableTimer(timer: object) {
+  timer.enabled = true
+}
+
+function DisableTimer(timer: object) {
+  timer.enabled = false
+}
+
+// Called by the engine when time has passed.
+function TimePasses(seconds: int) {
+  before = game.timeelapsed
+  game.timeelapsed = before + seconds
+  due = []
+  for (t in AllTimers()) {
+    if (t.enabled) {
+      if (t.trigger == null) {
+        // Enabled since the game started.
+        t.trigger = before + t.interval
+      }
+      if (game.timeelapsed >= t.trigger) {
+        due.add(t)
+        t.trigger = NextTrigger(t)
+      }
+    }
+  }
+  for (t in due) {
+    // One that ran just before it may have stopped it.
+    if (t.enabled) {
+      t.script()
+    }
+  }
+  UpdateInterface()
+}
+
+// The first time after now that's a whole number of intervals on. A timer that
+// fell behind runs once and catches up, rather than once for each interval missed.
+function NextTrigger(timer: object): int {
+  interval = timer.interval
+  if (interval < 1) {
+    interval = 1
+  }
+  return timer.trigger + ((game.timeelapsed - timer.trigger) / interval + 1) * interval
+}
+
+// Called by the engine after every turn: seconds until a timer is due, or 0 if none is running.
+function TimeUntilNextTimer(): int {
+  next = 0
+  for (t in AllTimers()) {
+    if (t.enabled) {
+      left = (t.trigger ?? game.timeelapsed + t.interval) - game.timeelapsed
+      if (left < 1) {
+        left = 1
+      }
+      if (next == 0 or left < next) {
+        next = left
+      }
+    }
+  }
+  return next
+}
+
+// A script waiting for a number of turns to pass, on game.turntimeouts.
+record TurnTimeout
+  turns: 0
+  script: null
+
+// Run a script at the end of a turn. 1 is the turn that's running now.
+function SetTurnTimeout(turns: int, script) {
+  game.turntimeouts.add(TurnTimeout(turns: turns, script: script))
+}
+
+// Part of every turn that runs turn scripts.
+function RunTurnTimeouts() {
+  if (game.turntimeouts.count == 0) {
+    return
+  }
+  due = []
+  waiting = []
+  for (t in game.turntimeouts) {
+    if (t.turns <= 1) {
+      due.add(t)
+    }
+    else {
+      waiting.add(TurnTimeout(turns: t.turns - 1, script: t.script))
+    }
+  }
+  game.turntimeouts = waiting
+  for (t in due) {
+    Run(t.script)
+  }
+}

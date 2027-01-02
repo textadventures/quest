@@ -19,9 +19,13 @@ export type AttrSlot =
 
 export type RuntimeKind = ElementKind | "exit";
 
+/** Core, a library in the game's libraries/ folder, or the game's own files. */
+export type Origin = "core" | "library" | "game";
+
 /** One change to the world, with what it replaced, so undo can put it back. */
 export type Change =
   | { kind: "attr"; element: Element; name: string; old: AttrSlot | undefined }
+  | { kind: "moved"; element: Element; old: number }
   | { kind: "seen"; key: string };
 
 /**
@@ -47,12 +51,19 @@ export class Element {
   attrs = new Map<string, AttrSlot>();
   /** For a `record` element: the record type it defines. */
   recordType?: RecordType;
-  /** Where it was defined: "core", or the game. Redefining a Core element needs `override`. */
-  origin: "core" | "game";
+  /** Where it was defined. Redefining an element of Core's or a library's needs `override`. */
+  origin: Origin;
+  /**
+   * When it last changed parent, as a count of moves in the whole game, or 0
+   * if it hasn't moved. What has moved is listed after what hasn't, in the
+   * order it moved, so a dropped object goes to the end of the room's list,
+   * as in 6.x.
+   */
+  moved = 0;
   /** Where it's written, as file:line:column, for checks that report it. */
   where = "";
 
-  constructor(name: string, kind: RuntimeKind, origin: "core" | "game") {
+  constructor(name: string, kind: RuntimeKind, origin: Origin) {
     this.name = name;
     this.kind = kind;
     this.origin = origin;
@@ -113,16 +124,23 @@ export class World {
     return this.byName.get(name);
   }
 
-  ofKind(kind: RuntimeKind): Element[] {
-    return this.elements.filter((e) => e.kind === kind);
+  ofKind(...kinds: RuntimeKind[]): Element[] {
+    return this.elements.filter((e) => kinds.includes(e.kind));
   }
 
-  /** Objects (and exits, when asked) whose parent is this element, in load order. */
+  /** How many times anything has changed parent (Element.moved). */
+  moves = 0;
+
+  /**
+   * Objects (or exits, when asked) whose parent is this element: first those
+   * that haven't moved, in load order, then the others in the order they moved.
+   */
   children(parent: Element, kind: RuntimeKind = "object"): Element[] {
-    return this.elements.filter((e) => {
+    const found = this.elements.filter((e) => {
       if (e.kind !== kind) return false;
       const slot = e.attrs.get("parent");
       return slot?.kind === "value" && slot.value === parent;
     });
+    return found.sort((a, b) => a.moved - b.moved);
   }
 }

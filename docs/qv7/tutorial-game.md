@@ -1,6 +1,6 @@
 # QV7 syntax: the tutorial game
 
-Status: settled (November 2026). The game is in `src/qv7/examples/tutorial-game/`, and this doc quotes its files exactly (a test checks that they match). Every file parses (January 2027), but the engine can't play it yet: [the plan](README.md#where-it-stands-january-2027) lists what it needs first. Follows [syntax.md](syntax.md), which settled the syntax by writing Cloak of Darkness. Part of the [Quest Viva 7 plan](README.md) (tracking issue #2997).
+Status: settled (November 2026). The game is in `src/qv7/examples/tutorial-game/`, and this doc quotes its files exactly (a test checks that they match). It plays as the original does on 6.x, which a test checks step by step (`test/tutorial.test.ts`, January 2027). Follows [syntax.md](syntax.md), which settled the syntax by writing Cloak of Darkness. Part of the [Quest Viva 7 plan](README.md) (tracking issue #2997).
 
 This is the finished game from the Quest Viva tutorial (`site/public/examples/tutorial-game.aslx`), written by hand in QV7, plus a small baking library made up for this doc. Between them they cover what Cloak of Darkness didn't:
 
@@ -53,6 +53,7 @@ tutorial-game/
 
 ```
 game
+  showtitle: false
   showscore
   feature_asktell
 
@@ -212,7 +213,7 @@ room kitchen
   hasoven
   description: """
     The kitchen is cold and the stench of the overflowing bin makes you feel
-    somewhat faint.{if window.isopen: A cold draught comes in through the open
+    somewhat faint. {if window.isopen: A cold draught comes in through the open
     window.} The back door is in the south wall.
     """
 
@@ -513,6 +514,7 @@ These started as proposals, as in the first draft, and are settled now (November
 - The eggs' `look` is a script in the original (`msg ("A box of eggs, weighing " + eggs.weight + " grams.")`). The converter would keep it as a script and only change the concatenation to interpolation. Writing it as text is a hand edit.
 - `&lt;b&gt;...&lt;/b&gt;` in the ending becomes `{b: ...}`.
 - `simplestringdictionary` values (`bob_defib = Ask about the defibrillator;bob_heart = ...`) become dictionary literals.
+- A space at the start of a text command's text moves outside the braces: `faint.{if window.isopen: A cold draught...}` becomes `faint. {if window.isopen: A cold draught...}`, since QV7 doesn't count the space after the colon as text. When the text isn't shown, that leaves two spaces together, which show as one.
 - `MoveObject (bee, kitchen)` can stay a function call. The draft writes `bee.parent = kitchen`, which Cloak of Darkness also uses.
 
 **The library's `bake` command is where the converter does the most work.** In 6.x, written with the callback form most of the corpus uses, it would be:

@@ -3,8 +3,8 @@
 // packages, in Node or the browser.
 //
 // A game is a folder with a qv.json at its root (docs/qv7/syntax.md, Files).
-// Every .qv file under it is read, in path order by code point, after Core
-// (language decision 7). Loading is two passes: the first creates every
+// Every .qv file under it is read after Core, its libraries' (libraries/<name>/)
+// before its own, each in path order by code point (language decision 7). Loading is two passes: the first creates every
 // element, the second fills in attributes and compiles scripts, so names can
 // refer to elements in any file. Every global name a script uses is checked
 // at the end, so a typo is a load error with a line and column, not a
@@ -17,12 +17,12 @@ import { parseExpression, parseFile } from "./syntax/parser.ts";
 import { compile } from "./runtime/compiler.ts";
 import type { Chunk } from "./runtime/compiler.ts";
 import { natives, methods } from "./runtime/stdlib.ts";
-import { Closure, Decimal, Dictionary, GrammarLine, List, RecordType, RichText, equals, setOwner, toPlain } from "./runtime/values.ts";
+import { Closure, Decimal, Dictionary, GrammarLine, List, RecordType, RichText, equals, isText, plainText, setOwner, toPlain } from "./runtime/values.ts";
 import type { TextSegment, Value } from "./runtime/values.ts";
 import { VM } from "./runtime/vm.ts";
 import type { Output } from "./runtime/vm.ts";
 import { Element, World } from "./runtime/world.ts";
-import type { AttrSlot } from "./runtime/world.ts";
+import type { AttrSlot, Origin } from "./runtime/world.ts";
 import { parsePattern } from "./runtime/grammar.ts";
 import type { Pattern } from "./runtime/grammar.ts";
 
@@ -82,6 +82,8 @@ class Loader {
   private later: (() => void)[] = [];
   private fixups: (() => void)[] = [];
   private unnamed = new Map<string, number>();
+  /** `name += [...]` and `name -= [...]`, by element and attribute, in the order they're written. */
+  private extensions = new Map<Element, Map<string, { op: "+=" | "-="; change: List }[]>>();
 
   error(source: SourceFile, offset: number, detail: string): void {
     this.errors.push(new SyntaxError(source, offset, detail).message);
@@ -110,7 +112,7 @@ class Loader {
     return `${key}#${n}`;
   }
 
-  addFile(file: ParsedFile, origin: "core" | "game"): void {
+  addFile(file: ParsedFile, origin: Origin): void {
     const source = new SourceFile(file.path, file.source);
     for (const node of file.elements) {
       if (EDITOR_ELEMENTS.has(node.kind)) continue; // only the editor reads these
@@ -128,18 +130,21 @@ class Loader {
       }
       const existing = this.world.get(name);
       if (existing) {
-        if (existing.origin === "core" && origin === "game" && node.override) {
+        // Core, then libraries, then the game: a later one can replace an earlier one's element.
+        const earlier = existing.origin !== origin;
+        const owner = existing.origin === "core" ? "Core" : `a library (${existing.where})`;
+        if (earlier && node.override) {
           this.world.remove(existing);
           this.pending = this.pending.filter((p) => p.element !== existing);
-        } else if (existing.origin === "core" && origin === "game") {
-          this.error(source, node.start, `'${name}' is already defined by Core. To replace it, write 'override ${node.kind} ${name}'`);
+        } else if (earlier) {
+          this.error(source, node.start, `'${name}' is already defined by ${owner}. To replace it, write 'override ${node.kind} ${name}'`);
           continue;
         } else {
           this.error(source, node.start, `'${name}' is defined twice`);
           continue;
         }
       } else if (node.override) {
-        this.error(source, node.start, `'override' but Core has no element called '${name}'`);
+        this.error(source, node.start, `'override' but neither Core nor a library has an element called '${name}'`);
       }
 
       const element = new Element(name, node.kind === "room" ? "object" : node.kind, origin);
@@ -190,6 +195,8 @@ class Loader {
       if (node.kind === "object" || node.kind === "room") this.addDefaultType(element, "defaultobject");
       if (node.kind === "game") this.addDefaultType(element, "defaultgame");
       if (node.kind === "interface") this.addDefaultType(element, "defaultinterface");
+      if (node.kind === "verb") this.addDefaultType(element, "defaultverb");
+      if (node.kind === "timer") this.addDefaultType(element, "defaulttimer");
       if (node.parent) this.link(element, "parent", node.parent, source, node.start);
       else if (node.kind === "object" || node.kind === "room") element.attrs.set("parent", { kind: "value", value: null });
     }
@@ -207,7 +214,8 @@ class Loader {
       for (const attr of p.node.body) if (attr.kind !== "exit" && isData(attr)) this.attribute(p, attr);
     }
     for (const fixup of this.fixups) fixup();
-    for (const command of this.world.ofKind("command")) this.addPattern(command);
+    this.extendLists();
+    for (const command of this.world.ofKind("command", "verb")) this.addPattern(command);
     for (const p of this.pending) {
       if (!("exit" in p.node) && p.node.kind === "function" && p.node.func) {
         const chunk = this.compile(p, p.element.name, { params: p.node.func.params, body: p.node.func.body });
@@ -270,17 +278,16 @@ class Loader {
         return;
       }
       case "extend": {
-        // `name += [...]` extends the inherited list, `-=` takes entries away (gap 5).
-        const inherited = element.types.map((t) => t.lookup(attr.name)).find((x) => x);
-        const base = inherited?.slot.kind === "value" && inherited.slot.value instanceof List ? inherited.slot.value.items : [];
+        // `name += [...]` extends the inherited list, `-=` takes entries away (gap 5). That waits
+        // until every list is complete (extendLists).
         const slot = this.value(p, id, attr.value);
         if (!slot || slot.kind !== "value" || !(slot.value instanceof List)) {
           this.error(source, attr.start, `'${attr.name} ${attr.op}' needs a list`);
           return;
         }
-        const change = slot.value.items;
-        const items = attr.op === "+=" ? [...base, ...change] : base.filter((x) => !change.some((y) => equals(x, y)));
-        set({ kind: "value", value: new List(items) });
+        let byName = this.extensions.get(element);
+        if (!byName) this.extensions.set(element, (byName = new Map()));
+        byName.set(attr.name, [...(byName.get(attr.name) ?? []), { op: attr.op, change: slot.value }]);
         return;
       }
       case "script": {
@@ -311,19 +318,69 @@ class Loader {
     }
   }
 
+  /**
+   * Work out every list written with `+=` or `-=`. A type's extends whatever
+   * list the element would have without it, which can come from another of its
+   * types: an `openable` object's displayverbs are defaultobject's and then
+   * Open and Close, as 6.x's listextend makes them.
+   */
+  private extendLists(): void {
+    const names = new Set([...this.extensions.values()].flatMap((m) => [...m.keys()]));
+    if (names.size === 0) return;
+    const results: [Element, string, List][] = [];
+    for (const element of this.world.elements) {
+      // The element, then its types in the order lookup() tries them.
+      const line: Element[] = [];
+      const walk = (e: Element) => {
+        if (line.includes(e)) return;
+        line.push(e);
+        e.types.forEach(walk);
+      };
+      walk(element);
+      for (const name of names) {
+        const steps: { op: "+=" | "-="; change: List }[] = [];
+        let base: Value[] = [];
+        for (const e of line) {
+          const own = this.extensions.get(e)?.get(name);
+          if (own) steps.unshift(...own);
+          const slot = e.attrs.get(name);
+          if (!slot) continue;
+          if (slot.kind === "value" && slot.value instanceof List) base = slot.value.items;
+          break;
+        }
+        if (steps.length === 0) continue;
+        let items = [...base];
+        for (const { op, change } of steps) {
+          items = op === "+=" ? [...items, ...change.items] : items.filter((x) => !change.items.some((y) => equals(x, y)));
+        }
+        results.push([element, name, new List(items)]);
+      }
+    }
+    for (const [element, name, list] of results) element.attrs.set(name, { kind: "value", value: list });
+  }
+
   /** A command's grammar line: p"..." or a reference to one (`pattern: patterns.take`). */
   private addPattern(command: Element): void {
     const p = this.pending.find((x) => x.element === command)!;
     const node = "exit" in p.node ? null : p.node.body.find((a) => a.kind !== "exit" && a.name === "pattern");
     const offset = node?.start ?? (p.node as ElementNode).start;
     let slot = command.lookup("pattern")?.slot;
+    if (!slot && command.kind === "verb") {
+      // A verb with no pattern is its name and an object: `verb watch` is p"watch {object}".
+      slot = { kind: "value", value: new GrammarLine(`${command.name.replace(/_/g, " ").toLowerCase()} {object}`) };
+      command.attrs.set("pattern", slot);
+    }
     while (slot?.kind === "alias") slot = slot.element.lookup(slot.attribute)?.slot;
     if (slot?.kind !== "value" || !(slot.value instanceof GrammarLine)) {
       this.error(p.source, offset, `The command needs a pattern, written p"..." or a reference to one`);
       return;
     }
     try {
-      this.patterns.set(command, parsePattern(slot.value.text));
+      const pattern = parsePattern(slot.value.text);
+      if (command.kind === "verb" && (pattern.slots.length !== 1 || pattern.slots[0].name !== "object" || pattern.slots[0].kind !== "object")) {
+        this.error(p.source, offset, "A verb's pattern needs {object} and no other slot");
+      }
+      this.patterns.set(command, pattern);
     } catch (e) {
       this.error(p.source, offset, (e as Error).message);
     }
@@ -501,6 +558,12 @@ export class Game {
     for (const chunk of chunks) this.vm.register(chunk);
   }
 
+  /**
+   * Seconds of game time that passed while a script was waiting for input.
+   * Timers don't run then, since the script isn't finished: they catch up when it is.
+   */
+  lateTime = 0;
+
   get finished(): boolean {
     return this.vm.status === "finished";
   }
@@ -565,7 +628,19 @@ export class Game {
    */
   refreshInterface(): void {
     this.sendInterface(true);
-    if (this.world.get("UpdateInterface")) this.vm.callSync(this.vm.global("UpdateInterface"), []);
+    this.updateInterface();
+  }
+
+  /** Core's UpdateInterface, which also has to run once the game has finished, when scripts don't. */
+  private updateInterface(): void {
+    if (!this.world.get("UpdateInterface")) return;
+    const status = this.vm.status;
+    if (status === "finished") this.vm.status = "idle";
+    try {
+      this.vm.callSync(this.vm.global("UpdateInterface"), []);
+    } finally {
+      this.vm.status = status;
+    }
   }
 
   start(): void {
@@ -584,12 +659,55 @@ export class Game {
     if (this.finished) return;
     if (this.waiting) {
       this.vm.resume(text);
+    } else {
+      this.vm.beginTurn(text);
+      this.vm.schedule(this.vm.global("HandleInput"), [text]);
+      this.vm.run();
+    }
+    this.afterScripts();
+  }
+
+  /**
+   * Some seconds of game time have passed: run the timers that are due (Core's
+   * TimePasses). What they change belongs to the last turn, so undoing it takes
+   * them back too.
+   */
+  tick(seconds: number): void {
+    if (this.finished || !this.world.get("TimePasses")) return;
+    if (this.waiting) {
+      this.lateTime += seconds;
       return;
     }
-    this.vm.beginTurn(text);
-    this.vm.schedule(this.vm.global("HandleInput"), [text]);
+    this.vm.schedule(this.vm.global("TimePasses"), [seconds]);
     this.vm.run();
+    this.afterScripts();
+  }
+
+  /** How many seconds until a timer is due, or 0 if none is running: when the host should next call tick. */
+  nextTick(): number {
+    if (this.finished || this.waiting || !this.world.get("TimeUntilNextTimer")) return 0;
+    return this.vm.callSync(this.vm.global("TimeUntilNextTimer"), []) as number;
+  }
+
+  /** Once the scripts have finished: what couldn't happen while one was waiting. */
+  private afterScripts(): void {
     this.sendInterface();
+    // `finish` stops the turn before its end, so show what the game ended with (the final score, say).
+    if (this.finished) this.updateInterface();
+    if (this.finished || this.waiting) return;
+    if (this.lateTime > 0) {
+      const seconds = this.lateTime;
+      this.lateTime = 0;
+      this.tick(seconds);
+      if (this.finished || this.waiting) return;
+    }
+    // A line that wasn't an answer to a menu the player could cancel is a command (Core's ShowMenu).
+    const element = this.world.get("game");
+    const next = element ? this.vm.readSync(element, "nextinput") : null;
+    if (element && isText(next)) {
+      this.vm.setAttribute(element, "nextinput", null);
+      this.input(plainText(next));
+    }
   }
 
   /** Evaluate an expression against the world, for walkthrough asserts. */
@@ -620,10 +738,15 @@ export function codeHash(files: SourceText[]): string {
   return hash53(files.map((f) => `${f.path}\u0000${f.text}`).join("\u0000")).toString(16).padStart(14, "0");
 }
 
-/** Load a game from source text: Core first, then the game's own files. */
+/** Whether a file belongs to one of the game's libraries: libraries/<name>/... */
+const inLibrary = (path: string) => /^libraries[\\/][^\\/]+[\\/]/.test(path);
+
+/** Load a game from source text: Core first, then its libraries' files, then its own. */
 export function loadGameWithCore(meta: Record<string, unknown>, files: SourceText[], core: SourceText[], options: GameOptions = {}): Game {
   const loader = new Loader();
-  for (const [list, origin] of [[core, "core"], [files, "game"]] as const) {
+  const libraries = files.filter((f) => inLibrary(f.path));
+  const own = files.filter((f) => !inLibrary(f.path));
+  for (const [list, origin] of [[core, "core"], [libraries, "library"], [own, "game"]] as const) {
     for (const f of list) {
       try {
         loader.addFile(parseFile(f.path, f.text), origin);

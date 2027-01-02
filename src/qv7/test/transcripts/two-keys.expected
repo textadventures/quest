@@ -54,7 +54,7 @@ A bare hall. A door leads north.
 > x door
 A heavy door. It's unlocked.
 > x key
-Which do you mean, the red key or the blue key?
+Which do you mean, the blue key or the red key?
 > undo
 Undo: x key
 [assert:player.parserquestion == null: passed]
