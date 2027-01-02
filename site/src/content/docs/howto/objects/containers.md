@@ -93,7 +93,7 @@ You open it.
 It contains a defibrillator.
 ```
 
-Once the player has the key, `OPEN BOX` on its own does all of that. If you want them to type each step, clear the two options. A lockable door uses the same system, which [Doors, locks and keys](/howto/rooms/doors) explains in full.
+Once the player has the key, `OPEN BOX` on its own does all of that. The player can also name the key, as in `UNLOCK BOX WITH KEY`. If you want them to type each step, clear the two options. A lockable door uses the same system, which [Doors, locks and keys](/howto/rooms/doors) explains in full.
 
 ## A fridge in the kitchen
 
