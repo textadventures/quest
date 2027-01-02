@@ -16,7 +16,7 @@
   <template name="GoListHeader">Vous pouvez prendre les directions suivantes : </template>
   <template name="And">et</template>
   <template name="Or">ou</template>
-  <template name="NothingToUndo">[La commande "undo" n'est pas disponible tant que nous n'avez pas effectué au moins une action.]</template>
+  <template name="NothingToUndo">[La commande "undo" n'est pas disponible tant que vous n'avez pas effectué au moins une action.]</template>
   <template name="NotCarryingAnything">Vous ne transportez rien.</template>
   <template name="CarryingListHeader">Vous transportez</template>
   <dynamictemplate name="DropSuccessful">"Vous " + object.article + " déposez."</dynamictemplate>
@@ -40,6 +40,7 @@
   <template name="Open">Ouvrir</template>
   <template name="Close">Fermer</template>
   <template name="Eat">Manger</template>
+  <template name="Wear">Porter</template>
   <dynamictemplate name="ObjectNotOpen">"Ce n'est pas ouvert."</dynamictemplate>
   <template name="NeutralGender">il/elle</template>
   <template name="MaleGender">il</template>
@@ -73,7 +74,7 @@
   <dynamictemplate name="ObjectContains">WriteVerb(object, "contenir")</dynamictemplate>
   <dynamictemplate name="ContainerFull">"C'est déjà plein."</dynamictemplate>
   <dynamictemplate name="DisambiguateMenu">"Veuillez choisir l'élément auquel vous faites référence :"</dynamictemplate>
-  <dynamictemplate name="UndoTurn">"Undo: " + text</dynamictemplate>
+  <dynamictemplate name="UndoTurn">"Annulé : " + text</dynamictemplate>
   <template name="LockedExit">Cette voie est bloquée ou verrouillée.</template>
   <dynamictemplate name="DefaultAsk">WriteVerbNegative(object, "répondre") + " pas."</dynamictemplate>
   <dynamictemplate name="DefaultTell">WriteVerbNegative(object, "répondre") + " pas."</dynamictemplate>
@@ -84,8 +85,8 @@
   <dynamictemplate name="AlreadyLocked">"C'est déjà verrouillé."</dynamictemplate>
   <dynamictemplate name="AlreadyUnlocked">"C'est déjà déverrouillé."</dynamictemplate>
   <dynamictemplate name="CannotLockOpen">"Vous ne pouvez pas " + object.article + " verrouiller tant que c'est ouvert."</dynamictemplate>
-  <dynamictemplate name="AlreadySwitchedOn">"C'est déjà allumé."</dynamictemplate>"
-  <dynamictemplate name="AlreadySwitchedOff">"C'est déjà éteint."</dynamictemplate>"
+  <dynamictemplate name="AlreadySwitchedOn">"C'est déjà allumé."</dynamictemplate>
+  <dynamictemplate name="AlreadySwitchedOff">"C'est déjà éteint."</dynamictemplate>
   <dynamictemplate name="SwitchedOn">"Vous l'allumez."</dynamictemplate>
   <dynamictemplate name="SwitchedOff">"Vous l'éteignez."</dynamictemplate>
   <dynamictemplate name="Eaten">"Vous " + object.article + " mangez."</dynamictemplate>
@@ -143,8 +144,8 @@
   <template name="NothingSelectedLabel">(rien n'est sélectionné)</template>
   <template name="TypeHereLabel">Écrivez ici ou cliquez sur les éléments interactifs...</template>
   <template name="ContinueLabel">Continuer...</template>
-  <template templatetype="command" name="go"><![CDATA[^aller au (?<exit>.*)$|^aller (?<exit>.*)$|^(?<exit>nord|est|sud|ouest|nord-est|nord-ouest|sud-est|sud-ouest|dedans|dehors|haut|bas|n|e|s|o|ne|no|se|so|d|h|b)$]]></template>
-  <template templatetype="command" name="lookdir"><![CDATA[^regarder (?<exit>nord|est|sud|ouest|nord-est|nord-ouest|sud-est|sud-ouest|dedans|dehors|haut|bas|n|e|s|o|ne|no|se|so|d|h|b)$]]></template>
+  <template templatetype="command" name="go"><![CDATA[^aller au (?<exit>.*)$|^aller (?<exit>.*)$|^(?<exit>nord|est|sud|ouest|nord-est|nord-ouest|sud-est|sud-ouest|dedans|dehors|haut|bas|n|e|s|o|ne|no|se|so|d|h|b|int|ext)$]]></template>
+  <template templatetype="command" name="lookdir"><![CDATA[^regarder (?<exit>nord|est|sud|ouest|nord-est|nord-ouest|sud-est|sud-ouest|dedans|dehors|haut|bas|n|e|s|o|ne|no|se|so|d|h|b|int|ext)$]]></template>
   <template templatetype="command" name="look">^regarder$</template>
   <verbtemplate name="lookat">regarder</verbtemplate>
   <verbtemplate name="lookat">x</verbtemplate>

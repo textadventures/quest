@@ -72,7 +72,7 @@
   <template name="NeutralPluralGender">Essi</template>
   <template name="MalePluralGender">Loro</template>
   <template name="FemalePluralGender">Loro</template>
-  <template name="NeutralArticle">Un</template>
+  <template name="NeutralArticle">un</template>
   <template name="MaleArticle">lo</template>
   <template name="FemaleArticle">la</template>
   <template name="SelfArticle">te stesso</template>
@@ -90,7 +90,7 @@
   <!-- Modificate da Cordella --> <dynamictemplate name="AlreadyClosed">"Ma " + WriteVerb(object, "essere") + " gia' chius" + GetSuffix (object) + "."</dynamictemplate>
 
   <dynamictemplate name="CantOpen">"Non puoi aprire " + object.article + " " + object.alias + "."</dynamictemplate>
-  <dynamictemplate name="CantClose">"Non puoi chiudere" + object.article + " " + object.alias + "."</dynamictemplate>
+  <dynamictemplate name="CantClose">"Non puoi chiudere " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <dynamictemplate name="OpenSuccessful">"Apri " + object.article + " " + object.alias + "."</dynamictemplate>
   <dynamictemplate name="CloseSuccessful">"Chiudi " + object.article + " " + object.alias + "."</dynamictemplate>
   <template name="CannotDoThat">Non puoi farlo.</template>
@@ -106,26 +106,22 @@
   <dynamictemplate name="UndoTurn">"torna indietro - undo -: " + text</dynamictemplate>
   <template name="LockedExit">Quella via e' bloccata.</template>
   <!-- 2 righe sotto, da vedere -->
-  <dynamictemplate name="DefaultAsk">WriteVerb(object, "do") + " non risponde."</dynamictemplate>
+  <dynamictemplate name="DefaultAsk">"Non risponde."</dynamictemplate>
   <dynamictemplate name="DefaultTell">"Non replica nulla."</dynamictemplate>
   <template name="NoKey">Non hai la chiave.</template>
   <template name="UnlockMessage">Ok, ci riesci.</template>
-  <dynamictemplate name="LockMessage">WriteVerb(object, "essere") + " bloccat" + GetSuffix (object) + " (chius" + GetSuffix (object) + " a chiave )"</dynamictemplate>
-  <!-- questa riga sotto è l'originale, mentre quella sopra l'ho modificata
-  <template name="LockMessage">Bloccato - chiuso a chiave -.</template>
-  -->
 
   <!-- righe sotto sui verbi, da vedere -->
   <dynamictemplate name="LockedObject">WriteVerb(object, "essere") + " chius" + GetSuffix (object) + " a chiave."</dynamictemplate>
   <dynamictemplate name="AlreadyLocked">WriteVerb(object, "essere") + " gia' bloccat" + GetSuffix (object) + " - chiuso a chiave -."</dynamictemplate>
   <dynamictemplate name="AlreadyUnlocked">WriteVerb(object, "essere") + " gia' sbloccat" + GetSuffix (object) + "."</dynamictemplate>
-  <dynamictemplate name="CannotLockOpen">"Non puoi bloccar" + object.article + " quando " + Conjugate(object, "essere") + " apert" + GetSuffix (object) + "."</dynamictemplate>
-  <dynamictemplate name="AlreadySwitchedOn">WriteVerb(object, "essere") + " gia' acces" + GetSuffix (object) + "."</dynamictemplate>"
-  <dynamictemplate name="AlreadySwitchedOff">WriteVerb(object, "essere") + " gia' spent"  + GetSuffix (object) + "."</dynamictemplate>"
-  <dynamictemplate name="SwitchedOn">CapFirst(object.article) + " hai acces" + GetSuffix (object) + "."</dynamictemplate>
-  <dynamictemplate name="SwitchedOff">CapFirst(object.article) + " hai spent" + GetSuffix (object) + "."</dynamictemplate>
+  <dynamictemplate name="CannotLockOpen">"Non puoi bloccare " + object.article + " " + GetDisplayAlias(object) + " quando " + Conjugate(object, "essere") + " apert" + GetSuffix(object) + "."</dynamictemplate>
+  <dynamictemplate name="AlreadySwitchedOn">WriteVerb(object, "essere") + " gia' acces" + GetSuffix (object) + "."</dynamictemplate>
+  <dynamictemplate name="AlreadySwitchedOff">WriteVerb(object, "essere") + " gia' spent"  + GetSuffix (object) + "."</dynamictemplate>
+  <dynamictemplate name="SwitchedOn">"Hai acceso " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
+  <dynamictemplate name="SwitchedOff">"Hai spento " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <template name="DefaultOops">Non c'e' nulla da correggere.</template>
-  <dynamictemplate name="ObjectDoesNotContain">CapFirst(GetDisplayAlias(object1)) + " " + Conjugate(object1, "do") + " non contiene " + GetDisplayAlias(object2) + "."</dynamictemplate>
+  <dynamictemplate name="ObjectDoesNotContain">CapFirst(GetDisplayAlias(object1)) + " non contiene " + GetDisplayAlias(object2) + "."</dynamictemplate>
   <dynamictemplate name="YouLooking">"Stai guardando " + text +"."</dynamictemplate>
 
   <!-- righe sotto aggiunte da Cordella -->
@@ -134,7 +130,7 @@
   <template name="DefaultMultiObjectVerb">Non funziona.</template>
   <template name="MultiObjectVerbMenu">Con che cosa?</template>
   <template name="UseOnMenu">Con che cosa?</template>
-  <template name="GiveToMenu">"Devi specificare a chi vuoi dare" + object.article + object.alias + "."</template>
+  <template name="GiveToMenu">A chi?</template>
   <template name="NoObjectsAvailable">Non vedo come.</template>
 
   <!-- righe sopra aggiunte da Cordella -->
@@ -185,8 +181,8 @@
 
   <!-- Nella riga sotto ho tolto gli "entra ed esci" che noi italiani possiamo inserire come verbi nel gioco (Cordella) -->
 
-  <template templatetype="command" name="go"><![CDATA[^vai (?<exit>.*)$|^(?<exit>nord|est|sud|ovest|nordest|nordovest|sudest|sudovest|dentro|fuori|su|giu|n|e|s|w|ne|nw|se|sw|o|u|d)$]]></template>
-  <template templatetype="command" name="lookdir"><![CDATA[^look (?<exit>nord|est|sud|ovest|nordest|nordovest|sudest|sudovest|dentro|fuori|su|giu|n|e|s|o|ne|no|se|so|o|u|d)$]]></template>
+  <template templatetype="command" name="go"><![CDATA[^vai (?<exit>.*)$|^(?<exit>nord|est|sud|ovest|nordest|nordovest|sudest|sudovest|dentro|fuori|su|giu|n|e|s|w|ne|nw|se|sw|o|no|so|g|d|f)$]]></template>
+  <template templatetype="command" name="lookdir"><![CDATA[^(guarda|look) (?<exit>nord|est|sud|ovest|nordest|nordovest|sudest|sudovest|dentro|fuori|su|giu|n|e|s|o|ne|no|se|so|g|d|f)$]]></template>
 
   <template templatetype="command" name="look">^guarda$|^l$</template>
   <verbtemplate name="lookat">guarda</verbtemplate>
@@ -227,9 +223,9 @@
   <dynamictemplate name="DefaultEat">"Non puoi mangiare " + object.article + " " + object.alias + "."</dynamictemplate>
   <template templatetype="command" name="give"><![CDATA[^dai (?<object1>.*) a (?<object2>.*)$]]></template>
   <!-- riga originale  -->
-  <dynamictemplate name="DefaultGive">"Non " + object2.article + " vuole."</dynamictemplate>
-  <dynamictemplate name="DefaultTellTo">"Non " + WriteVerb (object, "fare") + " niente."</dynamictemplate>
-  <dynamictemplate name="FullInventory">WriteVerb (object, "essere") + " troppo pesant" + object.suffix + " da prendere."</dynamictemplate>
+  <dynamictemplate name="DefaultGive">"Non vuole " + object2.article + " " + GetDisplayAlias(object2) + "."</dynamictemplate>
+  <dynamictemplate name="DefaultTellTo">"Non fa niente."</dynamictemplate>
+  <dynamictemplate name="FullInventory">WriteVerb(object, "essere") + " troppo pesante da prendere."</dynamictemplate>
 
   <!-- riga modificata  <dynamictemplate name="DefaultGive">"Non ha molto senso."</dynamictemplate> -->
 
@@ -292,18 +288,18 @@
   <template name="NothingToDrop">Non hai niente da lasciare.</template>
   <template name="NothingToWear">Non hai niente da indossare.</template>
   <template name="NothingToRemove">Non hai niente da togliere.</template>
-  <dynamictemplate name="ObjectCannotBeStored">"Non puoi metter" + object.gender + " lì."</dynamictemplate>
+  <dynamictemplate name="ObjectCannotBeStored">"Non puoi mettere " + object.article + " " + GetDisplayAlias(object) + " lì."</dynamictemplate>
 
-  <dynamictemplate name="WearSuccessful">object.gender + " indossi."</dynamictemplate>
-  <dynamictemplate name="WearUnsuccessful">"Non puoi indossar" + object.gender + "."</dynamictemplate>
-  <dynamictemplate name="CannotWearIfNotHeld">"Devi prender" + object.gender + " prima di indossar" + object.gender + "."</dynamictemplate>
-  <dynamictemplate name="CannotRemoveIfNotHeld">"Devi prender" + object.gender + " prima di toglier" + object.gender + "."</dynamictemplate>
-  <dynamictemplate name="AlreadyWearing">object.gender + " stai già indossando."</dynamictemplate>
-  <dynamictemplate name="CannotRemoveIfNotWearing">"Non " + object.gender + " stai indossando."</dynamictemplate>
-  <dynamictemplate name="NotRemovable">"Non puoi toglier" + object.gender + "!"</dynamictemplate>
+  <dynamictemplate name="WearSuccessful">"Indossi " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
+  <dynamictemplate name="WearUnsuccessful">"Non puoi indossare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
+  <dynamictemplate name="CannotWearIfNotHeld">"Devi prendere " + object.article + " " + GetDisplayAlias(object) + " prima di poter indossare " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
+  <dynamictemplate name="CannotRemoveIfNotHeld">"Devi prendere " + object.article + " " + GetDisplayAlias(object) + " prima di poter togliere " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
+  <dynamictemplate name="AlreadyWearing">"Stai già indossando " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
+  <dynamictemplate name="CannotRemoveIfNotWearing">"Non stai indossando " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
+  <dynamictemplate name="NotRemovable">"Non puoi togliere " + object.article + " " + GetDisplayAlias(object) + "!"</dynamictemplate>
   <dynamictemplate name="CannotWearOver">"Non puoi indossare ciò sopra " + GetDisplayGarment(object) + "."</dynamictemplate>
   <dynamictemplate name="CannotWearWith">"Non puoi indossare ciò assieme a " + GetDisplayGarment(object) + "."</dynamictemplate>
-  <dynamictemplate name="RemoveSuccessful">"Te " + object.gender + " togli."</dynamictemplate>
+  <dynamictemplate name="RemoveSuccessful">"Ti togli " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <dynamictemplate name="RemoveFirst">"Non puoi toglierti ciò mentre indossi " + GetDisplayGarment(object) + "."</dynamictemplate>
   <template name="Wear">Indossa</template>
   <template name="Remove">Togli</template>
@@ -332,9 +328,9 @@
   <dynamictemplate name="MaxObjectsInInventory">"Non puoi portare altri oggetti."</dynamictemplate>
   <dynamictemplate name="MaxObjectsInContainer">"Non puoi mettere altri oggetti lì dentro."</dynamictemplate>
 
-  <dynamictemplate name="ObjectCannotBeStored">"Non puoi metter" + object.gender + " lì."</dynamictemplate>
-  <dynamictemplate name="CantGive">"Non puoi dar" + object.gender + " via."</dynamictemplate>
-  <dynamictemplate name="Eaten">CapFirst(object.gender) + " mangi."</dynamictemplate>
+  <dynamictemplate name="ObjectCannotBeStored">"Non puoi mettere " + object.article + " " + GetDisplayAlias(object) + " lì."</dynamictemplate>
+  <dynamictemplate name="CantGive">"Non puoi dare via " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
+  <dynamictemplate name="Eaten">"Mangi " + object.article + " " + GetDisplayAlias(object) + "."</dynamictemplate>
   <dynamictemplate name="LookAtDarkness">"È troppo buio per distinguere qualcosa."</dynamictemplate>
 
   <!-- la riga sotto andrebbe eliminata altrimennti confligge con
@@ -380,7 +376,7 @@
   <verbtemplate name="untie">slega</verbtemplate>
   <dynamictemplate name="DefaultUntie">"Non puoi slegare " + object.article + " " + object.alias + "."</dynamictemplate>
   <template templatetype="command" name="useon"><![CDATA[^usa (?<object1>.*) (su|con|sui|sulle|sull'|sugli|sullo|sulla) (?<object2>.*)$]]></template>
-  <dynamictemplate name="DefaultUseOn">"Non puoi usar" + object2.article + " in questo modo."</dynamictemplate>
+  <dynamictemplate name="DefaultUseOn">"Non puoi usare " + object2.article + " " + GetDisplayAlias(object2) + " in questo modo."</dynamictemplate>
   <verbtemplate name="wear">indossa</verbtemplate>
   <verbtemplate name="wear">metti</verbtemplate>
   <verbtemplate name="remove">togli</verbtemplate>
@@ -402,7 +398,6 @@
   <template templatetype="command" name="help">^aiuto$|^\?$</template>
   <template templatetype="command" name="save">^salva$</template>
 
-  <template templatetype="command" name="log_cmd">^(diario|vedi diario|mostra diario)$</template>
   <template templatetype="command" name="transcript_on_cmd">^trascrizione$</template>
   <template templatetype="command" name="transcript_off_cmd">^trascrizione off$|^spegni trascrizione$</template>
   <template templatetype="command" name="view_transcript_cmd">^(vedi|mostra|visualizza|) (la |)trascrizione$</template>
@@ -605,8 +600,10 @@
       return ("i")
     } else if ( DoesInherit (obj, "femaleplural") ) {
       return ("e")
+    } else if ( DoesInherit (obj, "plural") ) {
+      return ("i")
     } else {
-      return ("")
+      return ("o")
     }
   </function>
 

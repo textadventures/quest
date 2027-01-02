@@ -17,9 +17,9 @@
   <template name="NothingToUndo">Niets om ongedaan te maken !</template>
   <template name="NotCarryingAnything">Je draagt niets.</template>
   <template name="CarryingListHeader">Je draagt</template>
-  <dynamictemplate name="DropSuccessful">"Je laat" + object.article + " vallen."</dynamictemplate>
-  <dynamictemplate name="DropUnsuccessful">"Je kan" + object.article + " niet laten vallen."</dynamictemplate>
-  <dynamictemplate name="AlreadyTaken">"Je draagt" + object.article + " al."</dynamictemplate>
+  <dynamictemplate name="DropSuccessful">"Je laat " + object.article + " vallen."</dynamictemplate>
+  <dynamictemplate name="DropUnsuccessful">"Je kan " + object.article + " niet laten vallen."</dynamictemplate>
+  <dynamictemplate name="AlreadyTaken">"Je draagt " + object.article + " al."</dynamictemplate>
   <dynamictemplate name="NotCarrying">"Je draagt " + object.article + " niet."</dynamictemplate>
   <dynamictemplate name="CantUse">"Je kan " + object.article + " niet gebruiken."</dynamictemplate>
   <dynamictemplate name="DefaultSpeakTo">CapFirst(object.gender) + " zegt niets."</dynamictemplate>
@@ -30,6 +30,11 @@
   <template name="SpeakTo">Praat tegen</template>
   <template name="Use">Gebruik</template>
   <template name="Drop">Laat vallen</template>
+  <template name="SwitchOn">Zet aan</template>
+  <template name="SwitchOff">Zet uit</template>
+  <template name="Close">Sluit</template>
+  <template name="Eat">Eet</template>
+  <template name="Wear">Dragen</template>
   <template name="GoTo">Ga naar</template>
   <template name="Go">Ga</template>
   <dynamictemplate name="ObjectNotOpen">CapFirst(object.name) + " is niet open."</dynamictemplate>
@@ -37,8 +42,8 @@
   <template name="MaleGender">hij</template>
   <template name="FemaleGender">zij</template>
   <template name="NeutralArticle">het</template>
-  <template name="MaleArticle">hij</template>
-  <template name="FemaleArticle">zij</template>
+  <template name="MaleArticle">hem</template>
+  <template name="FemaleArticle">haar</template>
   <dynamictemplate name="AlreadyOpen">CapFirst(object.gender) + " is al open."</dynamictemplate>
   <dynamictemplate name="AlreadyClosed">CapFirst(object.gender) + " is al dicht."</dynamictemplate>
   <dynamictemplate name="CantOpen">"Je kan " + object.article + " niet openen."</dynamictemplate>
@@ -54,8 +59,8 @@
   <dynamictemplate name="DisambiguateMenu">"Kies alsjeblieft welke '" + text + "' je bedoelt:"</dynamictemplate>
   <dynamictemplate name="UndoTurn">"Ongedaan maken: " + text</dynamictemplate>
 
-  <template templatetype="command" name="go"><![CDATA[^ga (?<exit>.*)$|^ga (?<exit>.*)$|^(?<exit>noord|oost|zuid|west|noordoost|noordwest|zuidoost|zuidwest|erin|eruit|omhoog|omlaag|n|o|z|w|no|nw|zo|zw|nb|omh|oml)$]]></template>
-  <template templatetype="command" name="lookdir"><![CDATA[^kijk (?<exit>noord|oost|zuid|west|noordoost|noordwest|zuidoost|zuidwest|erin|eruit|omhoog|omlaag|n|o|z|w|no|nw|zo|zw|nb|omh|oml)$]]></template>
+  <template templatetype="command" name="go"><![CDATA[^ga (?<exit>.*)$|^ga (?<exit>.*)$|^(?<exit>noord|oost|zuid|west|noordoost|noordwest|zuidoost|zuidwest|erin|eruit|omhoog|omlaag|n|o|z|w|no|nw|zo|zw|nb|in|uit|omh|oml)$]]></template>
+  <template templatetype="command" name="lookdir"><![CDATA[^kijk (?<exit>noord|oost|zuid|west|noordoost|noordwest|zuidoost|zuidwest|erin|eruit|omhoog|omlaag|n|o|z|w|no|nw|zo|zw|nb|in|uit|omh|oml)$]]></template>
   <template templatetype="command" name="look">^kijk$</template>
   <template name="CompassNW">noordwest</template>
   <template name="CompassN">noord</template>
@@ -77,14 +82,14 @@
   <template name="CompassNEShort">no</template>
   <template name="CompassWShort">w</template>
   <template name="CompassEShort">o</template>
-  <template name="CompassSWShort">zo</template>
+  <template name="CompassSWShort">zw</template>
   <template name="CompassSShort">z</template>
-  <template name="CompassSEShort">zw</template>
+  <template name="CompassSEShort">zo</template>
   <template name="CompassUpShort">omh</template>
   <template name="CompassDownShort">oml</template>
   <template name="CompassInShort">in</template>
   <template name="CompassOutShort">uit</template>
-  <dynamictemplate name="YouLooking">"Je kijkt" + text +"."</dynamictemplate>
+  <dynamictemplate name="YouLooking">"Je kijkt naar " + text + "."</dynamictemplate>
 
   <template name="InventoryLabel">Inventaris</template>
   <template name="PlacesObjectsLabel">Plaatsen en voorwerpen</template>
@@ -113,8 +118,7 @@
   <verbtemplate name="speakto">zeg</verbtemplate>
   <verbtemplate name="open">open</verbtemplate>
   <verbtemplate name="close">sluit</verbtemplate>
-  <dynamictemplate name="YouLooking">"U bent op zoek " + text +"."</dynamictemplate>
-  <template templatetype="command" name="put"><![CDATA[^zet (?<object1>.*) (on|in) (?<object2>.*)$]]></template>
+  <template templatetype="command" name="put"><![CDATA[^zet (?<object1>.*) (op|in) (?<object2>.*)$]]></template>
 
   <verbtemplate name="buy">koop</verbtemplate>
   <dynamictemplate name="DefaultBuy">"Je kan " + object.article + " niet kopen."</dynamictemplate>
@@ -140,7 +144,7 @@
   <verbtemplate name="lie">neer gaan liggen</verbtemplate>
   <dynamictemplate name="DefaultLie">"Je kan niet op " + object.article + " liggen."</dynamictemplate>
   <verbtemplate name="listento">luister naar</verbtemplate>
-  <dynamictemplate name="DefaultListenTo">"Je luistert, maar " + object.article + " maakt geen geluid."</dynamictemplate>
+  <dynamictemplate name="DefaultListenTo">"Je luistert, maar " + object.gender + " maakt geen geluid."</dynamictemplate>
   <verbtemplate name="lock">op slot doen</verbtemplate>
   <dynamictemplate name="DefaultLock">"Je kan " + object.article + " niet op slot doen."</dynamictemplate>
   <verbtemplate name="move">verplaats</verbtemplate>
@@ -148,11 +152,11 @@
   <verbtemplate name="pull">trekken aan</verbtemplate>
   <dynamictemplate name="DefaultPull">"Je kan niet trekken aan " + object.article + "."</dynamictemplate>
   <verbtemplate name="push">duwen</verbtemplate>
-  <dynamictemplate name="DefaultPush">"Je kan de " + object.article + " niet induwen."</dynamictemplate>
+  <dynamictemplate name="DefaultPush">"Je kan " + object.article + " niet induwen."</dynamictemplate>
   <verbtemplate name="read">lees</verbtemplate>
   <dynamictemplate name="DefaultRead">"Je kan " + object.article + " niet lezen."</dynamictemplate>
   <verbtemplate name="search">doorzoeken</verbtemplate>
-  <dynamictemplate name="DefaultSearch">"Je kan niet " + object.article + " doorzoeken."</dynamictemplate>
+  <dynamictemplate name="DefaultSearch">"Je kan " + object.article + " niet doorzoeken."</dynamictemplate>
   <verbtemplate name="show">laten zien</verbtemplate>
   <dynamictemplate name="DefaultShow">"Je kan " + object.article + " niet laten zien."</dynamictemplate>
   <verbtemplate name="sit">zitten op</verbtemplate>
@@ -162,11 +166,11 @@
   <dynamictemplate name="DefaultSit">"Je kan niet zitten op " + object.article + "."</dynamictemplate>
   <verbtemplate name="smell">ruik</verbtemplate>
   <verbtemplate name="smell">snuiven</verbtemplate>
-  <dynamictemplate name="DefaultSmell">"Je ruikt, maar " + object.article + " ruikt niet naar veel."</dynamictemplate>
+  <dynamictemplate name="DefaultSmell">"Je ruikt, maar " + object.gender + " ruikt niet naar veel."</dynamictemplate>
   <verbtemplate name="taste">proef</verbtemplate>
-  <dynamictemplate name="DefaultTaste">"Je kan  " + object.article + " niet proeven."</dynamictemplate>
+  <dynamictemplate name="DefaultTaste">"Je kan " + object.article + " niet proeven."</dynamictemplate>
   <verbtemplate name="throw">gooi</verbtemplate>
-  <dynamictemplate name="DefaultThrow">"Je kan  " + object.article + " niet gooien."</dynamictemplate>
+  <dynamictemplate name="DefaultThrow">"Je kan " + object.article + " niet gooien."</dynamictemplate>
   <verbtemplate name="tie">knopen</verbtemplate>
   <dynamictemplate name="DefaultTie">"Je kan " + object.article + " niet knopen."</dynamictemplate>
   <verbtemplate name="touch">aanraken</verbtemplate>
@@ -183,17 +187,17 @@
   <dynamictemplate name="DefaultUntie">"Je kan " + object.article + " niet losmaken."</dynamictemplate>
   <verbtemplate name="wear">dragen</verbtemplate>
   <dynamictemplate name="DefaultWear">"Je kan " + object.article + " niet dragen."</dynamictemplate>
-  <template templatetype="command" name="listen">^listen$</template>
+  <template templatetype="command" name="listen">^luister$|^listen$</template>
   <template name="DefaultListen">Je kan niet veel horen.</template>
-  <template templatetype="command" name="jump">^jump$</template>
+  <template templatetype="command" name="jump">^spring$|^jump$</template>
   <template name="DefaultJump">Je springt maar er gebeurt niets.</template>
-  <template templatetype="command" name="sitdown">^sit$|^sit down$</template>
+  <template templatetype="command" name="sitdown">^zit$|^ga zitten$|^sit$|^sit down$</template>
   <template name="DefaultSitDown">Geen tijd om nu te zitten.</template>
-  <template templatetype="command" name="liedown">^lie$|^lie down$</template>
+  <template templatetype="command" name="liedown">^lig$|^ga liggen$|^lie$|^lie down$</template>
   <template name="DefaultLieDown">Er is nu geen tijd om te gaan liggen.</template>
-  <template templatetype="command" name="sleep">^sleep$|^rest$</template>
+  <template templatetype="command" name="sleep">^slaap$|^ga slapen$|^rust$|^sleep$|^rest$</template>
   <template name="DefaultSleep">Er is nu geen tijd om te slapen.</template>
-  <template templatetype="command" name="wait">^wait$</template>
+  <template templatetype="command" name="wait">^wacht$|^wait$</template>
   <template name="DefaultWait">De tijd verstrijkt.</template>
   <template templatetype="command" name="xyzzy">^xyzzy$</template>
   <template name="DefaultXyzzy">Verrassend genoeg gebeurt er niets.</template>
