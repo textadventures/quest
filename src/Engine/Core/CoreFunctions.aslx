@@ -596,6 +596,30 @@
     }
   </function>
 
+  <!-- Whether key is one of the keys for a lockable container -->
+  <function name="_IsKeyFor" parameters="object, key" type="boolean"><![CDATA[
+    if (not DoesInherit(object, "container_lockable")) {
+      return (false)
+    }
+    // A game from before containers could have several keys has just a "key"
+    if (HasObject(object, "key")) {
+      if (object.key = key) {
+        return (true)
+      }
+    }
+    if (GetInt(object, "keycount") > 0) {
+      for (x, 1, object.keycount) {
+        keyname = "key" + ToString(x)
+        if (HasObject(object, keyname)) {
+          if (GetAttribute(object, keyname) = key) {
+            return (true)
+          }
+        }
+      }
+    }
+    return (false)
+  ]]></function>
+
   <function name="CreateBiExits" parameters="dir, from, to">
     create exit (dir, from, to)
     create exit (ReverseDirection(dir), to, from)
