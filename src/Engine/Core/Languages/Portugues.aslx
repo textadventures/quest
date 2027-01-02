@@ -585,15 +585,25 @@
 
   <template name="LanguageSpecificObjectTypes">feminine=Inanimate object (feminine); feminineplural=Inanimate object (feminineplural); </template>
 
+  <!-- Before the types, which use them as they're loaded -->
+  <template name="MaleWornModifier">vestido</template>
+  <template name="FemaleWornModifier">vestida</template>
+  <template name="MalePluralWornModifier">vestidos</template>
+  <template name="FemalePluralWornModifier">vestidas</template>
+  <template name="NeutralWornModifier">vestido</template>
+  <template name="NeutralPluralWornModifier">vestidos</template>
+
   <type name="feminine">
     <gender>isso</gender>
     <article>a</article>
+    <wornmodifier>[FemaleWornModifier]</wornmodifier>
     <possessive>dessa</possessive> <!-- https://github.com/textadventures/quest/issues/1175 -->
   </type>
 
   <type name="feminineplural">
     <gender>essas</gender>
     <article>as</article>
+    <wornmodifier>[FemalePluralWornModifier]</wornmodifier>
     <possessive>dessas</possessive> <!-- https://github.com/textadventures/quest/issues/1175 -->
   </type>
 
@@ -761,10 +771,6 @@
   <template name="MalePluralPossessive">deles</template>
   <template name="FemalePluralPossessive">delas</template>
 
-  <template name="MaleWornModifier">vestido</template>
-  <template name="FemaleWornModifier">vestida</template>
-  <template name="MalePluralWornModifier">vestidos</template>
-  <template name="FemalePluralWornModifier">vestidas</template>
 
   <template name="Wear">Vestir</template>
   <verbtemplate name="wear">colocar #object#</verbtemplate>
@@ -794,8 +800,6 @@
   <template name="NothingToDrop">Você não tem nada para largar.</template>
   <template name="NothingToTake">Não há nada aqui para pegar.</template>
   <template name="Nothing">nada</template>
-  <template name="NeutralWornModifier">vestido</template>
-  <template name="NeutralPluralWornModifier">vestidos</template>
   <function name="GetDefaultPrefix" type="string" parameters="obj">
     if (Instr("aeiou", LCase(Left(GetDisplayAlias(obj), 1))) > 0) {
       return ("um")

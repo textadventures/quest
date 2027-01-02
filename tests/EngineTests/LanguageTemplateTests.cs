@@ -242,11 +242,40 @@ public class LanguageTemplateTests
         (await driver.SendCommandAsync("whose")).Skip(1).ShouldBe([expected]);
     }
 
+    // The garment's name has a word in it that also separates the objects of "take (something) from (something)"
+    [TestMethod]
+    [DataRow("English", "remove", "shirt out of time")]
+    [DataRow("Espanol", "quitar", "camisa de dormir")]
+    [DataRow("Francais", "enlever", "chemise de nuit")]
+    [DataRow("Italiano", "togli", "scarpe da ballo")]
+    [DataRow("Portugues", "tirar", "camisa de dormir")]
+    [DataRow("Portugues-Portugal", "tirar", "camisa de dormir")]
+    [DataRow("Romana", "scoți", "pantofi din piele")]
+    public async Task ClothesNamedLikeRemovingFromCanBeRemoved(string language, string verb, string alias)
+    {
+        var driver = await LoadGameAsync(language, $"""
+            <object name="thing">
+              <inherit name="editor_object"/><feature_wearable/><inherit name="wearable"/><alias>{alias}</alias>
+            </object>
+            <command name="dress"><pattern>dress</pattern><script>WearGarment (thing)</script></command>
+            """);
+        driver.StartError.ShouldBeNull();
+        var thing = driver.Model.Elements.Get(ElementType.Object, "thing");
+        await driver.SendCommandAsync("dress");
+        thing.Fields.GetAsType<bool>("worn").ShouldBeTrue();
+        var expected = await driver.Model.Template.GetDynamicTextAsync("RemoveSuccessful", thing);
+
+        (await driver.SendCommandAsync($"{verb} {alias}")).Skip(1).ShouldBe([expected]);
+
+        thing.Fields.GetAsType<bool>("worn").ShouldBeFalse();
+    }
+
     // A language's own types for an object's gender have to set the "(worn)" shown after its name too
     [TestMethod]
     [DataRow("Francais", "feminine", "portée")]
     [DataRow("Italiano", "feminine", "indossata")]
     [DataRow("Greek", "feminineplural", "φορέθηκαν")]
+    [DataRow("Portugues", "feminine", "vestida")]
     [DataRow("Portugues-Portugal", "feminineplural", "vestidas")]
     [DataRow("Romana", "feminin", "purtată")]
     [DataRow("Russian", "skl14", "надета")]
