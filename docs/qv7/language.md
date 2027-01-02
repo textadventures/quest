@@ -187,7 +187,11 @@ What private functions don't solve is a name Core adds in 7.x that a game alread
 
 ### Names of commands and verbs
 
-**Settled (January 2027):** a Core command or verb clashes only with a game's command or verb of the same name, which needs `override`. Any other element can use the name. A game's object called `look` loads, and in the game's scripts `look` means the object, while Core's own scripts still get Core's command.
+**Settled (January 2027):** a Core command or verb clashes only with a game's command or verb of the same name, which needs `override`. Any other element can use the name. A game's object called `look` loads, and in the game's scripts `look` means the object, while Core's own scripts still get Core's command. A library's commands and verbs work the same way. Within one game or library, a name is still used only once, whatever the kinds.
+
+A save knows a command as `command look` and an object as `look`, so it still loads into a newer version that adds an object with a command's name.
+
+A command that adds a form to one of Core's needs a name of its own, or none. The two-keys example's `unlock {object1} with {object2}` is `unlockwith`, since `override command unlock` would replace Core's UNLOCK.
 
 In a rough count of the 21,704 corpus games, about 2% have an object with exactly the name of a Core command or verb, and commands such as `wait`, `sleep`, `help` and `look` account for more of them than verbs do. Scripts rarely need to refer to a command, so the plain name is worth more to the game.
 

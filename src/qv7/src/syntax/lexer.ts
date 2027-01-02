@@ -84,6 +84,8 @@ export class SyntaxError extends Error {
 export class SourceFile {
   path: string;
   text: string;
+  /** Whose file it is, which decides what a name two elements share means in it (World.get). */
+  origin: "core" | "library" | "game" = "game";
   private lineStarts: number[];
 
   constructor(path: string, text: string) {

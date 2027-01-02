@@ -17,27 +17,27 @@
 //
 // On disk a save is a .qvsave file: UTF-8 JSON (SaveFile below).
 
-import type { Game } from "./game.ts";
+import type { Game, OutputLine } from "./game.ts";
 import { Closure, Decimal, Dictionary, GrammarLine, List, Native, RecordValue, RichText, isText, plainText, setOwner } from "./runtime/values.ts";
 import type { RecordType, Value } from "./runtime/values.ts";
 import { GRAMMAR_PART } from "./runtime/grammar.ts";
 import type { Chunk } from "./runtime/compiler.ts";
 import type { AttrSlot, Change, TurnLog } from "./runtime/world.ts";
 import { UNSET } from "./runtime/vm.ts";
-import type { Frame, Iteration, Slot } from "./runtime/vm.ts";
+import type { Frame, Iteration, Slot, Suspended } from "./runtime/vm.ts";
 import { Element } from "./runtime/world.ts";
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
 export interface GameState {
-  /** Changed attributes, by element and attribute name. `{absent: true}` is one that was removed. */
+  /** Changed attributes, by element id (Element.id) and attribute name. `{absent: true}` is one that was removed. */
   attributes: Record<string, Record<string, Json>>;
   /** When each object that has changed parent last did (Element.moved). */
   moved?: Record<string, number>;
   seen: string[];
   random: number;
-  /** Seconds that passed while a script was waiting for input (Game.tick). */
-  lateTime?: number;
+  /** Scripts waiting behind the one that's waiting for an answer (Game.queued). */
+  queued?: Json[];
   status: string;
   waiting: Json;
   frames: Json[];
@@ -81,7 +81,7 @@ function encode(v: Slot): Json {
   if (v instanceof List) return { $list: v.items.map(encode) };
   if (v instanceof Dictionary) return { $dictionary: [...v.map].map(([k, x]) => [k, encode(x)]) };
   if (v instanceof RecordValue) return { $record: v.type.name, fields: [...v.fields].map(([k, x]) => [k, encode(x)]) };
-  if (v instanceof Element) return { $element: v.name };
+  if (v instanceof Element) return { $element: v.id };
   if (v instanceof Closure) return { $closure: v.chunk.id, self: encode(v.self), captures: v.captures.map((c, i) => [captureNames(v.chunk)[i], encode(c)]) };
   if (v instanceof Native) return { $native: v.name, receiver: encode(v.receiver) };
   const it = v as Iteration;
@@ -92,13 +92,23 @@ function encodeSlot(slot: AttrSlot | undefined): Json {
   if (slot === undefined) return { absent: true };
   if (slot.kind === "value") return { value: encode(slot.value) };
   if (slot.kind === "code") return { code: slot.chunk.id, mode: slot.mode };
-  return { alias: slot.element.name, attribute: slot.attribute };
+  return { alias: slot.element.id, attribute: slot.attribute };
 }
 
 function encodeTurn(t: TurnLog): Json {
   const changes = t.changes.map((c: Change): Json =>
-    c.kind === "seen" ? { seen: c.key } : c.kind === "moved" ? { moved: c.element.name, old: c.old } : { element: c.element.name, name: c.name, old: encodeSlot(c.old) });
+    c.kind === "seen" ? { seen: c.key } : c.kind === "moved" ? { moved: c.element.id, old: c.old } : { element: c.element.id, name: c.name, old: encodeSlot(c.old) });
   return { input: t.input, random: t.random, start: !!t.start, discard: !!t.discard, changes };
+}
+
+function encodeSuspended(s: Suspended): { waiting: Json; frames: Json[] } {
+  return {
+    waiting: s.waiting ? { kind: s.waiting.kind, prompt: encode(s.waiting.prompt ?? null) } : null,
+    frames: s.frames.map((f) => ({
+      chunk: f.chunk.id, pc: f.pc, locals: f.locals.map(encode), stack: f.stack.map(encode),
+      self: encode(f.self), onReturn: f.onReturn,
+    })),
+  };
 }
 
 export function saveState(game: Game): GameState {
@@ -112,18 +122,14 @@ export function saveState(game: Game): GameState {
       if (slot?.kind === "code" || slot?.kind === "alias") continue;
       attrs[name] = slot ? encode(slot.value) : { $absent: true };
     }
-    attributes[element.name] = attrs;
+    attributes[element.id] = attrs;
   }
-  const frames = vm.frames.map((f) => ({
-    chunk: f.chunk.id, pc: f.pc, locals: f.locals.map(encode), stack: f.stack.map(encode),
-    self: encode(f.self), onReturn: f.onReturn,
-  }));
   return {
     attributes,
-    moved: Object.fromEntries(game.world.elements.filter((e) => e.moved > 0).map((e) => [e.name, e.moved])),
-    seen: [...game.world.seen], random: vm.random.state, lateTime: game.lateTime, status: vm.status,
-    waiting: vm.waiting ? { kind: vm.waiting.kind, prompt: encode(vm.waiting.prompt ?? null) } : null,
-    frames,
+    moved: Object.fromEntries(game.world.elements.filter((e) => e.moved > 0).map((e) => [e.id, e.moved])),
+    seen: [...game.world.seen], random: vm.random.state, status: vm.status,
+    ...encodeSuspended(vm),
+    queued: game.queued.map((q) => ({ ...encodeSuspended(q), lines: q.lines as unknown as Json })),
     turns: game.world.turns.map(encodeTurn),
   };
 }
@@ -145,7 +151,7 @@ export function loadState(game: Game, state: GameState, sameVersion = true): voi
     return c;
   };
   const element = (name: string) => {
-    const e = game.world.get(name);
+    const e = game.world.withId(name);
     if (!e) throw new Missing(`The saved state refers to an element this game doesn't have (${name})`);
     return e;
   };
@@ -195,7 +201,7 @@ export function loadState(game: Game, state: GameState, sameVersion = true): voi
   };
 
   for (const [name, attrs] of Object.entries(state.attributes)) {
-    const e = game.world.get(name);
+    const e = game.world.withId(name);
     if (!e) {
       if (sameVersion) throw new Error(`The saved state refers to an element this game doesn't have (${name})`);
       continue;
@@ -216,7 +222,7 @@ export function loadState(game: Game, state: GameState, sameVersion = true): voi
   }
 
   for (const [name, moved] of Object.entries(state.moved ?? {})) {
-    const e = game.world.get(name);
+    const e = game.world.withId(name);
     if (e) e.moved = moved;
     game.world.moves = Math.max(game.world.moves, moved);
   }
@@ -238,15 +244,23 @@ export function loadState(game: Game, state: GameState, sameVersion = true): voi
   }));
   game.world.seen = new Set(state.seen);
   vm.random.state = state.random;
-  game.lateTime = state.lateTime ?? 0;
   vm.status = state.status as typeof vm.status;
-  const waiting = state.waiting as { kind: string; prompt: Json } | null;
-  vm.waiting = waiting ? { kind: waiting.kind, prompt: decode(waiting.prompt) as Value } : null;
-  vm.frames = (state.frames as { [k: string]: Json }[]).map((f): Frame => ({
-    chunk: chunk(f.chunk as string), pc: f.pc as number,
-    locals: (f.locals as Json[]).map(decode), stack: (f.stack as Json[]).map(decode) as Value[],
-    self: decode(f.self) as Value, onReturn: f.onReturn as Frame["onReturn"],
-  }));
+  const suspended = (j: { waiting: Json; frames: Json[] }): Suspended => {
+    const waiting = j.waiting as { kind: string; prompt: Json } | null;
+    return {
+      waiting: waiting ? { kind: waiting.kind, prompt: decode(waiting.prompt) as Value } : null,
+      frames: (j.frames as { [k: string]: Json }[]).map((f): Frame => ({
+        chunk: chunk(f.chunk as string), pc: f.pc as number,
+        locals: (f.locals as Json[]).map(decode), stack: (f.stack as Json[]).map(decode) as Value[],
+        self: decode(f.self) as Value, onReturn: f.onReturn as Frame["onReturn"],
+      })),
+    };
+  };
+  Object.assign(vm, suspended(state));
+  game.queued = (state.queued ?? []).map((j) => {
+    const q = j as { waiting: Json; frames: Json[]; lines: Json };
+    return { ...suspended(q), lines: q.lines as unknown as OutputLine[] };
+  });
 }
 
 // --- .qvsave files ---

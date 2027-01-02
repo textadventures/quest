@@ -318,44 +318,36 @@ command undo
   }
 
 // --- Verbs: commands that do what an attribute of the object says ---
-// Their names end in _verb so that a game can have a command or object called `smell`.
+// A game can still have an object called `smell`, but its own command or verb `smell` replaces this one.
 
-verb read_verb
-  property: "read"
+verb read
   pattern: patterns.read
   defaulttemplate: gametext.DefaultRead
 
-verb speak_verb
-  property: "speak"
+verb speak
   pattern: patterns.speak
   defaulttemplate: gametext.DefaultSpeakTo
 
-verb sit_verb
-  property: "sit"
+verb sit
   pattern: patterns.sit
   defaulttemplate: gametext.DefaultSit
 
-verb smell_verb
-  property: "smell"
+verb smell
   pattern: patterns.smell
   defaulttemplate: gametext.DefaultSmell
 
-verb unlock_verb
-  property: "unlock"
+verb unlock
   pattern: patterns.unlock
   defaulttemplate: gametext.DefaultUnlock
 
-verb turnon_verb
-  property: "turnon"
+verb turnon
   pattern: patterns.turnon
   defaulttemplate: gametext.DefaultTurnOn
 
-verb turnoff_verb
-  property: "turnoff"
+verb turnoff
   pattern: patterns.turnoff
   defaulttemplate: gametext.DefaultTurnOff
 
-verb lookin_verb
-  property: "lookin"
+verb lookin
   pattern: patterns.lookin
   defaulttemplate: gametext.DefaultLookIn

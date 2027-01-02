@@ -376,12 +376,12 @@ A Core element added in 7.x can clash with a game's own element of the same name
 
 **The tutorial game plays** (phase 3, `src/qv7/examples/tutorial-game/`), in the terminal and in the browser. A 123-step walkthrough that tries every part of it gives the same output as the 6.x engine on the original `.aslx`, apart from the recipe card the QV7 version adds (`test/transcripts/tutorial.6x.txt`). The engine and Core gained timers, turn timeouts, verbs, containers, menus, dialogue pages, the score, ASK, TELL, GIVE and USE, and libraries that load before the game.
 
-**Next:** the two items marked to do below, then the rest of phase 3, the standard library and the full language, and then the converter (phase 4), whose games say what else is needed.
+**Next:** the rest of phase 3, the standard library and the full language, and then the converter (phase 4), whose games say what else is needed.
 
-Settled while building it (January 2027). The first two aren't built yet:
+Settled while building it (January 2027):
 
-- **Timers run while a script is waiting for input**, as in 6.x, so a timed question works. A timer that asks a question of its own while another is open waits for its turn. **To do:** the engine holds every timer until the waiting script finishes.
-- **Core's commands and verbs have plain names, and clash only with a game's commands and verbs** ([language.md](language.md#names-of-commands-and-verbs)). **To do:** Core's verbs are called `smell_verb` and so on as a stopgap, and an object called `look` is a load error.
+- **Timers run while a script is waiting for input**, as in 6.x, so a question can be timed. If a timer's script asks something itself while a question is open, its question, and whatever it printed before it, waits until the open one is answered. A timer doesn't run again while its own question is unanswered. A timer can't close the open question: the script that asked checks, once it has an answer, whether it came too late. It can't use `Undo()` then either.
+- **Core's commands and verbs have plain names, and clash only with a game's commands and verbs** ([language.md](language.md#names-of-commands-and-verbs)).
 - **A line that isn't one of a menu's options cancels the menu**, if it can be cancelled: `ShowMenu` returns null, the script carries on, and the line then runs as a command in a turn of its own. In 6.x the callback never runs, so the converter adds a check for null.
 - **What a timer changes belongs to the turn before it**, as in 6.x, so one UNDO takes back both. That includes a timer that runs straight after an UNDO, whose changes 6.x doesn't record.
 
@@ -400,7 +400,7 @@ Four [open questions](#open-questions) need settling soon: the renamed words bef
 - The command parser is written in QV7 as part of Core, at under 2 ms a turn with 200 objects in scope in Node and about 1.3 ms in Chromium.
 - Saving, loading, restarting and undo work, including mid-question, with saves loading into newer versions of a game.
 - The panes, location, status, links and interface settings match 6.x's look, apart from the settings 6.2 added, such as the pane heading colours and the order of the panes.
-- Checks: `npm test` in `src/qv7` (57 tests), and the `qv7-*` specs in `tests/e2e/wasmplayer/`.
+- Checks: `npm test` in `src/qv7` (64 tests), and the `qv7-*` specs in `tests/e2e/wasmplayer/`.
 
 Smaller items left over from the slice, to pick up as they're needed: interface settings that name files, the map, themes, mid-game colour changes, and a game's own stylesheets and JavaScript. textadventures.co.uk needs to accept and list `.qvg` uploads before QV7 games can be published there.
 

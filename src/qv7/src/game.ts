@@ -19,10 +19,10 @@ import type { Chunk } from "./runtime/compiler.ts";
 import { natives, methods } from "./runtime/stdlib.ts";
 import { Closure, Decimal, Dictionary, GrammarLine, List, RecordType, RichText, equals, isText, plainText, setOwner, toPlain } from "./runtime/values.ts";
 import type { TextSegment, Value } from "./runtime/values.ts";
-import { VM } from "./runtime/vm.ts";
-import type { Output } from "./runtime/vm.ts";
-import { Element, World } from "./runtime/world.ts";
-import type { AttrSlot, Origin } from "./runtime/world.ts";
+import { ScriptError, VM } from "./runtime/vm.ts";
+import type { Output, Suspended } from "./runtime/vm.ts";
+import { Element, World, isCommandKind, loadsBefore } from "./runtime/world.ts";
+import type { AttrSlot, Origin, RuntimeKind } from "./runtime/world.ts";
 import { parsePattern } from "./runtime/grammar.ts";
 import type { Pattern } from "./runtime/grammar.ts";
 
@@ -112,8 +112,41 @@ class Loader {
     return `${key}#${n}`;
   }
 
+  /**
+   * Make sure an element can have this name, and report it if not. Core,
+   * then libraries, then the game load: a later one can replace an earlier
+   * one's element with `override`. An earlier one's command or verb only
+   * clashes with another command or verb, and anything else can share its name.
+   */
+  private claimName(name: string, kind: RuntimeKind, override: boolean, source: SourceFile, start: number): boolean {
+    const shares = (e: Element) => isCommandKind(e.kind) && !isCommandKind(kind) && loadsBefore(e.origin, source.origin);
+    const all = this.world.named(name);
+    const existing = all.filter((e) => !shares(e)).pop();
+    const owner = (e: Element) => (e.origin === "core" ? "Core" : `a library (${e.where})`);
+    if (!existing) {
+      if (!override) return true;
+      const shared = all[0];
+      this.error(source, start, shared
+        ? `'override' isn't needed: '${name}' is a ${shared.kind} in ${owner(shared)}, and ${kind} ${name} doesn't replace it`
+        : `'override' but neither Core nor a library has an element called '${name}'`);
+      return false;
+    }
+    if (!loadsBefore(existing.origin, source.origin)) {
+      this.error(source, start, `'${name}' is defined twice`);
+      return false;
+    }
+    if (!override) {
+      this.error(source, start, `'${name}' is already defined by ${owner(existing)}. To replace it, write 'override ${kind} ${name}'`);
+      return false;
+    }
+    this.world.remove(existing);
+    this.pending = this.pending.filter((p) => p.element !== existing);
+    return true;
+  }
+
   addFile(file: ParsedFile, origin: Origin): void {
     const source = new SourceFile(file.path, file.source);
+    source.origin = origin;
     for (const node of file.elements) {
       if (EDITOR_ELEMENTS.has(node.kind)) continue; // only the editor reads these
       let name = node.name;
@@ -122,30 +155,13 @@ class Loader {
 
       if (node.kind === "strings") {
         // Strings merge entry by entry, with no override (tutorial draft, translated text).
-        const existing = this.world.get(name);
-        if (existing && existing.kind === "strings") {
+        const existing = this.world.named(name).find((e) => e.kind === "strings");
+        if (existing) {
           this.pending.push({ element: existing, node, file, source });
           continue;
         }
       }
-      const existing = this.world.get(name);
-      if (existing) {
-        // Core, then libraries, then the game: a later one can replace an earlier one's element.
-        const earlier = existing.origin !== origin;
-        const owner = existing.origin === "core" ? "Core" : `a library (${existing.where})`;
-        if (earlier && node.override) {
-          this.world.remove(existing);
-          this.pending = this.pending.filter((p) => p.element !== existing);
-        } else if (earlier) {
-          this.error(source, node.start, `'${name}' is already defined by ${owner}. To replace it, write 'override ${node.kind} ${name}'`);
-          continue;
-        } else {
-          this.error(source, node.start, `'${name}' is defined twice`);
-          continue;
-        }
-      } else if (node.override) {
-        this.error(source, node.start, `'override' but neither Core nor a library has an element called '${name}'`);
-      }
+      if (!this.claimName(name, node.kind, !!node.override, source, node.start)) continue;
 
       const element = new Element(name, node.kind === "room" ? "object" : node.kind, origin);
       const at = source.position(node.start);
@@ -159,10 +175,7 @@ class Loader {
         const exitElement = new Element(exit.as ?? `${name}/${exit.direction}`, "exit", origin);
         const at = source.position(exit.start);
         exitElement.where = `${source.path}:${at.line}:${at.column}`;
-        if (this.world.get(exitElement.name)) {
-          this.error(source, exit.start, `'${exitElement.name}' is defined twice`);
-          continue;
-        }
+        if (!this.claimName(exitElement.name, "exit", false, source, exit.start)) continue;
         this.world.add(exitElement);
         exitElement.attrs.set("alias", { kind: "value", value: exit.direction });
         exitElement.attrs.set("parent", { kind: "value", value: element });
@@ -174,7 +187,7 @@ class Loader {
   }
 
   private link(element: Element, attribute: string, target: string, source: SourceFile, offset: number): void {
-    const found = this.world.get(target);
+    const found = this.world.get(target, source.origin);
     if (!found) this.error(source, offset, `There's no element called '${target}'`);
     else element.attrs.set(attribute, { kind: "value", value: found });
   }
@@ -188,7 +201,7 @@ class Loader {
         continue;
       }
       for (const typeName of node.types) {
-        const type = this.world.get(typeName);
+        const type = this.world.get(typeName, source.origin);
         if (!type || type.kind !== "type") this.error(source, node.start, `'${typeName}' isn't a type`);
         else element.types.push(type);
       }
@@ -266,7 +279,7 @@ class Loader {
 
   private attribute(p: Pending, attr: AttributeNode): void {
     const { element, source } = p;
-    const id = `${element.name}.${attr.name}`;
+    const id = `${element.id}.${attr.name}`;
     const set = (slot: AttrSlot) => element.attrs.set(attr.name, slot);
     switch (attr.kind) {
       case "flag":
@@ -390,7 +403,7 @@ class Loader {
   /** A strings entry's plain value, for a reference to one in a list. */
   private entryValue(p: Pending, ref: Extract<Expr, { kind: "member" }>): Value {
     const tableName = ref.object.kind === "name" ? ref.object.name : "";
-    const slot = this.world.get(tableName)?.attrs.get(ref.name);
+    const slot = this.world.get(tableName, p.source.origin)?.attrs.get(ref.name);
     if (slot?.kind === "value") return slot.value;
     this.error(p.source, ref.start, slot
       ? `${tableName}.${ref.name} is computed, so it can't go in a list value`
@@ -413,7 +426,7 @@ class Loader {
           if (e.parts.every((x) => x.kind === "text")) return e.parts.map((x) => (x.kind === "text" ? x.text : "")).join("");
           return undefined;
         case "name": {
-          const found = this.world.get(e.name);
+          const found = this.world.get(e.name, p.source.origin);
           if (!found) {
             this.error(p.source, e.start, `There's no element called '${e.name}'`);
             return null;
@@ -461,7 +474,7 @@ class Loader {
         this.error(p.source, expr.start, "Only one dot is allowed in a reference");
         return null;
       }
-      const target = this.world.get(expr.object.name);
+      const target = this.world.get(expr.object.name, p.source.origin);
       if (!target) {
         this.error(p.source, expr.start, `There's no element called '${expr.object.name}'`);
         return null;
@@ -479,7 +492,7 @@ class Loader {
     const known = natives();
     for (const chunk of this.chunks) {
       for (const g of chunk.globals) {
-        if (!this.world.get(g.name) && !known.has(g.name)) {
+        if (!this.world.get(g.name, chunk.file.origin) && !known.has(g.name)) {
           this.errors.push(new SyntaxError(chunk.file, g.offset, `Unknown name '${g.name}'`).message);
         }
       }
@@ -532,6 +545,11 @@ export interface GameOptions {
   seed?: number;
 }
 
+/** A script that's waiting behind another to ask the player something. */
+export interface QueuedQuestion extends Suspended {
+  lines: OutputLine[];
+}
+
 export class Game {
   world: World;
   vm: VM;
@@ -559,10 +577,12 @@ export class Game {
   }
 
   /**
-   * Seconds of game time that passed while a script was waiting for input.
-   * Timers don't run then, since the script isn't finished: they catch up when it is.
+   * Timers' scripts that asked the player something while another script was
+   * already waiting for an answer. Each has its turn once the open question is
+   * answered, and what it has printed is held until then, so the player only
+   * ever sees one question at a time.
    */
-  lateTime = 0;
+  queued: QueuedQuestion[] = [];
 
   get finished(): boolean {
     return this.vm.status === "finished";
@@ -669,37 +689,69 @@ export class Game {
 
   /**
    * Some seconds of game time have passed: run the timers that are due (Core's
-   * TimePasses). What they change belongs to the last turn, so undoing it takes
-   * them back too.
+   * TimePasses and RunTimer), even if a script is waiting for input. What they
+   * change belongs to the last turn, so undoing it takes them back too.
    */
   tick(seconds: number): void {
-    if (this.finished || !this.world.get("TimePasses")) return;
-    if (this.waiting) {
-      this.lateTime += seconds;
-      return;
+    if (this.finished) return;
+    const due = this.callCore("TimePasses", [seconds]);
+    if (!(due instanceof List)) return;
+    for (const timer of due.items) {
+      // One whose own question is still open doesn't run again until it's answered.
+      if (this.isRunning(timer)) continue;
+      const args = [timer];
+      if (this.waiting) {
+        const from = this.lines.length;
+        const asked = this.vm.runAside(this.vm.global("RunTimer"), args);
+        if (asked) this.queued.push({ ...asked, lines: this.lines.splice(from) });
+      } else {
+        this.vm.schedule(this.vm.global("RunTimer"), args);
+        this.vm.run();
+      }
+      if (this.finished) break;
     }
-    this.vm.schedule(this.vm.global("TimePasses"), [seconds]);
-    this.vm.run();
     this.afterScripts();
+  }
+
+  /** Whether a timer's script has started and not finished, since it's waiting for an answer. */
+  private isRunning(timer: Value): boolean {
+    return [this.vm.frames, ...this.queued.map((q) => q.frames)]
+      .some((frames) => frames.some((f) => f.chunk.id === "RunTimer" && f.locals[0] === timer));
+  }
+
+  /** Call one of Core's functions, reporting an error in it as a script's. Null if it fails or there isn't one. */
+  private callCore(name: string, args: Value[]): Value {
+    if (!this.world.get(name)) return null;
+    try {
+      return this.vm.callSync(this.vm.global(name), args);
+    } catch (e) {
+      if (!(e instanceof ScriptError)) throw e;
+      this.lines.push({ kind: "error", text: `Error: ${e.message}` });
+      return null;
+    }
   }
 
   /** How many seconds until a timer is due, or 0 if none is running: when the host should next call tick. */
   nextTick(): number {
-    if (this.finished || this.waiting || !this.world.get("TimeUntilNextTimer")) return 0;
-    return this.vm.callSync(this.vm.global("TimeUntilNextTimer"), []) as number;
+    if (this.finished) return 0;
+    return (this.callCore("TimeUntilNextTimer", []) as number | null) ?? 0;
   }
 
   /** Once the scripts have finished: what couldn't happen while one was waiting. */
   private afterScripts(): void {
     this.sendInterface();
     // `finish` stops the turn before its end, so show what the game ended with (the final score, say).
-    if (this.finished) this.updateInterface();
-    if (this.finished || this.waiting) return;
-    if (this.lateTime > 0) {
-      const seconds = this.lateTime;
-      this.lateTime = 0;
-      this.tick(seconds);
-      if (this.finished || this.waiting) return;
+    if (this.finished) {
+      this.queued = [];
+      this.updateInterface();
+      return;
+    }
+    if (this.waiting) return;
+    const question = this.queued.shift();
+    if (question) {
+      this.vm.reopen(question);
+      this.lines.push(...question.lines);
+      return;
     }
     // A line that wasn't an answer to a menu the player could cancel is a command (Core's ShowMenu).
     const element = this.world.get("game");

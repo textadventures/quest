@@ -45,7 +45,7 @@ type key
   // the whole reading, so it can look at object1 while ranking object2.
   disambiguate(candidates, command, slot, reading) {
     target = reading.slots["object1"]?.value
-    if (command == unlock and slot == "object2" and target != null) {
+    if (command == unlockwith and slot == "object2" and target != null) {
       for (c in candidates) {
         if (c.object == this and this.fits == target) {
           c.rank += 1
@@ -68,7 +68,7 @@ object door in hall
   locked
   look: "A heavy door. {either this.locked: It's locked. | It's unlocked.}"
 
-command unlock
+command unlockwith
   pattern: p"unlock {object1} with {object2}"
   unresolved: "Unlock what with what?"
   script {

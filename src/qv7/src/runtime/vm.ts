@@ -24,7 +24,7 @@ import {
 } from "./values.ts";
 import type { Container, TextSegment, Value } from "./values.ts";
 import { Element, World } from "./world.ts";
-import type { AttrSlot, Change, TurnLog } from "./world.ts";
+import type { AttrSlot, Change, Origin, TurnLog } from "./world.ts";
 import { grammarAlternatives } from "./grammar.ts";
 
 /** Returned by attribute reads that pushed a frame to compute the value. */
@@ -107,6 +107,12 @@ export class Random {
   }
 }
 
+/** A script waiting for input, set aside. */
+export interface Suspended {
+  frames: Frame[];
+  waiting: VM["waiting"];
+}
+
 export type Status = "idle" | "running" | "waiting" | "finished";
 
 export class VM {
@@ -123,6 +129,8 @@ export class VM {
   chunks = new Map<string, Chunk>();
   private hostResult: Value = null;
   private nested = 0;
+  /** Whether a script is running while another waits for input (runAside). */
+  private aside = false;
   /** Above 0 while the parser resolves a command: changing the world or printing is an error. */
   readOnly = 0;
 
@@ -190,6 +198,42 @@ export class VM {
     this.waiting = null;
     this.frames[this.frames.length - 1].stack.push(value);
     this.run();
+  }
+
+  /**
+   * Run a script to one side of the one that's waiting for input, which stays
+   * as it was. If this one comes to wait for input too, it's returned, to
+   * reopen() once the first has finished.
+   */
+  runAside(callee: Value, args: Value[]): Suspended | null {
+    if (this.status !== "waiting") throw new Error("Nothing is waiting for input");
+    const open: Suspended = { frames: this.frames, waiting: this.waiting };
+    this.frames = [];
+    this.waiting = null;
+    this.status = "idle";
+    this.aside = true;
+    try {
+      this.schedule(callee, args);
+      this.run();
+    } finally {
+      this.aside = false;
+    }
+    // It ended the game, and the waiting script with it.
+    if (this.finishedGame()) return null;
+    const asked = this.waiting ? { frames: this.frames, waiting: this.waiting } : null;
+    this.reopen(open);
+    return asked;
+  }
+
+  private finishedGame(): boolean {
+    return this.status === "finished";
+  }
+
+  /** Go back to waiting for a question that was set aside. */
+  reopen(question: Suspended): void {
+    this.frames = question.frames;
+    this.waiting = question.waiting;
+    this.status = "waiting";
   }
 
   /** Call a script from host code and return its result. It can't suspend. */
@@ -313,7 +357,7 @@ export class VM {
         frame.locals[a as number] = stack.pop()!;
         return;
       case "GLOBAL":
-        stack.push(this.global(a as string));
+        stack.push(this.global(a as string, frame.chunk.file.origin));
         return;
       case "THIS":
         stack.push(frame.self);
@@ -408,7 +452,7 @@ export class VM {
       }
       case "IS": {
         const v = stack.pop()!;
-        const type = this.world.get(a as string);
+        const type = this.world.get(a as string, frame.chunk.file.origin);
         if (type?.recordType) {
           stack.push(v instanceof RecordValue && v.type === type.recordType);
           return;
@@ -520,8 +564,9 @@ export class VM {
 
   // --- Names and attributes ---
 
-  global(name: string): Value {
-    const element = this.world.get(name);
+  /** What a name means in a script of the game's, a library's or Core's. */
+  global(name: string, from: Origin = "game"): Value {
+    const element = this.world.get(name, from);
     if (element) {
       if (element.kind === "function") {
         const slot = element.attrs.get("script")!;
@@ -764,6 +809,8 @@ export class VM {
    */
   undo(): string | null {
     this.guardWrite("Undo");
+    // The waiting script is in the middle of the turn that would be undone.
+    if (this.aside) this.fail("Undo isn't allowed while another script is waiting for an answer");
     const turns = this.world.turns;
     const previous = turns[turns.length - 2];
     if (!previous || previous.start) {

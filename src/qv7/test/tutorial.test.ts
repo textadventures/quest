@@ -136,14 +136,138 @@ test("a timer runs each interval, catches up once, and stops", () => {
   assert.deepEqual(tick(game, 100), []);
 });
 
-test("a timer waits for a script that's waiting for input, then catches up", () => {
-  const game = start(TIMER);
-  game.input("start");
+const WAITING = `
+timer bell
+  interval: 10
+  script {
+    msg("Ding.")
+    player.dings = (player.dings ?? 0) + 1
+  }
+timer bomb
+  interval: 10
+  script {
+    msg("Too late!")
+    player.toolate: true
+    DisableTimer(bomb)
+  }
+timer guard
+  interval: 10
+  script {
+    player.guards = (player.guards ?? 0) + 1
+    msg("A guard looks in.")
+    answer = GetInput()
+    msg("You tell the guard {answer}.")
+  }
+timer last
+  interval: 10
+  script {
+    msg("You nod off.")
+    finish
+  }
+timer broken
+  interval: 10
+  script {
+    error("Broken.")
+  }
+timer rewind
+  interval: 10
+  script {
+    Undo()
+  }
+command
+  pattern: p"start {name: text}"
+  script {
+    EnableTimer(GetObject(name))
+  }
+command
+  pattern: p"ask"
+  script {
+    answer = GetInput()
+    if (player.toolate) {
+      msg("The bomb has gone off.")
+    }
+    else {
+      msg("You said {answer}.")
+    }
+  }
+`.replace("player.toolate: true", "player.toolate = true");
+
+function waiting(...timers: string[]): Game {
+  const game = start(WAITING);
+  for (const t of timers) game.input(`start ${t}`);
   game.input("ask");
-  assert.deepEqual(tick(game, 12), []);
-  assert.deepEqual(text(reload(game, TIMER)), []);
-  const loaded = reload(game, TIMER);
-  for (const g of [game, loaded]) assert.deepEqual(play(g, "yes"), ["You said yes.", "Ding."]);
+  game.takeOutput();
+  assert.ok(game.waiting);
+  return game;
+}
+
+test("a timer runs while a script waits for input, so a question can be timed", () => {
+  const game = waiting("bomb");
+  assert.equal(game.nextTick(), 10);
+  assert.deepEqual(tick(game, 9), []);
+  const loaded = reload(game, WAITING);
+  for (const g of [game, loaded]) {
+    assert.deepEqual(tick(g, 1), ["Too late!"]);
+    assert.ok(g.waiting);
+    assert.deepEqual(play(g, "red wire"), ["The bomb has gone off."]);
+    // It was all part of the turn that asked.
+    assert.deepEqual(play(g, "undo"), ["Undo: ask"]);
+    assert.equal(g.evaluate("player.toolate == null"), true);
+  }
+});
+
+test("a timer keeps running for as long as a question is open", () => {
+  const game = waiting("bell");
+  for (let i = 0; i < 3; i++) assert.deepEqual(tick(game, 10), ["Ding."]);
+  assert.deepEqual(play(game, "yes"), ["You said yes."]);
+  assert.equal(game.evaluate("player.dings"), 3);
+});
+
+test("a timer that asks something while a question is open has its turn when that's answered", () => {
+  const game = waiting("guard", "bell");
+  // The guard's question, and what comes before it, are held. The other timer still runs.
+  assert.deepEqual(tick(game, 10), ["Ding."]);
+  // It doesn't ask again while its first question is unanswered.
+  assert.deepEqual(tick(game, 10), ["Ding."]);
+  assert.equal(game.evaluate("player.guards"), 1);
+  const loaded = reload(game, WAITING);
+  for (const g of [game, loaded]) {
+    assert.deepEqual(play(g, "yes"), ["You said yes.", "A guard looks in."]);
+    assert.ok(g.waiting);
+    // Now that it's the open question, it still doesn't run again.
+    assert.deepEqual(tick(g, 10), ["Ding."]);
+    assert.deepEqual(play(g, "nothing"), ["You tell the guard nothing."]);
+    assert.equal(g.waiting, false);
+    assert.deepEqual(tick(g, 10), ["Ding.", "A guard looks in."]);
+  }
+});
+
+test("a line that cancels a menu waits for a timer's question, and then runs", () => {
+  const game = start(`${WAITING}object cake in hall\ncommand\n  pattern: p"choose"\n  script {\n    ShowMenu("Which?", [cake], true)\n  }\n`);
+  game.input("start guard");
+  game.input("choose");
+  tick(game, 10);
+  assert.deepEqual(play(game, "start bell"), ["A guard looks in."]);
+  assert.equal(game.evaluate("bell.enabled"), false);
+  assert.deepEqual(play(game, "nothing"), ["You tell the guard nothing."]);
+  assert.equal(game.evaluate("bell.enabled"), true);
+});
+
+test("a timer can end the game, fail or try to undo while a script waits", () => {
+  const over = waiting("guard", "last");
+  assert.deepEqual(tick(over, 10), ["You nod off."]);
+  assert.ok(over.finished);
+  assert.equal(over.waiting, false);
+  assert.equal(over.nextTick(), 0);
+  assert.deepEqual(play(over, "yes"), []);
+
+  for (const [timer, message] of [["broken", /Broken\./], ["rewind", /Undo isn't allowed/]] as const) {
+    const game = waiting(timer);
+    const out = tick(game, 10);
+    assert.equal(out.length, 1);
+    assert.match(out[0], message);
+    assert.deepEqual(play(game, "yes"), ["You said yes."]);
+  }
 });
 
 test("a timer is saved, and what it did is undone with the turn before it", () => {
@@ -408,7 +532,6 @@ verb polish
 verb stroke
   property: "ring"
   defaulttemplate: gametext.CantUse
-// Core's verbs leave their names to the game.
 object smell in hall
 `);
   assert.deepEqual(play(game, "ring bell"), ["Ding dong."]);
@@ -422,6 +545,71 @@ object smell in hall
     () => fresh('verb hit\n  pattern: p"hit {target}"\n'),
     (e: unknown) => e instanceof LoadError && /A verb's pattern needs \{object\} and no other slot/.test(e.message),
   );
+});
+
+test("a command or verb of Core's only clashes with a game's command or verb", () => {
+  const source = `
+object look in hall
+  alias: "knowing look"
+object smell in hall
+object note in hall
+  look: "It says hello."
+exit_holder: "x"
+command
+  pattern: p"which"
+  script {
+    msg("{TypeOf(look)} {look.alias} {GetObject("smell").alias ?? "none"} {look.parent == hall}")
+  }
+`.replace('exit_holder: "x"\n', "");
+  const game = start(source);
+  assert.deepEqual(play(game, "which"), ["object knowing look none true"]);
+  assert.equal(game.evaluate("look.alias"), "knowing look");
+  // Core's own are still there, and mean Core's in Core's scripts.
+  assert.equal(play(game, "look")[0], "You are in a hall.");
+  assert.deepEqual(play(game, "smell note"), ["You sniff, but it doesn't smell of much."]);
+  assert.equal(game.world.get("look", "core")?.kind, "command");
+  assert.equal(game.world.get("smell", "core")?.kind, "verb");
+
+  for (const [own, message] of [
+    ['command look\n  pattern: p"gaze"\n  script {\n  }\n', /'look' is already defined by Core\. To replace it, write 'override command look'/],
+    ['command smell\n  pattern: p"sniff"\n  script {\n  }\n', /'smell' is already defined by Core/],
+    ["override object look in hall\n", /'override' isn't needed: 'look' is a command in Core, and object look doesn't replace it/],
+    ['object pong in hall\nverb pong\n', /'pong' is defined twice/],
+    ['object look in hall\noverride command look\n  pattern: p"look"\n  script {\n  }\n', /'look' is defined twice/],
+    ["object CapFirst in hall\n", /'CapFirst' is already defined by Core/],
+  ] as const) {
+    assert.throws(() => fresh(own), (e: unknown) => e instanceof LoadError && message.test(e.message), own);
+  }
+  const gaze = start('override command look\n  pattern: p"look"\n  script {\n    msg("You gaze.")\n  }\n');
+  assert.deepEqual(play(gaze, "look"), ["You gaze."]);
+});
+
+test("a library's command shares its name as Core's does", () => {
+  const library = {
+    path: "libraries/tools/tools.qv",
+    text: 'command whistle\n  pattern: p"whistle"\n  blown: 0\n  script {\n    whistle.blown += 1\n    msg("{TypeOf(whistle)} {whistle.blown}")\n  }\n',
+  };
+  const game = start('object whistle in hall\n  blown: "never"\n', [library]);
+  assert.deepEqual(play(game, "whistle"), ["object 1"]);
+  assert.equal(game.evaluate("whistle.blown"), "never");
+});
+
+test("a save keeps a command apart from an object with its name, even one a newer version adds", () => {
+  const command = 'command count\n  pattern: p"count"\n  n: 0\n  script {\n    this.n += 1\n    msg("{this.n}")\n  }\n';
+  const library = { path: "libraries/counting/count.qv", text: command };
+  const old = start("", [library]);
+  assert.deepEqual(play(old, "count"), ["1"]);
+  const bytes = makeSave(old, "");
+  const newer = fresh("object count in hall\n  n: 50\n", "1.1", [library]);
+  assert.equal(loadSave(newer, bytes).ok, true);
+  assert.deepEqual(play(newer, "count"), ["2"]);
+  assert.equal(newer.evaluate("count.n"), 50);
+  // And with both changed.
+  newer.input("undo");
+  const again = fresh("object count in hall\n  n: 50\n", "1.1", [library]);
+  assert.equal(loadSave(again, makeSave(newer, "")).ok, true);
+  assert.deepEqual(play(again, "count"), ["2"]);
+  assert.equal(again.evaluate("count.n"), 50);
 });
 
 test("libraries load before the game, which needs override to replace what they define", () => {

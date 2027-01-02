@@ -22,6 +22,19 @@ export type RuntimeKind = ElementKind | "exit";
 /** Core, a library in the game's libraries/ folder, or the game's own files. */
 export type Origin = "core" | "library" | "game";
 
+/** The order they load in. */
+const LOAD_ORDER: Record<Origin, number> = { core: 0, library: 1, game: 2 };
+
+/** Whether one origin loads before another, so the other can replace or share its names. */
+export function loadsBefore(a: Origin, b: Origin): boolean {
+  return LOAD_ORDER[a] < LOAD_ORDER[b];
+}
+
+/** Commands and verbs, which are one kind as far as names go: verbs are commands too. */
+export function isCommandKind(kind: RuntimeKind): boolean {
+  return kind === "command" || kind === "verb";
+}
+
 /** One change to the world, with what it replaced, so undo can put it back. */
 export type Change =
   | { kind: "attr"; element: Element; name: string; old: AttrSlot | undefined }
@@ -69,6 +82,16 @@ export class Element {
     this.origin = origin;
   }
 
+  /**
+   * What saves and compiled code know it by, which is unique. Core's command
+   * `look` can share its name with a game's object (World.get), so a named
+   * command's id says it's a command, whether or not anything shares its name:
+   * a later version of the game might. An unnamed one's name already does.
+   */
+  get id(): string {
+    return isCommandKind(this.kind) && /^\w+$/.test(this.name) ? `command ${this.name}` : this.name;
+  }
+
   /** The slot for an attribute, from the element itself or the first type that has it. */
   lookup(name: string): { slot: AttrSlot; own: boolean } | null {
     const own = this.attrs.get(name);
@@ -92,7 +115,9 @@ export class Element {
 export class World {
   /** Every element, in load order (docs/qv7/language.md, decision 7). */
   elements: Element[] = [];
-  private byName = new Map<string, Element>();
+  private byId = new Map<string, Element>();
+  /** The elements with each name: one, or a command and something else that loaded after it. */
+  private byName = new Map<string, Element[]>();
   /** `firsttime`, `once` and `notfirst` state, by stable key. */
   seen = new Set<string>();
   /** The undo history: the last turns' change logs, newest last. */
@@ -112,16 +137,36 @@ export class World {
 
   add(element: Element): void {
     this.elements.push(element);
-    this.byName.set(element.name, element);
+    this.byId.set(element.id, element);
+    this.byName.set(element.name, [...this.named(element.name), element]);
   }
 
   remove(element: Element): void {
     this.elements = this.elements.filter((e) => e !== element);
-    this.byName.delete(element.name);
+    this.byId.delete(element.id);
+    this.byName.set(element.name, this.named(element.name).filter((e) => e !== element));
   }
 
-  get(name: string): Element | undefined {
-    return this.byName.get(name);
+  /** Every element with this name, in load order. */
+  named(name: string): Element[] {
+    return this.byName.get(name) ?? [];
+  }
+
+  /**
+   * The element a name means, in a script of the game's, a library's or
+   * Core's. A command of Core's can share its name with an object of the
+   * game's: `look` is then the object in the game's scripts, and still the
+   * command in Core's own (docs/qv7/language.md, Names of commands and verbs).
+   */
+  get(name: string, from: Origin = "game"): Element | undefined {
+    const all = this.byName.get(name);
+    if (!all || all.length < 2) return all?.[0];
+    return all.findLast((e) => !loadsBefore(from, e.origin)) ?? all[0];
+  }
+
+  /** The element with this id (Element.id), for loading a save. */
+  withId(id: string): Element | undefined {
+    return this.byId.get(id);
   }
 
   ofKind(...kinds: RuntimeKind[]): Element[] {

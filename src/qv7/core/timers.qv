@@ -24,8 +24,10 @@ function DisableTimer(timer: object) {
   timer.enabled = false
 }
 
-// Called by the engine when time has passed.
-function TimePasses(seconds: int) {
+// Called by the engine when time has passed: moves the clock on, and returns the
+// timers that are due, for the engine to run one at a time (RunTimer). It does
+// that even while a script is waiting for the player's answer.
+function TimePasses(seconds: int): list {
   before = game.timeelapsed
   game.timeelapsed = before + seconds
   due = []
@@ -41,11 +43,14 @@ function TimePasses(seconds: int) {
       }
     }
   }
-  for (t in due) {
-    // One that ran just before it may have stopped it.
-    if (t.enabled) {
-      t.script()
-    }
+  return due
+}
+
+// Called by the engine for each timer that's due.
+function RunTimer(timer: object) {
+  // One that ran just before it may have stopped it.
+  if (timer.enabled) {
+    timer.script()
   }
   UpdateInterface()
 }
