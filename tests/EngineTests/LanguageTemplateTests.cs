@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using QuestViva.Common;
 using QuestViva.Engine;
+using QuestViva.Engine.GameLoader;
 using Shouldly;
 
 namespace QuestViva.EngineTests;
@@ -138,6 +139,36 @@ public class LanguageTemplateTests
             .ShouldBeEmpty();
 
         static string Kind(XElement e) => IsCommand(e) ? "command" : e.Name.LocalName;
+    }
+
+    // Saving compiles every function, so one that isn't valid stops every game in the language being saved
+    [TestMethod]
+    [DynamicData(nameof(Languages))]
+    public async Task GamesCanBeSaved(string language)
+    {
+        var driver = await LoadGameAsync(language, "");
+        driver.StartError.ShouldBeNull();
+
+        driver.Model.Save(SaveMode.SavedGame).ShouldNotBeNullOrEmpty();
+    }
+
+    [TestMethod]
+    [DataRow("player", "masculine", "il tuo")]
+    [DataRow("player", "feminine", "la tua")]
+    [DataRow("bob", "maleplural", "i suoi")]
+    [DataRow("bob", "namedfemale", "la sua")]
+    [DataRow("them", "femaleplural", "le loro")]
+    public async Task ItalianPossessives(string owner, string type, string expected)
+    {
+        var driver = await LoadGameAsync("Italiano", $"""
+            <object name="bob"><inherit name="editor_object"/><inherit name="namedmale"/></object>
+            <object name="them"><inherit name="editor_object"/><inherit name="maleplural"/></object>
+            <object name="thing"><inherit name="editor_object"/><inherit name="{type}"/></object>
+            <command name="whose"><pattern>whose</pattern><script>msg (Possessive({owner}, thing))</script></command>
+            """);
+        driver.StartError.ShouldBeNull();
+
+        (await driver.SendCommandAsync("whose")).Skip(1).ShouldBe([expected]);
     }
 
     [TestMethod]
