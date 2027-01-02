@@ -1,0 +1,6 @@
+{
+  "qv": 700,
+  "name": "baking",
+  "version": "1.0",
+  "description": "Ingredients with weights, recipes that need them, and BAKE and WEIGH commands."
+}

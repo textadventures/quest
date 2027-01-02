@@ -1,0 +1,16 @@
+command
+  pattern: p"say {text: text} | shout {text: text} | yell {text: text}"
+  script {
+    msg("You say \"{text}\", but nobody replies.")
+  }
+
+command
+  pattern: p"sit"
+  script {
+    if (sofa.parent == player.parent) {
+      sofa.sit()
+    }
+    else {
+      msg("There's nothing to sit on here.")
+    }
+  }

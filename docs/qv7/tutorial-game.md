@@ -1,6 +1,6 @@
 # QV7 syntax: the tutorial game
 
-Status: settled (November 2026). The vertical slice doesn't play this game yet. Follows [syntax.md](syntax.md), which settled the syntax by writing Cloak of Darkness. Part of the [Quest Viva 7 plan](README.md) (tracking issue #2997).
+Status: settled (November 2026). The game is in `src/qv7/examples/tutorial-game/`, and this doc quotes its files exactly (a test checks that they match). Every file parses (January 2027), but the engine can't play it yet: [the plan](README.md#where-it-stands-january-2027) lists what it needs first. Follows [syntax.md](syntax.md), which settled the syntax by writing Cloak of Darkness. Part of the [Quest Viva 7 plan](README.md) (tracking issue #2997).
 
 This is the finished game from the Quest Viva tutorial (`site/public/examples/tutorial-game.aslx`), written by hand in QV7, plus a small baking library made up for this doc. Between them they cover what Cloak of Darkness didn't:
 
@@ -801,7 +801,7 @@ control in firsttime
 ### What this shows
 
 - **Three kinds aren't enough. A fourth, `statement`, is needed.** About 160 of Core's editor definitions aren't tabs but statements in the visual script editor: how `msg` or `MoveObject` is shown, which menu adds it, and a control for each argument. `statement NAME` defines one, for a function or a language statement such as `firsttime`, and `control in NAME` adds its controls as it does for tabs. A tab and a statement can't have the same name.
-- **A control binds to a parameter by name**, now that functions name their parameters and calls can use them: `parameter: object` rather than `<attribute>0</attribute>`. `display` uses the same names: `"Move {object} to {parent}"` in place of `Move #0 to #1`. A language statement names its parts in the grammar (`body` and `otherwise` for `firsttime`).
+- **A control binds to a parameter by name**, now that functions name their parameters and calls can use them: `parameter: object` rather than `<attribute>0</attribute>`. `display` uses the same names: `"Move {object} to {parent}"` in place of `Move #0 to #1` (how it's written is open again: see [Open questions](README.md#open-questions)). A language statement names its parts in the grammar (`body` and `otherwise` for `firsttime`).
 - **`create` is gone.** Today it's a fragment of code to insert (`MoveObject (,)`), which isn't valid code. The editor can build an empty call from the function's parameters instead. `msg("")` comes from `text` being a string, which needs Core's functions to declare their parameters' types.
 - **One `showif` replaces four ways of hiding a control.** `mustinherit`, `mustnotinherit`, `onlydisplayif` and `alsodisplayifset` are all conditions, and an expression can say any of them: `this is container_limited and game.feature_limitinventory`, `this is openable or this.openscript != null`. The Container tab repeats one condition nine times today. As an expression, it can call a function (`CanOpenAndClose(this)`).
 - **`editor_room` becomes `this.isroom`**, since the editor-only types are gone. The Setup tab's first control, which picks between `editor_room`, `editor_object` and "room and/or object", becomes a checkbox for `isroom`.

@@ -9,6 +9,7 @@ on:
     branches: [qv7]
     paths:
       - 'src/qv7/**'
+      - 'docs/qv7/**' # the tests check the games quoted there against src/qv7/examples
       - '.github/workflows/qv7.yml'
   workflow_dispatch:
 

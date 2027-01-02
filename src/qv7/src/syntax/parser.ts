@@ -9,6 +9,7 @@
 
 import { Lexer, SourceFile, SyntaxError } from "./lexer.ts";
 import type { StringLiteral, TextPart, Token } from "./lexer.ts";
+import { EDITOR_ELEMENTS } from "./ast.ts";
 import type {
   AttributeNode, BinaryOp, Block, BodyNode, ElementKind, ElementNode, ExitNode, Expr, Param,
   ParsedFile, Stmt, TextNode,
@@ -16,9 +17,11 @@ import type {
 
 const ELEMENT_KEYWORDS = new Set<string>([
   "game", "interface", "object", "room", "type", "command", "turnscript", "timer", "verb",
-  "walkthrough", "function", "strings", "record",
+  "walkthrough", "function", "strings", "record", ...EDITOR_ELEMENTS,
 ]);
 
+/** What a tab or feature can be added to: every kind of element an author edits, and exits. */
+const EDITED_KINDS = new Set<string>([...ELEMENT_KEYWORDS].filter((k) => !EDITOR_ELEMENTS.has(k as ElementKind)).concat("exit"));
 
 const STATEMENT_KEYWORDS = new Set([
   "if", "else", "switch", "case", "default", "for", "while", "firsttime", "otherwise", "return", "finish",
@@ -163,7 +166,7 @@ class Parser {
     }
     const kind = keyword.text as ElementKind;
     const element: ElementNode = {
-      kind, name: null, override, parent: null, types: [], language: null, body: [], func: null,
+      kind, name: null, override, parent: null, on: null, types: [], language: null, body: [], func: null,
       start: startToken.start, end: keyword.end,
     };
 
@@ -190,6 +193,31 @@ class Parser {
       case "record":
         element.name = this.expectName().text;
         break;
+      case "feature":
+      case "tab": {
+        element.name = this.expectName().text;
+        this.expectOnLine("on", `${kind} ${element.name} on object`);
+        const on = this.expectName("a kind of element");
+        if (!EDITED_KINDS.has(on.text)) {
+          throw this.error(on, `'${on.text}' isn't a kind of element. A ${kind} goes on one of: ${[...EDITED_KINDS].join(", ")}`);
+        }
+        element.on = on.text;
+        break;
+      }
+      case "statement":
+        element.name = this.expectName().text;
+        break;
+      case "control":
+        // The name is optional: `control in setup`, or `control objecttype in setup`.
+        if (sameLine() && !this.is("in")) element.name = this.expectName().text;
+        this.expectOnLine("in", "control in setup");
+        element.parent = this.expectName("a tab or statement").text;
+        break;
+      case "choice":
+        element.name = this.expectName().text;
+        this.expectOnLine("in", `choice ${element.name} in objecttype`);
+        element.parent = this.expectName("a control").text;
+        break;
       case "strings":
         element.name = this.expectName().text;
         if (sameLine() && this.accept("for")) element.language = this.parseLanguageTag();
@@ -214,6 +242,15 @@ class Parser {
       element.end = node.end;
     }
     return element;
+  }
+
+  /** A word the header needs, on the same line as the rest of it. */
+  private expectOnLine(word: string, example: string): void {
+    const t = this.peek();
+    if (t.newlineBefore || !this.accept(word)) {
+      const found = t.newlineBefore ? "the end of the line" : describe(t);
+      throw this.error(t, `Expected '${word}' but found ${found}. For example: ${example}`);
+    }
   }
 
   private parseTypeList(): string[] {

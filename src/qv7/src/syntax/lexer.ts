@@ -252,7 +252,8 @@ export class Lexer {
     const terminator = triple ? '"""' : '"';
     const parts = raw ? this.readRawText(tokenStart, terminator) : this.readText(tokenStart, terminator, false);
     if (triple) dedent(this, parts, tokenStart);
-    return { raw, pattern: false, triple, parts: mergeText(parts) };
+    // Dedenting can leave a text part empty.
+    return { raw, pattern: false, triple, parts: mergeText(parts).filter((p) => p.kind !== "text" || p.text !== "") };
   }
 
   private readRawText(tokenStart: number, terminator: string): TextPart[] {
@@ -305,7 +306,7 @@ export class Lexer {
         throw this.error(this.pos, "A literal } is written }}");
       } else if (c === "{") {
         flush();
-        parts.push(this.readInterpolation(tokenStart));
+        parts.push(this.readInterpolation(tokenStart, terminator));
       } else {
         text += c;
         this.pos++;
@@ -313,8 +314,11 @@ export class Lexer {
     }
   }
 
-  /** At a `{` in text: an expression to insert, or a text command. */
-  private readInterpolation(tokenStart: number): TextPart {
+  /**
+   * At a `{` in text: an expression to insert, or a text command. The terminator is the
+   * enclosing string's, so in a triple-quoted one a command's text can hold line breaks and quotes.
+   */
+  private readInterpolation(tokenStart: number, terminator: string): TextPart {
     const start = this.pos;
     this.pos++; // {
     const save = this.pos;
@@ -345,12 +349,12 @@ export class Lexer {
     if (hasExpr) expr = this.readCodeUntil(tokenStart, [":", "}"]);
     let alternatives: TextPart[][] | null = null;
     // After the name (and expression), skip spaces to the colon or brace.
-    while (this.src[this.pos] === " " || this.src[this.pos] === "\t") this.pos++;
+    while (/\s/.test(this.src[this.pos] ?? "")) this.pos++;
     if (this.src[this.pos] === ":") {
       this.pos++;
       alternatives = [];
       for (;;) {
-        alternatives.push(trimAlternative(this.readText(tokenStart, '"', true)));
+        alternatives.push(trimAlternative(this.readText(tokenStart, terminator, true)));
         const c = this.src[this.pos];
         this.pos++;
         if (c === "}") break;

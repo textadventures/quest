@@ -1,0 +1,43 @@
+feature baking on object
+  caption: "Baking: this object is an ingredient or a recipe"
+
+feature baking on game
+  caption: "Baking: ingredients, recipes and ovens"
+
+tab baking on object
+  caption: "Baking"
+  showif(): this.feature_baking
+
+control in baking
+  kind: types
+  caption: "Use in baking as"
+  choices: {
+    "*": "Not used in baking",
+    ingredient: "An ingredient",
+    recipe: "A recipe",
+  }
+
+control in room
+  kind: checkbox
+  attribute: hasoven
+  caption: "Has an oven for baking"
+  showif(): game.feature_baking
+
+control in baking
+  kind: number
+  attribute: weight
+  caption: "Weight (grams)"
+  minimum: 0
+  showif(): this is ingredient
+
+control in baking
+  kind: objects
+  attribute: needs
+  caption: "Ingredients needed"
+  showif(): this is recipe
+
+control in baking
+  kind: object
+  attribute: makes
+  caption: "Makes"
+  showif(): this is recipe

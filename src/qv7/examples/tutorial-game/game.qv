@@ -1,0 +1,43 @@
+game
+  showscore
+  feature_asktell
+
+turnscript turn_counter
+  enabled
+  script {
+    player.turns += 1
+  }
+
+verb watch
+  default(object): "You can't watch {object.article}."
+
+timer bee_timer
+  interval: 20
+  enabled: false
+  script {
+    if (game.pov.parent == kitchen) {
+      msg("The bee buzzes past you. Pesky bee.")
+    }
+  }
+
+function ReviveBob() {
+  if (Bob.alive) {
+    msg("Bob is already about as alive as he gets.")
+  }
+  else if (game.pov.parent == lounge) {
+    msg("Miraculously, the defibrillator lived up to its promise, and Bob is now alive again. He says his head feels kind of fuzzy.")
+    Bob.alive = true
+    IncreaseScore(2)
+  }
+  else {
+    msg("It would be remarkable for a defibrillator to work at this range.")
+  }
+}
+
+room offstage
+
+object bee in offstage
+  look: "{random: A fat bee | A fat and determined bee | A bee the size of a small plum}, making its way round the kitchen with no obvious plan."
+
+object cake in offstage
+  look: "A slightly lopsided sponge cake. It smells wonderful."

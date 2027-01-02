@@ -374,7 +374,13 @@ A Core element added in 7.x can clash with a game's own element of the same name
 
 ### Where it stands (January 2027)
 
-**Next:** phase 3, the tutorial game on the engine. Three [open questions](#open-questions) don't hold up the tutorial game but need settling after it: the renamed words before the converter (phase 4), and the rules for null and running an inherited script before Core is ported (phase 6).
+**Next:** phase 3, the tutorial game on the engine. Its files are in `src/qv7/examples/tutorial-game/`, and they all parse. Loading it reports what Core and the standard library still need:
+
+- types: `plural`, `namedmale`, `openable`, `container_closed`, `switchable`, `dialoguepage`
+- functions: `IncreaseScore`, `Got`, `UnlockExit`, `HelperOpenObject`, `ShowMenu`, `ShowPage`, `EnableTimer`, `SetTurnTimeout`
+- behaviour that loading can't report, such as verbs, timers, and the `ask` and `useon` dictionaries
+
+Four [open questions](#open-questions) don't hold up the tutorial game but need settling after it: the renamed words before the converter (phase 4), the rules for null and running an inherited script before Core is ported (phase 6), and how a statement's `display` names its parts before the editor is built (phase 8).
 
 **The design is written down**, and nothing in it is still open except where noted (the docs are listed at the top).
 
@@ -432,6 +438,7 @@ The plan is announced once the converter's first corpus run is in, so there's so
 - **Speed on real games.** The slice is fast on Cloak of Darkness and on generated games of 100 rooms and 200 objects in scope. Converted corpus games are the real test, and [Where it lives](#where-it-lives-core-written-in-qv7) says what moves into the engine if they're slow.
 - **The rest of the text processor** (#2398). The shape is decided (text commands told apart from interpolation by their form, and output as semantic items), and the slice has the commands Cloak of Darkness and two-keys use. The full set of commands, and the output items for things like pictures and sound, come with Core.
 - **The renamed words** ([Words authors see](#words-authors-see)): the pronoun sets, what `TypeOf` and the Setup tab's dropdown are called. Proposed, and to be settled before Core is ported, since the converter and Core both depend on them.
+- **How a statement's `display` names its parts.** [tutorial-game.md](tutorial-game.md#three-statement-definitions) writes `display: "The first time, run: {body} - otherwise run: {otherwise}"`. Parsing it in January 2027 showed two problems: `otherwise` is a reserved word, so it can't be an interpolation, and even `{body}` breaks the rule that text in an attribute sees only `this` and the game's elements ([grammar.md](grammar.md#2-what-text-in-an-attribute-can-see)). Proposed: a raw string, `display: r"... {otherwise}"`, whose `{}` the editor fills in itself. To settle before the editor is built.
 - **The QV7 editor.** Editor definitions and round-tripping are designed, and the syntax tree keeps comments and whitespace, so editing one element won't reformat the rest. How the editor works with a folder of `.qv` files isn't designed yet.
 - **Letting people try it.** Announcing needs a way to play a QV7 game without building the branch, such as a preview deploy of WasmPlayer from `qv7`.
 - **`qv` for QV7.** The plan in [Engine in TypeScript](#6-engine-in-typescript) stands. Its timing is open.

@@ -1,0 +1,88 @@
+room kitchen
+  hasoven
+  description: """
+    The kitchen is cold and the stench of the overflowing bin makes you feel
+    somewhat faint.{if window.isopen: A cold draught comes in through the open
+    window.} The back door is in the south wall.
+    """
+
+  exit north to lounge
+  exit south to garden as garden_exit
+    locked
+    lockmessage: "The back door is locked."
+
+object bin in kitchen
+  scenery
+  look: "You decide not to look too closely."
+  smell {
+    msg("You lean over the bin and inhale. This was a mistake.")
+    SetTurnTimeout(3) {
+      msg("You can still taste that bin.")
+    }
+  }
+
+object oven in kitchen
+  scenery
+  look: "An elderly gas oven. It still works, mostly."
+
+object cupboard in kitchen is container_closed
+  look: "A cupboard above the worktop."
+  listchildren
+  onopen {
+    firsttime {
+      IncreaseScore(2)
+    }
+  }
+
+object flour in cupboard is ingredient
+  weight: 500
+  look: "A paper bag of plain flour."
+
+object eggs in cupboard is ingredient, plural
+  weight: 250
+  look: "A box of eggs, weighing {this.weight} grams."
+
+object sugar in cupboard is ingredient
+  weight: 1000
+  look: "A bag of sugar, gone solid in one corner."
+
+object brass_key in cupboard
+  alias: "brass key"
+  take
+  look: "A small brass key."
+
+object recipe_card in cupboard is recipe
+  alias: "recipe card"
+  needs: [flour, eggs, sugar]
+  makes: cake
+
+object window in kitchen is openable
+  look: "A small window over the sink."
+  openscript {
+    HelperOpenObject(this)
+    if (bee.parent == kitchen) {
+      msg("You open the window. Nothing much happens this time.")
+    }
+    else {
+      msg("You open the window, and a bee flies into the kitchen.")
+      bee.parent = kitchen
+      EnableTimer(bee_timer)
+    }
+  }
+
+object back_door in kitchen
+  alias: "back door"
+  scenery
+  look: "A back door with a small brass lock."
+  unlock {
+    if (Got(brass_key)) {
+      msg("You unlock the back door with the brass key.")
+      UnlockExit(garden_exit)
+      firsttime {
+        IncreaseScore(3)
+      }
+    }
+    else {
+      msg("It is locked, and you do not have the key.")
+    }
+  }

@@ -41,6 +41,7 @@ The engine is shared by every host that will run QV7 games (the player, `qv` and
 - `src/game.ts`: loads a game folder (`qv.json` and every `.qv` file, after Core), checks every name a script uses, and plays turn by turn.
 - `core/`: Core in QV7, with the English language library in `core/en/`. `core/parser.qv` is the command parser ([docs/qv7/parser.md](../../docs/qv7/parser.md)): matching, resolving and scoring run in the engine's read-only mode, and a question is an attribute, not a waiting script.
 - `examples/cloak-of-darkness/`: the game, exactly as written in [docs/qv7/syntax.md](../../docs/qv7/syntax.md).
+- `examples/tutorial-game/`: the Quest Viva tutorial's game and a small baking library, exactly as written in [docs/qv7/tutorial-game.md](../../docs/qv7/tutorial-game.md). It parses, but the engine can't load it yet ([what it needs](../../docs/qv7/README.md#where-it-stands-january-2027)).
 - `examples/two-keys/`: a small game for testing the parser's questions and hooks.
 - `src/bench.ts`: how long a turn takes (`node src/bench.ts`).
 - `src/package.ts`: `.qvg` packages (`node src/cli.ts publish <folder>` makes one), and `src/browser.ts`: the engine in the browser. WasmPlayer bundles it into `wwwroot/qv7/qv7-player.js` and loads it for QV7 games instead of the .NET runtime. To play Cloak of Darkness there, run `node src/WasmPlayer/dev-server.mjs` and open `http://localhost:5175/?url=/qv7-examples/cloak-of-darkness.qvg`.

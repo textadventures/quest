@@ -1,0 +1,12 @@
+room garden
+  description: "Fresh air at last. The grass needs cutting, but it is a beautiful afternoon."
+
+  enter {
+    IncreaseScore(3)
+    msg("You step out into the garden and close the door behind you.")
+    msg("")
+    msg("{b: You have escaped the house, with {game.score} points out of 10.}")
+    finish
+  }
+
+  exit north to kitchen

@@ -1,0 +1,103 @@
+room lounge
+  description: """
+    This is quite a plain lounge with an old beige
+    {object carpet: carpet that has seen better days} and peeling
+    {object wallpaper}. {once: You have lived here for six years, and you
+    still hate that wallpaper.}
+    """
+
+  exit south to kitchen
+
+object player in lounge
+  turns: 0
+  statusattributes: {turns: "Turns: !"}
+
+object TV in lounge is switchable
+  alt: ["television", "telly"]
+  look: "The TV is an old model, possibly 20 years old."
+  switchedon: false
+  switchonmsg: "You switch the TV on. It shows an old western."
+  switchoffmsg: "You switch the TV off."
+  descriptionwhenon: "It is showing an old western."
+  descriptionwhenoff: "It is switched off."
+
+  watch {
+    if (this.switchedon) {
+      msg("You watch for a few minutes. As your will to live slowly ebbs away, you remember that you've always hated watching westerns.")
+    }
+    else {
+      msg("You watch for a few minutes, thinking that the latest episode of 'Big Brother' is even more boring than usual. You then realise that the TV is in fact switched off.")
+    }
+  }
+
+object sofa in lounge
+  look: "A sagging two-seater in a colour nobody has ever asked for."
+  sit {
+    msg("There's no time for lounging about now.")
+  }
+
+object table in lounge
+  look: "A low coffee table with a ring-shaped stain in the middle."
+
+object newspaper in lounge
+  look: "Yesterday's paper. The crossword has been started and abandoned."
+  take
+  takemsg: "You fold the newspaper and place it neatly under your arm."
+  read: "You read about a local man who has been banned from every library in the county."
+
+object wallpaper in lounge
+  scenery
+  look: "The horrible beige wallpaper hangs loosely on the walls."
+
+object carpet in lounge
+  scenery
+  look: "The carpet was probably beige once. It is hard to be sure."
+
+object Bob in lounge is namedmale
+  alive: false
+  look: "{either Bob.alive: Bob is sitting up, appearing to feel somewhat under the weather. | Bob is lying on the floor, a lot more still than usual.}"
+  feature_usegive
+
+  useon[defibrillator] {
+    ReviveBob()
+  }
+
+  ask["heart attack cardiac arrest"] {
+    if (Bob.alive) {
+      msg("\"One moment I was enjoying a cheeseburger, the next everything went dark. Then you showed up.\"")
+    }
+    else {
+      msg("Bob is in no state to answer.")
+    }
+  }
+
+  speak {
+    if (Bob.alive) {
+      ShowPage(bob_chat, allowcancel: true, runturnscripts: false)
+    }
+    else {
+      msg("Bob says nothing.")
+    }
+  }
+
+object bob_chat in Bob is dialoguepage
+  description: "Bob rubs his chest gingerly. \"What do you want to know?\" he asks."
+  options: {
+    bob_defib: "Ask about the defibrillator",
+    bob_heart: "Ask about his heart attack",
+  }
+
+object bob_defib in Bob is dialoguepage
+  description: "\"That thing? No idea how it works, but I'm glad you had it handy,\" he says."
+
+object bob_heart in Bob is dialoguepage
+  description: "\"One moment I was enjoying a cheeseburger, the next everything went dark. Then you showed up,\" he says."
+  options: {bob_chat: "Ask something else"}
+
+object defibrillator in lounge
+  look: "A heart defibrillator can magically revive a dead person, if all those hospital dramas are to be believed."
+  take
+  feature_usegive
+  use {
+    ReviveBob()
+  }

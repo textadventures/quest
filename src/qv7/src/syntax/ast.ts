@@ -22,14 +22,24 @@ export interface ParsedFile {
 
 export type ElementKind =
   | "game" | "interface" | "object" | "room" | "type" | "command" | "turnscript"
-  | "timer" | "verb" | "walkthrough" | "function" | "strings" | "record";
+  | "timer" | "verb" | "walkthrough" | "function" | "strings" | "record" | EditorElementKind;
+
+/**
+ * The elements of an editor definition (docs/qv7/tutorial-game.md). They tell the editor what to
+ * show, and mean nothing to a running game.
+ */
+export type EditorElementKind = "feature" | "tab" | "statement" | "control" | "choice";
+
+export const EDITOR_ELEMENTS: ReadonlySet<ElementKind> = new Set(["feature", "tab", "statement", "control", "choice"]);
 
 export interface ElementNode extends Span {
   kind: ElementKind;
   name: string | null;
   override: boolean;
-  /** `in NAME`: where the element is. */
+  /** `in NAME`: where the element is, or what a control or choice is added to. */
   parent: string | null;
+  /** `tab NAME on KIND`: the kind of element whose editor a tab or feature is added to. */
+  on: string | null;
   /** `is A, B`: the types it inherits. */
   types: string[];
   /** `strings NAME for TAG`. */

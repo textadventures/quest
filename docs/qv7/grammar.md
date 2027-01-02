@@ -21,7 +21,7 @@ comment     = "//" { anychar } newline
 
 - **A line's indentation is its leading spaces or tabs**, counted only outside brackets, braces and strings. A line inside an open `{`, `[`, `(` or string never starts or ends an element, so a script can be laid out however the author likes, and a list or dictionary can span lines.
 - **A `"""` string drops the newline after its opening quotes**, and removes the indentation of its closing `"""` from every line. A line indented less than the closing quotes is an error.
-- **Inside a string, `{` starts an interpolation** unless it's doubled. The lexer reads an expression up to the matching `}`, counting nested brackets and strings, so `{FormatList(worn, ",", "and", "nothing")}` and a dictionary literal inside braces both work. A text command switches back to text after its `:`, and its `|`s split alternatives only at its own level, so `{either a: x | {once: y}}` nests.
+- **Inside a string, `{` starts an interpolation** unless it's doubled. The lexer reads an expression up to the matching `}`, counting nested brackets and strings, so `{FormatList(worn, ",", "and", "nothing")}` and a dictionary literal inside braces both work. A text command switches back to text after its `:`, and its `|`s split alternatives only at its own level, so `{either a: x | {once: y}}` nests. The command's text follows the rules of the string it's in, so in a `"""` string it can run over several lines and contain `"`.
 - **`{name: ...}` and `{name EXPR ...}` are text commands, and anything else is an expression** ([Text](syntax.md#text)). A name followed by whitespace and more can't start an expression, so the lexer needs no list of command names. Precisely: the brace is a text command when its first token is a name that isn't `and`, `or`, `not`, `is`, `true`, `false`, `null` or `this`, and the next token is `:`, or comes after whitespace and isn't one that continues an expression (a binary operator, `.`, `?.`, `)`, `]`, `,` or `}`). So `{a + b}` and `{x is recipe}` are expressions, and `{either (a or b): ...}` is a command. A command's expression ends at the first `:` or `}` outside brackets.
 - **Whitespace right after a text command's colon, either side of each `|` and before its closing brace isn't part of the text**: `{either CloakHere(): dark | dingy}` chooses between `dark` and `dingy`. Text that needs a leading or trailing space puts it outside the braces.
 - **A raw string has no escapes and no interpolation.**
@@ -66,6 +66,7 @@ params = param { "," param }
 param  = name [ ":" type ] [ "=" EXPR ]
 ```
 
+- **`on` says which kind of element's editor** a tab or feature is added to (`editorkind`): any element keyword above except the five editor ones, or `exit`.
 - **`in` means "belongs to"**: the room or object an object, command or turn script is in, or the tab, statement or control that a control or choice is added to. They're different kinds of target, so they can't be confused, and the parser checks each one.
 - **`function` takes a block, not a body.** It's the only element whose content is code.
 - **Exits are the one header that doesn't start with a name**: the direction comes first, `to` is optional (an exit without it leads nowhere), `as` names it, and `oneway` says it has no way back on purpose ([Elements](syntax.md#elements)).

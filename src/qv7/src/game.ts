@@ -10,6 +10,7 @@
 // at the end, so a typo is a load error with a line and column, not a
 // surprise in the middle of play.
 
+import { EDITOR_ELEMENTS } from "./syntax/ast.ts";
 import type { AttributeNode, Block, ElementNode, Expr, Param, ParsedFile } from "./syntax/ast.ts";
 import { SourceFile, SyntaxError } from "./syntax/lexer.ts";
 import { parseExpression, parseFile } from "./syntax/parser.ts";
@@ -112,6 +113,7 @@ class Loader {
   addFile(file: ParsedFile, origin: "core" | "game"): void {
     const source = new SourceFile(file.path, file.source);
     for (const node of file.elements) {
+      if (EDITOR_ELEMENTS.has(node.kind)) continue; // only the editor reads these
       let name = node.name;
       if (node.kind === "game" || node.kind === "interface") name = node.kind;
       if (name === null) name = this.generatedName(node);

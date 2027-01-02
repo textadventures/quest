@@ -1,0 +1,80 @@
+// Baking needs a room with hasoven set.
+
+type ingredient
+  take
+  usedefaultprefix: false
+  prefix: "some"
+  weight: 0
+
+type recipe
+  take
+  needs: []
+  look: "A recipe for {GetDisplayName(this.makes)}. It needs {FormatList(this.needs, ",", "and", "nothing")}."
+
+function MissingIngredients(recipe: object): list {
+  return recipe.needs.filter(o => o.parent != player)
+}
+
+function TotalWeight(items: list): int {
+  total = 0
+  for (o in items) {
+    total += o.weight ?? 0
+  }
+  return total
+}
+
+function Bake(recipe: object) {
+  missing = MissingIngredients(recipe)
+  if (not player.parent.hasoven) {
+    msg("You need an oven for that.")
+  }
+  else if (missing.count > 0) {
+    msg("You still need {FormatList(missing, ",", "and", "nothing")}.")
+  }
+  else {
+    weight = TotalWeight(recipe.needs)
+    for (o in recipe.needs) {
+      o.parent = null
+    }
+    recipe.makes.parent = player
+    msg("You mix {weight} grams of ingredients, and some time later you take {GetDisplayName(recipe.makes)} out of the oven.")
+  }
+}
+
+command
+  pattern: p"weigh {object}"
+  script {
+    if (object.weight == null) {
+      msg("You can't weigh that.")
+    }
+    else {
+      msg("It weighs {object.weight} grams.")
+    }
+  }
+
+command
+  pattern: p"bake [{object}]"
+  script {
+    if (object == null) {
+      recipes = ScopeInventory().filter(o => o is recipe)
+      if (recipes.count == 0) {
+        msg("You don't have a recipe.")
+        return
+      }
+      else if (recipes.count == 1) {
+        object = recipes[0]
+      }
+      else {
+        object = ShowMenu("What would you like to bake?", recipes, true)
+        if (object == null) {
+          return
+        }
+      }
+    }
+    if (not (object is recipe)) {
+      msg("You don't have a recipe for that.")
+    }
+    else {
+      Bake(object)
+    }
+  }

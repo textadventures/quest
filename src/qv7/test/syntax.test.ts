@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { readQvFiles } from "../src/node.ts";
 import { parseExpression, parseFile } from "../src/syntax/parser.ts";
@@ -102,4 +103,76 @@ test("an exit is told apart from an attribute called exit by its shape", () => {
   assert.deepEqual(body.map((b) => b.kind), ["exit", "value", "flag", "script"]);
   const exit = body[0] as Extract<typeof body[number], { kind: "exit" }>;
   assert.deepEqual(exit.body.map((b) => [b.kind, b.name]), [["value", "exit"]]);
+});
+
+test('a text command in a """ string can hold line breaks and quotes', () => {
+  const source = 'room r\n  description: """\n    An old {object carpet: carpet that\n    has seen "better" days}.\n\n    {either a:\n      one\n      | two}{once: {b: x\n    y}}\n    """\n';
+  const file = parseFile("t.qv", source);
+  const value = (file.elements[0].body[0] as { value: Expr }).value as Extract<Expr, { kind: "string" }>;
+  const commands = value.parts.filter((p) => p.kind === "command") as Extract<TextNode, { kind: "command" }>[];
+  // The lines inside lose the closing quotes' indentation, as the lines outside do.
+  assert.deepEqual(commands[0].alternatives, [[{ kind: "text", text: 'carpet that\nhas seen "better" days' }]]);
+  assert.deepEqual(commands[1].alternatives, [[{ kind: "text", text: "one" }], [{ kind: "text", text: "two" }]]);
+  const nested = commands[2].alternatives![0][0] as Extract<TextNode, { kind: "command" }>;
+  assert.deepEqual(nested.alternatives, [[{ kind: "text", text: "x\ny" }]]);
+  assert.deepEqual(value.parts.filter((p) => p.kind === "text"), [
+    { kind: "text", text: "An old " }, { kind: "text", text: ".\n\n" },
+  ]);
+  assert.equal(printTokens(file), source);
+  // In a "..." string, neither is allowed.
+  assert.throws(() => parseFile("t.qv", 'room r\n  look: "{once: a\n  b}"\n'), /t\.qv:2:9: Unterminated string/);
+  assert.throws(() => parseFile("t.qv", 'room r\n  look: "{once: a"\n'), /missing its closing \}/);
+});
+
+test("editor definitions: features, tabs, statements, controls and choices", () => {
+  const source = [
+    "feature baking on object", "tab baking on exit", "statement firsttime", "control in baking",
+    "control objecttype in setup", "  showif(): not this.isroom", "choice neuter in objecttype", "",
+  ].join("\n");
+  const elements = parseFile("t.qv", source).elements;
+  assert.deepEqual(elements.map((e) => [e.kind, e.name, e.on, e.parent]), [
+    ["feature", "baking", "object", null], ["tab", "baking", "exit", null], ["statement", "firsttime", null, null],
+    ["control", null, null, "baking"], ["control", "objecttype", null, "setup"], ["choice", "neuter", null, "objecttype"],
+  ]);
+  assert.equal(elements[4].body[0].kind, "deferred");
+  assert.throws(() => parseFile("t.qv", "tab baking on objet\n"), /t\.qv:1:15: 'objet' isn't a kind of element\. A tab goes on one of: game, /);
+  assert.throws(() => parseFile("t.qv", "tab baking on control\n"), /'control' isn't a kind of element/);
+  assert.throws(() => parseFile("t.qv", "tab baking\n  caption: \"x\"\n"), /Expected 'on' but found the end of the line\. For example: tab baking on object/);
+  assert.throws(() => parseFile("t.qv", "control objecttype\n"), /Expected 'in'/);
+});
+
+/** A doc's code blocks, each with the headings above it. */
+function codeBlocks(doc: string): { section: string; heading: string; code: string }[] {
+  const text = readFileSync(ROOT + "../../docs/qv7/" + doc, "utf8");
+  const blocks: { section: string; heading: string; code: string }[] = [];
+  let section = "";
+  let heading = "";
+  for (const m of text.matchAll(/^## (.+)$|^### (.+)$|^```\w*\n([\s\S]*?)^```$/gm)) {
+    if (m[1] !== undefined) [section, heading] = [m[1], ""];
+    else if (m[2] !== undefined) heading = m[2];
+    else blocks.push({ section, heading, code: m[3] });
+  }
+  return blocks;
+}
+
+for (const [doc, example] of [["syntax.md", "cloak-of-darkness"], ["tutorial-game.md", "tutorial-game"]]) {
+  test(`${doc} quotes every file of ${example} exactly`, () => {
+    const dir = `${ROOT}examples/${example}/`;
+    const quoted = new Map(codeBlocks(doc).filter((b) => /\.(qv|json)$/.test(b.heading)).map((b) => [b.heading, b.code]));
+    const files = (readdirSync(dir, { recursive: true }) as string[])
+      .map((f) => f.split("\\").join("/")).filter((f) => /\.(qv|json)$/.test(f));
+    assert.deepEqual([...quoted.keys()].sort(), files.sort());
+    for (const [path, code] of quoted) assert.equal(code, readFileSync(dir + path, "utf8"), path);
+  });
+}
+
+test("Core's editor definitions converted in tutorial-game.md parse", () => {
+  const blocks = codeBlocks("tutorial-game.md").filter((b) => b.section === "Core's editor definitions");
+  assert.equal(blocks.length, 3);
+  for (const b of blocks) {
+    // One line doesn't parse yet: how a statement's display names its parts is an open question
+    // (docs/qv7/README.md), since `otherwise` is a reserved word.
+    const code = b.code.replace("run: {otherwise}", "run: ...");
+    assert.ok(parseFile(b.heading, code).elements.length > 1, b.heading);
+  }
 });
