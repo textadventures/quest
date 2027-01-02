@@ -155,7 +155,6 @@
   <template name="Wear">Poner</template>
   <verbtemplate name="wear">poner</verbtemplate>
   <verbtemplate name="wear">ponerse</verbtemplate>
-  <verbtemplate name="wear">poner en</verbtemplate>
   <verbtemplate name="wear">pon</verbtemplate>
   <template name="Remove">Quitar</template>
   <verbtemplate name="remove">quitar</verbtemplate>

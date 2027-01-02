@@ -265,6 +265,23 @@
   <dynamictemplate name="CannotWearWith">WriteVerbNegative(game.pov, "pouvoir") + " pas porter ça avec " + GetDisplayGarment(object) + "."</dynamictemplate>
   <dynamictemplate name="RemoveSuccessful">CapFirst(game.pov.gender) + " " + object.article + " " + Conjugate(game.pov, "retirer") + "."</dynamictemplate>
   <dynamictemplate name="RemoveFirst">WriteVerbNegative(game.pov, "pouvoir") + " pas retirer ça en portant " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <template name="Remove">Retirer</template>
+  <verbtemplate name="wear">mettre</verbtemplate>
+  <verbtemplate name="wear">enfiler</verbtemplate>
+  <verbtemplate name="remove">retirer</verbtemplate>
+  <verbtemplate name="remove">enlever</verbtemplate>
+  <verbtemplate name="remove">ôter</verbtemplate>
+  <template name="NothingToWear">Vous n'avez rien à mettre.</template>
+  <template name="NothingToRemove">Vous n'avez rien à retirer.</template>
+  <template name="NothingToDrop">Vous n'avez rien à déposer.</template>
+  <template name="NothingToTake">Il n'y a rien à prendre ici.</template>
+  <template name="Nothing">rien</template>
+  <template name="MaleWornModifier">porté</template>
+  <template name="FemaleWornModifier">portée</template>
+  <template name="NeutralWornModifier">porté</template>
+  <template name="MalePluralWornModifier">portés</template>
+  <template name="FemalePluralWornModifier">portées</template>
+  <template name="NeutralPluralWornModifier">portés</template>
   <dynamictemplate name="ObjectCannotBeStored">WriteVerbNegative(game.pov, "pouvoir") + " pas " + object.article + " mettre là."</dynamictemplate>
   <dynamictemplate name="DefaultLookIn">WriteVerbNegative(game.pov, "pouvoir") + " pas voir à l'intérieur."</dynamictemplate>
   <dynamictemplate name="LookInClosed">WriteVerb(object, "être") + " " + FrenchAdjective(object, "fermé", "fermée") + "."</dynamictemplate>
@@ -394,6 +411,7 @@
   <type name="feminine">
     <gender>elle</gender>
     <article>la</article>
+    <wornmodifier>[FemaleWornModifier]</wornmodifier>
   </type>
 
   <template name="EditorVerbDefaultExpression">"Vous ne pouvez pas " + object.article + " #verb#."</template>

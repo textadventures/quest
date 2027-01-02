@@ -237,6 +237,34 @@
   <dynamictemplate name="DefaultUseOn">"Vi ne povas uzi " + object2.article + " tiel."</dynamictemplate>
   <verbtemplate name="wear">vestu</verbtemplate>
   <dynamictemplate name="DefaultWear">"Vi ne povas vesti " + object.article + "."</dynamictemplate>
+  <template name="Remove">Demetu</template>
+  <verbtemplate name="wear">surmetu</verbtemplate>
+  <verbtemplate name="wear">surhavu</verbtemplate>
+  <verbtemplate name="remove">demetu</verbtemplate>
+  <verbtemplate name="remove">malvestu</verbtemplate>
+  <dynamictemplate name="WearSuccessful">"Vi surmetas " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="WearUnsuccessful">"Vi ne povas surmeti " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="AlreadyWearing">"Vi jam surhavas " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="CannotWearIfNotHeld">"Vi devas unue preni " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="CannotWearOver">"Vi ne povas surmeti tion super " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="CannotWearWith">"Vi ne povas surmeti tion pro " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="RemoveSuccessful">"Vi demetas " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="CannotRemoveIfNotHeld">"Vi devas unue preni " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="CannotRemoveIfNotWearing">"Vi ne surhavas " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="NotRemovable">"Vi ne povas demeti " + object.article + "!"</dynamictemplate>
+  <dynamictemplate name="RemoveFirst">"Vi ne povas demeti tion pro " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <template name="NothingToWear">Vi havas nenion por surmeti.</template>
+  <template name="NothingToRemove">Vi havas nenion por demeti.</template>
+  <template name="NothingToDrop">Vi havas nenion por forlasi.</template>
+  <template name="NothingToTake">Estas nenio por preni ĉi tie.</template>
+  <template name="Nothing">nenio</template>
+  <template name="MaleWornModifier">surhavata</template>
+  <template name="FemaleWornModifier">surhavata</template>
+  <template name="NeutralWornModifier">surhavata</template>
+  <template name="MalePluralWornModifier">surhavataj</template>
+  <template name="FemalePluralWornModifier">surhavataj</template>
+  <template name="NeutralPluralWornModifier">surhavataj</template>
+  <dynamictemplate name="MaxObjectsInInventory">"Vi ne povas kunporti pli da objektoj."</dynamictemplate>
   <template templatetype="command" name="listen">^aŭskultu$</template>
   <template name="DefaultListen">Vi ne povas aŭskulti multe.</template>
   <template templatetype="command" name="jump">^saltu$</template>

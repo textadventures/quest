@@ -52,7 +52,7 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <template name="Open">Открыть</template>
   <template name="Close">Закрыть</template>
   <template name="Eat">Съесть</template>
-  <template name="Wear">Одеть</template>
+  <template name="Wear">Надеть</template>
   <!--<dynamictemplate name="ObjectNotOpen">CapFirst(GetDisplayAlias(object)) + " " + Conjugate(object, "be") + " не открыт" + GetString(object,"suffix") + "."</dynamictemplate>-->
   <dynamictemplate name="ObjectNotOpen">CapFirst(GetDisplayAlias(object)) + " не открыт" + GetString(object,"suffix") + "."</dynamictemplate>
   <template name="NeutralGender">оно</template>
@@ -182,7 +182,6 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <verbtemplate name="drop">бросить</verbtemplate>
   <verbtemplate name="drop">положить</verbtemplate>
   <verbtemplate name="drop">оставить</verbtemplate>
-  <verbtemplate name="drop">снять</verbtemplate>
   <verbtemplate name="drop">поставить</verbtemplate>
   <verbtemplate name="use">использовать</verbtemplate>
   <verbtemplate name="speakto">поговорить с</verbtemplate>
@@ -288,7 +287,32 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <template templatetype="command" name="useon"><![CDATA[^использовать (?<object1>.*) (с|на) (?<object2>.*)$]]></template>
   <dynamictemplate name="DefaultUseOn">"Так нельзя " + object2.article + " использовать."</dynamictemplate>
   <verbtemplate name="wear">одеть</verbtemplate>
-  <dynamictemplate name="DefaultWear">"Ты не можешь " + object.article + " одеть."</dynamictemplate>
+  <dynamictemplate name="DefaultWear">"Ты не можешь " + object.article + " надеть."</dynamictemplate>
+  <template name="Remove">Снять</template>
+  <verbtemplate name="wear">надеть</verbtemplate>
+  <verbtemplate name="remove">снять</verbtemplate>
+  <dynamictemplate name="WearSuccessful">"Ты надеваешь " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="WearUnsuccessful">"Ты не можешь " + object.article + " надеть."</dynamictemplate>
+  <dynamictemplate name="AlreadyWearing">"Это уже на тебе."</dynamictemplate>
+  <dynamictemplate name="CannotWearIfNotHeld">"Сначала нужно " + object.article + " взять."</dynamictemplate>
+  <dynamictemplate name="CannotWearOver">"Это нельзя надеть, мешает: " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="CannotWearWith">"Это нельзя надеть, мешает: " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="RemoveSuccessful">"Ты снимаешь " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="CannotRemoveIfNotHeld">"Сначала нужно " + object.article + " взять."</dynamictemplate>
+  <dynamictemplate name="CannotRemoveIfNotWearing">"Этого на тебе нет."</dynamictemplate>
+  <dynamictemplate name="NotRemovable">"Ты не можешь " + object.article + " снять!"</dynamictemplate>
+  <dynamictemplate name="RemoveFirst">"Это нельзя снять, мешает: " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <template name="NothingToWear">Тебе нечего надеть.</template>
+  <template name="NothingToRemove">Тебе нечего снять.</template>
+  <template name="NothingToDrop">Тебе нечего бросить.</template>
+  <template name="NothingToTake">Здесь нечего взять.</template>
+  <template name="Nothing">ничего</template>
+  <template name="MaleWornModifier">надет</template>
+  <template name="FemaleWornModifier">надета</template>
+  <template name="NeutralWornModifier">надето</template>
+  <template name="MalePluralWornModifier">надеты</template>
+  <template name="FemalePluralWornModifier">надеты</template>
+  <template name="NeutralPluralWornModifier">надеты</template>
   <template templatetype="command" name="listen">^послушать$</template>
   <template name="DefaultListen">Ничего такого не слышно.</template>
   <template templatetype="command" name="jump">^прыгнуть$</template>
@@ -415,6 +439,7 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <type name="skl11">
     <gender>он</gender>
     <article>его</article>
+    <wornmodifier>[MaleWornModifier]</wornmodifier>
     <suffix></suffix>
     <sNom>я</sNom><pNom>и</pNom>
     <sGen>и</sGen><pGen></pGen>
@@ -427,6 +452,7 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <type name="skl12">
     <gender>он</gender>
     <article>его</article>
+    <wornmodifier>[MaleWornModifier]</wornmodifier>
     <suffix></suffix>
     <sNom>а</sNom><pNom>ы</pNom>
     <sGen>ы</sGen><pGen></pGen>
@@ -439,6 +465,7 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <type name="skl13">
     <gender>она</gender>
     <article>ее</article>
+    <wornmodifier>[FemaleWornModifier]</wornmodifier>
     <suffix>а</suffix>
     <sNom>я</sNom><pNom>и</pNom>
     <sGen>и</sGen><pGen></pGen>
@@ -451,6 +478,7 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <type name="skl14">
     <gender>она</gender>
     <article>ее</article>
+    <wornmodifier>[FemaleWornModifier]</wornmodifier>
     <suffix>а</suffix>
     <sNom>а</sNom><pNom>ы</pNom>
     <sGen>ы</sGen><pGen></pGen>
@@ -463,6 +491,7 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <type name="skl21">
     <gender>он</gender>
     <article>его</article>
+    <wornmodifier>[MaleWornModifier]</wornmodifier>
     <suffix></suffix>
     <sNom></sNom><pNom>и</pNom>
     <sGen>а</sGen><pGen>ов</pGen>
@@ -475,6 +504,7 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <type name="skl22">
     <gender>он</gender>
     <article>его</article>
+    <wornmodifier>[MaleWornModifier]</wornmodifier>
     <suffix></suffix>
     <sNom>ь</sNom><pNom>и</pNom>
     <sGen>я</sGen><pGen>ей</pGen>
@@ -511,6 +541,7 @@ This is first version done by Daria Mikhaylova, Yeshi Namkhai. It manages declin
   <type name="skl31">
     <gender>она</gender>
     <article>ее</article>
+    <wornmodifier>[FemaleWornModifier]</wornmodifier>
     <suffix>а</suffix>
     <sNom>ь</sNom><pNom>и</pNom>
     <sGen>и</sGen><pGen>ей</pGen>

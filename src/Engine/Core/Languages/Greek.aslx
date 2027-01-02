@@ -449,18 +449,21 @@
   <type name="masculineplural">
     <gender>τους</gender>
     <article>οι</article>
+    <wornmodifier>[MalePluralWornModifier]</wornmodifier>
     <possessive>των</possessive>
   </type>
 
   <type name="feminineplural">
     <gender>τις</gender>
     <article>οι</article>
+    <wornmodifier>[FemalePluralWornModifier]</wornmodifier>
     <possessive>των</possessive>
   </type>
 
   <type name="neutralplural">
     <gender>τα</gender>
     <article>τα</article>
+    <wornmodifier>[NeutralPluralWornModifier]</wornmodifier>
     <possessive>των</possessive>
   </type>
 

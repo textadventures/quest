@@ -145,23 +145,18 @@ public class LanguageTemplateTests
     // this should only get shorter: give a new template a translation in every language instead of adding it here.
     // ShowMenuResponsePrompt is the same in every language.
     private static readonly HashSet<string> NotTranslatedEverywhere = [.. """
-        Again1 Again2 AllObjects AlreadyLocked AlreadySwitchedOff AlreadySwitchedOn AlreadyUnlocked
-        AlreadyWearing alttellto ask By CannotLockOpen CannotRemoveIfNotHeld CannotRemoveIfNotWearing
-        CannotWearIfNotHeld CannotWearOver CannotWearWith CantGive close CompassDirectionSuffix ContinueLabel
-        DefaultAsk DefaultEnter DefaultGive DefaultHelp DefaultKnock DefaultMultiObjectVerb DefaultOops
-        DefaultSelfDescription DefaultTell DefaultTellTo DefaultUseOn Eaten EditorVerbDefaultExpression enter
-        FemalePluralArticle FemalePluralGender FemalePluralPossessive FemalePluralWornModifier FemalePossessive
-        FemaleWornModifier FullInventory give givesingle GiveToMenu Health help InOutDirectionSuffix knock
-        LanguageSpecificObjectTypes LockedExit LockedObject LockMessage MalePluralArticle MalePluralGender
-        MalePluralPossessive MalePluralWornModifier MalePossessive MaleWornModifier MaxObjectsInContainer
-        MaxObjectsInInventory Money MultiObjectVerbMenu NeutralPluralArticle NeutralPluralGender
-        NeutralPluralPossessive NeutralPluralWornModifier NeutralPossessive NeutralWornModifier No NoKey
-        NoObjectsAvailable Nothing NothingToDrop NothingToRemove NothingToRepeat NothingToTake NothingToWear
-        NotRemovable ObjectCannotBeStored ObjectDoesNotContain oops open Open ParserIgnorePrefixes remove Remove
-        RemoveFirst removefrom RemoveSuccessful save Score SelfAlias SelfAlt SelfArticle SelfGender
-        SelfPossessive ShowMenuResponsePrompt StatusLabel SwitchedOff SwitchedOn tell tellto transcript_off_cmd
+        Again1 Again2 AllObjects AlreadyLocked AlreadySwitchedOff AlreadySwitchedOn AlreadyUnlocked alttellto
+        ask By CannotLockOpen CantGive close CompassDirectionSuffix ContinueLabel DefaultAsk DefaultEnter
+        DefaultGive DefaultHelp DefaultKnock DefaultMultiObjectVerb DefaultOops DefaultSelfDescription
+        DefaultTell DefaultTellTo DefaultUseOn Eaten EditorVerbDefaultExpression enter FemalePluralPossessive
+        FemalePossessive FullInventory give givesingle GiveToMenu Health help InOutDirectionSuffix knock
+        LanguageSpecificObjectTypes LockedExit LockedObject LockMessage MalePluralPossessive MalePossessive
+        MaxObjectsInContainer Money MultiObjectVerbMenu NeutralPluralPossessive NeutralPossessive No NoKey
+        NoObjectsAvailable NothingToRepeat ObjectCannotBeStored ObjectDoesNotContain oops open Open
+        ParserIgnorePrefixes removefrom save Score SelfAlias SelfAlt SelfArticle SelfGender SelfPossessive
+        ShowMenuResponsePrompt StatusLabel SwitchedOff SwitchedOn tell tellto transcript_off_cmd
         transcript_on_cmd TypeHereLabel UnlockMessage UpDownDirectionSuffix UseDefaultPrefixIfNamed useon
-        UseOnMenu VerbObjectSeparator version_cmd view_transcript_cmd WearSuccessful WearUnsuccessful Yes
+        UseOnMenu VerbObjectSeparator version_cmd view_transcript_cmd Yes
         """.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)];
 
     [TestMethod]
@@ -245,6 +240,74 @@ public class LanguageTemplateTests
         driver.StartError.ShouldBeNull();
 
         (await driver.SendCommandAsync("whose")).Skip(1).ShouldBe([expected]);
+    }
+
+    // A language's own types for an object's gender have to set the "(worn)" shown after its name too
+    [TestMethod]
+    [DataRow("Francais", "feminine", "portée")]
+    [DataRow("Italiano", "feminine", "indossata")]
+    [DataRow("Greek", "feminineplural", "φορέθηκαν")]
+    [DataRow("Portugues-Portugal", "feminineplural", "vestidas")]
+    [DataRow("Romana", "feminin", "purtată")]
+    [DataRow("Russian", "skl14", "надета")]
+    public async Task WornAgreesWithGender(string language, string type, string expected)
+    {
+        var driver = await LoadGameAsync(language, $"""
+            <object name="thing">
+              <inherit name="editor_object"/><inherit name="{type}"/><feature_wearable/><inherit name="wearable"/>
+              <alias>xyz</alias>
+            </object>
+            <command name="dress"><pattern>dress</pattern><script>WearGarment (thing)
+              msg (GetDisplayName(thing))</script></command>
+            """);
+        driver.StartError.ShouldBeNull();
+
+        (await driver.SendCommandAsync("dress")).Last().ShouldEndWith($"xyz ({expected})");
+    }
+
+    // Every verb for putting clothes on and taking them off, and the replies when that can't be done
+    [TestMethod]
+    [DynamicData(nameof(Languages))]
+    public async Task ClothesCanBeWornAndRemoved(string language)
+    {
+        const string garment = "<inherit name=\"editor_object\"/><feature_wearable/><inherit name=\"wearable\"/>";
+        var driver = await LoadGameAsync(language, $"""
+            <object name="thing">{garment}<alias>xyz</alias></object>
+            <object name="stuck">{garment}<alias>qqq</alias><removeable type="boolean">false</removeable></object>
+            """);
+        driver.StartError.ShouldBeNull();
+        var player = driver.Model.Elements.Get(ElementType.Object, "player");
+        var thing = driver.Model.Elements.Get(ElementType.Object, "thing");
+        var stuck = driver.Model.Elements.Get(ElementType.Object, "stuck");
+        var wear = Verbs("wear");
+        var remove = Verbs("remove");
+        var problems = new List<string>();
+
+        await Expect(wear[0], "xyz", thing, "CannotWearIfNotHeld");
+        thing.Parent = player;
+        stuck.Parent = player;
+        await Expect(remove[0], "xyz", thing, "CannotRemoveIfNotWearing");
+        for (var i = 0; i < Math.Max(wear.Count, remove.Count); i++)
+        {
+            await Expect(wear[i % wear.Count], "xyz", thing, "WearSuccessful");
+            await Expect(wear[i % wear.Count], "xyz", thing, "AlreadyWearing");
+            await Expect(remove[i % remove.Count], "xyz", thing, "RemoveSuccessful");
+        }
+        await Expect(wear[0], "qqq", stuck, "WearSuccessful");
+        await Expect(remove[0], "qqq", stuck, "NotRemovable");
+
+        problems.ShouldBeEmpty();
+
+        List<string> Verbs(string name) => Load(language).Elements("verbtemplate")
+            .Where(v => Name(v) == name).Select(v => v.Value).ToList();
+
+        async Task Expect(string verb, string alias, Element obj, string template)
+        {
+            var command = verb.Contains("#object#") ? verb.Replace("#object#", alias) : $"{verb} {alias}";
+            var expected = await driver.Model.Template.GetDynamicTextAsync(template, obj);
+            var reply = string.Join(" / ", (await driver.SendCommandAsync(command)).Skip(1));
+            if (reply != expected) problems.Add($"{command}: \"{reply}\", not \"{expected}\"");
+        }
     }
 
     [TestMethod]

@@ -245,6 +245,33 @@
   <dynamictemplate name="DefaultUseOn">"Nu poți să " + object2.article + " folosești în acest fel."</dynamictemplate>
   <verbtemplate name="wear">îmbraci</verbtemplate>
   <dynamictemplate name="DefaultWear">"Nu poți să " + object.article + " îmbraci."</dynamictemplate>
+  <template name="Remove">Scoți</template>
+  <verbtemplate name="wear">porți</verbtemplate>
+  <verbtemplate name="remove">scoți</verbtemplate>
+  <verbtemplate name="remove">dezbraci</verbtemplate>
+  <verbtemplate name="remove">dai jos</verbtemplate>
+  <dynamictemplate name="WearSuccessful">CapFirst(object.article) + " îmbraci."</dynamictemplate>
+  <dynamictemplate name="WearUnsuccessful">"Nu poți să " + object.article + " îmbraci."</dynamictemplate>
+  <dynamictemplate name="AlreadyWearing">"Deja " + object.article + " porți."</dynamictemplate>
+  <dynamictemplate name="CannotWearIfNotHeld">"Mai întâi trebuie să " + object.article + " iei."</dynamictemplate>
+  <dynamictemplate name="CannotWearOver">"Nu poți purta asta peste " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="CannotWearWith">"Nu poți purta asta împreună cu " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <dynamictemplate name="RemoveSuccessful">CapFirst(object.article) + " scoți."</dynamictemplate>
+  <dynamictemplate name="CannotRemoveIfNotHeld">"Mai întâi trebuie să " + object.article + " iei."</dynamictemplate>
+  <dynamictemplate name="CannotRemoveIfNotWearing">"Nu " + object.article + " porți."</dynamictemplate>
+  <dynamictemplate name="NotRemovable">"Nu poți să " + object.article + " scoți!"</dynamictemplate>
+  <dynamictemplate name="RemoveFirst">"Nu poți scoate asta cât timp porți " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <template name="NothingToWear">Nu ai nimic de îmbrăcat.</template>
+  <template name="NothingToRemove">Nu ai nimic de scos.</template>
+  <template name="NothingToDrop">Nu ai nimic de lăsat jos.</template>
+  <template name="NothingToTake">Nu este nimic de luat aici.</template>
+  <template name="Nothing">nimic</template>
+  <template name="MaleWornModifier">purtat</template>
+  <template name="FemaleWornModifier">purtată</template>
+  <template name="NeutralWornModifier">purtat</template>
+  <template name="MalePluralWornModifier">purtați</template>
+  <template name="FemalePluralWornModifier">purtate</template>
+  <template name="NeutralPluralWornModifier">purtate</template>
   <template templatetype="command" name="listen">^asculți$</template>
   <template name="DefaultListen">Nu poți auzi prea mult.</template>
   <template templatetype="command" name="jump">^sări$</template>
@@ -377,18 +404,21 @@
     <displayverbs type="simplestringlist">[LookAt];[Take]</displayverbs>
     <gender>[FemaleGender]</gender>
     <article>[FemaleArticle]</article>
+    <wornmodifier>[FemaleWornModifier]</wornmodifier>
   </type>
 
   <type name="maleobjectplural">
     <displayverbs type="simplestringlist">[LookAt];[Take]</displayverbs>
     <gender>[MalePluralGender]</gender>
     <article>[MalePluralArticle]</article>
+    <wornmodifier>[MalePluralWornModifier]</wornmodifier>
   </type>
 
   <type name="femaleobjectplural">
     <displayverbs type="simplestringlist">[LookAt];[Take]</displayverbs>
     <gender>[FemalePluralGender]</gender>
     <article>[FemalePluralArticle]</article>
+    <wornmodifier>[FemalePluralWornModifier]</wornmodifier>
   </type>
 
   <template name="LanguageSpecificObjectTypes">
@@ -406,16 +436,19 @@
   <type name="masculinPlural">
     <gender>ei</gender>
     <article>îi</article>
+    <wornmodifier>[MalePluralWornModifier]</wornmodifier>
   </type>
 
   <type name="feminin">
     <gender>ea</gender>
     <article>o</article>
+    <wornmodifier>[FemaleWornModifier]</wornmodifier>
   </type>
 
   <type name="femininPlural">
     <gender>ele</gender>
     <article>le</article>
+    <wornmodifier>[FemalePluralWornModifier]</wornmodifier>
   </type>
 
   <function name="GetDefaultPrefix" type="string" parameters="obj">

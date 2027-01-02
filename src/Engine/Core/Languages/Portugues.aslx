@@ -789,6 +789,13 @@
   <dynamictemplate name="CannotWearWith">"Você não pode usar isso enquanto usa " + GetDisplayGarment(object) + "."</dynamictemplate>
   <dynamictemplate name="RemoveSuccessful">"Você " + object.article + " retira."</dynamictemplate>
   <dynamictemplate name="RemoveFirst">"Você não pode retirar isso enquanto usa " + GetDisplayGarment(object) + "."</dynamictemplate>
+  <template name="NothingToWear">Você não tem nada para vestir.</template>
+  <template name="NothingToRemove">Você não tem nada para tirar.</template>
+  <template name="NothingToDrop">Você não tem nada para largar.</template>
+  <template name="NothingToTake">Não há nada aqui para pegar.</template>
+  <template name="Nothing">nada</template>
+  <template name="NeutralWornModifier">vestido</template>
+  <template name="NeutralPluralWornModifier">vestidos</template>
   <function name="GetDefaultPrefix" type="string" parameters="obj">
     if (Instr("aeiou", LCase(Left(GetDisplayAlias(obj), 1))) > 0) {
       return ("um")
