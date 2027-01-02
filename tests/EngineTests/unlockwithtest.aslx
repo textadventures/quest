@@ -1,0 +1,59 @@
+<asl version="620">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="unlockwithtest"/>
+  <object name="room">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="editor_object" />
+      <inherit name="editor_player" />
+      <object name="brass key">
+        <inherit name="editor_object"/>
+      </object>
+      <object name="spoon">
+        <inherit name="editor_object"/>
+      </object>
+    </object>
+    <object name="iron key">
+      <inherit name="editor_object"/>
+      <take/>
+    </object>
+    <!-- One key, in the attribute used before containers could have several -->
+    <object name="chest">
+      <inherit name="editor_object"/>
+      <inherit name="container_lockable"/>
+      <key type="object">brass key</key>
+      <autoopen type="boolean">false</autoopen>
+    </object>
+    <object name="safe">
+      <inherit name="editor_object"/>
+      <inherit name="container_lockable"/>
+      <keycount type="int">2</keycount>
+      <key1 type="object">brass key</key1>
+      <key2 type="object">iron key</key2>
+      <autoopen type="boolean">false</autoopen>
+    </object>
+    <object name="cupboard">
+      <inherit name="editor_object"/>
+      <inherit name="container_lockable"/>
+      <requireallkeys type="boolean">false</requireallkeys>
+      <keycount type="int">2</keycount>
+      <key1 type="object">brass key</key1>
+      <key2 type="object">iron key</key2>
+      <autoopen type="boolean">false</autoopen>
+    </object>
+    <!-- Not a lockable container: an unlock script of the author's own -->
+    <object name="phone">
+      <inherit name="editor_object"/>
+      <key type="object">brass key</key>
+      <unlock type="script">msg ("You type in the code.")</unlock>
+    </object>
+    <!-- The author's own response for each object -->
+    <object name="gate">
+      <inherit name="editor_object"/>
+      <unlock type="scriptdictionary">
+        <item key="spoon">msg ("You jemmy the gate.")</item>
+      </unlock>
+    </object>
+  </object>
+</asl>
