@@ -609,48 +609,29 @@
 
   <function name="Possessive" parameters="owner, object" type="string">
     if (owner = game.pov) {
-      case (DoesInherit (object, "masculine") or DoesInherit(object, "male")) {
-        return ("il tuo")
-      }
-      case (DoesInherit (object, "female") or DoesInherit(object, "female")) {
-        return ("la tua")
-      }
-      case (DoesInherit(object, "maleplural")) {
-        return ("i tuoi")
-      }
-      case (DoesInherit(object, "femaleplural")) {
-        return ("le tue")
-      }
+      forms = Split("il tuo;la tua;i tuoi;le tue", ";")
     }
     else if (DoesInherit(owner, "maleplural") or DoesInherit(owner, "femaleplural")) {
-      case (DoesInherit (object, "masculine") or DoesInherit(object, "male")) {
-        return ("il loro")
-      }
-      case (DoesInherit (object, "female") or DoesInherit(object, "female")) {
-        return ("la loro")
-      }
-      case (DoesInherit(object, "maleplural")) {
-        return ("i loro")
-      }
-      case (DoesInherit(object, "femaleplural")) {
-        return ("le loro")
-      }
+      forms = Split("il loro;la loro;i loro;le loro", ";")
     }
     else {
-      case (DoesInherit (object, "masculine") or DoesInherit(object, "male")) {
-        return ("il suo")
-      }
-      case (DoesInherit (object, "female") or DoesInherit(object, "female")) {
-        return ("la sua")
-      }
-      case (DoesInherit(object, "maleplural")) {
-        return ("i suoi")
-      }
-      case (DoesInherit(object, "femaleplural")) {
-        return ("le sue")
-      }
+      forms = Split("il suo;la sua;i suoi;le sue", ";")
     }
-    error("No possessive found for " + object.name + " with " + owner.name + ".")
+    if (DoesInherit(object, "femaleplural")) {
+      return (StringListItem(forms, 3))
+    }
+    else if (DoesInherit(object, "maleplural")) {
+      return (StringListItem(forms, 2))
+    }
+    else if (DoesInherit(object, "feminine") or DoesInherit(object, "female")) {
+      return (StringListItem(forms, 1))
+    }
+    else if (DoesInherit(object, "masculine") or DoesInherit(object, "male")) {
+      return (StringListItem(forms, 0))
+    }
+    else {
+      error("No possessive found for " + object.name + " with " + owner.name + ".")
+    }
   </function>
 
 </library>
