@@ -8,6 +8,12 @@ sidebar:
 
 This page summarises what has changed in each Quest Viva release. If you're coming from Quest 5, start with [Quest Viva 6.0](#quest-viva-60), which covers everything that changed since then. If you're new to Quest Viva, you don't need any of this - start with the [Introduction](/intro) instead.
 
+## Quest Viva 6.3
+
+### Giving only what you're carrying
+
+The player can now only give something to a character if they're carrying it. Before, `GIVE FLOWERS TO SUSAN` worked even if the flowers were still on the ground. Now the player gets "You are not carrying them.", just as they do with DROP and PUT. If your game relies on giving things that the player isn't carrying, check those parts before you publish it again. Games you've already published don't change. See [USE and GIVE](/howto/commands/two-objects#use-and-give).
+
 ## Quest Viva 6.2
 
 ### A map of your rooms in the editor
