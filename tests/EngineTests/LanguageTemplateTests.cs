@@ -152,17 +152,16 @@ public class LanguageTemplateTests
         DefaultSelfDescription DefaultTell DefaultTellTo DefaultUseOn Eaten EditorVerbDefaultExpression enter
         FemalePluralArticle FemalePluralGender FemalePluralPossessive FemalePluralWornModifier FemalePossessive
         FemaleWornModifier FullInventory give givesingle GiveToMenu Health help InOutDirectionSuffix knock
-        LanguageSpecificObjectTypes LockedExit LockedObject LockMessage LookAtDarkness MalePluralArticle
-        MalePluralGender MalePluralPossessive MalePluralWornModifier MalePossessive MaleWornModifier
-        MaxObjectsInContainer MaxObjectsInInventory Money MultiObjectVerbMenu NeutralPluralArticle
-        NeutralPluralGender NeutralPluralPossessive NeutralPluralWornModifier NeutralPossessive
-        NeutralWornModifier No NoKey NoObjectsAvailable Nothing NothingToDrop NothingToRemove NothingToRepeat
-        NothingToTake NothingToWear NotRemovable ObjectCannotBeStored ObjectContains ObjectDoesNotContain oops
-        open Open ParserIgnorePrefixes remove Remove RemoveFirst removefrom RemoveSuccessful save Score
-        SelfAlias SelfAlt SelfArticle SelfGender SelfPossessive ShowMenuResponsePrompt StatusLabel SwitchedOff
-        SwitchedOn tell tellto transcript_off_cmd transcript_on_cmd TypeHereLabel UnlockMessage
-        UpDownDirectionSuffix UseDefaultPrefixIfNamed useon UseOnMenu VerbObjectSeparator version_cmd
-        view_transcript_cmd WearSuccessful WearUnsuccessful Yes
+        LanguageSpecificObjectTypes LockedExit LockedObject LockMessage MalePluralArticle MalePluralGender
+        MalePluralPossessive MalePluralWornModifier MalePossessive MaleWornModifier MaxObjectsInContainer
+        MaxObjectsInInventory Money MultiObjectVerbMenu NeutralPluralArticle NeutralPluralGender
+        NeutralPluralPossessive NeutralPluralWornModifier NeutralPossessive NeutralWornModifier No NoKey
+        NoObjectsAvailable Nothing NothingToDrop NothingToRemove NothingToRepeat NothingToTake NothingToWear
+        NotRemovable ObjectCannotBeStored ObjectDoesNotContain oops open Open ParserIgnorePrefixes remove Remove
+        RemoveFirst removefrom RemoveSuccessful save Score SelfAlias SelfAlt SelfArticle SelfGender
+        SelfPossessive ShowMenuResponsePrompt StatusLabel SwitchedOff SwitchedOn tell tellto transcript_off_cmd
+        transcript_on_cmd TypeHereLabel UnlockMessage UpDownDirectionSuffix UseDefaultPrefixIfNamed useon
+        UseOnMenu VerbObjectSeparator version_cmd view_transcript_cmd WearSuccessful WearUnsuccessful Yes
         """.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)];
 
     [TestMethod]
@@ -351,12 +350,20 @@ public class LanguageTemplateTests
     [DataRow("Deutsch", "bitte bob, das Buch zu nehmen", "Es passiert nichts.")]
     [DataRow("Espanol", "dar rød ball a bob", "El bob no lo quiere.")]
     [DataRow("Italiano", "indossa hat", "Indossi un hat.")]
+    [DataRow("Nederlands", "kijk in box", "Erin zie je een coin.")]
+    [DataRow("Portugues", "olha nos box", "Isso contém um coin.")]
+    [DataRow("Greek", "κοίτα μέσα στα box", "Το box έχει μέσα ένα coin.")]
+    [DataRow("Francais", "regarder à l'intérieur de l'box", "Il/elle contient un coin.")]
     public async Task CommandReplies(string language, string command, string expected)
     {
         var driver = await LoadGameAsync(language, """
             <object name="guard_1"><inherit name="editor_object"/><inherit name="namedmale"/><alias>bob</alias></object>
             <object name="ball_1"><inherit name="editor_object"/><alias>rød ball</alias></object>
             <object name="hat_1"><inherit name="editor_object"/><feature_wearable/><inherit name="wearable"/><alias>hat</alias></object>
+            <object name="box_1">
+              <inherit name="editor_object"/><inherit name="container_open"/><alias>box</alias>
+              <object name="coin_1"><inherit name="editor_object"/><alias>coin</alias></object>
+            </object>
             """);
         var player = driver.Model.Elements.Get(ElementType.Object, "player");
         foreach (var name in new[] { "ball_1", "hat_1" })

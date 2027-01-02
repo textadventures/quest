@@ -160,6 +160,8 @@
   <dynamictemplate name="DefaultLookIn">"Je kan er niet in kijken."</dynamictemplate>
   <dynamictemplate name="LookInClosed">"Dat moet eerst open."</dynamictemplate>
   <dynamictemplate name="LookInEmpty">"Er zit niets in."</dynamictemplate>
+  <dynamictemplate name="ObjectContains">"Erin zie je"</dynamictemplate>
+  <dynamictemplate name="LookAtDarkness">"Het is te donker om iets te zien."</dynamictemplate>
   <verbtemplate name="search">doorzoeken</verbtemplate>
   <dynamictemplate name="DefaultSearch">"Je kan " + object.article + " niet doorzoeken."</dynamictemplate>
   <verbtemplate name="show">laten zien</verbtemplate>

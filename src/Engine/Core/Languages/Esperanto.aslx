@@ -202,6 +202,7 @@
   <dynamictemplate name="DefaultLookIn">"Vi ne povas rigardi internen."</dynamictemplate>
   <dynamictemplate name="LookInClosed">"Necesas unue malfermi ĝin."</dynamictemplate>
   <dynamictemplate name="LookInEmpty">"Estas nenio interne."</dynamictemplate>
+  <dynamictemplate name="LookAtDarkness">"Estas tro mallume por vidi ion ajn."</dynamictemplate>
   <verbtemplate name="search">serĉu</verbtemplate>
   <dynamictemplate name="DefaultSearch">"Vi ne povas serĉi " + object.article + "."</dynamictemplate>
   <verbtemplate name="show">montru</verbtemplate>
@@ -347,7 +348,7 @@
   <template name="ControllerHelpMenu">Malfermi la menuon de la ludregilo</template>
   <template name="ControllerDpadCorner">Du sagoj de la direktokruco</template>
   <template name="ControllerHelpMoveDiagonal">Iri nordorienten, nordokcidenten, sudorienten aŭ sudokcidenten</template>
-  <template name="ControllerNoExit">Vi ne povas iri [direction].</template>
+  <template name="ControllerNoExit">Vi ne povas iri [direction]n.</template>
   <template name="SaveRefused">Vi ne povas konservi nun.</template>
 
   <!-- Editor-specific templates - should eventually be moved to e.g. EditorEnglish.aslx -->

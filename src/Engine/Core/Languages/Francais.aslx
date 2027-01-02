@@ -209,9 +209,13 @@
   <dynamictemplate name="DefaultPush">"Vous ne pouvez pas " + object.article + " pousser."</dynamictemplate>
   <verbtemplate name="read">lire</verbtemplate>
   <dynamictemplate name="DefaultRead">"Il n'y a rien à lire."</dynamictemplate>
+  <!-- The first that matches is used, so the ones with l' come first -->
+  <verbtemplate name="lookin">regarder dans l'#object#</verbtemplate>
+  <verbtemplate name="lookin">regarder à l'intérieur de l'#object#</verbtemplate>
   <verbtemplate name="lookin">regarder dans</verbtemplate>
   <verbtemplate name="lookin">regarder à l'intérieur de</verbtemplate>
   <verbtemplate name="lookin">regarder à l'intérieur du</verbtemplate>
+  <verbtemplate name="lookin">regarder à l'intérieur des</verbtemplate>
   <verbtemplate name="search">fouiller</verbtemplate>
   <dynamictemplate name="DefaultSearch">"Il n'y a rien à fouiller."</dynamictemplate>
   <verbtemplate name="show">montrer</verbtemplate>
