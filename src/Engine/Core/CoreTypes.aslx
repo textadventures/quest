@@ -485,6 +485,16 @@
             if (object2 = null) {
               do (object, this.property)
             }
+            // UNLOCK CHEST WITH KEY: naming one of the chest's own keys is the same as not naming one,
+            // as the script checks that the player has the keys it needs
+            else if ((this.property = "unlock" or this.property = "lock") and _IsKeyFor(object, object2)) {
+              if (ListContains(ScopeInventory(), object2)) {
+                do (object, this.property)
+              }
+              else {
+                msg (DynamicTemplate("NotCarrying", object2))
+              }
+            }
             else {
               msg (this.multiobjectdefault)
             }
