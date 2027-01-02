@@ -105,6 +105,15 @@
       </control>
 
       <control>
+        <controltype>number</controltype>
+        <caption>[EditorGameMaxscore]</caption>
+        <attribute>maxscore</attribute>
+        <onlydisplayif>game.showscore</onlydisplayif>
+        <minimum>0</minimum>
+        <width>80</width>
+      </control>
+
+      <control>
         <controltype>checkbox</controltype>
         <caption>[EditorGameHealth]</caption>
         <attribute>showhealth</attribute>
@@ -138,6 +147,12 @@
         <controltype>checkbox</controltype>
         <caption>[EditorGameAnnotations]</caption>
         <attribute>feature_annotations</attribute>
+      </control>
+
+      <control>
+        <controltype>checkbox</controltype>
+        <caption>[EditorGameBeforeCommand]</caption>
+        <attribute>feature_beforecommand</attribute>
       </control>
 
       <control>
@@ -183,7 +198,7 @@
         <previews/>
         <!-- Choosing a theme, or its Reset button, clears the game's own value for anything a theme sets and for the rest of the look below, so the theme isn't hidden by options chosen under another. Images, the stylesheet and link underlining are the author's own and are kept. -->
         <resetoverrides/>
-        <resetattributes type="simplestringlist">defaultfont;defaultwebfont;defaultfontsize;defaultforeground;interfacefont;interfacefontsize;accentcolour;defaultlinkforeground;defaultbackground;darkbackground;darkforeground;darklinkforeground;darkaccentcolour;marginscolour;darkmarginscolour;darkbordercolour;darkcustomlocationcolour;darkcustomlocationtextcolour;darkcustomlocationbordercolour;colourblend;colourblendtop;colourblendbottom;bordercolour;panestheme;customlocationcolour;customlocationtextcolour;customlocationbordercolour;borderlesscursor;commandcursor;shadowbox;menufont;menufontsize;menubackground;menuforeground;menuhoverbackground;menuhoverforeground</resetattributes>
+        <resetattributes type="simplestringlist">defaultfont;defaultwebfont;defaultfontsize;defaultforeground;interfacefont;interfacefontsize;accentcolour;defaultlinkforeground;defaultbackground;darkbackground;darkforeground;darklinkforeground;darkaccentcolour;marginscolour;darkmarginscolour;darkbordercolour;darkcustomlocationcolour;darkcustomlocationtextcolour;darkcustomlocationbordercolour;colourblend;colourblendtop;colourblendbottom;bordercolour;panestheme;customlocationcolour;customlocationtextcolour;customlocationbordercolour;paneheadingcolour;darkpaneheadingcolour;paneheadingtextcolour;darkpaneheadingtextcolour;borderlesscursor;commandcursor;shadowbox;menufont;menufontsize;menubackground;menuforeground;menuhoverbackground;menuhoverforeground</resetattributes>
       </control>
 
       <control>
@@ -228,6 +243,8 @@
         <caption>[EditorGameInterfacefont]</caption>
         <attribute>interfacefont</attribute>
         <nullable/>
+        <defaultcaption>[EditorGameInterfacefontDefault]</defaultcaption>
+        <textfontcaption>[EditorGameInterfacefontText]</textfontcaption>
         <onlydisplayif>not GetBoolean(game, "classicinterface")</onlydisplayif>
       </control>
 
@@ -247,13 +264,26 @@
       </control>
 
       <!-- The font of the menus that open from links. Empty is the interface font in the new
-           interface, and Arial in the classic one. The preview shows a menu open. -->
+           interface, and Arial in the classic one, so each has its own control saying so. The
+           preview shows a menu open. -->
       <control>
         <controltype>font</controltype>
         <caption>[EditorGameMenuFont]</caption>
         <attribute>menufont</attribute>
         <nullable/>
-        <onlydisplayif>game.enablehyperlinks</onlydisplayif>
+        <defaultcaption>[EditorGameMenuFontDefault]</defaultcaption>
+        <defaultfrom>interfacefont</defaultfrom>
+        <onlydisplayif>game.enablehyperlinks and not GetBoolean(game, "classicinterface")</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>font</controltype>
+        <caption>[EditorGameMenuFont]</caption>
+        <attribute>menufont</attribute>
+        <nullable/>
+        <defaultcaption>Arial</defaultcaption>
+        <defaultfont>Arial, Helvetica, sans-serif</defaultfont>
+        <onlydisplayif>game.enablehyperlinks and GetBoolean(game, "classicinterface")</onlydisplayif>
       </control>
 
       <control>
@@ -565,6 +595,48 @@
 
       <control>
         <controltype>title</controltype>
+        <caption>[EditorGamePaneHeadingsCaption]</caption>
+        <onlydisplayif>game.showpanes and not GetBoolean(game, "classicinterface")</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>colour</controltype>
+        <darkattribute>darkpaneheadingcolour</darkattribute>
+        <caption>[EditorGamePaneHeadingColour]</caption>
+        <attribute>paneheadingcolour</attribute>
+        <validvalues type="simplestringlist">[HTMLColorNames]</validvalues>
+        <onlydisplayif>game.showpanes and not GetBoolean(game, "classicinterface")</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>colour</controltype>
+        <caption>[EditorGameDarkPaneHeadingColour]</caption>
+        <attribute>darkpaneheadingcolour</attribute>
+        <validvalues type="simplestringlist">[HTMLColorNames]</validvalues>
+        <nullable/>
+        <onlydisplayif>game.showpanes and not GetBoolean(game, "classicinterface") and HasString(game, "darkbackground")</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>colour</controltype>
+        <darkattribute>darkpaneheadingtextcolour</darkattribute>
+        <caption>[EditorGamePaneHeadingTextColour]</caption>
+        <attribute>paneheadingtextcolour</attribute>
+        <validvalues type="simplestringlist">[HTMLColorNames]</validvalues>
+        <onlydisplayif>game.showpanes and not GetBoolean(game, "classicinterface")</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>colour</controltype>
+        <caption>[EditorGameDarkPaneHeadingTextColour]</caption>
+        <attribute>darkpaneheadingtextcolour</attribute>
+        <validvalues type="simplestringlist">[HTMLColorNames]</validvalues>
+        <nullable/>
+        <onlydisplayif>game.showpanes and not GetBoolean(game, "classicinterface") and HasString(game, "darkbackground")</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>title</controltype>
         <caption>[EditorGameCommandBarCaption]</caption>
         <onlydisplayif>game.showcommandbar</onlydisplayif>
       </control>
@@ -789,6 +861,25 @@
         <onlydisplayif>game.feature_pictureframe</onlydisplayif>
       </control>
 
+      <!-- game.objectlistorder: the order of the panes, INVENTORY and room/container listings (SortListedObjects in CoreScopes) -->
+      <control>
+        <controltype>title</controltype>
+        <caption>[EditorGameObjectListsCaption]</caption>
+      </control>
+
+      <control>
+        <controltype>dropdown</controltype>
+        <caption>[EditorGameObjectListOrder]</caption>
+        <attribute>objectlistorder</attribute>
+        <validvalues type="simplestringdictionary">=[EditorGameObjectListOrderArrival]; alphabetical=[EditorGameObjectListOrderAlphabetical]; custom=[EditorGameObjectListOrderCustom]</validvalues>
+        <nullable/>
+      </control>
+
+      <control>
+        <controltype>label</controltype>
+        <caption>[EditorGameObjectListOrderHelp]</caption>
+      </control>
+
       <control>
         <controltype>title</controltype>
         <caption>[EditorGamePanesCaption]</caption>
@@ -816,38 +907,21 @@
         <onlydisplayif>game.showpanes and not GetBoolean(game, "classicinterface")</onlydisplayif>
       </control>
 
+      <!-- The standard panes in order, each shown or hidden (OrderedList.svelte), made from
+           turnoffinventory, turnoffcompass, commandpane, ... and paneorder (EditorCore's PaneLayout),
+           and the map when mapposition puts it in the panes -->
       <control>
-        <controltype>checkbox</controltype>
-        <caption>[EditorGameTurnOffCompass]</caption>
-        <attribute>turnoffcompass</attribute>
+        <controltype>label</controltype>
+        <caption>[EditorGamePaneOrderHelp]</caption>
         <onlydisplayif>game.showpanes</onlydisplayif>
       </control>
 
       <control>
-        <controltype>checkbox</controltype>
-        <caption>[EditorGameTurnOffInventory]</caption>
-        <attribute>turnoffinventory</attribute>
-        <onlydisplayif>game.showpanes</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>checkbox</controltype>
-        <caption>[EditorGameTurnOffPlacesAndObjects]</caption>
-        <attribute>turnoffplacesandobjects</attribute>
-        <onlydisplayif>game.showpanes</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>checkbox</controltype>
-        <caption>[EditorGameAltPaneOrder]</caption>
-        <attribute>statusandcompassattop</attribute>
-        <onlydisplayif>game.showpanes</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>checkbox</controltype>
-        <caption>[EditorGameShowCommandPane]</caption>
-        <attribute>commandpane</attribute>
+        <controltype>orderedlist</controltype>
+        <source>panes</source>
+        <caption>[EditorGamePaneOrder]</caption>
+        <attribute>paneorder</attribute>
+        <validvalues type="simplestringdictionary">map=[EditorGamePaneMap]; inventory=[EditorGamePaneInventory]; objects=[EditorGamePaneObjects]; status=[EditorGamePaneStatus]; compass=[EditorGamePaneCompass]; commands=[EditorGamePaneCommands]; customstatus=[EditorGamePaneCustomStatus]</validvalues>
         <onlydisplayif>game.showpanes</onlydisplayif>
       </control>
 
@@ -859,9 +933,9 @@
 
       <control>
         <controltype>checkbox</controltype>
-        <caption>[EditorGameShowCustomStatusPane]</caption>
-        <attribute>customstatuspane</attribute>
-        <onlydisplayif>game.showpanes</onlydisplayif>
+        <caption>[EditorGameCommandsInExitStrip]</caption>
+        <attribute>commandsinexitstrip</attribute>
+        <onlydisplayif>game.showpanes and game.commandpane and not GetBoolean(game, "classicinterface")</onlydisplayif>
       </control>
 
       <control>
@@ -893,6 +967,97 @@
         <caption>[EditorGameScale]</caption>
         <minimum>1</minimum>
         <onlydisplayif>game.gridmap</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>numberdouble</controltype>
+        <attribute>mapzoom</attribute>
+        <caption>[EditorGameMapZoom]</caption>
+        <minimum type="double">0.1</minimum>
+        <maximum type="double">10.0</maximum>
+        <increment type="double">0.1</increment>
+        <onlydisplayif>game.gridmap</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>label</controltype>
+        <caption>[EditorGameMapZoomHelp]</caption>
+        <onlydisplayif>game.gridmap</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>file</controltype>
+        <caption>[EditorGameMapPlayerPicture]</caption>
+        <attribute>mapplayerimage</attribute>
+        <source>[EditorImageFormats]</source>
+        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface")</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>label</controltype>
+        <caption>[EditorGameMapPlayerPictureHelp]</caption>
+        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface")</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>file</controltype>
+        <caption>[EditorGameMapBackground]</caption>
+        <attribute>mapbackgroundimage</attribute>
+        <source>[EditorImageFormats]</source>
+        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface")</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>label</controltype>
+        <caption>[EditorGameMapBackgroundHelp]</caption>
+        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface")</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>numberdouble</controltype>
+        <attribute>mapbackgroundx</attribute>
+        <caption>[EditorGameMapBackgroundX]</caption>
+        <minimum type="double">-1000.0</minimum>
+        <maximum type="double">1000.0</maximum>
+        <increment type="double">0.5</increment>
+        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface") and LengthOf(GetString(game, "mapbackgroundimage")) &gt; 0</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>numberdouble</controltype>
+        <attribute>mapbackgroundy</attribute>
+        <caption>[EditorGameMapBackgroundY]</caption>
+        <minimum type="double">-1000.0</minimum>
+        <maximum type="double">1000.0</maximum>
+        <increment type="double">0.5</increment>
+        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface") and LengthOf(GetString(game, "mapbackgroundimage")) &gt; 0</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>numberdouble</controltype>
+        <attribute>mapbackgroundwidth</attribute>
+        <caption>[EditorGameMapBackgroundWidth]</caption>
+        <minimum type="double">0.1</minimum>
+        <maximum type="double">1000.0</maximum>
+        <increment type="double">0.5</increment>
+        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface") and LengthOf(GetString(game, "mapbackgroundimage")) &gt; 0</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>numberdouble</controltype>
+        <attribute>mapbackgroundheight</attribute>
+        <caption>[EditorGameMapBackgroundHeight]</caption>
+        <minimum type="double">0.1</minimum>
+        <maximum type="double">1000.0</maximum>
+        <increment type="double">0.5</increment>
+        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface") and LengthOf(GetString(game, "mapbackgroundimage")) &gt; 0</onlydisplayif>
+      </control>
+
+      <control>
+        <controltype>number</controltype>
+        <attribute>mapbackgroundlevel</attribute>
+        <caption>[EditorGameMapBackgroundLevel]</caption>
+        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface") and LengthOf(GetString(game, "mapbackgroundimage")) &gt; 0</onlydisplayif>
       </control>
 
       <control>
@@ -931,7 +1096,7 @@
         <caption>[EditorGameMapPosition]</caption>
         <attribute>mapposition</attribute>
         <validvalues type="simplestringdictionary">=[EditorGameMapPositionHeader]; panes=[EditorGameMapPositionPanes]</validvalues>
-        <onlydisplayif>game.gridmap and not GetBoolean(game, "classicinterface")</onlydisplayif>
+        <onlydisplayif>game.gridmap and game.showpanes and not GetBoolean(game, "classicinterface")</onlydisplayif>
       </control>
 
       <control>
@@ -1049,6 +1214,24 @@
     </tab>
 
     <tab>
+      <onlydisplayif>game.feature_beforecommand</onlydisplayif>
+      <caption>[EditorObjectBeforeCommandTab]</caption>
+      <helpurl>/howto/commands/before-command/</helpurl>
+
+      <control>
+        <controltype>label</controltype>
+        <caption>[EditorGameBeforeCommandHelp]</caption>
+      </control>
+
+      <control>
+        <controltype>script</controltype>
+        <caption>[EditorObjectBeforeCommandScript]</caption>
+        <attribute>beforecommand</attribute>
+        <expand/>
+      </control>
+    </tab>
+
+    <tab>
       <onlydisplayif>game.feature_advancedscripts</onlydisplayif>
       <caption>[EditorGameAdvancedScript]</caption>
       <helpurl>/howto/scripting/advanced-game-scripts/</helpurl>
@@ -1079,10 +1262,14 @@
       <helpurl>/customise/look-and-feel/#the-room-descriptions-tab</helpurl>
       <advanced/>
 
+      <!-- What the player sees on going into a room, as this tab sets it up (RoomDescriptionPreview.svelte) -->
       <control>
-        <controltype>checkbox</controltype>
-        <caption>[EditorGameAutomatically]</caption>
-        <attribute>autodescription</attribute>
+        <controltype>roomdescriptionpreview</controltype>
+      </control>
+
+      <control>
+        <controltype>title</controltype>
+        <caption>[EditorGameEnteringRoomCaption]</caption>
       </control>
       <control>
         <controltype>checkbox</controltype>
@@ -1097,13 +1284,18 @@
       </control>
       <control>
         <controltype>checkbox</controltype>
-        <caption>[EditorGameDisplaycommands]</caption>
-        <attribute>echocommand</attribute>
+        <caption>[EditorGameClearscreenonroomenter]</caption>
+        <attribute>clearscreenonroomenter</attribute>
+      </control>
+
+      <control>
+        <controltype>title</controltype>
+        <caption>[EditorGameCommandsCaption]</caption>
       </control>
       <control>
         <controltype>checkbox</controltype>
-        <caption>[EditorGamePutanextraBeforeTurn]</caption>
-        <attribute>command_newline</attribute>
+        <caption>[EditorGameDisplaycommands]</caption>
+        <attribute>echocommand</attribute>
       </control>
       <control>
         <controltype>checkbox</controltype>
@@ -1113,60 +1305,40 @@
       </control>
       <control>
         <controltype>checkbox</controltype>
-        <caption>[EditorGameAutomaticallyObjectList]</caption>
-        <attribute>autodisplayverbs</attribute>
+        <caption>[EditorGamePutanextraBeforeTurn]</caption>
+        <attribute>command_newline</attribute>
       </control>
       <control>
         <controltype>checkbox</controltype>
-        <caption>[EditorGameClearscreenonroomenter]</caption>
-        <attribute>clearscreenonroomenter</attribute>
+        <caption>[EditorGameAutomaticallyObjectList]</caption>
+        <attribute>autodisplayverbs</attribute>
       </control>
 
       <control>
         <controltype>title</controltype>
         <caption>[EditorGameRoomdescription]</caption>
-        <onlydisplayif>game.autodescription</onlydisplayif>
+      </control>
+      <control>
+        <controltype>checkbox</controltype>
+        <caption>[EditorGameAutomatically]</caption>
+        <attribute>autodescription</attribute>
       </control>
 
+      <!-- The lines in order, each shown or hidden (OrderedList.svelte), made from the
+           autodescription_ numbers (EditorCore's RoomDescriptionLayout), each with a button for
+           the blank line after it (autodescription_..._newline) -->
       <control>
         <controltype>label</controltype>
-        <caption>[EditorGameUsethenumbers]</caption>
+        <caption>[EditorGameRoomDescriptionOrderHelp]</caption>
         <onlydisplayif>game.autodescription</onlydisplayif>
       </control>
 
       <control>
-        <controltype>number</controltype>
-        <attribute>autodescription_youarein</attribute>
-        <caption>[EditorGameRoomname]</caption>
-        <minimum>0</minimum>
-        <maximum>4</maximum>
-        <onlydisplayif>game.autodescription</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>number</controltype>
-        <attribute>autodescription_youcansee</attribute>
-        <caption>[EditorGameObjectslist]</caption>
-        <minimum>0</minimum>
-        <maximum>4</maximum>
-        <onlydisplayif>game.autodescription</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>number</controltype>
-        <attribute>autodescription_youcango</attribute>
-        <caption>[EditorGameExitslist]</caption>
-        <minimum>0</minimum>
-        <maximum>4</maximum>
-        <onlydisplayif>game.autodescription</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>number</controltype>
-        <attribute>autodescription_description</attribute>
-        <caption>[EditorGameDescription]</caption>
-        <minimum>0</minimum>
-        <maximum>4</maximum>
+        <controltype>orderedlist</controltype>
+        <source>roomdescription</source>
+        <caption>[EditorGameRoomDescriptionOrder]</caption>
+        <validvalues type="simplestringdictionary">youarein=[EditorGameRoomname]; youcansee=[EditorGameObjectslist]; youcango=[EditorGameExitslist]; description=[EditorGameDescription]</validvalues>
+        <blanklineafter>autodescription_{id}_newline</blanklineafter>
         <onlydisplayif>game.autodescription</onlydisplayif>
       </control>
 
@@ -1174,34 +1346,6 @@
         <controltype>checkbox</controltype>
         <attribute>autodescription_youarein_useprefix</attribute>
         <caption>[EditorGameUseYouAreIn]</caption>
-        <onlydisplayif>game.autodescription</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>checkbox</controltype>
-        <attribute>autodescription_youarein_newline</attribute>
-        <caption>[EditorGamePutanewline]</caption>
-        <onlydisplayif>game.autodescription</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>checkbox</controltype>
-        <attribute>autodescription_youcansee_newline</attribute>
-        <caption>[EditorGamePutanewline2]</caption>
-        <onlydisplayif>game.autodescription</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>checkbox</controltype>
-        <attribute>autodescription_youcango_newline</attribute>
-        <caption>[EditorGamePutanewline3]</caption>
-        <onlydisplayif>game.autodescription</onlydisplayif>
-      </control>
-
-      <control>
-        <controltype>checkbox</controltype>
-        <attribute>autodescription_description_newline</attribute>
-        <caption>[EditorGamePutanewline4]</caption>
         <onlydisplayif>game.autodescription</onlydisplayif>
       </control>
 

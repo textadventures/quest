@@ -1,0 +1,19 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- The Preview's restart protocol (wasmplayer/preview-restart-protocol.spec.mjs). The spec's
+       stand-in editor sends this game back with "Version one" changed, as an edit would. -->
+  <game name="PreviewRestartTest">
+  </game>
+
+  <object name="room">
+    <inherit name="editor_room" />
+    <description>Version one.</description>
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+  </object>
+
+</asl>

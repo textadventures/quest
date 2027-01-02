@@ -68,6 +68,13 @@ test('qv7-save-load', async ({ baseURL }) => {
         if (!(await output()).trimEnd().endsWith(QUESTION)) throw new Error(`X KEY didn't ask which key:\n${await output()}`);
         await saveAs('Mid-question');
 
+        // Copy for a bug report has the engine's seed and game ID, and the commands so far.
+        const report = await page.evaluate(() => buildBugReport());
+        const { seed, gameId } = await page.evaluate(() => ({ seed: window.QuestVivaTest.session.seed, gameId: window.QuestVivaTest.session.gameId }));
+        for (const line of [`Game ID: ${gameId}`, `Random seed: ${seed}`, 'take red key\nx door\nx key']) {
+            if (!report.includes(line)) throw new Error(`the bug report doesn't have "${line}":\n${report}`);
+        }
+
         // ── Reload, and continue from the mid-question save ──────────────────────────────
         await page.reload();
         await page.locator('#qv-saves[open][data-mode="boot"]').waitFor({ timeout: 30000 });

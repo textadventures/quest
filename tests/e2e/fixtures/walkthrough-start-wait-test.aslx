@@ -1,0 +1,54 @@
+<asl version="580">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+
+  <!-- A start script that waits for a key, then sets up a dictionary and shows a menu dialog
+       (before 600, show menu is a dialog in either UI). wasmplayer/walkthrough-start-wait.spec.mjs
+       runs walkthroughs while that wait or menu is still on screen (#3042). -->
+  <game name="WalkthroughStartWaitTest">
+    <start type="script">
+      msg ("Press a key to begin.")
+      wait {
+        game.colours = NewStringDictionary()
+        dictionary add (game.colours, "sky", "blue")
+        msg ("Set up.")
+        show menu ("Pick a colour", Split("Red;Blue", ";"), false) {
+          game.picked = result
+          msg ("You picked " + result + ".")
+        }
+      }
+    </start>
+  </game>
+
+  <object name="room">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+  </object>
+
+  <command name="sky">
+    <pattern>sky</pattern>
+    <script>
+      msg ("The sky is " + StringDictionaryItem(game.colours, "sky") + ".")
+    </script>
+  </command>
+
+  <!-- Run while the start script's wait is on screen. -->
+  <walkthrough name="fromwait">
+    <steps type="simplestringlist">
+      menu:Red
+      sky
+      assert:game.picked = "Red"
+    </steps>
+  </walkthrough>
+
+  <!-- Run once the wait is over, while the menu dialog is on screen. -->
+  <walkthrough name="frommenu">
+    <steps type="simplestringlist">
+      menu:Blue
+      sky
+      assert:game.picked = "Blue"
+    </steps>
+  </walkthrough>
+</asl>

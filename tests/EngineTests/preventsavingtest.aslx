@@ -1,0 +1,22 @@
+<asl version="600">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="preventsavingtest"/>
+  <object name="hall">
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+  </object>
+  <command name="dungeon" pattern="dungeon">
+    PreventSaving ("Not in the dungeon.")
+  </command>
+  <command name="dungeondefault" pattern="dungeon default">
+    PreventSaving ("")
+  </command>
+  <command name="leave" pattern="leave">
+    AllowSaving
+  </command>
+  <command name="oldrequest" pattern="old request">
+    request (RequestSave, "")
+  </command>
+</asl>

@@ -3,7 +3,7 @@ title: Characters that move
 description: Make characters follow the player, patrol a route, wander at random or carry out a list of tasks, and tell the player only what they can see
 ---
 
-A character who stays in one room waiting to be spoken to can feel like part of the furniture. This page shows how to make characters move around on their own:
+A character who just stays in one room waiting to be spoken to can feel like part of the furniture. This page shows how to make characters move around on their own:
 
 | You want a character to | See |
 |---|---|
@@ -12,11 +12,17 @@ A character who stays in one room waiting to be spoken to can feel like part of 
 | Wander about unpredictably | [Wandering at random](#wandering-at-random) |
 | Go somewhere and do something, then stop | [Going somewhere specific](#going-somewhere-specific) |
 
-All of them work the same way: each character that moves has a script called `takeaturn`, and a turn script runs it after every turn. Characters keep moving while the player is elsewhere, but the player only hears about it when it happens in front of them.
+All of them work in the same way: each character that moves has a script called `takeaturn`, and a turn script runs it after every turn. Characters keep moving while the player is elsewhere, but the player only sees what happens in their own room.
 
 ## Giving characters a turn
 
-First, add a turn script that gives every character with a `takeaturn` script its turn. Select the game in the tree, go to the _Scripts_ tab, and click "Add Turn Script" under "Turn scripts - run after every turn the player takes in this game". Give it a name, such as `npcturns`, tick "Enabled when the game begins", and enter this script:
+First, add a turn script that gives a turn to every character with a `takeaturn` script:
+
+1. Select the game in the tree, and open the _Scripts_ tab.
+2. Below "Turn scripts - run after every turn the player takes in this game", click "Add Turn Script".
+3. Give the turn script a name, such as `npcturns`.
+4. Select "Enabled when the game begins".
+5. Type this script:
 
 ```quest
 foreach (o, AllObjects()) {
@@ -31,15 +37,29 @@ foreach (o, AllObjects()) {
 }
 ```
 
-The `paused` check lets a character stay put for a turn - see [Pausing while the player talks to them](#pausing-while-the-player-talks-to-them).
+The `paused` check lets a character stay put for one turn. See [Pausing while the player talks to them](#pausing-while-the-player-talks-to-them).
 
-Then, to make a character move, select them, go to the _Attributes_ tab, add an attribute called `takeaturn` and set its type to "Script". The sections below give scripts to put in it. Inside the script, `this` is the character.
+Then, to make a character move:
+
+1. Select the character, and open the _Attributes_ tab.
+2. Add an attribute called `takeaturn`, and set its type to "Script".
+
+The sections below give scripts to put in this attribute. In the script, `this` is the character.
 
 ## Moving a character and telling the player
 
-When a character moves, the player should see them leave if they were in the room they left, and see them arrive if they're in the room they arrive in - and otherwise, hear nothing. It's easiest to put this in a function that every character can use.
+When a character moves, the player should only see what happens in their own room:
 
-Select "Functions" in the tree, click "+ Add" and choose "Add Function". Name it `MoveCharacter`, add two parameters, `npc` and `room`, and enter this script:
+- If the player is in the room that the character leaves, they see the character leave.
+- If the player is in the room that the character goes to, they see the character arrive.
+
+It's easiest to put this in a function that every character can use:
+
+1. In the tree, select "Advanced".
+2. Click "+ Add Function".
+3. Name it `MoveCharacter`.
+4. Add two parameters, `npc` and `room`.
+5. Type this script:
 
 ```quest
 oldroom = npc.parent
@@ -60,13 +80,16 @@ if (room <> oldroom) {
 }
 ```
 
-`GetExitByLink` finds the exit from one room to the other, if there is one, so the player sees "Mary goes north." rather than just "Mary leaves." `GetDefiniteName` gives "Mary" for a named character and "the cat" for anything else.
+`GetExitByLink` finds the exit from one room to the other, if there is one, so the player sees "Mary goes north." rather than just "Mary leaves." `GetDefiniteName` gives "Mary" for a named character, and "the cat" for anything else.
 
-`MoveCharacter` doesn't check that there is an exit, or that it's unlocked - it simply puts the character in the new room. Change the messages to suit your game; you could give each character their own by storing them in attributes.
+`MoveCharacter` doesn't check that there is an exit, or that the exit is unlocked. It simply puts the character in the new room. Change the messages to suit your game. You could give each character their own by storing them in attributes.
 
 ## Following the player
 
-For a character who goes wherever the player goes - a dog, say - add a Boolean attribute called `following` on the _Attributes_ tab and tick it, then give the dog this `takeaturn` script:
+For a character who goes wherever the player goes, such as a dog:
+
+1. On the dog's _Attributes_ tab, add a Boolean attribute called `following`, and select it.
+2. Give the dog this `takeaturn` script:
 
 ```quest
 if (GetBoolean(this, "following") and this.parent <> game.pov.parent) {
@@ -84,20 +107,31 @@ You can go south.
 The dog follows you.
 ```
 
-Because turn scripts run at the end of the turn, "The dog follows you." appears after the room description. To stop the dog following, set `dog.following = false` - the dog stays in the room it's in. Set it back to `true` and it catches up at the end of the next turn. You might do this from a "Tell to" topic on the dog's _Ask/Tell_ tab, so that `TELL DOG TO STAY` works (see [Building an Ask/Tell system](/howto/characters/ask-tell)).
+Because turn scripts run at the end of the turn, "The dog follows you." comes after the room description. To stop the dog following, set `dog.following = false`, and the dog stays in the room that it's in. Set it back to `true`, and it catches up at the end of the next turn.
 
-For variety, use the [text processor](/howto/text/text-processor) in the message - `{random:The dog follows you.:The dog trots in behind you.:The dog pads after you, tail wagging.}` - and print it with `msg` as usual.
+You might do this from a "Tell to" topic on the dog's _Ask/Tell_ tab, so that `TELL DOG TO STAY` works. See [Building an Ask/Tell system](/howto/characters/ask-tell).
+
+For variety, use the [text processor](/howto/text/text-processor) in the message, and show it with `msg` as usual:
+
+```
+{random:The dog follows you.:The dog trots in behind you.:The dog pads after you, tail wagging.}
+```
 
 ## Patrolling a route
 
-For a character who walks a fixed circuit, list the rooms on their _Attributes_ tab: add an attribute called `route`, set its type to "String List", and add the rooms' names in order - for example `lounge`, `kitchen`, `lounge`, `hall`. Put the character in the first room on the list. Then give them this `takeaturn` script:
+For a character who walks a fixed circuit:
+
+1. On the character's _Attributes_ tab, add an attribute called `route`, and set its type to "String List".
+2. Add the names of the rooms in order, for example `lounge`, `kitchen`, `lounge`, `hall`.
+3. Put the character in the first room in the list.
+4. Give the character this `takeaturn` script:
 
 ```quest
 this.patrolstep = (GetInt(this, "patrolstep") + 1) % ListCount(this.route)
 MoveCharacter (this, GetObject(StringListItem(this.route, this.patrolstep)))
 ```
 
-Each turn, the character moves to the next room on the list, going back to the start after the last one. `patrolstep` counts where they've got to - `GetInt` gives 0 if it hasn't been set yet, and `%` wraps it back to 0 at the end of the list.
+Each turn, the character moves to the next room in the list, and goes back to the start after the last one. `patrolstep` records where they've got to. `GetInt` gives 0 if it hasn't been set yet, and `%` wraps it back to 0 at the end of the list.
 
 ```
 > WAIT
@@ -109,7 +143,7 @@ Time passes.
 Mary comes in.
 ```
 
-To have the character stay in a room for longer, list it several times in a row. You can change the route during the game with `Split`, as long as every item is a room's name:
+To make the character stay in a room for longer, list it several times in a row. You can change the route during the game with `Split`, as long as every item is the name of a room:
 
 ```quest
 Mary.route = Split("lounge;garden", ";")
@@ -123,16 +157,18 @@ Mary.route = Split("lounge;garden", ";")
 if (RandomChance(50)) {
   exit = PickOneUnlockedExit(this.parent)
   if (exit <> null) {
-    MoveCharacter (this, exit.to)
+    if (not GetBoolean(exit, "lookonly")) {
+      MoveCharacter (this, exit.to)
+    }
   }
 }
 ```
 
-`PickOneUnlockedExit` returns `null` if the room has no unlocked exits, so check before using `exit.to`. Change the 50 to make the character move more or less often.
+`PickOneUnlockedExit` returns `null` if the room has no unlocked exits. It can also pick a [look direction](/howto/rooms/exits#look-directions), which goes nowhere. The script checks for both before it uses `exit.to`. To make the character move more or less often, change the 50.
 
 ## Going somewhere specific
 
-Sometimes you want a character to carry out a series of steps and then stop - fetch something, meet the player somewhere, or act out a scene. You can do this by giving them an agenda: a string list of steps, taken one per turn. Give the character a `takeaturn` script like this:
+Sometimes you want a character to carry out a series of steps and then stop, such as fetching something, meeting the player somewhere, or acting out a scene. To do this, give the character an agenda: a string list of steps, taken one per turn. Give the character a `takeaturn` script like this:
 
 ```quest
 if (ListCount(this.agenda) > 0) {
@@ -152,11 +188,11 @@ if (ListCount(this.agenda) > 0) {
 
 Each step is one of:
 
-- **the name of a room** - the character goes there
-- **the name of a script attribute on the character** - that script runs, so the character can do anything you can write a script for
-- **anything else** - it's printed, if the player is there to see it
+- **The name of a room**: the character goes there.
+- **The name of a script attribute on the character**: that script runs, so the character can do anything that you can write a script for.
+- **Anything else**: Quest Viva shows it, if the player is there to see it.
 
-Add an empty "String List" attribute called `agenda` to start with, and give the character something to do whenever it suits the story. Here, Jeeves's "speak to" verb sends him to the kitchen for a key:
+To start with, add an empty "String List" attribute called `agenda`. Then give the character something to do whenever it suits the story. Here, Jeeves's "speak to" verb sends him to the kitchen for a key:
 
 ```quest
 msg ("'Could you fetch the key, Jeeves?'")
@@ -185,16 +221,18 @@ else {
 }
 ```
 
-If the player has wandered off by the time Jeeves gets back, `givekey` leaves the key where he is. Each step takes a turn, and because the steps are separated by semicolons, text steps can't contain one. List every room on the way, in order: the character moves one room per step, wherever those rooms are. To have a character work out its own route through the map, you need a path-finding function; ThePix's [NpcLib](https://github.com/ThePix/quest/blob/master/NpcLib.aslx) library, written for Quest 5, includes one along with a fuller agenda system.
+If the player isn't there when Jeeves gets back, `givekey` leaves the key in the room where he is. Each step takes a turn, and because semicolons separate the steps, a text step can't contain one.
 
-To stop a character in their tracks, give them an empty agenda: `Jeeves.agenda = NewStringList()`. A script step can also set a new agenda - for example, one that repeats a routine by ending with the step that sets it again.
+List every room on the way, in order, because the character moves one room per step, wherever those rooms are. To have a character work out their own route through the map, you need a path-finding function. ThePix's [NpcLib](https://github.com/ThePix/quest/blob/master/NpcLib.aslx) library, written for Quest 5, has one, and it has a fuller agenda system.
+
+To stop a character in their tracks, give them an empty agenda: `Jeeves.agenda = NewStringList()`. A script step can also set a new agenda. For example, to repeat a routine, make its last step a script that sets the agenda again.
 
 ## Pausing while the player talks to them
 
-It's frustrating to be halfway through a conversation when the other person walks off. How you stop that depends on how the player talks to the character:
+It's annoying to be halfway through a conversation when the other person walks off. How you stop that depends on how the player talks to the character:
 
-- **Pages conversations** pause everyone automatically. Turn scripts don't run while a Pages conversation is going on - unless you tick "Run turn scripts during the dialogue" when you show the page - so no character moves until it's over.
-- **Anything else** - a "speak to" verb, an Ask/Tell topic, a menu - can set `paused`, and the turn script above skips the character's next turn:
+- **Pages conversations** pause everyone automatically. Turn scripts don't run for the choices in a Pages conversation, so no character moves until it ends, unless you select "Run turn scripts after each choice" for a start page, or "Run turn scripts during the dialogue" in "Show a page".
+- **Other ways to talk**, such as a "speak to" verb, an Ask/Tell topic or a menu, can set `paused`. The turn script above then skips the character's next turn:
 
 ```quest
 msg ("You chat to Mary for a while.")

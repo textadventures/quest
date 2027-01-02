@@ -1,0 +1,82 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- GridRoomPositionTests: where a room is on the map, for drawing on it (#3128). The hall is
+       where the player starts. North of it, the garden is on the map once the game starts, and
+       the tower and attic beyond it aren't, until the player gets nearer. The tower has an
+       invisible exit down to the hall. No exit leads to the island. -->
+  <game name="GridRoomPositionTest">
+    <gridmap />
+  </game>
+
+  <object name="hall">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+    <exit alias="north" to="garden">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+
+  <object name="garden">
+    <inherit name="editor_room" />
+    <grid_width type="int">3</grid_width>
+    <exit alias="south" to="hall">
+      <inherit name="southdirection" />
+    </exit>
+    <exit alias="north" to="tower">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+
+  <object name="tower">
+    <inherit name="editor_room" />
+    <exit alias="south" to="garden">
+      <inherit name="southdirection" />
+    </exit>
+    <exit alias="north" to="attic">
+      <inherit name="northdirection" />
+    </exit>
+    <exit alias="down" to="hall">
+      <inherit name="downdirection" />
+      <visible type="boolean">false</visible>
+    </exit>
+  </object>
+
+  <object name="attic">
+    <inherit name="editor_room" />
+    <exit alias="south" to="tower">
+      <inherit name="southdirection" />
+    </exit>
+  </object>
+
+  <object name="island">
+    <inherit name="editor_room" />
+  </object>
+
+  <command name="where">
+    <pattern>where #text#</pattern>
+    <script>
+      room = GetObject(text)
+      msg ("At " + Grid_GetRoomX(room) + "," + Grid_GetRoomY(room) + ", middle " + Grid_GetRoomCentreX(room) + "," + Grid_GetRoomCentreY(room))
+    </script>
+  </command>
+
+  <command name="route">
+    <pattern>route</pattern>
+    <script>
+      Grid_DrawArrowBetweenRooms ("route", hall, garden, "red", 2)
+    </script>
+  </command>
+
+  <command name="islandroute">
+    <pattern>islandroute</pattern>
+    <script>
+      Grid_DrawArrowBetweenRooms ("route", hall, island, "red", 2)
+    </script>
+  </command>
+
+</asl>

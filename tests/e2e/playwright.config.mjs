@@ -55,9 +55,17 @@ export default defineConfig({
             use: { baseURL: process.env.APPSHELL_URL ?? 'http://localhost:5174' },
         },
         {
+            // Checks the Electron app was built from the current source. It runs
+            // before the electron project (its dependency), so needs no CI step of its own.
+            name: 'electron-build',
+            testDir: './electron',
+            testMatch: /\.setup\.mjs$/,
+        },
+        {
             name: 'electron',
             testDir: './electron',
             workers: 1,
+            dependencies: ['electron-build'],
         },
     ],
 });

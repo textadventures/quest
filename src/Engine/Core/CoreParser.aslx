@@ -25,6 +25,8 @@
             ClearMenu
           }
           else {
+            msg ("")
+            msg ("[PageDialogueChooseOption]")
             handled = true
           }
         }
@@ -50,6 +52,13 @@
       if (not handled) {
         StartTurnOutputSection
         shownlink = false
+        // A {page:...} link clicked outside an active dialogue (CorePages.aslx) sends
+        // the target page's raw object name as the command, which HandleSingleCommand's
+        // fallback below turns into a ShowPage call - don't echo that internal name, to
+        // match the option links inside an active dialogue, which HandlePageTextResponse
+        // intercepts before this echo runs at all and never show it either.
+        targetpage = GetObject(command)
+        openingpagelink = targetpage <> null and DoesInherit(targetpage, "dialoguepage") and GetBoolean(targetpage, "pagelinkshown")
         if (game.echocommand) {
           if (metadata <> null and game.enablehyperlinks and game.echohyperlinks) {
             foreach (key, metadata) {
@@ -65,13 +74,6 @@
             }
           }
           if (not shownlink) {
-            // A {page:...} link clicked outside an active dialogue (CorePages.aslx) sends
-            // the target page's raw object name as the command, which HandleSingleCommand's
-            // fallback below turns into a ShowPage call - don't echo that internal name, to
-            // match the option links inside an active dialogue, which HandlePageTextResponse
-            // intercepts before this echo runs at all and never show it either.
-            targetpage = GetObject(command)
-            openingpagelink = targetpage <> null and DoesInherit(targetpage, "dialoguepage") and GetBoolean(targetpage, "pagelinkshown")
             if (not openingpagelink) {
               msg ("")
               OutputTextRaw ("&gt; " + SafeXML(command))
@@ -79,7 +81,7 @@
           }
         }
         else {
-          if (not GetBoolean(game, "notranscript") and GetBoolean(game, "savingtranscript")){
+          if (not GetBoolean(game, "notranscript") and GetBoolean(game, "savetranscript") and not openingpagelink) {
             JS.QuestUI.transcript.write("<span><br/>> " + SafeXML(command) + "<br/></span>")
           }
         }
@@ -178,12 +180,13 @@
           strength = GetMatchStrength(candidate.pattern, command, candidate.name)
           // favour commands defined later, so an author can override a library command...
           if (strength >= maxstrength) {
-            // ... except if the command defined later (candidate) has no parent, and the current best
-            // match (thiscommand) does have a parent. We want to favour any commands defined in rooms
-            // over global candidates.
+            // ... except if the two match equally strongly, the command defined later (candidate) has
+            // no parent, and the current best match (thiscommand) does have a parent. We want to
+            // favour any commands defined in rooms over global candidates, but only to break a tie:
+            // a stronger global match still wins (#2372).
             skip = false
             if (thiscommand <> null) {
-              if (thiscommand.parent <> null and candidate.parent = null) {
+              if (strength = maxstrength and thiscommand.parent <> null and candidate.parent = null) {
                 skip = true
               }
             }
@@ -240,9 +243,15 @@
   <function name="HandleSingleCommandPattern" parameters="command, thiscommand, varlist">
     // current command string
     game.pov.currentcommand = command
+    if (LengthOf(command) > 0) {
+      // A new command, not one run by OOPS
+      game.oopscommandtext = null
+    }
 
     // current command object
     game.pov.currentcommandpattern = thiscommand
+    // ... and on game too, for IsCurrentCommand: a command can change game.pov (ChangePOV)
+    game.currentcommandpattern = thiscommand
 
     // string dictionary of variables, e.g. object1="book"; object2="table"
     game.pov.currentcommandvarlist = varlist
@@ -382,6 +391,13 @@
           game.unresolvedcommand = null
           game.unresolvedcommandvarlist = null
           game.unresolvedcommandkey = null
+          game.unresolvedcommandtext = null
+          // A command run by OOPS: from now on its text is the corrected command, for AGAIN. This is
+          // after the undo transaction above, so it doesn't start a second one inside OOPS's own.
+          if (LengthOf(game.pov.currentcommand) = 0 and HasString(game, "oopscommandtext")) {
+            game.pov.currentcommand = game.oopscommandtext
+          }
+          game.oopscommandtext = null
         }
         if (DictionaryContains(game.pov.currentcommandresolvedelements, "object")) {
           game.text_processor_this = ObjectDictionaryItem(game.pov.currentcommandresolvedelements, "object")
@@ -389,10 +405,8 @@
         else if (DictionaryContains(game.pov.currentcommandresolvedelements, "object1")) {
           game.text_processor_this = ObjectDictionaryItem(game.pov.currentcommandresolvedelements, "object1")
         }
-        if (HasScript(game.pov.currentcommandpattern, "script")) {
-          // This is the bit that actually runs the commands
-          do (game.pov.currentcommandpattern, "script", game.pov.currentcommandresolvedelements)
-        }
+        // This is the bit that actually runs the commands
+        RunCommand (game.pov.currentcommandpattern, game.pov.currentcommandresolvedelements)
         //
         //Setting game.runturnscripts to true to run turn scripts after ShowMenu , show menu, ask, or Ask.
         //This works in conjuction with FinishTurn, which has also been modified as of Quest 5.8.
@@ -402,6 +416,154 @@
         HandleNextCommandQueueItem
       }
   ]]></function>
+
+  <!--
+  Runs a command whose objects have been resolved: first the beforecommand scripts (#2838), then,
+  unless one of them called StopCommand, the command's own script. The beforecommand scripts are
+  asked in this order, and the first to call StopCommand ends the command:
+    1. game
+    2. game.pov
+    3. game.pov.parent, then each parent above it, so a vehicle is asked before the room it's in
+    4. the command's objects, indirect before direct: object2, then object1, then object
+  Each object is asked once, even if it fills more than one of those places. A slot that holds
+  several objects (TAKE ALL, or a command with a multipleobjects script) is left out of step 4:
+  the command asks each of those objects itself, with RunObjectBeforeCommand, as it gets to it.
+  A command flagged nobeforecommand (UNDO, SAVE, HELP and the other out-of-game commands) skips
+  the hooks.
+  A stopped command is still a turn: it's in the undo transaction and turn scripts run, unless
+  the hook also calls SuppressTurnscripts.
+  -->
+  <function name="RunCommand" parameters="cmd, params"><![CDATA[
+    game.pov.commandstopped = false
+    if (not GetBoolean(cmd, "nobeforecommand")) {
+      hookparams = BeforeCommandParameters(cmd, params)
+      // A single TAKE PHOTO still gives TAKE a list of one object. The game, player and room
+      // are given the object itself, so "object = photo" works however the command was typed.
+      multiple = false
+      if (DictionaryContains(params, "multiple")) {
+        multiple = DictionaryItem(params, "multiple")
+      }
+      if (not multiple) {
+        foreach (key, params) {
+          value = DictionaryItem(params, key)
+          if (TypeOf(value) = "objectlist") {
+            if (ListCount(value) = 1) {
+              dictionary remove (hookparams, key)
+              dictionary add (hookparams, key, ObjectListItem(value, 0))
+            }
+          }
+        }
+      }
+      askwho = NewObjectList()
+      list add (askwho, game)
+      list add (askwho, game.pov)
+      parent = game.pov.parent
+      while (parent <> null) {
+        if (not ListContains(askwho, parent)) {
+          list add (askwho, parent)
+        }
+        parent = parent.parent
+      }
+      foreach (key, Split("object2;object1;object", ";")) {
+        if (DictionaryContains(params, key)) {
+          value = DictionaryItem(params, key)
+          if (TypeOf(value) = "object") {
+            if (not ListContains(askwho, value)) {
+              list add (askwho, value)
+            }
+          }
+        }
+      }
+      foreach (obj, askwho) {
+        if (not GetBoolean(game.pov, "commandstopped")) {
+          if (HasScript(obj, "beforecommand")) {
+            do (obj, "beforecommand", hookparams)
+          }
+        }
+      }
+    }
+    if (not GetBoolean(game.pov, "commandstopped")) {
+      if (HasScript(cmd, "script")) {
+        do (cmd, "script", params)
+      }
+    }
+  ]]></function>
+
+  <!--
+  For a command that handles several objects itself, such as TAKE ALL: runs obj's beforecommand
+  script, with obj in place of the list it's part of. Returns false if the script called
+  StopCommand, in which case the command should skip obj and go on to the next one. Call it before
+  printing anything about obj. The script is given prefix (e.g. "photo: " when there are several
+  objects, and "" otherwise) to start its messages with, as the command's own messages do.
+  -->
+  <function name="RunObjectBeforeCommand" parameters="obj, prefix" type="boolean"><![CDATA[
+    if (not HasScript(obj, "beforecommand")) {
+      return (true)
+    }
+    else {
+      cmd = game.pov.currentcommandpattern
+      params = game.pov.currentcommandresolvedelements
+      hookparams = BeforeCommandParameters(cmd, params)
+      foreach (key, params) {
+        value = DictionaryItem(params, key)
+        if (TypeOf(value) = "objectlist") {
+          if (ListContains(value, obj)) {
+            dictionary remove (hookparams, key)
+            dictionary add (hookparams, key, obj)
+          }
+        }
+      }
+      dictionary add (hookparams, "prefix", prefix)
+      game.pov.commandstopped = false
+      do (obj, "beforecommand", hookparams)
+      stopped = GetBoolean(game.pov, "commandstopped")
+      game.pov.commandstopped = false
+      return (not stopped)
+    }
+  ]]></function>
+
+  <!-- What a command handling several objects starts each object's messages with: "photo: " -->
+  <function name="MultipleObjectPrefix" parameters="obj, ismultiple" type="string">
+    if (ismultiple) {
+      return (GetDisplayAlias(obj) + ": ")
+    }
+    else {
+      return ("")
+    }
+  </function>
+
+  <!-- A copy of the command's parameters for a beforecommand script, plus cmd, the command -->
+  <function name="BeforeCommandParameters" parameters="cmd, params" type="dictionary">
+    hookparams = NewDictionary()
+    foreach (key, params) {
+      dictionary add (hookparams, key, DictionaryItem(params, key))
+    }
+    dictionary add (hookparams, "cmd", cmd)
+    return (hookparams)
+  </function>
+
+  <!--
+  Called from a beforecommand script: the command is handled, so no further beforecommand scripts
+  run and the command's own script doesn't run.
+  -->
+  <function name="StopCommand">
+    game.pov.commandstopped = true
+  </function>
+
+  <!--
+  Whether cmd is the latest command that ran, so a turn script, or anything else the command sets
+  off, can tell what the player just did: if (IsCurrentCommand(Listen)). It stays true until
+  another command runs, so a turn script after a ShowMenu answer still sees the command that
+  asked, and input that runs no command (one the game doesn't understand, a * comment) leaves it
+  as it was. False before the first command. Read from game, not game.pov, since the command may
+  have changed game.pov.
+  -->
+  <function name="IsCurrentCommand" parameters="cmd" type="boolean">
+    if (not HasObject(game, "currentcommandpattern")) {
+      return (false)
+    }
+    return (game.currentcommandpattern = cmd)
+  </function>
 
   <!--
   Adds var and result to game.pov.currentcommandresolvedelements
@@ -602,8 +764,6 @@
         return (null)
       }
       else {
-        // Added this line to resolve issue with new FinishTurn setup in 580
-        game.disambiguating = true
         // Partial matches are only offered when nothing matched the whole name, the same rule
         // as the single-match cases above
         if (ListCount(fullmatches) > 0) {
@@ -632,11 +792,19 @@
 
           ShowMenu(DynamicTemplate("DisambiguateMenu", value), candidates, true) {
             if (result <> null) {
-              list add (game.pov.currentcommandpendingobjectlist, GetObject(result))
+              // The object may be in the list already, from ALL or an earlier name
+              object = GetObject(result)
+              if (not ListContains(game.pov.currentcommandpendingobjectlist, object)) {
+                list add (game.pov.currentcommandpendingobjectlist, object)
+              }
               ResolveNextNameListItem
             }
           }
         }
+
+        // Tells ShowMenuResponse and HandleMenuTextResponse that this menu is the parser's own.
+        // It has to come after ShowMenu, which clears it.
+        game.disambiguating = true
 
         return (null)
       }
@@ -720,19 +888,24 @@
   </function>
 
   <!--
-  Tries to resolve the next name in the list. If there are more, calls ResolveNextNameListItem to do the next,
+  Resolves one name in the list, then calls ResolveNextNameListItem to do the next,
   which in turn calls this.
-  If they are all done, calls ResolveNameListItemFinished
   -->
   <function name="ResolveNameListItem" parameters="value">
     <![CDATA[
       if (ListContains(game.allobjects, value)) {
-        // value is "all"
+        // value is "all". It can be one name in a list, as in TAKE THE HAT AND ALL, so add the
+        // whole scope to what the list has so far and carry on with the rest of the names.
 
         if (not DictionaryContains(game.pov.currentcommandresolvedelements, "multiple")) {
           dictionary add (game.pov.currentcommandresolvedelements, "multiple", true)
         }
-        ResolveNameListItemFinished (game.pov.currentcommandpendingobjectscope)
+        foreach (object, game.pov.currentcommandpendingobjectscope) {
+          if (not ListContains(game.pov.currentcommandpendingobjectlist, object)) {
+            list add (game.pov.currentcommandpendingobjectlist, object)
+          }
+        }
+        ResolveNextNameListItem
       }
       else {
         object = ResolveName("", value, game.pov.currentcommandpendingobjecttype)
@@ -787,6 +960,15 @@
     game.unresolvedcommand = game.pov.currentcommandpattern
     game.unresolvedcommandvarlist = game.pov.currentcommandvarlist
     game.unresolvedcommandkey = varname
+    // Used by OOPS to make the corrected command text, for AGAIN. A command run by OOPS has "" as its
+    // text, so use the corrected text that OOPS made, in case this is corrected with OOPS again.
+    if (LengthOf(game.pov.currentcommand) > 0) {
+      game.unresolvedcommandtext = game.pov.currentcommand
+    }
+    else {
+      game.unresolvedcommandtext = GetString(game, "oopscommandtext")
+    }
+    game.oopscommandtext = null
   </function>
 
   <!--

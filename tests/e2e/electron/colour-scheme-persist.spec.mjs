@@ -8,7 +8,7 @@
 // (610, so v2) from disk each time: the first chooses Dark, the second checks the game opens
 // dark from the stored choice, and that the bridge stores nothing but the three choices.
 import { test } from '@playwright/test';
-import { _electron as electron } from 'playwright';
+import { electron } from '../lib/electron.mjs';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

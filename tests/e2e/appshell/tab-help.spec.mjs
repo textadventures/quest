@@ -45,10 +45,10 @@ test('tab-help', async ({ baseURL }) => {
 
     async function run() {
         await page.goto(`${baseUrl}/open`);
-        await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+        await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Tab Help ${Date.now()}`);
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('button:has-text("Create local draft")');
+        await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="More"]', { timeout: 30000 });
 
         // --- game element ---
@@ -112,15 +112,58 @@ test('tab-help', async ({ baseURL }) => {
         await page.waitForTimeout(300);
         check('no help link on a tab without a <helpurl> (Function editor)', await helpLink().count(), 0);
 
+        // A library's own <helpurl> points at its own documentation, which isn't
+        // a page of the docs site, so there's no page title to show: the link is
+        // the URL as written, named after the tab (#2387). A javascript: URL gets
+        // no link at all.
+        await tree.getByText('Advanced', { exact: true }).click();
+        await page.click('button:has-text("+ Add Library")');
+        await page.waitForSelector('text=Add Included Library', { timeout: 5000 });
+        await page.locator('input[type="file"][accept*=".aslx"]').setInputFiles({
+            name: 'helplib.aslx',
+            mimeType: 'application/octet-stream',
+            buffer: Buffer.from(`<library>
+              <tab>
+                <parent>_ObjectEditor</parent>
+                <caption>Spell</caption>
+                <helpurl>https://example.com/spells/</helpurl>
+                <control><controltype>label</controltype><caption>Spell tab</caption></control>
+              </tab>
+              <tab>
+                <parent>_ObjectEditor</parent>
+                <caption>Hex</caption>
+                <helpurl>javascript:alert(1)</helpurl>
+                <control><controltype>label</controltype><caption>Hex tab</caption></control>
+              </tab>
+            </library>`, 'utf8'),
+        });
+        await page.waitForSelector('text=helplib.aslx', { timeout: 5000 });
+        await page.click('div[role="dialog"] button:has-text("Add Library"):not([disabled])');
+        await page.waitForSelector('text=Add Included Library', { state: 'detached', timeout: 5000 });
+        // A library's tabs only appear once the editor reloads it.
+        await page.getByRole('button', { name: 'Reload', exact: true }).click();
+        // The reloaded editor selects the game element itself, so wait for that
+        // before selecting the room, or the reload's selection replaces ours.
+        await page.waitForSelector('button[title="More"]', { timeout: 30000 });
+        await tabStrip().getByRole('button', { name: /^Features$/ }).waitFor({ state: 'visible', timeout: 30000 });
+        await tree.getByText('room', { exact: true }).click();
+        await selectTab('Spell');
+        check("library tab's help link is its own URL", await helpLink().getAttribute('href'),
+            'https://example.com/spells/');
+        check("library tab's help link is named after the tab",
+            (await helpLink().textContent()).trim(), 'Help: Spell');
+        await selectTab('Hex');
+        check('no help link for a javascript: <helpurl>', await helpLink().count(), 0);
+
         // The gamebook editor reuses two caption keys from the Text Adventure editor,
         // so a naive curation pass pointed its Page tab at the TA dialogue-pages
         // guide. A gamebook page is Name/Page type/Picture - a different thing.
         await page.goto(`${baseUrl}/open`);
-        await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+        await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Tab Help GB ${Date.now()}`);
         await page.waitForSelector('text=Gamebook', { timeout: 10000 });
         await page.getByText('Gamebook', { exact: true }).first().click();
-        await page.click('button:has-text("Create local draft")');
+        await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="More"]', { timeout: 30000 });
         await page.click('text=Page1');
         await selectTab('Page');

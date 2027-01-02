@@ -1,6 +1,6 @@
 # Headless Session, CLI and Agent Interface
 
-Status: phase 1 done — `HeadlessSession` is in PlayerCore and quest-e2e-tests runs on it. Phase 2 done: `qv play`, `qv serve` ([qv-serve.md](qv-serve.md)) and `qv mcp` ([qv-mcp.md](qv-mcp.md)), published with each release ([qv.md](qv.md)). `qv walkthrough` runs a game's built-in walkthroughs, and `run_walkthrough` is its `qv mcp --debug-tools` counterpart. The tool isn't published yet (`nuget-publish` doesn't pack `src/Cli`) — see Distribution below.
+Status: phase 1 done — `HeadlessSession` is in PlayerCore and quest-e2e-tests runs on it. Phase 2 done: `qv play`, `qv serve` ([qv-serve.md](qv-serve.md)) and `qv mcp` ([qv-mcp.md](qv-mcp.md)), published with each release ([qv.md](qv.md)). `qv walkthrough` runs a game's built-in walkthroughs, and `run_walkthrough` is its `qv mcp --debug-tools` counterpart. Both forms of distribution are done (#2693): `nuget-publish` packs the `QuestViva.Cli` dotnet tool and `cli-publish` attaches standalone binaries to each release. Phases 3–5 (the evaluation benchmark, in a separate repo) haven't started.
 
 ## Motivation
 
@@ -28,7 +28,7 @@ Pulling this into a supported `HeadlessSession` in PlayerCore, and building a CL
   - `Start(gameData, seed)` / reset
   - `Step(command)` → that turn's plain text, any pending menu/question, finished flag
   - menu and question answers
-  - auto-advance of waits/pauses, timer draining, HTML-to-text
+  - auto-advance of waits/pauses (except key waits with `HeadlessOptions.KeyWaits`, which `qv play` uses), timer draining, HTML-to-text
   - later: structured world-state snapshot, checkpoint/restore
 - **`src/Cli`** — new project, shipped as the `QuestViva.Cli` dotnet tool, whose command is `qv`:
   - `qv play <game>` — interactive terminal play
@@ -67,7 +67,7 @@ Evaluation-specific work that isn't Quest functionality:
 ## Design questions
 
 1. **Agent-visible vs privileged operations.** An agent should get: send command, answer menu, answer question. State dumps, `assert`, `evaluate`, set attribute, and checkpoint/restore are privileged — otherwise an agent can read the solution out of the world model. In `serve` these are protocol commands the harness doesn't forward to the agent. In `mcp` they are hidden unless enabled with a flag (e.g. `--debug-tools`), so a playtesting agent gets a fair game by default.
-2. **Observation content.** Settled as "what a browser player would see": `HeadlessSession` tracks the exits, visible objects and inventory the engine sends via `UpdateList`, and whether the game shows its compass and panes (`game.showpanes`, `game.turnoffcompass`). `qv serve` always returns them and leaves forwarding to the harness. `qv mcp` adds the exits to each response when the compass is visible — dogfooding found agents guessing directions in games that leave exits out of room text because the compass shows them — and `--text-only` turns that off. It also adds the status pane's lines (score, health and the like) when the panes are visible; games set those three ways depending on their version (`QuestUI.setStatusAttributes`, older Cores' `updateStatus` or `request (SetStatus, ...)`, and Quest 4's `SetStatusText`), and the session reads all of them. A benchmark should report which it used. Listening for `UpdateList` runs extra Core functions each turn; no corpus golden changed.
+2. **Observation content.** Settled as "what a browser player would see": `HeadlessSession` tracks the exits, visible objects and inventory the engine sends via `UpdateList`, and whether the game shows its compass and panes (`game.showpanes`, `game.turnoffcompass`). `qv serve` always returns them and leaves forwarding to the harness. `qv mcp` adds the exits to each response when the compass is visible — dogfooding found agents guessing directions in games that leave exits out of room text because the compass shows them — and `--text-only` turns that off. It also adds the status pane's lines (score, health and the like) when the panes are visible; games set those three ways depending on their version (`QuestUI.setStatusAttributes`, older Cores' `updateStatus` or `request (SetStatus, ...)`, and Quest 4's `SetStatusText`), and the session reads all of them. With the panes visible it adds the objects in each of the game's own object panes (`AddObjectPane`, raised through `UpdatePaneList`), too, since a game may hide them from the inventory; `qv serve` returns them as `objectPanes`. A benchmark should report which it used. Listening for `UpdateList` runs extra Core functions each turn; no corpus golden changed.
 3. **Reset and checkpoint semantics.** Reset = reload from game bytes with a seed. Checkpoints via `SaveAsync`. Open: does a save taken while a menu or `get input` is pending restore correctly? If not, only allow checkpoints at clean turn boundaries. Worth an early spike.
 4. **JS-dependent games.** The e2e harness no-ops `JS.*` calls, and most corpus games make them. Generated worlds won't care, but the CLI should warn when a game appears to depend on JS for more than presentation.
 5. **Distribution.** Settled: both. `nuget-publish` packs the `QuestViva.Cli` dotnet tool, and `cli-publish` attaches self-contained single-file binaries (`qv-<rid>.tar.gz`/`.zip`, ~39 MB, no .NET needed) to each GitHub Release, which the phase-3 Python package can download. Linux needs ICU (invariant globalization would change sort order). The macOS binary (Apple Silicon only, like the desktop app) is signed with the Developer ID and notarized, with `allow-jit` as its one hardened-runtime entitlement. See [qv.md](qv.md).
@@ -77,7 +77,7 @@ Evaluation-specific work that isn't Quest functionality:
 
 1. **`HeadlessSession` in PlayerCore**, ported from the e2e harness, with unit tests against EngineTests fixtures. Switch quest-e2e-tests to use it. **Done when every golden passes unchanged, with no re-recording.**
 2. **CLI**: `play`, then `serve`, then `mcp`. Dogfood by pointing an agent at `examples/` and at a corpus game.
-   Editing games through `qv` (checking, docs for agents, and maybe editing tools) is planned separately in [qv-editing.md](qv-editing.md).
+   Editing games through `qv` (checking, docs for agents, and maybe editing tools) is planned separately in [qv-editing.md](archive/qv-editing.md).
 3. **New repo**: Python wrapper, an Inspect task over a few hand-built worlds, first baseline runs.
 4. **Generator + solver**: tunable difficulty, solvability proven by search.
 5. **Calibration** against existing benchmarks (TALES / Jericho), then the write-up.

@@ -25,11 +25,9 @@ public sealed record FunctionInfo(
 // inlined, so every function in it loads as the game's own and Library is always null.
 public static class GameFunctions
 {
-    private static readonly string[] Quest4Extensions = [".asl", ".cas", ".qsg"];
-
     public static async Task<IReadOnlyList<FunctionInfo>> LoadAsync(GameData gameData)
     {
-        if (Quest4Extensions.Contains(Path.GetExtension(gameData.Filename).ToLowerInvariant()))
+        if (GameLauncher.IsQuest4File(gameData.Filename))
         {
             throw new NotSupportedException("Games from Quest 4 and earlier have no functions to list.");
         }

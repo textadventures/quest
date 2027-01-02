@@ -10,7 +10,7 @@ Quest Viva has two tools for that, and they're worth learning before your game n
 
 ## The Debugger
 
-Click "Preview" to run the game, then click the **Debug** button at the top of the player.
+Click "Preview" to run the game, then click the **Debugger** button at the top of the Preview pane.
 
 The Debugger shows you what's actually inside your game while it's running. The tabs along the top choose what to look at - objects, exits, commands, the game itself, turn scripts and timers - and picking something from the list on the left shows its attributes.
 
@@ -32,7 +32,7 @@ This saves an enormous amount of walking about. To test the ending without solvi
 
 What you type is treated exactly as a script would treat it, so strings need quotes (`"a rusty key"`), booleans are `true` or `false`, numbers are just the number, and an object is its name with no quotes. You can type an expression too, like `game.score + 10`.
 
-Nothing you change here is saved to your game file - it lasts until the game restarts. Once you've found the fix, make it properly in the editor. There's a **Restart** button next to Debug for starting again from the beginning without closing the preview.
+Nothing you change here is saved to your game file - it lasts until the game restarts. Once you've found the fix, make it properly in the editor. There's a **Restart** button next to Debugger for starting again from the beginning with your latest changes, and **Replay to here** starts again with your changes and plays back everything you've done so far. See [Testing in the Preview](/howto/testing/preview).
 
 ### When something goes wrong
 
@@ -41,7 +41,7 @@ Sooner or later a script will fail, and the game will print "[Sorry, an error oc
 - **Unknown object or variable 'x'** - nothing called `x` exists at that point. Most often a misspelt object or attribute name. Remember they're case-sensitive: `Bob.alive` and `bob.alive` are not the same thing.
 - **Too few parameters passed to X function** - the call doesn't match what the function expects.
 
-The message quotes the expression that failed, so switch the script to Code View and search for what it quotes. The script stops at that point, so whatever you expected to happen next didn't - which is often the symptom you noticed first.
+In Preview, the next line says which script it was and the statement that failed, with a "Show in editor" link that takes you straight there. The script stops at that point, so whatever you expected to happen next didn't - which is often the symptom you noticed first.
 
 Two things that look like errors aren't. "I don't understand your command." means nothing matched what the player typed at all. "I can't see that." means a command *did* match, but the object the player named isn't in scope - it's in another room, shut inside something, or the word they used isn't one of that object's names. Something the player can see but can't get at gets a more specific message of its own, like "The display case is not open."
 
@@ -49,7 +49,11 @@ Two things that look like errors aren't. "I don't understand your command." mean
 
 A walkthrough is a list of commands that Quest Viva can play back for you. Record the winning route once, and from then on you can replay it whenever you change something, and watch the whole game run past in a couple of seconds.
 
-Select **Advanced** in the tree and click "+ Add Walkthrough". Name it "win game". (From then on there's a *Walkthrough* node under Advanced, and its own "⋯" menu offers "Add Walkthrough" for the next one.)
+1. Select **Advanced** in the tree.
+2. Click "+ Add Walkthrough".
+3. Name it "win game".
+
+(From then on there's a *Walkthrough* node under Advanced, and its own "⋯" menu offers "Add Walkthrough" for the next one.)
 
 The walkthrough editor is a list of steps, with **Play** and **Record** buttons above it. Click **Record** and play the game normally: take the defibrillator, use it on Bob, go south, open the cupboard, take the key, unlock the door, go south. A banner at the top shows how many steps you've recorded. Click its stop button and the steps appear in the editor, where you can edit or reorder them by hand.
 

@@ -1,0 +1,64 @@
+<asl version="610">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="givetest" />
+  <command name="testgive">
+    <pattern>testgive #text#</pattern>
+    <script>HandleGiveTo (GetObject(text), Susan)</script>
+  </command>
+  <object name="room">
+    <object name="player">
+      <inherit name="defaultplayer" />
+      <object name="letter" />
+      <object name="bag">
+        <inherit name="container_open" />
+        <object name="coin" />
+      </object>
+      <object name="jar">
+        <inherit name="container_closed" />
+        <transparent />
+        <object name="marble" />
+      </object>
+      <object name="heldrose">
+        <alias>red rose</alias>
+      </object>
+    </object>
+    <object name="floorrose">
+      <alias>white rose</alias>
+    </object>
+    <object name="flowers">
+      <inherit name="plural" />
+      <take />
+      <givesingle />
+    </object>
+    <object name="note">
+      <take />
+      <giveto type="scriptdictionary">
+        <item key="Susan">msg ("Susan reads the note.")</item>
+      </giveto>
+    </object>
+    <object name="bush">
+      <alias>daisy bush</alias>
+      <take />
+    </object>
+    <object name="daisy" />
+    <object name="Merlin">
+      <inherit name="namedmale" />
+      <give>Merlin takes it.</give>
+    </object>
+    <object name="Bob">
+      <inherit name="namedmale" />
+      <give>Bob nods.</give>
+    </object>
+    <object name="Susan">
+      <inherit name="namedfemale" />
+      <give type="scriptdictionary">
+        <item key="flowers">msg ("Susan takes the flowers.")
+          RemoveObject (flowers)</item>
+      </give>
+      <giveanything type="script">
+        msg ("Susan looks at the " + GetDisplayAlias(object) + ".")
+      </giveanything>
+    </object>
+  </object>
+</asl>

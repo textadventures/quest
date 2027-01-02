@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using QuestViva.Engine.Types;
@@ -37,6 +38,7 @@ internal partial class GameLoader
             new BooleanLoader(),
             new DoubleLoader(),
             new IntLoader(),
+            new NullLoader(),
             new ObjectListLoader(),
             new ObjectReferenceLoader(),
             new ScriptLoader(),
@@ -98,6 +100,19 @@ internal partial class GameLoader
         string AppliesTo { get; }
         GameLoader GameLoader { set; }
         object? GetValue(XElement xml);
+    }
+
+    // A null item in a list or dictionary, saved as <value type="null"/> by FieldSaver.SaveValue.
+    // Only a value loader: a null attribute is not saved at all.
+    private class NullLoader : IValueLoader
+    {
+        public string AppliesTo => "null";
+        public GameLoader GameLoader { private get; set; } = null!;
+
+        public object? GetValue(XElement xml)
+        {
+            return null;
+        }
     }
 
     private abstract class AttributeLoaderBase : IAttributeLoader
@@ -228,16 +243,41 @@ internal partial class GameLoader
         }
     }
 
+    // Numbers are saved in the invariant culture, but an int used to be saved in the author's
+    // culture. Some write a minus sign as U+2212 (sv-SE, nb-NO, fi-FI), and some put a bidi mark
+    // before it (ar, fa: U+200E, U+200F or U+061C). Read those as "-" so the files still load.
+    private static string InvariantMinus(string s)
+    {
+        if (s.All(char.IsAscii))
+        {
+            return s;
+        }
+
+        var result = new StringBuilder(s.Length);
+        foreach (var c in s)
+        {
+            if (c == '\u2212')
+            {
+                result.Append('-');
+            }
+            else if (char.GetUnicodeCategory(c) != UnicodeCategory.Format)
+            {
+                result.Append(c);
+            }
+        }
+
+        return result.ToString();
+    }
+
     private class DoubleLoader : BasicAttributeLoaderBase
     {
         public override string AppliesTo => "double";
 
         protected override AttributeLoadResult GetValueFromString(string s, string errorSource)
         {
-            if (double.TryParse(s,
-                    NumberStyles.AllowDecimalPoint |
-                    NumberStyles.AllowLeadingSign,
-                    CultureInfo.InvariantCulture, out var num))
+            // NumberStyles.Float takes the exponent form DoubleSaver writes for a very small or
+            // large number ("1E-07", "1E+20").
+            if (double.TryParse(InvariantMinus(s), NumberStyles.Float, CultureInfo.InvariantCulture, out var num))
             {
                 return new ValidAttributeLoadResult(num);
             }
@@ -253,7 +293,7 @@ internal partial class GameLoader
 
         protected override AttributeLoadResult GetValueFromString(string s, string errorSource)
         {
-            if (int.TryParse(s, out var num))
+            if (int.TryParse(InvariantMinus(s), NumberStyles.Integer, CultureInfo.InvariantCulture, out var num))
             {
                 return new ValidAttributeLoadResult(num);
             }

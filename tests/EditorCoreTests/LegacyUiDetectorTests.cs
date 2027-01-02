@@ -6,7 +6,7 @@ namespace QuestViva.EditorCoreTests;
 
 // A game that relies on the legacy player UI doesn't work on v2, so the editor offers it the
 // classic interface. Its evidence is the published games' real hacks (see
-// docs/research/player-ui-surface-survey.md).
+// docs/archive/research/player-ui-surface-survey.md).
 [TestClass]
 public class LegacyUiDetectorTests
 {

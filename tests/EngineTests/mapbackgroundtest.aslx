@@ -1,0 +1,45 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- MapBackgroundTests: a map with a background picture (mapbackgroundimage, #3205), which
+       commands move, change and take away. -->
+  <game name="MapBackgroundTest">
+    <gridmap />
+    <mapbackgroundimage>island.png</mapbackgroundimage>
+    <mapbackgroundx type="double">-2.5</mapbackgroundx>
+    <mapbackgroundy type="double">-3</mapbackgroundy>
+    <mapbackgroundwidth type="double">8</mapbackgroundwidth>
+    <mapbackgroundheight type="double">6</mapbackgroundheight>
+  </game>
+
+  <object name="hall">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+  </object>
+
+  <command name="movebackground">
+    <pattern>movebackground</pattern>
+    <script>
+      game.mapbackgroundlevel = -1
+    </script>
+  </command>
+
+  <command name="changebackground">
+    <pattern>changebackground</pattern>
+    <script>
+      game.mapbackgroundimage = "cave.png"
+    </script>
+  </command>
+
+  <command name="removebackground">
+    <pattern>removebackground</pattern>
+    <script>
+      game.mapbackgroundimage = ""
+    </script>
+  </command>
+
+</asl>

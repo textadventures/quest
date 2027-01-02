@@ -1,0 +1,21 @@
+<asl version="600">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- Issue #3387: an .aslx game saved under another extension, as Discord saves an attachment
+       ("game.aslx.xml"). The player plays it as ASLX. -->
+  <game name="Unrecognised extension test">
+    <start type="script">
+      msg ("The game under another extension has started.")
+    </start>
+  </game>
+
+  <object name="room">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="editor_player" />
+    </object>
+  </object>
+
+</asl>

@@ -25,6 +25,8 @@
     if (name = "") {
       timername = GetUniqueElementName("timeout")
     } else {
+      // Re-arming a timeout that's still pending replaces it.
+      CancelTimeout (name)
       if (GetTimer(name) = null and GetObject(name) = null) {
         timername = name
       } else {
@@ -36,13 +38,28 @@
       timer = GetTimer(timername)
       SetTimerInterval(timer, interval)
       timer.timeoutscript = script
+      // The timer destroys itself before running the timeout, so the timeout can set up
+      // another one with the same name.
       SetTimerScript(timer) {
         this.enabled = false
-        invoke (this.timeoutscript)
-        JS.QuestUI.scrollToEnd ()
+        timeoutscript = this.timeoutscript
         destroy (this.name)
+        invoke (timeoutscript)
+        JS.QuestUI.scrollToEnd ()
       }
       EnableTimer(timer)
+    }
+  </function>
+
+  <function name="CancelTimeout" parameters="name">
+    // Cancels a timeout set up by SetTimeoutID. Does nothing if it has already run or been
+    // cancelled, or if the name belongs to something else.
+    timer = GetTimer(name)
+    if (not timer = null) {
+      if (HasScript(timer, "timeoutscript")) {
+        timer.enabled = false
+        destroy (name)
+      }
     }
   </function>
 

@@ -12,9 +12,18 @@ You could build this with a menu (see [Talking to characters](/howto/characters/
 
 A page is a special kind of object: instead of a room description, it has some text to show the player and a list of options leading to other pages.
 
-Click "+ Add" on the toolbar and choose "Add Page" (or use the "..." menu on an element in the tree). Call it `bob_chat`. On its "Page" tab, leave "Page type" set to "Text", and enter a description like `Bob rubs his chest gingerly. "What do you want to know?" he asks.`
+1. Click "+ Add" on the toolbar, and choose "Add Page". (Or use the "..." menu on an element in the tree.)
+2. Call it `bob_chat`.
+3. On its "Page" tab, leave "Page type" set to "Text".
+4. Enter a description like `Bob rubs his chest gingerly. "What do you want to know?" he asks.`
 
-Now add some options. At the bottom of the "Options" list, click **+ New Page** and enter the name `bob_defib` - this creates the page and links to it in one go - then type "Ask about the defibrillator" into the link text box on its row. Do the same for a page called `bob_heart`, with the link text "Ask about his heart attack".
+Now add some options:
+
+1. At the bottom of the "Options" list, click **+ New Page**.
+2. Enter the name `bob_defib`. This creates the page and links to it in one go.
+3. Type "Ask about the defibrillator" into the link text box on its row.
+
+Do the same for a page called `bob_heart`, with the link text "Ask about his heart attack".
 
 Now fill in the two pages you just created:
 
@@ -25,13 +34,27 @@ A page with no options automatically ends the conversation once it's shown - tha
 
 ## Starting the conversation
 
-Pages need something to kick them off. Go to Bob's Verbs tab and add a "speak" verb (Quest Viva will match `TALK TO BOB` and `SPEAK TO BOB` to it - see [Talking to characters](/howto/characters/talking#responding-to-speak-to) for more on this). For its script, switch to Code View and enter:
+Pages need something to kick them off:
+
+1. Select Bob, and go to his _Setup_ tab.
+2. Under "Conversation", set "Start page" to `bob_chat`.
+
+Now `TALK TO BOB` and `SPEAK TO BOB` start the conversation at that page. (The "Conversation" section is there because Bob's type is "Male character" - it appears for any character.)
+
+Two checkboxes appear once a start page is set:
+
+- **Player must choose an option**: normally, typing anything other than an option ends the conversation, and the command then runs as usual. Tick this to have the player told to pick an option instead.
+- **Run turn scripts after each choice**: normally off, so that a hunger counter or similar doesn't tick on every line of dialogue.
+
+Leave both unticked for Bob.
+
+If you'd rather start the conversation from a script - from an Ask/Tell topic, a command or a timer, say - add "Show a page" from the Pages category, or in code:
 
 ```quest
 ShowPage (bob_chat, true, false)
 ```
 
-The three parameters are: the page to start at; `allowCancel`, which if true means typing anything other than an option ends the conversation and runs normally (if false, the player is told to pick an option); and `runTurnScripts`, which controls whether turn scripts fire for each choice made - normally you want this off, so a hunger daemon or similar doesn't tick on every line of dialogue.
+The three parameters are: the page to start at; `allowCancel`, which if true means typing anything other than an option ends the conversation and runs normally (if false, the player is told to pick an option); and `runTurnScripts`, which controls whether turn scripts fire for each choice made. A start page on the _Setup_ tab is the same as `ShowPage (page, true, false)` when both checkboxes are unticked.
 
 ## Trying it out
 

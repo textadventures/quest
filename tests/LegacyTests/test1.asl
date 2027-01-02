@@ -66,6 +66,13 @@ define room <room>
 		msg <Negative: %negvar%>
 	}
 
+	command <precedence> {
+		set numeric <calc; 2+3*4>
+		msg <Precedence: %calc%>
+		set numeric <calc; 2*3+4*5-6/2>
+		msg <Precedence: %calc%>
+	}
+
 	define object <object>
 		look <object look desc>
 	end define

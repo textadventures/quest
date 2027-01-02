@@ -2,7 +2,7 @@
     import { untrack } from "svelte";
     import { validateName, getFunctionFolders, getPossibleNewObjectParents } from "#lib/editor-store.js";
     import { t } from "#lib/i18n/index.js";
-    import { trapFocus } from "#lib/actions/trapFocus.js";
+    import { trapFocus } from "#lib/attachments/trapFocus.js";
     import Combobox from "#components/Combobox.svelte";
     import type { ControlOption } from "#lib/types.js";
 
@@ -10,11 +10,15 @@
         elementType: "room" | "object" | "page" | "function" | "timer" | "walkthrough" | "template" | "dynamictemplate" | "type";
         parent?: string | null;
         folder?: string | null;
+        // The menu item named the parent ("Add Room in ..."), so a room defaults to it too
+        inParent?: boolean;
+        // The Preview pane's Save as walkthrough, which names the walkthrough it saves
+        saveFromPreview?: boolean;
         onconfirm: (name: string, target: string | null) => void;
         oncancel: () => void;
     }
 
-    const { elementType, parent = null, folder = null, onconfirm, oncancel }: Props = $props();
+    const { elementType, parent = null, folder = null, inParent = false, saveFromPreview = false, onconfirm, oncancel }: Props = $props();
 
     let label = $derived(t(`addElementModal.labels.${elementType}`));
 
@@ -33,9 +37,9 @@
     // at the top level) — scoped to just the clicked element's own ancestor chain, not every
     // object in the game (that's MoveElementModal's job for an existing object). Mirrors
     // MoveElementModal's own options/Combobox. Rooms additionally get an explicit "(top level)"
-    // entry, defaulted to — rooms should default to being created at the top level even when
-    // opened from a room's own "Add Room" menu item, with that room still offered as a
-    // selectable (non-default) option.
+    // entry, defaulted to when opened from a plain "Add Room" (such as a room's own "..." menu),
+    // with the clicked room still offered. The toolbar's "Add Room in ..." names the room, so
+    // that one defaults to it (inParent).
     let objectParentOptions: ControlOption[] = $derived(
         elementType === "object" && parent
             ? getPossibleNewObjectParents(parent).map(name => ({ value: name, label: name }))
@@ -46,18 +50,20 @@
             ]
             : []
     );
-    let objectParentTarget = $state(untrack(() => elementType === "room" ? "" : (parent ?? "")));
+    let objectParentTarget = $state(untrack(() => elementType === "room" && !inParent ? "" : (parent ?? "")));
 
     // Tracks the picker's live selection (when one is shown) rather than the static `parent`
     // prop, so the heading doesn't keep claiming "in {clicked room}" after the user has changed
-    // the Parent field away from it — most visibly for rooms, whose default is now top level
-    // rather than the clicked room.
+    // the Parent field away from it — most visibly for rooms, whose default is usually top
+    // level rather than the clicked room.
     let effectiveParent = $derived(
         (elementType === "object" || elementType === "room") && objectParentOptions.length > 0
             ? (objectParentTarget || null)
             : parent
     );
-    let heading = $derived(effectiveParent ? t("addElementModal.addHeadingIn", { label, parent: effectiveParent }) : t("addElementModal.addHeading", { label }));
+    let heading = $derived(saveFromPreview
+        ? (effectiveParent ? t("addElementModal.saveWalkthroughHeadingIn", { parent: effectiveParent }) : t("addElementModal.saveWalkthroughHeading"))
+        : effectiveParent ? t("addElementModal.addHeadingIn", { label, parent: effectiveParent }) : t("addElementModal.addHeading", { label }));
 
     let dialogEl: HTMLDivElement;
     let inputEl: HTMLInputElement;
@@ -103,7 +109,7 @@
     class="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4"
     onclick={onBackdropClick}
     onkeydown={handleKeydown}
-    use:trapFocus
+    {@attach trapFocus}
 >
     <div class="card bg-surface-50-950 rounded-xl shadow-xl w-full max-w-80 p-6 flex flex-col gap-4">
         <h2 class="text-base font-semibold">
@@ -155,7 +161,7 @@
                 onclick={confirm}
                 disabled={!name || !!error}
             >
-                {t("addElementModal.addHeading", { label })}
+                {saveFromPreview ? t("addElementModal.saveWalkthroughButton") : t("addElementModal.addHeading", { label })}
             </button>
         </div>
     </div>

@@ -6,9 +6,14 @@
 // data-qv-part="pane" and data-qv-pane (the contract's part names), and is a <details>, so it
 // can be collapsed.
 //
-// A list pane's items (inventory, places and objects) are buttons that open the same verb menu as
-// an object link in the transcript (#2613, decision 1).
+// A list pane's items (inventory, places and objects) are buttons that expand in place to show the
+// object's verbs as a row of buttons. Unlike the verb menu that an object link in the transcript
+// opens, an expanded item stays open after a verb is chosen, and across turns while the object is
+// still listed, so a player can use several of its verbs in a row, one click each, as legacy's
+// verb buttons allowed. Each pane has at most one item open.
 
+import { updateExitStrip } from './compass';
+import { sendCommand } from './engine';
 import { decorateLinks } from './links';
 import { type EngineListItem, listItem, setList } from './lists';
 import { player } from './player';
@@ -83,36 +88,130 @@ export function updateList(listName: string, items: Record<string, string>): voi
     const kept = Object.values(items).map((json) => JSON.parse(json) as EngineListItem)
         .filter((item) => listName !== 'placesobjects' || !directions.has(item.Text));
     setList(name, kept.map(listItem));
+    drawList(name, kept, state.interfaceStrings.get(name === 'inventory' ? 'InventoryEmptyLabel' : 'PlacesObjectsEmptyLabel'));
+}
+
+// The last objects sent for each of the game's own object panes, to draw one made after them.
+const paneLists = new Map<string, EngineListItem[]>();
+
+// A number for each object pane, for its element IDs: an author's pane ID can have characters an
+// element ID can't, and two IDs mustn't come out the same.
+const objectPaneNumbers = new Map<string, number>();
+function objectPaneNumber(name: string): number {
+    let n = objectPaneNumbers.get(name);
+    if (n === undefined) objectPaneNumbers.set(name, (n = objectPaneNumbers.size));
+    return n;
+}
+
+/**
+ * The adapter's updatePaneList: the objects in one of the game's own object panes (AddObjectPane),
+ * drawn as the Inventory pane's are.
+ */
+export function updatePaneList(paneId: string, items: Record<string, string>): void {
+    if (!paneId || builtInPanes.includes(paneId) || paneId === 'map') return;
+    const kept = Object.values(items).map((json) => JSON.parse(json) as EngineListItem);
+    paneLists.set(paneId, kept);
+    drawList(paneId, kept);
+}
+
+/** Fills a list pane with its items, each expanding to its verbs, or the empty-list label. */
+function drawList(name: string, kept: EngineListItem[], emptyLabel?: string): void {
     const target = pane(name);
     if (!target) return;
+    // The open item is forgotten once its object has left the list.
+    const open = openItems.get(name);
+    if (open !== undefined && !kept.some((item) => itemKey(item) === open)) openItems.delete(name);
     const list = document.createElement('ul');
     list.className = 'qv-pane-list';
-    for (const item of kept) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'qv-pane-item';
-        button.innerHTML = item.Text;
-        button.setAttribute('aria-haspopup', 'menu');
-        button.setAttribute('aria-expanded', 'false');
-        button.dataset.verbs = (item.Verbs ?? []).join('/');
-        // The verb menu sends "<verb> <name>", with the name mapped to the element in metadata,
-        // as legacy's verb buttons do. The display text can differ from the name.
-        button.dataset.qvName = item.ElementName;
-        if (item.ElementId) button.dataset.elementid = item.ElementId;
-        const li = document.createElement('li');
-        li.append(button);
-        list.append(li);
-    }
+    const idPart = paneLists.has(name) ? `objectpane-${objectPaneNumber(name)}` : name;
+    kept.forEach((item, index) => list.append(listEntry(name, item, `qv-${idPart}-verbs-${index}`)));
     if (!list.childElementCount) {
         const empty = document.createElement('p');
         empty.className = 'qv-pane-empty';
-        empty.innerHTML = state.interfaceStrings.get(name === 'inventory' ? 'InventoryEmptyLabel' : 'PlacesObjectsEmptyLabel')
-            ?? state.interfaceStrings.get('EmptyListLabel') ?? '';
+        empty.innerHTML = emptyLabel ?? state.interfaceStrings.get('EmptyListLabel') ?? '';
         target.body.replaceChildren(empty);
     } else {
         target.body.replaceChildren(list);
     }
     player()?.verbMenu?.closeIfStale();
+}
+
+// The open item in each list pane, by its element ID (or name, for a game too old to send IDs).
+const openItems = new Map<string, string>();
+
+const itemKey = (item: EngineListItem): string => item.ElementId || item.ElementName;
+
+export function resetPaneItems(): void {
+    openItems.clear();
+    paneLists.clear();
+    objectPaneNumbers.clear();
+    paneOrder = [];
+}
+
+function listEntry(paneName: string, item: EngineListItem, verbsId: string): HTMLLIElement {
+    const li = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'qv-pane-item';
+    button.innerHTML = item.Text;
+    button.dataset.qvKey = itemKey(item);
+    li.append(button);
+    const verbs = (item.Verbs ?? []).map(String).map((v) => v.trim()).filter(Boolean);
+    // No verbs yet: the engine hasn't said what the object can do, so there's nothing to expand.
+    if (!verbs.length) return li;
+
+    const row = document.createElement('div');
+    row.id = verbsId;
+    row.className = 'qv-pane-verbs';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', button.textContent?.trim() ?? '');
+    for (const verb of verbs) {
+        const verbButton = document.createElement('button');
+        verbButton.type = 'button';
+        verbButton.className = 'qv-pane-verb';
+        verbButton.textContent = verb;
+        // "<verb> <name>", with the name mapped to the element in metadata, as legacy's verb
+        // buttons send it. The display text can differ from the name.
+        verbButton.dataset.command = `${verb.toLowerCase()} ${item.ElementName}`;
+        verbButton.dataset.qvName = item.ElementName;
+        if (item.ElementId) verbButton.dataset.elementid = item.ElementId;
+        row.append(verbButton);
+    }
+    const isOpen = openItems.get(paneName) === itemKey(item);
+    row.hidden = !isOpen;
+    button.setAttribute('aria-expanded', String(isOpen));
+    button.setAttribute('aria-controls', verbsId);
+    li.append(row);
+    return li;
+}
+
+/** A click on a pane item: expands it to show its verbs, or collapses it if it's open. */
+export function togglePaneItem(button: HTMLElement): void {
+    const target = button.closest<QvPane>('qv-pane');
+    const row = button.nextElementSibling as HTMLElement | null;
+    if (!target || !row?.classList.contains('qv-pane-verbs')) return;
+    const opening = row.hidden;
+    for (const other of target.body.querySelectorAll<HTMLElement>('.qv-pane-item[aria-expanded="true"]')) {
+        other.setAttribute('aria-expanded', 'false');
+        (other.nextElementSibling as HTMLElement).hidden = true;
+    }
+    if (opening) {
+        row.hidden = false;
+        button.setAttribute('aria-expanded', 'true');
+        openItems.set(target.name, button.dataset.qvKey ?? '');
+        // A long list in a scrolling pane shouldn't leave the verbs out of sight.
+        row.scrollIntoView({ block: 'nearest' });
+    } else {
+        openItems.delete(target.name);
+    }
+}
+
+/** A click on one of an expanded pane item's verbs. */
+export function choosePaneVerb(verb: HTMLElement): void {
+    const name = verb.dataset.qvName ?? '';
+    const metadata: Record<string, string> = {};
+    if (verb.dataset.elementid) metadata[name] = verb.dataset.elementid;
+    sendCommand(verb.dataset.command ?? '', metadata);
 }
 
 // ── Commands and custom status ──────────────────────────────────────────────
@@ -122,20 +221,22 @@ export function updateList(listName: string, items: Record<string, string>): voi
  * legacy's setCommands took them (as one ";"-separated string, which still works).
  */
 export function setCommands(list: string[] | string): void {
-    const target = pane('commands');
-    if (!target) return;
     const entries = (Array.isArray(list) ? list.map(String) : String(list ?? '').split(';')).filter((e) => e.trim());
-    const html = entries.map((entry) => {
+    state.commands = entries.map((entry) => {
         const [label, command] = entry.split(':');
-        const escaped = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-        return `<a class="cmdlink commandlink" data-elementid="" data-command="${escaped((command ?? label).trim().toLowerCase())}">${escaped(label.trim())}</a>`;
-    }).join(' ');
-    target.setContent(html);
+        return { label: label.trim(), command: (command ?? label).trim().toLowerCase() };
+    });
+    const escaped = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    pane('commands')?.setContent(state.commands
+        .map(({ label, command }) => `<a class="cmdlink commandlink" data-elementid="" data-command="${escaped(command)}">${escaped(label)}</a>`)
+        .join(' '));
+    updateExitStrip();
 }
 
 /** QuestUI.setPaneContent: an author pane's HTML, or the custom status pane's. */
 export function setPaneContent(id: string, html: string): void {
-    if (id === 'map' || (id !== 'customstatus' && builtInPanes.includes(id))) return;
+    // An object pane (AddObjectPane) keeps its list
+    if (id === 'map' || paneLists.has(id) || (id !== 'customstatus' && builtInPanes.includes(id))) return;
     pane(id)?.setContent(html);
 }
 
@@ -151,14 +252,25 @@ export function addPane(id: string, title?: string, html?: string): void {
     element.setAttribute('label', title ?? id);
     region.append(element);
     element.setContent(html ?? '');
+    const objects = paneLists.get(id);
+    if (objects) drawList(id, objects);
 }
+
+// The last order setPaneOrder was given, for a pane made after it: the map's, which only exists once
+// the layout has panes to put it in (setMapPosition), and that can be after the game sets its order
+let paneOrder: string[] = [];
 
 /** QuestUI.setPaneOrder: these panes first, in this order; the rest keep their places after. */
 export function setPaneOrder(parts: string[] | string): void {
+    paneOrder = Array.isArray(parts) ? parts.map(String) : String(parts ?? '').split(';');
+    applyPaneOrder();
+}
+
+/** Puts the panes back in setPaneOrder's order, after one has been added. */
+export function applyPaneOrder(): void {
     const region = player()?.panes;
     if (!region) return;
-    const names = Array.isArray(parts) ? parts.map(String) : String(parts ?? '').split(';');
-    for (const name of [...names].reverse()) {
+    for (const name of [...paneOrder].reverse()) {
         const element = pane(name);
         if (element) region.prepend(element);
     }

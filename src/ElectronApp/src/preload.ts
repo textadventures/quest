@@ -43,6 +43,14 @@ function hostArch(): "x64" | "arm64" | undefined {
     return process.arch === "x64" || process.arch === "arm64" ? process.arch : undefined;
 }
 
+// Where the editor's Preview pane loads the player from, which main.ts passes in
+// with this switch (its PREVIEW_PLAYER_ARG): the static server's player-only
+// port, on another site from the editor. See static-server.ts's startStaticServer.
+const PREVIEW_PLAYER_ARG = "--qv-preview-player=";
+function previewPlayerUrl(): string | undefined {
+    return process.argv.find((arg) => arg.startsWith(PREVIEW_PLAYER_ARG))?.slice(PREVIEW_PLAYER_ARG.length);
+}
+
 // Matches the window.electronApp shape sketched in docs/electron-desktop-app.md
 // and consumed by src/AppShell/src/lib/filesystem/electron-adapter.ts.
 contextBridge.exposeInMainWorld("electronApp", {
@@ -51,10 +59,19 @@ contextBridge.exposeInMainWorld("electronApp", {
     // Set when running from the Microsoft Store package; the sandboxed
     // preload's process object includes it. See electron-types.d.ts.
     windowsStore: process.windowsStore === true,
+    previewPlayerUrl: previewPlayerUrl(),
+    // Fired when a Preview window the editor opened closes, with the handoff
+    // token in its URL (see main.ts), so editor-store.ts closes that window's
+    // link.
+    onPreviewWindowClosed: (callback: (handoff: string) => void): (() => void) => {
+        const listener = (_event: Electron.IpcRendererEvent, handoff: string) => callback(handoff);
+        ipcRenderer.on("preview:windowClosed", listener);
+        return () => ipcRenderer.removeListener("preview:windowClosed", listener);
+    },
     fs: {
         readFile: (path: string): Promise<Uint8Array> => ipcRenderer.invoke("fs:readFile", path),
         writeFile: (path: string, data: Uint8Array | string): Promise<void> => ipcRenderer.invoke("fs:writeFile", path, data),
-        readDir: (path: string): Promise<{ name: string; isFile: boolean; size: number | null }[]> => ipcRenderer.invoke("fs:readDir", path),
+        readDir: (path: string): Promise<{ name: string; isFile: boolean; size: number | null; modified: number | null }[]> => ipcRenderer.invoke("fs:readDir", path),
         exists: (path: string): Promise<boolean> => ipcRenderer.invoke("fs:exists", path),
         mkdir: (path: string): Promise<void> => ipcRenderer.invoke("fs:mkdir", path),
         unlink: (path: string): Promise<void> => ipcRenderer.invoke("fs:unlink", path),
@@ -175,12 +192,59 @@ contextBridge.exposeInMainWorld("electronApp", {
         get: (): Promise<string | null> => ipcRenderer.invoke("updateDismiss:get"),
         set: (version: string): Promise<void> => ipcRenderer.invoke("updateDismiss:set", version),
     },
+    dismissedNotices: {
+        // One-off editor notices dismissed for good, by id — see ElectronApp's
+        // dismissed-notices-store.ts for why this can't be localStorage.
+        get: (): Promise<string[]> => ipcRenderer.invoke("dismissedNotices:get"),
+        add: (id: string): Promise<void> => ipcRenderer.invoke("dismissedNotices:add", id),
+    },
     defaultCodeView: {
         // Whether ScriptEditor instances default to raw code view — see
         // ElectronApp's default-code-view-store.ts for why this can't be localStorage.
         get: (): Promise<boolean | null> => ipcRenderer.invoke("defaultCodeView:get"),
         set: (enabled: boolean): Promise<void> => ipcRenderer.invoke("defaultCodeView:set", enabled),
     },
+    mapDock: {
+        // Where the editor's map docks — see ElectronApp's map-dock-store.ts for why this
+        // can't be localStorage.
+        get: (): Promise<"side" | "top" | null> => ipcRenderer.invoke("mapDock:get"),
+        set: (dock: "side" | "top"): Promise<void> => ipcRenderer.invoke("mapDock:set", dock),
+    },
+    previewTarget: {
+        // Whether the editor's Preview button opens the pane or a window — see ElectronApp's
+        // preview-target-store.ts for why this can't be localStorage.
+        get: (): Promise<"pane" | "tab" | null> => ipcRenderer.invoke("previewTarget:get"),
+        set: (target: "pane" | "tab"): Promise<void> => ipcRenderer.invoke("previewTarget:set", target),
+    },
+    paneSizes: {
+        // The map's height above the tabs and the Preview pane's width — see ElectronApp's
+        // pane-sizes-store.ts for why this can't be localStorage.
+        get: (): Promise<{ mapHeight?: number; previewWidth?: number; debuggerHeight?: number; verbsPanelWidth?: number; attributesPanelWidth?: number }> => ipcRenderer.invoke("paneSizes:get"),
+        set: (name: "mapHeight" | "previewWidth" | "debuggerHeight" | "verbsPanelWidth" | "attributesPanelWidth", value: number): Promise<void> => ipcRenderer.invoke("paneSizes:set", name, value),
+    },
+    startTab: {
+        // Which home tab (Play or Create) the app opens on — see ElectronApp's
+        // start-tab-store.ts. Desktop-only, so there's no localStorage fallback.
+        get: (): Promise<"play" | "create"> => ipcRenderer.invoke("startTab:get"),
+        set: (tab: "play" | "create"): Promise<void> => ipcRenderer.invoke("startTab:set", tab),
+    },
+    hardwareAcceleration: {
+        // Whether the app uses the GPU from its next launch — see ElectronApp's
+        // hardware-acceleration-store.ts. Desktop-only.
+        get: (): Promise<{ enabled: boolean; restartNeeded: boolean }> => ipcRenderer.invoke("hardwareAcceleration:get"),
+        set: (enabled: boolean): Promise<{ enabled: boolean; restartNeeded: boolean }> =>
+            ipcRenderer.invoke("hardwareAcceleration:set", enabled),
+    },
+    forceX11: {
+        // Whether the app runs under X11 instead of Wayland from its next
+        // launch — see ElectronApp's force-x11-store.ts. available is false
+        // except in a Linux Wayland session with XWayland.
+        get: (): Promise<{ available: boolean; forced: boolean; restartNeeded: boolean }> => ipcRenderer.invoke("forceX11:get"),
+        set: (forced: boolean): Promise<{ available: boolean; forced: boolean; restartNeeded: boolean }> =>
+            ipcRenderer.invoke("forceX11:set", forced),
+    },
+    // Quits and starts again, unless the user cancels leaving unsaved changes.
+    relaunch: (): Promise<void> => ipcRenderer.invoke("app:relaunch"),
     publishTarget: {
         // Per-game last-used Publish dialog target, keyed by the game's
         // <gameid> — see ElectronApp's publish-target-store.ts for why this
@@ -202,12 +266,13 @@ contextBridge.exposeInMainWorld("electronApp", {
         // creation isn't subject to them), which is what lets Play launch
         // straight from a single file-picker click instead of needing a
         // second "Start" click to satisfy a fresh gesture.
-        openWindow: (request?: { id?: string }): Promise<boolean> => ipcRenderer.invoke("player:openWindow", request),
+        openWindow: (request: { id?: string; local?: { dirPath: string; filename: string } }): Promise<boolean> =>
+            ipcRenderer.invoke("player:openWindow", request),
         // Fired when the OS launches or relaunches the app via a play-kind
         // file association (.quest/.asl/.cas) while a window already exists
         // — main.ts's routeOpenedFile sends this instead of focusing straight
-        // into a player window, since PlayCatalog.svelte needs to load the
-        // file's bytes first (see its onOpenPlayFile listener). Cold-start
+        // into a player window, since the renderer needs to load the file's
+        // bytes first (see AppShell's +layout.svelte onOpenPlayFile listener). Cold-start
         // opens don't use this channel at all — see main.ts's initialUrlPath.
         onOpenPlayFile: (callback: (file: { dirPath: string; filename: string }) => void): (() => void) => {
             const listener = (_event: Electron.IpcRendererEvent, file: { dirPath: string; filename: string }) => callback(file);

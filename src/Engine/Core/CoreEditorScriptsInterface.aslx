@@ -61,6 +61,54 @@
   </editor>
 
   <editor>
+    <appliesto>(function)AddObjectPane</appliesto>
+    <display>Add object pane #0</display>
+    <category>[EditorScriptsInterfaceInterface]</category>
+    <create>AddObjectPane ("", "", "")</create>
+    <add>[EditorScriptsInterfaceAddobjectpane]</add>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsInterfaceAddobjectpaneid]</caption>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <attribute>0</attribute>
+      <simple>id</simple>
+    </control>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsInterfaceTitle]</caption>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <attribute>1</attribute>
+      <simple>title</simple>
+    </control>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsInterfaceObjectsfromfunction]</caption>
+      <breakbefore/>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <attribute>2</attribute>
+      <simple>function name</simple>
+    </control>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsInterfaceAddobjectpanehelp]</caption>
+      <breakbefore/>
+    </control>
+  </editor>
+
+  <editor>
     <appliesto>(function)SetPaneContent</appliesto>
     <display>Set content of pane #0</display>
     <category>[EditorScriptsInterfaceInterface]</category>

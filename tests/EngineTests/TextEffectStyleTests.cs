@@ -12,8 +12,8 @@ public class TextEffectStyleTests
     private static object[] LastTextEffect(GameDriver driver) =>
         driver.PlayerMock.Invocations
             .Where(i => i.Method.Name == nameof(IPlayer.RunScriptAsync)
-                        && (string)i.Arguments[0] == "QuestUI.textEffect")
-            .Select(i => (object[])i.Arguments[1])
+                        && (string)i.Arguments[0]! == "QuestUI.textEffect")
+            .Select(i => (object[])i.Arguments[1]!)
             .Last();
 
     [TestMethod]

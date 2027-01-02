@@ -3,7 +3,7 @@ title: Troubleshooting
 description: Find where an error came from, and fix the most common problems - games that won't load, objects the player can't see, commands that aren't recognised and script errors
 ---
 
-This page helps you work out why your game isn't doing what you expect, and how to fix it. Start with the symptom:
+This page helps you work out why your game isn't doing what you expect, and how to fix it. Start with what you see:
 
 | What happens | See |
 |---|---|
@@ -17,36 +17,63 @@ This page helps you work out why your game isn't doing what you expect, and how 
 
 ### Check the game
 
-**Check game**, in the **File** menu, looks through every script in your game without playing it, and lists the problems that would stop one with an error when a player reached it:
+**Check game**, in the **File** menu, looks through every script in your game without playing it. It lists the problems that would cause an error when a player got to them:
 
-- a script command or function that doesn't exist, often a misspelt name
-- an expression that's empty or can't be worked out, such as a missing bracket
-- a function given more values than it takes
-- two elements with the same name, where only the last one is used
+- a script command or function that doesn't exist, often because the name is spelt wrong
+- an expression that's empty or that Quest Viva can't read, such as one with a missing bracket
+- a function that's given more values than it takes
+- two elements with the same name, where Quest Viva only uses the last one
 
-The problems are listed in a panel at the bottom of the editor. Click one to go to the element it's in: the editor opens the tab with that script and highlights it. Fix it, then click **Check again** to update the list. The check looks at your game as it is now, so you don't need to save first.
+The problems show in a panel at the bottom of the editor. To fix one:
 
-It can't find everything. It doesn't know whether an object or variable named in an expression exists when the script runs, so a misspelt object name only shows up when the game reaches it. It checks your game and any library you've added, but not the libraries built into Quest Viva. Two elements with the same name are only found when the game is opened, or when you apply a change in "Raw XML code view".
+1. Click the problem. The editor opens the tab with that script, and highlights the script.
+2. Fix the problem.
+3. Click **Check again** to update the list.
 
-[`qv check`](/howto/testing/command-line#checking-a-game-for-problems) runs the same check from the command line.
+The check looks at your game as it is now, so you don't need to save first.
+
+It can't find everything:
+
+- It doesn't know whether an object or variable in an expression will exist when the script runs, so a misspelt object name only shows up when the game gets to it.
+- It checks your game and any libraries that you've added, but not the libraries built into Quest Viva.
+- It only finds two elements with the same name when you open the game, or when you apply a change in "Raw XML code view".
+
+[`qv check`](/howto/testing/command-line#checking-a-game-for-problems) does the same check from the command line.
 
 ### Read the error message
 
-When a script goes wrong while the game is running, the player shows "[Sorry, an error occurred]" followed by a line like this:
+When a script goes wrong while the game is running, the player shows "[Sorry, an error occurred]", followed by a line like this:
 
 ```
 Error running script: Error evaluating expression 'game.count + 1': 'game.count' is null (it has not been set) and cannot be used in this calculation.
 ```
 
-Most messages have two parts. The text in single quotes after "Error evaluating expression" is the piece of code Quest Viva couldn't work out - here, `game.count + 1`. The part after the colon says what went wrong. [Script error messages](#script-error-messages) below lists the common ones.
+Most messages have two parts:
 
-To find that code in your game, click "Raw XML code view" on the editor toolbar, press Ctrl+F (Cmd+F on a Mac), and search for the quoted text. The same code may appear in several places, so check each one. If you've only just changed a script, it's often quicker to look there first.
+- The text in single quotes after "Error evaluating expression" is the code that Quest Viva couldn't work out. Here, it's `game.count + 1`.
+- The part after the colon tells you what went wrong.
 
-If a game keeps failing, it stops after 20 script errors in one session, so restart it after fixing the problem.
+[Script error messages](#script-error-messages) below lists the common ones.
+
+When you test with **Preview** in the editor, the next line tells you where the error happened. It gives the element and the attribute that the script is in, and the statement that failed:
+
+```
+In AddPoint › script, at: game.count = game.count + 1 · Show in editor
+```
+
+Click "Show in editor" to go to that element in the editor, with the script highlighted. If an object gets the script from a type, the line gives both the type and the object, such as "In talker › speak (for Cindy)", and the type is where to fix it.
+
+A published game doesn't show this line, so players only see the error itself. To find the code from a player's bug report:
+
+1. On the editor toolbar, click "Raw XML code view".
+2. Press Ctrl+F (Cmd+F on a Mac).
+3. Search for the text in quotes.
+
+The same code can be in more than one place, so check each one.
 
 ### Use the Debugger
 
-When there's no error but something still goes wrong - a door that won't open, a score that doesn't go up - the Debugger usually shows why. Preview the game, click "Debug", and look at the attributes of the objects involved while you play. You can also change an attribute there to try out a fix. See [Debugging your game](/howto/testing/debugging).
+When there's no error but something still goes wrong, such as a door that won't open or a score that doesn't go up, the Debugger usually shows why. Preview the game, open the Debugger, and look at the attributes of the objects involved while you play. You can also change an attribute there to try a fix. See [Debugging your game](/howto/testing/debugging).
 
 ### Print what's happening
 
@@ -56,13 +83,13 @@ To see whether a script runs at all, or what a value is at a certain point, add 
 msg ("DEBUG: box is in " + box.parent.name + ", count is " + game.count)
 ```
 
-If you'd rather not clutter the game text, `Log ("some text")` writes to the browser's developer console instead. Remove these lines when you've found the problem.
+If you'd rather not clutter the game text, `Log ("some text")` writes to the browser's developer console instead. Remove these lines once you've found the problem.
 
 ## The game won't load
 
-If the player can't start the game, it shows "This game couldn't be started" followed by the problem. If the editor can't open it, it opens in Safe Mode, which shows the error above the game's raw XML so you can fix it there.
+If the player can't start the game, it shows "This game couldn't be started", followed by the problem. If the editor can't open the game, it opens it in Safe Mode, which shows the error above the game's raw XML, so you can fix it there.
 
-Most load errors are script typos. The message names the element and the attribute that holds the broken script:
+Most load errors are typos in scripts. The message names the element and the attribute that have the broken script:
 
 ```
 Error: Error adding script attribute 'script' to element 'jump': Function not found: 'msg2'
@@ -70,110 +97,116 @@ Error: Error adding script attribute 'script' to element 'jump': Missing quote c
 Error: Error adding script attribute 'script' to element 'jump': Missing '}'
 ```
 
-- **Function not found** - a line starts with a function name Quest Viva doesn't recognise. Either it's misspelt, or it's a function that returns a value (such as `GetBoolean`) used on a line of its own, where its result isn't used for anything.
-- **Missing quote character** - a string is missing its closing `"`.
-- **Missing '}'** - a `{` has no matching `}`, for example at the end of an `if` block.
+- **Function not found** means that a line starts with a function name that Quest Viva doesn't know. Either the name is spelt wrong, or it's a function that returns a value (such as `GetBoolean`) on a line of its own, where nothing uses the value.
+- **Missing quote character** means that a string doesn't have its closing `"`.
+- **Missing '}'** means that a `{` has no matching `}`, for example at the end of an `if` block.
 
-A missing `)` doesn't stop the game loading. Instead, you get `Error running script: Missing ')'` when that script runs.
+A missing `)` doesn't stop the game from loading. Instead, you get `Error running script: Missing ')'` when that script runs.
 
 ```
 Error: Cannot add object '': Invalid object name
 ```
 
-This one usually means an attribute has one of the names Quest Viva reserves for elements in the game file - see [Names to avoid](#names-to-avoid).
+This one usually means that an attribute has one of the names that Quest Viva reserves for elements in the game file. See [Names to avoid](#names-to-avoid).
 
 ## I can't see that
 
-"I can't see that." means the player typed a command that needs an object, and Quest Viva couldn't find a matching object that the player can see. Check that:
+"I can't see that." means that the player typed a command that needs an object, but Quest Viva couldn't find a matching object that the player can see. Check these things:
 
-- the object is in the same room as the player, or in something the player is carrying - not in another room, or inside a closed container
-- the object's "Visible" box on the _Setup_ tab is ticked
-- the room isn't dark (see [Handling light and dark](/howto/rooms/light-and-darkness))
-- the word the player typed is part of the object's name or alias. Players type all sorts of words, so add the likely ones to "Other names" on the object's _Object_ tab. For example, an object with the alias "red ball" answers to BALL and RED, but not to RUBBER BALL unless you add it.
+- The object is in the same room as the player, or in something that the player is carrying, not in another room or in a closed container.
+- The object's "Visible" box on the _Setup_ tab is selected.
+- The room isn't dark. See [Handling light and dark](/howto/rooms/light-and-darkness).
+- The word that the player typed is part of the object's name or alias. Players type all sorts of words, so add the likely ones to "Other names" on the object's _Object_ tab. For example, an object with the alias "red ball" matches BALL and RED, but it doesn't match RUBBER BALL unless you add it.
 
-It can also come from a command of yours whose pattern caught more than you meant. With a pattern of `push #object#`, PUSH ON BUTTON matches, and Quest Viva then looks for an object called "on button". Add the longer wording as another pattern, before the shorter one: `push on #object#; push #object#`. Quest Viva tries the patterns in order, so the other way round, `push #object#` still catches PUSH ON BUTTON first.
+This message can also come from one of your commands whose pattern matches more than you meant. For example, the pattern `push #object#` matches PUSH ON BUTTON, and Quest Viva then looks for an object called "on button". Add the longer wording as another pattern, before the shorter one: `push on #object#; push #object#`. Quest Viva tries the patterns in order, so if you put them the other way round, `push #object#` still matches PUSH ON BUTTON first.
 
 ## Command not recognised
 
-"I don't understand your command." means nothing matched what the player typed - no built-in command, no command of yours, and no verb. If you've added a command that isn't being recognised:
+"I don't understand your command." means that nothing matched what the player typed: no built-in command, no command of yours, and no verb. If you've added a command that Quest Viva doesn't recognise:
 
-- check its pattern matches what you're typing, word for word
-- if the command is inside a room in the tree, it only works in that room - WAVE in a room's own command gives "I don't understand your command." everywhere else
+- Check that its pattern matches what you're typing, word for word.
+- If the command is inside a room in the tree, it only works in that room. For example, a WAVE command in a room gives "I don't understand your command." everywhere else.
 
-See [How to use commands](/howto/commands/how-commands-work) for more on patterns.
+For more about patterns, see [How to use commands](/howto/commands/how-commands-work).
 
 ## Script error messages
 
-These are the messages you're most likely to see after "Error running script:", and what to do about them.
+These are the messages that you're most likely to see after "Error running script:", and what to do about them.
 
 ```
 '[something]' is null (it has not been set) and cannot be used in this calculation.
 ```
 
-You're doing arithmetic with an attribute that doesn't exist - usually because it's misspelt, or you never gave it a starting value. Set it on the object's _Attributes_ tab, or in the game's start script. See [Null](/understanding/values-and-types).
+You're doing arithmetic with an attribute that doesn't exist, usually because its name is spelt wrong, or you never gave it a starting value. Set it on the object's _Attributes_ tab, or in the game's start script. See [Null](/understanding/values-and-types).
 
 ```
 Cannot convert this value to a string because it has not been set - check whether an attribute or variable has been assigned a value before using it.
 ```
 
-The same problem, when printing the value - for example `msg (game.nosuch)`.
+This is the same problem when you print the value, for example with `msg (game.nosuch)`.
 
 ```
 Error evaluating expression 'foo': Unknown object or variable 'foo'
 ```
 
-Quest Viva doesn't know what `foo` is. It could be a misspelt object name, a string missing its quotes, or a local variable you haven't set yet in this script. Local variables only last until the end of the script they're set in, so to keep a value between turns, store it in an attribute (such as `game.foo`) instead.
+Quest Viva doesn't know what `foo` is. It might be:
+
+- an object name that's spelt wrong
+- a string without its quotes
+- a local variable that you haven't set yet in this script
+
+Local variables only last until the end of the script that sets them, so to keep a value from one turn to the next, put it in an attribute, such as `game.foo`.
 
 ```
 Error evaluating expression 'game.nosuch': Object reference not set to an instance of an object.
 Error evaluating expression 'game.s': Specified cast is not valid.
 ```
 
-These come from an `if` whose condition isn't `true` or `false`. The first means the condition was null - usually a missing or misspelt attribute. The second means it was something else, such as a string or a number: check you've written a comparison, like `if (game.s = "hello")`.
+These come from an `if` whose condition isn't `true` or `false`. The first means that the condition was null, usually because an attribute is missing or spelt wrong. The second means that it was something else, such as a string or a number, so make sure that you wrote a comparison, such as `if (game.s = "hello")`.
 
 ```
 Error evaluating expression 'msg2("some text")': Unknown function 'msg2'
 ```
 
-A misspelt function name inside an expression. (On a line of its own, the same mistake stops the game loading - see above.)
+A function name in an expression is spelt wrong. (On a line of its own, the same mistake stops the game from loading, as above.)
 
 ```
 Expected 1 parameter(s) in script 'msg ("some text", "more text")'
 Too many parameters passed to OutputText function - 2 passed, but only 1 expected
 ```
 
-The wrong number of parameters. The first message is for script commands such as `msg`; the second is for functions.
+The number of parameters is wrong. The first message is for script commands such as `msg`, and the second is for functions.
 
 ```
 GetBoolean function expected object parameter but was passed 'other text'
 ```
 
-A parameter of the wrong type - here, a string where an object was needed. Check that object names don't have quotes around them.
+A parameter has the wrong type. Here, it's a string where the function needs an object. Make sure that object names don't have quotes around them.
 
 ```
 Error evaluating expression 'msg("some text")': Unknown function 'msg'
 Function did not return a value
 ```
 
-You've used the result of something that doesn't give one, as in `x = msg("some text")`. The first message is for a script command. The second is for a function: it happens when the function reaches its end without a `return`, and only when you use its result - calling the same function on a line of its own is fine. The function has already run by the time you see the error.
+You've used the result of something that doesn't give one, as in `x = msg("some text")`. The first message is for a script command. The second is for a function: it happens when the function gets to its end without a `return`, and only when you use its result. Calling the same function on a line of its own is fine. By the time you see the error, the function has already run.
 
 ```
 'hat' has no action called 'flatten'
 ```
 
-A `do` asked for a script attribute that the object doesn't have. Check the attribute's name, or use `HasScript (hat, "flatten")` to check first.
+A `do` asked for a script or message that the object doesn't have. Check the attribute's name (for a verb, the Verbs tab shows "stored as ..." when the name is different from the verb), or check first with `HasAttribute (hat, "flatten")`. If the message goes on to say that it's a verb used with another object, the verb's Behaviour is "Require another object", and `do` can't run it.
 
 ```
 Error evaluating expression '... game.pov.parent ...': Value cannot be null. (Parameter 'obj')
 ```
 
-This comes in a burst of similar messages after the player moves, and means the player has been moved to `null` - nowhere. It happens when you move the player to an attribute or variable that hasn't been set, such as `MoveObject (player, game.target)` before setting `game.target`. Make sure it's set first.
+This comes in a burst of similar messages after the player moves, and it means that the player has been moved to `null`, which is nowhere. It happens when you move the player to an attribute or variable that isn't set, such as `MoveObject (player, game.target)` before you set `game.target`. Make sure that you set it first.
 
 ```
 Cannot modify the contents of this list as it is defined by an inherited type. Clone it before attempting to modify.
 ```
 
-You're changing a list the object inherits from its type, with a line like `list add (hat.displayverbs, "Flatten")`. Give the object its own list first, for example:
+You're changing a list that the object gets from its type, with a line such as `list add (hat.displayverbs, "Flatten")`. Give the object its own list first, for example:
 
 ```quest
 hat.displayverbs = Split("Look at;Take;Flatten", ";")
@@ -183,11 +216,16 @@ hat.displayverbs = Split("Look at;Take;Flatten", ";")
 
 ### A room description appears twice
 
-If a room's "After entering the room" script (on the _Scripts_ tab) moves the player somewhere else, the player sees the room they walked into described, and then the room they were moved to. To turn the player back, don't let them enter at all: on the exit, tick "Run a script (instead of moving the player automatically)" and print a message there instead.
+If a room's "After entering the room" script, on the _Scripts_ tab, moves the player somewhere else, they see two descriptions: the room that they walked into, then the room that they were moved to. To turn the player back, don't let them in at all:
+
+1. Select the exit.
+2. Select "Run a script (instead of moving the player automatically)".
+3. In that script, print a message.
 
 ### Names to avoid
 
-Most bad names are caught by the editor, but a few aren't:
+The editor catches most bad names, but not all of them:
 
-- Don't give attributes the names `object`, `command`, `exit`, `turnscript`, `game`, `type` or `elementtype`. These mean something special in the game file, and a game with an attribute called `object` won't load again after you save it. Attributes such as `name`, `parent` and `alias` already have jobs, so only use them for those.
-- Don't call local variables `e` or `pi`. They're maths constants, and assigning to them is silently ignored: after `e = game.pov`, `e` is still 2.718... You can use them as attribute names.
+- Do not give attributes the names `object`, `command`, `exit`, `turnscript`, `game`, `type` or `elementtype`. These mean something special in the game file, and a game with an attribute called `object` won't load again after you save it.
+- Attributes such as `name`, `parent` and `alias` already have a job, so only use them for that.
+- Don't call local variables `e` or `pi`. They're maths constants, and if you set them, Quest Viva ignores it without giving an error: after `e = game.pov`, `e` is still 2.718... You can use them as attribute names.

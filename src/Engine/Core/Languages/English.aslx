@@ -9,6 +9,7 @@
   <template name="UnresolvedObject">I can't see that.</template>
   <dynamictemplate name="PronounResolved">"(" + GetDefiniteName(object) + ")"</dynamictemplate>
   <template name="UnresolvedLocation">{=WriteVerb(game.pov, "can't")} go there.</template>
+  <template name="NotAllowedToExit">{=WriteVerb(game.pov, "can't")} go anywhere right now.</template>
   <template name="DefaultObjectDescription">Nothing out of the ordinary.</template>
   <template name="DefaultSelfDescription">Looking good.</template>
   <dynamictemplate name="TakeSuccessful">WriteVerb(game.pov, "pick") + " " + object.article + " up."</dynamictemplate>
@@ -448,30 +449,35 @@
       number_tens = Split("twenty;thirty;forty;fifty;sixty;seventy;eighty;ninety", ";")
 
       s = ""
-      if (number < 0) {
+      n = number
+      if (n < 0) {
         s = "minus "
-        number = -number
+        n = -n
       }
-      if (number < 2000) {
-        hundreds = number / 100
-        number = number % 100
+      if (n < 2000) {
+        thousands = n / 1000
+        hundreds = (n / 100) % 10
+        n = n % 100
+        if (thousands > 0) {
+          s = s + StringListItem(number_units, thousands) + " thousand "
+        }
         if (hundreds > 0) {
           s = s + StringListItem(number_units, hundreds) + " hundred "
-          if (number > 0) {
-            s = s + "and "
-          }
         }
-        if (number < 20) {
-          if (not number = 0 or s = "") {
-            s = s + StringListItem(number_units, number)
+        if (not s = "" and not s = "minus " and n > 0) {
+          s = s + "and "
+        }
+        if (n < 20) {
+          if (not n = 0 or s = "") {
+            s = s + StringListItem(number_units, n)
           }
         }
         else {
-          units = number % 10
-          tens = (number / 10) % 10
+          units = n % 10
+          tens = n / 10
           s = s + StringListItem(number_tens, tens - 2)
           if (not units = 0) {
-            s = s + StringListItem(number_units, units)
+            s = s + "-" + StringListItem(number_units, units)
           }
         }
       }
@@ -522,6 +528,8 @@
   <template name="SavedGamesHeading">Saved games</template>
   <template name="NoSavedGamesYet">No saved games yet.</template>
   <template name="SavingNotAvailable">Saving here isn't available, because this browser is blocking storage (for example in a private window). You can still save to a file and load from one.</template>
+  <template name="SaveFailed">The game could not be saved.</template>
+  <template name="SavingOff">You can't save here.</template>
   <template name="DeleteSave">Delete</template>
   <template name="SaveNameOptional">Name (optional)</template>
   <template name="SaveButton">Save</template>
@@ -561,8 +569,33 @@
   <template name="ColourSchemeDark">Dark</template>
   <template name="MapZoomIn">Zoom in</template>
   <template name="MapZoomOut">Zoom out</template>
+  <template name="MoreBelowButton">More below</template>
   <template name="YouTubeVideoTitle">YouTube video</template>
   <template name="VimeoVideoTitle">Vimeo video</template>
   <template name="GameSaved">Game saved.</template>
+  <template name="ControllerConnected">Controller connected. Press [button] for the controller menu.</template>
+  <template name="ControllerDisconnected">Controller disconnected.</template>
+  <template name="ControllerNotRecognised">Controller connected, but its buttons aren't recognised.</template>
+  <template name="ControllerMenuTitle">Controller menu</template>
+  <template name="ControllerHelpTitle">Controller buttons</template>
+  <template name="ControllerDpad">D-pad</template>
+  <template name="ControllerButtonCross">Cross</template>
+  <template name="ControllerButtonCircle">Circle</template>
+  <template name="ControllerButtonSquare">Square</template>
+  <template name="ControllerButtonTriangle">Triangle</template>
+  <template name="ControllerHelpMove">Go north, south, west or east</template>
+  <template name="ControllerHelpMoveVertical">Go up, down, out or in</template>
+  <template name="ControllerHelpChoices">Previous or next link or button</template>
+  <template name="ControllerHelpUse">Use the link or button you're on</template>
+  <template name="ControllerHelpCancel">Close a menu, or cancel</template>
+  <template name="ControllerHelpLook">Look</template>
+  <template name="ControllerHelpInventory">Inventory</template>
+  <template name="ControllerHelpWait">Wait</template>
+  <template name="ControllerHelpReadAgain">Read the last text again</template>
+  <template name="ControllerHelpMenu">Open the controller menu</template>
+  <template name="ControllerDpadCorner">Two d-pad arrows</template>
+  <template name="ControllerHelpMoveDiagonal">Go northeast, northwest, southeast or southwest</template>
+  <template name="ControllerNoExit">You can't go [direction].</template>
+  <template name="SaveRefused">You can't save right now.</template>
 
 </library>

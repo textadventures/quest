@@ -4,11 +4,15 @@ sidebar:
   order: 2
 ---
 
+:::note
+For a new choice-based story, we recommend [Squiffy](https://squiffystory.com/), which can [convert a Quest Viva gamebook](https://squiffystory.com/converting-from-quest/). Gamebook mode still works, but it won't get new features. See [Creating a gamebook](/tutorial/gamebook/).
+:::
+
 A gamebook is pages and the links between them, so this is the chapter that matters most. Everything after it is decoration on top.
 
 ## Adding a page
 
-Click "+ Add" on the toolbar and choose "Add Page", or use the "⋯" menu on an element in the tree. You will be asked for a name - this is the internal name, not anything the reader sees, so make it something you will recognise later. Spaces are fine, so `Take the lantern` works as well as `TakeLantern`. Punctuation is not - no apostrophes, hyphens or full stops - and a name cannot begin with a number, or use `and`, `or`, `not`, `if` or `in` as a word on its own.
+Click "+ Add" on the toolbar and choose "Add Page". (Or use the "⋯" menu on an element in the tree.) You will be asked for a name - this is the internal name, not anything the reader sees, so make it something you will recognise later. Spaces are fine, so `Take the lantern` works as well as `TakeLantern`. Punctuation is not - no apostrophes, hyphens or full stops - and a name cannot begin with a number, or use `and`, `or`, `not`, `if` or `in` as a word on its own.
 
 Let's start The Lighthouse. Select Page1, open its _Advanced_ section and rename it to `Start`, then give it this description:
 

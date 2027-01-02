@@ -1,5 +1,5 @@
 // Regenerates the 1 editor screenshot embedded in
-// site/src/content/docs/tutorial/cloak-of-darkness.md. See
+// site/src/content/docs/tutorial/cloak-of-darkness.mdx. See
 // .claude/skills/docs-screenshots/SKILL.md.
 //
 // The chapter's prose at this point is about the shape of the game - three rooms, and the

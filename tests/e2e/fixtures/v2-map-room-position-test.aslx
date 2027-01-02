@@ -1,0 +1,73 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- v2-map-room-position.spec.mjs: drawing on the map by room (#3128). The hall is where the
+       player starts, with the garden north of it, and the attic two rooms further north, which the
+       player hasn't reached. No exit leads to the island. -->
+  <game name="Map Room Position Test">
+    <gridmap />
+    <start type="script">
+      msg ("A hall.")
+    </start>
+  </game>
+
+  <object name="hall">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+    <exit alias="north" to="garden">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+
+  <object name="garden">
+    <inherit name="editor_room" />
+    <exit alias="south" to="hall">
+      <inherit name="southdirection" />
+    </exit>
+    <exit alias="north" to="tower">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+
+  <object name="tower">
+    <inherit name="editor_room" />
+    <exit alias="south" to="garden">
+      <inherit name="southdirection" />
+    </exit>
+    <exit alias="north" to="attic">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+
+  <object name="attic">
+    <inherit name="editor_room" />
+    <exit alias="south" to="tower">
+      <inherit name="southdirection" />
+    </exit>
+  </object>
+
+  <object name="island">
+    <inherit name="editor_room" />
+  </object>
+
+  <command name="route">
+    <pattern>route</pattern>
+    <script>
+      Grid_ShowCustomLayer (true)
+      Grid_DrawArrowBetweenRooms ("route", hall, attic, "red", 2)
+      msg ("Attic at " + Grid_GetRoomX(attic) + "," + Grid_GetRoomY(attic) + ".")
+    </script>
+  </command>
+
+  <command name="island">
+    <pattern>island</pattern>
+    <script>
+      Grid_DrawArrowBetweenRooms ("lost", hall, island, "red", 2)
+    </script>
+  </command>
+
+</asl>

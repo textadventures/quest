@@ -22,8 +22,8 @@ test('upgrade-banner', async ({ baseURL }) => {
     // The same game at the current version, with a hack in its start script.
     const hackedPath = '/tmp/appshell-legacy-ui-hacks.aslx';
     writeFileSync(hackedPath, original
-        .replace('asl version="580"', 'asl version="610"')
-        .replace('23390000-0000-0000-0000-000000000580', '23390000-0000-0000-0000-000000000610')
+        .replace('asl version="580"', 'asl version="620"')
+        .replace('23390000-0000-0000-0000-000000000580', '23390000-0000-0000-0000-000000000620')
         .replace('<game name="Simple">', `<game name="Simple">
         <start type="script"><![CDATA[JS.setCss ("#gamePanes", "display:none")]]></start>`));
 
@@ -81,7 +81,7 @@ test('upgrade-banner', async ({ baseURL }) => {
         await banner.waitFor({ state: 'hidden', timeout: 5000 });
         console.log('PASS: download is the original version 580 file, and closes the banner');
 
-        // The stored draft is now version 610, so reopening it shows no banner.
+        // The stored draft is now version 620, so reopening it shows no banner.
         await page.goto(`${baseUrl}/open`);
         await page.waitForSelector('text=Your local drafts', { timeout: 10000 });
         await page.click('button:has-text("appshell-upgrade-banner.aslx")');
@@ -92,12 +92,12 @@ test('upgrade-banner', async ({ baseURL }) => {
 
         await importGame(hackedPath);
         await legacyUiBanner.waitFor({ timeout: 10000 });
-        if (await banner.isVisible()) throw new Error('Upgrade banner shown for a version 610 game');
+        if (await banner.isVisible()) throw new Error('Upgrade banner shown for a version 620 game');
         const hack = await page.locator('li:has(code)').first().textContent();
         if (!hack.includes('JS.setCss') || !hack.includes('#gamePanes')) throw new Error(`Banner names "${hack}"`);
         const guide = await page.locator('div:has(> div > p:has-text("This game changes its own interface")) > a:has-text("Learn more")').getAttribute('href');
         if (guide !== 'https://questviva.com/customise/moving-from-classic/') throw new Error(`Legacy UI "Learn more" links to ${guide}`);
-        console.log('PASS: a version 610 game that hacks the legacy UI is told so, with the code it found and a link to the migration guide');
+        console.log('PASS: a version 620 game that hacks the legacy UI is told so, with the code it found and a link to the migration guide');
 
         await page.click('button:has-text("Keep the classic interface")');
         await legacyUiBanner.waitFor({ state: 'hidden', timeout: 5000 });

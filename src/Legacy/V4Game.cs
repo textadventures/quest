@@ -223,7 +223,11 @@ public partial class V4Game : IGame, IGameDebug
         await DoBeginAsync();
     }
 
-    public List<string> Errors => new();
+    // Why the game couldn't be opened, for the player to show in place of a generic failure: the
+    // same report the game window got as text, when the window may never appear.
+    private readonly List<string> _errors = [];
+
+    public List<string> Errors => _errors;
 
     public void Finish()
     {
@@ -260,6 +264,9 @@ public partial class V4Game : IGame, IGameDebug
     }
 
     public int RandomSeed => _random.Seed;
+
+    // False after loading a save from another game, unless both have a room of the same name.
+    public bool IsInRoom => GetRoomID(_currentRoom, _nullContext) != 0;
 
     public void SetRandomSeed(int seed) => _random.Reseed(seed);
 

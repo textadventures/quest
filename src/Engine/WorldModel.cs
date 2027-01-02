@@ -178,6 +178,12 @@ public partial class WorldModel : IGame, IGameDebug
     // MoveObject's on-ready (map placement) had a chance to, leaving the second room unplaced.
     private bool _isRunningOnReadyCallback;
 
+    // The context of the script running now, for a script it calls to note as its caller
+    // (Context.Caller), so a runtime error can say what called the script that failed. An
+    // AsyncLocal, so a script run that interleaves with another (a timer during a wait) sees its
+    // own.
+    private readonly AsyncLocal<Context?> _runningContext = new();
+
     private bool _reportingScriptError;
 
     // Guards against unbounded script recursion (e.g. a "changed<field>" script that sets the
@@ -185,20 +191,6 @@ public partial class WorldModel : IGame, IGameDebug
     // caught and kills the whole process/all connected players in WebPlayer.
     private const int MaxScriptExecutionDepth = 200;
     private int _scriptExecutionDepth;
-
-    // If something has left the game in a state where a script fails the same way every time it
-    // runs (e.g. the depth guard above is permanently tripped by corrupted game state), the catch
-    // block that reports each failure runs again on every subsequent turn forever, with nothing to
-    // stop it. That's cheap per call, but with no upper bound on how many turns get attempted,
-    // output/log buffers that are only cleared after a *successful* turn (see WebPlayer's
-    // Player.ClearJavaScriptBuffer) grow without limit. This is a session-lifetime total, not a
-    // consecutive/streak count that resets on the next unrelated successful script call (which
-    // happens constantly during ordinary turns) - a genuinely wedged session fails this many times
-    // in short order regardless, while a normal session with the odd one-off script bug never gets
-    // close.
-    private const int MaxScriptErrors = 20;
-    private int _scriptErrorCount;
-    private bool _scriptErrorsFatal;
 
     private Walkthroughs? _walkthroughs;
 
@@ -219,6 +211,7 @@ public partial class WorldModel : IGame, IGameDebug
     public WorldModel(GameData? gameData, Stream? saveData)
     {
         ExpressionOwner = new ExpressionOwner(this);
+        RegexCache = new RegexCache(() => RegexCacheFollowsPatternChanges);
         Template = new Template(this);
         InitialiseElementFactories();
         ObjectFactory = (ObjectFactory) _elementFactories[ElementType.Object];
@@ -296,11 +289,25 @@ public partial class WorldModel : IGame, IGameDebug
 
     public IEnumerable<string> GetAllAttributeNames => _attributeNames.AsReadOnly();
 
-    internal RegexCache RegexCache { get; } = new();
+    internal RegexCache RegexCache { get; }
+
+    // From 620, a cache entry is rebuilt when it's asked for with a different regular
+    // expression, so a game that assigns a new cmd.pattern during play gets the new pattern
+    // (#2373). Before 620 the first regular expression cached under an ID was kept for good, and
+    // assigning cmd.pattern silently did nothing. That's C# rather than Core, so a published game
+    // doesn't carry it, and gating it keeps those games playing as they did.
+    private bool RegexCacheFollowsPatternChanges => Version >= WorldModelVersion.v620;
+
+    // From 620, an object list that belongs to an attribute refuses a null as soon as it's added
+    // or stored (QuestList.CheckNullAllowed), so the error points at the line that added it. Before
+    // 620 the null went in, and the game failed only when it saved. That's C# rather than Core, so
+    // a published game doesn't carry it, and gating it keeps those games playing until they save,
+    // where ObjectListSaver refuses the save and says why.
+    internal bool ObjectListsRefuseNull => Version >= WorldModelVersion.v620;
 
     // The version the editor saves every game as. Older Quest versions can't open a game once
     // it's saved, so the editor warns before it upgrades one.
-    public const WorldModelVersion EditorSaveVersion = WorldModelVersion.v610;
+    public const WorldModelVersion EditorSaveVersion = WorldModelVersion.v620;
 
     public WorldModelVersion Version { get; internal set; }
 
@@ -319,8 +326,13 @@ public partial class WorldModel : IGame, IGameDebug
     public event Action<int>? RequestNextTimerTick;
     public event PrintTextHandler? PrintText;
     public event UpdateListHandler? UpdateList;
+    public event UpdatePaneListHandler? UpdatePaneList;
     public event FinishedHandler? Finished;
     public event ErrorHandler? LogError;
+
+    // Raised after a script's error is printed as "Error running script: ...", saying where it
+    // happened, for the Editor's play-test to link to.
+    public event Action<RuntimeError>? RuntimeErrorPrinted;
     public event Action? TurnSuspended;
 
     public async Task SetMenuResponse(string? response)
@@ -556,13 +568,12 @@ public partial class WorldModel : IGame, IGameDebug
             if (_inlinePrompt != null)
             {
                 // The same intercept CoreParser.aslx's HandleCommand does for game.menucallback,
-                // for the C#-side equivalent: a valid option number picks that option, and
-                // anything else either dismisses a cancellable prompt or is swallowed. A command
-                // that dismisses one is kept, and SendCommand runs it once the resumed script
-                // has finished the turn.
+                // for the C#-side equivalent: a valid option number or an option's text picks
+                // that option, and anything else either dismisses a cancellable prompt or is
+                // swallowed with a hint. A command that dismisses one is kept, and SendCommand
+                // runs it once the resumed script has finished the turn.
                 var prompt = _inlinePrompt;
-                var index = int.TryParse(command, out var number) ? number : 0;
-                var chosen = index >= 1 && index <= prompt.Keys.Count ? prompt.Keys[index - 1] : null;
+                var chosen = prompt.KeyFor(command);
                 if (chosen != null || prompt.AllowCancel)
                 {
                     commandWasOverridden = true;
@@ -574,12 +585,17 @@ public partial class WorldModel : IGame, IGameDebug
                     // reason. This also clears _inlinePrompt, so a second command arriving before
                     // the resumed script settles is handled as an ordinary command rather than
                     // being swallowed by a prompt that has already been answered.
-                    await EndInlinePromptAsync();
+                    await EndInlinePromptAsync(answered: chosen != null);
                     prompt.Resolve(chosen);
                 }
 
-                // Anything else falls through to the finally with commandWasOverridden still
-                // false: the prompt stays up and the command is ignored, matching the ASLX form.
+                else
+                {
+                    // The prompt stays up and the command is ignored, matching the ASLX form.
+                    await PrintAsync("");
+                    await PrintAsync(Template.GetText("PageDialogueChooseOption", false)
+                                     ?? "Please choose one of the options above.");
+                }
             }
             else if (!_commandOverride)
             {
@@ -797,6 +813,32 @@ public partial class WorldModel : IGame, IGameDebug
     public string? GetGameStylesheet() =>
         Version >= WorldModelVersion.v610 ? Game.Fields.GetString("stylesheet") : null;
 
+    // A game refuses saving by setting game.cansave to false, e.g. while the player is in a dungeon,
+    // and can say why in game.cansavemessage. Null when saving is allowed. Only an explicit false
+    // refuses: a published .quest file carries its own frozen copy of Core, so an older game has no
+    // default for cansave at all, and that has to mean "allowed". Every way of saving checks this:
+    // the save command (RequestSaveAsync), the player's Save button and saves dialog, and qv.
+    public string? GetSaveRefusal()
+    {
+        if (Game.Fields.Get("cansave") is not false) return null;
+        var message = Game.Fields.GetString("cansavemessage");
+        if (!string.IsNullOrWhiteSpace(message)) return message;
+        return Template.GetText("SaveRefused", false) ?? "You can't save right now.";
+    }
+
+    // request (RequestSave, "") and requestsave: asks the player to save, unless the game is
+    // refusing saves right now, in which case it says why instead.
+    internal async Task RequestSaveAsync()
+    {
+        var refusal = GetSaveRefusal();
+        if (refusal != null)
+        {
+            await PrintAsync(refusal);
+            return;
+        }
+        PlayerUi.RequestSave(null);
+    }
+
     public Task<byte[]> SaveAsync(string html)
     {
         var saveData = Save(SaveMode.SavedGame, html: html);
@@ -880,6 +922,12 @@ public partial class WorldModel : IGame, IGameDebug
             var scripts = _timerRunner!.TickAndGetScripts(elapsedTime);
             foreach (var timerScript in scripts)
             {
+                // An earlier timer's script may have destroyed this one (e.g. with CancelTimeout).
+                if (!Elements.TryGetValue(ElementType.Timer, timerScript.Key.Name, out var current)
+                    || current != timerScript.Key)
+                {
+                    continue;
+                }
                 await RunScriptAsync(timerScript.Value, timerScript.Key);
             }
             await UpdateListsAsync();
@@ -1270,8 +1318,66 @@ public partial class WorldModel : IGame, IGameDebug
     private async Task UpdateListsAsync()
     {
         await UpdateObjectsListAsync();
+        await UpdateObjectPanesAsync();
         await UpdateExitsListAsync();
         await UpdateStatusVariablesAsync();
+    }
+
+    // Each object pane, with its function, whose function has failed (see UpdateObjectPanesAsync)
+    private readonly HashSet<(string PaneId, string Function)> _reportedPaneErrors = [];
+
+    // The game's own object panes (AddObjectPane in CoreOutput): game.objectpanes maps each
+    // pane's ID to the function that gives its objects, called afresh with the other lists so the
+    // pane keeps up after a turn and after a timer, as the Inventory pane does.
+    private async Task UpdateObjectPanesAsync()
+    {
+        if (UpdatePaneList == null
+            || Game.Fields.Get("objectpanes") is not QuestDictionary<string> panes
+            || panes.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var (paneId, functionName) in panes.ToList())
+        {
+            // A function that has failed isn't called again, so its error is said once, not after
+            // every turn and timer. AddObjectPane with another function tries again.
+            if (_reportedPaneErrors.Contains((paneId, functionName)))
+            {
+                continue;
+            }
+
+            if (!Elements.TryGetValue(ElementType.Function, functionName, out var function))
+            {
+                _reportedPaneErrors.Add((paneId, functionName));
+                await PrintAsync($"Error: AddObjectPane: there is no function '{functionName}' to give the objects in pane '{paneId}'");
+                continue;
+            }
+
+            try
+            {
+                // A script error has already been shown (RunScriptAsync), and gives null
+                if (await RunProcedureAsync(function.Name, null, true) is not IEnumerable<object> list)
+                {
+                    _reportedPaneErrors.Add((paneId, functionName));
+                    continue;
+                }
+
+                var objects = new List<ListData>();
+                foreach (var obj in list.OfType<Element>().Where(e => e.ElemType == ElementType.Object))
+                {
+                    objects.Add(new ListData(await GetListDisplayAliasAsync(obj), await GetDisplayVerbsAsync(obj),
+                        obj.Name, await GetDisplayAliasAsync(obj)));
+                }
+
+                UpdatePaneList(paneId, objects);
+            }
+            catch (Exception ex)
+            {
+                _reportedPaneErrors.Add((paneId, functionName));
+                LogException(ex);
+            }
+        }
     }
 
     private async Task UpdateObjectsListAsync()
@@ -1466,9 +1572,11 @@ public partial class WorldModel : IGame, IGameDebug
             // interactive command/mid-turn wait). Only once that's queued do we
             // record where this turn's output ends, ready as the target for
             // whichever turn comes next — interactive command, walkthrough step,
-            // timer, or wait/ask/menu resumption, since they all funnel through this
+            // or wait/ask/menu resumption, since they all funnel through this
             // one hook (unlike the player.js/beginWait() JS-side calls, which only
-            // cover interactive typing and mid-turn waits).
+            // cover interactive typing and mid-turn waits). A timer tick only comes
+            // here if it resumed a prompt: the player decides whether to scroll to a
+            // tick's output (v2 does if the player was already at the end).
             ScrollToEnd();
             MarkScrollPosition();
         }
@@ -1496,12 +1604,34 @@ public partial class WorldModel : IGame, IGameDebug
 
     // A menu or yes/no question drawn as numbered links in the transcript rather than as a
     // player-UI dialog. Keys are the values the awaiting caller expects back, in the same order
-    // as the links the player sees, so a typed "2" resolves to Keys[1].
+    // as the links the player sees, so a typed "2" resolves to Keys[1]. OptionTexts are what the
+    // links say, so typing one, ignoring case, picks that option too.
     private sealed record InlinePrompt(
         IReadOnlyList<string> Keys,
+        IReadOnlyList<string> OptionTexts,
         bool AllowCancel,
         string? OutputSection,
-        Action<string?> Resolve);
+        Action<string?> Resolve)
+    {
+        public string? KeyFor(string input)
+        {
+            input = input.Trim();
+            if (int.TryParse(input, out var number))
+            {
+                return number >= 1 && number <= Keys.Count ? Keys[number - 1] : null;
+            }
+
+            for (var i = 0; i < Keys.Count; i++)
+            {
+                if (input.Length > 0 && string.Equals(OptionTexts[i].Trim(), input, StringComparison.OrdinalIgnoreCase))
+                {
+                    return Keys[i];
+                }
+            }
+
+            return null;
+        }
+    }
 
     // Renders a menu inline: the caption, then one numbered {command:N:text} link per option,
     // wrapped in an output section so the links can be taken away again once a choice is made.
@@ -1532,7 +1662,7 @@ public partial class WorldModel : IGame, IGameDebug
         }
 
         await EndOutputSectionAsync(section);
-        _inlinePrompt = new InlinePrompt(keys, allowCancel, section, resolve);
+        _inlinePrompt = new InlinePrompt(keys, optionTexts, allowCancel, section, resolve);
     }
 
     // Ask()'s inline form. CoreFunctions.aslx's Ask is literally ShowMenu with Yes/No options, so
@@ -1543,22 +1673,62 @@ public partial class WorldModel : IGame, IGameDebug
     // pipeline, so text built at runtime has to resolve its own.
     internal Task ShowInlineQuestionAsync(string caption, Action<bool> resolve)
     {
-        return ShowInlinePromptAsync(caption, ["yes", "no"],
-            [Template.GetText("Yes", false) ?? "Yes", Template.GetText("No", false) ?? "No"],
+        return ShowInlinePromptAsync(caption, ["yes", "no"], [QuestionOptionText(true), QuestionOptionText(false)],
             false, result => resolve(result == "yes"));
+    }
+
+    internal Task PrintInlineQuestionResponseAsync(bool answer) =>
+        PrintInlinePromptResponseAsync(QuestionOptionText(answer), echoBefore620: false);
+
+    private string QuestionOptionText(bool answer) => answer
+        ? Template.GetText("Yes", false) ?? "Yes"
+        : Template.GetText("No", false) ?? "No";
+
+    // From 620, the synchronous menu and question forms follow the game's Display tab options,
+    // "Keep a menu in the text after a choice is made" (donotclearmenus) and "Print the chosen
+    // menu option" (showmenuresponses), as the block forms always have through
+    // CoreFunctions.aslx's ShowMenuResponse (#2357). Before 620 they ignored both: the options
+    // always went, and ShowMenu always printed " - " and the choice. That's C# rather than Core,
+    // so a published game doesn't carry it, and gating it keeps those games' output as it was.
+    private bool InlinePromptFollowsMenuOptions => Version >= WorldModelVersion.v620;
+
+    // Prints the option the player chose, under the menu it was chosen from. echoBefore620 is
+    // what that form did before 620: ShowMenu printed the choice, Ask didn't.
+    internal async Task PrintInlinePromptResponseAsync(string optionText, bool echoBefore620)
+    {
+        if (!InlinePromptFollowsMenuOptions)
+        {
+            if (echoBefore620) await PrintAsync(" - " + optionText);
+            return;
+        }
+
+        if (Game.Fields.GetAsType<bool>("showmenuresponses"))
+        {
+            await PrintAsync((Template.GetText("ShowMenuResponsePrompt", false) ?? ">> ") + optionText);
+        }
     }
 
     // Takes the option links away again, whichever way the prompt was resolved - a click, a typed
     // number, a cancel, SetMenuResponse/SetQuestionResponse from a walkthrough, or the whole
     // prompt being cancelled by FinishGame. Callers pair this with ShowInlinePromptAsync in a
-    // finally, so there is no path that leaves dead links in the transcript.
-    internal async Task EndInlinePromptAsync()
+    // finally, so there is no path that leaves dead links in the transcript. answered says
+    // whether the player chose an option: if so, and the game keeps its menus, the options stay
+    // in the text but can no longer be clicked, as Core's DisableMenu leaves them. A cancelled
+    // menu goes either way, as Core's ClearMenu does when the player types something else.
+    internal async Task EndInlinePromptAsync(bool answered)
     {
         var prompt = _inlinePrompt;
         if (prompt == null) return;
         _inlinePrompt = null;
-        if (prompt.OutputSection != null && State != GameState.Finished &&
-            Elements.ContainsKey(ElementType.Function, "HideOutputSection"))
+        if (prompt.OutputSection == null || State == GameState.Finished) return;
+
+        if (answered && InlinePromptFollowsMenuOptions && Game.Fields.GetAsType<bool>("donotclearmenus") &&
+            Elements.ContainsKey(ElementType.Function, "DisableMenuOutputSection"))
+        {
+            await RunProcedureAsync("DisableMenuOutputSection",
+                new Parameters(new Dictionary<string, object> {{"section", prompt.OutputSection}}), false);
+        }
+        else if (Elements.ContainsKey(ElementType.Function, "HideOutputSection"))
         {
             await RunProcedureAsync("HideOutputSection",
                 new Parameters(new Dictionary<string, object> {{"name", prompt.OutputSection}}), false);
@@ -1661,17 +1831,31 @@ public partial class WorldModel : IGame, IGameDebug
 
     private async Task<object?> RunScriptAsync(IScript script, Context c, bool expectResult)
     {
-        if (_scriptErrorsFatal)
-        {
-            return null;
-        }
-
         if (_scriptExecutionDepth >= MaxScriptExecutionDepth)
         {
             throw new Exception(
                 $"Script execution depth exceeded {MaxScriptExecutionDepth} - this usually means a script is recursing infinitely (e.g. a \"changed<field>\" script that sets the field it's watching)");
         }
 
+        if (c.Source == null)
+        {
+            // A new context's caller is whatever script is running now, at the statement it's on.
+            // A callback (wait, on ready and so on) runs later with the context it started in, and
+            // keeps that one's caller. The running context also flows into tasks a script started
+            // and left running, such as a wait's, which can go on to run the engine's own scripts
+            // once that script is done: those have no caller.
+            c.Source = script;
+            if (_runningContext.Value is { Running: > 0 } caller)
+            {
+                c.Caller = caller;
+                c.CallerStatement = caller.CurrentStatement;
+            }
+        }
+
+        // Setting it here only affects this run and what it calls: the caller's is restored when
+        // this async method returns.
+        _runningContext.Value = c;
+        c.Running++;
         _scriptExecutionDepth++;
         try
         {
@@ -1683,24 +1867,22 @@ public partial class WorldModel : IGame, IGameDebug
 
             return c.ReturnValue;
         }
+        catch (Exception ex) when (IsAbandonedByFinish(ex))
+        {
+            // Stop the script that called this one too, rather than let it run on in a game that's over
+            if (c.Caller is { Running: > 0 }) throw;
+        }
         catch (Exception ex)
         {
             LogException(ex);
 
-            if (++_scriptErrorCount >= MaxScriptErrors)
-            {
-                // The session is unrecoverably wedged (every script execution is failing the
-                // same way). Stop here rather than let it keep failing forever: end the game so
-                // WebPlayer/WasmPlayer stop sending it any further work.
-                _scriptErrorsFatal = true;
-                FinishGame();
-            }
-            else if (!_reportingScriptError)
+            if (!_reportingScriptError)
             {
                 _reportingScriptError = true;
                 try
                 {
                     await PrintAsync("Error running script: " + Utility.SafeXML(ex.Message));
+                    RuntimeErrorPrinted?.Invoke(RuntimeError.Locate(this, ex, c));
                 }
                 finally
                 {
@@ -1711,6 +1893,7 @@ public partial class WorldModel : IGame, IGameDebug
         finally
         {
             _scriptExecutionDepth--;
+            c.Running--;
         }
 
         return null;
@@ -1908,8 +2091,22 @@ public partial class WorldModel : IGame, IGameDebug
         _ = PlayerUi.RunScriptAsync("markScrollPosition", null);
     }
 
+    // Whether this is FinishGame cancelling the pause or other prompt a script was waiting on, for
+    // example because the player restarted. That's not an error in the game. An expression that was
+    // waiting (Ask, ShowMenu, GetInput) wraps the cancellation in an exception of its own.
+    private bool IsAbandonedByFinish(Exception ex)
+    {
+        if (State != GameState.Finished) return false;
+        for (var inner = ex; inner != null; inner = inner.InnerException)
+        {
+            if (inner is OperationCanceledException) return true;
+        }
+        return false;
+    }
+
     internal void LogException(Exception ex)
     {
+        if (IsAbandonedByFinish(ex)) return;
         LogError?.Invoke(ex);
     }
 

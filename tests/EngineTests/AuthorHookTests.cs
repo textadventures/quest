@@ -26,9 +26,9 @@ public class AuthorHookTests
     private static List<string> Calls(GameDriver driver) =>
         driver.PlayerMock.Invocations
             .Where(i => i.Method.Name == nameof(IPlayer.RunScriptAsync)
-                        && ((string)i.Arguments[0]).StartsWith("QuestUI."))
-            .Select(i => $"{((string)i.Arguments[0])["QuestUI.".Length..]}" +
-                         $"({string.Join(", ", ((object[])i.Arguments[1]).Select(Arg))})")
+                        && ((string)i.Arguments[0]!).StartsWith("QuestUI."))
+            .Select(i => $"{((string)i.Arguments[0]!)["QuestUI.".Length..]}" +
+                         $"({string.Join(", ", ((object[])i.Arguments[1]!).Select(Arg))})")
             .ToList();
 
     private static readonly string[] HookCalls =
@@ -107,7 +107,21 @@ public class AuthorHookTests
         var game = driver.Model.Game;
         game.Fields.GetAsType<bool>("turnoffcompass").ShouldBeTrue();
         game.Fields.GetAsType<bool>("commandpane").ShouldBeTrue();
-        game.Fields.GetAsType<QuestList<string>>("hiddenparts").ShouldBe(["status"]);
+        game.Fields.GetAsType<bool>("turnoffstatus").ShouldBeTrue();
+        game.Fields.Get("hiddenparts").ShouldBeNull();
+    }
+
+    // The Interface tab's pane numbers (EditorCore's PaneLayout): paneorder, rather than
+    // statusandcompassattop's order, and a Status pane numbered 0 hidden
+    [TestMethod]
+    public async Task ThePaneNumbers_AreApplied()
+    {
+        var driver = await GameDriver.LoadAsync("panelayouttest.aslx");
+
+        var calls = Calls(driver);
+        calls.ShouldContain("setPaneOrder(compass;inventory;objects;status;commands;customstatus)");
+        calls.ShouldNotContain("setPaneOrder(commands;customstatus;status;compass)");
+        calls.ShouldContain("setVisible(status, false)");
     }
 
     [TestMethod]

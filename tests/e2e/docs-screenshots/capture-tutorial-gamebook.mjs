@@ -21,19 +21,20 @@ async function addOption(page, destination, linkText) {
 }
 
 await runCapture(async ({ page, baseUrl }) => {
-    // --- gb01.png: the "Create new game" form, with Gamebook chosen ---
+    // --- gb01.png: the New game dialog, with Gamebook chosen ---
     await page.goto(`${baseUrl}/open`);
-    await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+    await page.getByTestId('new-game').waitFor({ timeout: 30000 });
     const existing = page.locator('text=The Lighthouse.aslx');
     if (await existing.count() > 0) {
-        await existing.locator('..').locator('button[title="Delete draft"]').click();
+        await existing.locator('xpath=ancestor::li').locator('button[title="Delete draft"]').click();
         await page.getByRole('button', { name: 'Delete', exact: true }).click();
         await existing.waitFor({ state: 'detached', timeout: 10000 });
     }
+    await page.getByTestId('new-game').click();
     await page.fill('input[placeholder="Game name"]', 'The Lighthouse');
     await page.waitForSelector('text=Gamebook', { timeout: 10000 });
     await page.getByText('Gamebook', { exact: true }).click();
-    const createButton = page.locator('button:has-text("Create local draft")');
+    const createButton = page.getByTestId('create-game');
     await capture(page, out('gb01.png'), { untilLocator: createButton, padding: 40 });
 
     await createLocalDraft(page, baseUrl, 'The Lighthouse', { gameType: 'Gamebook' });

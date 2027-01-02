@@ -10,14 +10,19 @@
 //     custom layer while the game has shown it (showCustomLayer(true)) and hasn't drawn a room
 //     since.
 //   - Reusing an id replaces the item, with arrows, squares and shapes sharing one set of ids and
-//     SVG symbols and images having one each, as on legacy.
+//     SVG symbols and images having one each, as on legacy. Lines and grid lines take an id as an
+//     extra last argument (610's Grid_DrawLineWithId and Grid_DrawGridLinesWithId, #3127), sharing
+//     arrows' ids, and removeDrawing(id) takes away whatever has that id.
+//   - The game's background picture (setBackground, from 610, #3205) goes under everything else on
+//     its level. The map keeps it, so clearAllLayers doesn't take it away.
 //   - The first room drawn centres the map, as does the player when first drawn; after that the
 //     player's dot moves to its new room and the map recentres on it.
 // Where legacy's paper.js renderer had bugs, this doesn't copy them (#2437, #2435): the custom
 // layer is an overlay above the map rather than a replacement for it, everything pans together
 // under one transform, and positions and sizes aren't truncated to whole squares.
 
-import type { MapHost, MapRenderer } from './types';
+import type { MapHost, MapRenderer, MapView } from './types';
+import { WheelGestures } from './wheel';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const FADED_LEVEL_OPACITY = 0.2;
@@ -53,26 +58,180 @@ function svg<K extends keyof SVGElementTagNameMap>(name: K, attributes: Record<s
     return element;
 }
 
+// A loaded picture's root <svg> attributes that place or size it, rather than style what's in it.
+const ROOT_ONLY_ATTRIBUTES = new Set(['viewBox', 'width', 'height', 'x', 'y', 'id', 'version', 'preserveAspectRatio', 'baseProfile']);
+
+// Marks the <svg> that stands in for a loaded picture's root, so `:root` rules can find it.
+const PICTURE_ROOT = 'data-qv-picture-root';
+
+/** Splits a selector list at its top-level commas. */
+function splitSelectors(list: string): string[] {
+    const parts: string[] = [];
+    let depth = 0;
+    let quote = '';
+    let start = 0;
+    for (let i = 0; i < list.length; i++) {
+        const c = list[i];
+        if (c === '\\') i++;
+        else if (quote) {
+            if (c === quote) quote = '';
+        } else if (c === '"' || c === "'") quote = c;
+        else if (c === '(' || c === '[') depth++;
+        else if (c === ')' || c === ']') depth--;
+        else if (c === ',' && depth === 0) {
+            parts.push(list.slice(start, i));
+            start = i + 1;
+        }
+    }
+    parts.push(list.slice(start));
+    return parts.map((part) => part.trim()).filter(Boolean);
+}
+
+/** A name a picture gives a keyframes or font-face rule, renamed to the picture's own. */
+type Renames = { keyframes: Map<string, string>; fonts: Map<string, string> };
+
+const unquote = (name: string) => name.trim().replace(/^(['"])(.*)\1$/, '$2');
+// Keyframes names match as written; font family names match whatever their case.
+const fontKey = (name: string) => unquote(name).toLowerCase();
+
+function renameList(value: string, names: Map<string, string>, key: (name: string) => string, quoteName: (name: string) => string): string {
+    if (!value || !names.size) return value;
+    return splitSelectors(value).map((name) => {
+        const renamed = names.get(key(name));
+        return renamed ? quoteName(renamed) : name;
+    }).join(', ');
+}
+
+/** Points a picture's animations and fonts at its renamed keyframes and font faces. */
+function renameIn(style: CSSStyleDeclaration, renames: Renames): void {
+    const animation = renameList(style.animationName, renames.keyframes, unquote, (name) => CSS.escape(name));
+    if (animation !== style.animationName) style.animationName = animation;
+    const font = renameList(style.fontFamily, renames.fonts, fontKey, (name) => JSON.stringify(name));
+    if (font !== style.fontFamily) style.fontFamily = font;
+}
+
+/**
+ * Keeps a loaded picture's <style> elements to the picture. In the page a <style> applies to
+ * the whole document, so a rule such as `text { fill: white }` would restyle the map's own
+ * labels. Each selector is put under the symbol's id instead: browsers style what a <use> draws
+ * by matching the elements inside the symbol, so the picture still gets its styling. Keyframes
+ * and font faces are renamed to the picture's own, so they don't replace the page's or another
+ * picture's. A rule that can't be scoped is dropped, and @import isn't loaded.
+ */
+function scopePictureStyles(symbol: SVGSymbolElement, symbolId: string): void {
+    const sheets: [Element, CSSStyleSheet][] = [];
+    for (const style of symbol.querySelectorAll('style')) {
+        const type = style.getAttribute('type');
+        const sheet = new CSSStyleSheet();
+        try {
+            if (type && type.trim().toLowerCase() !== 'text/css') throw new Error('not CSS');
+            sheet.replaceSync(style.textContent ?? '');
+            sheets.push([style, sheet]);
+        } catch {
+            style.remove();
+        }
+    }
+    const renames: Renames = { keyframes: new Map(), fonts: new Map() };
+    for (const [, sheet] of sheets) collectNames(sheet, symbolId, renames);
+    for (const [style, sheet] of sheets) {
+        scopeRules(sheet, symbolId, renames, false);
+        style.textContent = [...sheet.cssRules].map((rule) => rule.cssText).join('\n');
+    }
+    for (const element of symbol.querySelectorAll<SVGElement>('[style]')) renameIn(element.style, renames);
+    for (const element of symbol.querySelectorAll('[font-family]')) {
+        element.setAttribute('font-family', renameList(element.getAttribute('font-family') ?? '', renames.fonts, fontKey, (name) => JSON.stringify(name)));
+    }
+}
+
+function collectNames(parent: CSSStyleSheet | CSSGroupingRule, symbolId: string, renames: Renames): void {
+    for (let i = 0; i < parent.cssRules.length; i++) {
+        const rule = parent.cssRules[i];
+        if (rule instanceof CSSKeyframesRule) {
+            const name = `${symbolId}-${rule.name}`;
+            renames.keyframes.set(rule.name, name);
+            rule.name = name;
+        } else if (rule instanceof CSSFontFaceRule) {
+            const family = rule.style.getPropertyValue('font-family');
+            const name = `${symbolId}-${unquote(family)}`;
+            // Firefox won't set a font face's descriptors, so the rule is written again.
+            const descriptors = [...Array(rule.style.length).keys()].map((k) => rule.style.item(k))
+                .filter((p) => p !== 'font-family').map((p) => `${p}: ${rule.style.getPropertyValue(p)};`);
+            parent.deleteRule(i);
+            try {
+                if (!family) throw new Error('no family');
+                parent.insertRule(`@font-face { font-family: ${JSON.stringify(name)}; ${descriptors.join(' ')} }`, i);
+                renames.fonts.set(fontKey(family), name);
+            } catch {
+                i--;
+            }
+        } else if (rule instanceof CSSGroupingRule) {
+            collectNames(rule, symbolId, renames);
+        }
+    }
+}
+
+function scopeRules(parent: CSSStyleSheet | CSSGroupingRule, symbolId: string, renames: Renames, nested: boolean): void {
+    for (let i = parent.cssRules.length - 1; i >= 0; i--) {
+        const rule = parent.cssRules[i];
+        if (rule instanceof CSSStyleRule) {
+            // Each selector on its own, so each keeps its own specificity. A nested one is
+            // relative to its parent rule (`rect` there means `& rect`), and is scoped too, so
+            // that `:not(&)` can't reach outside the picture.
+            const before = rule.selectorText;
+            rule.selectorText = splitSelectors(before).map((selector) => {
+                let s = selector.replace(/:root\b/gi, `[${PICTURE_ROOT}]`);
+                if (nested && !s.includes('&')) s = `& ${s}`;
+                return `#${symbolId} :is(${s})`;
+            }).join(', ');
+            if (rule.selectorText === before) {
+                parent.deleteRule(i);
+                continue;
+            }
+            renameIn(rule.style, renames);
+            scopeRules(rule, symbolId, renames, true);
+        } else if (rule instanceof CSSMediaRule || rule instanceof CSSSupportsRule
+            || rule instanceof CSSLayerBlockRule || rule instanceof CSSContainerRule) {
+            scopeRules(rule, symbolId, renames, nested);
+        } else if (isNestedDeclarations(rule)) {
+            renameIn(rule.style, renames);
+        } else if (!(rule instanceof CSSKeyframesRule || rule instanceof CSSFontFaceRule
+            || rule instanceof CSSNamespaceRule || rule instanceof CSSLayerStatementRule)) {
+            // Anything else (@scope, @page) would reach outside the picture.
+            parent.deleteRule(i);
+        }
+    }
+}
+
+// Declarations that follow a nested rule inside a style rule (CSS nesting).
+function isNestedDeclarations(rule: CSSRule): rule is CSSRule & { style: CSSStyleDeclaration } {
+    const type = (globalThis as { CSSNestedDeclarations?: abstract new () => CSSRule }).CSSNestedDeclarations;
+    return !!type && rule instanceof type;
+}
+
 /** One z-level, or the custom layer: groups drawn in order, so labels and borders stay above fills (#1038). */
 class Layer {
     readonly g = svg('g');
+    /** The game's background picture (#3205), under the rest. */
+    readonly background = svg('g', { class: 'qv-map-background' });
     readonly grid = svg('g');
     readonly fills = svg('g');
     readonly shapes = svg('g');
     readonly lines = svg('g', { 'stroke-linecap': 'round', 'stroke-linejoin': 'miter', fill: 'none' });
     readonly labels = svg('g', { class: 'qv-map-labels' });
+    /** The host's own drawing (MapView.overlay), above the rest. */
+    readonly overlay = svg('g');
 
     constructor(readonly z: number) {
-        this.g.append(this.grid, this.fills, this.shapes, this.lines, this.labels);
+        this.g.append(this.background, this.grid, this.fills, this.shapes, this.lines, this.labels, this.overlay);
         this.g.dataset.z = String(z);
     }
 
     clear(): void {
-        for (const group of [this.grid, this.fills, this.shapes, this.lines, this.labels]) group.replaceChildren();
+        for (const group of [this.background, this.grid, this.fills, this.shapes, this.lines, this.labels, this.overlay]) group.replaceChildren();
     }
 }
 
-class SvgMap implements MapRenderer {
+class SvgMap implements MapView {
     readonly #host: MapHost;
     readonly #svg: SVGSVGElement;
     readonly #defs = svg('defs');
@@ -82,10 +241,14 @@ class SvgMap implements MapRenderer {
     readonly #custom = new Layer(NaN);
     readonly #zoomButtons: HTMLElement;
     readonly #prefix = `qv-map-${++instanceCount}`;
+    readonly #resizeObserver: ResizeObserver;
 
     #scale = 30;
     #currentZ = 0;
     #drawingCustom = false;
+    // True from a room's box or label until the next call that isn't a line: the exits Core draws
+    // straight after a room, which go on the room's level even while the custom layer is shown.
+    #drawingRoom = false;
     #firstBox = true;
     #respondToClicks = false;
     #interactive = true;
@@ -98,13 +261,23 @@ class SvgMap implements MapRenderer {
     // The view: the map point at the centre, and the zoom.
     #centre: Point = { x: 0, y: 0 };
     #zoom = 1;
+    #gestureScale = 1;
+    readonly #wheelGestures = new WheelGestures();
 
-    #player: SVGCircleElement | null = null;
+    // The player's dot, or the game's picture for the player (#3204), and the picture's URL.
+    #player: SVGCircleElement | SVGImageElement | null = null;
+    #playerImage = '';
+    // Pictures that didn't load: the player is a dot instead, rather than nothing.
+    readonly #failedPlayerImages = new Set<string>();
     #playerAt: Point = { x: 0, y: 0 };
+    // The game's background picture (#3205) and its level: kept here rather than only in its
+    // level, so a level made again after clearAllLayers gets it back.
+    #background: { image: SVGImageElement; z: number } | null = null;
     #animation: { kind: 'player' | 'centre'; from: Point; to: Point; start: number } | null = null;
     #frame = 0;
 
     readonly #pointers = new Map<number, Point>();
+    readonly #pointerTypes = new Map<number, string>();
     #press: { start: Point; dragged: boolean } | null = null;
     #pinch: { distance: number } | null = null;
 
@@ -131,20 +304,40 @@ class SvgMap implements MapRenderer {
         this.#svg.addEventListener('pointerup', (e) => this.#pointerUp(e));
         this.#svg.addEventListener('pointercancel', (e) => this.#pointerEnd(e));
         this.#svg.addEventListener('wheel', (e) => this.#wheel(e), { passive: false });
+        this.#svg.addEventListener('gesturestart', (e) => {
+            e.preventDefault();
+            this.#gestureScale = 1;
+        });
+        this.#svg.addEventListener('gesturechange', (e) => this.#gesture(e));
         this.#svg.addEventListener('keydown', (e) => this.#keyDown(e));
-        new ResizeObserver(() => this.#applyView()).observe(this.#svg);
+        this.#resizeObserver = new ResizeObserver(() => this.#applyView());
+        this.#resizeObserver.observe(this.#svg);
         this.#setInteractive(true);
         this.#activate(0);
     }
 
     call(name: string, args: unknown[]): void {
         const a = args;
+        if (name !== 'drawLine') this.#drawingRoom = name === 'drawBox' || name === 'drawLabel';
         switch (name) {
             case 'setScale': {
                 const scale = num(a[0]);
                 if (scale > 0) this.#scale = scale;
                 break;
             }
+            case 'setZoom': {
+                // game.mapzoom (#3203), kept in the zoom buttons' range. It's the game zooming, not
+                // the player, so a move under way carries on and the map still recentres after it.
+                const zoom = num(a[0]);
+                if (zoom > 0) {
+                    this.#zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+                    this.#applyView();
+                }
+                break;
+            }
+            case 'setBackground':
+                this.#setBackground(a);
+                break;
             case 'setCentre':
                 this.#cancelAnimation();
                 this.#centreOn(this.#point(a[0], a[1]));
@@ -166,7 +359,8 @@ class SvgMap implements MapRenderer {
                 this.#drawPlayer(a);
                 break;
             case 'drawLine':
-                this.#target().lines.append(this.#line(a[0], a[1], a[2], a[3], a[4], a[5]));
+                // drawLine(x1, y1, x2, y2, border, borderWidth[, id])
+                this.#place(a[6], this.#line(a[0], a[1], a[2], a[3], a[4], a[5]), this.#target().lines);
                 break;
             case 'drawArrow':
                 this.#drawArrow(a);
@@ -192,6 +386,11 @@ class SvgMap implements MapRenderer {
             case 'drawImage':
                 this.#drawImage(a);
                 break;
+            case 'setLevel':
+                // Makes a level current without drawing on it, so drawing goes there (610, #3124:
+                // Core replays a saved game's drawings with it).
+                this.#activate(num(a[0]));
+                break;
             case 'showCustomLayer': {
                 // Legacy's Grid_ShowCustomLayer took the string "true"; 610 CoreGrid passes a boolean.
                 const visible = a[0] === true || a[0] === 'true';
@@ -199,6 +398,13 @@ class SvgMap implements MapRenderer {
                 this.#drawingCustom = visible;
                 break;
             }
+            case 'removeDrawing':
+                for (const ids of Object.values(this.#ids)) {
+                    const key = String(a[0] ?? '');
+                    ids.get(key)?.remove();
+                    ids.delete(key);
+                }
+                break;
             case 'clearCustomLayer':
                 this.#custom.clear();
                 this.#forgetRemoved();
@@ -212,8 +418,68 @@ class SvgMap implements MapRenderer {
                 this.#cancelAnimation();
                 this.#forgetRemoved();
                 this.#activate(this.#currentZ);
+                // The background's level too, so the picture stays even if nothing else is drawn there
+                if (this.#background) this.#level(this.#background.z);
                 break;
         }
+    }
+
+    // ── MapView ──────────────────────────────────────────────────────────────
+
+    get scale(): number {
+        return this.#scale;
+    }
+
+    // Unlike drawing, which leaves higher levels above lower ones, this brings the level to the
+    // front, so a faded level above it doesn't cover it.
+    showLevel(z: number): void {
+        const current = this.#activate(z);
+        for (const level of [...this.#levels.values()].sort((p, q) => p.z - q.z)) {
+            if (level !== current) this.#levelsGroup.append(level.g);
+        }
+        this.#levelsGroup.append(current.g);
+    }
+
+    fit(minX: number, minY: number, maxX: number, maxY: number): void {
+        this.#cancelAnimation();
+        const nw = this.#point(minX, minY);
+        const se = this.#point(maxX, maxY);
+        const width = this.#svg.clientWidth;
+        const height = this.#svg.clientHeight;
+        // A square's margin on each side, and no closer in than twice the scale the game draws
+        // at, so a small map is easy to read without being blown up.
+        const margin = this.#scale;
+        if (width > 0 && height > 0) {
+            const zoom = Math.min(width / (se.x - nw.x + 2 * margin), height / (se.y - nw.y + 2 * margin), 2);
+            this.#zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+        }
+        this.#centreOn({ x: (nw.x + se.x) / 2, y: (nw.y + se.y) / 2 });
+    }
+
+    centreOn(x: number, y: number): void {
+        this.#cancelAnimation();
+        this.#centreOn(this.#point(x, y));
+    }
+
+    view(): { x: number; y: number; zoom: number } {
+        return { ...this.#centre, zoom: this.#zoom };
+    }
+
+    setView(view: { x: number; y: number; zoom: number }): void {
+        this.#cancelAnimation();
+        this.#zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, view.zoom));
+        this.#centreOn({ x: view.x, y: view.y });
+    }
+
+    overlay(z: number): SVGGElement {
+        return this.#level(z).overlay;
+    }
+
+    destroy(): void {
+        this.#resizeObserver.disconnect();
+        this.#cancelAnimation();
+        if (this.#frame) cancelAnimationFrame(this.#frame);
+        this.#frame = 0;
     }
 
     // ── Drawing ──────────────────────────────────────────────────────────────
@@ -227,6 +493,9 @@ class SvgMap implements MapRenderer {
         if (!level) {
             level = new Layer(z);
             this.#levels.set(z, level);
+            // Faded until it's made current, like any level but the current one
+            level.g.setAttribute('opacity', z === this.#currentZ ? '1' : String(FADED_LEVEL_OPACITY));
+            if (this.#background?.z === z) level.background.append(this.#background.image);
             // Higher levels are drawn above lower ones.
             const above = [...this.#levels.values()].filter((l) => l.z > z).sort((p, q) => p.z - q.z)[0];
             this.#levelsGroup.insertBefore(level.g, above?.g ?? null);
@@ -237,7 +506,6 @@ class SvgMap implements MapRenderer {
     /** Map drawing (a room, label or the player) makes its level current and fades the rest. */
     #activate(z: number): Layer {
         this.#currentZ = z;
-        this.#drawingCustom = false;
         const current = this.#level(z);
         for (const level of this.#levels.values()) {
             level.g.setAttribute('opacity', level === current ? '1' : String(FADED_LEVEL_OPACITY));
@@ -245,9 +513,14 @@ class SvgMap implements MapRenderer {
         return current;
     }
 
-    /** Where lines, arrows, grid lines and the custom drawing calls go. */
+    /**
+     * Where lines, arrows, grid lines and the custom drawing calls go: the custom layer while it's
+     * shown, except for a room's exits, and otherwise the current level (#3125). Legacy left the
+     * custom layer as soon as a room was drawn, so a game's drawing went to one layer or the other
+     * depending on whether the player had moved since it showed the layer.
+     */
     #target(): Layer {
-        return this.#drawingCustom ? this.#custom : this.#level(this.#currentZ);
+        return this.#drawingCustom && !this.#drawingRoom ? this.#custom : this.#level(this.#currentZ);
     }
 
     #line(x1: unknown, y1: unknown, x2: unknown, y2: unknown, stroke: unknown, width: unknown): SVGLineElement {
@@ -310,22 +583,36 @@ class SvgMap implements MapRenderer {
         level.labels.append(text);
     }
 
-    // drawPlayer(x, y, z, radius, border, borderWidth, fill)
+    // drawPlayer(x, y, z, radius, border, borderWidth, fill, image, imageSize): image (from 610,
+    // #3204) is the game's picture for the player, as a URL, drawn imageSize pixels across in place
+    // of the dot, or "" for the dot.
     #drawPlayer(a: unknown[]): void {
         const level = this.#activate(num(a[2]));
         const to = this.#point(a[0], a[1]);
+        const image = a[7] == null ? '' : String(a[7]).trim();
+        if (this.#player && image !== this.#playerImage) {
+            // The game changed its picture: the new one takes the old one's place, where it is,
+            // and moves from there.
+            const old = this.#player;
+            this.#player = this.#playerElement(a, image);
+            old.replaceWith(this.#player);
+            this.#placePlayer(this.#playerAt);
+        }
         if (!this.#player) {
-            this.#player = svg('circle', {
-                class: 'qv-map-player', r: num(a[3]), stroke: colour(a[4]), 'stroke-width': num(a[5]), fill: colour(a[6]),
-            });
+            this.#player = this.#playerElement(a, image);
             level.g.append(this.#player);
             this.#placePlayer(to);
             this.#cancelAnimation();
             this.#centreOn(to);
             return;
         }
+        // Drawn again where it is (the game changed its picture, or looked again): nothing moves,
+        // so the map stays where the player left it.
+        const stays = this.#player.parentNode === level.g && !this.#animation
+            && to.x === this.#playerAt.x && to.y === this.#playerAt.y;
         // Last in its level, so it's drawn above the rooms.
         level.g.append(this.#player);
+        if (stays) return;
         if (!this.#host.animate()) {
             this.#cancelAnimation();
             this.#placePlayer(to);
@@ -335,10 +622,41 @@ class SvgMap implements MapRenderer {
         this.#animate('player', { ...this.#playerAt }, to);
     }
 
+    #playerElement(a: unknown[], image: string): SVGCircleElement | SVGImageElement {
+        this.#playerImage = image;
+        const dot = () => svg('circle', {
+            class: 'qv-map-player', r: num(a[3]), stroke: colour(a[4]), 'stroke-width': num(a[5]), fill: colour(a[6]),
+        });
+        if (!image || this.#failedPlayerImages.has(image)) return dot();
+        const size = num(a[8]) > 0 ? num(a[8]) : 24;
+        const picture = svg('image', {
+            class: 'qv-map-player', href: image, width: size, height: size, preserveAspectRatio: 'xMidYMid meet',
+        });
+        // A picture that doesn't load (a missing file, a typo) would leave the player off the map,
+        // so the dot takes its place, and stays for that picture.
+        picture.addEventListener('error', () => {
+            this.#failedPlayerImages.add(image);
+            if (this.#player !== picture) return;
+            this.#player = dot();
+            picture.replaceWith(this.#player);
+            this.#placePlayer(this.#playerAt);
+        }, { once: true });
+        return picture;
+    }
+
     #placePlayer(at: Point): void {
         this.#playerAt = at;
-        this.#player?.setAttribute('cx', String(at.x));
-        this.#player?.setAttribute('cy', String(at.y));
+        const player = this.#player;
+        if (!player) return;
+        if (player instanceof SVGImageElement) {
+            // Centred where the dot would be
+            const size = num(player.getAttribute('width'));
+            player.setAttribute('x', String(at.x - size / 2));
+            player.setAttribute('y', String(at.y - size / 2));
+        } else {
+            player.setAttribute('cx', String(at.x));
+            player.setAttribute('cy', String(at.y));
+        }
     }
 
     // drawArrow(id, x1, y1, x2, y2, border, borderWidth): a line with a 10px head at its end.
@@ -360,7 +678,7 @@ class SvgMap implements MapRenderer {
         this.#replace('objects', a[0], g, this.#target().lines);
     }
 
-    // drawGridLines(minX, minY, maxX, maxY, border): one line per square, as a single path.
+    // drawGridLines(minX, minY, maxX, maxY, border[, id]): one line per square, as a single path.
     #drawGridLines(a: unknown[]): void {
         const [minX, minY, maxX, maxY] = [num(a[0]), num(a[1]), num(a[2]), num(a[3])];
         let d = '';
@@ -372,7 +690,9 @@ class SvgMap implements MapRenderer {
             const [p, q] = [this.#point(minX, y), this.#point(maxX, y)];
             d += `M${p.x},${p.y}L${q.x},${q.y}`;
         }
-        if (d) this.#target().grid.append(svg('path', { d, stroke: colour(a[4]), 'stroke-width': 1, fill: 'none' }));
+        // Drawn with an id, even an empty grid replaces (so removes) the last one with that id.
+        const path = svg('path', { d, stroke: colour(a[4]), 'stroke-width': 1, fill: 'none' });
+        if (d || a[5] != null) this.#place(a[5], path, this.#target().grid);
     }
 
     // drawSquare(id, x, y, width, height, text, fill): inset by a pixel, with optional text in the middle.
@@ -426,7 +746,19 @@ class SvgMap implements MapRenderer {
             ?? (source.hasAttribute('width') && source.hasAttribute('height')
                 ? `0 0 ${num(source.getAttribute('width'))} ${num(source.getAttribute('height'))}` : null);
         if (viewBox) symbol.setAttribute('viewBox', viewBox);
-        for (const child of [...source.childNodes]) symbol.append(document.importNode(child, true));
+        // Styling on the root <svg> (Lucide and Feather icons put fill="none" stroke="currentColor"
+        // there) goes on a <g> round the picture, since the root itself isn't copied.
+        // An <svg> filling the symbol stands in for the root, which isn't copied, so the picture's
+        // `svg` and `:root` rules still find it. It also carries the root's own styling (#3407):
+        // Lucide and Feather icons put fill="none" stroke="currentColor" there.
+        const root = svg('svg', { [PICTURE_ROOT]: '' });
+        for (const attribute of source.attributes) {
+            if (ROOT_ONLY_ATTRIBUTES.has(attribute.name) || /^xmlns(:|$)/.test(attribute.name)) continue;
+            root.setAttributeNS(attribute.namespaceURI, attribute.name, attribute.value);
+        }
+        for (const child of [...source.childNodes]) root.append(document.importNode(child, true));
+        symbol.append(root);
+        scopePictureStyles(symbol, symbolId);
         const previous = this.#symbols.get(String(id));
         if (previous) this.#defs.querySelector(`#${previous}`)?.remove();
         this.#defs.append(symbol);
@@ -445,6 +777,22 @@ class SvgMap implements MapRenderer {
         use.setAttribute('href', `#${symbolId}`);
         this.#placeBox(use, a[2], a[3], a[4], a[5]);
         if (!existing) this.#replace('svg', a[0], use, this.#target().shapes);
+    }
+
+    // setBackground(url, x, y, width, height, z): the game's background picture (from 610, #3205),
+    // stretched over those squares on level z, under the rooms. It replaces the one before, and ""
+    // takes it away. It doesn't make its level current: drawing it isn't the player moving.
+    #setBackground(a: unknown[]): void {
+        this.#background?.image.remove();
+        this.#background = null;
+        const url = a[0] == null ? '' : String(a[0]).trim();
+        const [width, height] = [num(a[3]), num(a[4])];
+        if (!url || !(width > 0) || !(height > 0)) return;
+        const image = svg('image', { class: 'qv-map-background-image', href: url, preserveAspectRatio: 'none' });
+        this.#placeBox(image, a[1], a[2], width, height);
+        const z = num(a[5]);
+        this.#background = { image, z };
+        this.#level(z).background.append(image);
     }
 
     // drawImage(id, url, x, y, width, height): stretched over those squares, as on legacy.
@@ -471,6 +819,12 @@ class SvgMap implements MapRenderer {
         group.append(element);
     }
 
+    /** Adds an item that may have an id: with one, it replaces what had that id; without, it's only added. */
+    #place(id: unknown, element: Element, group: SVGGElement): void {
+        if (id == null) group.append(element);
+        else this.#replace('objects', id, element, group);
+    }
+
     #forgetRemoved(): void {
         for (const ids of Object.values(this.#ids)) {
             for (const [id, element] of ids) if (!element.isConnected) ids.delete(id);
@@ -490,6 +844,7 @@ class SvgMap implements MapRenderer {
         const tx = width / 2 - this.#zoom * this.#centre.x;
         const ty = height / 2 - this.#zoom * this.#centre.y;
         this.#viewport.setAttribute('transform', `translate(${tx} ${ty}) scale(${this.#zoom})`);
+        this.#host.viewChanged?.();
     }
 
     /** The map point under a point in the SVG's own pixels. */
@@ -522,6 +877,19 @@ class SvgMap implements MapRenderer {
             this.#zoom = zoom;
         }
         this.#applyView();
+    }
+
+    toGrid(clientX: number, clientY: number): Point {
+        const box = this.#svg.getBoundingClientRect();
+        const at = this.#toMap(clientX - box.left, clientY - box.top);
+        return { x: at.x / this.#scale, y: at.y / this.#scale };
+    }
+
+    toScreen(x: number, y: number): Point {
+        return {
+            x: (x * this.#scale - this.#centre.x) * this.#zoom + this.#svg.clientWidth / 2,
+            y: (y * this.#scale - this.#centre.y) * this.#zoom + this.#svg.clientHeight / 2,
+        };
     }
 
     #setInteractive(on: boolean): void {
@@ -593,12 +961,23 @@ class SvgMap implements MapRenderer {
 
     #pointerDown(e: PointerEvent): void {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
+        // A primary pointer is the first of its type down, so any others of that type left from
+        // before lost their up or cancel (the map was hidden mid-touch): without this, every tap
+        // would count as two (#3251). A pointer of another type (a mouse beside a finger) is real.
+        if (e.isPrimary) {
+            for (const [id, type] of this.#pointerTypes) {
+                if (type === e.pointerType) this.#forget(id);
+            }
+        }
         this.#pointers.set(e.pointerId, this.#local(e));
+        this.#pointerTypes.set(e.pointerId, e.pointerType);
         if (this.#pointers.size === 1) {
             this.#press = { start: this.#local(e), dragged: false };
-        } else if (this.#pointers.size === 2 && this.#interactive) {
+        } else {
+            // A second finger makes it a pinch, not a click, even on a map that doesn't zoom:
+            // otherwise each finger's lift would click (#3251).
             this.#press = null;
-            this.#pinch = { distance: this.#pointerDistance() };
+            if (this.#pointers.size === 2 && this.#interactive) this.#pinch = { distance: this.#pointerDistance() };
         }
         if (this.#interactive) this.#svg.setPointerCapture(e.pointerId);
     }
@@ -639,13 +1018,21 @@ class SvgMap implements MapRenderer {
         const press = this.#press;
         const wasPinch = !!this.#pinch;
         this.#pointerEnd(e);
-        if (!press || press.dragged || wasPinch || !this.#respondToClicks) return;
+        if (!press || press.dragged || wasPinch) return;
         const at = this.#toMap(press.start.x, press.start.y);
-        this.#host.gridSquareClicked(Math.floor(at.x / this.#scale), Math.floor(at.y / this.#scale));
+        this.#host.clicked?.(at.x / this.#scale, at.y / this.#scale);
+        if (this.#respondToClicks) {
+            this.#host.gridSquareClicked(Math.floor(at.x / this.#scale), Math.floor(at.y / this.#scale));
+        }
     }
 
     #pointerEnd(e: PointerEvent): void {
-        this.#pointers.delete(e.pointerId);
+        this.#forget(e.pointerId);
+    }
+
+    #forget(pointerId: number): void {
+        this.#pointers.delete(pointerId);
+        this.#pointerTypes.delete(pointerId);
         if (this.#pointers.size < 2) this.#pinch = null;
         if (this.#pointers.size === 0) {
             this.#press = null;
@@ -661,10 +1048,31 @@ class SvgMap implements MapRenderer {
     #wheel(e: WheelEvent): void {
         if (!this.#interactive) return;
         e.preventDefault();
-        // About one step of legacy's 1.1 per wheel notch.
-        const pixels = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 33 : e.deltaY;
+        // deltaMode first: Firefox reports a mouse wheel in pixels unless it's read before the deltas.
+        const deltaMode = e.deltaMode;
+        const action = this.#wheelGestures.action({
+            ctrlKey: e.ctrlKey, deltaMode, deltaX: e.deltaX, deltaY: e.deltaY,
+            wheelDeltaY: (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY, timeStamp: e.timeStamp,
+        });
+        if (action === 'pan') {
+            this.#panBy(-e.deltaX, -e.deltaY);
+            return;
+        }
+        const pixels = deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 33 : e.deltaY;
         const at = this.#local(e);
-        this.#zoomBy(1.1 ** (-pixels / 100), at.x, at.y);
+        // A touchpad pinch comes as a stream of wheel events with ctrlKey set and small deltas, a
+        // few pixels each, so it zooms by much more per pixel than a wheel notch (about 100
+        // pixels, one step of legacy's 1.1) does, or a pinch barely moves the map.
+        this.#zoomBy(action === 'pinch' ? 2 ** (-pixels / 50) : 1.1 ** (-pixels / 100), at.x, at.y);
+    }
+
+    // Safari sends a touchpad pinch as gesture events instead, with the scale since it started.
+    #gesture(e: Event & { scale?: number; clientX?: number; clientY?: number }): void {
+        if (!this.#interactive || e.scale == null) return;
+        e.preventDefault();
+        const box = this.#svg.getBoundingClientRect();
+        this.#zoomBy(e.scale / this.#gestureScale, (e.clientX ?? 0) - box.left, (e.clientY ?? 0) - box.top);
+        this.#gestureScale = e.scale;
     }
 
     #keyDown(e: KeyboardEvent): void {
@@ -688,5 +1096,10 @@ class SvgMap implements MapRenderer {
 }
 
 export function create(container: HTMLElement, host: MapHost): MapRenderer {
+    return new SvgMap(container, host);
+}
+
+/** The renderer with what the editor's map needs as well (MapView). */
+export function createView(container: HTMLElement, host: MapHost): MapView {
     return new SvgMap(container, host);
 }

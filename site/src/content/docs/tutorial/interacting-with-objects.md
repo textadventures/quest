@@ -74,7 +74,7 @@ This is very easy to do - simply go to the _Inventory_ tab. You have a couple of
 
 - Run script: If you want full control over what happens when the player attempts to take the object, choose this option. We will cover scripts later on in the tutorial, so don't choose this for now.  
 
-To let the player take the newspaper, we just need to tick the "Object can be taken" box. If you don't specify a message, you'll get a default message - "You pick it up". If you want something a bit more imaginative, you can enter a Take Message such as "You fold the newspaper and place it neatly under your arm".
+To let the player take the newspaper, we just need to tick the "Object can be taken" box. If you don't specify a message, you'll get a default message - "You pick it up". If you want something a bit more imaginative, you can enter a "Take message" such as "You fold the newspaper and place it neatly under your arm".
 
 ![](/images/Takedrop.png)
 

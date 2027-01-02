@@ -131,15 +131,14 @@ test('v2-saving-restart-undo', async ({ baseURL }) => {
         for (const time of [1, 2]) {
             await page.click('#cmdSave');
             await page.waitForSelector('#qv-saves[open]', { timeout: 10000 });
+            await page.evaluate(() => { window.testOldPage = true; });
             await page.click('#qv-saves-restart');
-            // The dialog asks first when anything has happened since the last save.
-            await page.locator('#qv-saves-confirm-yes, #qv-restarting:not(.hidden)').first().waitFor({ timeout: 5000 });
-            if (await page.locator('#qv-saves-confirm-yes').count()) await page.click('#qv-saves-confirm-yes');
-            await page.waitForSelector('#qv-restarting', { state: 'visible', timeout: 5000 });
-            await page.waitForSelector('#qv-restarting', { state: 'hidden', timeout: 30000 });
+            // A game with a script of its own restarts in a fresh page (restart-fresh-page.spec.mjs).
+            await page.waitForFunction(() => !window.testOldPage && document.readyState === 'complete'
+                && !document.getElementById('qv-start'), null, { timeout: 60000 });
             const after = await state();
             check(after.panes === 1, `restart ${time}: the pane is there once`);
-            check(after.runs === time + 1, `restart ${time}: the script file ran again`);
+            check(after.runs === 1, `restart ${time}: the script file ran again, in a fresh page`);
         }
         await page.close();
     }

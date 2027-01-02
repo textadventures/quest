@@ -26,10 +26,41 @@
     </exit>
   </object>
   <object name="hall" />
+  <object name="stash">
+    <object name="crate">
+      <alias>wooden crate</alias>
+    </object>
+    <object name="sack" />
+  </object>
   <command name="cmd_score">
     <pattern>testscore</pattern>
     <script>
       game.score = game.score + 5
+    </script>
+  </command>
+  <command name="cmd_nosave">
+    <pattern>testnosave</pattern>
+    <script>
+      game.cansave = false
+    </script>
+  </command>
+  <command name="cmd_nosavewhy">
+    <pattern>testnosavewhy</pattern>
+    <script>
+      game.cansave = false
+      game.cansavemessage = "Not in the dungeon."
+    </script>
+  </command>
+  <command name="cmd_requestsave">
+    <pattern>testrequestsave</pattern>
+    <script>
+      requestsave
+    </script>
+  </command>
+  <command name="cmd_cansave">
+    <pattern>testcansave</pattern>
+    <script>
+      game.cansave = true
     </script>
   </command>
   <command name="cmd_nopanes">
@@ -53,6 +84,56 @@
       }
     </script>
   </command>
+  <command name="cmd_keywaits">
+    <pattern>testkeywaits</pattern>
+    <script>
+      msg ("one")
+      SetTimeout (1) {
+        msg ("timeout")
+      }
+      request (RequestSave, "")
+      WaitForKeyPress
+      ClearScreen
+      msg ("two")
+      WaitForKeyPress
+      msg ("three")
+    </script>
+  </command>
+  <command name="cmd_syncsound">
+    <pattern>testsyncsound</pattern>
+    <script>
+      msg ("before sound")
+      play sound ("test.mp3", true, false)
+      msg ("after sound")
+      request (Pause, "1000")
+      msg ("after pause")
+    </script>
+  </command>
+  <command name="cmd_picture">
+    <pattern>testpicture</pattern>
+    <script><![CDATA[
+      picture ("map.png")
+      msg ("<img src=\"door.png\" alt=\"A red door\" /> stands here.")
+      msg ("<img src=\"rule.png\" alt=\"\" />after the rule")
+    ]]></script>
+  </command>
+  <command name="cmd_table">
+    <pattern>testtable</pattern>
+    <script><![CDATA[
+      OutputTextNoBr ("Commands: ")
+      msg ("<table><tr><td>LOOK</td><td>Look around</td></tr><tr><td>&gt; 5</td><td>strong</td></tr></table>")
+      msg ("after")
+    ]]></script>
+  </command>
+  <command name="cmd_nobr">
+    <pattern>testnobr</pattern>
+    <script>
+      OutputTextNoBr ("one... ")
+      OutputTextNoBr ("two")
+      msg (".")
+      msg ("next line")
+    </script>
+  </command>
   <command name="cmd_menu">
     <pattern>testmenu</pattern>
     <script>
@@ -61,6 +142,7 @@
       dictionary add (options, "g", "Green")
       show menu ("Pick one", options, true) {
         msg ("chose " + result)
+        game.chosen = result
       }
     </script>
   </command>
@@ -72,6 +154,7 @@
       dictionary add (options, "g", "Green")
       show menu ("Must pick", options, false) {
         msg ("chose " + result)
+        game.chosen = result
       }
     </script>
   </command>
@@ -80,6 +163,42 @@
     <script>
       ask ("Sure?") {
         msg ("answer " + result)
+        game.answered = result
+      }
+    </script>
+  </command>
+  <!-- Core's Ask and ShowMenu functions, which draw their options in the game's own text and
+       take the answer as the next command, unlike the ask and show menu script commands. -->
+  <command name="cmd_coreask">
+    <pattern>testcoreask</pattern>
+    <script>
+      Ask ("Sure?") {
+        msg ("answer " + result)
+        game.answered = result
+      }
+    </script>
+  </command>
+  <command name="cmd_coremenu">
+    <pattern>testcoremenu</pattern>
+    <script>
+      options = NewStringDictionary()
+      dictionary add (options, "r", "Red")
+      dictionary add (options, "g", "Green")
+      ShowMenu ("Pick one", options, true) {
+        msg ("chose " + result)
+        game.chosen = result
+      }
+    </script>
+  </command>
+  <command name="cmd_coremenuobjects">
+    <pattern>testcoremenuobjects</pattern>
+    <script>
+      options = NewObjectList()
+      list add (options, crate)
+      list add (options, sack)
+      ShowMenu ("Pick one", options, true) {
+        msg ("chose " + result)
+        game.chosen = result
       }
     </script>
   </command>
@@ -110,6 +229,20 @@
     <script>
       msg ("before error")
       x = nosuchthing.attr
+    </script>
+  </command>
+  <command name="cmd_clear">
+    <pattern>testclear</pattern>
+    <script>
+      msg ("before clear")
+      ClearScreen
+      msg ("after clear")
+    </script>
+  </command>
+  <command name="cmd_oldrestart">
+    <pattern>testoldrestart</pattern>
+    <script>
+      JS.eval ("if(webPlayer){window.location.reload();}else if (typeof(RestartGame) != 'undefined'){RestartGame();}else{addTextAndScroll('Try pressing CTRL+R.')};")
     </script>
   </command>
   <command name="cmd_end">
@@ -177,8 +310,77 @@
   <walkthrough name="unansweredmenu">
     <steps>
       <![CDATA[
-      testmenu
+      testmenunocancel
       look
+      ]]>
+    </steps>
+  </walkthrough>
+  <!-- Steps as recording a v600+ menu or question captures them: the number a link sends. -->
+  <walkthrough name="inlinenumbers">
+    <steps>
+      <![CDATA[
+      testmenu
+      2
+      assert:game.chosen = "g"
+      testask
+      1
+      assert:game.answered
+      ]]>
+    </steps>
+  </walkthrough>
+  <walkthrough name="inlinecancel">
+    <steps>
+      <![CDATA[
+      testmenu
+      take lamp
+      assert:lamp.parent = player
+      assert:not HasAttribute(game, "chosen")
+      ]]>
+    </steps>
+  </walkthrough>
+  <walkthrough name="inlinewrongnumber">
+    <steps>
+      <![CDATA[
+      testmenunocancel
+      3
+      ]]>
+    </steps>
+  </walkthrough>
+  <!-- Core's script-block menus, answered with menu:<key> as the show menu command's are. -->
+  <walkthrough name="blockmenu">
+    <steps>
+      <![CDATA[
+      testcoremenu
+      menu:g
+      assert:game.chosen = "g"
+      testcoreask
+      menu:Yes
+      assert:game.answered
+      take lamp
+      assert:lamp.parent = player
+      ]]>
+    </steps>
+  </walkthrough>
+  <walkthrough name="blockmenuwrongkey">
+    <steps>
+      <![CDATA[
+      testcoremenu
+      menu:blue
+      ]]>
+    </steps>
+  </walkthrough>
+  <walkthrough name="menuwithnomenu">
+    <steps>
+      <![CDATA[
+      menu:g
+      ]]>
+    </steps>
+  </walkthrough>
+  <walkthrough name="answerwithnoquestion">
+    <steps>
+      <![CDATA[
+      testcoreask
+      answer:yes
       ]]>
     </steps>
   </walkthrough>
@@ -199,6 +401,20 @@
       ]]>
     </steps>
   </walkthrough>
+  <!-- A Preview saved as a walkthrough: the clock's ticks, and the ends of waits and menus. -->
+  <walkthrough name="savedpreview">
+    <steps>
+      <![CDATA[
+      testclock
+      testwait
+      tick:10
+      wait:
+      testmenu
+      cancel:
+      assert:game.chosen = null
+      ]]>
+    </steps>
+  </walkthrough>
   <timer name="clock">
     <interval>10</interval>
     <script>
@@ -206,4 +422,99 @@
       DisableTimer (clock)
     </script>
   </timer>
+  <!-- Output kept by qv walkthrough with accept (WalkthroughOutput). recordedchanged and
+       recordededited are the same walkthrough with its recorded output, or a step, changed. -->
+  <walkthrough name="recorded">
+    <steps>
+      <![CDATA[
+      take lamp
+      assert:lamp.parent = player
+      testwait
+      drop lamp
+      ]]>
+    </steps>
+    <recordedoutput type="stringlist">
+      <value>take lamp
+&gt; take lamp
+You pick it up.</value>
+      <value>assert:lamp.parent = player</value>
+      <value>testwait
+&gt; testwait
+before wait
+after wait</value>
+      <value>drop lamp
+&gt; drop lamp
+You drop it.</value>
+    </recordedoutput>
+    <walkthrough name="recordedchild">
+      <steps>
+        <![CDATA[
+        take lamp
+        ]]>
+      </steps>
+      <recordedoutput type="stringlist">
+        <value>take lamp
+&gt; take lamp
+You pick it up.</value>
+      </recordedoutput>
+    </walkthrough>
+  </walkthrough>
+  <walkthrough name="recordedchanged">
+    <steps>
+      <![CDATA[
+      take lamp
+      assert:lamp.parent = player
+      testwait
+      drop lamp
+      ]]>
+    </steps>
+    <recordedoutput type="stringlist">
+      <value>take lamp
+&gt; take lamp
+You pick it up.</value>
+      <value>assert:lamp.parent = player</value>
+      <value>testwait
+&gt; testwait
+before wait
+after wait</value>
+      <value>drop lamp
+&gt; drop lamp
+You drop the lamp.</value>
+    </recordedoutput>
+  </walkthrough>
+  <walkthrough name="recordededited">
+    <steps>
+      <![CDATA[
+      take lamp
+      assert:lamp.parent = player
+      testwait
+      look
+      ]]>
+    </steps>
+    <recordedoutput type="stringlist">
+      <value>take lamp
+&gt; take lamp
+You pick it up.</value>
+      <value>assert:lamp.parent = player</value>
+      <value>testwait
+&gt; testwait
+before wait
+after wait</value>
+      <value>drop lamp
+&gt; drop lamp
+You drop it.</value>
+    </recordedoutput>
+  </walkthrough>
+  <walkthrough name="recordedthenfails">
+    <steps>
+      <![CDATA[
+      take lamp
+      assert:lamp.parent = room
+      ]]>
+    </steps>
+    <recordedoutput type="stringlist">
+      <value>take lamp
+You take something else.</value>
+    </recordedoutput>
+  </walkthrough>
 </asl>

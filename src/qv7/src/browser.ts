@@ -1,7 +1,7 @@
-// The engine in the browser: what WasmPlayer's host (src/WasmPlayer/wwwroot/
-// wasm-player.js) loads for a QV7 game, instead of the .NET runtime
+// The engine in the browser: what the QV7 side of WasmPlayer's host (src/WasmPlayer/
+// qv7/player.js) uses for a QV7 game, instead of the .NET runtime
 // (docs/qv7/README.md, Engine in TypeScript). Bundled by WasmPlayer's build into
-// wwwroot/qv7/qv-engine.js.
+// wwwroot/qv7/qv7-player.js.
 //
 // The host gives it the game's .qvg package and the player UI's adapter
 // (the v2 UI's, src/WasmPlayer/ui-v2/src/adapter.ts), and sends it each

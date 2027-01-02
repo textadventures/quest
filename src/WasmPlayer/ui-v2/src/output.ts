@@ -9,6 +9,7 @@
 import { decorateLinks, deactivate, resetRestoredLinks, setLinkEnabled } from './links';
 import { stopRestoredVideos } from './media';
 import { finishRestoredEffects } from './text-effects';
+import { moreBelow, TOLERANCE } from './more';
 import { pictureFramePending } from './picture-frame';
 import { player } from './player';
 import { emit, state } from './state';
@@ -43,6 +44,21 @@ export class QvOutput extends HTMLElement {
     // The turn start the last scroll was for, to scroll again once an image settles: by then
     // markScrollPosition may already have moved #turnStart on to the next turn.
     #lastTurnStart = 0;
+    // What scrollToEnd last scrolled for, so it can leave the page alone when nothing has been
+    // added since: an event an author's script sends in the background, say, which shouldn't pull
+    // a player who has scrolled up to read back down to the end. The height catches output an
+    // author's script adds to the page itself; the flag, output added through addText after
+    // something was taken away (a cleared screen, or a ShowMenu's options).
+    #addedSinceScroll = true;
+    #bottomAtLastScroll = 0;
+    // While a timer is firing: whether its output is to be scrolled to, and where it starts.
+    #tick: { follows: boolean; start: number } | null = null;
+    // Where a smooth scroll this output started is going, until it gets there (or is stopped).
+    #scrollingTo: number | null = null;
+    // Whether that's the end of the transcript, rather than the start of a turn longer than the
+    // window.
+    #scrollingToEnd = false;
+    #scrollingTimer = 0;
 
     connectedCallback(): void {
         this.setAttribute('role', 'log');
@@ -51,12 +67,21 @@ export class QvOutput extends HTMLElement {
         // out when it was added falls short once it arrives. load doesn't bubble, hence capture.
         this.addEventListener('load', this.#onImageSettled, true);
         this.addEventListener('error', this.#onImageSettled, true);
+        window.addEventListener('scrollend', this.#onScrollEnd);
     }
 
     disconnectedCallback(): void {
         this.removeEventListener('load', this.#onImageSettled, true);
         this.removeEventListener('error', this.#onImageSettled, true);
+        window.removeEventListener('scrollend', this.#onScrollEnd);
+        this.#onScrollEnd();
     }
+
+    #onScrollEnd = (): void => {
+        this.#scrollingTo = null;
+        clearTimeout(this.#scrollingTimer);
+        this.#scrollingTimer = 0;
+    };
 
     #onImageSettled = (e: Event): void => {
         if (e.target instanceof HTMLImageElement) this.rescroll();
@@ -69,6 +94,7 @@ export class QvOutput extends HTMLElement {
         markUndescribedImages(block);
         applyKnownImageSizes(block);
         decorateLinks(block);
+        this.#addedSinceScroll = true;
         WebPlayer.transcript?.write(html);
         emit('outputAdded', { html });
     }
@@ -80,6 +106,7 @@ export class QvOutput extends HTMLElement {
     addNodes(nodes: Node[], html: string): void {
         const block = this.#current ?? this.setAlignment('left');
         block.append(...nodes);
+        this.#addedSinceScroll = true;
         WebPlayer.transcript?.write(html);
         emit('outputAdded', { html });
     }
@@ -102,6 +129,7 @@ export class QvOutput extends HTMLElement {
         this.#current = null;
         this.setAlignment('left');
         this.#turnStart = 0;
+        this.#addedSinceScroll = true;
         const top = this.#top();
         if (window.scrollY > top) window.scrollTo({ top, behavior: 'instant' });
     }
@@ -111,9 +139,13 @@ export class QvOutput extends HTMLElement {
         // Parsed inert in a template first, so restored videos lose their autoplay before they load.
         const template = document.createElement('template');
         template.innerHTML = html;
+        // A save made before 6.2 could keep a section that was fading out (#3248): it would come
+        // back as an invisible gap.
+        for (const block of template.content.querySelectorAll('.qv-hiding')) block.remove();
         stopRestoredVideos(template.content);
         finishRestoredEffects(template.content);
         this.replaceChildren(template.content);
+        this.#addedSinceScroll = true;
         decorateLinks(this);
         resetRestoredLinks(this);
         // Show where the restored game left off, once it's laid out.
@@ -127,7 +159,13 @@ export class QvOutput extends HTMLElement {
     }
 
     getHtml(): string {
-        return this.innerHTML;
+        // A section hideSection is still fading out is already gone as far as the game knows, so a
+        // save taken in those 250ms mustn't keep it: restored, it would be an invisible gap (#3248).
+        if (!this.querySelector('.qv-hiding')) return this.innerHTML;
+        const template = document.createElement('template');
+        template.innerHTML = this.innerHTML;
+        for (const block of template.content.querySelectorAll('.qv-hiding')) block.remove();
+        return template.innerHTML;
     }
 
     reset(): void {
@@ -136,6 +174,9 @@ export class QvOutput extends HTMLElement {
         this.#sections = [];
         this.#turnStart = 0;
         this.#lastTurnStart = 0;
+        this.#addedSinceScroll = true;
+        this.#bottomAtLastScroll = 0;
+        this.#tick = null;
     }
 
     // ── Output sections ─────────────────────────────────────────────────────
@@ -197,17 +238,59 @@ export class QvOutput extends HTMLElement {
 
     /** Records where the coming turn's output will start, for scrollToEnd. */
     markScrollPosition(): void {
-        // Not offsetHeight: the output stretches to fill the column, so on a short page it ends
-        // well below its text.
+        this.#turnStart = this.#contentBottom();
+    }
+
+    /**
+     * A timer is about to fire. Nobody asked for its output, so it only scrolls into view if the
+     * player has already read to the end: then the view follows it, starting from where it
+     * starts. A player still reading something longer (with "More below" showing) is left where
+     * they are, and the button says there's more. A command's output always scrolls, from the
+     * start of its turn.
+     */
+    beginTick(): void {
+        // A smooth scroll to the last tick's output can still be on its way: the player is
+        // following, not reading back, even if the end isn't in view yet. A scroll to the start of
+        // a long turn isn't following, since it stops short of the end for the player to read.
+        const following = this.#scrollingToEnd && this.#scrollingTo !== null && this.#scrollingTo > window.scrollY;
+        this.#tick = { follows: following || !moreBelow(), start: this.#contentBottom() };
+    }
+
+    /**
+     * The timer has fired. The engine scrolls at the end of a command's turn, but not after a
+     * tick (unless the tick's script resumed a prompt), so this does it. Only if the tick printed
+     * something: one that the host dropped (during a walkthrough, or before the game has begun)
+     * doesn't scroll. The current turn's own start (markScrollPosition) is left alone, since a
+     * command or a prompt's answer may have come in while the tick ran.
+     */
+    endTick(): void {
+        const tick = this.#tick;
+        this.#tick = null;
+        if (!tick?.follows) return;
+        const bottom = this.#contentBottom();
+        if (bottom <= tick.start + 1) return;
+        this.#addedSinceScroll = false;
+        this.#bottomAtLastScroll = bottom;
+        this.#scrollToTurn(tick.start);
+    }
+
+    // Not offsetHeight: the output stretches to fill the column, so on a short page it ends well
+    // below its text.
+    #contentBottom(): number {
         const last = this.lastElementChild;
-        this.#turnStart = last ? last.getBoundingClientRect().bottom - this.getBoundingClientRect().top : 0;
+        return last ? last.getBoundingClientRect().bottom - this.getBoundingClientRect().top : 0;
     }
 
     /**
      * Brings the current turn's output into view: as much of it as fits, starting from the top
-     * of the turn, so a long turn is read from its beginning. Only ever scrolls forwards.
+     * of the turn, so a long turn is read from its beginning. Only ever scrolls forwards, and
+     * only when something has been added since it last did.
      */
     scrollToEnd(): void {
+        const bottom = this.#contentBottom();
+        if (!this.#addedSinceScroll && bottom <= this.#bottomAtLastScroll + 1) return;
+        this.#addedSinceScroll = false;
+        this.#bottomAtLastScroll = bottom;
         this.#scrollToTurn(this.#turnStart);
     }
 
@@ -234,6 +317,15 @@ export class QvOutput extends HTMLElement {
         if (top <= window.scrollY && !covered) return;
         const smooth = state.animateScroll && !matchMedia('(prefers-reduced-motion: reduce)').matches;
         window.scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' });
+        if (smooth) {
+            this.#scrollingTo = top;
+            // As near as moreBelow counts as the end, so a tick during the scroll is treated as one
+            // just after it would be.
+            this.#scrollingToEnd = bottom - top <= TOLERANCE;
+            // In case scrollend never comes (a browser without it).
+            clearTimeout(this.#scrollingTimer);
+            this.#scrollingTimer = window.setTimeout(this.#onScrollEnd, 1500);
+        }
     }
 
     #top(): number {
@@ -247,8 +339,14 @@ function stickyHeaderHeight(): number {
     return document.querySelector<HTMLElement>('qv-player .qv-header')?.offsetHeight ?? 0;
 }
 
+// For good: a command link is deactivated, as disableCommandLinks does, or the next turn's
+// updateLinks would turn it back on. The options of a ShowMenu() or Ask() that a game keeps in the
+// text are {command:} links naming no command, which updateLinks always enables.
 function disableLinks(scope: Element): void {
-    for (const link of scope.querySelectorAll('a.cmdlink, a[data-qv-event]')) setLinkEnabled(link, false);
+    for (const link of scope.querySelectorAll('a.cmdlink, a[data-qv-event]')) {
+        if (link.classList.contains('commandlink')) deactivate(link);
+        else setLinkEnabled(link, false);
+    }
     player()?.verbMenu?.closeIfStale();
 }
 

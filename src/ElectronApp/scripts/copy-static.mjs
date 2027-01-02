@@ -16,6 +16,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { allowStale, checkBundle, describeProblems } from "../../../tools/build-freshness.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "../../..");
@@ -35,6 +36,17 @@ for (const [name, src] of Object.entries(sources)) {
         console.error("Build it first (see docs/electron-desktop-app.md) before running npm run build here.");
         process.exit(1);
     }
+}
+
+// Copying a build that is older than its source gives an app that runs old code with
+// no sign of it (the copies get the current time, so nothing downstream can tell).
+const stale = describeProblems(["appshell", "wasmeditor", "wasmplayer"].map(name => checkBundle(name, { config: wasmConfig })));
+if (stale) {
+    console.error(stale);
+    if (!allowStale()) process.exit(1);
+}
+
+for (const [name, src] of Object.entries(sources)) {
     const dest = path.join(destRoot, name);
     fs.rmSync(dest, { recursive: true, force: true });
     fs.cpSync(src, dest, { recursive: true });

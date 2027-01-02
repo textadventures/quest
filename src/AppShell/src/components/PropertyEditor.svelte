@@ -1,47 +1,31 @@
 <script lang="ts">
-    import { selectedKey, selectedData, treeNodes, isGamebook, setAttribute, removeAttribute, setDropdownType, setMultiType, setObjectReference, setSelectedFilter, addDictItem, removeDictItem, updateDictItem, moveDictItem, getObjectNames, getExitNames, getPageNames, selectNode, createPageSilent, openAddModal, openAddLibraryModal, openAddJavascriptModal, getAssetText, putAssetText, putLibraryAssetText, isBuiltInLibrary, getLibraryXml, setPatternAttribute, getFeatureLeftovers, turnOffFeature, removeFeatureLeftovers, attributeFocusRequest, listAttributeFocus, getVerbAttributesInfo } from "#lib/editor-store.js";
+    import { selectedKey, selectedData, treeNodes, isGamebook, setAttribute, removeAttribute, setDropdownType, setMultiType, setObjectReference, setSelectedFilter, addDictItem, removeDictItem, updateDictItem, moveDictItem, getObjectNames, getPageNames, selectNode, createPageSilent, openAddModal, openAddLibraryModal, openAddJavascriptModal, getAssetText, putAssetText, putLibraryAssetText, isBuiltInLibrary, getLibraryXml, setPatternAttribute, getFeatureLeftovers, turnOffFeature, removeFeatureLeftovers, attributeFocusRequest, listAttributeFocus, getVerbAttributesInfo } from "#lib/editor-store.js";
     import { tick } from "svelte";
     import { chooseDialog } from "#lib/confirm.js";
     import { showToast } from "#lib/toast.js";
     import { isLibraryFilename } from "#lib/filesystem/types.js";
     import { t, locale } from "#lib/i18n/index.js";
-    import { docsUrlForPath } from "#lib/docs-links.js";
+    import { docsUrlForPath, helpUrlHref } from "#lib/docs-links.js";
     import { HELP_PAGE_TITLES } from "#lib/docs-index.generated.js";
-    import type { ControlInfo, ControlOption, FeatureLeftover, TextProcessorCommand } from "#lib/types.js";
+    import type { ControlInfo, FeatureLeftover } from "#lib/types.js";
     import type { TreeNode } from "#lib/types.js";
     import ChevronLeft from "@lucide/svelte/icons/chevron-left";
     import ArrowRight from "@lucide/svelte/icons/arrow-right";
-    import Bold from "@lucide/svelte/icons/bold";
-    import Italic from "@lucide/svelte/icons/italic";
-    import Underline from "@lucide/svelte/icons/underline";
-    import Repeat1 from "@lucide/svelte/icons/repeat-1";
-    import LinkIcon from "@lucide/svelte/icons/link";
-    import Terminal from "@lucide/svelte/icons/terminal";
-    import LogOut from "@lucide/svelte/icons/log-out";
-    import GitBranch from "@lucide/svelte/icons/git-branch";
-    import GitFork from "@lucide/svelte/icons/git-fork";
-    import MapPin from "@lucide/svelte/icons/map-pin";
-    import MapPinOff from "@lucide/svelte/icons/map-pin-off";
-    import Dices from "@lucide/svelte/icons/dices";
-    import ImageIcon from "@lucide/svelte/icons/image";
-    import BookOpen from "@lucide/svelte/icons/book-open";
     import CircleQuestionMark from "@lucide/svelte/icons/circle-question-mark";
-    import ChevronDown from "@lucide/svelte/icons/chevron-down";
-    import ListPlus from "@lucide/svelte/icons/list-plus";
     import ScriptEditor from "./ScriptEditor.svelte";
     import ColourInput from "./ColourInput.svelte";
     import ThemePicker from "./ThemePicker.svelte";
     import FontPicker from "./FontPicker.svelte";
     import FontsButton from "./FontsButton.svelte";
     import WebFontControl from "./WebFontControl.svelte";
-    import { gameFonts } from "#lib/fonts.js";
+    import { gameFonts, isTextFont, textFontOf } from "#lib/fonts.js";
     import AppearancePreview from "./AppearancePreview.svelte";
     import InterfacePreview from "./InterfacePreview.svelte";
+    import RoomDescriptionPreview from "./RoomDescriptionPreview.svelte";
+    import OrderedList from "./OrderedList.svelte";
     import { CLASSIC_COLOURS, computeAppearance } from "#lib/appearance.js";
     import CodeEditor from "./CodeEditor.svelte";
-    import DropdownMenu from "./DropdownMenu.svelte";
-    import type { DropdownMenuItem } from "./DropdownMenu.svelte";
-    import LinkPickerModal from "./LinkPickerModal.svelte";
+    import TextProcessorToolbar from "./TextProcessorToolbar.svelte";
     import ScriptDictionaryEditor from "./ScriptDictionaryEditor.svelte";
     import Combobox from "./Combobox.svelte";
     import AttributesEditor from "./AttributesEditor.svelte";
@@ -231,6 +215,16 @@
         recordResult(attribute, setAttribute($selectedKey, attribute, "dropdown", value));
     }
 
+    // An "objects" control with <nullable/> offers "(none)", which removes the attribute.
+    function onObjectReferenceChange(attribute: string, value: string, nullable = false) {
+        if (!$selectedKey) return;
+        if (nullable && value === "") {
+            recordResult(attribute, removeAttribute($selectedKey, attribute));
+            return;
+        }
+        setObjectReference($selectedKey, attribute, value);
+    }
+
     function getControlsForView(): ControlInfo[] {
         const data = $selectedData;
         if (!data) return [];
@@ -288,6 +282,13 @@
 
     function attrValue(attribute: string): string | null {
         return $selectedData?.attributes[attribute] ?? null;
+    }
+
+    // A font control's font: its setting, or the text font for an interface font that follows it
+    // (TEXT_FONT), so the verb menu font's "Same as interface font" is shown in the right one
+    function fontOf(attribute: string): string {
+        const value = attrValue(attribute)?.trim() ?? "";
+        return isTextFont(value) ? textFontOf(attrValue) : value;
     }
 
     // Scrolls to the control for an attribute on this tab, focuses it and briefly highlights it
@@ -356,173 +357,8 @@
         return v === "True" || v === "true";
     }
 
-    // Keyed by insertBefore (Quest syntax, stable across locales) rather than cmd.command
-    // (a localized caption) so the toolbar icons/grouping don't depend on the editor language.
-    // These commands stay as always-visible buttons instead of going in the "Insert" dropdown:
-    // Bold/Italic/Underline as the most-reached-for formatting, and Page Link since linking
-    // between pages is the core authoring action in a gamebook. Page Link is registered for
-    // text adventures too (CoreEditor.aslx's {page: entry), so it is pinned in both modes.
-    const PINNED_ICONS: Record<string, typeof Bold | undefined> = {
-        "<b>": Bold,
-        "<i>": Italic,
-        "<u>": Underline,
-        "{page:": BookOpen,
-    };
-    const INSERT_MENU_GROUPS: Record<string, { group: string; icon: typeof Bold }> = {
-        "{object:": { group: "Links", icon: LinkIcon },
-        "{command:": { group: "Links", icon: Terminal },
-        "{exit:": { group: "Links", icon: LogOut },
-        "{if ": { group: "Conditions", icon: GitBranch },
-        "{if not ": { group: "Conditions", icon: GitFork },
-        "{here ": { group: "Conditions", icon: MapPin },
-        "{nothere ": { group: "Conditions", icon: MapPinOff },
-        "{once:": { group: "Other", icon: Repeat1 },
-        "{random:": { group: "Other", icon: Dices },
-        "{img:": { group: "Other", icon: ImageIcon },
-    };
-    const INSERT_MENU_GROUP_ORDER = ["Links", "Conditions", "Other", "More"];
-
     function textProcessorTextareaId(attribute: string): string {
         return `richtext-${attribute}`;
-    }
-
-    function insertTextProcessorText(attribute: string, controlType: string, insertBefore: string, insertAfter: string) {
-        const textarea = document.getElementById(textProcessorTextareaId(attribute)) as HTMLTextAreaElement | null;
-        if (!textarea) return;
-        const start = textarea.selectionStart ?? 0;
-        const end = textarea.selectionEnd ?? 0;
-        const selectedText = textarea.value.substring(start, end);
-        textarea.value = textarea.value.substring(0, start) + insertBefore + selectedText + insertAfter + textarea.value.substring(end);
-        textarea.selectionStart = start + insertBefore.length;
-        textarea.selectionEnd = start + insertBefore.length + selectedText.length;
-        textarea.focus();
-        onTextChange(attribute, controlType, textarea.value);
-    }
-
-    function insertComposedText(attribute: string, controlType: string, range: { start: number; end: number }, text: string) {
-        const textarea = document.getElementById(textProcessorTextareaId(attribute)) as HTMLTextAreaElement | null;
-        if (!textarea) return;
-        textarea.value = textarea.value.substring(0, range.start) + text + textarea.value.substring(range.end);
-        const cursor = range.start + text.length;
-        textarea.selectionStart = cursor;
-        textarea.selectionEnd = cursor;
-        textarea.focus();
-        onTextChange(attribute, controlType, textarea.value);
-    }
-
-    // Commands whose insertBefore appears here need a target picked from a list (or an asset
-    // upload) rather than just wrapping the selection in fixed markup — matches the `source`
-    // hint the old Quest 5 editor used to decide when to pop up a picker dialog. Keyed by
-    // insertBefore for the same locale-independence reason as PINNED_ICONS/INSERT_MENU_GROUPS.
-    interface LinkCommandConfig {
-        kind: "objects" | "exits" | "pages" | "images";
-        textMode: "none" | "optional" | "required";
-        targetLabel: string;
-        textLabel?: string;
-        format: (target: string, text: string) => string;
-    }
-    const LINK_COMMANDS: Record<string, LinkCommandConfig> = {
-        "{object:": {
-            kind: "objects", textMode: "optional", targetLabel: t("addElementModal.labels.object"),
-            format: (target, text) => (text ? `{object:${target}:${text}}` : `{object:${target}}`),
-        },
-        "{exit:": {
-            kind: "exits", textMode: "none", targetLabel: t("propertyEditor.linkTargetLabels.exit"),
-            format: (target) => `{exit:${target}}`,
-        },
-        "{here ": {
-            kind: "objects", textMode: "required", targetLabel: t("addElementModal.labels.object"), textLabel: t("propertyEditor.linkTextToShow"),
-            format: (target, text) => `{here ${target}:${text}}`,
-        },
-        "{nothere ": {
-            kind: "objects", textMode: "required", targetLabel: t("addElementModal.labels.object"), textLabel: t("propertyEditor.linkTextToShow"),
-            format: (target, text) => `{nothere ${target}:${text}}`,
-        },
-        "{img:": {
-            kind: "images", textMode: "none", targetLabel: t("propertyEditor.linkTargetLabels.image"),
-            format: (target) => `{img:${target}}`,
-        },
-        "{page:": {
-            kind: "pages", textMode: "optional", targetLabel: t("addElementModal.labels.page"),
-            format: (target, text) => (text ? `{page:${target}:${text}}` : `{page:${target}}`),
-        },
-    };
-
-    interface ActiveLinkCommand {
-        title: string;
-        config: LinkCommandConfig;
-        options: ControlOption[];
-        initialText: string;
-        range: { start: number; end: number };
-        attribute: string;
-        controlType: string;
-    }
-    let activeLinkCommand = $state<ActiveLinkCommand | null>(null);
-
-    // Entry point for every toolbar/menu command: link commands (see LINK_COMMANDS) open the
-    // picker modal, everything else keeps the old immediate wrap-the-selection insert.
-    function activateTextProcessorCommand(cmd: TextProcessorCommand, attribute: string, controlType: string) {
-        const config = LINK_COMMANDS[cmd.insertBefore];
-        if (!config) {
-            insertTextProcessorText(attribute, controlType, cmd.insertBefore, cmd.insertAfter);
-            return;
-        }
-        const textarea = document.getElementById(textProcessorTextareaId(attribute)) as HTMLTextAreaElement | null;
-        const start = textarea?.selectionStart ?? 0;
-        const end = textarea?.selectionEnd ?? 0;
-        // Gamebook has no "dialoguepage" type - every object under _objects is a page there,
-        // so GetPageNames() (which filters by that type) would come back empty; use the plain
-        // object list in that mode, and the type-filtered one for Text Adventure's real pages.
-        const options: ControlOption[] =
-            config.kind === "exits" ? (getExitNames() ?? []).map(name => ({ value: name, label: name })) :
-                config.kind === "images" ? [] :
-                    config.kind === "pages" ? ((($isGamebook ? getObjectNames() : getPageNames()) ?? []).map(name => ({ value: name, label: name }))) :
-                    (getObjectNames() ?? []).map(name => ({ value: name, label: name }));
-        activeLinkCommand = {
-            title: cmd.command,
-            config,
-            options,
-            initialText: textarea?.value.substring(start, end) ?? "",
-            range: { start, end },
-            attribute,
-            controlType,
-        };
-    }
-
-    function confirmLinkCommand(target: string, text: string) {
-        if (!activeLinkCommand) return;
-        const { config, range, attribute, controlType } = activeLinkCommand;
-        insertComposedText(attribute, controlType, range, config.format(target, text));
-        activeLinkCommand = null;
-    }
-
-    // Commands not covered by PINNED_ICONS go into the "Insert" dropdown, grouped by
-    // INSERT_MENU_GROUPS; anything not in that map (e.g. a future CoreEditor.aslx addition)
-    // still shows up, ungrouped, under "More" rather than silently disappearing.
-    function buildInsertMenuItems(commands: TextProcessorCommand[], attribute: string, controlType: string): DropdownMenuItem[] {
-        const byGroup: Record<string, TextProcessorCommand[]> = {};
-        for (const cmd of commands) {
-            if (PINNED_ICONS[cmd.insertBefore]) continue;
-            const group = INSERT_MENU_GROUPS[cmd.insertBefore]?.group ?? "More";
-            (byGroup[group] ??= []).push(cmd);
-        }
-        const items: DropdownMenuItem[] = [];
-        let seenGroup = false;
-        for (const group of INSERT_MENU_GROUP_ORDER) {
-            const cmds = byGroup[group];
-            if (!cmds) continue;
-            cmds.forEach((cmd, i) => {
-                items.push({
-                    label: cmd.command,
-                    icon: INSERT_MENU_GROUPS[cmd.insertBefore]?.icon,
-                    heading: i === 0 ? group : undefined,
-                    divider: i === 0 && seenGroup,
-                    action: () => activateTextProcessorCommand(cmd, attribute, controlType),
-                });
-            });
-            seenGroup = true;
-        }
-        return items;
     }
 
     function focusOnMount(node: HTMLElement) {
@@ -530,10 +366,14 @@
         if (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement) node.select();
     }
 
-    // The active tab's <helpurl> and the title of the page it points at. Null
-    // for tabs with no help target, which is most of them.
+    // The active tab's <helpurl>: where it links to, and the title of the page
+    // it points at. Core's all point at docs pages, so the title comes from the
+    // docs index; a library's own link (to its own documentation) isn't in it,
+    // so it's labelled with the tab's name instead. Null for tabs with no help
+    // target, which is most of them.
     let activeHelpUrl = $derived($selectedData?.tabs.find(tab => tab.caption === activeTab)?.helpUrl ?? null);
-    let activeHelpTitle = $derived(activeHelpUrl ? HELP_PAGE_TITLES[activeHelpUrl] ?? null : null);
+    let activeHelpHref = $derived(activeHelpUrl ? helpUrlHref(activeHelpUrl) : null);
+    let activeHelpTitle = $derived(activeHelpUrl ? HELP_PAGE_TITLES[activeHelpUrl] ?? tabLabel(activeTab) : null);
 
     function tabClass(caption: string | null): string {
         return activeTab === caption
@@ -597,9 +437,9 @@
              a guide title ("Items that can be switched on and off") would be
              competing with the tabs for the same row. Only tabs with a
              <helpurl> in their editor definition get one. -->
-        {#if activeHelpUrl && activeHelpTitle}
+        {#if activeHelpHref && activeHelpTitle}
             <a
-                href={docsUrlForPath(activeHelpUrl)}
+                href={activeHelpHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 class="flex items-center gap-1.5 px-3 py-1.5 text-xs text-surface-600-400 hover:text-primary-600-400 transition-colors border-b border-surface-200-800 flex-shrink-0"
@@ -609,10 +449,10 @@
             </a>
         {/if}
 
-        {@const activeTabInfo = $selectedData.tabs.find(tab => tab.caption === activeTab)}
+        {const activeTabInfo = $derived($selectedData.tabs.find(tab => tab.caption === activeTab));}
         {#if activeTabInfo?.leftoverFeature && $selectedKey}
-            {@const feature = activeTabInfo.leftoverFeature}
-            {@const featureOwner = activeTabInfo.leftoverFeatureOnGame ? "game" : $selectedKey}
+            {const feature = $derived(activeTabInfo.leftoverFeature);}
+            {const featureOwner = $derived(activeTabInfo.leftoverFeatureOnGame ? "game" : $selectedKey);}
             <div class="mx-3 mt-2 flex flex-wrap items-center gap-2 rounded-container border border-warning-300-700 bg-warning-100-900 px-2 py-1.5 text-xs flex-shrink-0">
                 <span class="flex-1 min-w-48">{t(activeTabInfo.leftoverFeatureOnGame ? "propertyEditor.leftoverFeatureGameMessage" : "propertyEditor.leftoverFeatureMessage")}</span>
                 <button
@@ -628,11 +468,11 @@
             </div>
         {/if}
 
-        {@const viewControls = getControlsForView()}
-        {@const hasAttributesPanel = viewControls.some(c => c.controlType === "attributes")}
-        {@const readOnly = $selectedData.isLibraryElement}
+        {const viewControls = $derived(getControlsForView());}
+        {const hasAttributesPanel = $derived(viewControls.some(c => c.controlType === "attributes"));}
+        {const readOnly = $derived($selectedData.isLibraryElement);}
         {#if hasAttributesPanel}
-            {@const { main, advanced } = partitionControls(viewControls.filter(c => c.controlType !== "attributes"))}
+            {const { main, advanced } = $derived(partitionControls(viewControls.filter(c => c.controlType !== "attributes")));}
             <div class="flex-1 overflow-hidden flex flex-col min-h-0 {readOnly ? "read-only-controls opacity-60" : ""}">
                 <AttributesEditor>
                     {#snippet extraControls()}
@@ -642,7 +482,7 @@
                 </AttributesEditor>
             </div>
         {:else}
-            {@const { main, advanced } = partitionControls(viewControls)}
+            {const { main, advanced } = $derived(partitionControls(viewControls));}
             <div class="flex-1 overflow-y-auto {readOnly ? "read-only-controls opacity-60" : ""}">
                 {@render controlRows(main)}
                 {@render advancedExpander(advanced)}
@@ -651,61 +491,11 @@
     {/if}
 </div>
 
-{#if activeLinkCommand}
-    <LinkPickerModal
-        title={activeLinkCommand.title}
-        targetLabel={activeLinkCommand.config.targetLabel}
-        targetOptions={activeLinkCommand.options}
-        assetSource={activeLinkCommand.config.kind === "images" ? "*.jpg;*.jpeg;*.png;*.gif" : null}
-        textMode={activeLinkCommand.config.textMode}
-        textLabel={activeLinkCommand.config.textLabel}
-        initialText={activeLinkCommand.initialText}
-        onconfirm={confirmLinkCommand}
-        oncancel={() => { activeLinkCommand = null; }}
-    />
-{/if}
-
-{#snippet textProcessorPanel(commands: TextProcessorCommand[], attribute: string, controlType: string)}
-    <div class="flex items-center gap-1 shrink-0">
-        {#each commands as cmd (cmd.command)}
-            {@const Icon = PINNED_ICONS[cmd.insertBefore]}
-            {#if Icon}
-                <button
-                    type="button"
-                    class="btn btn-xs preset-outlined-primary-500 text-xs px-2 py-0.5"
-                    title="{cmd.command} {cmd.info}"
-                    aria-label={cmd.command}
-                    onclick={() => activateTextProcessorCommand(cmd, attribute, controlType)}
-                ><Icon size={14} aria-hidden="true" /></button>
-            {/if}
-        {/each}
-        <span class="w-px h-5 bg-surface-200-800 mx-0.5"></span>
-        <DropdownMenu items={buildInsertMenuItems(commands, attribute, controlType)} align="left">
-            {#snippet trigger(toggle, open)}
-                <button
-                    type="button"
-                    class="btn btn-xs preset-outlined-primary-500 text-xs px-2 py-0.5 gap-1"
-                    onclick={toggle}
-                    aria-haspopup="menu"
-                    aria-expanded={open}
-                ><ListPlus size={14} aria-hidden="true" />{t("common.insert")}<ChevronDown size={12} aria-hidden="true" /></button>
-            {/snippet}
-        </DropdownMenu>
-        <a
-            href={docsUrlForPath("/howto/text/text-processor/")}
-            target="_blank"
-            class="btn btn-xs text-xs px-2 py-0.5 text-surface-600-400 ml-auto"
-            title={t("propertyEditor.textProcessorHelp")}
-            aria-label={t("propertyEditor.textProcessorHelp")}
-        ><CircleQuestionMark size={14} aria-hidden="true" /></a>
-    </div>
-{/snippet}
-
 {#snippet themeReset(ctrl: ControlInfo)}
     {#if ctrl.overrides}
         <!-- The game's Theme: clears the author's own settings that the theme would otherwise
              provide, keeping the theme itself (choosing the type it already has) -->
-        {@const overrides = ctrl.overrides}
+        {const overrides = $derived(ctrl.overrides);}
         <button
             type="button"
             class="btn btn-xs preset-outlined-primary-500 text-xs px-2 py-0.5 whitespace-nowrap self-start"
@@ -769,6 +559,10 @@
             value={attrValue(ctrl.attribute!) ?? ""}
             fonts={$gameFonts}
             allowDefault={ctrl.nullable}
+            defaultLabel={ctrl.defaultCaption ?? undefined}
+            defaultFont={(ctrl.defaultFrom ? fontOf(ctrl.defaultFrom) : null) || ctrl.defaultFont || undefined}
+            textLabel={ctrl.textFontCaption ?? undefined}
+            textFont={textFontOf(attrValue)}
             label={ctrl.caption ?? ctrl.attribute!}
             onchange={(v) => onTextChange(ctrl.attribute!, "font", v, ctrl.nullable)}
         />
@@ -807,7 +601,7 @@
     {:else if ctrl.controlType === "richtext"}
         {#if ctrl.textProcessorCommands?.length}
             <div class="flex flex-col gap-1 w-full">
-                {@render textProcessorPanel(ctrl.textProcessorCommands, ctrl.attribute!, ctrl.controlType)}
+                <TextProcessorToolbar commands={ctrl.textProcessorCommands} textareaId={textProcessorTextareaId(ctrl.attribute!)} onchange={(v) => onTextChange(ctrl.attribute!, ctrl.controlType, v, ctrl.nullable)} />
                 <textarea
                     id={textProcessorTextareaId(ctrl.attribute!)}
                     aria-label={ctrl.caption ?? ctrl.attribute!}
@@ -874,23 +668,24 @@
             source={ctrl.source}
             creatable={!!ctrl.newFile}
             readonly={!!(ctrl.lockedAfterCreate && attrValue(ctrl.attribute!))}
-            onchange={(v) => onTextChange(ctrl.attribute!, ctrl.controlType, v)}
+            clearable
+            onchange={(v) => onTextChange(ctrl.attribute!, ctrl.controlType, v, ctrl.nullable)}
             containerClass="w-full"
         />
     {:else if ctrl.controlType === "list" && ctrl.attribute && $selectedKey}
         <ListEditor elementKey={$selectedKey} attribute={ctrl.attribute} value={attrValue(ctrl.attribute)} addPrompt={ctrl.addPrompt ?? undefined} isWalkthrough={ctrl.isWalkthrough ?? false} />
     {:else if (ctrl.controlType === "stringdictionary" || ctrl.controlType === "gamebookoptions") && ctrl.attribute}
-        {@const items = (() => { try { return JSON.parse(attrValue(ctrl.attribute) ?? "[]") as {key: string, value: string}[]; } catch { return []; } })()}
-        {@const dk = ctrl.attribute}
-        {@const isObjectSource = ctrl.source === "object"}
-        {@const sourcePool = ctrl.sourceType === "dialoguepage" ? dictSourcePageNames : dictSourceObjectNames}
-        {@const excludedNames = new Set((ctrl.sourceExclude ?? "").split(/[;,]/).map(s => s.trim()).filter(Boolean))}
-        {@const availableObjectNames = isObjectSource ? sourcePool.filter(n => !excludedNames.has(n) && !items.some(i => i.key === n)) : []}
+        {const items = $derived((() => { try { return JSON.parse(attrValue(ctrl.attribute) ?? "[]") as {key: string, value: string}[]; } catch { return []; } })());}
+        {const dk = $derived(ctrl.attribute);}
+        {const isObjectSource = $derived(ctrl.source === "object");}
+        {const sourcePool = $derived(ctrl.sourceType === "dialoguepage" ? dictSourcePageNames : dictSourceObjectNames);}
+        {const excludedNames = $derived(new Set((ctrl.sourceExclude ?? "").split(/[;,]/).map(s => s.trim()).filter(Boolean)));}
+        {const availableObjectNames = $derived(isObjectSource ? sourcePool.filter(n => !excludedNames.has(n) && !items.some(i => i.key === n)) : []);}
         <!-- A page's options are shown to the player in stored order, so the author can reorder them. -->
-        {@const orderable = ctrl.controlType === "gamebookoptions" || ctrl.sourceType === "dialoguepage"}
+        {const orderable = $derived(ctrl.controlType === "gamebookoptions" || ctrl.sourceType === "dialoguepage");}
         <div class="flex flex-col gap-1 w-full">
             {#each items as item, i (item.key)}
-                {@const isEditing = editingItem?.attribute === dk && editingItem?.key === item.key}
+                {const isEditing = $derived(editingItem?.attribute === dk && editingItem?.key === item.key);}
                 <div class="flex items-center gap-1">
                     <span class="text-xs text-surface-600-400 w-24 flex-shrink-0 truncate" title={item.key}>{item.key}</span>
                     {#if isEditing}
@@ -898,7 +693,7 @@
                             type="text"
                             autocapitalize="off"
                             class="input text-xs py-0.5 px-1.5 flex-1"
-                            use:focusOnMount
+                            {@attach focusOnMount}
                             value={editingItem!.value}
                             oninput={(e) => { if (editingItem) editingItem.value = (e.target as HTMLInputElement).value; }}
                             onkeydown={(e) => {
@@ -1017,8 +812,8 @@
             </div>
         </div>
         {#if newPageModalFor === dk}
-            {@const treeParent = $treeNodes.find(n => n.key === $selectedKey)?.parent ?? null}
-            {@const newPageParent = treeParent === "_objects" ? null : treeParent}
+            {const treeParent = $derived($treeNodes.find(n => n.key === $selectedKey)?.parent ?? null);}
+            {const newPageParent = $derived(treeParent === "_objects" ? null : treeParent);}
             <AddElementModal
                 elementType="page"
                 parent={newPageParent}
@@ -1042,14 +837,14 @@
         <Combobox
             value={attrValue(ctrl.attribute!) ?? ""}
             options={ctrl.options}
-            onchange={(v) => $selectedKey && setObjectReference($selectedKey, ctrl.attribute!, v)}
+            onchange={(v) => onObjectReferenceChange(ctrl.attribute!, v, ctrl.nullable)}
             strict
             class="input text-xs py-0.5 px-1.5 w-auto min-w-24"
             style={widthStyle(ctrl)}
         />
     {:else if ctrl.controlType === "multi" && ctrl.options}
-        {@const selectedType = attrValue(ctrl.attribute!) ?? "null"}
-        {@const subEditorType = ctrl.subEditors?.find(e => e.value === selectedType)?.label ?? selectedType}
+        {const selectedType = $derived(attrValue(ctrl.attribute!) ?? "null");}
+        {const subEditorType = $derived(ctrl.subEditors?.find(e => e.value === selectedType)?.label ?? selectedType);}
         <div class="flex flex-col gap-1 w-full">
             <select
                 class="select text-xs py-0.5 px-1.5 w-auto self-start"
@@ -1063,7 +858,7 @@
             {#if subEditorType === "richtext" && ctrl.subAttribute !== null}
                 {#if ctrl.textProcessorCommands?.length}
                     <div class="flex flex-col gap-1 w-full">
-                        {@render textProcessorPanel(ctrl.textProcessorCommands, ctrl.subAttribute, "richtext")}
+                        <TextProcessorToolbar commands={ctrl.textProcessorCommands} textareaId={textProcessorTextareaId(ctrl.subAttribute)} onchange={(v) => onTextChange(ctrl.subAttribute!, "richtext", v)} />
                         <textarea
                             id={textProcessorTextareaId(ctrl.subAttribute)}
                             aria-label={ctrl.caption ?? ctrl.subAttribute}
@@ -1146,7 +941,7 @@
             />
         </div>
     {:else if ctrl.controlType === "texteditor" && ctrl.attribute !== null}
-        {@const filename = attrValue(ctrl.attribute)}
+        {const filename = $derived(attrValue(ctrl.attribute));}
         <!-- The same control type drives both file kinds: a Javascript element's src (.js — the
              original use, editable in place) and an Included Library's filename (.aslx, or .xml
              for compatibility with libraries authored in Quest 5's desktop editor — see
@@ -1154,14 +949,14 @@
              consumed at load time, not at play time: custom libraries are written via
              putLibraryAssetText (which flags that a reload is needed), and the engine-shipped
              built-in libraries are shown read-only since they don't belong to the game at all. -->
-        {@const isLibraryFile = !!filename && isLibraryFilename(filename)}
-        {@const builtInLibrary = isLibraryFile && !!filename && isBuiltInLibrary(filename)}
-        {@const language = isLibraryFile ? "xml" : "javascript"}
+        {const isLibraryFile = $derived(!!filename && isLibraryFilename(filename));}
+        {const builtInLibrary = $derived(isLibraryFile && !!filename && isBuiltInLibrary(filename));}
+        {const language = $derived(isLibraryFile ? "xml" : "javascript");}
         <div class="w-full min-h-64">
             {#if !filename}
                 <p class="text-xs text-surface-600-400">{t("propertyEditor.chooseOrUploadPrompt")}</p>
             {:else if builtInLibrary}
-                {@const content = filename ? getLibraryXml(filename) : null}
+                {const content = $derived(filename ? getLibraryXml(filename) : null);}
                 {#if content === null}
                     <p class="text-xs text-surface-600-400">{t("propertyEditor.libraryNotReadable")}</p>
                 {:else}
@@ -1286,7 +1081,7 @@
      text rather than the column every row's first caption shares. Each row is tagged with its
      attribute (data-control-attribute, display: contents) so focusAttribute can find it. -->
 {#snippet controlRow(ctrl: ControlInfo, follower: boolean = false)}
-    <div class="contents" class:control-highlight={highlighted !== null && highlighted === ctrl.attribute} data-control-attribute={ctrl.attribute ?? undefined}>
+    <div class={["contents", { "control-highlight": highlighted !== null && highlighted === ctrl.attribute }]} data-control-attribute={ctrl.attribute ?? undefined}>
         {#if ctrl.leftover && ctrl.attribute !== null}
             <div class="mx-3 mt-2 flex items-center gap-2 rounded-container border border-warning-300-700 bg-warning-100-900 px-2 py-1.5 text-xs">
                 <span class="flex-1">{t("propertyEditor.leftoverMessage")}</span>
@@ -1342,6 +1137,19 @@
             <AppearancePreview get={attrValue} gamebook={$isGamebook} />
         {:else if ctrl.controlType === "interfacepreview"}
             <InterfacePreview get={attrValue} onselect={focusAttribute} />
+        {:else if ctrl.controlType === "roomdescriptionpreview"}
+            <RoomDescriptionPreview get={attrValue} />
+        {:else if ctrl.controlType === "orderedlist" && ctrl.options && ctrl.source && $selectedKey}
+            <OrderedList
+                elementKey={$selectedKey}
+                source={ctrl.source}
+                labels={ctrl.options}
+                caption={ctrl.caption}
+                onresult={(result) => recordResult(ctrl.attribute ?? ctrl.source!, result)}
+                blankLineAfter={ctrl.blankLineAfter}
+                getBool={boolValue}
+                setBool={(attribute, value) => onCheckboxChange(attribute, value)}
+            />
         {:else if ctrl.controlType === "exits" && $selectedKey}
             <ExitsEditor elementKey={$selectedKey} />
         {:else if ctrl.controlType === "verbs" && $selectedKey}
@@ -1360,9 +1168,9 @@
                     </span>
                 </label>
             {:else if ctrl.controlType === "multi" && ctrl.options}
-                {@const label = ctrl.caption ?? ctrl.attribute}
-                {@const selectedType = attrValue(ctrl.attribute!) ?? "null"}
-                {@const subEditorType = ctrl.subEditors?.find(e => e.value === selectedType)?.label ?? selectedType}
+                {const label = $derived(ctrl.caption ?? ctrl.attribute);}
+                {const selectedType = $derived(attrValue(ctrl.attribute!) ?? "null");}
+                {const subEditorType = $derived(ctrl.subEditors?.find(e => e.value === selectedType)?.label ?? selectedType);}
                 <div class="flex flex-col gap-1 px-3 py-1.5">
                     <label class="flex items-center gap-2">
                         <span class="text-xs text-surface-600-400 whitespace-nowrap">{label}:</span>
@@ -1379,7 +1187,7 @@
                     {#if subEditorType === "richtext" && ctrl.subAttribute !== null}
                         {#if ctrl.textProcessorCommands?.length}
                             <div class="flex flex-col gap-1 w-full">
-                                {@render textProcessorPanel(ctrl.textProcessorCommands, ctrl.subAttribute, "richtext")}
+                                <TextProcessorToolbar commands={ctrl.textProcessorCommands} textareaId={textProcessorTextareaId(ctrl.subAttribute)} onchange={(v) => onTextChange(ctrl.subAttribute!, "richtext", v)} />
                                 <textarea
                                     id={textProcessorTextareaId(ctrl.subAttribute)}
                                     autocapitalize="off"
@@ -1442,9 +1250,13 @@
                     {/if}
                 </div>
             {:else}
-                {@const label = ctrl.caption ?? ctrl.attribute}
-                {@const isMultiline = ctrl.controlType === "richtext" || ctrl.controlType === "script" || ctrl.controlType === "texteditor" || ctrl.controlType === "csseditor" || ctrl.controlType === "list" || ctrl.controlType === "stringdictionary" || ctrl.controlType === "scriptdictionary" || ctrl.controlType === "gamebookoptions" || (ctrl.controlType === "dropdowntypes" && !!ctrl.previews)}
-                {@const stacksBelowLabel = label.length > 20 || isMultiline}
+                {const label = $derived(ctrl.caption ?? ctrl.attribute);}
+                {const isMultiline = $derived(ctrl.controlType === "richtext" || ctrl.controlType === "script" || ctrl.controlType === "texteditor" || ctrl.controlType === "csseditor" || ctrl.controlType === "list" || ctrl.controlType === "stringdictionary" || ctrl.controlType === "scriptdictionary" || ctrl.controlType === "gamebookoptions" || (ctrl.controlType === "dropdowntypes" && !!ctrl.previews));}
+                <!-- A long caption goes above its control, except a number's: its box is narrow,
+                     so they fit on one row, the caption as wide as it needs -->
+                {const longLabel = $derived(label.length > 20);}
+                {const isNumber = $derived(ctrl.controlType === "number" || ctrl.controlType === "numberdouble");}
+                {const stacksBelowLabel = $derived((longLabel && !isNumber) || isMultiline);}
                 {#if stacksBelowLabel}
                     <div class="flex flex-col gap-1 px-3 py-1.5">
                         <svelte:element
@@ -1465,7 +1277,7 @@
                 {:else}
                     <div class={"flex flex-col gap-1 py-1.5 " + (follower ? "pr-3" : "px-3")}>
                         <label class="flex items-center gap-2 min-h-8 cursor-pointer">
-                            <span class={"text-xs text-surface-600-400 flex-shrink-0" + (follower ? " whitespace-nowrap" : " w-32")}>{label}:</span>
+                            <span class={"text-xs text-surface-600-400" + (follower ? " flex-shrink-0 whitespace-nowrap" : longLabel ? " min-w-32" : " flex-shrink-0 w-32")}>{label}:</span>
                             {@render controlOnly(ctrl)}
                         </label>
                         {#if ctrl.attribute && attributeErrors[ctrl.attribute]}

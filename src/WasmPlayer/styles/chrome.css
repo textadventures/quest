@@ -19,19 +19,31 @@
 @import 'tailwindcss';
 @import '@skeletonlabs/skeleton';
 @import '@skeletonlabs/skeleton/themes/wintry';
+/* The Debugger's own rules, shared with the editor's Debugger panel (AppShell's app.css imports
+   the same file). Scoped to .qv-chrome here like the rest of this file. */
+@import '../ui-v2/src/debugger/debugger.css';
 
 /* Dark mode follows the game's light or dark scheme rather than only the device's, so the
    dialogs match a v2 game whose player has chosen Light or Dark (ui-v2's scheme.ts sets
    data-qv-scheme on <html>, and wasm-player.js sets it light for a legacy game, which has no
-   dark scheme). Until a game has set it (the start screen), they follow the device. Skeleton's dark: variants and the
-   light-dark() paired tokens both key off this, as AppShell's app.css does with its .dark. */
+   dark scheme). Until a game has set it, they follow the device. The start screen (#qv-start)
+   always follows the device: it stays up while the game starts behind it, which sets the scheme,
+   and switching then would flash. In embedded mode, the page around the player can say light or
+   dark (?scheme=, data-qv-host-scheme), which stands in for the device. Skeleton's dark: variants and the light-dark() paired tokens
+   both key off this, as AppShell's app.css does with its .dark. */
 @custom-variant dark {
-    &:where([data-qv-scheme="dark"], [data-qv-scheme="dark"] *) {
+    &:where([data-qv-scheme="dark"] :not(#qv-start, #qv-start *)) {
+        @slot;
+    }
+
+    /* An embedded player told light or dark by the page around it (data-qv-host-scheme, see
+       index.html) follows that instead of the device, where it would follow the device. */
+    &:where(:root[data-qv-host-scheme="dark"]:not([data-qv-scheme]) *, :root[data-qv-host-scheme="dark"] :is(#qv-start, #qv-start *)) {
         @slot;
     }
 
     @media (prefers-color-scheme: dark) {
-        &:where(:root:not([data-qv-scheme]) *) {
+        &:where(:root:not([data-qv-scheme], [data-qv-host-scheme]) *, :root:not([data-qv-host-scheme]) :is(#qv-start, #qv-start *)) {
             @slot;
         }
     }
@@ -41,14 +53,18 @@
     color-scheme: light;
 }
 
-:scope:where([data-qv-scheme="dark"] *) {
+:scope:where([data-qv-scheme="dark"] :not(#qv-start)) {
     color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
-    :scope:where(:root:not([data-qv-scheme]) *) {
+    :scope:where(:root:not([data-qv-scheme], [data-qv-host-scheme]) *, :root:not([data-qv-host-scheme]) #qv-start) {
         color-scheme: dark;
     }
+}
+
+:scope:where(:root[data-qv-host-scheme="dark"]:not([data-qv-scheme]) *, :root[data-qv-host-scheme="dark"] #qv-start) {
+    color-scheme: dark;
 }
 
 /* Tailwind v4's preflight gives buttons the default arrow cursor, and Skeleton 5 no longer puts
@@ -79,10 +95,44 @@
    explicitly, so font-family is the only property that needs resetting here. */
 :scope#qv-start,
 :scope#qv-saves,
+:scope.qv-controller-dialog,
+:scope#qv-controller-toast,
 :scope#questVivaDebugger,
 :scope#qv-restarting,
 :scope#qv-recording {
     font-family: var(--font-sans);
+}
+
+/* The start screen and the restart overlay stay up while the game starts behind them, by which
+   time its stylesheets are in the page: the player UI's, the game's own (game.stylesheet), and
+   any its scripts add. Those can restyle <body>, which the text in these inherits from, and plain
+   elements (`h1`, `p`, `button`), and they aren't in a cascade layer, so they win over every
+   Tailwind/Skeleton rule here, which are. So the text these inherit is set here in full, and
+   `revert-layer` on everything inside them throws away every unlayered rule, the game's included,
+   leaving the layered ones and inline styles. Nothing else in this file that's unlayered may
+   match inside them for that reason (.qv-icon is in a layer below), except embedded mode's rules
+   below, whose selectors are more specific than the `revert-layer` rule. */
+:scope#qv-start,
+:scope#qv-restarting {
+    font-size: 1rem;
+    font-weight: 400;
+    font-style: normal;
+    font-variant: normal;
+    line-height: 1.5;
+    letter-spacing: normal;
+    word-spacing: normal;
+    text-align: start;
+    text-indent: 0;
+    text-transform: none;
+    text-shadow: none;
+    white-space: normal;
+    color: light-dark(var(--typo-base--color-light), var(--typo-base--color-dark));
+}
+
+:scope:is(#qv-start, #qv-restarting) *,
+:scope:is(#qv-start, #qv-restarting) *::before,
+:scope:is(#qv-start, #qv-restarting) *::after {
+    all: revert-layer;
 }
 
 /* z-index:9999 on both this and #qv-restarting below: the shared game chrome
@@ -131,6 +181,27 @@
     display: none;
 }
 
+/* Embedded mode (?embed=1, see `embedded` in wasm-player.js): a player inside another page, such
+   as the editor's Preview pane. The start screen and the restart overlay take the page's own
+   light or dark background instead of the dark backdrop, and the start screen loses its card and
+   the Quest Viva branding, leaving the spinner, the Begin button and any error. */
+:root.qv-embed :scope:is(#qv-start, #qv-restarting) {
+    background: light-dark(var(--color-surface-50), var(--color-surface-950));
+}
+
+:root.qv-embed :scope#qv-start > .card {
+    background: none;
+    box-shadow: none;
+}
+
+:root.qv-embed :scope#qv-start :is(#qv-brand, #qv-brand-small, #qv-game-info) {
+    display: none !important;
+}
+
+:root.qv-embed :scope#qv-restarting > div {
+    color: light-dark(var(--color-surface-700), var(--color-surface-300));
+}
+
 /* Non-blocking, unlike #qv-start/#qv-restarting above — floats over the top-right
    corner of the game chrome for the duration of a recording session, but the game
    itself stays fully interactive underneath (no inset:0, no background). Below the
@@ -174,6 +245,16 @@
 /* Set by listSavesOrReportBlocked when the browser blocks IndexedDB: there's nowhere to save to,
    so the Save form goes and the dialog's error box says why. */
 :scope#qv-saves[data-storage-blocked] #qv-saves-save-form {
+    display: none;
+}
+
+/* Set by updateSaveRefusal when the game refuses saves right now (game.cansave false): everything
+   that would make a new save goes, and #qv-saves-refused says why. Loading, and downloading a save
+   that already exists, stay. */
+:scope#qv-saves[data-save-refused] #qv-saves-save-form,
+:scope#qv-saves[data-save-refused] #qv-saves-download,
+:scope#qv-saves[data-save-refused] .qv-saves-menu [role="menuitem"].qv-saves-menu-save,
+:scope#qv-saves:not([data-save-refused]) #qv-saves-refused {
     display: none;
 }
 
@@ -308,6 +389,15 @@
     touch-action: none;
 }
 
+/* The margin around the card's contents moves the Debugger too (wireDebuggerMoveResize). Not
+   touch-action: none here, which would stop the lists inside it scrolling by touch. */
+#qv-debugger-card {
+    cursor: move;
+}
+#qv-debugger-card > :not(#qv-debugger-titlebar, #qv-debugger-resize-handle) {
+    cursor: auto;
+}
+
 /* Applied to the dialog itself (not <body> — everything in this stylesheet
    is wrapped in `@scope (.qv-chrome)` by scope-css.mjs, and <body> is an
    *ancestor* of .qv-chrome roots, never a descendant, so a bare `body`
@@ -323,16 +413,11 @@
 /* The resize handle needs to sit above the scrollable panes/table without
    being clipped by their overflow:auto — absolute positioning within the
    card (position:relative) keeps it reachable regardless of scroll state.
-   container-type/-name turn this into the query container for the
-   list/detail stacking breakpoint further down — the card always fills
-   whatever width the dialog itself currently has (applyDebuggerRect's
-   default, or wherever the user has since dragged the resize handle to —
-   see wireDebuggerMoveResize), so sizing off *this* container tracks the
-   dialog's own resizable width instead of the browser window's. */
+   What's inside the card (#qv-debugger-body) is the shared Debugger
+   (ui-v2/src/debugger), whose own rules are in its debugger.css, imported
+   at the top of this file. */
 #qv-debugger-card {
     position: relative;
-    container-type: inline-size;
-    container-name: qv-debugger-card;
 }
 
 #qv-debugger-resize-handle {
@@ -356,322 +441,87 @@
     border-bottom: 2px solid var(--color-surface-400-600);
 }
 
-/* Draggable divider between the object/walkthrough list and the detail pane
-   (adjusts #qv-debugger-list's width — see wireDebuggerSplitter). A little
-   wider than its visible line so it's actually easy to grab. */
-#qv-debugger-splitter {
-    flex-shrink: 0;
-    width: 0.75rem;
-    margin-inline: -0.25rem;
-    cursor: col-resize;
-    touch-action: none;
-    position: relative;
-}
-
-#qv-debugger-splitter::after {
-    content: '';
-    position: absolute;
-    inset-block: 0;
-    left: 50%;
-    width: 1px;
-    background: var(--color-surface-300-700);
-}
-
-#qv-debugger-splitter:hover::after,
-#qv-debugger-splitter.qv-debugger-dragging::after {
-    background: var(--color-primary-500);
-    width: 2px;
-}
-
-#qv-debugger-list {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-}
-
-/* Column header for the object/walkthrough list — a single "Name" column,
-   so unlike the attribute table's per-column [data-sort-col] headers this
-   just toggles ascending/descending on click (see renderDebuggerList's
-   debuggerListSortAscending). Styled to match .qv-debugger-table thead th
-   below even though it isn't a <table> — the list is a plain <ul> (see
-   .qv-debugger-list-item's doc comment), and adding a real single-column
-   table just for the header would be more markup for no benefit. */
-#qv-debugger-list-sort {
-    display: block;
-    width: 100%;
-    flex-shrink: 0;
-    text-align: left;
-    cursor: pointer;
-    user-select: none;
-    font-size: var(--text-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--color-surface-700-300);
-    border: none;
-    border-bottom: 1px solid var(--color-surface-300-700);
-    background: none;
-    padding: 0.25rem 0.5rem 0.5rem;
-    margin-bottom: 0.25rem;
-}
-
-#qv-debugger-list-sort:hover {
-    color: var(--color-surface-900-100);
-}
-
-#qv-debugger-list-items {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-}
-
-/* #qv-debugger-detail is a flex column so the override panel / walkthrough
-   Run controls (.qv-debugger-footer) can be pinned below the table/step
-   list instead of scrolling away with it — see renderDebuggerAttributesDetail's
-   doc comment for why (a long inherited-attribute table used to push the
-   Apply button off the bottom of the visible area). Both panes fill
-   whatever height #qv-debugger-panes ends up with (flex:1 in the card's
-   column, which itself fills the JS-applied dialog height) rather than a
-   fixed rem value, so resizing the dialog actually grows/shrinks them. */
-#qv-debugger-detail {
-    display: flex;
-    flex-direction: column;
-    /* A touch of breathing room from the splitter — #qv-debugger-splitter's
-       negative inline margin (below) pulls its neighbours in to enlarge its
-       grab target, which otherwise left this pane's content (search input,
-       table) hugging the splitter's line with almost no visual gap. */
-    padding-left: 0.5rem;
-}
-
-.qv-debugger-scroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    /* The attribute table's colgroup gives Attribute/Value fixed pixel
-       widths (renderDebuggerAttributesDetail in wasm-player.js). Without
-       overflow-x here, a container narrower than those widths combined
-       (routine once the object list eats into a narrow dialog on mobile —
-       see the max-width:767px block below) squeezes the unsized Source
-       column down toward 0 width instead; overflow-wrap:break-word then
-       wraps its text one character per line, which can inflate that cell —
-       and with it the whole row, since row height tracks the tallest cell —
-       to hundreds of pixels for nothing longer than a normal script/value
-       string. Letting the table keep its intended widths and scroll
-       horizontally instead avoids that entirely. */
-    overflow-x: auto;
-}
-
-.qv-debugger-footer {
-    flex-shrink: 0;
-    border-top: 1px solid var(--color-surface-300-700);
-    padding-top: 0.75rem;
-    margin-top: 0.75rem;
-}
-
-/* Below this width, the dialog is too narrow to fit #qv-debugger-list's
-   default 192px alongside a usable detail pane and still leave the
-   attribute table room to breathe (192px list + the table's own
-   100px/140px/100px-min Attribute/Value/Source columns needs ~450px for the
-   panes alone, plus the card's own padding) — stack list-above-detail
-   instead of the side-by-side splitter layout so each gets the dialog's
-   full width. A *container* query against #qv-debugger-card (see its
-   container-type/-name above), not a @media viewport query — the dialog is
-   independently movable/resizable (wireDebuggerMoveResize), so its own
-   current width is what actually determines whether the side-by-side
-   layout still fits, regardless of how wide the browser window is. 640px
-   is comfortably above DEBUGGER_MIN_WIDTH (480px, wasm-player.js) so the
-   dialog's user-resizable floor always gets the stacked layout too. */
-@container qv-debugger-card (max-width: 640px) {
-    #qv-debugger-panes {
-        flex-direction: column;
-    }
-
-    /* Overrides wireDebuggerSplitter's inline width (set once in
-       ensureDebuggerWired, and again on every drag) — !important is the
-       only way to win against an inline style from a plain stylesheet
-       rule. The splitter's horizontal drag no longer applies once the two
-       panes are stacked rather than side-by-side, so it's hidden below. */
-    #qv-debugger-list {
-        width: 100% !important;
-        max-height: 40%;
-        flex-shrink: 0;
-    }
-
-    #qv-debugger-splitter {
-        display: none;
-    }
-
-    #qv-debugger-detail {
-        padding-left: 0;
-        padding-top: 0.75rem;
-    }
-}
-
-/* Left-hand object/walkthrough list — a plain selectable list (block rows
-   with a hover/selected background), not hyperlinks; it was previously
-   styled with Skeleton's .anchor class, which reads as a list of links
-   rather than a list of selectable items. */
-.qv-debugger-list-item {
-    display: block;
-    width: 100%;
-    text-align: left;
-    padding: 0.375rem 0.5rem;
-    border-radius: var(--radius-base);
-    font-size: var(--text-sm);
-}
-
-.qv-debugger-list-item:hover {
-    background: var(--color-surface-200-800);
-}
-
-/* .qv-debugger-list-item:hover above would otherwise win over the plain
-   .qv-debugger-row-selected background below (two classes + :hover beats one
-   class on specificity), pairing the selected item's light contrast-color
-   text with that hover's neutral grey background — hard to read. A slightly
-   darker shade of the same selected color keeps it readable and still gives
-   hover feedback that the row remains clickable. */
-.qv-debugger-list-item.qv-debugger-row-selected:hover {
-    background: var(--color-primary-800);
-}
-
-/* Skeleton's plain .input class (used elsewhere, e.g. #qv-saves-name-input)
-   renders with a transparent background and only a faint focus-ring-style
-   border — barely readable as an editable field against this dialog's card
-   background. Explicit border/background here instead of relying on that. */
-.qv-debugger-input {
-    border-radius: var(--radius-base);
-    width: 100%;
-    padding-block: var(--spacing);
-    padding-inline: calc(var(--spacing) * 3);
-    border: 1px solid var(--color-surface-300-700);
-    background-color: var(--color-surface-50-950);
-    color: inherit;
-}
-
-.qv-debugger-input:focus {
-    outline: 2px solid var(--color-primary-500);
-    outline-offset: -1px;
-}
-
-/* Attribute table — fixed layout with wrapping so a long Value/Source
-   (e.g. a list-valued attribute) can't push the table wider than the
-   dialog; an earlier version put the override input+button+hint in a 4th
-   table column and it never had room to render. Overriding now happens in
-   a single panel below the table instead (#qv-debugger-override), populated
-   for whichever row was last clicked. */
-.qv-debugger-table {
-    table-layout: fixed;
-    width: 100%;
-}
-
-.qv-debugger-table th,
-.qv-debugger-table td {
-    overflow-wrap: break-word;
-    /* Default (middle) vertical-align made a long wrapped Value visually
-       drag the same row's Attribute/Source cells down to stay centered
-       against it — top-aligning keeps the attribute name anchored to the
-       first line of its value regardless of how many lines it wraps to. */
-    vertical-align: top;
-}
-
-/* .qv-debugger-scroll (the table's wrapper) flex-grows to fill whatever
-   vertical space #qv-debugger-detail has, so an object with only one or two
-   attributes leaves a lot of empty space below the last row. Without a
-   per-row boundary that empty space reads as part of the row itself (a
-   single row looking implausibly "tall") rather than as blank area past the
-   end of the table — this border makes clear where each row actually ends. */
-.qv-debugger-table tbody td {
-    padding-block: 0.375rem;
-    border-bottom: 1px solid var(--color-surface-200-800);
-}
-
-/* Column headers weren't visually differentiated from the body rows —
-   Tailwind's preflight reset unsets <th>'s default bold weight, so with no
-   explicit styling a <thead> row just looks like another row of text. */
-.qv-debugger-table thead th {
-    position: relative;
-    text-align: left;
-    font-size: var(--text-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--color-surface-700-300);
-    border-bottom: 1px solid var(--color-surface-300-700);
-    padding-bottom: 0.5rem;
-}
-
-/* Resizable-column drag handle — sits on the right edge of a resizable
-   header (all but the last column; the last one just absorbs whatever width
-   is left over, see the <colgroup> built in renderDebuggerAttributesDetail).
-   Wider than its visible line for an easier grab target, same treatment as
-   #qv-debugger-splitter above. z-index keeps it grabbable over the header
-   text/sort-indicator it overlaps. */
-.qv-debugger-col-resize {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    right: -0.375rem;
-    width: 0.75rem;
-    cursor: col-resize;
-    touch-action: none;
-    z-index: 1;
-}
-
-.qv-debugger-col-resize:hover,
-.qv-debugger-col-resize.qv-debugger-dragging {
-    background: var(--color-primary-500);
-    opacity: 0.5;
-}
-
-#qv-debugger-detail [data-attr-row] {
-    cursor: pointer;
-}
-
-#qv-debugger-detail [data-sort-col] {
-    cursor: pointer;
-    user-select: none;
-    white-space: nowrap;
-}
-
-#qv-debugger-detail [data-sort-col]:hover {
-    color: var(--color-surface-900-100);
-}
-
-/* Marks a table row as an inherited attribute (from a type, not the object
-   itself) with a muted text color — deliberately *not* opacity, which used
-   to combine with .qv-debugger-row-selected's light contrast-color text and
-   blue background by fading both toward the card's background together,
-   leaving low-contrast light-grey-on-light-blue text once a row was both
-   inherited and selected. */
-.qv-debugger-row-inherited {
-    color: var(--color-surface-700-300);
-}
-
-/* Shared selected-row highlight — the left-hand list (.qv-debugger-list-item)
-   and the attribute table's rows (data-attr-row) both use this same class.
-   Declared after .qv-debugger-row-inherited so an inherited *and* selected
-   row's color still resolves to the readable contrast color, not the muted
-   one (same specificity — source order decides the tie). */
-/* Primary 700 rather than 500, whose light contrast colour falls short of AA. */
-.qv-debugger-row-selected {
-    background: var(--color-primary-700);
-    color: var(--color-primary-contrast-700);
-}
-
 /* Icons reference the inline sprite in index.html (a curated subset of Lucide's sprite,
    see scripts/build-icons.mjs) via <use>. Lucide's per-icon SVG files carry
    these presentation attributes on their own root <svg> — <symbol>/<use>
-   doesn't preserve that, so the consuming element needs them again here. */
-.qv-icon {
-    width: 1.25rem;
-    height: 1.25rem;
-    flex-shrink: 0;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+   doesn't preserve that, so the consuming element needs them again here. In a layer, because
+   the start screen reverts unlayered rules (see #qv-start's at the top). */
+@layer components {
+    .qv-icon {
+        width: 1.25rem;
+        height: 1.25rem;
+        flex-shrink: 0;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .qv-icon.qv-icon-sm {
+        width: 1rem;
+        height: 1rem;
+    }
 }
 
-.qv-icon.qv-icon-sm {
-    width: 1rem;
-    height: 1rem;
+/* Playing with a game controller (gamepad.js): its menu and button guide, dialogs like #qv-saves,
+   and the note shown when one connects. */
+:scope.qv-controller-dialog {
+    border: none;
+    border-radius: 0.75rem;
+    padding: 0;
+    max-width: 28rem;
+    width: 100%;
+}
+
+:scope.qv-controller-dialog::backdrop {
+    background: rgb(0 0 0 / 0.5);
+}
+
+:scope.qv-controller-dialog .card {
+    font-size: var(--text-base);
+}
+
+/* Two columns, the buttons and what they do, shared by every row (subgrid), so the rows line up
+   whether or not an action wraps onto a second line. */
+.qv-controller-help-list {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 0;
+}
+
+/* Each row is focusable, so a controller's shoulder buttons step through them and a screen reader
+   reads one at a time. */
+.qv-controller-help-list li {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    column-gap: 1.5rem;
+    align-items: baseline;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
+}
+
+.qv-controller-help-list li:focus-visible,
+.qv-controller-help-list li:focus {
+    outline: 2px solid var(--color-primary-500);
+    outline-offset: 1px;
+}
+
+.qv-controller-button {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+:scope#qv-controller-toast.hidden {
+    display: none;
+}
+
+:scope#qv-controller-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 1.5rem;
+    transform: translateX(-50%);
+    z-index: 1000;
+    max-width: calc(100% - 2rem);
 }

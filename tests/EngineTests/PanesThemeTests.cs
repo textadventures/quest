@@ -28,8 +28,8 @@ public class PanesThemeTests
         var driver = await GameDriver.LoadAsync(new GameData(Encoding.UTF8.GetBytes(aslx), "panestheme.aslx"));
         return driver.PlayerMock.Invocations
             .Where(i => i.Method.Name == nameof(IPlayer.RunScriptAsync)
-                        && (string)i.Arguments[0] == "QuestUI.setTokens")
-            .SelectMany(i => (IDictionary<string, string>)((object[])i.Arguments[1])[0])
+                        && (string)i.Arguments[0]! == "QuestUI.setTokens")
+            .SelectMany(i => (IDictionary<string, string>)((object[])i.Arguments[1]!)[0])
             .GroupBy(pair => pair.Key)
             .ToDictionary(group => group.Key, group => group.Last().Value);
     }
@@ -50,5 +50,7 @@ public class PanesThemeTests
 
         tokens["--qv-pane-fg"].ShouldBe("white");
         tokens["--qv-pane-bg"].ShouldBe("midnightblue");
+        // v2's pane buttons (when the game is played on v2 with ?ui=v2) take the text colour
+        tokens["--qv-pane-accent"].ShouldBe("white");
     }
 }

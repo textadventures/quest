@@ -4,6 +4,20 @@ sidebar:
   order: 4
 ---
 
+## CancelTimeout
+```quest
+CancelTimeout (string name)
+```
+
+Cancels a timeout set up with [SetTimeoutID](#settimeoutid), so its script doesn't run. Does nothing if there's no pending timeout with that name, for example because it has already run.
+
+## CancelTurnTimeout
+```quest
+CancelTurnTimeout (string name)
+```
+
+Cancels a timeout set up with [SetTurnTimeoutID](#setturntimeoutid), so its script doesn't run. Does nothing if there's no pending turn timeout with that name, for example because it has already run.
+
 ## DisableTimer
 ```quest
 DisableTimer (timer)
@@ -48,7 +62,7 @@ Pause (interval)
 
 Pauses for the given number of seconds, then carries on with the rest of the script.
 
-**Note:** Quest 5.5 stopped supporting this, because pausing tied up a real thread. Quest Viva suspends the script instead, so it works again in games marked as ASL version 600. It still raises an error in a game whose version is 550 to 580; change the game's version to 600 or later to use it, or use [SetTimeout](#settimeout).
+**Note:** Quest 5.5 stopped supporting this, because a pause blocked a real thread. Quest Viva suspends the script, so it works again in games with ASL version 600 or later. In a game with version 550 to 580, it still gives an error. To use it, change the game's version to 600 or later. Or use [SetTimeout](#settimeout).
 
 ## SetTimeout
 ```quest
@@ -80,7 +94,7 @@ SetTimeoutID (integer interval, string name){ script }
 
 Runs the specified script after the specified time interval.
 
-The name specifies the name of the timer to create. The anonymous version of this function is [SetTimeout](#settimeout).
+The name specifies the name of the timer to create. Cancel it before it runs with [CancelTimeout](#canceltimeout). If a timeout with the same name is still waiting, the new one replaces it. The name must not be used by any other timer or object. The anonymous version of this function is [SetTimeout](#settimeout).
 
 **Note:** This function is "non-blocking", and its script has no access to local variables. For a fuller discussion, see [Saving while a question is waiting](/howto/scripting/asking-the-player#saving-while-a-question-is-waiting).
 
@@ -147,7 +161,7 @@ SetTurnTimeoutID (integer turn count, string name){ script }
 
 Runs the specified script after the specified number of turns.
 
-The name specifies the name of the turnscript to create. The anonymous version of this function is [SetTurnTimeout](#setturntimeout).
+The name specifies the name of the turnscript to create. Cancel it before it runs with [CancelTurnTimeout](#cancelturntimeout). If a turn timeout with the same name is still waiting, the new one replaces it. The name must not be used by any other turnscript or object. The anonymous version of this function is [SetTurnTimeout](#setturntimeout).
 
 **Note:** This function is "non-blocking", and its script has no access to local variables. For a fuller discussion, see [Saving while a question is waiting](/howto/scripting/asking-the-player#saving-while-a-question-is-waiting).
 
@@ -158,4 +172,4 @@ SuppressTurnscripts ()
 
 Stops all turnscripts running for one turn.
 
-For more on turnscripts, see [here](/howto/time/time-turns-and-timers).
+For more about turn scripts, see [Time, turns and timers](/howto/time/time-turns-and-timers).

@@ -17,7 +17,7 @@ Node 24 or later runs the `.ts` files directly (type stripping), so there's no b
 
 ## Playing in the browser
 
-`play` above is the terminal. To play in the v2 UI, as players will, build WasmPlayer, which bundles this engine into `wwwroot/qv7/qv-engine.js`, and run its dev server. From the repository root:
+`play` above is the terminal. To play in the v2 UI, as players will, build WasmPlayer, which bundles this engine into `wwwroot/qv7/qv7-player.js`, and run its dev server. From the repository root:
 
 ```bash
 (cd src/WasmPlayer && npm ci)
@@ -27,7 +27,7 @@ node src/WasmPlayer/dev-server.mjs
 
 Then open http://localhost:5175/?url=/qv7-examples/cloak-of-darkness.qvg, or `two-keys.qvg` for the game that shows the panes and the parser's questions. The dev server packages `examples/<name>/` as a `.qvg` on each request, so a change to an example shows when you reload. Rebuild WasmPlayer after changing the engine or Core.
 
-If port 5175 is taken, set another: `WASM_PLAYER_PORT=5185 node src/WasmPlayer/dev-server.mjs`. If the page doesn't show your changes after a rebuild, `dotnet build --no-incremental` copies the bundle again.
+If port 5175 is taken, set another: `WASM_PLAYER_PORT=5185 node src/WasmPlayer/dev-server.mjs`.
 
 ## Why `src/qv7`
 
@@ -43,7 +43,7 @@ The engine is shared by every host that will run QV7 games (the player, `qv` and
 - `examples/cloak-of-darkness/`: the game, exactly as written in [docs/qv7/syntax.md](../../docs/qv7/syntax.md).
 - `examples/two-keys/`: a small game for testing the parser's questions and hooks.
 - `src/bench.ts`: how long a turn takes (`node src/bench.ts`).
-- `src/package.ts`: `.qvg` packages (`node src/cli.ts publish <folder>` makes one), and `src/browser.ts`: the engine in the browser. WasmPlayer bundles it into `wwwroot/qv7/qv-engine.js` and loads it for QV7 games instead of the .NET runtime. To play Cloak of Darkness there, run `node src/WasmPlayer/dev-server.mjs` and open `http://localhost:5175/?url=/qv7-examples/cloak-of-darkness.qvg`.
+- `src/package.ts`: `.qvg` packages (`node src/cli.ts publish <folder>` makes one), and `src/browser.ts`: the engine in the browser. WasmPlayer bundles it into `wwwroot/qv7/qv7-player.js` and loads it for QV7 games instead of the .NET runtime. To play Cloak of Darkness there, run `node src/WasmPlayer/dev-server.mjs` and open `http://localhost:5175/?url=/qv7-examples/cloak-of-darkness.qvg`.
 - `src/node.ts`: reading games and Core from disk, for Node. The rest of the engine doesn't touch the file system.
 
-The transcripts in `test/transcripts/` were checked line by line against the C# engine playing `site/public/examples/cloak_of_darkness.aslx` (see `test/cloak.test.ts`).
+The transcripts in `test/transcripts/` were checked line by line against the C# engine playing the original game, kept in `test/original/` (see `test/cloak.test.ts`).

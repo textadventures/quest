@@ -1,0 +1,20 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- A game whose transcript is on from the start, so InitInterface turns it on without the
+       player ever naming it (wasmplayer/transcript-from-start.spec.mjs, #3502). -->
+  <game name="TranscriptFromStartTest">
+    <savetranscript />
+  </game>
+
+  <object name="room">
+    <inherit name="editor_room" />
+    <description>A recorded room.</description>
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+  </object>
+
+</asl>

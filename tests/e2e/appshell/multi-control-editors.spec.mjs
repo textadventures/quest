@@ -62,10 +62,10 @@ test('multi-control-editors', async ({ baseURL }) => {
         page.on('console', msg => { if (msg.type() === 'error') console.log('[console.error]', msg.text()); });
 
         await page.goto(`${baseUrl}/open`);
-        await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+        await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Multi Control Editors Test ${Date.now()}`);
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('button:has-text("Create local draft")');
+        await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="Add element"]', { timeout: 30000 });
         console.log('PASS: local draft created and opened in the editor');
 

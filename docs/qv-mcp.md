@@ -26,8 +26,9 @@ Each response also ends with what a browser player sees beside the text:
 
 - When the game shows its compass, the exits that would be lit, such as `[Exits: north, south, up]`. Many games leave exits out of their room descriptions because the compass shows them, so without this an agent has to guess directions.
 - When the game shows its side panes and has a status pane, its lines, such as `[Status: Score: 2 | Health: 100%]`.
+- When the game shows its side panes, each of its own object panes (`AddObjectPane`) that has anything in it, by its title, such as `[Hold-all: comb, lamp]`. A game may hide a hold-all's objects from the inventory, so without this an agent can't see what's in it. A pane the game has hidden with `SetPaneVisible` is left out.
 
-`--text-only` leaves both out, for a game played purely from its text.
+`--text-only` leaves them all out, for a game played purely from its text.
 
 ### Debug tools
 
@@ -64,4 +65,4 @@ From a quest checkout without the tool installed, build it with `dotnet build sr
 
 For a programmatic harness rather than an agent, `qv serve` ([qv-serve.md](qv-serve.md)) exposes the same operations over plain JSON lines.
 
-Tools for fixing and writing games, not just playing them, are planned in [qv-editing.md](qv-editing.md).
+Tools for fixing and writing games, not just playing them, came from the plan in [qv-editing.md](archive/qv-editing.md).

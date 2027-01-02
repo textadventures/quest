@@ -3,6 +3,32 @@
     JS.QuestUI.map.setScale(scale)
   </function>
 
+  <!-- How far the map is zoomed in: 1 is the size game.mapscale gives, 2 twice that (#3203).
+       The player can still zoom in and out from there. Kept in game.mapzoom, so a saved game
+       starts at it, and calling it again zooms back even if game.mapzoom hasn't changed. -->
+  <function name="Grid_SetZoom" parameters="zoom">
+    game.mapzoom = zoom
+    JS.QuestUI.map.setZoom(zoom)
+  </function>
+
+  <!-- The game's background picture for the map (#3205): game.mapbackgroundimage, drawn under
+       the rooms on level game.mapbackgroundlevel, stretched over the rectangle game.mapbackgroundx,
+       game.mapbackgroundy, game.mapbackgroundwidth and game.mapbackgroundheight. They are grid
+       squares from the top-left corner of the room the player starts in, as the editor's map has
+       them. The map keeps it until it is drawn again, so clearing the map doesn't take it away.
+       With no picture, it takes away the one there was. -->
+  <function name="Grid_DrawBackground">
+    <![CDATA[
+      image = ""
+      if (HasString(game, "mapbackgroundimage")) {
+        if (LengthOf(game.mapbackgroundimage) > 0) {
+          image = GetFileURL(game.mapbackgroundimage)
+        }
+      }
+      JS.QuestUI.map.setBackground(image, game.mapbackgroundx, game.mapbackgroundy, game.mapbackgroundwidth, game.mapbackgroundheight, game.mapbackgroundlevel)
+    ]]>
+  </function>
+
   <function name="Grid_CalculateMapCoordinates" parameters="room, playerobject">
     <![CDATA[
       // The walk below only places rooms reached through an exit from a room that's already placed.
@@ -186,8 +212,18 @@
     player_y = Grid_GetGridCoordinateForPlayer(game.pov, room, "y") + room.grid_length/2.0
     player_z = Grid_GetGridCoordinateForPlayer(game.pov, room, "z")
 
-    // Grid_DrawPlayer(x, y, z, radius, border, borderWidth, fill)
-    JS.QuestUI.map.drawPlayer(player_x, player_y, player_z, 5, "black", 2, "yellow")
+    // The player's picture (#3204) goes last, as the URL to draw it from and its size in pixels,
+    // drawn in place of the dot. With "" the dot is drawn, as it always was.
+    image = ""
+    if (HasString(game, "mapplayerimage")) {
+      if (LengthOf(game.mapplayerimage) > 0) {
+        image = GetFileURL(game.mapplayerimage)
+      }
+    }
+    // Grid_DrawPlayer(x, y, z, radius, border, borderWidth, fill, image, imageSize)
+    JS.QuestUI.map.drawPlayer(player_x, player_y, player_z, 5, "black", 2, "yellow", image, 24)
+    // The level a game's drawing goes on while the custom layer is hidden (#3124)
+    game.grid_level = player_z
   </function>
 
   <function name="Grid_DrawRoom" parameters="room, redraw, playerobject">
@@ -216,7 +252,8 @@
 
           foreach (exit, AllExits()) {
             if (exit.grid_render and exit.parent = room and exit.grid_length > 0) {
-              Grid_DrawLine (Grid_GetGridCoordinateForPlayer(game.pov, exit, "x"), Grid_GetGridCoordinateForPlayer(game.pov, exit, "y"), Grid_GetGridCoordinateForPlayer(game.pov, exit, "end_x"), Grid_GetGridCoordinateForPlayer(game.pov, exit, "end_y"), game.mapexitcolour, game.mapexitwidth)
+              // Not Grid_DrawLine, which records a game's own drawing to redraw after loading (#3124)
+              JS.QuestUI.map.drawLine (Grid_GetGridCoordinateForPlayer(game.pov, exit, "x"), Grid_GetGridCoordinateForPlayer(game.pov, exit, "y"), Grid_GetGridCoordinateForPlayer(game.pov, exit, "end_x"), Grid_GetGridCoordinateForPlayer(game.pov, exit, "end_y"), game.mapexitcolour, game.mapexitwidth)
             }
           }
 
@@ -228,27 +265,88 @@
 
   <function name="Grid_ShowCustomLayer" parameters="visible">
     if (visible) {
+      game.grid_customlayer = true
       JS.QuestUI.map.showCustomLayer(true)
     }
     else {
+      game.grid_customlayer = false
       JS.QuestUI.map.showCustomLayer(false)
     }
   </function>
 
   <function name="Grid_ClearCustomLayer">
     JS.QuestUI.map.clearCustomLayer()
+    Grid_ForgetDrawings (true)
+  </function>
+
+  <function name="Grid_ClearAllLayers">
+    // The rooms and what the game drew on the map's levels, but not the custom layer
+    JS.QuestUI.map.clearAllLayers()
+    Grid_ForgetDrawings (false)
   </function>
 
   <function name="Grid_DrawLine" parameters="x1, y1, x2, y2, border, borderWidth">
     JS.QuestUI.map.drawLine(x1, y1, x2, y2, border, borderWidth)
+    Grid_RecordDrawing ("drawLine", "", null, Grid_DrawingArgs(6, x1, y1, x2, y2, border, borderWidth))
+  </function>
+
+  <function name="Grid_DrawLineWithId" parameters="id, x1, y1, x2, y2, border, borderWidth">
+    JS.QuestUI.map.drawLine(x1, y1, x2, y2, border, borderWidth, id)
+    Grid_RecordDrawing ("drawLine", "objects", id, Grid_DrawingArgs(6, x1, y1, x2, y2, border, borderWidth))
   </function>
 
   <function name="Grid_DrawArrow" parameters="id, x1, y1, x2, y2, border, borderWidth">
     JS.QuestUI.map.drawArrow(id, x1, y1, x2, y2, border, borderWidth)
+    Grid_RecordDrawing ("drawArrow", "objects", id, Grid_DrawingArgs(6, x1, y1, x2, y2, border, borderWidth))
+  </function>
+
+  <function name="Grid_DrawArrowBetweenRooms" parameters="id, from, to, border, borderWidth">
+    // From the middle of one room to the middle of the other (#3128)
+    fromcoordinates = Grid_FindRoomCoordinates(from)
+    if (fromcoordinates = null) {
+      error (Grid_RoomNotOnMapMessage(from))
+    }
+    tocoordinates = Grid_FindRoomCoordinates(to)
+    if (tocoordinates = null) {
+      error (Grid_RoomNotOnMapMessage(to))
+    }
+    x1 = DictionaryItem(fromcoordinates, "x") + from.grid_width/2.0
+    y1 = DictionaryItem(fromcoordinates, "y") + from.grid_length/2.0
+    x2 = DictionaryItem(tocoordinates, "x") + to.grid_width/2.0
+    y2 = DictionaryItem(tocoordinates, "y") + to.grid_length/2.0
+    Grid_DrawArrow (id, x1, y1, x2, y2, border, borderWidth)
   </function>
 
   <function name="Grid_DrawGridLines" parameters="x1, y1, x2, y2, border">
     JS.QuestUI.map.drawGridLines(x1, y1, x2, y2, border)
+    Grid_RecordDrawing ("drawGridLines", "", null, Grid_DrawingArgs(5, x1, y1, x2, y2, border, null))
+  </function>
+
+  <function name="Grid_DrawGridLinesWithId" parameters="id, x1, y1, x2, y2, border">
+    JS.QuestUI.map.drawGridLines(x1, y1, x2, y2, border, id)
+    Grid_RecordDrawing ("drawGridLines", "objects", id, Grid_DrawingArgs(5, x1, y1, x2, y2, border, null))
+  </function>
+
+  <function name="Grid_RemoveDrawing" parameters="id">
+    <![CDATA[
+      // Whatever has the ID, of any kind, as the map removes it (#3127)
+      JS.QuestUI.map.removeDrawing(id)
+      if (HasAttribute(game, "grid_drawings")) {
+        key = ToString(id)
+        kept = NewList()
+        foreach (drawing, game.grid_drawings) {
+          if (DictionaryContains(drawing, "id")) {
+            if (DictionaryItem(drawing, "id") <> key) {
+              list add (kept, drawing)
+            }
+          }
+          else {
+            list add (kept, drawing)
+          }
+        }
+        game.grid_drawings = kept
+      }
+    ]]>
   </function>
 
   <function name="Grid_SetCentre" parameters="x, y">
@@ -257,26 +355,221 @@
 
   <function name="Grid_DrawSquare" parameters="id, x, y, width, height, text, fill">
     JS.QuestUI.map.drawSquare(id, x, y, width, height, text, fill)
+    Grid_RecordDrawing ("drawSquare", "objects", id, Grid_DrawingArgs(6, x, y, width, height, text, fill))
   </function>
 
   <function name="Grid_LoadSvg" parameters="data, id">
     JS.QuestUI.map.loadSvg(data, id)
+    // Kept for redrawing after loading a saved game (#3124), by ID, as the map keeps them
+    if (not HasAttribute(game, "grid_svgs")) {
+      game.grid_svgs = NewDictionary()
+    }
+    key = ToString(id)
+    if (DictionaryContains(game.grid_svgs, key)) {
+      dictionary remove (game.grid_svgs, key)
+    }
+    dictionary add (game.grid_svgs, key, data)
   </function>
 
   <function name="Grid_DrawSvg" parameters="id, symbolid, x, y, width, height">
     JS.QuestUI.map.drawSvg(id, symbolid, x, y, width, height)
+    Grid_RecordDrawing ("drawSvg", "svg", id, Grid_DrawingArgs(5, symbolid, x, y, width, height, null))
   </function>
 
   <function name="Grid_DrawImage" parameters="id, url, x, y, width, height">
     JS.QuestUI.map.drawImage(id, url, x, y, width, height)
+    Grid_RecordDrawing ("drawImage", "images", id, Grid_DrawingArgs(5, url, x, y, width, height, null))
   </function>
 
   <function name="Grid_AddNewShapePoint" parameters="x, y">
     JS.QuestUI.map.addShapePoint(x, y)
+    // The next Grid_DrawShape records these with the shape (#3124)
+    if (not HasAttribute(game, "grid_shapepoints")) {
+      game.grid_shapepoints = NewList()
+    }
+    list add (game.grid_shapepoints, x)
+    list add (game.grid_shapepoints, y)
   </function>
 
   <function name="Grid_DrawShape" parameters="id, border, fill, opacity">
     JS.QuestUI.map.drawShape(id, border, fill, opacity)
+    args = Grid_DrawingArgs(3, border, fill, opacity, null, null, null)
+    if (HasAttribute(game, "grid_shapepoints")) {
+      list add (args, game.grid_shapepoints)
+    }
+    else {
+      list add (args, NewList())
+    }
+    game.grid_shapepoints = NewList()
+    Grid_RecordDrawing ("drawShape", "objects", id, args)
+  </function>
+
+  <!--
+    A game's drawings are recorded in game.grid_drawings, so loading a saved game can draw them
+    again (#3124): each one a dictionary with the map call ("call"), its arguments after the ID
+    ("args"), its ID and the kind of ID it is ("id" and "kind", for drawings with an ID, since a
+    drawing replaces an earlier one of the same kind with the same ID), and the layer it went on:
+    "custom" if the custom layer was showing, or otherwise level "z", the level of the player's
+    room. game.grid_svgs keeps Grid_LoadSvg's SVGs by ID.
+  -->
+  <function name="Grid_DrawingArgs" parameters="count, a1, a2, a3, a4, a5, a6" type="list">
+    <![CDATA[
+      // The first count of them, with "" for null, which a saved list would leave out
+      args = NewList()
+      values = NewList()
+      list add (values, a1)
+      list add (values, a2)
+      list add (values, a3)
+      list add (values, a4)
+      list add (values, a5)
+      list add (values, a6)
+      i = 0
+      while (i < count) {
+        value = ListItem(values, i)
+        if (value = null) {
+          value = ""
+        }
+        list add (args, value)
+        i = i + 1
+      }
+      return (args)
+    ]]>
+  </function>
+
+  <function name="Grid_RecordDrawing" parameters="call, kind, id, args">
+    <![CDATA[
+      if (not HasAttribute(game, "grid_drawings")) {
+        game.grid_drawings = NewList()
+      }
+      drawing = NewDictionary()
+      dictionary add (drawing, "call", call)
+      dictionary add (drawing, "args", args)
+      if (kind <> "") {
+        key = ToString(id)
+        dictionary add (drawing, "kind", kind)
+        dictionary add (drawing, "id", key)
+        replaced = null
+        foreach (earlier, game.grid_drawings) {
+          if (DictionaryContains(earlier, "kind")) {
+            if (DictionaryItem(earlier, "kind") = kind and DictionaryItem(earlier, "id") = key) {
+              replaced = earlier
+            }
+          }
+        }
+        if (replaced <> null) {
+          list remove (game.grid_drawings, replaced)
+        }
+      }
+      if (GetBoolean(game, "grid_customlayer")) {
+        dictionary add (drawing, "custom", true)
+      }
+      else {
+        dictionary add (drawing, "custom", false)
+        if (HasAttribute(game, "grid_level")) {
+          dictionary add (drawing, "z", game.grid_level)
+        }
+        else {
+          dictionary add (drawing, "z", 0.0)
+        }
+      }
+      list add (game.grid_drawings, drawing)
+    ]]>
+  </function>
+
+  <function name="Grid_ForgetDrawings" parameters="custom">
+    <![CDATA[
+      // Forgets the custom layer's drawings, or the levels'
+      if (HasAttribute(game, "grid_drawings")) {
+        kept = NewList()
+        foreach (drawing, game.grid_drawings) {
+          if (DictionaryItem(drawing, "custom") <> custom) {
+            list add (kept, drawing)
+          }
+        }
+        game.grid_drawings = kept
+      }
+    ]]>
+  </function>
+
+  <function name="Grid_ReplayDrawings">
+    <![CDATA[
+      // Draws a saved game's drawings again (#3124), each on the layer it went on
+      if (HasAttribute(game, "grid_svgs")) {
+        foreach (key, game.grid_svgs) {
+          JS.QuestUI.map.loadSvg(DictionaryItem(game.grid_svgs, key), key)
+        }
+      }
+      if (HasAttribute(game, "grid_drawings")) {
+        custom = false
+        JS.QuestUI.map.showCustomLayer(false)
+        foreach (drawing, game.grid_drawings) {
+          if (DictionaryItem(drawing, "custom")) {
+            if (not custom) {
+              custom = true
+              JS.QuestUI.map.showCustomLayer(true)
+            }
+          }
+          else {
+            if (custom) {
+              custom = false
+              JS.QuestUI.map.showCustomLayer(false)
+            }
+            JS.QuestUI.map.setLevel(DictionaryItem(drawing, "z"))
+          }
+          Grid_ReplayDrawing (drawing)
+        }
+      }
+      JS.QuestUI.map.showCustomLayer(GetBoolean(game, "grid_customlayer"))
+    ]]>
+  </function>
+
+  <function name="Grid_ReplayDrawing" parameters="drawing">
+    <![CDATA[
+      a = DictionaryItem(drawing, "args")
+      id = null
+      if (DictionaryContains(drawing, "id")) {
+        id = DictionaryItem(drawing, "id")
+      }
+      switch (DictionaryItem(drawing, "call")) {
+        case ("drawLine") {
+          if (id = null) {
+            JS.QuestUI.map.drawLine(ListItem(a, 0), ListItem(a, 1), ListItem(a, 2), ListItem(a, 3), ListItem(a, 4), ListItem(a, 5))
+          }
+          else {
+            JS.QuestUI.map.drawLine(ListItem(a, 0), ListItem(a, 1), ListItem(a, 2), ListItem(a, 3), ListItem(a, 4), ListItem(a, 5), id)
+          }
+        }
+        case ("drawArrow") {
+          JS.QuestUI.map.drawArrow(id, ListItem(a, 0), ListItem(a, 1), ListItem(a, 2), ListItem(a, 3), ListItem(a, 4), ListItem(a, 5))
+        }
+        case ("drawGridLines") {
+          if (id = null) {
+            JS.QuestUI.map.drawGridLines(ListItem(a, 0), ListItem(a, 1), ListItem(a, 2), ListItem(a, 3), ListItem(a, 4))
+          }
+          else {
+            JS.QuestUI.map.drawGridLines(ListItem(a, 0), ListItem(a, 1), ListItem(a, 2), ListItem(a, 3), ListItem(a, 4), id)
+          }
+        }
+        case ("drawSquare") {
+          JS.QuestUI.map.drawSquare(id, ListItem(a, 0), ListItem(a, 1), ListItem(a, 2), ListItem(a, 3), ListItem(a, 4), ListItem(a, 5))
+        }
+        case ("drawSvg") {
+          JS.QuestUI.map.drawSvg(id, ListItem(a, 0), ListItem(a, 1), ListItem(a, 2), ListItem(a, 3), ListItem(a, 4))
+        }
+        case ("drawImage") {
+          JS.QuestUI.map.drawImage(id, ListItem(a, 0), ListItem(a, 1), ListItem(a, 2), ListItem(a, 3), ListItem(a, 4))
+        }
+        case ("drawShape") {
+          points = ListItem(a, 3)
+          i = 0
+          while (i + 1 < ListCount(points)) {
+            JS.QuestUI.map.addShapePoint(ListItem(points, i), ListItem(points, i + 1))
+            i = i + 2
+          }
+          JS.QuestUI.map.drawShape(id, ListItem(a, 0), ListItem(a, 1), ListItem(a, 2))
+        }
+      }
+    ]]>
   </function>
 
   <function name="JS_GridSquareClick" parameters="parameterstring">
@@ -359,6 +652,142 @@
       dictionary add (coordinatedata, room.name, NewDictionary())
     }
     return (DictionaryItem(coordinatedata, room.name))
+  </function>
+
+  <!--
+    Where a room is on the map, in grid squares, for drawing on it (#3128): the top-left corner of
+    its box, or its middle. A room the player hasn't reached yet is worked out the way the map
+    will place it, through the exits from the rooms already on it.
+  -->
+  <function name="Grid_GetRoomX" parameters="room" type="double">
+    coordinates = Grid_FindRoomCoordinates(room)
+    if (coordinates = null) {
+      error (Grid_RoomNotOnMapMessage(room))
+    }
+    return (DictionaryItem(coordinates, "x"))
+  </function>
+
+  <function name="Grid_GetRoomY" parameters="room" type="double">
+    coordinates = Grid_FindRoomCoordinates(room)
+    if (coordinates = null) {
+      error (Grid_RoomNotOnMapMessage(room))
+    }
+    return (DictionaryItem(coordinates, "y"))
+  </function>
+
+  <function name="Grid_GetRoomCentreX" parameters="room" type="double">
+    coordinates = Grid_FindRoomCoordinates(room)
+    if (coordinates = null) {
+      error (Grid_RoomNotOnMapMessage(room))
+    }
+    return (DictionaryItem(coordinates, "x") + room.grid_width/2.0)
+  </function>
+
+  <function name="Grid_GetRoomCentreY" parameters="room" type="double">
+    coordinates = Grid_FindRoomCoordinates(room)
+    if (coordinates = null) {
+      error (Grid_RoomNotOnMapMessage(room))
+    }
+    return (DictionaryItem(coordinates, "y") + room.grid_length/2.0)
+  </function>
+
+  <!--
+    Each function above raises the error itself: a function that fails returns null to whatever
+    called it, which would carry on and fail again, less helpfully.
+  -->
+  <function name="Grid_RoomNotOnMapMessage" parameters="room" type="string">
+    if (room = null) {
+      return ("Can't find where a room is on the map, as no room was given")
+    }
+    return ("Can't find where " + room.name + " is on the map, as no exit leads to it from a room that's on the map")
+  </function>
+
+  <function name="Grid_FindRoomCoordinates" parameters="room" type="dictionary">
+    <![CDATA[
+      // The room's coordinates for game.pov, or null if no exit leads to it from a room on the map
+      if (room = null) {
+        return (null)
+      }
+      coordinatedata = Grid_GetPlayerCoordinateDictionary(game.pov)
+      if (DictionaryContains(coordinatedata, room.name)) {
+        coordinates = DictionaryItem(coordinatedata, room.name)
+        if (DictionaryContains(coordinates, "x") and DictionaryContains(coordinates, "y") and DictionaryContains(coordinates, "z")) {
+          return (coordinates)
+        }
+      }
+
+      // Not on the map yet, so carry on placing rooms through exits, as the player would, from
+      // the rooms on the map the player hasn't been to. This places them on a copy of the
+      // player's coordinates, held by the game object for Grid_CalculateMapCoordinates, so the
+      // map itself doesn't change.
+      copy = NewDictionary()
+      frontier = NewObjectList()
+      foreach (key, coordinatedata) {
+        item = DictionaryItem(coordinatedata, key)
+        if (DictionaryContains(item, "x") and DictionaryContains(item, "y") and DictionaryContains(item, "z")) {
+          itemcopy = NewDictionary()
+          dictionary add (itemcopy, "x", DictionaryItem(item, "x"))
+          dictionary add (itemcopy, "y", DictionaryItem(item, "y"))
+          dictionary add (itemcopy, "z", DictionaryItem(item, "z"))
+          dictionary add (copy, key, itemcopy)
+          visited = false
+          if (DictionaryContains(item, "grid_isdrawn")) {
+            visited = DictionaryItem(item, "grid_isdrawn")
+          }
+          if (not visited) {
+            obj = GetObject(key)
+            if (obj <> null) {
+              list add (frontier, obj)
+            }
+          }
+        }
+      }
+
+      // Placing rooms also marks them and their exits to be drawn, so put that back afterwards
+      renders = NewDictionary()
+      foreach (obj, ListCombine(AllObjects(), AllExits())) {
+        dictionary add (renders, obj.name, GetBoolean(obj, "grid_render"))
+      }
+
+      game.grid_coordinates = copy
+      // The attribute holds its own copy of the dictionary
+      copy = game.grid_coordinates
+      result = null
+      done = NewObjectList()
+      while (result = null and ListCount(frontier) > 0) {
+        next = ObjectListItem(frontier, 0)
+        list remove (frontier, next)
+        if (not ListContains(done, next)) {
+          list add (done, next)
+          Grid_CalculateMapCoordinates (next, game)
+          if (DictionaryContains(copy, room.name)) {
+            placed = DictionaryItem(copy, room.name)
+            if (DictionaryContains(placed, "z")) {
+              result = placed
+            }
+          }
+          foreach (exit, AllExits()) {
+            if (exit.parent = next and exit.to <> null and not GetBoolean(exit, "lookonly")) {
+              if (not ListContains(done, exit.to)) {
+                list add (frontier, exit.to)
+              }
+            }
+          }
+        }
+      }
+      game.grid_coordinates = null
+
+      foreach (obj, ListCombine(AllObjects(), AllExits())) {
+        if (DictionaryContains(renders, obj.name)) {
+          render = DictionaryItem(renders, obj.name)
+          if (GetBoolean(obj, "grid_render") <> render) {
+            obj.grid_render = render
+          }
+        }
+      }
+
+      return (result)
+    ]]>
   </function>
 
   <function name="MergePOVCoordinates">

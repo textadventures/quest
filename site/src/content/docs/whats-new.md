@@ -8,11 +8,168 @@ sidebar:
 
 This page summarises what has changed in each Quest Viva release. If you're coming from Quest 5, start with [Quest Viva 6.0](#quest-viva-60), which covers everything that changed since then. If you're new to Quest Viva, you don't need any of this - start with the [Introduction](/intro) instead.
 
+## Quest Viva 6.3
+
+### Giving only what you're carrying
+
+The player can now only give something to a character if they're carrying it. Before, `GIVE FLOWERS TO SUSAN` worked even if the flowers were still on the ground. Now the player gets "You are not carrying them.", just as they do with DROP and PUT. If your game relies on giving things that the player isn't carrying, check those parts before you publish it again. Games you've already published don't change. See [USE and GIVE](/howto/commands/two-objects#use-and-give).
+
+## Quest Viva 6.2
+
+### A map of your rooms in the editor
+
+The editor can now show a map of all your rooms as you write, laid out from their exits just as the player's map would be, whether or not you've turned the map on for players. Click the map button in the toolbar. Clicking a room on the map selects it, and selecting a room in the tree shows it on the map. The map also points out exits that disagree with the layout and rooms drawn on top of each other, so you can fix them without playing the game to find them. An exit and the exit back that don't match can be put right with one click, and changing an exit's length on its _Map_ tab now changes the exit back to match. You can add rooms and exits on the map too: select a room and click a **+** beside it, or drag one onto another room to connect them. The map can go above the properties' tabs instead of beside them, which suits long, flat maps, and it shows what's in each room, so you can see at a glance where things are. A new game opens with the map showing, and each game remembers whether you left it open. An eye at the top of the map shows whether players see a map, and turns it on for them with one click. See [Seeing the map in the editor](/howto/rooms/map#seeing-the-map-in-the-editor) and [Adding rooms and exits on the map](/howto/rooms/map#adding-rooms-and-exits-on-the-map).
+
+Deleting an exit from the tree now offers to delete the exit back too, as the room's _Exits_ tab already did. And when you create an exit on the _Exits_ tab, it can lead to a new room, made there and then with the exit back. See [Exits](/howto/rooms/exits).
+
+### The Preview beside the editor
+
+Preview now plays your game in a pane beside the properties, in the editor and the desktop app, so you can change something and try it straight away without switching tabs. Restart in the Preview always picks up your latest changes. If you'd rather play in a tab of your own, it's in the menu beside the Preview button.
+
+**Replay to here** saves playing the same moves again after every fix. It starts the game again with your changes and plays back everything you did, with the same random numbers, then points out the first turn whose output changed. To keep what you played, click **Save as walkthrough**, and it becomes a walkthrough that plays the same way, timers included. And after a walkthrough's **Play**, **Replay to here** plays the walkthrough again and then what you played after it, so a walkthrough can take you quickly to the part of the game you're working on. See [Testing in the Preview](/howto/testing/preview).
+
+Walkthroughs can now remember what the game printed. Click **Accept new output** after a walkthrough's **Play**, and each later **Play** points out the first step whose output changed, so you catch changes you didn't mean without writing an assertion for each one. `qv walkthrough` checks the output too, and `qv walkthrough --accept` keeps the new output. See [Checking the output](/howto/testing/walkthroughs#checking-the-output).
+
+To try something different partway through a walkthrough, click **Branch from here** on one of its steps. The steps after it move into a sub-walkthrough, and you get a new, empty branch to record into. Your walkthroughs become a tree of the ways through your game. See [Branching from a step](/howto/testing/walkthroughs#branching-from-a-step).
+
+The Debugger now opens below the editor, across the whole window, instead of over the game in the Preview. It still updates after every turn, and its "Show in editor" button takes you from an object in the running game to the same object in the editor. See [Debugging your game](/howto/testing/debugging).
+
+### Finding where an error happened
+
+When a script goes wrong in the Preview, the error now says where it happened: the element and attribute that the script is in, and the statement that failed. If another of your scripts called it, the error names that one too. Click **Show in editor** to go straight to the script. The Debugger also has a new _Errors_ tab, which lists the errors since the game started. In a published game, players still only see the error itself. See [Reading error messages](/howto/testing/debugging#reading-error-messages) and [Listing errors](/howto/testing/debugging#listing-errors).
+
+### Knowing whether a draft is backed up
+
+If your game is a local draft in the browser, the toolbar now shows **Not backed up** when you have changes that aren't in a backup. Click it to download one. The _Create_ tab shows when each draft was last backed up, and each backup has the date and time in its name, so you can tell which is the newest. The editor can also warn you when you close a game that isn't backed up. See [Local drafts in the browser](/howto/testing/backups#local-drafts-in-the-browser).
+
+### Drawing on the map by room
+
+Drawing on the map no longer means working out where rooms are from their sizes and exit lengths. Hover over a room on the editor's map to see where it is, in grid squares. In a script, `Grid_GetRoomX`, `Grid_GetRoomY`, `Grid_GetRoomCentreX` and `Grid_GetRoomCentreY` give a room's position, even for a room the player hasn't reached yet, and the new **Draw arrow between rooms** command draws an arrow from one room to another. See [Where a room is](/howto/rooms/map#where-a-room-is).
+
+Lines and grid lines can now be drawn with an ID, so a script can take away one drawing with the new **Remove drawing** command without clearing the rest. See [The custom drawing layer](/howto/rooms/map#the-custom-drawing-layer).
+
+### Pictures on the map
+
+The map can now look like a map of your own. Choose a **Background picture** to show under the rooms, such as a drawing of the whole area, and a **Picture for the player** to show in place of the dot. With a picture for each room too, you can make a map that's all pictures. You can also set the zoom that the map starts at. The settings are below the map's checkbox on the game's _Interface_ tab, and scripts can change the pictures during the game. See [A background picture](/howto/rooms/map#a-background-picture) and [A picture for the player](/howto/rooms/map#a-picture-for-the-player).
+
+### New gamebooks: try Squiffy
+
+For a new choice-based story, Quest Viva now points you to [Squiffy](https://squiffystory.com/), our tool for that kind of story, which maps your story as you write and spots dead ends and broken links. Choosing Gamebook in the New game dialog shows a note recommending it, and opening a gamebook in the editor shows a note, once, that Squiffy can [convert it](https://squiffystory.com/converting-from-quest/).
+
+Gamebook mode still works, and gamebooks keep playing and can still be edited and published, but it won't get new features. See [Creating a gamebook](/tutorial/gamebook/).
+
+### Putting the panes and the room description in order
+
+The panes on the game's _Interface_ tab and the lines of the automatic room description on the _Room Descriptions_ tab are now each a list that you drag into order. You can also move an item with its arrow buttons, or with Alt+↑ and Alt+↓. Untick an item to hide it.
+
+The list of panes replaces the separate options for hiding the compass, inventory and places and objects, showing the command pane and custom status pane, and putting status and compass above the inventory. It can put the panes in any order, and it can hide the Status pane too. The list of lines replaces typing a number from 0 to 4 for each line of the room description.
+
+Each line of the room description also has a button that puts a blank line after it, in place of the four "Put a newline after..." options. A preview at the top of the _Room Descriptions_ tab shows what the player sees on going into a room, so you can see what each option does as you change it.
+
+Games you've already made keep their panes and room descriptions exactly as they were. See [Panes](/customise/panes#the-standard-panes) and [Room description layout](/customise/look-and-feel#room-description-layout).
+
+### A pane that lists objects
+
+A pane of your own can now list objects as the Inventory pane does, each with its verb buttons, such as what's in the player's hold-all. Use the new "Add a pane that lists objects" script command, or `AddObjectPane`, and give it a function that returns the objects. The pane keeps up by itself after every turn and timer, in both the current and classic interfaces. This replaces libraries such as InvPane2, which stopped working in the new interface. See [A hold-all with its own pane](/howto/objects/holdall-pane).
+
+### Putting objects in order
+
+You can now choose the order of the objects in the Inventory and Places and Objects panes, the "inventory" command and the list of objects in a room. **Order of objects** on the game's _Interface_ tab sorts them alphabetically, or by a number that you give the objects you care about, such as a wallet that should stay at the top of the inventory. By default, objects stay in the order they arrived in, as before. And a worn garment now stays in its place in the inventory, instead of moving to the end when it's put on at the start of the game. See [Lists of objects](/customise/look-and-feel#lists-of-objects).
+
+### Playing with a game controller
+
+Players can now play any game with a game controller, in the browser, the desktop app and in both the current and classic interfaces. The d-pad moves in all eight compass directions, the shoulder buttons move between links, menu choices and buttons, and other buttons look, check the inventory, wait and read the last output again. It's made with screen reader users in mind: the screen reader reads out each link or choice as the controller reaches it. The Start button opens a menu with the saved games and a guide to the buttons, named as the player's own controller names them. Games don't need changing. See [Playing with a game controller](/customise/game-controllers).
+
+### Command buttons beside the exits on a phone
+
+On a phone, the [command pane](/customise/panes#the-command-pane)'s commands can now sit beside the exits in the strip under the text, so the player can tap INVENTORY or LOOK without opening the panes. Tick the new checkbox under the **Panes** list on the _Interface_ tab, or use `SetCommandsInExitStrip`. See [Command buttons on a phone](/customise/panes#command-buttons-on-a-phone).
+
+### Score and turns in the location bar
+
+Status attributes you keep in view, such as the score or the turn count, now live in the location bar at every screen size, beside the room name on a wide screen, and no longer only on a phone. They show even with no panes, so you can put the score at the top of the game without any JavaScript. They leave the Status pane, which lists the rest, so nothing is shown twice. The setting is now called **Status attributes to keep in view in the location bar**, on the game's _Attributes_ tab. A game that already keeps attributes in view shows them in the location bar on a wide screen from now on, instead of in the Status pane. See [Status attributes as bars](/customise/panes#status-attributes-as-bars).
+
+### The score out of a total
+
+If your game has a fixed number of points, type it in the new "Maximum score" box under "Score" on the game's _Features_ tab. The status then shows the score out of it, such as "Score: 5/10". A script can change the total with `game.maxscore`. See [Showing the maximum score](/howto/score/score-health-money#showing-the-maximum-score).
+
+### Colours for the pane headings
+
+The headings of the panes, such as Inventory and Compass, now have a tinted background in the game's accent colour. To choose your own colours, use the **Pane headings** settings on the game's _Appearance_ tab. See [Pane headings](/customise/look-and-feel#pane-headings).
+
+### Start a conversation without a script
+
+A character's _Setup_ tab now has a "Conversation" section, where you choose the page that a conversation with them starts at. `SPEAK TO` and `TALK TO` then start the conversation, so you no longer need a "speak to" verb that runs `ShowPage`. Two checkboxes set whether the player must choose an option and whether turn scripts run after each choice. A character's own "speak to" verb still takes priority, so games you've already made are unchanged. See [Dialogue trees with Pages](/howto/characters/talking#dialogue-trees-with-pages).
+
+### Before command scripts
+
+An object, a room, the player or the game can now have a "Before command" script, which runs before any command that involves it and can stop the command. A troll can react the same way to HIT, KILL, PUSH and THROW, or a photo can refuse to be taken without a verb for every command. With TAKE ALL, an object that refuses is skipped and everything else is taken. Turn it on with "Before command" on the game's _Features_ tab. See [Before command scripts](/howto/commands/before-command).
+
+### Start a new library in the editor
+
+**Add Library** can now create a new, empty library as well as upload an existing one, so you no longer need a separate text editor to start one. See [Using and creating libraries](/customise/libraries#how-to-add-a-library-to-your-game).
+
+### Asking for help with a script
+
+To ask about a script on the forum, click the new ⋯ button below it and choose **Copy for forum**. It copies the script as a code block, with a line saying where it is in your game and which version of Quest Viva you use, ready to paste into a post. To share only some commands, tick them and use **Copy for forum** in the selection's menu. See [Sharing a script on the forum](/howto/scripting/writing-code#sharing-a-script-on-the-forum).
+
+### Stop the player leaving
+
+The script editor's _Player_ category has two new commands: **Prevent player leaving**, which makes every exit show your message instead of moving the player, and **Allow player to leave**, which lets them move again. Leave the message empty to use the default one. See [Stopping the player leaving](/howto/rooms/doors#stopping-the-player-leaving).
+
+### Stop the player saving
+
+Two more commands in the _Player_ category, **Prevent saving** and **Allow saving**, let you refuse saves for a while, for example in a dungeon. Typing SAVE shows your message instead, and so does the Save button, which still lets the player load a save or start again. Before, a game could change its SAVE command, but the Save button saved anyway. See [Stopping the player saving](/howto/player/saving).
+
+### Cancelling a timeout
+
+A timeout that you've given a name, with "Run script after a number of turns (with name)" or "Run script after a number of seconds (with name)", can now be cancelled with the new `CancelTurnTimeout` and `CancelTimeout` functions, in the Turn Scripts and Timers categories. Previously you had to destroy it.
+
+Setting up a timeout with the same name again, while it's still waiting, now replaces it and starts the count again, instead of stopping with an error. That also means a timeout can set itself up again by name, to repeat. See [Time, turns and timers](/howto/time/time-turns-and-timers#cancelling-it).
+
+### What the player did this turn
+
+A turn script can now check which command the player just typed with the new `IsCurrentCommand` function, such as `IsCurrentCommand(Listen)`. A dark room's background noise can then stay quiet after LISTEN, without the command setting a flag and a second turn script clearing it again. The [Cloak of Darkness tutorial](/tutorial/cloak-of-darkness) now does it this way. See [What the player did this turn](/howto/time/time-turns-and-timers#what-the-player-did-this-turn).
+
+### Every menu follows the game's menu options
+
+The game's **Keep a menu in the text after a choice is made** and **Print the chosen menu option** options, on the _Interface_ tab, now apply to the `ShowMenu()` and `Ask()` functions too, not just to the "Show a menu" and "Ask a question" script blocks. Previously the functions always removed the menu and `ShowMenu()` always printed the choice, as `- ` and the option, whatever the options were set to. Now a menu looks the same whichever way your script shows it. And when a menu's options come from a string dictionary or a list of objects, the printed choice is now the option the player saw, not the dictionary key or the object's name. See [Links and menus](/customise/look-and-feel#links-and-menus).
+
+### Answering "Which do you mean?" with a word
+
+When the parser asks which object the player means, they can now answer with any word that only one of the options has, including a word from its other names. If X RONNIE offers Ronnie Barker and Ronnie Corbett, `CORBETT` or `THE BARKER` picks one. If the answer fits more than one option, the menu stays open. Previously the player had to click, type the number or type the whole name, and anything else ran as a new command. See [Menus and pages](/customise/player-interface#menus-and-pages).
+
+### Changing a command's pattern during play
+
+Setting a command's `pattern` attribute in a script now changes what the command matches, from the next command the player types. Previously it changed the attribute but the parser went on matching the original pattern, with no error. The new value is a regular expression. See [How commands work](/howto/commands/how-commands-work).
+
+### More from the qv command-line tool
+
+- **Saving a game.** Type `save` in `qv play` to save the game to a file, and play that file to carry on. It also opens saves from the browser player.
+- **Transcripts.** `transcript on` now records what you play in a text file.
+- **Pictures.** A picture shows as a note such as `[Picture: map.png]`, or with its description if it has one.
+- **Easier reading.** Long lines now wrap between words, and the screen clears when the game clears it.
+- **Trying your game on a phone.** `qv preview --host` lets a phone or tablet on the same Wi-Fi network open the preview, and reloads it when you change the game.
+
+See [The qv command-line tool](/howto/testing/command-line).
+
+### Other editor improvements
+
+- **Finding and replacing code.** The code editor has a new Find and Replace, which counts the matches, and a new Go to line.
+- **Sorting attributes.** Click a column heading in the attributes table to sort by name, value or source.
+- **Text processor buttons for verbs.** A verb's "Print a message" box now has the same toolbar as an object's description.
+- **Examples from these docs.** Each example game in the docs has an **Open in editor** link, which opens a copy that you can change.
+
+### Games saved in 6.2 are version 620
+
+When you save a game in the 6.2 editor, it's marked as ASL version 620. That's how the player knows the menu options and command patterns above apply to the game, so games you've already published play exactly as they did. It also means Quest Viva 6.1 and earlier can't open or play the game any more. See [Game file versions](/reference/asl-versions).
+
 ## Quest Viva 6.1
 
 ### A new player interface
 
 The biggest change in 6.1 is a new interface for playing games. The old one dates back to [Quest 5.3, in 2012](https://archive.textadventures.co.uk/blog/2012/12/03/quest-5-3-beta-is-now-available). Quest Viva 6.0 made it work well on phones, but it still looked very much of its time. The new one has a cleaner, more modern look, and gives you more control over the layout.
+
+![A game in the new player interface](/images/player-interface-desktop.png)
 
 Here's what's different:
 
@@ -110,7 +267,10 @@ So when you open a game made with an older version of Quest, the editor now show
 The online editor at textadventures.co.uk, which opens games stored on your textadventures.co.uk account, stays on Quest Viva 6.0 and doesn't get the features added in 6.1. Your games there are still there, and you can carry on editing them in that editor. To move a game over to 6.1:
 
 1. Go to [Your games](https://textadventures.co.uk/your-games) on textadventures.co.uk and click **Download** next to the game, under "Quest online editor games". That gives you a `.zip` of the game and its assets.
-2. In Quest Viva, go to the **Create** tab and either click **Import game file** and choose the `.zip`, which makes it a local draft in your browser, or unzip it first and open the folder with **Open game folder** (**Open game…** in the desktop app).
+2. In Quest Viva, go to the **Create** tab.
+3. Open the game in one of these ways:
+   - Click **Import game file** and choose the `.zip`. This makes it a local draft in your browser.
+   - Unzip it first. Then click **Open game folder** (**Open game…** in the desktop app) and choose the folder.
 
 Once you have, you can publish it to textadventures.co.uk from the Publish dialog - see [Publishing on textadventures.co.uk](/publishing#publishing-on-textadventurescouk).
 
@@ -218,4 +378,4 @@ Because there's [another system](https://github.com/ThePix/QuestJS) already call
 
 ## Something missing?
 
-Quest Viva is under active development, so if there's something you relied on in Quest 5 that you can't find, please say so on [Discord](https://textadventures.co.uk/community/discord) or in [GitHub Discussions](https://github.com/textadventures/quest/discussions).
+Quest Viva is under active development, so if there's something you relied on in Quest 5 that you can't find, please say so on [Discord](https://textadventures.co.uk/community/discord) or on [the Quest Viva forum](https://textadventures.co.uk/forum/quest).

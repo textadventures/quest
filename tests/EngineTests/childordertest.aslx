@@ -1,0 +1,85 @@
+<asl version="610">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="childordertest" />
+  <object name="room">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="editor_object" />
+      <inherit name="editor_player" />
+      <!-- WearGarment sets the parent the gi already has -->
+      <object name="gi">
+        <inherit name="editor_object" />
+        <inherit name="wearable" />
+        <attr name="_initialise_" type="script">
+          WearGarment (this)
+        </attr>
+      </object>
+      <object name="ball">
+        <inherit name="editor_object" />
+        <take />
+      </object>
+      <object name="box">
+        <inherit name="editor_object" />
+        <inherit name="container_open" />
+        <take />
+      </object>
+      <object name="food">
+        <inherit name="editor_object" />
+        <take />
+      </object>
+    </object>
+    <command name="hum">
+      <pattern>hum</pattern>
+      <script>msg ("You hum.")</script>
+    </command>
+    <object name="stone">
+      <inherit name="editor_object" />
+      <take />
+    </object>
+  </object>
+  <command name="movehum">
+    <pattern>move hum command</pattern>
+    <script>hum.parent = player</script>
+  </command>
+  <command name="shuffle">
+    <pattern>shuffle</pattern>
+    <script>
+      ball.parent = room
+      box.parent = room
+      ball.parent = box
+      gi.parent = room
+    </script>
+  </command>
+  <command name="dropanddestroy">
+    <pattern>drop and destroy</pattern>
+    <script>
+      ball.parent = room
+      destroy ("gi")
+    </script>
+  </command>
+  <command name="removeball">
+    <pattern>remove ball</pattern>
+    <script>RemoveObject (ball)</script>
+  </command>
+  <command name="restoreball">
+    <pattern>restore ball</pattern>
+    <script>ball.parent = player</script>
+  </command>
+  <walkthrough name="verify">
+    <steps>
+      <![CDATA[
+      assert:Join(ObjectListToStringList(ScopeInventory(), "name"), ",") = "gi,ball,box,food"
+      drop ball
+      assert:Join(ObjectListToStringList(GetDirectChildren(room), "name"), ",") = "player,stone,ball"
+      take stone
+      take ball
+      assert:Join(ObjectListToStringList(ScopeInventory(), "name"), ",") = "gi,box,food,stone,ball"
+      put food in box
+      assert:Join(ObjectListToStringList(ScopeInventory(), "name"), ",") = "gi,box,food,stone,ball"
+      take food
+      assert:Join(ObjectListToStringList(ScopeInventory(), "name"), ",") = "gi,box,stone,ball,food"
+      ]]>
+    </steps>
+  </walkthrough>
+</asl>

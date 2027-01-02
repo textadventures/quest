@@ -1,6 +1,6 @@
 ---
 title: Build your game
-description: Guides to the things you'll want to do in your game, grouped by what you're trying to achieve
+description: Guides to the things you'll want to do in your game, grouped by what you're trying to do
 ---
 
 Once you've worked through the [tutorial](/tutorial/tutorial-introduction), these guides cover the things you'll want to do as your game grows. They're grouped by what you're trying to do, so start with whichever part of your game you're working on.
@@ -15,7 +15,7 @@ What the player can do with things: [features](/howto/objects/features) that giv
 
 ## The player
 
-[Changing which object the player controls](/howto/player/player-object), and letting the player [create their own character](/howto/player/character-creation).
+[Changing which object the player controls](/howto/player/player-object), letting the player [create their own character](/howto/player/character-creation), and [stopping the player saving](/howto/player/saving) for a while.
 
 ## Characters and conversation
 

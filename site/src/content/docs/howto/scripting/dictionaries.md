@@ -5,11 +5,11 @@ sidebar:
   order: 5
 ---
 
-A dictionary holds values you look up by name. Each entry has a key - always a string - and a value. Keys are unique: a dictionary can't have two entries with the same key, in the same way a list can't have two items in the same position.
+A dictionary holds values that you look up by name. Each entry has a key, which is always a string, and a value. Keys are unique: a dictionary can't have two entries with the same key, just as a list can't have two items at the same position.
 
-Use a list when the order matters or you just want a collection of things; use a dictionary when you want to look something up.
+Use a list when the order matters, or when you just want a collection of things. Use a dictionary when you want to look something up.
 
-There are four kinds:
+There are four types:
 
 | Kind | Values are | Create with |
 |---|---|---|
@@ -18,11 +18,11 @@ There are four kinds:
 | Script dictionary | Scripts | `NewScriptDictionary()` |
 | Dictionary | Anything, including a mixture | `NewDictionary()` |
 
-Use the specific kind where you can. In the editor, select an object, go to the _Attributes_ tab and add an attribute of type "String dictionary" or "Script dictionary" - those are the two the editor can store. Object and general dictionaries are built in a script.
+Use the specific type when you can. In the editor, select an object, open the _Attributes_ tab, and add an attribute of type "String dictionary" or "Script dictionary". Those are the only two that the editor can store, so you make object dictionaries and general dictionaries in a script.
 
 ## Adding and removing entries
 
-`dictionary add` takes the dictionary, the key and the value. `dictionary remove` takes the dictionary and the key. In the editor they're "Add a value to a dictionary" and "Remove a value from a dictionary", in the Variables category.
+`dictionary add` takes the dictionary, the key and the value. `dictionary remove` takes the dictionary and the key. In the editor, they're "Add a value to a dictionary" and "Remove a value from a dictionary", in the Variables category.
 
 ```quest
 prices = NewDictionary()
@@ -31,13 +31,13 @@ dictionary add (prices, "lavender", 2)
 dictionary remove (prices, "roses")
 ```
 
-Dictionaries are strict about keys. Adding a key that's already there, or removing one that isn't, stops the script with an error:
+Dictionaries are strict about keys. If you add a key that's already there, or remove one that isn't, the script stops with an error:
 
 > Error adding key 'a' to dictionary: An item with the same key has already been added. Key: a
 
 > The given key 'nope' was not present in the dictionary.
 
-`DictionaryAdd` and `DictionaryRemove` are the forgiving versions: `DictionaryAdd` replaces an entry that's already there rather than complaining, and `DictionaryRemove` does nothing if the key doesn't exist.
+`DictionaryAdd` and `DictionaryRemove` are the forgiving versions. If the key is already there, `DictionaryAdd` replaces the entry, and if the key doesn't exist, `DictionaryRemove` does nothing.
 
 ```quest
 DictionaryAdd (prices, "lavender", 3)
@@ -52,7 +52,7 @@ DictionaryRemove (prices, "orchids")
 msg ("Lavender costs " + DictionaryItem(prices, "lavender") + " gold.")
 ```
 
-Asking for a key that isn't there is an error too, so check first with `DictionaryContains`, or with the `in` operator, which reads better:
+Asking for a key that isn't there is an error too, so check first with `DictionaryContains`, or with the `in` operator, which is easier to read:
 
 ```quest
 if ("orchids" in prices) {
@@ -63,13 +63,13 @@ else {
 }
 ```
 
-Put brackets round the test when you negate it - `not ("orchids" in prices)` - so that it's clear the `not` applies to the whole thing.
+When you use `not` with this test, put brackets around the test, as in `not ("orchids" in prices)`, so that it's clear that the `not` applies to the whole thing.
 
 `DictionaryCount` gives the number of entries.
 
 ## Going through a dictionary
 
-`foreach` over a dictionary gives you each *key*, and you look the value up inside the loop:
+When `foreach` goes through a dictionary, it gives you each *key*, and you look up the value inside the loop:
 
 ```quest
 foreach (flower, prices) {
@@ -77,13 +77,13 @@ foreach (flower, prices) {
 }
 ```
 
-Entries come out in the order they were added. Removing an entry and adding it again moves it to the end.
+The entries come in the order that you added them. If you remove an entry and add it again, it goes to the end.
 
-Unlike a list, a dictionary can be changed inside a loop over it: the loop works from the keys as they were when it started, so entries added during the loop aren't visited, and entries removed during it still are - which means you shouldn't look those up again.
+Unlike a list, a dictionary can be changed inside a loop that's going through it. The loop works from the keys as they were when it started, so it doesn't visit entries that you add during the loop. It does still visit entries that you remove during the loop, so don't look those up again.
 
 ## A menu whose options you can change
 
-`ShowMenu` accepts a string dictionary as well as a list. The player sees the values; the function returns the key of whatever they chose. That keeps the text the player reads separate from what your script tests, so you can reword an option without touching the rest of the script:
+`ShowMenu` accepts a string dictionary as well as a list. The player sees the values, and the function gives you the key of whatever they chose. That keeps the text that the player reads separate from what your script tests, so you can reword an option without touching the rest of the script:
 
 ```quest
 options = NewStringDictionary()
@@ -95,7 +95,7 @@ if (choice = "roses") {
 }
 ```
 
-If each key is the name of a script attribute on an object, you can run the player's choice without a `switch` at all:
+If each key is the name of a script attribute on an object, you can run the player's choice without a `switch`:
 
 ```quest
 options = NewStringDictionary()
@@ -105,11 +105,11 @@ choice = ShowMenu("What do you do?", options, false)
 do (game.pov, choice)
 ```
 
-See [Asking the player](/howto/scripting/asking-the-player) for the rest of `ShowMenu`, including the form that lets the player save the game while the menu is on screen. For a conversation with several steps, [Pages](/tutorial/using-pages) are usually a better fit than a chain of menus.
+For the rest of `ShowMenu`, see [Asking the player](/howto/scripting/asking-the-player), including the form that lets the player save the game while the menu is on the screen. For a conversation with several steps, [Pages](/tutorial/using-pages) are usually better than a series of menus.
 
 ## Passing parameters to a script
 
-A dictionary is how you hand values to a script you run with `do` or `invoke`. Each key becomes a local variable inside that script, and the value becomes its value:
+A dictionary is how you hand values to a script that you run with `do` or `invoke`. Each key becomes a local variable in that script, and the value becomes the variable's value:
 
 ```quest
 vars = NewDictionary()
@@ -119,7 +119,7 @@ dictionary add (vars, "failure", "You missed!")
 do (monster, "attack", vars)
 ```
 
-The `attack` script on the monster can now use `weapon`, `success` and `failure` as ordinary local variables. For up to three parameters, `QuickParams` builds the dictionary in one line:
+Now the monster's `attack` script can use `weapon`, `success` and `failure` as ordinary local variables. For up to three parameters, `QuickParams` makes the dictionary in one line:
 
 ```quest
 do (monster, "attack", QuickParams("weapon", sword, "success", "You hit the monster", "failure", "You missed!"))
@@ -127,7 +127,7 @@ do (monster, "attack", QuickParams("weapon", sword, "success", "You hit the mons
 
 ## Keeping scripts in a dictionary
 
-A script dictionary stores scripts, which you then run with `invoke`. The value you add is a script attribute of an object:
+A script dictionary holds scripts, which you run with `invoke`. The value that you add is a script attribute of an object:
 
 ```quest
 d = NewScriptDictionary()
@@ -135,11 +135,11 @@ dictionary add (d, "jump", player.jump)
 invoke (ScriptDictionaryItem(d, "jump"))
 ```
 
-In the editor, add a "Script dictionary" attribute and use "Add entry key…" to add an entry, then write the script for it in place. This is how Quest Viva's own ask/tell system stores an NPC's answers.
+In the editor, add a "Script dictionary" attribute, use "Add entry key…" to add an entry, and then write its script right there. That's how Quest Viva's own ask/tell system stores a character's answers.
 
 ## Dictionaries in attributes
 
-Like lists, a dictionary behaves differently once it's in an attribute. **Assigning one to an attribute stores a copy**, so changing the original afterwards doesn't change the attribute:
+Like lists, a dictionary behaves differently once it's in an attribute. **When you set an attribute to a dictionary, the attribute gets a copy of it**, so changing the original afterwards doesn't change the attribute:
 
 ```quest
 d = NewStringDictionary()
@@ -150,7 +150,7 @@ msg (DictionaryCount(game.options))
 // -> 1
 ```
 
-**Reading the attribute gives you the real dictionary, not a copy**, so `dictionary add (game.options, ...)` - or adding to a variable you read it into - does change what's stored.
+**When you read the attribute, you get the real dictionary, not a copy.** So `dictionary add (game.options, ...)` does change the dictionary in the attribute, and so does reading it into a variable and adding to that.
 
 ## See also
 

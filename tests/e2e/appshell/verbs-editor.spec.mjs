@@ -4,6 +4,7 @@
 // pattern collides with a built-in command, delete, and undo.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { closeMap } from '../lib/open-map.mjs';
 
 test('verbs-editor', async ({ baseURL }) => {
     const baseUrl = baseURL;
@@ -40,11 +41,13 @@ test('verbs-editor', async ({ baseURL }) => {
 
     async function run() {
         await page.goto(`${baseUrl}/open`);
-        await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+        await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Verbs Editor Test ${Date.now()}`);
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('button:has-text("Create local draft")');
+        await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
+        // Measured at a set width, so without the map beside the properties
+        await closeMap(page);
         console.log('PASS: local draft created and opened in the editor');
 
         await addRoom('Room One');
@@ -98,10 +101,13 @@ test('verbs-editor', async ({ baseURL }) => {
         // keystroke (not just on selection changes), which silently discarded everything typed.
         const messageBox = page.locator('textarea');
         await messageBox.click();
-        await page.keyboard.type('You give it a sniff. Nothing.', { delay: 20 });
+        await page.keyboard.type('You give it a sniff.', { delay: 20 });
+        // Enter starts a new line, rather than committing the message.
+        await page.keyboard.press('Enter');
+        await page.keyboard.type('Nothing.', { delay: 20 });
         const typedValue = await messageBox.inputValue();
-        if (typedValue !== 'You give it a sniff. Nothing.') throw new Error(`Expected typed keystrokes to accumulate in the message box, got: ${JSON.stringify(typedValue)}`);
-        console.log('PASS: message text field accepts real keystrokes without resetting itself');
+        if (typedValue !== 'You give it a sniff.\nNothing.') throw new Error(`Expected typed keystrokes, including a newline from Enter, to accumulate in the message box, got: ${JSON.stringify(typedValue)}`);
+        console.log('PASS: message text field accepts real keystrokes and Enter adds a new line');
 
         // And it must actually commit (on blur) — reselecting the verb should show the saved text.
         await page.click('text=Behaviour');
@@ -109,8 +115,32 @@ test('verbs-editor', async ({ baseURL }) => {
         await smellListRow.click();
         await messageBox.waitFor({ timeout: 5000 });
         const persistedValue = await messageBox.inputValue();
-        if (persistedValue !== 'You give it a sniff. Nothing.') throw new Error(`Expected the message to persist after reselecting the verb, got: ${JSON.stringify(persistedValue)}`);
+        if (persistedValue !== 'You give it a sniff.\nNothing.') throw new Error(`Expected the message to persist after reselecting the verb, got: ${JSON.stringify(persistedValue)}`);
         console.log('PASS: message commits on blur and persists across reselection');
+
+        // Like an object's Description, the line break is stored as a <br/> tag, which the player
+        // renders, not as a raw newline, which it collapses.
+        await page.getByRole('button', { name: /^Attributes$/ }).click();
+        const storedValue = await page.locator('tr', { hasText: 'smell' }).locator('td').nth(1).getAttribute('title');
+        if (storedValue !== 'You give it a sniff.<br/>Nothing.') throw new Error(`Expected the message's line break to be stored as <br/>, got: ${JSON.stringify(storedValue)}`);
+        await page.getByRole('button', { name: /^Verbs$/ }).click();
+        await smellListRow.click();
+        await messageBox.waitFor({ timeout: 5000 });
+        console.log('PASS: the message line break is stored as <br/>');
+
+        // The message box has the same text processor toolbar as Description: Bold wraps the
+        // selection in <b>...</b> and commits it straight away.
+        await messageBox.evaluate((el) => { el.focus(); el.setSelectionRange(el.value.length - 'Nothing.'.length, el.value.length); });
+        await messageBox.locator('..').getByRole('button', { name: 'Bold', exact: true }).click();
+        const boldValue = await messageBox.inputValue();
+        if (boldValue !== 'You give it a sniff.\n<b>Nothing.</b>') throw new Error(`Expected Bold to wrap the selection, got: ${JSON.stringify(boldValue)}`);
+        await page.getByRole('button', { name: /^Attributes$/ }).click();
+        const boldStored = await page.locator('tr', { hasText: 'smell' }).locator('td').nth(1).getAttribute('title');
+        if (boldStored !== 'You give it a sniff.<br/><b>Nothing.</b>') throw new Error(`Expected the Bold edit to be committed, got: ${JSON.stringify(boldStored)}`);
+        await page.getByRole('button', { name: /^Verbs$/ }).click();
+        await smellListRow.click();
+        await messageBox.waitFor({ timeout: 5000 });
+        console.log('PASS: the message box has the text processor toolbar, and Bold commits');
 
         // Switch behaviour to "Run a script".
         await typeSelect.selectOption('script');
@@ -181,6 +211,14 @@ test('verbs-editor', async ({ baseURL }) => {
         await page.keyboard.press('Tab');
         await page.click('button:has-text("Add Verb")');
         await page.waitForSelector('table >> text=speak to', { timeout: 10000 });
+
+        // Issue #2329: the row shows the attribute name do/HasScript need ("speak to" is stored
+        // as speak), but only where it differs from what's displayed ("juggle" is just juggle).
+        const speakRowText = await page.locator('tbody tr', { hasText: 'speak to' }).innerText();
+        if (!speakRowText.includes('stored as speak')) throw new Error(`Expected the "speak to" row to say "stored as speak", got: ${JSON.stringify(speakRowText)}`);
+        const juggleRowText = await page.locator('tbody tr', { hasText: 'juggle' }).innerText();
+        if (juggleRowText.includes('stored as')) throw new Error(`Expected no "stored as" on the "juggle" row, got: ${JSON.stringify(juggleRowText)}`);
+        console.log('PASS: a verb row shows its attribute name when it differs from the pattern');
 
         // 960px is the width the docs screenshot harness captures at, and where this first showed.
         for (const [label, width] of [['wide', 1280], ['narrow pane', 960]]) {

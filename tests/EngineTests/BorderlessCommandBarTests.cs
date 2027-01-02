@@ -12,15 +12,15 @@ public class BorderlessCommandBarTests
     private static Dictionary<string, string> Tokens(GameDriver driver) =>
         driver.PlayerMock.Invocations
             .Where(i => i.Method.Name == nameof(IPlayer.RunScriptAsync)
-                        && (string)i.Arguments[0] == "QuestUI.setTokens")
-            .SelectMany(i => (IDictionary<string, string>)((object[])i.Arguments[1])[0])
+                        && (string)i.Arguments[0]! == "QuestUI.setTokens")
+            .SelectMany(i => (IDictionary<string, string>)((object[])i.Arguments[1]!)[0])
             .GroupBy(pair => pair.Key)
             .ToDictionary(group => group.Key, group => group.Last().Value);
 
     private static bool SetsPreset(GameDriver driver, string name) =>
         driver.PlayerMock.Invocations.Any(i => i.Method.Name == nameof(IPlayer.RunScriptAsync)
-                                               && (string)i.Arguments[0] == "QuestUI.setCommandBarPreset"
-                                               && (string)((object[])i.Arguments[1])[0] == name);
+                                               && (string)i.Arguments[0]! == "QuestUI.setCommandBarPreset"
+                                               && (string)((object[])i.Arguments[1]!)[0] == name);
 
     [TestMethod]
     public async Task DefaultColours_SendNoCommandColour()

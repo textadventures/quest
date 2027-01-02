@@ -157,7 +157,7 @@ public class EditableScriptTests : EditorControllerTestBase
         var newScripts = Controller.CreateNewEditableScripts("game", "somescript", "msg (\"hello\")", true);
 
         // Simulates a paste that got cut off mid-block - a dangling unclosed brace.
-        Assert.ThrowsException<QuestViva.Engine.ScriptParseException>(() => newScripts.Code = "if (x) {\nmsg (\"hi\")");
+        Assert.ThrowsExactly<QuestViva.Engine.ScriptParseException>(() => newScripts.Code = "if (x) {\nmsg (\"hi\")");
 
         // The original script is untouched by the failed parse - not silently replaced with the
         // unparseable text (or an opaque placeholder for it).
@@ -179,7 +179,7 @@ public class EditableScriptTests : EditorControllerTestBase
         // An "else" with no preceding "if" is recognised as invalid but doesn't itself throw -
         // ScriptFactory just logs it and drops the line, so this exercises that path rather than
         // the brace-mismatch one above.
-        Assert.ThrowsException<Exception>(() => newScripts.Code = "else { msg (\"orphan\") }");
+        Assert.ThrowsExactly<Exception>(() => newScripts.Code = "else { msg (\"orphan\") }");
 
         Assert.AreEqual(1, newScripts.Scripts.Count());
         Assert.AreEqual("Print \"hello\"", newScripts[0].DisplayString());
@@ -227,5 +227,26 @@ public class EditableScriptTests : EditorControllerTestBase
         target.Paste(1, true);
 
         Assert.AreEqual("msg (\"target\")\nmsg (\"copied\")", target.Code);
+    }
+
+    [TestMethod]
+    [Timeout(10000)]
+    public void TestDisplayStringWithPlaceholderTextInAnEarlierParameter()
+    {
+        // The text put in for #0 contains "#0", and must not be read as another placeholder (#3242)
+        var newScripts = Controller.CreateNewEditableScripts("game", "somescript",
+            "DisplayHttpLink (\"Go #0\", \"a.com\", true)", true);
+
+        Assert.AreEqual("Display link '\"Go #0\"' to http(s)://\"a.com\"", newScripts[0].DisplayString());
+    }
+
+    [TestMethod]
+    public void TestDisplayStringKeepsDollarSignsInParameters()
+    {
+        // "$1" and "$&" are not substitutions in the text put in for a placeholder (#3243)
+        var newScripts = Controller.CreateNewEditableScripts("game", "somescript",
+            "msg (\"Costs $1 or $&\")", true);
+
+        Assert.AreEqual("Print \"Costs $1 or $&\"", newScripts[0].DisplayString());
     }
 }

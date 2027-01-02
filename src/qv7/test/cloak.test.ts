@@ -27,8 +27,9 @@ function checkTranscript(name: string, actual: string): void {
 }
 
 test("the walkthrough's output is the same as the 6.x engine's for the original game", () => {
-  // walkthrough.6x.txt is `qv walkthrough site/public/examples/cloak_of_darkness.aslx` on
-  // the C# engine. The game has no {random: ...} in its walkthrough's path, so the two
+  // walkthrough.6x.txt is `qv walkthrough src/qv7/test/original/cloak_of_darkness.aslx` on
+  // the C# engine. That file is the original as it was when this game was ported from it: the
+  // docs sample (site/public/examples) has been edited since. The game has no {random: ...} in its walkthrough's path, so the two
   // engines agree exactly, down to the runner's summary line.
   const result = runWalkthrough(loadGameFolder(GAME));
   assert.ok(result.passed, result.failure);

@@ -2,7 +2,7 @@ name: Publish WasmPlayer to npm
 
 # Publishes the built WasmPlayer AppBundle as @textadventures/quest-viva-wasmplayer,
 # so it can be served from a CDN (jsDelivr/unpkg) for the single-file, CDN-linked
-# game export — see docs/wasmplayer-single-file-export.md. Runs as an independent
+# game export — see docs/archive/wasmplayer-single-file-export.md. Runs as an independent
 # parallel job off the same release tag as nuget-publish.yml/deploy-play.yml/
 # electron-publish.yml (see root CLAUDE.md's Releasing section), duplicating the
 # ~15s WasmPlayer build rather than sharing artifacts across workflows.

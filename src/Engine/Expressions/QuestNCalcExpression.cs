@@ -1,3 +1,4 @@
+using System.Globalization;
 using NCalc;
 using NCalc.Cache;
 using NCalc.Factories;
@@ -10,13 +11,16 @@ namespace QuestViva.Engine.Expressions;
 /// </summary>
 public class QuestNCalcExpression(
     string expression,
-    ExpressionContext context,
+    ExpressionConfiguration configuration,
+    CultureInfo cultureInfo,
     ILogicalExpressionFactory logicalExpressionFactory,
     ILogicalExpressionCache logicalExpressionCache)
-    : Expression(expression, context, logicalExpressionFactory, logicalExpressionCache)
+    : Expression(expression, configuration, new ExpressionContext(), cultureInfo, logicalExpressionFactory,
+        logicalExpressionCache)
 {
-    protected override AsyncEvaluationVisitor CreateAsyncEvaluationVisitor(CancellationToken cancellationToken = default) =>
-        new QuestAsyncEvaluationVisitor(Context, cancellationToken);
+    protected override AsyncEvaluationVisitor CreateAsyncEvaluationVisitor(ExpressionContext context,
+        CancellationToken cancellationToken = default) =>
+        new QuestAsyncEvaluationVisitor(context, EvaluationOptions, CultureInfo, cancellationToken);
 }
 
 /// <summary>
@@ -26,12 +30,13 @@ public class QuestNCalcExpression(
 /// </summary>
 public class QuestAsyncEvaluationVisitor : AsyncEvaluationVisitor
 {
-    private readonly ExpressionContext _context;
+    private readonly CultureInfo _cultureInfo;
 
-    public QuestAsyncEvaluationVisitor(ExpressionContext context, CancellationToken cancellationToken = default)
-        : base(context, cancellationToken)
+    public QuestAsyncEvaluationVisitor(ExpressionContext context, ExpressionEvaluationOptions options,
+        CultureInfo cultureInfo, CancellationToken cancellationToken = default)
+        : base(context, options, cultureInfo, cancellationToken: cancellationToken)
     {
-        _context = context;
+        _cultureInfo = cultureInfo;
     }
 
     public override async Task<object?> Visit(UnaryExpression expression)
@@ -48,7 +53,7 @@ public class QuestAsyncEvaluationVisitor : AsyncEvaluationVisitor
             long l => ~l,
             byte or short or ushort or uint or sbyte => ~Convert.ToInt64(value),
             ulong u => ~u,
-            _ => !Convert.ToBoolean(value, _context.CultureInfo)
+            _ => !Convert.ToBoolean(value, _cultureInfo)
         };
     }
 }

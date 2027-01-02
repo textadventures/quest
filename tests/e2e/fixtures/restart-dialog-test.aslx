@@ -1,0 +1,46 @@
+<asl version="550">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- A game old enough for the menu and question dialogs, to restart from while one is open
+       (wasmplayer/restart-state.spec.mjs, #3504). -->
+  <game name="RestartDialogTest">
+  </game>
+
+  <object name="room">
+    <inherit name="editor_room" />
+    <description>A starting room.</description>
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+  </object>
+
+  <command name="menuit">
+    <pattern>menuit</pattern>
+    <script>
+      msg ("Menu now.")
+      show menu ("Pick one", Split("Red;Green", ";"), false) {
+        msg ("Picked " + result)
+      }
+    </script>
+  </command>
+
+  <command name="askit">
+    <pattern>askit</pattern>
+    <script>
+      msg ("Asking now.")
+      ask ("Really?") {
+        msg ("Answered.")
+      }
+    </script>
+  </command>
+
+  <command name="ping">
+    <pattern>ping</pattern>
+    <script>
+      msg ("Pong.")
+    </script>
+  </command>
+
+</asl>

@@ -16,6 +16,7 @@
   <template name="UnresolvedObject">Ich kann das hier nicht sehen.</template>
   <dynamictemplate name="PronounResolved">"(" + GetPrefix(object, "der") + " " + GetDisplayAlias(object) + ")"</dynamictemplate>
   <template name="UnresolvedLocation">Du kannst nicht dahin gehen.</template>
+  <template name="NotAllowedToExit">Du kannst gerade nirgendwohin gehen.</template>
   <template name="DefaultObjectDescription">Du siehst nichts Bemerkenswertes.</template>
   <template name="DefaultSelfDescription">Du siehst aber gut aus.</template>
   <dynamictemplate name="TakeSuccessful">"Du nimmst " + GetPrefix (object,"ihn")+ " an dich."</dynamictemplate>
@@ -97,8 +98,8 @@
   <dynamictemplate name="DisambiguateMenu">"Bitte wähle, was du mit '" + text + "' meinst:"</dynamictemplate>
   <dynamictemplate name="UndoTurn">"Undo: " + text</dynamictemplate>
   <template name="LockedExit">Dieser Ausgang ist versperrt.</template>
-  <dynamictemplate name="DefaultAsk">"Du erhälst keine Antwort."</dynamictemplate>
-  <dynamictemplate name="DefaultTell">"Du erhälst keine Antwort."</dynamictemplate>
+  <dynamictemplate name="DefaultAsk">"Du erhältst keine Antwort."</dynamictemplate>
+  <dynamictemplate name="DefaultTell">"Du erhältst keine Antwort."</dynamictemplate>
   <template name="NoKey">Dir fehlt der passende Schlüssel.</template>
   <template name="UnlockMessage">Entsperrt.</template>
   <template name="LockMessage">Verschlossen.</template>
@@ -106,14 +107,14 @@
   <dynamictemplate name="AlreadyLocked">CapFirst(object.gender) + " " + GetPrefix (object,"sein") + " bereits verschlossen."</dynamictemplate>
   <dynamictemplate name="AlreadyUnlocked">CapFirst(object.gender) + " " + GetPrefix (object,"sein") + " bereits entsperrt."</dynamictemplate>
   <dynamictemplate name="CannotLockOpen">"Du kannst " + object.article + " nicht verschließen wenn " + GetPrefix (object,"er") + " noch geöffnet " + GetPrefix (object,"sein") + "."</dynamictemplate>
-  <dynamictemplate name="AlreadySwitchedOn">CapFirst(object.gender) + " " + GetPrefix (object,"sein") + " bereits angeschaltet."</dynamictemplate>"
-  <dynamictemplate name="AlreadySwitchedOff">CapFirst(object.gender) + " " + GetPrefix (object,"sein") + " bereits ausgeschaltet."</dynamictemplate>"
+  <dynamictemplate name="AlreadySwitchedOn">CapFirst(object.gender) + " " + GetPrefix (object,"sein") + " bereits angeschaltet."</dynamictemplate>
+  <dynamictemplate name="AlreadySwitchedOff">CapFirst(object.gender) + " " + GetPrefix (object,"sein") + " bereits ausgeschaltet."</dynamictemplate>
   <dynamictemplate name="SwitchedOn">"Du schaltest " + object.article + " an."</dynamictemplate>
   <dynamictemplate name="SwitchedOff">"Du schaltest " + object.article + " aus."</dynamictemplate>
   <dynamictemplate name="Eaten">"Du isst " + object.article + "."</dynamictemplate>
   <template name="DefaultOops">Da gibt es nichts zu korrigieren.</template>
-  <dynamictemplate name="ObjectDoesNotContain">CapFirst(GetDisplayAlias(object1)) + " enthält " + " " + GetPrefix (object2,"kein")  + " " + GetDisplayAlias(object2) + "."</dynamictemplate>
-  <dynamictemplate name="DefaultTellTo">WriteVerb(object, "do") + " nichts."</dynamictemplate>
+  <dynamictemplate name="ObjectDoesNotContain">CapFirst(GetDisplayAlias(object1)) + " enthält " + GetPrefix(object2, "kein") + " " + GetDisplayAlias(object2) + "."</dynamictemplate>
+  <dynamictemplate name="DefaultTellTo">"Es passiert nichts."</dynamictemplate>
   <dynamictemplate name="YouLooking">"Du schaust nach " + text +"."</dynamictemplate>
   <dynamictemplate name="LookAtDarkness">"Es ist zu dunkel, um etwas zu erkennen."</dynamictemplate>
   <template name="VerbObjectSeparator">mit;auf</template>
@@ -132,14 +133,14 @@
   <dynamictemplate name="WearSuccessful">"Du ziehst " + object.article + " an."</dynamictemplate>
   <dynamictemplate name="WearUnsuccessful">"Du kannst " + object.article + " nicht anziehen."</dynamictemplate>
   <dynamictemplate name="CannotWearIfNotHeld">"Du musst " + object.article + " erst haben bevor du " + object.article + " anziehen kannst."</dynamictemplate>
-  <dynamictemplate name="CannotRemoveIfNotHeld">"Du musst " + object.article + " erst haben bevor du " + object.article + " ausziehen kannst"</dynamictemplate>
+  <dynamictemplate name="CannotRemoveIfNotHeld">"Du musst " + object.article + " erst haben bevor du " + object.article + " ausziehen kannst."</dynamictemplate>
   <dynamictemplate name="AlreadyWearing">"Du trägst " + object.article + " schon."</dynamictemplate>
   <dynamictemplate name="CannotRemoveIfNotWearing">"Du kannst " + object.article + " nicht ausziehen."</dynamictemplate>
   <dynamictemplate name="NotRemovable">"Du kannst " + object.article + " nicht ausziehen!"</dynamictemplate>
-  <dynamictemplate name="CannotWearOver">"Du kannst das nicht über " + GetDefaultPrefix (object) + " " + object.display + " anziehen."</dynamictemplate>
-  <dynamictemplate name="CannotWearWith">"Du kannst dies nicht anziehen solange du  " + GetDefaultPrefix (object) + " " + object.display + " trägst."</dynamictemplate>
+  <dynamictemplate name="CannotWearOver">"Du kannst das nicht über " + GetDisplayGarment(object) + " anziehen."</dynamictemplate>
+  <dynamictemplate name="CannotWearWith">"Du kannst dies nicht anziehen, solange du " + GetDisplayGarment(object) + " trägst."</dynamictemplate>
   <dynamictemplate name="RemoveSuccessful">"Du ziehst " + object.article + " aus."</dynamictemplate>
-  <dynamictemplate name="RemoveFirst">"Du kannst dies nicht anziehen solange du  " + GetDefaultPrefix (object) + " " + object.display + " trägst."</dynamictemplate>
+  <dynamictemplate name="RemoveFirst">"Du kannst dies nicht ausziehen, solange du " + GetDisplayGarment(object) + " trägst."</dynamictemplate>
   <template name="NeutralWornModifier">getragen</template>
   <template name="MaleWornModifier">getragen</template>
   <template name="FemaleWornModifier">getragen</template>
@@ -160,7 +161,6 @@
   <template name="CompassN">Norden</template>
   <template name="CompassNE">Nordosten</template>
   <template name="CompassW">Westen</template>
-  <template name="CompassOut">raus</template>
   <template name="CompassE">Osten</template>
   <template name="CompassSW">Südwesten</template>
   <template name="CompassS">Süden</template>
@@ -199,8 +199,8 @@
   <template name="NothingSelectedLabel">(nichts selektiert)</template>
   <template name="TypeHereLabel">Schreibe hier...</template>
   <template name="ContinueLabel">Weiter...</template>
-  <template templatetype="command" name="tellto"><![CDATA[^(erzähle|frage) (?<objekt>.*) (von|nach) (?<text>.*)$]]></template>
-  <template templatetype="command" name="alttellto"><![CDATA[^(?<objekt>.*), (?<text>.*)$]]></template>
+  <template templatetype="command" name="tellto"><![CDATA[^(bitte|befehle|befiehl) (?<object>[^,]*), (?<text>.*)$|^(bitte|befehle|befiehl) (?<object>.*?) zu (?<text>.*)$]]></template>
+  <template templatetype="command" name="alttellto"><![CDATA[^(?<object>.*), (?<text>.*)$]]></template>
   <template templatetype="command" name="go"><![CDATA[^gehe nach (?<exit>.*)$|^gehe (?<exit>.*)$|^nach (?<exit>.*)$|^(?<exit>norden|osten|süden|westen|nordosten|nordwesten|südosten|südwesten|raus|hoch|runter|rein|raus|n|o|s|w|no|nw|so|sw|h|r)$]]></template>
   <template templatetype="command" name="lookdir"><![CDATA[^(schau|schaue|schau nach|schaue nach) (?<exit>norden|osten|süden|westen|nordosten|nordwesten|südosten|südwesten|raus|hoch|runter|rein|raus|n|o|s|w|no|nw|so|sw|h|r)$]]></template>
   <template templatetype="command" name="look">^schau$|^schaue$</template>
@@ -549,7 +549,6 @@
     ]]>
   </function>
 
-  <template templatetype="command" name="log_cmd">^(zeige |zeig |)(log|protokoll)$</template>
   <template templatetype="command" name="transcript_on_cmd">^(transkript|skript)( an|)$|^aktiviere (skript|transkript)$</template>
   <template templatetype="command" name="transcript_off_cmd">^(transkript|skript) aus$|^deaktiviere (skript|transkript)$</template>
   <template templatetype="command" name="view_transcript_cmd">^(zeige|zeig) (das |)(skript|transkript)$</template>
@@ -578,6 +577,8 @@
   <template name="SavedGamesHeading">Gespeicherte Spiele</template>
   <template name="NoSavedGamesYet">Noch keine gespeicherten Spiele.</template>
   <template name="SavingNotAvailable">Speichern ist hier nicht möglich, weil dieser Browser den Speicher blockiert (zum Beispiel in einem privaten Fenster). Du kannst trotzdem in eine Datei speichern und aus einer Datei laden.</template>
+  <template name="SaveFailed">Das Spiel konnte nicht gespeichert werden.</template>
+  <template name="SavingOff">Hier kannst du nicht speichern.</template>
   <template name="DeleteSave">Löschen</template>
   <template name="SaveNameOptional">Name (optional)</template>
   <template name="SaveButton">Speichern</template>
@@ -617,9 +618,34 @@
   <template name="ColourSchemeDark">Dunkel</template>
   <template name="MapZoomIn">Vergrößern</template>
   <template name="MapZoomOut">Verkleinern</template>
+  <template name="MoreBelowButton">Weiter unten</template>
   <template name="YouTubeVideoTitle">YouTube-Video</template>
   <template name="VimeoVideoTitle">Vimeo-Video</template>
   <template name="GameSaved">Spiel gespeichert.</template>
+  <template name="ControllerConnected">Controller verbunden. Drücke [button] für das Controller-Menü.</template>
+  <template name="ControllerDisconnected">Controller getrennt.</template>
+  <template name="ControllerNotRecognised">Controller verbunden, aber seine Tasten werden nicht erkannt.</template>
+  <template name="ControllerMenuTitle">Controller-Menü</template>
+  <template name="ControllerHelpTitle">Controller-Tasten</template>
+  <template name="ControllerDpad">Steuerkreuz</template>
+  <template name="ControllerButtonCross">Kreuz</template>
+  <template name="ControllerButtonCircle">Kreis</template>
+  <template name="ControllerButtonSquare">Quadrat</template>
+  <template name="ControllerButtonTriangle">Dreieck</template>
+  <template name="ControllerHelpMove">Nach Norden, Süden, Westen oder Osten gehen</template>
+  <template name="ControllerHelpMoveVertical">Nach oben, unten, hinaus oder hinein gehen</template>
+  <template name="ControllerHelpChoices">Vorheriger oder nächster Link oder Knopf</template>
+  <template name="ControllerHelpUse">Den gewählten Link oder Knopf benutzen</template>
+  <template name="ControllerHelpCancel">Ein Menü schließen oder abbrechen</template>
+  <template name="ControllerHelpLook">Umsehen</template>
+  <template name="ControllerHelpInventory">Inventar</template>
+  <template name="ControllerHelpWait">Warten</template>
+  <template name="ControllerHelpReadAgain">Den letzten Text noch einmal vorlesen</template>
+  <template name="ControllerHelpMenu">Das Controller-Menü öffnen</template>
+  <template name="ControllerDpadCorner">Zwei Pfeile am Steuerkreuz</template>
+  <template name="ControllerHelpMoveDiagonal">Nach Nordosten, Nordwesten, Südosten oder Südwesten gehen</template>
+  <template name="ControllerNoExit">Kein Ausgang: [direction].</template>
+  <template name="SaveRefused">Du kannst gerade nicht speichern.</template>
 
   <!-- Explicit copies of English.aslx's own values (both already reached via
        the <include ref="English.aslx"/> above, so this changes nothing at

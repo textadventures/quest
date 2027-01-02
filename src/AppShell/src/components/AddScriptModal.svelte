@@ -3,7 +3,7 @@
     import { t } from "#lib/i18n/index.js";
     import { docsUrlForScriptKeyword, scriptKeywordName } from "#lib/docs-links.js";
     import { isGamebook } from "#lib/editor-store.js";
-    import { trapFocus } from "#lib/actions/trapFocus.js";
+    import { trapFocus } from "#lib/attachments/trapFocus.js";
     import Search from "@lucide/svelte/icons/search";
     import X from "@lucide/svelte/icons/x";
 
@@ -217,7 +217,7 @@
     class="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4"
     onclick={onBackdropClick}
     onkeydown={onKeydown}
-    use:trapFocus
+    {@attach trapFocus}
 >
     <div class="bg-surface-50-950 rounded-xl shadow-xl w-full max-w-[600px] h-[min(520px,85dvh)] flex flex-col overflow-hidden ring-1 ring-surface-200-800">
 
@@ -283,7 +283,7 @@
                         <div class="px-5 py-3 text-xs text-surface-600-400">{t("addScriptModal.noMatches")}</div>
                     {/if}
                     {#each filteredCommands as cmd, idx (cmd.createString)}
-                        {@const isSelected = selectedCommand?.createString === cmd.createString}
+                        {const isSelected = $derived(selectedCommand?.createString === cmd.createString);}
                         <button
                             bind:this={rowEls[idx]}
                             type="button"
@@ -314,7 +314,7 @@
                     onkeydown={onCategoryListKeydown}
                 >
                     {#each categories as cat, ci (ci)}
-                        {@const isSelected = selectedCategoryIndex === ci}
+                        {const isSelected = $derived(selectedCategoryIndex === ci);}
                         {#if ci === firstAdvancedIndex && ci > 0}
                             <div class="px-4 py-1 text-[10px] font-semibold uppercase tracking-wide text-surface-600-400 border-t border-surface-200-800 mt-1 pt-2">{t("common.advanced")}</div>
                         {/if}
@@ -345,7 +345,7 @@
                 >
                     {#if selectedCategory}
                         {#each selectedCategory.commands as cmd, idx (cmd.createString)}
-                            {@const isSelected = selectedCommand?.createString === cmd.createString}
+                            {const isSelected = $derived(selectedCommand?.createString === cmd.createString);}
                             {#if idx === firstAdvancedCommandIndex && idx > 0}
                                 <div class="px-5 py-1 text-[10px] font-semibold uppercase tracking-wide text-surface-600-400 border-t border-surface-200-800 mt-1 pt-2">{t("common.advanced")}</div>
                             {/if}

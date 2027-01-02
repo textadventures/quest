@@ -36,11 +36,7 @@ public class RequestSaveScript : ScriptBase
         return new RequestSaveScript(_worldModel);
     }
 
-    public override Task ExecuteAsync(Context c)
-    {
-        _worldModel.PlayerUi.RequestSave(null);
-        return Task.CompletedTask;
-    }
+    public override Task ExecuteAsync(Context c) => _worldModel.RequestSaveAsync();
 
     public override string Save()
     {

@@ -30,6 +30,8 @@ export interface PlayerUiAdapter {
     setBackground(colour: string): void;
     setForeground(colour: string): void;
     updateList(listName: string, items: ListItems): void;
+    /** The objects in one of the game's own object panes (AddObjectPane), as updateList's items. */
+    updatePaneList(paneId: string, items: ListItems): void;
     updateCompass(data: string): void;
     updateObjectLinks(verbs: Record<string, string>): void;
     gameFinished(): void;
@@ -44,6 +46,9 @@ export interface PlayerUiAdapter {
     loadHtml(html: string): void;
     markScrollPosition(): void;
     scrollToEnd(): void;
+    /** Around a timer tick: v2 scrolls to a tick's output only if the player is at the end. */
+    beginTick(): void;
+    endTick(): void;
     requestSave(): void;
     /**
      * A QV7 game's interface settings, as data, for the UI to show its own way (an
@@ -59,14 +64,38 @@ export interface PlayerUiAdapter {
     resetOutput(): void;
     /** ?clock=manual (a test hook): never start the timer, so time only moves when a test says. */
     useManualClock(): void;
+    /** Stops the clock until the engine next asks for a tick: a Preview's Replay to here runs on recorded time. */
+    stopClock(): void;
 
     // ── Saving ──
 
     getOutputHtml(): string;
     /** The location bar's text, for the Save/Load dialog to show beside a save. Empty when there's none. */
     getLocation(): string;
+    /** The element the game's output is added to, for a game controller's "read it again". */
+    getOutputElement(): HTMLElement | null;
+    /**
+     * Shows "Game saved.", once the save has been made. The message goes in an element marked
+     * data-qv-save-notice, which GameSaver leaves out of the saved transcript. GameSaver looks
+     * after the unsaved-progress flag itself.
+     */
     gameSaved(): void;
+    /**
+     * Keeps the place in the output for the notice of a save the game's script asked for (request
+     * (RequestSave)), which is only made once the turn is over: an empty element marked
+     * data-qv-save-notice. Returns a function that fills it in with `html` once the save has
+     * succeeded or failed, so "Game saved." is only shown for a save that was made (#3246).
+     * Leaves the unsaved-progress flag alone.
+     */
+    addSaveNotice(): (html: string) => void;
+    /**
+     * A Preview's Replay to here found the first turn whose output differs from when it was played,
+     * or a step it couldn't replay: adds a notice saying so, as plain text, after that turn's output.
+     */
+    addReplayNotice(text: string): void;
     clearUnsavedProgress(): void;
+    /** Sets the unsaved-progress flag again, after a save that failed. */
+    markUnsavedProgress(): void;
     setCanSave(value: boolean): void;
 
     // ── The host's wait, pause and sound plumbing ──
@@ -74,6 +103,11 @@ export interface PlayerUiAdapter {
     /** The engine has resumed after a wait and reached its next stopping point. */
     waitEnded(): void;
     pauseEnded(): void;
+    /**
+     * A debugger walkthrough has taken over the wait, pause, menu or question on screen and
+     * answers it itself: put it away without answering it, and bring the command bar back.
+     */
+    dismissPrompt(): void;
     /** A synchronous sound holds the turn: returns whether to show the command bar after it. */
     beginSoundWait(): boolean;
     endSoundWait(showCommandBar: boolean): void;

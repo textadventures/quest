@@ -41,7 +41,13 @@
         JS.QuestUI.transcript.kill ()
       }
       else if (GetBoolean(game,"savetranscript")){
-        JS.QuestUI.transcript.enable ()
+        // A loaded save carries on under the name the transcript was given
+        if (HasString (game, "transcriptname")) {
+          JS.QuestUI.transcript.enable (game.transcriptname)
+        }
+        else {
+          JS.QuestUI.transcript.enable ()
+        }
         JS.QuestUI.transcript.setPrefix (game.transcriptstring)
       }
       tokens = NewStringDictionary()
@@ -80,8 +86,15 @@
       JS.QuestUI.setInterfaceString ("TypeHereLabel", "[TypeHereLabel]")
       JS.QuestUI.setInterfaceString ("ContinueLabel", "[ContinueLabel]")
       AddMenuTokens (tokens)
+      // "text" is the text font (InitTextDefaults' --qv-font-body), web font and all, which the
+      // verb menus then follow too unless they have their own
       if (HasString(game, "interfacefont")) {
-        AddUIToken (tokens, "--qv-font-ui", game.interfacefont)
+        if (LCase(Trim(game.interfacefont)) = "text") {
+          AddUIToken (tokens, "--qv-font-ui", "var(--qv-font-body)")
+        }
+        else {
+          AddUIToken (tokens, "--qv-font-ui", game.interfacefont)
+        }
       }
       // In points, like the text's font size. 0 or less is the player's own size.
       if (HasInt(game, "interfacefontsize")) {
@@ -109,9 +122,12 @@
         }
         JS.QuestUI.map.show (game.mapsize)
         Grid_SetScale (game.mapscale)
+        Grid_SetZoom (game.mapzoom)
+        Grid_DrawBackground
         if (game.pov <> null) {
           if (game.pov.parent <> null) {
             Grid_Redraw
+            Grid_ReplayDrawings
             Grid_DrawPlayerInRoom (game.pov.parent)
           }
         }
@@ -159,7 +175,19 @@
       if (game.turnoffplacesandobjects) {
         JS.QuestUI.setVisible ("objects", false)
       }
-      if (game.statusandcompassattop) {
+      if (GetBoolean(game, "turnoffstatus")) {
+        JS.QuestUI.setVisible ("status", false)
+      }
+      // paneorder is every standard pane in the order the Interface tab's numbers put them,
+      // replacing statusandcompassattop once the author has set one
+      paneorder = ""
+      if (HasString(game, "paneorder")) {
+        paneorder = game.paneorder
+      }
+      if (paneorder <> "") {
+        JS.QuestUI.setPaneOrder (Split(paneorder, ";"))
+      }
+      else if (game.statusandcompassattop) {
         JS.QuestUI.setPaneOrder (Split("commands;customstatus;status;compass", ";"))
       }
       if (game.showpanes and game.commandpane) {
@@ -275,6 +303,8 @@
         for (i, 0, ListCount(colours) - 1) {
           AddUIToken (tokens, StringListItem(names, i), StringListItem(colours, i))
         }
+        // v2 draws the panes' buttons in the theme's text colour, which reads on its background
+        AddUIToken (tokens, "--qv-pane-accent", StringListItem(colours, 0))
       }
   ]]></function>
 
@@ -314,6 +344,9 @@
       }
       if (not game.mapinteractive) {
         JS.QuestUI.setMapInteractive (false)
+      }
+      if (GetBoolean(game, "commandsinexitstrip")) {
+        JS.QuestUI.setCommandsInExitStrip (true)
       }
     ]]>
   </function>

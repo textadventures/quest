@@ -192,7 +192,7 @@ public class Elements
         _elements[t].Remove(key);
     }
 
-    // Called by Element.SetParentFromFields whenever an element's parent changes, so the
+    // Called by Element.SetParentFromFields whenever an element's parent is set, so the
     // parent -> children index stays in sync without needing a full rescan of all elements.
     internal void UpdateParentIndex(Element child, Element? oldParent, Element? newParent)
     {
@@ -200,6 +200,12 @@ public class Elements
         {
             // Still under construction (e.g. Fields.Clone copying "parent" before the clone has
             // been added) - Add() will perform the baseline registration once it's added.
+            return;
+        }
+
+        if (oldParent == newParent)
+        {
+            // Setting the parent it already has (WearGarment does) must not move it to the end
             return;
         }
 
@@ -222,6 +228,39 @@ public class Elements
         }
 
         children.Add(child);
+    }
+
+    // Where child is among parent's direct children, or -1 if it isn't listed there
+    internal int IndexInParent(Element child, Element? parent)
+    {
+        if (!_indexedElements.Contains(child))
+        {
+            return -1;
+        }
+
+        return GetChildList(parent)?.IndexOf(child) ?? -1;
+    }
+
+    // Moves child, already one of parent's direct children, to the given place in its list
+    internal void MoveToIndexInParent(Element child, Element? parent, int index)
+    {
+        var children = GetChildList(parent);
+        if (children == null || !children.Remove(child))
+        {
+            return;
+        }
+
+        children.Insert(Math.Min(index, children.Count), child);
+    }
+
+    private List<Element>? GetChildList(Element? parent)
+    {
+        if (parent == null)
+        {
+            return _rootElements;
+        }
+
+        return _childrenByParent.GetValueOrDefault(parent);
     }
 
     private void RemoveFromParentIndex(Element child, Element? parent)

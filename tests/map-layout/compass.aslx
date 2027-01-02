@@ -1,0 +1,116 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- Every compass direction, with rooms and exits of different sizes, an exit drawn off-centre,
+       a hidden exit and one you can only look through. The map layout tests compare where the
+       editor's map (ui-v2/src/map/layout.ts) and CoreGrid put each room: see README.md. -->
+  <game name="CompassMapLayout">
+    <gridmap />
+  </game>
+
+  <object name="Hall">
+    <inherit name="editor_room" />
+    <attr name="grid_width" type="int">3</attr>
+    <attr name="grid_length" type="int">2</attr>
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+    <exit alias="north" to="Library">
+      <inherit name="northdirection" />
+      <attr name="grid_length" type="int">2</attr>
+      <attr name="grid_offset_x" type="int">1</attr>
+    </exit>
+    <exit alias="east" to="Kitchen">
+      <inherit name="eastdirection" />
+    </exit>
+    <exit alias="south" to="Garden">
+      <inherit name="southdirection" />
+      <attr name="grid_length" type="int">3</attr>
+    </exit>
+    <exit alias="west" to="Study">
+      <inherit name="westdirection" />
+    </exit>
+    <exit alias="northeast" to="Tower">
+      <inherit name="northeastdirection" />
+      <attr name="grid_length" type="int">2</attr>
+    </exit>
+    <exit alias="northwest" to="Gallery">
+      <inherit name="northwestdirection" />
+    </exit>
+    <exit alias="southwest" to="Shrubbery">
+      <inherit name="southwestdirection" />
+      <visible type="boolean">false</visible>
+    </exit>
+    <exit alias="southeast" to="Greenhouse">
+      <inherit name="southeastdirection" />
+      <attr name="grid_offset_y" type="int">-1</attr>
+    </exit>
+  </object>
+
+  <object name="Library">
+    <inherit name="editor_room" />
+    <attr name="grid_width" type="int">2</attr>
+    <attr name="grid_length" type="int">2</attr>
+  </object>
+
+  <object name="Kitchen">
+    <inherit name="editor_room" />
+    <attr name="grid_length" type="int">2</attr>
+    <exit alias="east" to="Pantry">
+      <inherit name="eastdirection" />
+    </exit>
+  </object>
+
+  <object name="Pantry">
+    <inherit name="editor_room" />
+    <exit alias="west" to="Kitchen">
+      <inherit name="westdirection" />
+    </exit>
+  </object>
+
+  <object name="Garden">
+    <inherit name="editor_room" />
+    <attr name="grid_width" type="int">4</attr>
+    <!-- Only something to look at: no room for the map to place -->
+    <exit alias="south" to="Painting">
+      <inherit name="southdirection" />
+      <lookonly />
+    </exit>
+  </object>
+
+  <object name="Study">
+    <inherit name="editor_room" />
+    <exit alias="east" to="Hall">
+      <inherit name="eastdirection" />
+    </exit>
+  </object>
+
+  <object name="Tower">
+    <inherit name="editor_room" />
+    <exit alias="southwest" to="Hall">
+      <inherit name="southwestdirection" />
+      <attr name="grid_length" type="int">2</attr>
+    </exit>
+  </object>
+
+  <object name="Gallery">
+    <inherit name="editor_room" />
+    <attr name="grid_width" type="int">2</attr>
+  </object>
+
+  <object name="Shrubbery">
+    <inherit name="editor_room" />
+  </object>
+
+  <object name="Greenhouse">
+    <inherit name="editor_room" />
+    <attr name="grid_length" type="int">2</attr>
+  </object>
+
+  <object name="Painting">
+    <inherit name="editor_room" />
+  </object>
+
+</asl>

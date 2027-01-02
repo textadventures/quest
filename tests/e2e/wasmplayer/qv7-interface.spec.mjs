@@ -1,6 +1,6 @@
 // A QV7 game's interface settings in the v2 UI (docs/qv7/README.md, Semantic output): Cloak of
 // Darkness as a .qvg (src/qv7/examples/cloak-of-darkness) looks the same as the original
-// site/public/examples/cloak_of_darkness.aslx on the .NET engine with ?ui=v2. The 6.x game's own
+// src/qv7/test/original/cloak_of_darkness.aslx on the .NET engine with ?ui=v2. The 6.x game's own
 // Core sets v2's tokens and calls QuestUI; the QV7 game sends its `interface` element as data
 // and v2 maps it (ui-v2/src/interface-settings.ts). This compares what each ends up with: the
 // tokens, the command bar, which parts are hidden, and the computed styles of the text.
@@ -13,7 +13,7 @@ import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const original = path.join(import.meta.dirname, '..', '..', '..', 'site', 'public', 'examples', 'cloak_of_darkness.aslx');
+const original = path.join(import.meta.dirname, '..', '..', '..', 'src', 'qv7', 'test', 'original', 'cloak_of_darkness.aslx');
 
 // What a game's look comes down to, read from the page once the game has started and its fonts loaded.
 async function look(page) {

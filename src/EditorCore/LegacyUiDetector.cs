@@ -8,7 +8,7 @@ namespace QuestViva.EditorCore;
 public record LegacyUiHack(string Source, string Detail);
 
 // Finds a game's own use of the legacy player UI, so the editor can offer the classic interface.
-// It's ported from the published-games survey's classifier (docs/research/player-ui-surface-survey),
+// It's ported from the published-games survey's classifier (docs/archive/research/player-ui-surface-survey),
 // narrowed to what v2 doesn't provide. v2 has no jQuery and none of legacy's element IDs, and of
 // legacy's global functions it keeps only sendCommand and ASLEvent, so a JS.* call to any other
 // one fails. It works on text alone: EditorController chooses which code to pass in, and leaves

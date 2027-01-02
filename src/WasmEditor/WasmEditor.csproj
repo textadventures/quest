@@ -14,11 +14,10 @@
              really turning it on roughly doubles the download. Pass -p:RunAOTCompilation=true to
              publish an AOT build for profiling. -->
         <!-- IL2104 is the one-line summary the trimmer emits per third-party assembly with trim
-             warnings - here Parlot, NCalc's parser library. All but one are in compiled-parser mode
-             (Parser.Compile), which Engine only uses when the NCalc.EnableParlotParserCompilation
-             AppContext switch is set, and nothing sets it; the other is NumberLiteral<T> looking up
-             its numeric type's parse method, which every numeric literal in a game script exercises.
-             Our own projects' trim warnings are still reported individually, and
+             warnings - here Parlot, which Engine's expression grammar is built with. Its one
+             warning is LoopAnalysis.HasPlainFields reflecting over the fields of a parser type
+             Parlot doesn't know, which never happens here: the grammar only uses Parlot's own
+             parsers. Our own projects' trim warnings are still reported individually, and
              TreatWarningsAsErrors fails the publish on them. -->
         <NoWarn>$(NoWarn);IL2104</NoWarn>
         <!-- If emitted, dotnet.native.js.symbols (~720 KB) is listed in the boot manifest and fetched

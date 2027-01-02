@@ -3,9 +3,9 @@ title: Moving to the new interface
 description: Move a game whose JavaScript changes the classic interface over to the new one - what to use instead of JS.setCss, jQuery, JS.setCommands, scrollToEnd and the other common snippets
 ---
 
-A game from an older version of Quest plays on the [classic interface](/customise/classic/). Once you save it in the Quest Viva editor, it plays on the new one, which works better on a phone, follows the player's light or dark mode, and lets you choose where the panes go.
+A game from an older version of Quest plays on the [classic interface](/customise/classic/). Once you save it in the Quest Viva editor, it plays on the new one. That works better on a phone, follows the player's light or dark mode, and lets you choose where the panes go.
 
-For most games, that's all there is to it. But a game whose own JavaScript changes the classic interface - with `JS.setCss`, jQuery, or the player's own functions - finds that code no longer works, because the new interface has none of the classic one's element IDs or functions. When you open a game like that, the editor says so in a banner at the top, with the first few places it found, and you have two choices:
+For most games, that's all there is to it. But if a game's own JavaScript changes the classic interface, with `JS.setCss`, jQuery, or the player's own functions, that code no longer works. That's because the new interface has none of the classic one's element IDs or functions. When you open a game like that, a banner at the top says so, with the first few places it found, and you have two choices:
 
 - **Keep the classic interface.** Click **Keep the classic interface** in the banner, and the game plays as it always did. You can change your mind later: it's **Use the classic interface**, under Advanced on the game's Interface tab.
 - **Move to the new interface**, by replacing each snippet with what this page suggests. Most of them become an option on the Appearance or Interface tab, a line in the game's stylesheet, or a script command.
@@ -37,7 +37,7 @@ Start with the places the banner lists. Then play the game in Preview, and open 
 | jQuery (`$(...)`) in your own JavaScript | The browser's own functions, such as `document.querySelector` |
 | `msg ("<script>...</script>")` | `JS.` and the function's name, or `JS.eval` |
 
-The script commands are in the **Interface** category of the script editor. Each one is also a function, such as `SetPaneVisible`, and unlike the snippets they replace, what they change is kept when the player loads a saved game - see [Changing the interface during play](/customise/interface-scripts). That means much of what a game's user interface initialisation script used to do again after every load is no longer needed.
+The script commands are in the **Interface** category of the script editor. Each one is also a function, such as `SetPaneVisible`, and unlike the snippets they replace, what they change is kept when the player loads a saved game (see [Changing the interface during play](/customise/interface-scripts)). That means much of what a game's user interface initialisation script used to do again after every load is no longer needed.
 
 ## Styling
 
@@ -73,7 +73,7 @@ becomes the location bar's **Background colour** and **Text colour** on the Appe
 | `#gamePanel` | `[data-qv-part="picture-frame"]` |
 | `#gridPanel` | `[data-qv-part="map"]` |
 
-Inside each part, the new interface's elements and classes are its own business and may change, so style the parts themselves where you can, and change colours, fonts and spacing with the [custom properties](/customise/css#custom-properties) rather than on individual elements. A game that follows the player's light or dark mode needs its colours to suit both - see [Light and dark](/customise/css#light-and-dark).
+The elements and classes inside each part are the new interface's own business and might change. So style the parts themselves where you can, and change colours, fonts and spacing with the [custom properties](/customise/css#custom-properties) rather than on individual elements. A game that follows the player's light or dark mode needs its colours to suit both (see [Light and dark](/customise/css#light-and-dark)).
 
 ## Hiding parts of the interface
 
@@ -91,7 +91,7 @@ SetPaneVisible ("compass", false)
 SetPaneVisible ("location", false)
 ```
 
-If it's for the whole game, untick the option on the Interface tab instead, such as **Hide the compass** or **Show location bar**. See [Changing the interface during play](/customise/interface-scripts#showing-and-hiding-parts) for the names of the other parts.
+If it's for the whole game, change the option on the Interface tab instead, such as unticking **Show location bar**, or **Compass** in the **Panes** list. For the names of the other parts, see [Changing the interface during play](/customise/interface-scripts#showing-and-hiding-parts).
 
 ## Panes
 
@@ -107,7 +107,7 @@ SetCommandPane ("Look;Wait")
 SetPaneContent ("customstatus", "<b>Condition</b><br/>Poisoned")
 ```
 
-Both are kept when the player loads a saved game, so a game that kept the command list in an attribute of its own, to set it again from the user interface initialisation script, no longer needs to. A pane you built yourself, with HTML for the classic interface's accordion, becomes one call to "Add a pane", then "Set the content of a pane" to fill it. See [Panes](/customise/panes).
+The game keeps both when the player loads a saved game. So a game that kept the command list in an attribute of its own, to set it again from the user interface initialisation script, no longer needs to. If you built your own pane, with HTML for the classic interface's accordion, replace it with one "Add a pane" command, and fill it with "Set the content of a pane". See [Panes](/customise/panes).
 
 ## Your own JavaScript
 
@@ -120,7 +120,11 @@ Your own functions in `.js` files keep working, and so does calling them with `J
 
 ## Switching
 
-When you've replaced everything, untick **Use the classic interface** on the Interface tab if it's ticked, and play the game through in Preview, on a wide window and a narrow one, and in light and dark mode.
+When you've replaced everything:
+
+1. If **Use the classic interface** on the Interface tab is ticked, untick it.
+2. Play the full game in Preview, in a wide window and in a narrow window.
+3. Play it in light mode and in dark mode.
 
 ## See also
 

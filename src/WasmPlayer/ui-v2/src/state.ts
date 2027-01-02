@@ -16,6 +16,10 @@ export const state = {
     continueOnClick: false,
     /** QuestUI.setCommandPlaceholder, which wins over the TypeHereLabel interface string. */
     commandPlaceholder: null as string | null,
+    /** QuestUI.setCommands: the command pane's commands, each a label and the command it sends. */
+    commands: [] as { label: string; command: string }[],
+    /** QuestUI.setCommandsInExitStrip: the command pane's commands also go in the exits strip. */
+    commandsInExitStrip: false,
     /** The compass's direction names (setCompassDirections), which places and objects leaves out. */
     compassDirections: [] as string[],
     /** Strings from setInterfaceString, kept for parts that don't exist yet. */
@@ -67,6 +71,8 @@ export function resetState(): void {
     state.commandPlaceholder = null;
     state.interfaceStrings.clear();
     state.compassDirections = [];
+    state.commands = [];
+    state.commandsInExitStrip = false;
     state.gameFinished = false;
     state.soundWait = false;
     state.waiting = false;

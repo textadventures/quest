@@ -281,7 +281,8 @@ internal partial class GameSaver
             writer.WriteStartElement("walkthrough");
             writer.WriteAttributeString("name", e.Name);
 
-            // The only other attribute a walkthrough has: the seed its runs use (Walkthrough.GetSeed).
+            // The seed its runs use (Walkthrough.GetSeed). Its other attributes are its steps and its
+            // recorded output, below.
             if (e.Fields.Get(Walkthrough.SeedAttribute) is int seed)
             {
                 writer.WriteStartElement(Walkthrough.SeedAttribute);
@@ -291,11 +292,30 @@ internal partial class GameSaver
             }
 
             var steps = e.Fields[FieldDefinitions.Steps];
-            if (steps is not {Count: > 0})
+            if (steps is {Count: > 0})
             {
-                return;
+                WriteSteps(writer, steps);
             }
 
+            // The output of the walkthrough's last accepted run: an entry can have more than one
+            // line, so it's a stringlist, not a simplestringlist.
+            if (e.Fields.Get(Walkthrough.OutputAttribute) is IEnumerable<string?> output)
+            {
+                writer.WriteStartElement(Walkthrough.OutputAttribute);
+                writer.WriteAttributeString("type", "stringlist");
+                foreach (var entry in output)
+                {
+                    writer.WriteStartElement("value");
+                    writer.WriteString(entry ?? "");
+                    writer.WriteEndElement();
+                }
+
+                writer.WriteEndElement();
+            }
+        }
+
+        private void WriteSteps(GameXmlWriter writer, QuestList<string> steps)
+        {
             var result = string.Empty;
             var indent = Utility.GetIndentChars(writer.IndentLevel + 1, GameXmlWriter.IndentChars);
 

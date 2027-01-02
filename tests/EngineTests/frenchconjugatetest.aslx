@@ -1,0 +1,55 @@
+<asl version="600">
+  <include ref="Francais.aslx" />
+  <include ref="Core.aslx" />
+  <game name="frenchconjugatetest"/>
+  <command name="evaltest">
+    <pattern type="string"><![CDATA[^eval (?<text>.*)$]]></pattern>
+    <script>
+      msg (Eval(text))
+    </script>
+  </command>
+  <object name="salle">
+    <object name="player">
+      <inherit name="defaultplayer" />
+      <object name="chapeau">
+        <inherit name="masculine" />
+        <inherit name="wearable" />
+        <alias>chapeau</alias>
+      </object>
+    </object>
+    <object name="pierre">
+      <inherit name="namedmale" />
+    </object>
+    <object name="marie">
+      <inherit name="namedfemale" />
+    </object>
+    <object name="soeurs">
+      <inherit name="femaleplural" />
+    </object>
+    <object name="pommes">
+      <inherit name="maleplural" />
+    </object>
+    <object name="coffre">
+      <inherit name="masculine" />
+      <inherit name="container_closed" />
+    </object>
+    <object name="boite">
+      <inherit name="feminine" />
+      <inherit name="container_closed" />
+    </object>
+    <object name="boites">
+      <inherit name="femaleplural" />
+      <inherit name="container_closed" />
+    </object>
+    <object name="sacs">
+      <inherit name="maleplural" />
+      <inherit name="container_open" />
+    </object>
+    <object name="narrateur">
+      <gender>je</gender>
+    </object>
+    <object name="groupe">
+      <gender>nous</gender>
+    </object>
+  </object>
+</asl>

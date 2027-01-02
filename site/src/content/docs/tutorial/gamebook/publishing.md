@@ -4,6 +4,10 @@ sidebar:
   order: 5
 ---
 
+:::note
+For a new choice-based story, we recommend [Squiffy](https://squiffystory.com/), which can [convert a Quest Viva gamebook](https://squiffystory.com/converting-from-quest/). Gamebook mode still works, but it won't get new features. See [Creating a gamebook](/tutorial/gamebook/).
+:::
+
 The Lighthouse works. Before anyone else reads it, there are two things worth doing: making it look like yours, and checking it.
 
 ## The look of it
@@ -16,7 +20,7 @@ Select "game" at the top of the tree and open the _Appearance_ tab. Everything h
 
 **Colours.** A preview at the top shows a page and its choices in your fonts and colours, in light and dark mode. Below it, the page, text, link, accent, margin and border colours have a **Light** and a **Dark** column. Left empty, the game follows the reader's light or dark mode. Pick the link colour deliberately: it is how the choices are drawn, so it needs to stand out clearly against the text. The border colour outlines each choice. Setting your own light colours keeps the game in them whatever the reader's mode, until you give it a dark page colour too; [Light and dark](/customise/look-and-feel/#light-and-dark) explains how that works.
 
-**Layout** - whether to clear the screen between pages, the border, a custom width, and padding. **Clear the screen between pages** decides whether each page replaces the last one or adds to a scroll. Clearing gives you a book, one page at a time. Not clearing gives you a transcript the reader can scroll back through, which is kinder when a page refers to something a few choices ago. A custom width is worth keeping: full-screen text on a wide monitor is a very long line to read. A new gamebook starts at 700 pixels.
+**Layout** - whether to clear the screen between pages, the border, a custom width, and padding. **Clear screen between each page** decides whether each page replaces the last one or adds to a scroll. Clearing gives you a book, one page at a time. Not clearing gives you a transcript the reader can scroll back through, which is kinder when a page refers to something a few choices ago. A custom width is worth keeping: full-screen text on a wide monitor is a very long line to read. A new gamebook starts at 700 pixels.
 
 Set the cover art and description on the _Setup_ tab while you are there. They are what people see before they have read a word - the description is the blurb, so write it like one.
 
@@ -42,4 +46,4 @@ One thing specific to gamebooks: pictures and sound are what make the file big, 
 
 You now know everything the gamebook editor does. If you want more than it offers - a world the reader moves around in, objects they carry, commands they type - that is a text adventure, and [the main tutorial](/tutorial/tutorial-introduction) starts from the beginning. The two share the same scripting language, the same text processor, and the same publishing, so none of this is wasted.
 
-If you get stuck, ask on [Discord](https://textadventures.co.uk/community/discord) or in [GitHub Discussions](https://github.com/textadventures/quest/discussions).
+If you get stuck, ask on [Discord](https://textadventures.co.uk/community/discord) or on [the Quest Viva forum](https://textadventures.co.uk/forum/quest).

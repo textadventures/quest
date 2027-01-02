@@ -4,18 +4,38 @@ using QuestViva.Legacy;
 
 namespace QuestViva.PlayerCore;
 
-// Takes the game's bytes rather than a path, since neither caller has the game on disk:
-// WasmEditorBridge's cover-art lookup runs in-browser, and textadventures.co.uk queries
-// uploaded games. filename needn't exist on disk: its extension picks the engine (.aslx/.quest
+// Takes the game's bytes, or a way to open it. WasmEditorBridge's cover-art lookup runs in-browser,
+// so it only has the bytes; textadventures.co.uk queries uploaded games, which can be too big to
+// keep in memory. filename needn't exist on disk: its extension picks the engine (.aslx/.quest
 // or legacy .asl/.cas), and it identifies the game, but nothing is read from it.
-public class GameQuery(string filename, byte[] bytes)
+public class GameQuery
 {
+    private readonly GameData _gameData;
     private readonly GameQueryUi _dummyUi = new();
     private readonly List<string> _errors = [];
     private IGame? _game;
     private PlayerHelper? _helper;
     private V4Game? _v4Game;
     private WorldModel? _v5Game;
+
+    public GameQuery(string filename, byte[] bytes)
+    {
+        _gameData = new GameData(bytes, filename);
+    }
+
+    /// <summary>
+    ///     Queries a game without keeping a .quest package or its resources in memory.
+    /// </summary>
+    /// <param name="filename">The game's name, whose extension says what kind of game it is.</param>
+    /// <param name="open">
+    ///     Opens the game, e.g. <c>() => File.OpenRead(path)</c>. It must return a new, seekable stream each
+    ///     time, which GameQuery closes. <see cref="GetResource" /> calls it again, so the file has to
+    ///     stay where it is, unchanged, until the query is finished with.
+    /// </param>
+    public GameQuery(string filename, Func<Stream> open)
+    {
+        _gameData = new GameData(open, filename);
+    }
 
     public string? GameName => _dummyUi.GameName;
 
@@ -202,17 +222,17 @@ public class GameQuery(string filename, byte[] bytes)
 
     public async Task<bool> Initialise()
     {
-        var gameData = new GameData(bytes, filename);
+        var gameData = _gameData.Reopen();
         var factory = new WorldModelFactory();
         var gameLauncher = new GameLauncher(factory);
 
-        _game = gameLauncher.GetGame(gameData, null);
-        _v4Game = _game as V4Game;
-        _v5Game = _game as WorldModel;
-        _helper = new PlayerHelper(_game!, _dummyUi);
-
         try
         {
+            _game = gameLauncher.GetGame(gameData, null);
+            _v4Game = _game as V4Game;
+            _v5Game = _game as WorldModel;
+            _helper = new PlayerHelper(_game, _dummyUi);
+
             var (initialised, errors) = await _helper.Initialise(_dummyUi);
             if (!initialised)
             {

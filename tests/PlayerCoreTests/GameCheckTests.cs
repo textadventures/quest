@@ -49,6 +49,34 @@ public class GameCheckTests
         Assert.AreEqual("description", problem.Attribute);
     }
 
+    // The parser turns each of these into a call to one of the evaluator's own functions.
+    [TestMethod]
+    [DataRow("~5")]
+    [DataRow("AllObjects()[0]")]
+    [DataRow("AllObjects().Count")]
+    [DataRow("\"abc\".StartsWith(\"a\")")]
+    public async Task OperatorsTheEvaluatorHandlesAreNotUnknownFunctions(string expression)
+    {
+        var game = $"""
+            <asl version="600">
+              <include ref="English.aslx" />
+              <include ref="Core.aslx" />
+              <game name="operators">
+                <start type="script">msg ({expression})</start>
+              </game>
+              <object name="room">
+                <object name="player">
+                  <inherit name="defaultplayer" />
+                </object>
+              </object>
+            </asl>
+            """;
+        var result = await GameCheck.CheckAsync(new GameData(System.Text.Encoding.UTF8.GetBytes(game),
+            "operators.aslx", new Dictionary<string, byte[]>()));
+        Assert.IsTrue(result.Loaded);
+        Assert.IsEmpty(result.Problems);
+    }
+
     [TestMethod]
     public async Task TooManyArguments()
     {
@@ -65,6 +93,35 @@ public class GameCheckTests
         var problems = await ProblemsAsync();
         Single(problems, "Can't parse the expression '(1 +'");
         Single(problems, "An expression is empty");
+    }
+
+    [TestMethod]
+    public async Task TextInSingleQuotesAndNamesWithSpaces()
+    {
+        const string game = """
+            <asl version="620">
+              <include ref="English.aslx" />
+              <include ref="Core.aslx" />
+              <game name="Test">
+                <start type="script">
+                  msg ('bowler hat')
+                  msg (1 + '/' + 2)
+                  msg (NoSuchFunction (big box))
+                </start>
+              </game>
+              <object name="room">
+                <object name="player">
+                  <inherit name="defaultplayer" />
+                </object>
+              </object>
+            </asl>
+            """;
+        var result = await GameCheck.CheckAsync(new GameData(System.Text.Encoding.UTF8.GetBytes(game), "quotes.aslx"));
+        Assert.IsTrue(result.Loaded);
+        Assert.HasCount(2, result.Problems);
+        Single(result.Problems, "Can't parse the expression ''bowler hat'': Text must be in double quotes, not single quotes: 'bowler hat'");
+        // Names and text with spaces are shown as the author wrote them
+        Single(result.Problems, "Unknown function 'NoSuchFunction' in 'NoSuchFunction (big box)'");
     }
 
     [TestMethod]
@@ -129,6 +186,17 @@ public class GameCheckTests
     }
 
     [TestMethod]
+    public async Task AFunctionNamedAfterAMathMethodQuest5DidntHaveIsCalled()
+    {
+        // An expression calls the game's Clamp rather than Math.Clamp (#3220), so it isn't hidden,
+        // and its parameters are checked. CopySign, which the game doesn't define, is still Math's.
+        var problems = await ProblemsAsync();
+        Assert.IsFalse(problems.Any(p => p.Element == "Clamp"));
+        Single(problems, "'Clamp' takes 1 parameter");
+        Assert.IsFalse(problems.Any(p => p.Message.Contains("CopySign")));
+    }
+
+    [TestMethod]
     public async Task NoCoreFunctionIsHiddenByAnEngineFunction()
     {
         // A published game has Core inlined, where it's checked like the game's own functions, so a
@@ -151,7 +219,7 @@ public class GameCheckTests
     [TestMethod]
     public async Task ExactlyTheExpectedProblems()
     {
-        Assert.HasCount(13, await ProblemsAsync());
+        Assert.HasCount(14, await ProblemsAsync());
     }
 
     [TestMethod]

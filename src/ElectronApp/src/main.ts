@@ -7,17 +7,31 @@ import { registerShellHandlers } from "./ipc/shell";
 import { registerPathsHandlers } from "./ipc/paths";
 import { registerRecentHandlers } from "./ipc/recent";
 import { registerPlayerHandlers, attachTranscriptWindowHandling } from "./ipc/player";
+import { openGameLink } from "./ipc/external-links";
 import { registerTranscriptHandlers } from "./ipc/transcript";
-import { registerGameSaveHandlers } from "./ipc/gamesave";
+import { registerGameSaveHandlers, trackSaveScope } from "./ipc/gamesave";
+import { registerLocalGameHandlers } from "./ipc/local-game";
 import { registerCatalogPlaysHandlers } from "./ipc/catalog-plays";
 import { registerUpdateDismissHandlers } from "./ipc/update-dismiss";
 import { registerDefaultCodeViewHandlers } from "./ipc/default-code-view";
+import { registerMapDockHandlers } from "./ipc/map-dock";
+import { registerPreviewTargetHandlers } from "./ipc/preview-target";
+import { registerPaneSizesHandlers } from "./ipc/pane-sizes";
+import { registerDismissedNoticesHandlers } from "./ipc/dismissed-notices";
 import { registerPublishTargetHandlers } from "./ipc/publish-target";
 import { registerFileWatchHandlers } from "./ipc/file-watch";
 import { registerLocaleHandlers } from "./ipc/locale";
 import { registerThemeHandlers } from "./ipc/theme";
 import { registerPlayerSettingsHandlers } from "./ipc/player-settings";
 import { registerUiStateHandlers } from "./ipc/ui-state";
+import { registerStartTabHandlers } from "./ipc/start-tab";
+import { registerHardwareAccelerationHandlers } from "./ipc/hardware-acceleration";
+import { applyHardwareAccelerationPreference } from "./hardware-acceleration-store";
+import { registerForceX11Handlers } from "./ipc/force-x11";
+import { applyForceX11Preference, relaunchOptions } from "./force-x11-store";
+import { registerRelaunchHandler } from "./ipc/relaunch";
+import { loadStartTab, startTabRoute } from "./start-tab-store";
+import { loadWindowStates, trackWindowState, windowBoundsFor } from "./window-state-store";
 import { listRecentGames, clearRecentGames, type RecentGame, type RecentKind } from "./recent-games";
 
 let editorWindow: BrowserWindow | null = null;
@@ -34,6 +48,9 @@ let staticServer: StaticServerHandle | null = null;
 // staticServer exists, the "open-file" handler below creates windows
 // directly instead of going through this.
 let pendingOpenPath: string | null = null;
+
+// Set by Settings' "Restart now" (relaunchFromSettings below).
+let relaunchPending = false;
 
 // macOS-only: file-association launches ("Open With…", double-click) arrive
 // here instead of as an argv entry (Windows/Linux — see extractGameFilePath).
@@ -54,7 +71,7 @@ let pendingOpenPath: string | null = null;
 app.on("open-file", (event, filePath) => {
     event.preventDefault();
     if (editorWindow) routeOpenedFile(filePath);
-    else if (staticServer) createEditorWindow(staticServer.port, filePath);
+    else if (staticServer) createEditorWindow(staticServer, filePath);
     else pendingOpenPath = filePath;
 });
 
@@ -64,6 +81,11 @@ app.on("open-file", (event, filePath) => {
 // scripts/dist.mjs), which is what gives them their own name, menus, window
 // titles and userData — so read the name back rather than hardcoding it.
 const appName = app.getName();
+
+// Both have to happen before the app is ready, so they can't wait for
+// whenReady. The first may relaunch the app under X11 and exit this run.
+applyForceX11Preference();
+applyHardwareAccelerationPreference();
 
 // A prerelease build (a version with a "-" suffix, as release-channel.sh
 // decides) documents the next release, so its Help menu goes to the beta docs,
@@ -147,8 +169,8 @@ function broadcastRecentChanged(kind: RecentKind): void {
 function sendMenuAction(action: MenuAction): void {
     if (!editorWindow) {
         if (staticServer && (action === "new-game" || action === "open-file")) {
-            const query = action === "open-file" ? `?action=open&t=${Date.now()}` : "";
-            createEditorWindow(staticServer.port, null, `/open${query}`);
+            const query = `?action=${action === "open-file" ? "open" : "new"}&t=${Date.now()}`;
+            createEditorWindow(staticServer, null, `/open${query}`);
         }
         return;
     }
@@ -212,9 +234,10 @@ function sendOpenRecentGame(game: RecentGame): void {
 }
 
 // Same delivery as sendOpenRecentGame, for a file-association open of a
-// play-kind file (.quest/.asl/.cas) — PlayCatalog.svelte's onOpenPlayFile
+// play-kind file (.quest/.asl/.cas) — AppShell's +layout.svelte onOpenPlayFile
 // listener (see preload.ts) launches a player window for it, the same as
-// its own file-picker/Recently Played flows.
+// the Play tab's own file-picker/Recently Played flows, without navigating
+// this window away from whatever it was showing (such as the editor).
 function sendOpenPlayFile(file: { dirPath: string; filename: string }): void {
     focusEditorWindow();
     editorWindow?.webContents.send("open-play-file", file);
@@ -267,7 +290,7 @@ function routeOpenedFile(filePath: string): void {
 // menu), /?action=play-file&... by PlayCatalog.svelte (mirrors it for Play —
 // root is always the Play tab).
 function initialUrlPath(filePath: string | null): string {
-    if (!filePath) return "/";
+    if (!filePath) return startTabRoute();
     const ext = path.extname(filePath).toLowerCase();
     const dirPath = path.dirname(filePath);
     const filename = path.basename(filePath);
@@ -278,7 +301,7 @@ function initialUrlPath(filePath: string | null): string {
     if (PLAY_EXTENSIONS.has(ext)) {
         return `/?action=play-file&dir=${encodeURIComponent(dirPath)}&file=${encodeURIComponent(filename)}&t=${t}`;
     }
-    return "/";
+    return startTabRoute();
 }
 
 // Everything the editor itself can do (New/Open/Save/Save As) has to round-trip
@@ -424,11 +447,24 @@ async function refreshMenu(): Promise<void> {
     Menu.setApplicationMenu(buildAppMenu(await listRecentGames("edit")));
 }
 
-function createEditorWindow(port: number, initialPath?: string | null, initialRoute?: string): void {
+// The switch that gives the editor window's preload the Preview pane's player URL
+// (preload.ts reads it from process.argv, and has its own copy of the name)
+const PREVIEW_PLAYER_ARG = "--qv-preview-player=";
+
+function originOf(url: string): string | null {
+    try {
+        return new URL(url).origin;
+    } catch {
+        return null;
+    }
+}
+
+function createEditorWindow(server: StaticServerHandle, initialPath?: string | null, initialRoute?: string): void {
+    const port = server.port;
+    const editorOrigin = `http://127.0.0.1:${port}`;
     editorWindow = new BrowserWindow({
         title: appName,
-        width: 1280,
-        height: 860,
+        ...windowBoundsFor("editor", { width: 1280, height: 860 }),
         // BrowserWindow's `icon` option is only implemented on Linux and
         // Windows (Electron docs), but Windows doesn't need it set here:
         // electron-builder auto-picks up build/icon.ico for the Windows
@@ -444,6 +480,10 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
         ...(process.platform === "linux" ? { icon: aboutIconPath() } : {}),
         webPreferences: {
             preload: path.join(__dirname, "preload.js"),
+            // Where the editor's Preview pane loads the player from: the static server's
+            // player-only port, as another site (see startStaticServer). The preload reads it
+            // and gives it to the editor as electronApp.previewPlayerUrl.
+            additionalArguments: [`${PREVIEW_PLAYER_ARG}http://localhost:${server.playerPort}/player/`],
             contextIsolation: true,
             nodeIntegration: false,
             // This window never actually plays untrusted game content itself
@@ -463,6 +503,8 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
             devTools: false,
         },
     });
+
+    trackWindowState(editorWindow, "editor");
 
     // AppShell's own <title> ("Quest Viva Editor") is correct for the
     // browser build, where it's the only app; the desktop app covers editing
@@ -513,7 +555,11 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
             message: "Leave without saving?",
             detail: "You have unsaved changes. If you leave now, they'll be lost.",
         }).then(({ response }) => {
-            if (response !== 1 || !editorWindow) return;
+            if (response !== 1 || !editorWindow) {
+                // Kept on, the next ordinary quit would restart the app.
+                relaunchPending = false;
+                return;
+            }
             forceCloseConfirmed = true;
             editorWindow.close();
         });
@@ -524,8 +570,15 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
     // allow that same-origin popup to become the WasmPlayer window; send
     // anything else (e.g. external links) to the OS browser instead of a
     // second app window.
-    editorWindow.webContents.setWindowOpenHandler(({ url }) => {
-        if (url.startsWith(`http://127.0.0.1:${port}/player/`)) {
+    //
+    // The game in the Preview pane's frame is in this window too, so its
+    // window.open() comes here as well. It may open web and mail links, but not
+    // a player window: only the editor's own page opens one, which the
+    // referrer shows (a frame can hide its referrer, but not give another
+    // origin's).
+    const editorContents = editorWindow.webContents;
+    editorContents.setWindowOpenHandler(({ url, referrer }) => {
+        if (url.startsWith(`${editorOrigin}/player/`) && originOf(referrer.url) === editorOrigin) {
             return {
                 action: "allow",
                 // No preload for this popup — matches ipc/player.ts's
@@ -540,8 +593,8 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
                     // side panes would start collapsed behind the
                     // cmdShowPanes toggle button instead of docked. Wide
                     // enough to clear that threshold with margin to spare.
-                    width: 1050,
-                    height: 850,
+                    // The default when no player window size is remembered yet.
+                    ...windowBoundsFor("player", { width: 1050, height: 850 }),
                     webPreferences: {
                         contextIsolation: true,
                         nodeIntegration: false,
@@ -554,8 +607,19 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
                 },
             };
         }
-        void shell.openExternal(url);
+        // Only web and mail links go to the OS (see external-url.ts). Not
+        // limited to the player's clicks, as a player window's are: see
+        // external-links.ts.
+        openGameLink(editorContents, url);
         return { action: "deny" };
+    });
+    // The editor window only ever shows the editor. Its own pages move
+    // between routes without loading a new page, so the one navigation it
+    // starts is to another editor URL. The game in the Preview pane may, after
+    // a click, try to navigate the whole window, which would give whatever it
+    // loads the editor's preload: that is refused.
+    editorWindow.webContents.on("will-navigate", (event) => {
+        if (event.initiator?.origin !== editorOrigin || originOf(event.url) !== editorOrigin) event.preventDefault();
     });
     // The preview player window above is itself an opener: its game content
     // can print the same "view transcript" link ipc/player.ts's Play-flow
@@ -566,8 +630,20 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
     // unhandled/unconfigured window.open) and window.electronTranscripts is
     // left undefined.
     editorWindow.webContents.on("did-create-window", (childWindow, details) => {
-        if (details.url.startsWith(`http://127.0.0.1:${port}/player/`)) {
-            attachTranscriptWindowHandling(childWindow, `http://127.0.0.1:${port}`);
+        if (details.url.startsWith(`${editorOrigin}/player/`)) {
+            trackWindowState(childWindow, "player");
+            attachTranscriptWindowHandling(childWindow, editorOrigin);
+            // A Preview never saves, so none of its pages may (save-scope.ts).
+            trackSaveScope(childWindow.webContents, null);
+            // Tell the editor when it closes, so it closes the window's link
+            // (editor-store.ts): one stays open for each Preview window.
+            const handoff = new URL(details.url).searchParams.get("handoff");
+            const opener = editorWindow;
+            if (handoff && opener) {
+                childWindow.on("closed", () => {
+                    if (!opener.isDestroyed()) opener.webContents.send("preview:windowClosed", handoff);
+                });
+            }
         }
     });
 
@@ -580,6 +656,14 @@ function createEditorWindow(port: number, initialPath?: string | null, initialRo
     editorWindow.on("closed", () => {
         editorWindow = null;
     });
+}
+
+// Settings' "Restart now", after the hardware acceleration or X11 setting
+// changes. Quits the ordinary way, so the editor still asks about unsaved
+// changes; will-quit below relaunches only if the quit goes ahead.
+function relaunchFromSettings(): void {
+    relaunchPending = true;
+    app.quit();
 }
 
 // Windows/Linux only have one way to "double-click a second file while the
@@ -617,16 +701,27 @@ if (!gotLock) {
         registerPlayerHandlers(() => (staticServer ? `http://127.0.0.1:${staticServer.port}` : null));
         registerTranscriptHandlers();
         registerGameSaveHandlers();
+        registerLocalGameHandlers();
         registerCatalogPlaysHandlers();
         registerUpdateDismissHandlers();
         registerDefaultCodeViewHandlers();
+        registerMapDockHandlers();
+        registerPreviewTargetHandlers();
+        registerPaneSizesHandlers();
+        registerDismissedNoticesHandlers();
         registerPublishTargetHandlers();
+        registerStartTabHandlers();
+        registerHardwareAccelerationHandlers();
+        registerForceX11Handlers();
+        registerRelaunchHandler(relaunchFromSettings);
         // Renderer-armed (see electron-adapter.ts's arm calls) — this only ever
         // notifies about whatever file(s) the renderer last asked to watch.
         registerFileWatchHandlers((filenames) => {
             editorWindow?.webContents.send("file-changed-externally", filenames);
         });
         await refreshMenu();
+        // Both are needed synchronously when the first window is created.
+        await Promise.all([loadWindowStates(), loadStartTab()]);
 
         const root = staticRoot();
         staticServer = await startStaticServer({
@@ -638,18 +733,27 @@ if (!gotLock) {
         // Windows/Linux cold start: the launched file is this process's own
         // argv. macOS cold start: the "open-file" handler above already
         // captured it into pendingOpenPath (it fires before this resolves).
-        createEditorWindow(staticServer.port, pendingOpenPath ?? extractGameFilePath(process.argv));
+        createEditorWindow(staticServer, pendingOpenPath ?? extractGameFilePath(process.argv));
 
         app.on("activate", () => {
-            if (BrowserWindow.getAllWindows().length === 0 && staticServer) createEditorWindow(staticServer.port);
+            if (BrowserWindow.getAllWindows().length === 0 && staticServer) createEditorWindow(staticServer);
         });
     });
 
     app.on("window-all-closed", () => {
-        if (process.platform !== "darwin") app.quit();
+        // On macOS the app stays open with no windows, except when the windows
+        // closed because the user asked to restart, after leaving unsaved
+        // changes.
+        if (process.platform !== "darwin" || relaunchPending) app.quit();
     });
 
     app.on("before-quit", () => {
         void staticServer?.close();
+    });
+
+    // Only once the quit is really happening: an unsaved-changes prompt can
+    // still cancel it before this.
+    app.on("will-quit", () => {
+        if (relaunchPending) app.relaunch(relaunchOptions());
     });
 }

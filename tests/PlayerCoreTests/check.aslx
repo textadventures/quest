@@ -28,6 +28,8 @@
       z = (1 +
       MoveObject (player, )
       msg (nosuchobject.attr)
+      w = Clamp(1, 2, 3)
+      v = CopySign(1.0, -1.0)
     </description>
     <object name="player">
       <inherit name="defaultplayer" />
@@ -40,6 +42,9 @@
   </function>
   <function name="capfirst" parameters="text" type="string">
     return (text)
+  </function>
+  <function name="Clamp" parameters="n" type="int">
+    return (n)
   </function>
   <function name="ToString">
     msg ("A statement reaches this one")

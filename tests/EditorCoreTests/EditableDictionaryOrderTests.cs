@@ -85,8 +85,8 @@ public class EditableDictionaryOrderTests : EditorControllerTestBase
     [TestMethod]
     public void MoveOutOfRangeThrows()
     {
-        Assert.ThrowsException<ArgumentOutOfRangeException>(() => _dict.Move("one", 3));
-        Assert.ThrowsException<ArgumentException>(() => _dict.Move("missing", 0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => _dict.Move("one", 3));
+        Assert.ThrowsExactly<ArgumentException>(() => _dict.Move("missing", 0));
         Assert.AreEqual("one;two;three", Keys());
     }
 }

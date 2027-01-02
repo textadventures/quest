@@ -3,7 +3,7 @@ title: Object verbs
 description: Choose which verbs appear when the player clicks an object, in the text or in the panes, and change them during the game
 ---
 
-When the player clicks an object's name in the text, a menu of verbs appears - "Look at", "Take" and so on. The same verbs appear as buttons when the player selects the object in the Inventory or Places and Objects pane (in the ☰ drawer on a phone). Choosing one runs that verb on the object, just as if the player had typed "take lamp".
+When the player clicks an object's name in the text, a menu of verbs shows, such as "Look at" and "Take". The same verbs show as buttons when the player selects the object in the Inventory or Places and Objects pane. On a phone, the panes are in the ☰ drawer. Choosing a verb runs it on the object, just as if the player had typed "take lamp".
 
 Each object has two lists:
 
@@ -22,7 +22,7 @@ Select the object and go to its _Object_ tab. The options are:
 - **Display verbs** and **Inventory verbs** - the two lists of verbs.
 - **Disable automatically generated display verb list for this object** and **Only display verbs from this object's Verbs tab** - see [Verbs added automatically](#verbs-added-automatically).
 
-The verb options only appear if the game has hyperlinks or panes turned on (on the game's _Display_ and _Interface_ tabs), because without either the player never sees them.
+The verb options show only if the game has hyperlinks or panes turned on, both on the game's _Interface_ tab. Without them, the player never sees the verbs.
 
 ## Adding and removing verbs
 
@@ -70,7 +70,7 @@ orc.displayverbs = ListExclude(orc.displayverbs, "Attack")
 
 Both make a new list, so they work whether or not the object has its own list yet.
 
-Avoid `list add` and `list remove` here. An object whose lists you haven't changed on the _Object_ tab gets them from its type, and changing a type's list stops the game with this error:
+Do not use `list add` and `list remove` here. An object whose lists you haven't changed on the _Object_ tab gets them from its type, and changing a type's list stops the game with this error:
 
 ```
 Error running script: Cannot modify the contents of this list as it is defined by an inherited type. Clone it before attempting to modify.

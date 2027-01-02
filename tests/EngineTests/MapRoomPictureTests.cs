@@ -12,8 +12,8 @@ public class MapRoomPictureTests
     private static List<object[]> DrawBoxCalls(GameDriver driver) =>
         driver.PlayerMock.Invocations
             .Where(i => i.Method.Name == nameof(IPlayer.RunScriptAsync)
-                        && (string)i.Arguments[0] == "QuestUI.map.drawBox")
-            .Select(i => (object[])i.Arguments[1])
+                        && (string)i.Arguments[0]! == "QuestUI.map.drawBox")
+            .Select(i => (object[])i.Arguments[1]!)
             .ToList();
 
     private static Task<GameDriver> LoadAsync() =>

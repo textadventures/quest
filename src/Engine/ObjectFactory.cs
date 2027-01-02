@@ -233,6 +233,10 @@ public abstract class ElementFactoryBase : IElementFactory
         // A newly created element has none until its creation is first undone; it was added at the end.
         private int? _saveOrderIndex;
 
+        // Likewise where the element sits among its parent's children, so it goes back to the place
+        // the game listed it in, not to the end
+        private int _parentIndex = -1;
+
         public CreateDestroyLogEntry(string name, ElementType type, Element element, bool create,
             Action<string> notifyAdded, Action<string> notifyRemoved)
         {
@@ -246,6 +250,7 @@ public abstract class ElementFactoryBase : IElementFactory
             {
                 // Logged just before the element is removed, so this is the place it's taken out of
                 _saveOrderIndex = SaveOrderIndex(element.WorldModel, element);
+                _parentIndex = element.WorldModel.Elements.IndexInParent(element, element.Parent);
             }
         }
 
@@ -279,12 +284,18 @@ public abstract class ElementFactoryBase : IElementFactory
         private void CreateElement(WorldModel worldModel)
         {
             worldModel.Elements.Add(_type, _name, _element, _saveOrderIndex);
+            if (_parentIndex >= 0)
+            {
+                worldModel.Elements.MoveToIndexInParent(_element, _element.Parent, _parentIndex);
+            }
+
             _notifyAdded(_name);
         }
 
         private void DestroyElement(WorldModel worldModel)
         {
             _saveOrderIndex = SaveOrderIndex(worldModel, _element);
+            _parentIndex = worldModel.Elements.IndexInParent(_element, _element.Parent);
             worldModel.Elements.Remove(_type, _name);
             _notifyRemoved(_name);
         }

@@ -689,6 +689,10 @@
             else if (id === "_objecttype") opts.push({ label: t("elementAdders.type"), action: () => openAddModal("type", null) });
             else if (id === "_include") opts.push({ label: t("elementAdders.library"), action: () => openAddLibraryModal() });
             else if (id === "_javascript") opts.push({ label: t("elementAdders.javascript"), action: () => openAddJavascriptModal() });
+        } else if (nt === "game" && !$isGamebook) {
+            // A turn script under the game runs every turn, wherever the player is. The game's
+            // Scripts tab has the same adder, but it's easy to miss.
+            opts.push({ label: t("elementAdders.turnScript"), action: () => createTurnScript(id) });
         } else if (nt === "room") {
             opts.push(
                 { label: t("elementAdders.objectHere"), action: () => openAddModal("object", id) },
@@ -727,7 +731,10 @@
         // EditorController with no gamebook-vs-textadventure gating at all (only
         // GetPasteParent special-cases gamebook, always pasting at the flat top
         // level), so pages get the same menu entries as rooms/objects here.
-        if ((nt === "room" || nt === "object" || nt === "page") && canMoveElement(id)) {
+        // Commands, verbs and turn scripts are objects too, so they move the same way: under
+        // another room or object, or to the top level, where they apply everywhere (#3207).
+        if ((nt === "room" || nt === "object" || nt === "page" || nt === "command" || nt === "verb" || nt === "turnscript")
+            && canMoveElement(id)) {
             opts.push({ label: t("common.moveTo"), action: () => openMoveModal(id) });
         }
         opts.push(...clipboardOptions(node));
@@ -792,7 +799,7 @@
             {#snippet trigger(toggle, open)}
                 <button
                     type="button"
-                    class="size-6 flex-shrink-0 flex items-center justify-center rounded {$showLibraryElements ? "text-primary-500" : "text-surface-400"} hover:text-primary-500 hover:bg-surface-200-800"
+                    class="size-6 flex-shrink-0 flex items-center justify-center rounded {$showLibraryElements ? "text-primary-500" : "text-surface-400"} hover:text-primary-600-400 hover:bg-surface-100-800"
                     onclick={toggle}
                     title={t("treePanel.viewOptions")}
                     aria-label={t("treePanel.viewOptions")}
@@ -853,7 +860,7 @@
 </div>
 
 {#snippet nodeActions(node: HierNode)}
-    {@const opts = nodeMenuOptions(node)}
+    {const opts = $derived(nodeMenuOptions(node));}
     {#if opts.length > 0}
         <!-- Not a button: a tree row can't hold controls of its own (nested-interactive), so this
              is for the mouse, and the keyboard opens the same menu with the Menu key or
@@ -862,7 +869,7 @@
             <span
                 data-node-options
                 aria-hidden="true"
-                class="size-6 flex items-center justify-center rounded cursor-pointer text-surface-600-400 hover:text-primary-600-400 hover:bg-surface-200-800 text-sm leading-none"
+                class="size-6 flex items-center justify-center rounded cursor-pointer text-surface-600-400 hover:text-primary-600-400 hover:bg-surface-100-800 text-sm leading-none"
                 onclick={(e) => toggleDropdown(node.id + ":menu", opts, e)}
                 title={t("treePanel.nodeOptions")}
             >⋯</span>
@@ -871,7 +878,7 @@
 {/snippet}
 
 {#snippet treeNode(node: HierNode, indexPath: number[])}
-    {@const Icon = nodeIcon(node.id, node.nodeType)}
+    {const Icon = $derived(nodeIcon(node.id, node.nodeType));}
     <TreeView.NodeProvider value={{ node, indexPath }}>
         {#if node.children}
             <TreeView.Branch>

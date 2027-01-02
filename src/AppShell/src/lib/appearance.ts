@@ -7,6 +7,7 @@
 // - v2's own colours and how it draws the tokens (WasmPlayer/ui-v2/styles/v2.css), and which
 //   scheme a one-scheme game is drawn in (ui-v2/src/scheme.ts's hasDarkBackground).
 import { toHexColour } from "./colour.js";
+import { SYSTEM_UI_FONT, isTextFont, textFontOf } from "./fonts.js";
 
 // v2's own colours, for a game that leaves them to the player (as ThemePicker's)
 const PLAYER_LIGHT = { background: "#ffffff", text: "#1a1a1a", accent: "#1f6f78" };
@@ -24,6 +25,9 @@ export interface SchemeLook {
     locationBackground: string;
     locationText: string;
     locationBorder: string | null;
+    // The panes' headings: v2's tint of the accent unless the game sets its own
+    paneHeadingBackground: string;
+    paneHeadingText: string;
     // The border line, and the outline of a gamebook page's choices
     border: string;
     // What a gamebook page's choices sit on
@@ -46,6 +50,9 @@ export interface AppearanceLook {
     font: string;
     // The web font to load from Google Fonts, if any
     webFont: string | null;
+    // The interface font (v2.css's --qv-font-ui): the game's interfacefont, the text font for
+    // "text", or the system font
+    uiFont: string;
     fontSizePt: number;
     underlineLinks: boolean;
     // The menu that opens from a link
@@ -95,7 +102,7 @@ export function computeAppearance(get: (attribute: string) => string | null): Ap
     if (accent === "" && ownColours) accent = linkForeground || "Blue";
     const darkAccent = dark ? (str("darkaccentcolour") || str("darklinkforeground")) : "";
 
-    // A margin, location bar or border colour in this scheme: with dark colours, the dark scheme
+    // A margin, location bar, pane heading or border colour in this scheme: with dark colours, the dark scheme
     // has its dark version (or for a border, the light one), as AddSurfaceTokens sends them
     const pick = (scheme: "light" | "dark", attribute: string, darkAttribute: string) =>
         (scheme === "dark" && dark ? str(darkAttribute) : "") || str(attribute);
@@ -112,6 +119,8 @@ export function computeAppearance(get: (attribute: string) => string | null): Ap
         locationBackground: pick(scheme, "customlocationcolour", "darkcustomlocationcolour") || bg,
         locationText: pick(scheme, "customlocationtextcolour", "darkcustomlocationtextcolour") || text,
         locationBorder: pick(scheme, "customlocationbordercolour", "darkcustomlocationbordercolour") || null,
+        paneHeadingBackground: pick(scheme, "paneheadingcolour", "darkpaneheadingcolour") || `color-mix(in srgb, ${accentShown} 14%, ${bg})`,
+        paneHeadingText: pick(scheme, "paneheadingtextcolour", "darkpaneheadingtextcolour") || text,
         border: pick(scheme, "bordercolour", "darkbordercolour") || `color-mix(in srgb, ${text} 20%, ${bg})`,
         surface: `color-mix(in srgb, ${text} 5%, ${bg})`,
     });
@@ -138,16 +147,18 @@ export function computeAppearance(get: (attribute: string) => string | null): Ap
         fixedReason = lightOnly ? "lightOnlyColours" : only.scheme === "dark" ? "ownDarkColours" : "ownColours";
     }
 
-    const baseFont = str("defaultfont") || "Georgia, serif";
     const webFont = str("defaultwebfont") || null;
     const size = Number(str("defaultfontsize"));
+    const font = textFontOf(get);
+    const interfaceFont = str("interfacefont");
     return {
         ownColours,
         missingDark: fixedReason === "lightOnlyColours" ? missingDark : [],
         schemes,
         fixedReason,
-        font: webFont ? `'${webFont}', ${baseFont}` : baseFont,
+        font,
         webFont,
+        uiFont: isTextFont(interfaceFont) ? font : interfaceFont || SYSTEM_UI_FONT,
         fontSizePt: Number.isFinite(size) && size > 0 ? size : 12,
         underlineLinks: get("underlinehyperlinks") === null || bool("underlinehyperlinks"),
         menu: menuLook(str, isDefault),
@@ -188,6 +199,8 @@ export const DARK_SURFACES: Record<string, string> = {
     marginscolour: "darkmarginscolour",
     customlocationcolour: "darkcustomlocationcolour",
     customlocationtextcolour: "darkcustomlocationtextcolour",
+    paneheadingcolour: "darkpaneheadingcolour",
+    paneheadingtextcolour: "darkpaneheadingtextcolour",
 };
 
 // What an empty text, link or page colour is once the game has colours of its own

@@ -3,14 +3,14 @@
     import { base } from "#lib/base-path.js";
     import { goto } from "$app/navigation";
     import { page } from "$app/state";
-    import { fetchCatalog, type CatalogCategory, type UpdateInfo } from "#lib/home-catalog.js";
+    import { fetchCatalog, type CatalogCategory } from "#lib/home-catalog.js";
     import { isElectron } from "#lib/runtime.js";
     import { listRecentGames, removeRecentGame, electronDroppedFilePath, FileNotFoundError, describeElectronError, type RecentGame } from "#lib/filesystem/electron-adapter.js";
-    import { playElectronFile, pickAndPlayElectronFile, closeLocalPlayChannel } from "#lib/filesystem/local-play.js";
+    import { playElectronFile, pickAndPlayElectronFile, localPlayChannelName } from "#lib/filesystem/local-play.js";
+    import { newHandoffToken } from "#lib/handoff-token.js";
     import { pickFiles } from "#lib/filesystem/file-picker.js";
     import { splitPickedGameFiles } from "#lib/filesystem/picked-game-files.js";
     import { listRecentCatalogPlays, removeRecentCatalogPlay, type RecentCatalogPlay } from "#lib/recent-catalog-plays.svelte.js";
-    import UpdateBanner from "#components/UpdateBanner.svelte";
     import GameCard from "#components/GameCard.svelte";
     import RecentGameCard from "#components/RecentGameCard.svelte";
     import LocalFileRecentCard from "#components/LocalFileRecentCard.svelte";
@@ -21,7 +21,6 @@
     const isElectronApp = isElectron();
 
     let categories = $state<CatalogCategory[] | null>(null);
-    let update = $state<UpdateInfo | null>(null);
     let error = $state(false);
     let loading = $state(true);
 
@@ -31,7 +30,6 @@
         try {
             const result = await fetchCatalog();
             categories = result.categories;
-            update = result.update;
         } catch {
             error = true;
         } finally {
@@ -72,9 +70,11 @@
     }
 
     async function handleRemoveRecentLocal(game: RecentGame) {
-        if (isMissing(game)) clearElectronOpenError();
         await removeRecentGame(game.dirPath, game.filename, "play");
         await refreshRecentLocalPlays();
+        // Only once the card is gone: cleared first, it turns back into a playable card
+        // for as long as the removal takes.
+        if (isMissing(game)) clearElectronOpenError();
     }
 
     // Electron: a single click launches the game — no second "Start" click needed,
@@ -227,17 +227,24 @@
 
         browserPlayChannel?.close();
 
-        const popup = window.open(`${base}/player/?source=local`, "_blank");
+        // A token only the new tab learns, from its URL, names the channel: see
+        // localPlayChannelName.
+        const handoff = newHandoffToken();
+        const popup = window.open(`${base}/player/?source=local&handoff=${handoff}`, "_blank");
         if (!popup) {
             startError = t("playCatalog.popupBlockedError");
             return;
         }
+        // The game in that tab mustn't reach this page through opener: it could watch the
+        // tokens of games started after it. (Not noopener in window.open, which would make it
+        // return null and look like a blocked popup.)
+        popup.opener = null;
 
         starting = true;
         const bytes = pickedBytes;
         const filename = pickedFile.name;
         const adjacentFiles = pickedAdjacentFiles;
-        const bc = new BroadcastChannel("quest-play-local");
+        const bc = new BroadcastChannel(localPlayChannelName(handoff));
         browserPlayChannel = bc;
         // Deliberately left open (not closed after the first message) — WasmPlayer
         // re-broadcasts 'ready' on every load of that tab, including a plain refresh,
@@ -260,17 +267,19 @@
 
     // PlayCatalog.svelte unmounts on every navigation away from "/" (e.g. to a game's
     // /play/{id} details page, or to the Create tab), unlike the always-mounted root
-    // layout, so channel cleanup here is load-bearing, not just defensive.
+    // layout, so channel cleanup here is load-bearing, not just defensive. Only the browser
+    // build's channel: Electron's belong to their player windows, which stay open, and
+    // local-play.ts closes each when its window does.
     onDestroy(() => {
         browserPlayChannel?.close();
-        closeLocalPlayChannel();
     });
 
     // ── Drag and drop (both builds) ─────────────────────────────────────────
     // A game file dropped anywhere on the page. Electron plays it straight away,
     // like the picker; the browser build treats it as picked and still needs the
     // Start click, since a drop doesn't grant the activation window.open() needs.
-    const PLAY_EXTENSIONS = [".quest", ".aslx", ".asl", ".cas"];
+    // .lib and .qlb are a Quest 4 game's own libraries, chosen together with the game
+    const PLAY_EXTENSIONS = [".quest", ".aslx", ".asl", ".cas", ".lib", ".qlb"];
 
     function isPlayableFilename(name: string): boolean {
         const lower = name.toLowerCase();
@@ -374,12 +383,6 @@
     ondragleave={handleDragLeave}
     ondrop={handleDrop}
 >
-    <!-- Not in the Microsoft Store build: the Store updates the app itself,
-         and the banner's link is the GitHub installer, a different install. -->
-    {#if isElectronApp && update && !window.electronApp?.windowsStore}
-        <UpdateBanner {update} />
-    {/if}
-
     {#if dragActive}
         <div class="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-2xl border-2 border-dashed border-primary-500 bg-surface-950/85">
             <div class="flex flex-col items-center gap-3 text-surface-100">

@@ -1,0 +1,16 @@
+<asl version="600">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="towordstest"/>
+  <command name="evaltest">
+    <pattern type="string"><![CDATA[^eval (?<text>.*)$]]></pattern>
+    <script>
+      msg (Eval(text))
+    </script>
+  </command>
+  <object name="room">
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+  </object>
+</asl>

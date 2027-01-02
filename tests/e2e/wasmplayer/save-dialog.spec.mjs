@@ -8,6 +8,7 @@
 import { test } from '@playwright/test';
 import { chromium } from 'playwright';
 import { createRequire } from 'node:module';
+import { runAxe } from '../lib/axe.mjs';
 
 test('save-dialog', async ({ baseURL }) => {
     const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
@@ -64,9 +65,7 @@ test('save-dialog', async ({ baseURL }) => {
 
     async function axe(what) {
         if (!await page.evaluate(() => !!window.axe)) await page.addScriptTag({ path: axePath });
-        const violations = await page.evaluate(async () => (await window.axe.run(document.getElementById('qv-saves'), {
-            runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
-        })).violations.flatMap(v => v.nodes.map(n => `${v.id}: ${n.target.join(' ')}`)));
+        const violations = (await runAxe(page, '#qv-saves')).flatMap(v => v.nodes.map(n => `${v.id}: ${n.target.join(' ')}`));
         check(violations.length === 0, `no WCAG A/AA violations ${what} (${violations.slice(0, 5).join('; ')})`);
     }
 

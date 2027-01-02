@@ -1,9 +1,9 @@
 <script lang="ts">
-    import { onMount } from "svelte";
+    import { onMount, untrack } from "svelte";
     import { assets, treeNodes, refreshAssets, uploadAsset, deleteAssetAndOwner, resolveAssetUrl, isImageAsset } from "#lib/editor-store.js";
     import { confirmDialog } from "#lib/confirm.js";
     import { t } from "#lib/i18n/index.js";
-    import { trapFocus } from "#lib/actions/trapFocus.js";
+    import { trapFocus } from "#lib/attachments/trapFocus.js";
     import FileIcon from "@lucide/svelte/icons/file";
 
     interface Props {
@@ -18,14 +18,24 @@
 
     let thumbUrls = $state<Record<string, string>>({});
 
+    // Looked up again whenever the asset list changes: uploading a file under the same name
+    // revokes the URL it had (issue #3449). Unchanged files come from resolveAssetUrl's cache.
     $effect(() => {
-        for (const asset of $assets) {
-            if (isImageAsset(asset.key) && !(asset.key in thumbUrls)) {
-                resolveAssetUrl(asset.key).then((url) => {
-                    if (url) thumbUrls = { ...thumbUrls, [asset.key]: url };
-                });
-            }
+        const images = new Set($assets.filter(a => isImageAsset(a.key)).map(a => a.key));
+        let current = true;
+        untrack(() => {
+            thumbUrls = Object.fromEntries(Object.entries(thumbUrls).filter(([key]) => images.has(key)));
+        });
+        for (const key of images) {
+            resolveAssetUrl(key).then((url) => {
+                if (!current || (thumbUrls[key] ?? null) === url) return;
+                const next = { ...thumbUrls };
+                if (url) next[key] = url;
+                else delete next[key];
+                thumbUrls = next;
+            });
         }
+        return () => { current = false; };
     });
 
     let inputEl: HTMLInputElement;
@@ -86,7 +96,7 @@
     class="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4"
     onclick={onBackdropClick}
     onkeydown={handleKeydown}
-    use:trapFocus
+    {@attach trapFocus}
 >
     <div class="card bg-surface-50-950 rounded-xl shadow-xl w-full max-w-[32rem] max-h-[85dvh] p-6 flex flex-col gap-4">
         <div class="flex items-center justify-between">

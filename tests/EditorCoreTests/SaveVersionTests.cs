@@ -17,8 +17,8 @@ public class SaveVersionTests : EditorControllerTestBase
     {
         var xml = Controller.Save();
 
-        StringAssert.Contains(xml, "<asl version=\"610\">");
-        Assert.AreEqual(610, Controller.AslVersion);
+        StringAssert.Contains(xml, "<asl version=\"620\">");
+        Assert.AreEqual(620, Controller.AslVersion);
         Assert.IsFalse(Controller.SaveWillUpgrade);
     }
 }

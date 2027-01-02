@@ -63,6 +63,36 @@ public class Walkthrough : IWalkthrough
 
     internal const string SeedAttribute = "seed";
 
+    // The output of the walkthrough's last accepted run (IWalkthrough.Output), as a stringlist.
+    public const string OutputAttribute = "recordedoutput";
+
+    public string[] OwnSteps => ThisSteps();
+
+    // A <recordedoutput> element for these entries, as the editor saves it, for a tool that writes
+    // it into a game file's text itself (`qv walkthrough --accept`). indent is the element's own
+    // indent, and newline the file's line ending, which the entries' line breaks get too.
+    public static string RecordedOutputXml(IEnumerable<string> entries, string indent, string newline)
+    {
+        var result = new System.Text.StringBuilder();
+        result.Append('<').Append(OutputAttribute).Append(" type=\"stringlist\">");
+        foreach (var entry in entries)
+        {
+            var text = GameLoader.GameXmlWriter.ReplaceInvalidChars(entry.Replace("\r\n", "\n"));
+            text = GameLoader.GameXmlWriter.UseCDATA(text) && !text.Contains("]]>")
+                ? "<![CDATA[" + text + "]]>"
+                : System.Security.SecurityElement.Escape(text).Replace("&apos;", "'").Replace("&quot;", "\"");
+            result.Append(newline).Append(indent).Append(GameLoader.GameXmlWriter.IndentChars)
+                .Append("<value>").Append(text.Replace("\n", newline)).Append("</value>");
+        }
+
+        result.Append(newline).Append(indent).Append("</").Append(OutputAttribute).Append('>');
+        return result.ToString();
+    }
+
+    public string[] Output => _element.Fields.Get(OutputAttribute) is IEnumerable<string?> output
+        ? output.Select(entry => entry ?? "").ToArray()
+        : [];
+
     // Steps that aren't a list are an error, not an empty walkthrough: a <steps> element with no
     // type attribute in a game whose libraries don't imply one (a gamebook saved before
     // GamebookCore.aslx implied simplestringlist) loads as one string, and reading that as no

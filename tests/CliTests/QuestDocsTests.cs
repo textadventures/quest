@@ -15,6 +15,19 @@ public class QuestDocsTests
         Assert.IsTrue(ids.Any(id => id.StartsWith("howto/")));
     }
 
+    // A page with a playable example is .mdx: it's built in too, without its import, and with
+    // its example as where to get the game.
+    [TestMethod]
+    public void MdxPagesAreBuiltIn()
+    {
+        CollectionAssert.Contains(QuestDocs.Pages.Select(p => p.Id).ToList(), "howto/rooms/doors");
+        var page = QuestDocs.Read("howto/rooms/doors.mdx");
+        StringAssert.StartsWith(page, "# Doors, locks and keys");
+        StringAssert.Contains(page, "Example game: Doors, locks and keys (/examples/doors.aslx)");
+        Assert.IsFalse(page.Contains("import QuestDemo"), page);
+        Assert.IsFalse(page.Contains("<QuestDemo"), page);
+    }
+
     [TestMethod]
     public void ContentsListsPagesWithTheirTitles()
     {

@@ -1,7 +1,7 @@
 <script lang="ts">
     import { getFunctionFolders } from "#lib/editor-store.js";
     import { t } from "#lib/i18n/index.js";
-    import { trapFocus } from "#lib/actions/trapFocus.js";
+    import { trapFocus } from "#lib/attachments/trapFocus.js";
     import Combobox from "#components/Combobox.svelte";
     import type { ControlOption } from "#lib/types.js";
 
@@ -51,9 +51,9 @@
     class="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4"
     onclick={onBackdropClick}
     onkeydown={handleKeydown}
-    use:trapFocus
+    {@attach trapFocus}
 >
-    <div class="card bg-white rounded-xl shadow-xl w-full max-w-80 p-6 flex flex-col gap-4">
+    <div class="card bg-surface-50-950 rounded-xl shadow-xl w-full max-w-80 p-6 flex flex-col gap-4">
         <h2 class="text-base font-semibold">{t("moveToFolderModal.heading", { name: elementKey })}</h2>
 
         <div class="flex flex-col gap-1">
@@ -62,7 +62,7 @@
                 {options}
                 value={target}
                 onchange={(v) => { target = v; hasChosen = true; }}
-                class="input bg-white px-2 py-1 text-sm w-full"
+                class="input bg-surface-50-950 px-2 py-1 text-sm w-full"
             />
         </div>
 

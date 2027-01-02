@@ -194,6 +194,26 @@
   </editor>
 
   <editor>
+    <appliesto>(function)CancelTimeout</appliesto>
+    <display>Cancel timeout #0</display>
+    <category>[EditorScriptsTimersTimers]</category>
+    <create>CancelTimeout ("")</create>
+    <add>[EditorScriptsTimersCanceltimeout]</add>
+    <advanced/>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorScriptsTimersCanceltimeoutnamed]</caption>
+    </control>
+
+    <control>
+      <controltype>expression</controltype>
+      <attribute>0</attribute>
+      <simple>id</simple>
+    </control>
+  </editor>
+
+  <editor>
     <appliesto>(function)Pause</appliesto>
     <display>Pause for #0 seconds</display>
     <category>[EditorScriptsTimersTimers]</category>

@@ -69,6 +69,7 @@ public class AskScript(
             var response = await _worldModel._questionTcs!.Task;
             resolved = true;
             _worldModel.SignalCallbackResolving();
+            await _worldModel.PrintInlineQuestionResponseAsync(response);
             c.Parameters!["result"] = response;
             await _worldModel.RunScriptAsync(callbackScript, c);
         }
@@ -77,7 +78,7 @@ public class AskScript(
         finally
         {
             if (!resolved) _worldModel.SignalCallbackResolving();
-            await _worldModel.EndInlinePromptAsync();
+            await _worldModel.EndInlinePromptAsync(answered: resolved);
             await _worldModel.EndPendingCallbackAsync();
             _worldModel.SignalTurnSuspended();
         }

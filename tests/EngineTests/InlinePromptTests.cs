@@ -43,6 +43,18 @@ public class InlinePromptTests
     }
 
     [TestMethod]
+    [DataRow("green")]
+    [DataRow(" GREEN ")]
+    public async Task ShowMenuFunction_V600_TypedOptionTextChoosesThatOption(string input)
+    {
+        var driver = await GameDriver.LoadAsync("inlineprompttest.aslx");
+        await driver.SendCommandAsync("menufn");
+
+        var output = await driver.SendCommandAsync(input);
+        output.ShouldContain("menu: Green");
+    }
+
+    [TestMethod]
     public async Task ShowMenuFunction_V600_SetMenuResponseStillResolves()
     {
         // Clicking an option sends its number as an ordinary command, but SetMenuResponse remains
@@ -60,12 +72,14 @@ public class InlinePromptTests
         var driver = await GameDriver.LoadAsync("inlineprompttest.aslx");
         await driver.SendCommandAsync("menufn");
 
+        // Not run as a command: the player is told to choose instead.
         var ignored = await driver.SendCommandAsync("ping");
-        ignored.ShouldBeEmpty();
+        ignored.ShouldNotContain("pong");
+        ignored.ShouldContain("Please choose one of the options above.");
 
         // Out-of-range numbers are not options either.
         var alsoIgnored = await driver.SendCommandAsync("9");
-        alsoIgnored.ShouldBeEmpty();
+        alsoIgnored.ShouldContain("Please choose one of the options above.");
 
         // The menu is still waiting.
         var output = await driver.SendCommandAsync("1");
@@ -133,6 +147,18 @@ public class InlinePromptTests
 
         var answered = await driver.SendCommandAsync("2");
         answered.ShouldContain("ask: no");
+    }
+
+    [TestMethod]
+    [DataRow("yes", "ask: yes")]
+    [DataRow("No", "ask: no")]
+    public async Task AskFunction_V600_ResolvesFromTypedText(string input, string expected)
+    {
+        var driver = await GameDriver.LoadAsync("inlineprompttest.aslx");
+        await driver.SendCommandAsync("askfn");
+
+        var answered = await driver.SendCommandAsync(input);
+        answered.ShouldContain(expected);
     }
 
     [TestMethod]

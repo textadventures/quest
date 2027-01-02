@@ -287,12 +287,13 @@ public class Fields
         return output.Substring(0, output.Length - 2);
     }
 
-    private void UndoLog(string property, object? oldValue, object? newValue, bool added)
+    private void UndoLog(string property, object? oldValue, object? newValue, bool added, int oldParentIndex)
     {
         if (_worldModel != null)
         {
             _worldModel.UndoLogger.AddUndoAction(() =>
-                new UndoFieldSet(_worldModel, _element.Name, property, oldValue, newValue, added, _isMeta));
+                new UndoFieldSet(_worldModel, _element.Name, property, oldValue, newValue, added, _isMeta,
+                    oldParentIndex));
         }
     }
 
@@ -319,6 +320,13 @@ public class Fields
         var oldValue = Get(name);
         _attributes.Remove(name);
 
+        if (name == "parent")
+        {
+            // Keep the element's parent, and its parent's list of children, in step with the
+            // attribute, as Set does. Undoing a move of an object that had no parent comes here.
+            _element.SetParentFromFields(Get(name) as Element);
+        }
+
         if (AttributeChangedSilent != null && name != "name")
         {
             AttributeChangedSilent(this, new AttributeChangedEventArgs(name, Get(name), oldValue));
@@ -327,7 +335,10 @@ public class Fields
 
     public void RemoveField(string name)
     {
-        UndoLog(new UndoFieldRemove(_element.Name, name, _attributes[name]));
+        var oldParentIndex = name == "parent" && !_isMeta
+            ? _worldModel.Elements.IndexInParent(_element, _element.Parent)
+            : -1;
+        UndoLog(new UndoFieldRemove(_element.Name, name, _attributes[name], oldParentIndex));
         RemoveFieldInternal(name);
     }
 
@@ -386,6 +397,11 @@ public class Fields
 
             if (value is IMutableField mutableNewValue)
             {
+                if (_worldModel.ObjectListsRefuseNull)
+                {
+                    QuestList<Element>.CheckNoNullObjects($"{_element.Name}.{name}", value);
+                }
+
                 if (_worldModel.EditMode || mutableNewValue.RequiresCloning)
                 {
                     mutableNewValue = mutableNewValue.Clone();
@@ -397,6 +413,12 @@ public class Fields
                 mutableNewValue.Owner = _element;
             }
         }
+
+        // Where the element was among its old parent's children, so that undoing a move can put it
+        // back there instead of at the end
+        var oldParentIndex = raiseEvent && changed && name == "parent" && !_isMeta
+            ? _worldModel.Elements.IndexInParent(_element, _element.Parent)
+            : -1;
 
         switch (name)
         {
@@ -453,7 +475,7 @@ public class Fields
         {
             if (changed)
             {
-                UndoLog(name, oldValue, value, added);
+                UndoLog(name, oldValue, value, added, oldParentIndex);
             }
 
             if (changed && AttributeChanged != null)
@@ -933,7 +955,7 @@ public class LazyFields
     private Dictionary<string, string> _objectFields = [];
     private Dictionary<string, IEnumerable<string>> _objectLists = [];
     private bool _resolved;
-    private Dictionary<string, IDictionary<string, string>> _scriptDictionaries = [];
+    private Dictionary<string, IDictionary<string, string?>> _scriptDictionaries = [];
     private Dictionary<string, string> _scripts = [];
     private List<string> _types = [];
 
@@ -1071,14 +1093,15 @@ public class LazyFields
         _resolved = true;
     }
 
-    private QuestDictionary<IScript> ConvertToScriptDictionary(IDictionary<string, string> dictionary,
+    // A null value (saved as <item key="..." type="null"/>) stays null
+    private QuestDictionary<IScript> ConvertToScriptDictionary(IDictionary<string, string?> dictionary,
         ScriptFactory scriptFactory)
     {
         var newDictionary = new QuestDictionary<IScript>();
         foreach (var item in dictionary)
         {
-            var newScript = scriptFactory.CreateScript(item.Value);
-            newDictionary.Add(item.Key, newScript);
+            var newScript = item.Value == null ? null : scriptFactory.CreateScript(item.Value);
+            newDictionary.Add(item.Key, newScript!);
         }
 
         return newDictionary;
@@ -1089,11 +1112,16 @@ public class LazyFields
         var newDictionary = new QuestDictionary<Element>();
         foreach (var item in dictionary)
         {
-            var element = _worldModel.Elements.Get(item.Value!);
-            newDictionary.Add(item.Key, element);
+            newDictionary.Add(item.Key, GetObjectOrNull(item.Value)!);
         }
 
         return newDictionary;
+    }
+
+    // An object dictionary's null value is saved as <value type="null"/> and loaded as a null name
+    private Element? GetObjectOrNull(string? name)
+    {
+        return name == null ? null : _worldModel.Elements.Get(name);
     }
 
     public void AddType(string typename)
@@ -1132,7 +1160,7 @@ public class LazyFields
         _scripts[property] = value;
     }
 
-    public void AddScriptDictionary(string property, IDictionary<string, string> value)
+    public void AddScriptDictionary(string property, IDictionary<string, string?> value)
     {
         CheckNotResolved();
         _scriptDictionaries.Add(property, value);
@@ -1216,7 +1244,7 @@ public class LazyFields
             var newDictionary = new QuestDictionary<Element>();
             foreach (var kvp in objDictionary.Dictionary)
             {
-                newDictionary.Add(kvp.Key, _worldModel.Elements.Get(kvp.Value!));
+                newDictionary.Add(kvp.Key, GetObjectOrNull(kvp.Value)!);
             }
 
             replacement = newDictionary;
@@ -1254,14 +1282,16 @@ public class UndoFieldSet : UndoLogger.IUndoAction
     private readonly string? _newValueElementName;
     private readonly object? _oldValue;
     private readonly string? _oldValueElementName;
+    private readonly int _oldParentIndex;
     private readonly bool _useMetaFields;
     private readonly WorldModel _worldModel;
 
     public UndoFieldSet(WorldModel worldModel, string appliesTo, string property, object? oldValue, object? newValue,
-        bool added, bool useMetaFields)
+        bool added, bool useMetaFields, int oldParentIndex = -1)
     {
         Debug.Assert(!string.IsNullOrEmpty(appliesTo));
         _worldModel = worldModel;
+        _oldParentIndex = oldParentIndex;
         AppliesTo = appliesTo;
         Property = property;
         _useMetaFields = useMetaFields;
@@ -1336,6 +1366,15 @@ public class UndoFieldSet : UndoLogger.IUndoAction
         {
             fields.SetFromUndo(Property, OldValue);
         }
+
+        if (_oldParentIndex >= 0)
+        {
+            // Setting the parent back lists the element last among its old parent's children.
+            // Undo entries are undone in reverse order, so putting each one back at the index it
+            // had gives back the order from before.
+            var element = _worldModel.Elements.Get(AppliesTo);
+            _worldModel.Elements.MoveToIndexInParent(element, element.Parent, _oldParentIndex);
+        }
     }
 
     public void DoRedo(WorldModel worldModel)
@@ -1365,24 +1404,34 @@ public class UndoFieldSet : UndoLogger.IUndoAction
 public class UndoFieldRemove : UndoLogger.IUndoAction
 {
     private readonly string _appliesTo;
+    private readonly int _oldParentIndex;
     private readonly object? _oldValue;
     private readonly string _property;
 
-    public UndoFieldRemove(string appliesTo, string property, object? oldValue)
+    public UndoFieldRemove(string appliesTo, string property, object? oldValue, int oldParentIndex = -1)
     {
         _appliesTo = appliesTo;
         _property = property;
         _oldValue = oldValue;
+        _oldParentIndex = oldParentIndex;
     }
 
     public void DoUndo(WorldModel worldModel)
     {
-        worldModel.Object(_appliesTo).Fields.SetFromUndo(_property, _oldValue);
+        // By name, not as an object: a walkthrough's or a function's field is removed too
+        var element = worldModel.Elements.Get(_appliesTo);
+        element.Fields.SetFromUndo(_property, _oldValue);
+
+        if (_oldParentIndex >= 0)
+        {
+            // As UndoFieldSet does: put it back in its place among its parent's children
+            worldModel.Elements.MoveToIndexInParent(element, element.Parent, _oldParentIndex);
+        }
     }
 
     public void DoRedo(WorldModel worldModel)
     {
-        worldModel.Object(_appliesTo).Fields.RemoveFieldInternal(_property);
+        worldModel.Elements.Get(_appliesTo).Fields.RemoveFieldInternal(_property);
     }
 }
 

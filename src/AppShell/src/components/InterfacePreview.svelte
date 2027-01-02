@@ -22,18 +22,19 @@
         picture: "feature_pictureframe",
         map: "gridmap",
         command: "showcommandbar",
-        exits: "turnoffcompass",
+        exits: "paneorder",
         panes: "layoutpreset",
         drawer: "narrowlayoutpreset",
     };
     const PANE_OPTIONS: Record<string, string> = {
         map: "mapposition",
-        inventory: "turnoffinventory",
-        objects: "turnoffplacesandobjects",
-        status: "statusandcompassattop",
-        compass: "turnoffcompass",
-        commands: "commandpane",
-        customstatus: "customstatuspane",
+        // The pane numbers
+        inventory: "paneorder",
+        objects: "paneorder",
+        status: "paneorder",
+        compass: "paneorder",
+        commands: "paneorder",
+        customstatus: "paneorder",
     };
 
     function onclick(e: MouseEvent) {
@@ -53,7 +54,7 @@
     let look = $derived(appearance.schemes[0]);
     // The top bar's light or dark button, while the game follows the player's mode
     let schemeButton = $derived(appearance.schemes.length > 1);
-    let uiFont = $derived((get("interfacefont") ?? "").trim() || 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif');
+    let uiFont = $derived(appearance.uiFont);
     let widePanes = $derived(layout.wide === "sidepanes" && layout.panes.length > 0);
     let hasPanes = $derived(layout.panes.length > 0);
     // On a phone with no panes, a map meant for the panes is above the game
@@ -73,8 +74,7 @@
 
 {#snippet column(phone: boolean)}
     <div
-        class="ip-column"
-        class:ip-bordered={layout.border}
+        class={["ip-column", { "ip-bordered": layout.border }]}
         style:background={look.background}
         style:color={look.text}
         style:--ip-hairline="color-mix(in srgb, {look.text} 12%, {look.background})"
@@ -134,7 +134,7 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<div class="flex flex-col gap-1 px-3 py-1.5" class:ip-clickable={!!onselect} data-interface-preview role="img" aria-label={t("interfacePreview.label", { summary })} {onclick}>
+<div class={["flex flex-col gap-1 px-3 py-1.5", { "ip-clickable": !!onselect }]} data-interface-preview role="img" aria-label={t("interfacePreview.label", { summary })} {onclick}>
     <div class="flex flex-wrap items-end gap-4">
         <figure class="ip-figure m-0" data-ip-screen="wide">
             <figcaption class="text-xs font-semibold text-surface-600-400">{t("interfacePreview.wide")}</figcaption>
@@ -143,7 +143,7 @@
                 {#if widePanes}
                     <div class="ip-panes" style:color={look.text} style:font-family={uiFont} data-ip-part="panes">
                         {#each layout.panes as pane (pane)}
-                            <div class="ip-pane" title={paneName(pane)} data-ip-pane={pane}>{paneName(pane)}</div>
+                            <div class="ip-pane" style:background={look.paneHeadingBackground} style:color={look.paneHeadingText} title={paneName(pane)} data-ip-pane={pane}>{paneName(pane)}</div>
                         {/each}
                     </div>
                 {/if}
@@ -344,14 +344,15 @@
         padding-top: 0.3rem;
     }
 
+    /* Each pane is its heading, on the heading colour as v2 draws it */
     .ip-pane {
-        padding: 0.25rem 0.2rem;
-        border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+        margin: 0 0.2rem 0.3rem;
+        padding: 0.2rem 0.25rem;
+        border-radius: 2px;
         font-size: 8px;
         font-weight: 600;
         letter-spacing: 0.04em;
         text-transform: uppercase;
-        opacity: 0.75;
         overflow: hidden;
         white-space: nowrap;
         text-overflow: ellipsis;

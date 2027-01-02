@@ -5,9 +5,9 @@ sidebar:
   order: 10
 ---
 
-Most of what happens in a game is driven by the player: they type a command, or click a verb, and a script runs. But some scripts are wired to moments in the game rather than to a command - the game starting, the player arriving in a room, a turn ending.
+The player drives most of what happens in a game: they type a command, or click a verb, and a script runs. But some scripts are tied to moments in the game rather than to a command, such as the game starting, the player arriving in a room, or a turn ending.
 
-This page is the map of those scripts: where each one lives, when it fires, and what it is good for.
+This page is the map of those scripts: where each one is, when it runs, and what it's good for.
 
 | When you want something to happen | Use |
 |---|---|
@@ -28,7 +28,7 @@ The _Scripts_ tab of the game object holds the scripts that apply to the whole g
 
 ### Start script
 
-The start script runs once, as the game begins. It is where most games do their setup: giving the player their starting possessions, setting attributes the rest of the game will read, seeding a random value, starting a timer, printing an introduction.
+The start script runs once, as the game begins. It's where most games do their setup, such as giving the player their starting objects and setting attributes that the rest of the game reads. It's also a good place to set a random value, start a timer or print an introduction.
 
 ```quest
 msg ("You wake up with no memory of the last three days.")
@@ -36,53 +36,53 @@ player.hasmap = false
 MoveObject (torch, player)
 ```
 
-The start script runs *before* the first room description is shown, so anything you print here appears above it, and any change you make to the starting room is reflected in the description the player sees.
+The start script runs *before* the game shows the first room description, so anything that you print here shows above it. Any change that you make to the starting room shows in the description that the player sees.
 
-A few other things happen first, though, and they are worth knowing about:
+A few other things happen first, though:
 
-1. the `inituserinterface` script on the [_Advanced Scripts_ tab](#the-game-advanced-scripts-tab), if the game has one - this is the earliest your own code can run, before anything at all is drawn
-2. the title and author are printed (if "Display title and author when the game begins" is ticked on the _Setup_ tab)
-3. the player object is worked out, and status attributes and verb lists are initialised
+1. The `inituserinterface` script on the [_Advanced Scripts_ tab](#the-game-advanced-scripts-tab) runs, if the game has one. This is the earliest that your own code can run, before anything is drawn.
+2. The game prints the title and author, if "Display title and author when the game begins" is ticked on the _Setup_ tab.
+3. The game finds the player object, and sets up the status attributes and verb lists.
 
 Then the start script runs, followed by every object's [initialisation script](#object-initialisation-scripts), and then the starting room's entry sequence.
 
-Turn scripts do not run during the start script. If you want them to fire once before the player's first command, call `RunTurnScripts` at the end of your start script.
+Turn scripts don't run during the start script. If you want them to run once before the player's first command, call `RunTurnScripts` at the end of your start script.
 
 ### Script when entering a room
 
-This script runs every time the player enters a room - any room. It is the game-wide counterpart of a room's own "after entering" script, and it is useful for anything that should happen on every move: counting rooms visited, checking whether a pursuer has caught up, updating a status attribute.
+This script runs every time that the player enters any room. It's the game-wide version of a room's own "after entering" script, so it's useful for anything that should happen on every move. You might count the rooms visited, check whether a monster has caught up with the player, or update a status attribute.
 
 ```quest
 game.roomsvisited = game.roomsvisited + 1
 ```
 
-It also runs when the player is moved by a script, not just when they walk through an exit, because it is part of the room-entering sequence rather than part of the `GO` command.
+It also runs when a script moves the player, not just when they walk through an exit, because it's part of the sequence for entering a room rather than part of the `GO` command.
 
 ### Turn scripts
 
-The list at the bottom of the tab holds the game's [turn scripts](/howto/time/time-turns-and-timers) - scripts that run after every turn the player takes, anywhere in the game. Add one here, and give it a name if you want to be able to enable and disable it during play.
+The list at the bottom of the tab holds the game's [turn scripts](/howto/time/time-turns-and-timers), which run after every turn that the player takes, anywhere in the game. Add one here, or with "+ Add" on the toolbar when "game" is selected in the tree. Give it a name if you want to turn it on and off during play.
 
-A turn script created here belongs to the game, so it is always in scope. A turn script added to a room's _Scripts_ tab only fires while the player is in that room.
+A turn script that you make here belongs to the game, so it always runs. A turn script on a room's _Scripts_ tab only runs while the player is in that room.
 
-Turn scripts run at the very end of a turn, after everything else - including, when the player has moved, after all of the new room's entry scripts. They do not run after a command Quest Viva did not understand; the [Time, turns and timers](/howto/time/time-turns-and-timers#what-counts-as-a-turn) page lists everything else that does not count as a turn.
+Turn scripts run at the very end of a turn, after everything else, including all of the new room's entry scripts if the player has moved. They don't run after a command that Quest Viva didn't understand. The [Time, turns and timers](/howto/time/time-turns-and-timers#what-counts-as-a-turn) page lists the other things that don't count as a turn.
 
 ## The game _Advanced Scripts_ tab
 
-Tick "Show advanced scripts for the game object" on the game's _Features_ tab and a second tab appears, holding three scripts that are not tied to a moment in the story:
+Tick "Show advanced scripts for the game object" on the game's _Features_ tab, and a second tab shows, holding three scripts that aren't tied to a moment in the story:
 
-- `inituserinterface`, which runs before anything is drawn, and again every time a saved game is loaded
-- `unresolvedcommandhandler`, which runs when the player types something Quest Viva cannot match
+- `inituserinterface`, which runs before anything is drawn, and again each time that the player loads a saved game
+- `unresolvedcommandhandler`, which runs when Quest Viva can't match what the player typed
 - `scopebackdrop`, which adds objects to what commands can see
 
 See [Advanced game scripts](/howto/scripting/advanced-game-scripts) for what each one does.
 
 ## The room _Scripts_ tab
 
-Every room has its own _Scripts_ tab, holding the scripts that fire as the player arrives and leaves. (Objects that are not rooms have no such tab - there is nothing to enter.)
+Every room has its own _Scripts_ tab, holding the scripts that run as the player arrives and leaves. (Objects that aren't rooms don't have this tab, because there's nothing to enter.)
 
 ### Before and after entering
 
-"Before entering the room" runs before the room description is shown, and "after entering the room" runs after it. That distinction is the whole point of having two: use "before" to change the room so that the description comes out right, and "after" to add something that should read as happening once the player has taken the place in.
+"Before entering the room" runs before the room description shows, and "after entering the room" runs after it. That's the whole point of having two. Use "before" to change the room so that the description comes out right, and "after" to add something that should seem to happen once the player is in the room.
 
 ```quest
 // Before entering: make sure the description will mention the fire
@@ -98,9 +98,9 @@ msg ("Somewhere above you, a floorboard creaks.")
 
 ### The first-time variants
 
-"Before entering the room for the first time" and "after entering the room for the first time" run only on the player's first visit. Quest Viva tracks this with the room's `visited` attribute, which it sets to true at the end of the first arrival - so you do not need to keep a flag of your own.
+"Before entering the room for the first time" and "after entering the room for the first time" run only on the player's first visit. Quest Viva keeps track of this with the room's `visited` attribute, so you don't need a flag of your own. It sets `visited` to true just after the "after entering the room for the first time" script.
 
-These are the natural home for scene-setting that should not repeat:
+These are the natural place for text and events that shouldn't happen again:
 
 ```quest
 msg ("You have never seen so many books in one place.")
@@ -109,15 +109,15 @@ IncreaseScore (5)
 
 ### After leaving
 
-"After leaving the room" runs when the player leaves for somewhere else. Note that it runs on the room being left, at the *start* of the move - before any of the new room's scripts.
+"After leaving the room" runs when the player leaves for another room. It runs on the room that the player is leaving, at the *start* of the move, before any of the new room's scripts.
 
 ### Turn scripts and commands
 
-The two lists at the bottom of the tab hold turn scripts and [commands](/howto/commands/how-commands-work#commands-for-one-room) that belong to this room. Both are scoped to the room: a turn script here only fires while the player is in this room, and a command here is only recognised while the player is in this room. This is how you give one location a verb that would make no sense anywhere else.
+The two lists at the bottom of the tab hold turn scripts and [commands](/howto/commands/how-commands-work#commands-for-one-room) for this room. Both only work in the room: a turn script here only runs while the player is in this room, and the game only recognises a command here while the player is in this room. That's how you can give one place a verb that would make no sense anywhere else.
 
 ### The order of events
 
-When the player moves from one room to another, this is the order things happen in:
+When the player moves from one room to another, things happen in this order:
 
 1. the old room's "after leaving" script
 2. the new room's "before entering for the first time" script, if this is the first visit
@@ -126,38 +126,40 @@ When the player moves from one room to another, this is the order things happen 
 5. the room description is shown
 6. the game object's "script when entering a room"
 7. the new room's "after entering for the first time" script, if this is the first visit
-8. the new room's "after entering" script
-9. the new room is marked as visited
+8. the new room is marked as visited
+9. the new room's "after entering" script
 10. the turn scripts that are in scope
 
-Each script finishes before the next one starts. A script that stops to ask the player something - with `GetInput()`, `Ask()` or `ShowMenu()` - suspends where it stands and holds up everything after it: the room description and the remaining scripts all wait until the player has answered, then the sequence carries on from where it left off.
+Each script finishes before the next one starts. If a script stops to ask the player something, with `GetInput()`, `Ask()` or `ShowMenu()`, it waits where it is, and everything after it waits too. The room description and the other scripts don't run until the player has answered. Then the sequence carries on from where it left off.
 
-At the very start of the game there is no old room, so step 1 is skipped, step 10 does not happen at all, and the whole sequence runs after the game's start script and the object initialisation scripts.
+A script in this sequence can move the player to another room, such as a trapdoor in "after entering the room for the first time". If it does, the sequence for the first room stops, and the sequence for the new room starts. The first room is only marked as visited if the sequence got to step 7, so if "before entering" sends the player back, the first-time scripts still run when the player gets into the room later.
+
+At the start of the game, there's no old room, so step 1 doesn't happen, and neither does step 10. The sequence runs after the game's start script and the object initialisation scripts.
 
 ## Object initialisation scripts
 
-An object can have a script of its own that runs once as the game starts. Tick "Run an initialisation script for this object" on the object's _Features_ tab, and an _Initialisation script_ tab appears.
+An object can have its own script that runs once when the game starts. Tick "Run an initialisation script for this object" on the object's _Features_ tab, and an _Initialisation script_ tab shows.
 
-Initialisation scripts run just after the game's start script, in turn for every object in the game. They are useful when the setup for an object belongs with the object rather than in one long start script - particularly for objects defined in a [type](/customise/object-types) or a [library](/customise/libraries), which have no way to add to the game's start script.
+Initialisation scripts run just after the game's start script, for every object in the game in turn. They're useful when an object's setup belongs with the object rather than in one long start script. That's especially true for objects that get their scripts from a [type](/customise/object-types) or a [library](/customise/libraries), which can't add to the game's start script.
 
 ```quest
 this.originalparent = this.parent
 this.timesmoved = 0
 ```
 
-Because the game's start script has already finished by this point, an initialisation script can rely on anything it set up. What it cannot rely on is another object's initialisation script having run - the order objects are processed in is not something to depend on.
+The game's start script has already finished by then, so an initialisation script can rely on anything that it set up. What it can't rely on is another object's initialisation script having run, so don't depend on the order in which objects run their scripts.
 
-Initialisation scripts are also run for [clones](/howto/scripting/clones), but only if you create the clone with `CloneObjectAndInitialise`. The other cloning functions copy the script across without running it, which is usually what you want - a clone that appears mid-game rarely needs the same setup as one that existed when the game began.
+Initialisation scripts also run for [clones](/howto/scripting/clones), but only if you make the clone with `CloneObjectAndInitialise`. The other cloning functions copy the script without running it. That's usually what you want, because a clone made during the game rarely needs the same setup as an object that was there at the start.
 
 ## Scripts attached to an attribute
 
-A [change script](/reference/attributes/change-scripts) runs whenever a particular attribute changes, wherever in the game the change came from. An attribute called `changedhits` on the player runs every time `player.hits` is set, whether that was a trap, a poison or a fight - so the "are they dead yet?" check only has to be written once, instead of after every line that could hurt them.
+A [change script](/reference/attributes/change-scripts) runs whenever a particular attribute changes, wherever in the game the change came from. For example, an attribute called `changedhits` on the player runs every time that `player.hits` is set, whether that was by a trap, a poison or a fight. So you only have to write the check for death once, instead of after every line that could hurt the player.
 
-Add one from the object's _Attributes_ tab: select the attribute and click the "Add Change Script" button.
+To add one, go to the object's _Attributes_ tab. Select the attribute, and click the "Add Change Script" button.
 
 ## Timers and delayed events
 
-Turn scripts cover "every turn". For "in three turns' time", "in ten seconds' time" or "every twenty seconds", see [Time, turns and timers](/howto/time/time-turns-and-timers), which covers turn scripts, `SetTurnTimeout`, timers and `SetTimeout`, and what does and does not count as a turn.
+Turn scripts cover "every turn". For "in three turns", "in ten seconds" or "every twenty seconds", see [Time, turns and timers](/howto/time/time-turns-and-timers), which covers turn scripts, `SetTurnTimeout`, timers and `SetTimeout`, and what counts as a turn.
 
 ## See also
 

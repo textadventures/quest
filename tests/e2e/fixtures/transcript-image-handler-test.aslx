@@ -1,0 +1,33 @@
+<asl version="610">
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- #3371 (wasmplayer/transcript-image-handler.spec.mjs): a picture whose onerror counts how
+       often it runs, printed while a transcript records. -->
+  <game name="TranscriptImageHandlerTest">
+  </game>
+
+  <object name="room">
+    <inherit name="editor_room" />
+    <description>A recording room.</description>
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+  </object>
+
+  <command name="picture">
+    <pattern>picture</pattern>
+    <script><![CDATA[
+      msg ("<img src='missing-picture.png' alt='a missing picture' onerror='window.__imageErrors=(window.__imageErrors||0)+1'> Shown here.")
+    ]]></script>
+  </command>
+
+  <!-- Review of #3371: legacy swapped pictures for their alt text with a string replace, which
+       expanded "$&" in the alt text, and turned only the first &nbsp; into a space. -->
+  <command name="tricky">
+    <pattern>tricky</pattern>
+    <script><![CDATA[
+      msg ("<img src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' alt='costs $& more'> then a&nbsp;b&nbsp;c.")
+    ]]></script>
+  </command>
+</asl>

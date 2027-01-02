@@ -12,7 +12,7 @@
 // launch (a fresh process, fresh random port) checks the language is still
 // Spanish.
 import { test } from '@playwright/test';
-import { _electron as electron } from 'playwright';
+import { electron } from '../lib/electron.mjs';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

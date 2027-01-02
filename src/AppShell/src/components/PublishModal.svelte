@@ -5,7 +5,8 @@
     import { uploadGame, checkStatus, UploadError, type Upload } from "#lib/publish-online.js";
     import { formatFileSize } from "#lib/format-size.js";
     import { t, tPlural } from "#lib/i18n/index.js";
-    import { trapFocus } from "#lib/actions/trapFocus.js";
+    import { trapFocus } from "#lib/attachments/trapFocus.js";
+    import { isElectron } from "#lib/runtime.js";
 
     interface Props {
         oncancel: () => void;
@@ -120,6 +121,30 @@
         }
     }
 
+    // Opens the page where the author finishes publishing, and says whether it did.
+    function openClaimPage(upload: Upload): boolean {
+        // The desktop app sends it to the author's own browser, where they're signed in to
+        // textadventures.co.uk. window.open would get there too, but returns null either way.
+        // Not waited for: on Linux, xdg-open can run until the browser it started closes.
+        if (isElectron()) {
+            window.electronApp!.shell.openExternal(upload.claimUrl).catch(() => {
+                if (online?.name === "uploaded" && online.upload.id === upload.id) online = { ...online, opened: false };
+            });
+            return true;
+        }
+        // A browser only lets a page open a tab in answer to a click, and for a few seconds
+        // after it, so after a long upload the author clicks the link instead.
+        if (!navigator.userActivation?.isActive) return false;
+        // Not the "noopener" feature: with it, window.open returns null even when the tab
+        // opens, so there would be no telling whether it did. Instead the tab opens blank, its
+        // link back to this page is cut, and only then does it go to the claim page.
+        const win = window.open("", "_blank");
+        if (!win) return false;
+        win.opener = null;
+        win.location.href = upload.claimUrl;
+        return true;
+    }
+
     async function publishOnline(signal: AbortSignal) {
         const { bytes, filename } = await buildPackageForUpload(signal);
         signal.throwIfAborted();
@@ -132,10 +157,7 @@
                 },
             });
             rememberPublishTarget("online");
-            // A browser only lets a page open a tab in answer to a click, and for a few seconds
-            // after it, so after a long upload the author clicks the link instead.
-            const opened = navigator.userActivation?.isActive ? !!window.open(upload.claimUrl, "_blank", "noopener") : false;
-            online = { name: "uploaded", upload, opened };
+            online = { name: "uploaded", upload, opened: openClaimPage(upload) };
         } catch (err) {
             if (signal.aborted) throw err;
             online = { name: "failed", message: uploadErrorMessage(err) };
@@ -213,7 +235,7 @@
     class="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4"
     onclick={onBackdropClick}
     onkeydown={handleKeydown}
-    use:trapFocus
+    {@attach trapFocus}
 >
     <div class="card bg-surface-50-950 rounded-xl shadow-xl w-full max-w-[28rem] p-6 flex flex-col gap-4">
         <div class="flex items-center justify-between">
@@ -292,7 +314,7 @@
                     {#if showFiles}
                         <ul class="publish-files-list mt-1 max-h-40 overflow-y-auto text-xs">
                             {#each files as file (file.name)}
-                                <li class="flex justify-between gap-3 py-0.5" class:text-warning-700-300={file.size !== null && file.size >= LARGE_FILE_BYTES} class:font-medium={file.size !== null && file.size >= LARGE_FILE_BYTES}>
+                                <li class={["flex justify-between gap-3 py-0.5", file.size !== null && file.size >= LARGE_FILE_BYTES && "text-warning-700-300 font-medium"]}>
                                     <span class="truncate" title={file.name}>{file.name}</span>
                                     {#if file.size !== null}<span class="shrink-0 tabular-nums">{formatFileSize(file.size)}</span>{/if}
                                 </li>

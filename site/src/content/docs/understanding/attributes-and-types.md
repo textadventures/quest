@@ -3,25 +3,25 @@ title: Attributes and types
 description: What an attribute is, what a value can be, and how an object type shares attributes between objects
 ---
 
-Everything in a Quest Viva game - a room, an object, an exit, a command, the game itself - is an element, and an element is nothing more than a collection of named values called **attributes**. The editor's tabs are friendly front ends onto those attributes: when you tick "Object can be taken" on the _Inventory_ tab, you are setting a boolean attribute called `take`.
+Everything in a Quest Viva game is an element: a room, an object, an exit, a command, and the game itself. An element is nothing more than a set of named values, called **attributes**, and the editor's tabs are a friendly way of setting them. When you tick "Object can be taken" on the _Inventory_ tab, for example, you're setting a boolean attribute called `take`.
 
-An **object type** is a named bundle of attributes that any number of objects can share. This page explains how the two fit together: where an attribute's value actually comes from, what happens when an object and its type both define the same attribute, and why lists on a type behave differently from everything else.
+An **object type** is a named set of attributes that any number of objects can share. This page explains how the two fit together. It covers where an attribute's value comes from, what happens when an object and its type both have the same attribute, and why lists on a type behave differently.
 
-For the scripting side of types - testing a value's type, converting between them, what an unset attribute does in a condition - see [Values and types](/understanding/values-and-types). For creating and applying your own types in the editor, see [Creating and using object types](/customise/object-types).
+For types in scripts, such as testing a value's type, converting between types, and what an unset attribute does in a condition, see [Values and types](/understanding/values-and-types). To make your own types in the editor and give them to objects, see [Creating and using object types](/customise/object-types).
 
 ## Attributes
 
-An attribute has a name, a value, and belongs to one element. You read one in a script with a dot:
+An attribute has a name and a value, and it belongs to one element. In a script, you read an attribute with a dot:
 
 ```quest
 msg ("The hat costs " + hat.price + " gold.")
 ```
 
-and in the [text processor](/howto/text/text-processor) with braces: `The hat costs {hat.price} gold.`
+In the [text processor](/howto/text/text-processor), you use braces: `The hat costs {hat.price} gold.`
 
-A few attribute names are reserved, because Quest Viva uses them to keep track of what things are: `name`, `type` and `elementtype` can't be changed during play, and only `name` can be changed in the editor. Everything else is yours, and you can add, change and remove attributes freely, both in the editor and while the game is running.
+A few attribute names are reserved, because Quest Viva uses them to keep track of what things are. You can't change `name`, `type` or `elementtype` during play, and `name` is the only one of them that you can change in the editor. All the other attributes are yours, and you can add, change and remove them, both in the editor and while the game is running.
 
-The _Attributes_ tab shows an element's attributes exactly as the engine sees them: an _Inherited types_ list at the top, then the attributes themselves. Attributes the object gets from a type are greyed out, and the **Source** column - or the "Inherited from..." line beside the value - names the type each one came from.
+The _Attributes_ tab shows an element's attributes exactly as the engine sees them, with an _Inherited types_ list at the top and the attributes below it. Attributes that the object gets from a type are grey, and the **Source** column, or the "Inherited from..." line beside the value, names the type that each one came from.
 
 ### What a value can be
 
@@ -35,13 +35,13 @@ The _Attributes_ tab shows an element's attributes exactly as the engine sees th
 | List | `Split("a;b", ";")` |
 | Dictionary | `NewStringDictionary()` |
 | Script | a block of script commands |
-| Null | nothing at all - the attribute isn't set |
+| Null | no value - the attribute is not set |
 
-On the _Attributes_ tab, a new attribute starts as a string and you pick its type from the dropdown beside its value. [Values and types](/understanding/values-and-types) covers each type, how to find out what type a value is with `TypeOf`, and how null behaves.
+On the _Attributes_ tab, a new attribute starts as a string, and you change its type with the dropdown beside its value. [Values and types](/understanding/values-and-types) covers each type, how null behaves, and how to find a value's type with `TypeOf`.
 
 ## Object types
 
-A type is a `<type>` element holding attributes, written the same way an object's attributes are. Objects - and other types - inherit from it:
+A type is a `<type>` element that holds attributes, written in the same way as an object's attributes. Objects, and other types, inherit from it:
 
 ```xml
 <type name="food">
@@ -57,76 +57,76 @@ A type is a `<type>` element holding attributes, written the same way an object'
 
 An object that inherits `fruit` has a `health` of 10 and the `eat` message from `food`, without either attribute being written on the object.
 
-The attributes are not copied. The object keeps a reference to the type and looks the value up when it needs it, which is why lists and dictionaries on a type need care (see below).
+The attributes aren't copied. The object keeps a reference to the type and looks up the value when it needs it, which is why you have to be careful with lists and dictionaries on a type (see below).
 
-A type is not an object, so you can't reach one from a script the way you can an object: `spell.learnmsg = "..."` fails with "Unknown object or variable 'spell'". Types are set up in the editor, and read through the objects that inherit them.
+A type isn't an object, so a script can't get at it the way it can an object: `spell.learnmsg = "..."` fails with "Unknown object or variable 'spell'". You set up types in the editor, and read them through the objects that inherit them.
 
 ### Types you are already using
 
-You don't have to write a type to be using them. Several of the editor's dropdowns are type pickers:
+You're using types even if you never write one, because several of the editor's dropdowns choose types:
 
-- the _Setup_ tab's **Type** dropdown chooses between `editor_room` and `editor_object` - that is the only difference between a room and an object
-- the character dropdown on the same tab ("Male character", "Female character (named)", "Inanimate objects (plural)") sets `male`, `namedfemale`, `plural` and friends, which carry the right gender, article and possessive words
-- the _Container_ tab's **Container type** sets `container_open`, `container_closed`, `surface` or `openable`
-- the _Switchable_ and _Edible_ tabs, which appear once you tick those options on the object's _Features_ tab, set the `switchable` and `edible` types
+- The _Setup_ tab's **Type** dropdown chooses between `editor_room` and `editor_object`, which is the only difference between a room and an object.
+- The character dropdown on the same tab, with options such as "Male character", "Female character (named)" and "Inanimate objects (plural)", sets types such as `male`, `namedfemale` and `plural`. These carry the right gender, article and possessive words.
+- The _Container_ tab's **Container type** sets `container_open`, `container_closed`, `surface` or `openable`.
+- The _Switchable_ and _Edible_ tabs, which show once you tick those options on the object's _Features_ tab, set the `switchable` and `edible` types.
 
 ## Where a value comes from
 
 When a script asks for `hat.price`, Quest Viva looks in this order:
 
-1. the object's own attributes
-2. each of the object's inherited types, most recently added first - and within each one, the types *it* inherits, before moving on to the next
+1. The object's own attributes.
+2. Each of the object's inherited types, with the most recently added first. It looks in the types that a type inherits before it moves on to the next one.
 
-The first attribute found wins. So setting an attribute on the object always shadows the type's value, for that object only:
+The first attribute that it finds wins, so an attribute on the object always hides the type's value, for that object only:
 
 ```quest
 ball.colour = "blue"      // ball now has its own colour; other objects of the type are unaffected
 ```
 
-Setting it back to `null` doesn't leave the object with no colour - it removes the object's own copy, so the lookup falls through to the type again:
+Setting it back to `null` doesn't leave the object with no colour. It removes the object's own copy, so the lookup goes to the type again:
 
 ```quest
 ball.colour = null
 msg (ball.colour)         // prints the type's colour once more
 ```
 
-The same is true of removing the attribute on the _Attributes_ tab. `HasAttribute` and `GetAttributeNames(obj, true)` count inherited attributes; `GetAttributeNames(obj, false)` lists only the object's own.
+The same is true of removing the attribute on the _Attributes_ tab. `HasAttribute` and `GetAttributeNames(obj, true)` include inherited attributes, while `GetAttributeNames(obj, false)` lists only the object's own.
 
-If two types define the same attribute, the type added to the object most recently wins. There is no need to guess which: the _Attributes_ tab's **Source** column names the type the value in force came from.
+If two types have the same attribute, the type that was added to the object last wins. There's no need to guess which that is, because the **Source** column on the _Attributes_ tab names the type that the object's value came from.
 
 ### Default attributes for every object
 
-If a type is called [`defaultobject`](/reference/attributes/all#defaultobject), it applies to every object in the game without anything inheriting it. Core.aslx uses this to set the defaults you never have to think about:
+If a type is called [`defaultobject`](/reference/attributes/all#defaultobject), it applies to every object in the game without any object inheriting it. Core.aslx uses it to set the defaults that you never have to think about:
 
-- `displayverbs` and `inventoryverbs`, which give the buttons on the panes beside the game ("Look at" and "Take" in the objects list, "Look at", "Use" and "Drop" in the inventory)
-- `drop`, so objects can be dropped
-- the neutral `gender`, `article` and `possessive` ("it", "it", "its")
-- container attributes such as `isopen` and `container`, set to false rather than left unset, which keeps the container logic simple
+- `displayverbs` and `inventoryverbs`, which give the buttons on the panes beside the game ("Look at" and "Take" in the objects list, and "Look at", "Use" and "Drop" in the inventory).
+- `drop`, so that the player can drop objects.
+- The neutral `gender`, `article` and `possessive` ("it", "it", "its").
+- Container attributes such as `isopen` and `container`, which are set to false instead of being left unset, to keep the container code simple.
 
-There are matching `defaultexit`, `defaultcommand`, `defaultturnscript` and `defaultgame` types. You can override any of these defaults on an individual object in the usual way, or on the default type itself - see [Overriding Core library functions](/customise/overriding).
+There are also `defaultexit`, `defaultcommand`, `defaultturnscript` and `defaultgame` types. You can override any of these defaults on one object in the usual way, or on the default type itself. See [Overriding Core library functions](/customise/overriding).
 
 ## Mutable attributes on inherited types
 
-Most values are replaced wholesale when you assign to them, so inheritance causes no trouble. Lists and dictionaries are different: they can be changed in place by commands like [list add](/reference/script-commands#list-add), and the object is pointing at the type's list, not a copy of it.
+When you assign a value, Quest Viva replaces the old one completely, so inheritance causes no trouble for most values. Lists and dictionaries are different, because commands such as [list add](/reference/script-commands#list-add) change them in place, and the object is pointing at the type's list, not at a copy of it.
 
-If a type `spell` has a list attribute `words`, and `fireball` inherits `spell`, then `list add (fireball.words, "zap")` would be adding to the list on the type - changing it for every spell in the game. To stop that happening by accident, mutable attributes defined on a type are locked. That script raises an error:
+Suppose that a type `spell` has a list attribute `words`, and `fireball` inherits `spell`. Then `list add (fireball.words, "zap")` would be adding to the list on the type, changing it for every spell in the game. To stop that happening by accident, Quest Viva locks mutable attributes that are on a type, so that script gives an error:
 
 > Cannot modify the contents of this list as it is defined by an inherited type. Clone it before attempting to modify.
 
-The fix is to give the object its own copy first. Quest Viva clones lists and dictionaries on assignment, so `objectA.list = objectB.list` gives objectA a clone it can change freely without touching objectB. The same trick works on an inherited attribute:
+The fix is to give the object its own copy first. Quest Viva clones lists and dictionaries when you assign them, so `objectA.list = objectB.list` gives objectA a clone that it can change freely without touching objectB. The same trick works on an inherited attribute:
 
 ```quest
 fireball.words = fireball.words
 list add (fireball.words, "zap")
 ```
 
-That looks like assigning something to itself, but the right-hand side reads the type's list and the assignment clones it onto the object. From then on `fireball` has its own `words`.
+That looks like assigning something to itself, but the right-hand side reads the type's list, and the assignment puts a clone of it on the object. From then on, `fireball` has its own `words`.
 
-If a list on a type will never change during play - a set of valid answers, say - leaving it on the type is fine and saves memory. If it will change per object, either clone it as above or set it up on each object instead.
+If a list on a type will never change during play, such as a set of valid answers, it's fine to leave it on the type, and that saves memory. If it'll change from one object to another, either clone it as above or set it up on each object instead.
 
 ## Seeing attributes while you play
 
-The Debugger shows every attribute of every object as the game runs, with a Source column saying where each value comes from. Click **Debug** at the top of the player while previewing your game. Inherited attributes are greyed, exactly as in the editor.
+The Debugger shows every attribute of every object while the game is running, with a Source column that says where each value comes from. To open it, click **Debug** at the top of the player while you preview your game. Inherited attributes are grey, just as in the editor.
 
 ![](/images/Debugger.png)
 

@@ -1,8 +1,8 @@
 # The 610 UI contract
 
-Phase 0 of [#2584](https://github.com/textadventures/quest/issues/2584). See [ui-v2-plan.md](ui-v2-plan.md) for the plan this belongs to.
+Phase 0 of [#2584](https://github.com/textadventures/quest/issues/2584). See [ui-v2-plan.md](archive/ui-v2-plan.md) for the plan this belongs to.
 
-**Status: agreed, not yet frozen.** The open questions were settled on 2026-10-23 (see Decisions). Members can still be added or adjusted while the Core rewrite is built. The contract freezes with the first 6.1 release, the first point at which a 610 game can be published (see "When it freezes" below). From then on it only ever gains additions.
+**Status: frozen.** The open questions were settled on 2026-10-23 (see Decisions), and the contract froze with the first 6.1 release, 6.1.0-beta.1 on 2026-11-15, the first point at which a 610 game could be published (see "When it freezes" below). From now on it only ever gains additions.
 
 The contract is what 610 Core and 610 authors may rely on. It has three parts:
 
@@ -154,9 +154,9 @@ Rules that apply to every member:
 - `value` is sent only when the attribute is a number.
 - `max` and `pinned` come from two game-wide settings, keyed by attribute name, on the editor's Attributes tab:
   - `game.statusattributemaximums` (a string dictionary) gives an attribute a maximum: a number, or the name of another attribute of the same element (`maxhealth`). `max` is sent only when that resolves to a number.
-  - `game.pinnedstatusattributes` (a string list) keeps an attribute in view on a small screen: `pinned` is `true` for those, and absent otherwise.
+  - `game.pinnedstatusattributes` (a string list) keeps an attribute in view in the location bar: `pinned` is `true` for those, and absent otherwise.
 
-v2 draws an attribute with a `value` and a positive `max` as a bar, and shows the pinned ones in the `status-bar` part on a narrow layout. Legacy shows `text` only.
+v2 draws an attribute with a `value` and a positive `max` as a bar, and shows the pinned ones in the `status-bar` part of the top bar instead of the status pane, in every layout but `gamebook` (#2903): between the location and the buttons on a wide layout, and on a row under them on a narrow one. The status pane lists the rest, and goes when there are none. The bar doesn't follow the status pane or the panes, so a `nopanes` game still has somewhere to show its score. `setVisible("status-bar", false)` hides it and puts the pinned items back in the status pane. `lists().status` still has every item. Legacy shows `text` only.
 
 ### Layout presets
 
@@ -164,13 +164,13 @@ v2 draws an attribute with a `value` and a positive `max` as a bar, and shows th
 
 | Preset | Wide | Narrow |
 |---|---|---|
-| `sidepanes`, the default | the panes in a column beside the game | the panes in a drawer opened from the top bar, with the exits strip under the output and the pinned status bar under the top bar standing in for the compass and status panes |
-| `nopanes` | no panes, and no exits strip or pinned status bar | the same |
-| `bottombar` | the panes in a sheet opened from a button beside the command bar, with the exits strip and command bar kept in view at the bottom, and the pinned status bar under the top bar | the same |
+| `sidepanes`, the default | the panes in a column beside the game | the panes in a drawer opened from the top bar, with the exits strip under the output standing in for the compass |
+| `nopanes` | no panes, and no exits strip | the same |
+| `bottombar` | the panes in a sheet opened from a button beside the command bar, with the exits strip and command bar kept in view at the bottom | the same |
 
 610 Core's `InitInterface` passes two `game` attributes: `layoutpreset`, and `narrowlayoutpreset` for a narrow player when it differs. A game with neither gets `sidepanes` at both widths. An empty value counts as unset: it's what the editor's Interface tab saves for its defaults ("Beside the game" and "Same as above"), so `narrowlayoutpreset` alone keeps `sidepanes` when wide. `gamebook` (GamebookCore's own) ignores `narrow`.
 
-`gamebook` is a page in a reading column (`--qv-output-width`) at every width, with no panes, location, command bar, exits strip or pinned status bar. The command bar is hidden as `setVisible("command-bar", false)` would, so GamebookCore's `GetInput` can still show it. The page's options, the links GamebookCore puts in its options output section, are drawn as full-width choices, and after a page turns, keyboard focus moves to the new page's first choice. The UI spaces the page too: 610 GamebookCore writes no blank lines between its parts, and marks the page's picture with the class `qv-gamebook-picture` and the option the player chose, echoed before the next page, with `qv-gamebook-choice`. Legacy does the same from a `qv-gamebook` class on `body`, so a classic-interface gamebook looks as it did. A gamebook with the editor's default colours follows light and dark like any other game: 610 GamebookCore sends its colours only through `InitTextDefaults` (#2627, PR 7).
+`gamebook` is a page in a reading column (`--qv-output-width`) at every width, with no panes, location, command bar, exits strip or pinned status bar. The command bar is hidden as `setVisible("command-bar", false)` would, so GamebookCore's `GetInput` can still show it, and a `wait` still shows its Continue button. The page's options, the links GamebookCore puts in its options output section, are drawn as full-width choices, and after a page turns, keyboard focus moves to the new page's first choice. The UI spaces the page too: 610 GamebookCore writes no blank lines between its parts, and marks the page's picture with the class `qv-gamebook-picture` and the option the player chose, echoed before the next page, with `qv-gamebook-choice`. Legacy does the same from a `qv-gamebook` class on `body`, so a classic-interface gamebook looks as it did. A gamebook with the editor's default colours follows light and dark like any other game: 610 GamebookCore sends its colours only through `InitTextDefaults` (#2627, PR 7).
 
 The presets place the panes region in one of the layout's named regions: `header` (the top bar, picture frame and pinned status bar), `output`, `below-output` (the exits strip and command bar), `side` or `drawer` (`bottombar`'s sheet is a drawer from the bottom). Region names aren't part of the contract yet: placing individual panes in them can be added later.
 
@@ -192,11 +192,11 @@ Legacy has one layout for every width, so it hides the panes for `nopanes` at bo
 
 ### Map
 
-`QuestUI.map` mirrors today's Grid functions one for one, with the same arguments, so 610 CoreGrid changes only in what it calls: `show(size)`, `respondToClicks(on)` (`respondToGridClicks`: clicking a square sends `JS_GridSquareClick`), `setInteractive(on)` (zooming and dragging the map, on by default), `setScale`, `setCentre`, `drawBox`, `drawLabel`, `drawPlayer`, `drawLine`, `drawArrow`, `drawSquare`, `drawShape`, `addShapePoint`, `drawImage`, `drawSvg`, `loadSvg`, `drawGridLines`, `showCustomLayer`, `clearCustomLayer`, `clearAllLayers`. v2 draws these with SVG (#2437). The arguments are frozen exactly as today's (grid coordinate units, same order, same colour and border strings), so #2437 implements them in SVG rather than redesigning them. A cleaner, SVG-native API can be added alongside later.
+`QuestUI.map` mirrors today's Grid functions one for one, with the same arguments, so 610 CoreGrid changes only in what it calls: `show(size)`, `respondToClicks(on)` (`respondToGridClicks`: clicking a square sends `JS_GridSquareClick`), `setInteractive(on)` (zooming and dragging the map, on by default), `setScale`, `setCentre`, `drawBox`, `drawLabel`, `drawPlayer`, `drawLine`, `drawArrow`, `drawSquare`, `drawShape`, `addShapePoint`, `drawImage`, `drawSvg`, `loadSvg`, `drawGridLines`, `showCustomLayer`, `clearCustomLayer`, `clearAllLayers`, plus `setZoom(zoom)` (610's `Grid_SetZoom`, from `game.mapzoom`: 1 is the size `setScale` gives, kept within the zoom buttons' range, #3203) and `setLevel(z)`, which makes a level current without drawing on it so CoreGrid can replay a saved game's drawings (#3124). v2 draws these with SVG (#2437). Two additions since, for lines and grid lines, which had no id (#3127): `drawLine` and `drawGridLines` take an optional id as an extra last argument (610's `Grid_DrawLineWithId` and `Grid_DrawGridLinesWithId`), sharing arrows' ids, and `removeDrawing(id)` (`Grid_RemoveDrawing`) takes away whatever has that id. Legacy ignores the id and has no `removeDrawing`. `drawPlayer` takes two more arguments from 610 (#3204), the URL of the game's picture for the player (`game.mapplayerimage`), or "" for the dot, and its size in pixels. v2 draws the picture centred where the dot goes. Legacy ignores them and draws the dot. `setBackground(url, x, y, width, height, z)` is new in 610 (#3205): CoreGrid's `Grid_DrawBackground` passes the game's background picture (`game.mapbackgroundimage`) as a URL, or "" for none, with the rectangle in grid squares it is stretched over and its level. v2 draws it under everything else on that level and keeps it through `clearAllLayers`. Legacy ignores it. The arguments are frozen exactly as today's (grid coordinate units, same order, same colour and border strings), so #2437 implements them in SVG rather than redesigning them. A cleaner, SVG-native API can be added alongside later.
 
 On v2 (#2627, decisions 1–3), the map is the `map` part, under the picture frame and `show`'s `size` pixels high (at most 40% of the height on a narrow layout, where the player can collapse it). It keeps what 610 CoreGrid relies on: z-levels with every level but the current one faded to 0.2, drawing calls going to the current level or to the custom layer while that's shown, reused ids replacing their item, and the map centring on the first room and following the player's dot. Three things differ from legacy, which has bugs there: the custom layer is an overlay above the map rather than a replacement for it (drawing a room doesn't hide it), the whole map pans together, and positions and sizes aren't truncated to whole squares. An SVG passed to `loadSvg` has its scripts and event handler attributes removed.
 
-**Map position.** `setMapPosition(position)` chooses where the `map` part goes: `header`, the default, as above, or `panes`, as the first pane in the panes region, under a "Map" heading that collapses like the other panes' headings. In `panes`, the map follows the panes into the drawer or sheet on a narrow layout, and a layout with no panes (`nopanes`, `gamebook`) shows it in `header` instead. 610 Core's `InitInterface` passes `game.mapposition`, and only for a game with a map; an empty value counts as unset, which is what the editor's Interface tab saves for its default ("Above the game"). Legacy has one map position and ignores the call.
+**Map position.** `setMapPosition(position)` chooses where the `map` part goes: `header`, the default, as above, or `panes`, as a pane of its own, first in the panes region unless `setPaneOrder` names `map` somewhere else, under a "Map" heading that collapses like the other panes' headings. In `panes`, the map follows the panes into the drawer or sheet on a narrow layout, and a layout with no panes (`nopanes`, `gamebook`) shows it in `header` instead. 610 Core's `InitInterface` passes `game.mapposition`, and only for a game with a map; an empty value counts as unset, which is what the editor's Interface tab saves for its default ("Above the game"). Legacy has one map position and ignores the call.
 
 **Room pictures (#2199).** `drawBox` takes a tenth argument, `image`: the URL of the room's picture, from its `grid_image` attribute through `GetFileURL`, or `""` for none. 610 CoreGrid always passes it. v2 draws it over the room's fill, cropped to the room, under its border and label. Legacy ignores it.
 
@@ -214,6 +214,7 @@ These have no Core caller today. They're the supported versions of the survey's 
 |---|---|
 | `addPane(id, title, html)`, `setPaneContent(id, html)` | inserting accordion sections by hand; `setCustomStatus` (custom status pane) |
 | `setCommands(list)` | `setCommands` (command pane). Each entry is `Label`, or `Label:command` when the command differs from its label; the command is sent in lower case. A `;`-separated string, as legacy took, also works |
+| `setCommandsInExitStrip(on)` | moving the command pane under the output by hand. Also shows its commands in the exits strip, after the exits, wherever the strip shows (the drawer and sheet layouts), while the command pane is shown and between turns. Legacy has no strip and ignores it |
 | `setAutoScroll(on)` | `scrollToEnd = function(){}` |
 | `setContinueOnClick(on)` | a window handler that checks `_waitMode` and calls `endWait()` |
 | `fadePreviousOutput(on)` | fading `#divOutput` children |
@@ -234,6 +235,7 @@ So most authors never write JS, 610 Core has a function for each hook except the
 | `AddPane(id, title)` | `addPane(id, title, "")` | `game.custompanes` (a string dictionary, id → title) |
 | `SetPaneContent(id, html)` | `setPaneContent` | `game.panecontents` (a string dictionary, id → HTML), so content set before its pane is added still shows |
 | `SetCommandPane(commands)` | `setCommands`, then shows the command pane | `game.commandpanecommands` (a string list; a `;`-separated string is split) |
+| `SetCommandsInExitStrip(on)` | `setCommandsInExitStrip` | `game.commandsinexitstrip` (the Interface tab's checkbox under the command pane) |
 | `SetAutoScroll(on)` | `setAutoScroll` | `game.autoscroll`, `true` by default |
 | `SetContinueOnClick(on)` | `setContinueOnClick` | `game.continueonclick` |
 | `SetFadePreviousOutput(on)` | `fadePreviousOutput` | `game.fadepreviousoutput` |
@@ -251,7 +253,7 @@ Values are CSS values, as a stylesheet would write them: colours as any CSS colo
 | Token | From |
 |---|---|
 | `--qv-font-body`, `--qv-font-size` | `defaultfont` / `defaultwebfont`, `defaultfontsize` |
-| `--qv-font-ui` | `interfacefont`: the font of the location bar, panes, menus and buttons |
+| `--qv-font-ui` | `interfacefont`: the font of the location bar, panes, menus and buttons. `text` (the editor's "Same as text font") sends `var(--qv-font-body)`, so it follows the text font |
 | `--qv-text`, `--qv-bg`, `--qv-link` | `defaultforeground`, `defaultbackground`, `defaultlinkforeground`, only once one differs from the editor's defaults (see "Light and dark") |
 | `--qv-accent` | `accentcolour`, or the link colour (see "Accent") |
 | `--qv-text-light`, `--qv-bg-light`, `--qv-link-light`, `--qv-accent-light` and the same with `-dark` | each scheme's colours, in place of the four above, for a game that has dark ones too (see "Light and dark") |
@@ -262,7 +264,8 @@ Values are CSS values, as a stylesheet would write them: colours as any CSS colo
 | `--qv-output-width` | `customwidth` |
 | `--qv-padding-top`, `-bottom`, `-left`, `-right` | `custompadding*` |
 | `--qv-border-colour` | `bordercolour`, which on v2 also colours the page's border line (otherwise a fainter hairline). `showborder = false` is `setVisible("border", false)`, not a token. With `-light`/`-dark` for a game with dark colours |
-| `--qv-pane-fg`, `--qv-pane-bg`, `--qv-pane-heading-fg`, `--qv-pane-heading-bg`, `--qv-pane-highlight` | `panestheme`, only with `classicinterface` (#2719): the seven named themes become token sets for legacy. On v2 the panes follow the game's own colours, and a stylesheet can set these tokens |
+| `--qv-pane-fg`, `--qv-pane-bg`, `--qv-pane-heading-fg`, `--qv-pane-heading-bg`, `--qv-pane-highlight`, `--qv-pane-accent` | `panestheme`, only with `classicinterface` (#2719): the seven named themes become token sets for legacy. On v2 the panes follow the game's own colours, and a stylesheet can set these tokens. `--qv-pane-accent` is v2's only, the theme's text colour: a classic game forced onto v2 with `?ui=v2` gets pane buttons in its pane theme's colours |
+| `--qv-pane-heading-bg`, `--qv-pane-heading-fg` (v2) | `paneheadingcolour`, `paneheadingtextcolour`, sent once the game sets them, with `-light`/`-dark` for a game with dark colours. Not sent with `classicinterface`, whose headings are its pane theme's |
 | `--qv-status-fg`, `--qv-status-bg`, `--qv-status-border`, `--qv-status-image` | `customlocationtextcolour`, `customlocationcolour`, `customlocationbordercolour`, `locationbarimage`. On v2 each is sent once the game sets it, with `-light`/`-dark` for a game with dark colours. With `classicinterface` they're sent only once the game turns off `classiclocation`, legacy's blue bar, as before (#2719) |
 | `--qv-menu-fg`, `--qv-menu-bg`, `--qv-menu-hover-fg`, `--qv-menu-hover-bg`, `--qv-menu-font`, `--qv-menu-font-size` | `menuforeground`, … `menufontsize`. The four colours only once one differs from Quest's classic ones (white, black, light grey, black), and then all four. The font and size only once the game sets them, with Quest 5's Arial and 9pt counting as unset, so v2's menus use `--qv-font-ui` at 1rem (#2725). Legacy's own are Arial at 9pt. On a narrow layout, `--qv-menu-font-size` is at least 1rem. |
 | `--qv-command-fg`, `--qv-command-bg` | command bar format |
@@ -297,11 +300,11 @@ A game can have colours for the dark scheme as well, usually from its theme: `da
 - **Light:** `--qv-bg-light`, `--qv-text-light` and `--qv-link-light`, as the three above would be. They're left out when the game has no light colours of its own, so the light scheme is v2's.
 - **Dark:** `--qv-bg-dark`, and `--qv-text-dark` and `--qv-link-dark` where the game sets them. Any it leaves out is v2's dark one.
 - **Accent:** with a `darkaccentcolour` (or, failing that, a `darklinkforeground`), the accent goes as `--qv-accent-light` and `--qv-accent-dark`. Otherwise it's `--qv-accent` as before, lightened on the dark scheme.
-- **Margin, location bar and border colours** (`AddSurfaceTokens`) go as `--qv-page-bg-light`/`-dark`, `--qv-status-bg-light`/`-dark`, `--qv-status-fg-light`/`-dark`, `--qv-status-border-light`/`-dark` and `--qv-border-colour-light`/`-dark`, from `marginscolour`/`darkmarginscolour`, `customlocationcolour`/`darkcustomlocationcolour`, `customlocationtextcolour`/`darkcustomlocationtextcolour`, `customlocationbordercolour`/`darkcustomlocationbordercolour` and `bordercolour`/`darkbordercolour`. A border colour without a dark version is the same in both. Any the game leaves out is v2's, mixed from the scheme's text and background.
+- **Margin, location bar, pane heading and border colours** (`AddSurfaceTokens`) go as `--qv-page-bg-light`/`-dark`, `--qv-status-bg-light`/`-dark`, `--qv-status-fg-light`/`-dark`, `--qv-status-border-light`/`-dark`, `--qv-pane-heading-bg-light`/`-dark`, `--qv-pane-heading-fg-light`/`-dark` and `--qv-border-colour-light`/`-dark`, from `marginscolour`/`darkmarginscolour`, `customlocationcolour`/`darkcustomlocationcolour`, `customlocationtextcolour`/`darkcustomlocationtextcolour`, `customlocationbordercolour`/`darkcustomlocationbordercolour`, `paneheadingcolour`/`darkpaneheadingcolour`, `paneheadingtextcolour`/`darkpaneheadingtextcolour` and `bordercolour`/`darkbordercolour`. A border colour without a dark version is the same in both. Any the game leaves out is v2's, mixed from the scheme's text and background.
 - **The command bar and `{popup:}`** have no inline colours, so they follow the scheme.
 
 The game is light-only, as before, when:
-- it sets a margin or location bar colour without its dark version, or a colour blend, which has none (`HasLightOnlyColours`)
+- it sets a margin, location bar or pane heading colour without its dark version, or a colour blend, which has none (`HasLightOnlyColours`)
 - it uses the classic interface
 - a script sets its background (`SetBackgroundColour` marks it with `midgamebackground`, kept in saves).
 
@@ -336,10 +339,12 @@ v2's defaults, light and dark (`--qv-surface`, `--qv-page-bg` and `--qv-border-c
 | `--qv-border-colour` | 20% text over the background | the same |
 | `--qv-status-fg` / `--qv-status-bg` | `--qv-text` / `--qv-bg` | the same |
 | `--qv-pane-fg`, `--qv-menu-fg` | `--qv-text` | the same |
-| `--qv-pane-heading-fg` | 68% text over the background | the same |
-| `--qv-pane-bg`, `--qv-pane-heading-bg` | `transparent` (the panes sit on `--qv-page-bg`) | the same |
+| `--qv-pane-heading-fg` | `--qv-text` | the same |
+| `--qv-pane-heading-bg` | 14% accent over the background | the same |
+| `--qv-pane-bg` | `transparent` (the panes sit on `--qv-page-bg`) | the same |
 | `--qv-menu-bg` / `--qv-menu-hover-bg` / `--qv-menu-hover-fg` | `--qv-bg` / `--qv-accent` / `--qv-bg` | the same |
 | `--qv-pane-highlight` | `#f59e0b` | the same |
+| `--qv-pane-accent` | `--qv-accent` as shown (the pane buttons' colour; their background is a tint of it over `--qv-pane-bg`, then `--qv-bg`) | the same |
 | `--qv-focus-ring` | `#2563eb` | `#60a5fa` |
 
 The built-in themes and the pane themes (on legacy, where they apply) keep WCAG AA contrast, in each scheme a theme has colours for. `theme_hotdogstand`'s yellow on red doesn't, so it's retired (#2656): the editor's Theme chooser offers it only to a game that still has it (`<hiddentypes>`), and the type stays so such a game still loads. 610 Core's Nature pane theme draws its headings in `#254117` rather than legacy's `#306754`, which was too faint on its heading colour.
@@ -393,13 +398,13 @@ Elements carry `data-qv-part`. Authors may select on part names (and on `data-qv
 | `picture-frame` | the picture frame | `gamePanel` |
 | `map` | the map, above the game or in the panes region (`setMapPosition`) | `gridPanel` |
 | `menu` | an object verb menu or `ShowMenu` dialog | jjmenu, jQuery UI dialog |
-| `status-bar` | the pinned phone status bar | (new) |
+| `status-bar` | the pinned status attributes in the top bar | (new) |
 
-`Show`/`Hide` requests map `Panes` → `panes`, `Location` → `location`, `Command` → `command-bar`.
+`Show`/`Hide` requests map `Panes` → `panes`, `Location` → `location`, `Command` → `command-bar`. A hidden command bar still shows the Continue button while the game waits.
 
 ## When it freezes
 
-The contract freezes with the first 6.1 release (finding 1). After that, a published package can depend on it. Until then, changing anything here costs nothing.
+The contract freezes with the first 6.1 release (finding 1). After that, a published package can depend on it. Until then, changing anything here cost nothing. *It froze with 6.1.0-beta.1 on 2026-11-15; everything below was done before then.*
 
 That gives the order of work:
 

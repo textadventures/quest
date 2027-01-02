@@ -10,6 +10,9 @@ public class LazyLoadScript : IScript, IIfScript, IFirstTimeScript, IMultiScript
     private readonly ScriptFactory _scriptFactory;
     private readonly WorldModel _worldModel;
     private IScriptParent? _parent;
+    private bool _locked;
+    private UndoLogger? _undoLog;
+    private Element? _owner;
     private IScript? _script;
     private string? _scriptString;
 
@@ -290,56 +293,40 @@ public class LazyLoadScript : IScript, IIfScript, IFirstTimeScript, IMultiScript
         return _script.GetDefinedVariables();
     }
 
+    // Fields.Set reads and sets these on every script it stores, so answering them must not parse
+    // the script; they're held here until Initialise hands them to the parsed script.
     public UndoLogger? UndoLog
     {
-        get
-        {
-            Initialise();
-            return _script.UndoLog;
-        }
+        get => _script == null ? _undoLog : _script.UndoLog;
         set
         {
-            Initialise();
-            _script.UndoLog = value;
+            if (_script == null) _undoLog = value;
+            else _script.UndoLog = value;
         }
     }
 
     public Element? Owner
     {
-        get
-        {
-            Initialise();
-            return _script.Owner;
-        }
+        get => _script == null ? _owner : _script.Owner;
         set
         {
-            Initialise();
-            _script.Owner = value;
+            if (_script == null) _owner = value;
+            else _script.Owner = value;
         }
     }
 
     public bool Locked
     {
-        get
-        {
-            Initialise();
-            return _script.Locked;
-        }
+        get => _script == null ? _locked : _script.Locked;
         set
         {
-            Initialise();
-            _script.Locked = value;
+            if (_script == null) _locked = value;
+            else _script.Locked = value;
         }
     }
 
-    public bool RequiresCloning
-    {
-        get
-        {
-            Initialise();
-            return _script.RequiresCloning;
-        }
-    }
+    // No script type needs cloning (ScriptBase.RequiresCloning is always false)
+    public bool RequiresCloning => _script?.RequiresCloning ?? false;
 
     [MemberNotNull(nameof(_script))]
     private void Initialise()
@@ -379,6 +366,9 @@ public class LazyLoadScript : IScript, IIfScript, IFirstTimeScript, IMultiScript
         }
 
         _script.Parent = _parent;
+        _script.UndoLog = _undoLog;
+        _script.Owner = _owner;
+        _script.Locked = _locked;
         _scriptString = null;
     }
 

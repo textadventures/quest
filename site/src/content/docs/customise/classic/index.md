@@ -3,7 +3,13 @@ title: The classic interface
 description: The interface from older versions of Quest - which games use it, when to choose it for a new game, and what it does differently from the new interface
 ---
 
-Quest Viva has two player interfaces. A new game uses the new one, which works the same on a phone as on a wide screen, follows the player's light or dark mode, and lets you choose where the panes go. The **classic interface** is the one from Quest 5, kept so that older games play exactly as they always have.
+Quest Viva has two player interfaces. A new game uses the new one, which works the same on a phone as on a wide screen, follows the player's light or dark mode, and lets you choose where the panes go. The **classic interface** is the one from Quest 5, kept so that older games play as they always have.
+
+![A game in the classic interface: a blue location bar with Debug and Save / Load buttons, the game's text, and the Inventory, Status, Places and Objects and Compass panes in blue-headed boxes on the right](/images/classic-interface-desktop.png)
+
+Here's the same game in the new interface, for comparison:
+
+![The same game in the new interface](/images/player-interface-desktop.png)
 
 These games use the classic interface:
 
@@ -23,7 +29,7 @@ None of that works in the new interface, which has none of those IDs or function
 
 For any other game, the new interface is the better choice, and most of what games used to do with JavaScript now has an option or a script command. [Moving to the new interface](/customise/moving-from-classic) shows what to use instead of the common snippets.
 
-## What's different
+## What is different
 
 Most of the game's Appearance and Interface tab options work in both interfaces. A few work in only one, and the editor shows each of those only for the interface that uses it.
 
@@ -33,7 +39,7 @@ Most of the game's Appearance and Interface tab options work in both interfaces.
 | **Where the panes go** and **On a phone** | Beside the game, in a sheet, or none | Always beside the game, in a drawer on a phone |
 | **Accent colour**, **Interface font**, **Map position** | Yes | No |
 | **Colour scheme for panes**, **Classic location style** | No: the panes follow the game's colours | Yes |
-| Status attributes as bars, and kept in view on a phone | Yes | Shown as text |
+| Status attributes as bars, and kept in view in the location bar | Yes | Shown as text, in the Status pane |
 | The previews on the Appearance and Interface tabs | Yes | No |
 | Styling with your own CSS | [Part names and tokens](/customise/css) | [Element IDs](/customise/classic/css) |
 | The player's own JavaScript functions | `QuestUI`, `sendCommand` and `ASLEvent` | All of them, as in Quest 5 - see [JS functions (classic interface)](/reference/js-classic/) |
@@ -47,7 +53,7 @@ These work the same way in both:
 
 ## Panes
 
-In the classic interface, the command pane and custom status pane can also be filled with the player's own functions, `JS.setCommands` and `JS.setCustomStatus`, as games did in Quest 5. Those are lost when the player loads a saved game, unless the user interface initialisation script sets them again. The "Set the command pane" and "Set the content of a pane" script commands are kept for you, and work in both interfaces - see [Panes](/customise/panes).
+In the classic interface, you can also fill the command pane and custom status pane with the player's own functions, `JS.setCommands` and `JS.setCustomStatus`, as games did in Quest 5. What those set is lost when the player loads a saved game, unless the user interface initialisation script sets it again. The "Set the command pane" and "Set the content of a pane" script commands don't have this problem, and they work in both interfaces. See [Panes](/customise/panes).
 
 ## Turning it on or off
 

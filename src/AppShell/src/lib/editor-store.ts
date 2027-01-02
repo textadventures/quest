@@ -3,19 +3,30 @@ import { zipSync } from "fflate";
 import { PUBLIC_WASM_PLAYER_URL, PUBLIC_APPSHELL_VERSION } from "$app/env/public";
 import { loadWasm } from "./wasm";
 import type { WasmBridge } from "./wasm";
-import { isLibraryFilename, type AssetInfo, type FileAdapter } from "./filesystem/types";
+import { isLibraryAslxContent, isLibraryFilename, type AssetInfo, type FileAdapter, type SaveAsResult } from "./filesystem/types";
 import { sameBytes } from "./filesystem/disk-state";
 import { isElectron } from "./runtime";
-import { LocalDraftAdapter, shouldShowBackupReminder, markBackupReminderResolved, isStoragePersisted, requestPersistentStorage } from "./filesystem/local-adapter";
+import {
+    LocalDraftAdapter, shouldShowBackupReminder, markBackupReminderResolved, markDraftBackedUp, getDraftNeedsBackup,
+    backupZipName, isStoragePersisted, requestPersistentStorage,
+} from "./filesystem/local-adapter";
 import { triggerDownload } from "./filesystem/download";
 import { withGuessedMimeType } from "./filesystem/mime";
 import { savePublishTarget, type PublishTarget } from "./publish-target";
-import { confirmDialog } from "./confirm";
+import { confirmDialog, chooseDialog } from "./confirm";
 import { showToast } from "./toast";
+import { setPreviewTarget } from "./preview-target-store";
 import { t, tPlural, locale } from "./i18n";
-import type { TreeNode, EditorDataResponse, ScriptBlockData, ScriptCommandCategoriesData, ExpressionTemplateData, ExpressionTemplate, FullAttributeData, ExitsData, VerbInfo, ExpressionFunctionInfo, FeatureLeftover, CheckProblem } from "./types";
+import type { MapData } from "./map";
+import { loadMapOpen, mapOpenByDefault, saveMapOpen } from "./map-open-store";
+import { newHandoffToken } from "./handoff-token";
+import { readReplayRecord, walkthroughLines } from "./walkthrough-steps";
+import type { TreeNode, EditorDataResponse, ScriptBlockData, ScriptCommandCategoriesData, ExpressionTemplateData, ExpressionTemplate, FullAttributeData, ExitsData, VerbInfo, ExpressionFunctionInfo, TextProcessorCommand, FeatureLeftover, CheckProblem, OrderedListItem } from "./types";
 
-export type AddElementModalState = { type: "room" | "object" | "page" | "function" | "timer" | "walkthrough" | "template" | "dynamictemplate" | "type"; parent: string | null; folder: string | null } | null;
+// fromPreview: the walkthrough is the Preview pane's Save as walkthrough, with these steps and seed
+// (-1 for the parent's).
+// inParent: the menu item named the parent ("Add Room in ..."), so a room defaults to going there.
+export type AddElementModalState = { type: "room" | "object" | "page" | "function" | "timer" | "walkthrough" | "template" | "dynamictemplate" | "type"; parent: string | null; folder: string | null; inParent?: boolean; fromPreview?: { steps: string[]; seed: number } } | null;
 
 let _bridge: WasmBridge | null = null;
 let _adapter: FileAdapter | null = null;
@@ -37,8 +48,8 @@ export const addElementModal = writable<AddElementModalState>(null);
 // wording/affordances in the tree, toolbar and advanced-adders panel.
 export const isGamebook = writable(false);
 
-export function openAddModal(type: "room" | "object" | "page" | "function" | "timer" | "walkthrough" | "template" | "dynamictemplate" | "type", parent: string | null, folder: string | null = null) {
-    addElementModal.set({ type, parent, folder });
+export function openAddModal(type: "room" | "object" | "page" | "function" | "timer" | "walkthrough" | "template" | "dynamictemplate" | "type", parent: string | null, folder: string | null = null, inParent = false) {
+    addElementModal.set({ type, parent, folder, inParent });
 }
 // A Javascript element's src (the file it points to) can't be changed after creation — see
 // PropertyEditor's "lockedAfterCreate" handling — so unlike the other adders above, creating one
@@ -70,9 +81,22 @@ export function openMoveToFolderModal(key: string) {
 export const gameFilename = writable<string | null>(null);
 export const canSaveAs = writable(false);
 export const canBackup = writable(false);
+// The gameid of the local draft that's open, or null when the game isn't a local draft. The edit
+// page holds a Web Lock for it (draft-lock.ts), and the file-changed banner talks about another
+// tab instead of another program.
+export const openDraftGameId = writable<string | null>(null);
 // The backup reminder for a local draft: a card at the foot of the tree (BackupReminderCard),
 // or, while the tree isn't shown, a download icon on the toolbar's "Saved" chip.
 export const showBackupReminder = writable(false);
+// Whether a local draft has changes no backup has (draftNeedsBackup): the toolbar's "Saved" chip
+// then says so, and the edit page can warn before the tab closes (backup-warning-store.ts).
+// Always false for a game that isn't a local draft, since that's already a file of its own.
+export const needsBackup = writable(false);
+async function refreshNeedsBackup(): Promise<void> {
+    const adapter = _adapter;
+    const value = adapter instanceof LocalDraftAdapter ? await getDraftNeedsBackup(adapter.gameId) : false;
+    if (_adapter === adapter) needsBackup.set(value);
+}
 // Whether the tree is on screen: not on a phone while the properties pane is up, nor while Code
 // View has taken over the workspace. Set by the edit page, read by the toolbar.
 export const treePanelVisible = writable(true);
@@ -265,6 +289,7 @@ export function applyPendingCodeViewEdits(): Promise<boolean> {
 }
 
 function refreshUndoRedo() {
+    modelVersion.update(n => n + 1);
     canUndo.set(_bridge?.CanUndo() ?? false);
     canRedo.set(_bridge?.CanRedo() ?? false);
     const dirty = _bridge?.IsDirty() ?? false;
@@ -309,7 +334,8 @@ async function resolveLibraryCandidateFiles(adapter: FileAdapter): Promise<Recor
     return files;
 }
 
-// SafeModeEditor's file-switcher list: the same candidate .aslx files every (re)load already
+// SafeModeEditor's file-switcher list, and the names Add Library mustn't write a new library over
+// (#3262): the same candidate .aslx files every (re)load already
 // stages via resolveLibraryCandidateFiles above, exposed without fetching their bytes. Unlike
 // CodeViewPanel's file list (derived from treeNodes' <include> elements), this works even when the
 // game has never successfully parsed — it only depends on the adapter's own asset storage.
@@ -346,9 +372,19 @@ export async function openGame(bytes: Uint8Array, filename: string, adapter: Fil
     // A check's problems belong to the game they were found in.
     checkPanelOpen.set(false);
     checkProblems.set(null);
+    walkthroughOutputs.set({});
     // A Preview that's still open is playing the game being closed, so it gets no more of
-    // this one's interface changes (syncPreviewInterface).
-    _previewInterface = null;
+    // this one's interface changes (syncPreviewInterface). When it's another game, not this one
+    // reloaded, the Preview's Restart plays the game it has, not the one opened now.
+    _previewInterfaces.clear();
+    if (adapter !== _adapter) {
+        closePreviewTabLinks();
+        _previewLink?.close();
+        _previewLink = null;
+        _paneLink = null;
+        setPaneRecording(null);
+        previewPane.set(null);
+    }
     isSaving.set(false);
     saveError.set(null);
     lastOpenGameError.set(null);
@@ -365,12 +401,14 @@ export async function openGame(bytes: Uint8Array, filename: string, adapter: Fil
     _adapter = adapter;
     canSaveAs.set(adapter.canSaveAs);
     canBackup.set(adapter instanceof LocalDraftAdapter);
+    openDraftGameId.set(adapter instanceof LocalDraftAdapter ? adapter.gameId : null);
     if (adapter instanceof LocalDraftAdapter) {
         _storagePersisted = await isStoragePersisted();
         showBackupReminder.set(await shouldShowBackupReminder(adapter.gameId, _storagePersisted));
     } else {
         showBackupReminder.set(false);
     }
+    await refreshNeedsBackup();
     loadingStatus.set(t("editorStore.loadingGame"));
     await preloadAdjacentLibraryAssets(adapter);
     // Double rAF ensures the browser actually paints the status update before
@@ -407,6 +445,8 @@ export async function openGame(bytes: Uint8Array, filename: string, adapter: Fil
         showLibraryElements.set(false);
         showLibraryReloadBanner.set(false);
         resetDiskNotices();
+        // Before the editor shows, so it shows with the map already open or closed
+        await applyMapOpen();
         isLoaded.set(true);
         gameFilename.set(filename);
         refreshUndoRedo();
@@ -435,8 +475,8 @@ export async function openGame(bytes: Uint8Array, filename: string, adapter: Fil
 export async function reloadGame(): Promise<boolean> {
     if (!_adapter) return false;
     await saveGame();
-    // The save was held (see savesHeld), so reloading now would lose the unsaved edits.
-    if (get(savesHeld)) return false;
+    // The save was held (see savesHeld) or failed, so reloading now would lose the unsaved edits.
+    if (get(savesHeld) || get(isDirty)) return false;
     const bytes = await _adapter.reload();
     return openGame(bytes, _adapter.filename, _adapter);
 }
@@ -470,6 +510,12 @@ export async function keepMyChanges(): Promise<void> {
 }
 
 let _checkingDisk = false;
+// Asked for while a check was running: run another once it's done, since that one may have read
+// the disk before what this caller needs it to see.
+let _recheckDisk = false;
+// Bumped by a Save As that moves the game. A check that started before it looked at the old file,
+// so it drops what it found.
+let _diskGeneration = 0;
 let _reloadingInPlace = false;
 // Set when only a library changed while a field was mid-edit: the game is saved and reloaded once
 // that edit has been saved (see doPersist).
@@ -482,21 +528,31 @@ let _libraryBaseline = new Map<string, Uint8Array>();
 export async function checkForExternalChanges(): Promise<void> {
     const adapter = _adapter;
     if (!adapter?.checkDisk || !_bridge || !get(isLoaded) || get(loadingStatus) !== null) return;
-    if (_checkingDisk || _reloadingInPlace || _saveInFlight) return;
+    if (_checkingDisk) {
+        _recheckDisk = true;
+        return;
+    }
+    if (_reloadingInPlace || _saveInFlight) return;
     // Already asking. A load error is the exception: a newer change may load.
     if (get(savesHeld) && !get(externalChangeError)) return;
     _checkingDisk = true;
+    const generation = _diskGeneration;
     try {
         const state = await adapter.checkDisk();
-        if (adapter !== _adapter) return;
+        if (adapter !== _adapter || generation !== _diskGeneration) return;
         if (state === "missing") {
             markGameFileMissing();
             return;
         }
         // Back again: an editor's save-by-rename, or the author putting it back.
-        if (get(gameFileMissing)) gameFileMissing.set(false);
+        if (get(gameFileMissing)) {
+            gameFileMissing.set(false);
+            // Finding it missing cancelled the autosave, so start that again.
+            if (state === "unchanged" && get(isDirty)) scheduleAutosave();
+        }
         const gameChanged = state === "changed";
         if (!gameChanged && !(await librariesChanged(adapter))) return;
+        if (generation !== _diskGeneration) return;
         const editing = get(isEditingField) || get(codeViewPanelOpen);
         if (gameChanged && (editing || get(isDirty))) {
             holdSaves();
@@ -514,12 +570,16 @@ export async function checkForExternalChanges(): Promise<void> {
             }
         }
         const result = await reloadInPlace(await adapter.reload());
-        if (result === "ok") showToast(t("fileChangedBanner.reloaded"), "info", 4000);
+        if (result === "ok") showToast(t(get(openDraftGameId) ? "fileChangedBanner.draftReloaded" : "fileChangedBanner.reloaded"), "info", 4000);
         else holdSaves(loadErrorText(result));
     } catch {
         // The next check tries again.
     } finally {
         _checkingDisk = false;
+        if (_recheckDisk) {
+            _recheckDisk = false;
+            void checkForExternalChanges();
+        }
     }
 }
 
@@ -531,12 +591,22 @@ const DISK_POLL_MS = 2000;
 // work usually has the focus in the agent's window.
 export function watchForExternalChanges(): () => void {
     const check = () => { void checkForExternalChanges(); };
-    const onVisibility = () => { if (!document.hidden) check(); };
-    window.addEventListener("focus", check);
+    // Coming back to the editor also looks for pictures and other files changed outside it, such
+    // as in Finder (issue #3470). Not on the timer: that reads every file's details.
+    // Coming back fires both focus and visibilitychange, so one refresh at a time
+    let refreshing = false;
+    const checkAll = () => {
+        check();
+        if (refreshing || !_adapter || !get(isLoaded)) return;
+        refreshing = true;
+        void refreshAssets().finally(() => { refreshing = false; });
+    };
+    const onVisibility = () => { if (!document.hidden) checkAll(); };
+    window.addEventListener("focus", checkAll);
     document.addEventListener("visibilitychange", onVisibility);
     const timer = isElectron() ? null : setInterval(() => { if (!document.hidden) check(); }, DISK_POLL_MS);
     return () => {
-        window.removeEventListener("focus", check);
+        window.removeEventListener("focus", checkAll);
         document.removeEventListener("visibilitychange", onVisibility);
         if (timer !== null) clearInterval(timer);
     };
@@ -582,12 +652,22 @@ async function reloadInPlace(bytes: Uint8Array): Promise<string> {
         treeNodes.set(nodes);
         cutElementKeys.set(new Set());
         resetDiskNotices();
+        // A draft replaced in another tab can have a game file of another name, and may have
+        // changes no backup has, or none.
+        gameFilename.set(_adapter.filename);
+        if (_adapter instanceof LocalDraftAdapter) {
+            showBackupReminder.set(await shouldShowBackupReminder(_adapter.gameId, _storagePersisted));
+        }
+        await refreshNeedsBackup();
         await refreshAssets();
         await refreshLegacyUiHacks(_adapter);
         const keep = previousKey && nodes.some(n => n.key === previousKey)
             ? previousKey
             : nodes.find(n => n.nodeType === "game")?.key ?? null;
         if (keep) await selectNode(keep);
+        // A script editor still showing the same script would otherwise keep showing it as it
+        // was (#3431).
+        bumpEveryScript();
         resetNavHistory(keep);
         refreshUndoRedo();
         if (get(checkPanelOpen)) void checkGame();
@@ -683,6 +763,10 @@ export function getLibraryXml(filename: string): string | null {
 //  - putLibraryAssetText (the tree editor) leaves the current session alone and raises the
 //    LibraryReloadBanner instead, so the author keeps editing until they choose to reload.
 export async function setLibraryXml(filename: string, xml: string): Promise<string> {
+    // Before the library is written: reloadGame() refuses to discard edits that can't be saved, which
+    // would leave the new library on disk and the open game still using the old one.
+    await saveGame();
+    if (get(savesHeld) || get(isDirty)) return `error:${t("codeViewPanel.gameNotSaved")}`;
     const result = await validateLibraryXml(filename, xml);
     if (result !== "ok") return result;
     await putAssetText(filename, xml);
@@ -743,9 +827,10 @@ export const attributeFocusRequest = writable<{ key: string; attribute: string }
 // Attributes editor to select it in its list.
 export const listAttributeFocus = writable<{ key: string; attribute: string } | null>(null);
 
-// Selects a problem's element and shows the attribute it's in. False when there's no longer an
-// element of that name (it was renamed or deleted since the check).
-export async function goToProblem(problem: CheckProblem): Promise<boolean> {
+// Selects a problem's element and shows the attribute it's in: a Check game problem, or a script
+// error's place in the play-test. False when there's no longer an element of that name (it was
+// renamed or deleted since).
+export async function goToProblem(problem: Pick<CheckProblem, "element" | "attribute">): Promise<boolean> {
     if (!_bridge || !problem.element) return false;
     await selectNode(problem.element);
     if (!get(selectedData)) return false;
@@ -790,6 +875,12 @@ export async function makeElementLocal(key: string): Promise<void> {
 export function setAttribute(elementKey: string, attribute: string, controlType: string, value: string): string {
     if (!_bridge) return "error";
     const result = _bridge.SetAttribute(elementKey, attribute, controlType, value);
+    // An exit's length or offset on the map: its return exit changed to match (ExitPairs)
+    const kept = _bridge.TakeKeptReturnExit();
+    if (kept) {
+        const room = get(treeNodes).find(n => n.key === kept)?.parent ?? "";
+        showToast(t("editorStore.returnExitKept", { room }), "info");
+    }
     if (result.startsWith("renamed:")) {
         const newKey = result.slice("renamed:".length);
         selectedKey.set(newKey);
@@ -865,10 +956,109 @@ function blobToDataUrl(blob: Blob): Promise<string> {
     });
 }
 
-let _previewChannel: BroadcastChannel | null = null;
+// The editor's end of the link to a running Preview. A Preview in a new tab is reached over a
+// BroadcastChannel, and the Preview pane over a MessagePort (docs/preview-pane-and-replay.md).
+type PreviewMessage = { type: string; [key: string]: any };
+interface PreviewLink {
+    post(message: PreviewMessage): void;
+    onMessage(handler: (message: PreviewMessage) => void): void;
+    close(): void;
+}
+
+// The channel a Preview in a new tab is linked over (#3359), named after a token that only that
+// tab gets, in its URL (see handoff-token.ts). In the desktop app every player window is on the
+// editor's origin, so on a fixed name a game in another window could ask for this game and the
+// files in its folder, or answer the new tab's 'ready' with a game of its own.
+// wasm-player.js's `source=editor` branch names it the same way.
+export function previewChannelName(handoff: string): string {
+    return `quest-preview:${handoff}`;
+}
+
+// Each link also has an id: the Preview gets it in the 'game' message and names it in a
+// 'game-request', and only this link answers. Closing the link (its tab closed, another game
+// opened, or this page gone) tells the Preview, so its Restart stops asking and plays the game it
+// has.
+function broadcastPreviewLink(handoff: string): PreviewLink {
+    const bc = new BroadcastChannel(previewChannelName(handoff));
+    const id = Math.random().toString(36).slice(2);
+    let closed = false;
+    const close = () => {
+        if (closed) return;
+        bc.postMessage({ type: "closed", editor: id });
+        closed = true;
+        bc.close();
+        window.removeEventListener("pagehide", close);
+    };
+    window.addEventListener("pagehide", close);
+    return {
+        // An answer that finishes after the link closed has nobody to go to.
+        post: (message) => { if (!closed) bc.postMessage({ ...message, editor: id }); },
+        onMessage: (handler) => {
+            bc.onmessage = ({ data }) => {
+                // The channel is this Preview's own (previewChannelName); as a second guard, answer
+                // only requests that name this link.
+                if ((data?.type === "game-request" || data?.type === "resource-request") && data.editor !== id) return;
+                handler(data as PreviewMessage);
+            };
+        },
+        close,
+    };
+}
+
+// The pane's frame posts 'ready' to the editor's window, and PreviewPane.svelte answers it with
+// one end of a MessageChannel (connectPreviewPane), which only this frame has. So nothing else
+// hears it, but the link still names itself, as the player expects.
+function portPreviewLink(port: MessagePort): PreviewLink {
+    const id = Math.random().toString(36).slice(2);
+    let closed = false;
+    return {
+        post: (message) => { if (!closed) port.postMessage({ ...message, editor: id }); },
+        onMessage: (handler) => {
+            port.onmessage = ({ data }) => handler(data as PreviewMessage);
+        },
+        close: () => {
+            if (closed) return;
+            port.postMessage({ type: "closed", editor: id });
+            closed = true;
+            port.close();
+        },
+    };
+}
+
+let _previewLink: PreviewLink | null = null;
+
+// The Preview pane, docked beside the properties (PreviewPane.svelte). Each Preview it opens has
+// a new key, which makes it load a fresh frame. canDebug, and what Replay to here can do (canReplay,
+// replaying, and steps, the number of inputs it would replay), come from the player's 'state'.
+// In Electron the pane's player comes from a port of its own, which the preload gives
+// (previewPlayerUrl): it's another site from the editor, so the game can't reach the editor
+// window's electronApp. A desktop build without it keeps the Preview window.
+const electronPreviewPlayerUrl = isElectron() ? window.electronApp?.previewPlayerUrl : undefined;
+export const previewPaneAvailable = !isElectron() || !!electronPreviewPlayerUrl;
+// walkthrough: the walkthrough the pane's game started by playing, which steps were played after
+export interface PreviewPaneState { src: string; key: number; started: boolean; canDebug: boolean; canReplay: boolean; replaying: boolean; steps: number; walkthrough: string | null }
+export const previewPane = writable<PreviewPaneState | null>(null);
+let _previewPaneKey = 0;
+// What the pane's next frame starts with, sent once it's connected
+let _previewPaneStart: PreviewStart | null = null;
+// Whether the pane's frame was started by a walkthrough's Play or Record, so a plain Preview loads
+// a fresh one rather than restarting with the walkthrough's seed, or still recording
+let _previewPaneWalkthrough = false;
+// The pane's frame's link, and whether its game has started yet (its 'state' says so): until then
+// it can't restart, so a Restart waits for it. failed: its game couldn't be loaded, so a Restart
+// tries again, with what the author has changed since. recording is the walkthrough steps it has recorded
+// and not yet sent with Stop, kept if the frame goes first.
+let _paneLink: { link: PreviewLink; running: boolean; failed: boolean; pendingRestart: boolean; recording: { name: string; steps: string[] } | null } | null = null;
+// Asks the pane to move focus into its frame, as a Preview or a Restart is a click on purpose.
+// The pane clears it once it has.
+export const previewPaneFocusPending = writable(false);
+
 // The Display and Interface tab attributes the open Preview last got, so an edit sends only what
 // changed (see syncPreviewInterface).
-let _previewInterface: Record<string, unknown> | null = null;
+// What each link's Preview last got, so an edit sends only what changed. Each has its own: a
+// Preview gets the game, and with it these attributes, whenever it starts, refreshes or restarts,
+// whether or not it's the one that gets the edits.
+const _previewInterfaces = new Map<PreviewLink, Record<string, unknown>>();
 let _previewInterfaceTimer: ReturnType<typeof setTimeout> | null = null;
 const PREVIEW_INTERFACE_DEBOUNCE_MS = 200;
 
@@ -877,7 +1067,7 @@ function readLiveInterfaceAttributes(): Record<string, unknown> | null {
 }
 
 function schedulePreviewInterfaceSync(): void {
-    if (!_previewChannel || !_previewInterface) return;
+    if (!_previewLink || !_previewInterfaces.has(_previewLink)) return;
     if (_previewInterfaceTimer) clearTimeout(_previewInterfaceTimer);
     _previewInterfaceTimer = setTimeout(syncPreviewInterface, PREVIEW_INTERFACE_DEBOUNCE_MS);
 }
@@ -887,30 +1077,103 @@ function schedulePreviewInterfaceSync(): void {
 // applyInterfaceChanges). Runs after every edit, undo and redo.
 function syncPreviewInterface(): void {
     _previewInterfaceTimer = null;
-    if (!_previewChannel || !_previewInterface) return;
+    const baseline = _previewLink && _previewInterfaces.get(_previewLink);
+    if (!_previewLink || !baseline) return;
     const current = readLiveInterfaceAttributes();
     if (!current) return;
     const changed: Record<string, unknown> = {};
     for (const [name, value] of Object.entries(current)) {
         // A list (the game's font files) is a new array each time, so it's compared by its JSON
-        const old = _previewInterface[name];
+        const old = baseline[name];
         if (Array.isArray(value) ? JSON.stringify(old) !== JSON.stringify(value) : old !== value) changed[name] = value;
     }
     if (Object.keys(changed).length === 0) return;
-    _previewInterface = current;
-    _previewChannel.postMessage({ type: "interface", attributes: changed });
+    _previewInterfaces.set(_previewLink, current);
+    _previewLink.post({ type: "interface", attributes: changed });
 }
 
 const WALKTHROUGH_SEED = 1234;
 
-export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { recordWalkthrough?: string; runWalkthrough?: string }): Promise<void> {
+// replay is the record of a Preview moved out of the pane (see requestPaneReplayRecord), which
+// the new Preview replays as soon as it starts.
+type PreviewStart = { recordWalkthrough: string | null; runWalkthrough: string | null; seed: number | null; replay?: unknown };
+
+// Every Preview tab (a window in Electron) still open for the game being edited, by its handoff
+// token. Each has a channel of its own (previewChannelName), so each keeps its link until its tab
+// closes: a refresh of an earlier tab is answered, as are its restarts, its pictures, sounds and
+// scripts, and the walkthrough steps it records. _previewLink is the newest Preview, which gets the
+// Display and Interface changes. A link closes when its tab does (watchPreviewTab), when another
+// game is opened, or when this page goes (broadcastPreviewLink's pagehide).
+const _previewTabLinks = new Map<string, PreviewLink>();
+
+// The walkthrough each open Preview is recording: the pane's, and each tab's by its link. Stop
+// appends the recorded steps to the walkthrough's own, so Branch from here refuses a walkthrough
+// while it's recording, as the steps after the branch would no longer be the ones that were played.
+let _paneRecording: string | null = null;
+const _tabRecordings = new Map<PreviewLink, string>();
+export const recordingWalkthroughs = writable<ReadonlySet<string>>(new Set());
+
+function setPaneRecording(name: string | null): void {
+    _paneRecording = name;
+    updateRecordingWalkthroughs();
+}
+
+function updateRecordingWalkthroughs(): void {
+    const names = new Set(_tabRecordings.values());
+    if (_paneRecording) names.add(_paneRecording);
+    recordingWalkthroughs.set(names);
+}
+let _listeningForClosedPreviewWindows = false;
+
+function closePreviewTabLink(handoff: string): void {
+    const link = _previewTabLinks.get(handoff);
+    if (!link) return;
+    _previewTabLinks.delete(handoff);
+    if (_tabRecordings.delete(link)) updateRecordingWalkthroughs();
+    _previewInterfaces.delete(link);
+    // The newest tab still open takes over the Display and Interface edits.
+    if (_previewLink === link) _previewLink = [..._previewTabLinks.values()].at(-1) ?? null;
+    link.close();
+}
+
+function closePreviewTabLinks(): void {
+    for (const handoff of [..._previewTabLinks.keys()]) closePreviewTabLink(handoff);
+}
+
+// Closes a Preview tab's link when the tab closes. The desktop app opens it with noopener, so
+// main says when its window closes; the browser keeps the tab (for Show in editor), so it's
+// checked.
+function watchPreviewTab(handoff: string, tab: Window | null): void {
+    if (isElectron()) {
+        if (!_listeningForClosedPreviewWindows && window.electronApp?.onPreviewWindowClosed) {
+            _listeningForClosedPreviewWindows = true;
+            // A moment later: the window's last messages (the walkthrough steps it was recording)
+            // come over its channel, and may arrive after main's word that it closed.
+            window.electronApp.onPreviewWindowClosed((closed) => setTimeout(() => closePreviewTabLink(closed), 1000));
+        }
+        return;
+    }
+    // The browser refused the tab (a popup blocker): nothing will use the link.
+    if (!tab) {
+        closePreviewTabLink(handoff);
+        return;
+    }
+    const timer = setInterval(() => {
+        if (!_previewTabLinks.has(handoff)) clearInterval(timer);
+        else if (tab.closed) {
+            clearInterval(timer);
+            closePreviewTabLink(handoff);
+        }
+    }, 1000);
+}
+
+// Opens the Preview: in the pane, or with newTab (or in a desktop build without the pane) in a
+// tab of its own (a window in Electron). Opening one doesn't close the Preview tabs already open:
+// each keeps its own link (see _previewTabLinks). Preview while the pane is already open restarts
+// it with the game as it is now, as its own Restart does. A walkthrough's Record and Play load a
+// fresh frame instead, as the walkthrough and its seed are only taken at the start.
+export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { recordWalkthrough?: string; runWalkthrough?: string; newTab?: boolean }): Promise<void> {
     if (!_bridge || !_adapter) return;
-
-    // Close stale channel so old bytes aren't sent to a new preview window.
-    _previewChannel?.close();
-
-    const filename = _adapter.filename;
-    const adapter = _adapter;
 
     // Walkthroughs run with a fixed seed, so a recording replays with the same random numbers, and
     // the same as `qv walkthrough` gives: the walkthrough's own seed (or its parent's), or else
@@ -918,45 +1181,439 @@ export async function previewInWasmPlayer(wasmPlayerUrl: string, opts?: { record
     // more, so it has to use the same seed as Play.
     const walkthrough = opts?.recordWalkthrough ?? opts?.runWalkthrough ?? null;
     const ownSeed = walkthrough != null ? _bridge.GetWalkthroughSeed(walkthrough) : -1;
-    const seed = walkthrough == null ? null : ownSeed >= 0 ? ownSeed : WALKTHROUGH_SEED;
-    window.open(wasmPlayerUrl + "?source=editor" + (seed != null ? `&seed=${seed}` : ""), "_blank");
-    const bc = new BroadcastChannel("quest-preview");
-    _previewChannel = bc;
-
-    bc.onmessage = async ({ data }) => {
-        if (data.type === "ready") {
-            // Serialize fresh on every 'ready' so WasmPlayer refreshes also pick up latest edits.
-            if (!_bridge) return;
-            const bytes = new TextEncoder().encode(_bridge.Save());
-            _previewInterface = readLiveInterfaceAttributes();
-            // The Editor's own save (SaveMode.Editor) excludes unmodified library-origin
-            // elements, leaving only <include ref="..."/> behind (see preloadAdjacentLibraryAssets)
-            // — WasmPlayer runs in its own separate WASM module with no adapter of its own, so
-            // any custom (non-built-in) library's content has to be handed over here too, or its
-            // <include> fails to resolve with "Library file not found" as soon as the player
-            // tries to load these bytes.
-            const adjacentFiles = await resolveLibraryCandidateFiles(adapter);
-            bc.postMessage({
-                type: "game",
-                bytes,
-                filename,
-                adjacentFiles,
-                recordWalkthrough: opts?.recordWalkthrough ?? null,
-                runWalkthrough: opts?.runWalkthrough ?? null,
-            });
-        } else if (data.type === "resource-request") {
-            const blob = await adapter.getAsset(data.name);
-            if (blob) {
-                const dataUrl = await blobToDataUrl(withGuessedMimeType(blob, data.name));
-                bc.postMessage({ type: "resource-response", id: data.id, dataUrl });
-            }
-        } else if (data.type === "walkthrough-recorded") {
-            if (!_bridge) return;
-            _bridge.RecordWalkthroughSteps(data.name, JSON.stringify(data.steps));
-            refreshSelectedData();
-            refreshUndoRedo();
-        }
+    const start: PreviewStart = {
+        recordWalkthrough: opts?.recordWalkthrough ?? null,
+        runWalkthrough: opts?.runWalkthrough ?? null,
+        seed: walkthrough == null ? null : ownSeed >= 0 ? ownSeed : WALKTHROUGH_SEED,
     };
+
+    if (opts?.newTab || !previewPaneAvailable) {
+        // In Electron the window is the editor's origin, so without noopener the game in it could
+        // reach this window's electronApp through window.opener. The browser keeps the opener, so
+        // Show in editor can bring this tab to the front. Opened first, while the click still
+        // lets the page open one.
+        const handoff = newHandoffToken();
+        const tab = window.open(`${wasmPlayerUrl}?source=editor&handoff=${handoff}`, "_blank", isElectron() ? "noopener" : undefined);
+        // The browser refused the tab (a popup blocker, or the save before it took too long for
+        // the click to still count). Rather than nothing happening, the game opens in the pane,
+        // which Preview goes back to, so the next click isn't refused the same way (#3402).
+        if (!tab && !isElectron() && previewPaneAvailable) {
+            setPreviewTarget("pane");
+            showToast(t("toolbar.previewTabBlocked"), "info");
+            return previewInWasmPlayer(wasmPlayerUrl, { ...opts, newTab: false });
+        }
+        const link = broadcastPreviewLink(handoff);
+        _previewTabLinks.set(handoff, link);
+        if (opts?.recordWalkthrough) {
+            _tabRecordings.set(link, opts.recordWalkthrough);
+            updateRecordingWalkthroughs();
+        }
+        _previewLink = link;
+        watchPreviewTab(handoff, tab);
+        // A plain Preview moving out of the pane carries on from where the pane's game is: the tab
+        // replays what was played there, as Replay to here would (#3401). Asked for before the
+        // pane closes, and sent once the tab is ready.
+        const record = walkthrough == null ? requestPaneReplayRecord() : Promise.resolve(null);
+        const adapter = _adapter;
+        const sendGame = wirePreviewLink(link, adapter);
+        let firstStart = true;
+        link.onMessage(async (data) => {
+            if (data.type === "ready") {
+                // A tab that's reloaded starts afresh, rather than replaying the pane's game again
+                const first = firstStart;
+                firstStart = false;
+                await sendGame({ ...start, replay: first ? await record : null });
+            } else await handlePreviewMessage(link, adapter, sendGame, data);
+        });
+        // The pane closes once it has answered, unless another Preview has opened in it meanwhile
+        const paneKey = _previewPaneKey;
+        await record;
+        if (_previewPaneKey === paneKey) {
+            if (_paneLink) detachPaneLink();
+            previewPane.set(null);
+        }
+        return;
+    }
+
+    const pane = get(previewPane);
+    if (pane && _paneLink && walkthrough == null && !_previewPaneWalkthrough) {
+        restartPreview();
+        return;
+    }
+    // Preview tabs keep their links; the pane's frame becomes the Preview that gets the
+    // Display and Interface changes once it connects.
+    if (_paneLink) detachPaneLink();
+    _previewLink = null;
+    _previewPaneStart = start;
+    _previewPaneWalkthrough = walkthrough != null;
+    setPaneRecording(opts?.recordWalkthrough ?? null);
+    const dark = document.documentElement.classList.contains("dark");
+    previewPane.set({ src: `${electronPreviewPlayerUrl ?? wasmPlayerUrl}?source=editor&embed=1&scheme=${dark ? "dark" : "light"}`, key: ++_previewPaneKey, started: false, canDebug: false, canReplay: false, replaying: false, steps: 0, walkthrough: null });
+    previewPaneFocusPending.set(true);
+}
+
+// The pane's frame has said 'ready', and PreviewPane.svelte has given it the other end of port
+export async function connectPreviewPane(port: MessagePort): Promise<void> {
+    if (!_adapter || !get(previewPane)) {
+        port.close();
+        return;
+    }
+    if (_paneLink) detachPaneLink();
+    const link = portPreviewLink(port);
+    const paneLink: NonNullable<typeof _paneLink> = { link, running: false, failed: false, pendingRestart: false, recording: null };
+    _previewLink = link;
+    _paneLink = paneLink;
+    const adapter = _adapter;
+    const sendGame = wirePreviewLink(link, adapter);
+    link.onMessage(async (data) => {
+        if (data.type === "state") {
+            if (_paneLink !== paneLink) return;
+            previewPane.update(p => p && { ...p, started: !!data.started, canDebug: !!data.canDebug, canReplay: !!data.canReplay, replaying: !!data.replaying, steps: Number(data.steps) || 0, walkthrough: typeof data.walkthrough === "string" && data.walkthrough ? data.walkthrough : null });
+            paneLink.failed = !!data.failed;
+            if (!data.started && !paneLink.failed) return;
+            if (data.started) {
+                if (!paneLink.running && _debuggerWatching) link.post({ type: "debug-watch", on: true });
+                paneLink.running = true;
+            }
+            if (paneLink.pendingRestart) {
+                paneLink.pendingRestart = false;
+                link.post({ type: "restart" });
+            }
+        } else if (data.type === "walkthrough-recording") {
+            paneLink.recording = { name: data.name, steps: data.steps };
+        } else if (data.type === "replay-record") {
+            if (_paneLink !== paneLink || typeof data.id !== "string") return;
+            _replayRecordPending.get(data.id)?.(data.record ?? null);
+            _replayRecordPending.delete(data.id);
+        } else if (typeof data.type === "string" && data.type.startsWith("debug-")) {
+            if (_paneLink === paneLink) handleDebugMessage(data);
+        } else {
+            if (data.type === "walkthrough-recorded") {
+                paneLink.recording = null;
+                if (_paneLink === paneLink) setPaneRecording(null);
+            }
+            await handlePreviewMessage(link, adapter, sendGame, data);
+        }
+    });
+    // Once only: a frame loaded again (the pane moved between the wide and narrow layouts) plays
+    // the game, without running the walkthrough again
+    const start = _previewPaneStart ?? { recordWalkthrough: null, runWalkthrough: null, seed: null };
+    _previewPaneStart = null;
+    await sendGame(start);
+}
+
+// The pane's frame has gone (closed, replaced, or on a narrow window the author went to another
+// view), so its link isn't used again. Steps it was recording and hadn't sent with Stop are kept,
+// as when a Preview tab is closed while recording.
+function detachPaneLink(): void {
+    if (!_paneLink) return;
+    const { link, recording } = _paneLink;
+    _previewInterfaces.delete(link);
+    // A Preview tab still open takes over the Display and Interface edits.
+    if (_previewLink === link) _previewLink = [..._previewTabLinks.values()].at(-1) ?? null;
+    _paneLink = null;
+    setPaneRecording(null);
+    link.close();
+    // Its answers won't come now
+    for (const resolve of _debugPending.values()) resolve(null);
+    _debugPending.clear();
+    for (const resolve of _replayRecordPending.values()) resolve(null);
+    _replayRecordPending.clear();
+    if (recording && recording.steps.length > 0 && _bridge) {
+        _bridge.RecordWalkthroughSteps(recording.name, JSON.stringify(recording.steps));
+        refreshSelectedData();
+        refreshUndoRedo();
+    }
+}
+
+// Asks the pane's player for what Replay to here would replay (its steps, their output, and the
+// seed its game started with), for a Preview moving from the pane to a tab. Resolves to null when
+// there's nothing to replay, or nothing it could replay (wasm-player.js's currentReplayRecord), or
+// no answer comes: the tab then starts the game afresh, as before. The player checks the record
+// it's given, so it's passed on as it came.
+let _replayRecordSeq = 0;
+const _replayRecordPending = new Map<string, (record: unknown) => void>();
+const REPLAY_RECORD_TIMEOUT_MS = 2000;
+
+function requestPaneReplayRecord(): Promise<unknown> {
+    // A game that failed to load on a Replay to here still has the record
+    const link = _paneLink?.running || _paneLink?.failed ? _paneLink.link : null;
+    if (!link) return Promise.resolve(null);
+    const id = `replay-record-${++_replayRecordSeq}`;
+    return new Promise((resolve) => {
+        const timer = setTimeout(() => {
+            _replayRecordPending.delete(id);
+            resolve(null);
+        }, REPLAY_RECORD_TIMEOUT_MS);
+        _replayRecordPending.set(id, (record) => {
+            clearTimeout(timer);
+            resolve(record);
+        });
+        link.post({ type: "replay-record-request", id });
+    });
+}
+
+// PreviewPane.svelte's frame is no longer on the page. The pane stays open, so the next Preview
+// loads a fresh frame.
+export function previewPaneUnmounted(): void {
+    detachPaneLink();
+}
+
+// The pane header's buttons. Restart has the player ask for the game as it is now. A player
+// that's still starting restarts once it's running.
+export function restartPreview(): void {
+    if (_paneLink && !_paneLink.running && !_paneLink.failed) _paneLink.pendingRestart = true;
+    else _previewLink?.post({ type: "restart" });
+    previewPaneFocusPending.set(true);
+}
+
+// Replay to here: the player starts the game again as it is now and replays what was played
+export function replayPreview(): void {
+    _previewLink?.post({ type: "replay" });
+    previewPaneFocusPending.set(true);
+}
+
+// Save as walkthrough: asks the pane's player for what Replay to here would replay, and has the
+// author name a walkthrough with those steps. When the Preview started by playing a walkthrough
+// to the end, the new one is its sub-walkthrough, with only the steps played after it. Otherwise
+// it gets the seed the Preview's game started with, so it plays with the same random numbers.
+export async function savePreviewAsWalkthrough(): Promise<void> {
+    if (!_bridge) return;
+    const record = readReplayRecord(await requestPaneReplayRecord());
+    const { lines: steps, unsaveable } = record ? walkthroughLines(record) : { lines: [], unsaveable: null };
+    if (unsaveable != null) {
+        showToast(t("previewPane.saveUnsaveable", { command: unsaveable }), "error");
+        return;
+    }
+    if (!record || steps.length === 0) {
+        showToast(t("previewPane.saveNothing"), "error");
+        return;
+    }
+    const parent = record.walkthrough;
+    // Renamed or deleted since its Play: without it, the steps would play from the wrong place
+    if (parent != null && !_bridge.IsWalkthrough(parent)) {
+        showToast(t("previewPane.saveNoParent", { walkthrough: parent }), "error");
+        return;
+    }
+    // A sub-walkthrough plays with its parent's seed (or Play's default), which the Preview's game
+    // started with too, unless the parent's has changed since
+    const parentSeed = parent == null ? -1 : _bridge.GetWalkthroughSeed(parent);
+    const inherited = parent != null && record.seed === (parentSeed >= 0 ? parentSeed : WALKTHROUGH_SEED);
+    addElementModal.set({ type: "walkthrough", parent, folder: null, fromPreview: { steps, seed: inherited ? -1 : record.seed } });
+}
+
+// The player's own Debugger dialog, in the pane's frame: on a narrow window, where the frame fills
+// the window. On a wide one the pane's Debugger button opens the editor's panel instead.
+export function openPreviewDebugger(): void {
+    _previewLink?.post({ type: "open-debugger" });
+}
+
+// ── The Debugger panel ───────────────────────────────────────────────────────
+// The Debugger docked below the editor's panels (DebuggerPanel.svelte, docs/debugger-in-editor.md).
+// It reads the game in the Preview pane over the pane's link: a request goes with an id, and the
+// player's answer has the same id. While the panel is open it watches, and the player posts
+// 'debug-changed' after every turn, so the panel reads what it shows again. Nothing from the
+// player is trusted: DebuggerPanel.svelte checks each answer's shape (#lib/debugger.ts).
+export const debuggerPanelOpen = writable(false);
+let _debuggerWatching = false;
+let _debugSeq = 0;
+const _debugPending = new Map<string, (message: PreviewMessage | null) => void>();
+const _debugChangedListeners = new Set<() => void>();
+
+// Sends a request to the pane's player and resolves to its answer, or to null when there's no game
+// running in the pane, or the pane's frame goes first.
+export function debugRequest(message: PreviewMessage): Promise<PreviewMessage | null> {
+    const link = _paneLink?.running ? _paneLink.link : null;
+    if (!link) return Promise.resolve(null);
+    const id = `debug-${++_debugSeq}`;
+    return new Promise((resolve) => {
+        _debugPending.set(id, resolve);
+        link.post({ ...message, id });
+    });
+}
+
+// Cancelling a walkthrough has no answer
+export function debugPost(message: PreviewMessage): void {
+    if (_paneLink?.running) _paneLink.link.post(message);
+}
+
+// The panel is open (or closed). A pane's frame that starts later is told when its game starts.
+export function setDebuggerWatching(on: boolean): void {
+    _debuggerWatching = on;
+    if (_paneLink?.running) _paneLink.link.post({ type: "debug-watch", on });
+}
+
+export function onDebugChanged(listener: () => void): () => void {
+    _debugChangedListeners.add(listener);
+    return () => _debugChangedListeners.delete(listener);
+}
+
+function handleDebugMessage(data: PreviewMessage): void {
+    if (data.type === "debug-changed") {
+        for (const listener of _debugChangedListeners) listener();
+        return;
+    }
+    if (typeof data.id !== "string") return;
+    const resolve = _debugPending.get(data.id);
+    if (!resolve) return;
+    _debugPending.delete(data.id);
+    resolve(data);
+}
+
+export function closePreviewPane(): void {
+    if (!get(previewPane)) return;
+    detachPaneLink();
+    setPaneRecording(null);
+    previewPane.set(null);
+}
+
+// The toolbar's Preview, and Open in new tab from its menu or the pane's header. A field the
+// author is still typing in (not yet blurred) hasn't committed into the bridge, and Code View's
+// unapplied edits are the same one level up: so those are applied first, and if they're invalid
+// Code View shows why and there's nothing worth previewing yet.
+//
+// remember makes where it opens the toolbar Preview's choice from then on (preview-target-store.ts):
+// only once there's something to preview, so invalid Code View XML doesn't change it.
+export async function startPreview(opts?: { newTab?: boolean; remember?: boolean }): Promise<void> {
+    if (!(await applyPendingCodeViewEdits())) return;
+    if (opts?.remember) setPreviewTarget(opts.newTab ? "tab" : "pane");
+    await saveGame();
+    await previewInWasmPlayer(PUBLIC_WASM_PLAYER_URL || "/player/", opts);
+}
+
+// The game as it is now, for this link. Sent when the Preview starts (for a new tab, on 'ready',
+// also after the tab is reloaded) with this Preview's walkthrough and seed, and when it restarts
+// ('game-request', answered with the request's id) without them: a restart keeps the seed it has,
+// and doesn't run the walkthrough again.
+function wirePreviewLink(link: PreviewLink, adapter: FileAdapter): (start: { requestId: string } | PreviewStart) => Promise<void> {
+    const filename = adapter.filename;
+    return async (start) => {
+        if (!_bridge) return;
+        const bytes = new TextEncoder().encode(_bridge.Save());
+        const attributes = readLiveInterfaceAttributes();
+        if (attributes) _previewInterfaces.set(link, attributes);
+        // The Editor's own save (SaveMode.Editor) excludes unmodified library-origin
+        // elements, leaving only <include ref="..."/> behind (see preloadAdjacentLibraryAssets)
+        // — WasmPlayer runs in its own separate WASM module with no adapter of its own, so
+        // any custom (non-built-in) library's content has to be handed over here too, or its
+        // <include> fails to resolve with "Library file not found" as soon as the player
+        // tries to load these bytes.
+        const adjacentFiles = await resolveLibraryCandidateFiles(adapter);
+        link.post({ type: "game", bytes, filename, adjacentFiles, ...start });
+    };
+}
+
+// What either kind of Preview asks of the editor once it's running
+async function handlePreviewMessage(link: PreviewLink, adapter: FileAdapter, sendGame: (start: { requestId: string }) => Promise<void>, data: PreviewMessage): Promise<void> {
+    if (data.type === "game-request") {
+        await sendGame({ requestId: data.id });
+    } else if (data.type === "resource-request") {
+        const blob = await adapter.getAsset(data.name);
+        if (blob) {
+            const dataUrl = await blobToDataUrl(withGuessedMimeType(blob, data.name));
+            link.post({ type: "resource-response", id: data.id, dataUrl });
+        } else {
+            // Not there: say so, so the player goes on now rather than when its wait runs out.
+            link.post({ type: "resource-response", id: data.id, dataUrl: null });
+        }
+    } else if (data.type === "show-in-editor") {
+        // A script error's "Show in editor" link in the play-test
+        if (!(await goToProblem({ element: data.element ?? null, attribute: data.attribute ?? null }))) {
+            showToast(t("checkPanel.notFoundInPlayTest", { element: data.element ?? "" }), "error");
+        }
+    } else if (data.type === "walkthrough-recorded") {
+        if (_tabRecordings.delete(link)) updateRecordingWalkthroughs();
+        if (!_bridge) return;
+        _bridge.RecordWalkthroughSteps(data.name, JSON.stringify(data.steps));
+        refreshSelectedData();
+        refreshUndoRedo();
+    } else if (data.type === "walkthrough-output") {
+        const output = validWalkthroughOutput(data.output);
+        if (output) walkthroughOutputs.update(map => ({ ...map, [output.name]: output }));
+    }
+}
+
+// How a walkthrough's last Play compared with its recorded output (#3320), as WasmPlayerBridge's
+// WalkthroughOutputData gives it: steps are its own steps when it ran, which changedStep indexes.
+// entries is the output to keep if the author accepts it, set only when every step ran.
+export type WalkthroughOutputResult = {
+    name: string;
+    steps: string[];
+    completed: boolean;
+    hadRecordedOutput: boolean;
+    changedStep: number | null;
+    recorded: string | null;
+    actual: string | null;
+    unrecorded: number;
+    entries: string[] | null;
+};
+
+// The last Play's result for each walkthrough, by name, until its output is accepted.
+export const walkthroughOutputs = writable<Record<string, WalkthroughOutputResult>>({});
+
+// The Preview's message is the player's, which the game can write to, so it's checked as text.
+function validWalkthroughOutput(o: unknown): WalkthroughOutputResult | null {
+    if (!o || typeof o !== "object") return null;
+    const r = o as Record<string, unknown>;
+    const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => typeof x === "string");
+    const text = (v: unknown) => typeof v === "string" ? v : null;
+    if (typeof r.name !== "string" || !strings(r.steps)) return null;
+    const changed = Number.isInteger(r.changedStep) && (r.changedStep as number) >= 0 && (r.changedStep as number) < r.steps.length
+        ? r.changedStep as number : null;
+    return {
+        name: r.name,
+        steps: r.steps,
+        completed: r.completed === true,
+        hadRecordedOutput: r.hadRecordedOutput === true,
+        changedStep: changed,
+        recorded: text(r.recorded),
+        actual: text(r.actual),
+        unrecorded: Number.isInteger(r.unrecorded) ? r.unrecorded as number : 0,
+        entries: strings(r.entries) ? r.entries : null,
+    };
+}
+
+// The walkthrough's Accept: keeps its last Play's output as its recorded output, as one undo step.
+export function acceptWalkthroughOutput(name: string): void {
+    const output = get(walkthroughOutputs)[name];
+    if (!_bridge || !output?.entries) return;
+    const result = _bridge.SetWalkthroughOutput(name, JSON.stringify(output.entries));
+    if (result.startsWith("error:")) {
+        showToast(t("listEditor.acceptFailed", { error: result.slice(6) }), "error");
+        return;
+    }
+    forgetWalkthroughOutput(name);
+    refreshSelectedData();
+    refreshUndoRedo();
+}
+
+// Branch from here (#3320): splits the walkthrough after its own step `step` (0-based), moving the
+// steps after it into a sub-walkthrough, and selects the new, empty branch beside it, ready to
+// Record into. One undo step. Returns whether it branched.
+export function branchWalkthrough(name: string, step: number): boolean {
+    if (!_bridge) return false;
+    if (get(recordingWalkthroughs).has(name)) {
+        showToast(t("listEditor.branchWhileRecording"), "error");
+        return false;
+    }
+    const result = _bridge.BranchWalkthrough(name, step);
+    if (result.startsWith("error:")) {
+        showToast(t("listEditor.branchFailed", { error: result.slice(6) }), "error");
+        return false;
+    }
+    // The new branch is selected once the tree has it, so meanwhile the walkthrough's list shows its new steps
+    refreshSelectedData();
+    afterCreate(result);
+    forgetWalkthroughOutput(name);
+    return true;
+}
+
+function forgetWalkthroughOutput(name: string): void {
+    walkthroughOutputs.update(map => {
+        const rest = { ...map };
+        delete rest[name];
+        return rest;
+    });
 }
 
 // Same default WasmPlayer URL Toolbar.svelte's Preview button uses, applied
@@ -967,6 +1624,8 @@ export function recordWalkthrough(elementKey: string): Promise<void> {
 }
 
 export function playWalkthrough(elementKey: string): Promise<void> {
+    // The last Play's result goes until this one's comes
+    forgetWalkthroughOutput(elementKey);
     return previewInWasmPlayer(PUBLIC_WASM_PLAYER_URL || "/player/", { runWalkthrough: elementKey });
 }
 
@@ -1054,20 +1713,29 @@ async function doPersist(): Promise<void> {
     try {
         const overwrite = _overwriteOnNextSave;
         _overwriteOnNextSave = false;
-        // Before _bridge.Save(), which would clear the bridge's dirty flag for a save that
-        // never happens.
-        const diskState = overwrite ? "unchanged" : await _adapter.checkDisk?.();
-        if (diskState === "changed") {
-            holdSaves();
-            return;
-        }
-        if (diskState === "missing") {
-            markGameFileMissing();
-            return;
-        }
-        await rekeyIfGameIdChanged();
-        await _adapter.saveFile(_bridge.Save()); // Save() clears _isDirty in the bridge
-        isDirty.set(false);
+        const adapter = _adapter;
+        const bridge = _bridge;
+        const checkAndSave = async (): Promise<boolean> => {
+            // Before bridge.Save(), which would clear the bridge's dirty flag for a save that
+            // never happens.
+            const diskState = overwrite ? "unchanged" : await adapter.checkDisk?.();
+            if (diskState === "changed") {
+                holdSaves();
+                return false;
+            }
+            if (diskState === "missing") {
+                markGameFileMissing();
+                return false;
+            }
+            await rekeyIfGameIdChanged();
+            await adapter.saveFile(bridge.Save()); // Save() clears _isDirty in the bridge
+            return true;
+        };
+        // A local draft's other tabs mustn't write between the check and the save (#3481).
+        const saved = adapter.writeLock ? await adapter.writeLock(checkAndSave) : await checkAndSave();
+        if (!saved) return;
+        // Not simply false: an edit made while the file was being written isn't in it.
+        isDirty.set(bridge.IsDirty());
         saveError.set(null);
         _retryAttempt = 0;
         if (_retryTimer !== null) { clearTimeout(_retryTimer); _retryTimer = null; }
@@ -1077,6 +1745,7 @@ async function doPersist(): Promise<void> {
         if (_adapter instanceof LocalDraftAdapter) {
             showBackupReminder.set(await shouldShowBackupReminder(_adapter.gameId, _storagePersisted));
         }
+        await refreshNeedsBackup();
         if (_recheckAfterSave) {
             _recheckAfterSave = false;
             // After _saveInFlight clears, which checkForExternalChanges waits for.
@@ -1122,6 +1791,9 @@ async function rekeyIfGameIdChanged(): Promise<void> {
     if (!currentGameId || currentGameId === _loadedGameId) return;
     await _adapter.rekey(currentGameId);
     _loadedGameId = currentGameId;
+    if (_adapter instanceof LocalDraftAdapter) openDraftGameId.set(_adapter.gameId);
+    // Whether the map is open is remembered by gameid too
+    if (!get(isGamebook) && !isNarrowWindow()) saveMapOpen(currentGameId, get(mapPanelOpen));
 }
 
 // Forces any in-progress field edit to commit (blur fires its onchange) and
@@ -1129,10 +1801,18 @@ async function rekeyIfGameIdChanged(): Promise<void> {
 // Electron "Save" menu action, and awaited before navigating away to a
 // different game or on tab hide/close, so nothing is left stranded in the
 // debounce window.
+//
+// Resolves once every edit is in the file, or can't be saved for now. A save that was already
+// running may have taken the game before the last edit, so waiting for that one isn't enough:
+// Reload would then read a file without the edit.
 export async function saveGame(): Promise<void> {
     (document.activeElement as HTMLElement | null)?.blur();
     cancelPendingAutosave();
-    if (get(isDirty)) await persistNow();
+    if (_saveInFlight) await _saveInFlight;
+    while (_bridge && _adapter && get(isDirty)) {
+        await persistNow();
+        if (get(saveError) || get(savesHeld) || get(gameFileMissing)) return;
+    }
 }
 
 // The error page's save (routes/+error.svelte), after an exception the editor didn't catch has
@@ -1162,14 +1842,76 @@ export async function saveGameAs(): Promise<void> {
     if (!_bridge || !_adapter) return;
     (document.activeElement as HTMLElement | null)?.blur();
     cancelPendingAutosave();
-    const newName = await _adapter.saveFileAs(_bridge.Save()); // Save() clears _isDirty in the bridge
-    if (newName) {
-        gameFilename.set(newName);
-        // A new file now, so there's nothing on disk to overwrite.
-        resetDiskNotices();
+    const adapter = _adapter;
+    const bridge = _bridge;
+    // GetGameXml, not Save(): Save() clears the bridge's dirty flag, and if the author cancels, or
+    // only a copy is saved, the edits are still unsaved in the game's own file (#3260).
+    const xml = bridge.GetGameXml();
+    let result: SaveAsResult | null;
+    try {
+        result = await adapter.saveFileAs(xml, () => listFilesTheGameUses(adapter));
+    } finally {
+        // Edits the game's own file doesn't have yet still get saved, by autosave as usual.
+        if (_bridge === bridge && bridge.IsDirty()) scheduleAutosave();
     }
-    isDirty.set(false);
+    if (!result || _adapter !== adapter) return;
+    if (result.copyOnly) {
+        showToast(t("toolbar.saveAsCopy", { name: result.filename, game: adapter.filename }), "info", 12000);
+        return;
+    }
+    gameFilename.set(result.filename);
+    _diskGeneration++;
+    // A new file now, so there's nothing on disk to overwrite.
+    resetDiskNotices();
+    // The editor's edits are all in the new file, unless one came in while the dialog was open.
+    if (bridge.Save() === xml) {
+        cancelPendingAutosave();
+        isDirty.set(false);
+    } else {
+        isDirty.set(true);
+        scheduleAutosave();
+    }
     saveError.set(null);
+    // The libraries the editor loaded, written from its own copy when the new folder doesn't have
+    // them: when the old folder was deleted, there was nothing to copy them from, and without them
+    // the game won't load again.
+    const notCopied = [...(result.notCopied ?? [])];
+    const decoder = new TextDecoder();
+    for (const [name, bytes] of _libraryBaseline) {
+        if (!isLibraryAslxContent(decoder.decode(bytes)) || await adapter.getAsset(name)) continue;
+        try {
+            await adapter.putAsset(name, new Blob([bytes.slice()]));
+            const i = notCopied.indexOf(name);
+            if (i >= 0) notCopied.splice(i, 1);
+        } catch {
+            if (!notCopied.includes(name)) notCopied.push(name);
+        }
+    }
+    if (result.notCarried?.length) {
+        showToast(t("toolbar.saveAsNotCarried", { files: result.notCarried.join(", ") }), "info", 12000);
+    }
+    // A library the new folder already had isn't the one the editor loaded. The disk check sees
+    // it differs from what was loaded, saves any edits and reloads, as when a library changes on
+    // disk, so the editor uses the new folder's copy as the message above says.
+    const libraryNotCarried = result.notCarried?.some(name => isLibraryFilename(name));
+    if (notCopied.length) {
+        showToast(t("toolbar.saveAsNotCopied", { files: notCopied.join(", ") }), "error", 12000);
+    }
+    // Pictures and the like may now come from a different folder.
+    clearAssetUrlCache();
+    await refreshAssets();
+    if (libraryNotCarried) void checkForExternalChanges();
+}
+
+// The files next to the game that it uses, for Save As to copy into a new folder: every asset, as
+// Publish packs them, and every library next to it. All the libraries, not only the game's own
+// Included Libraries, because a library can include another one; but not other games.
+async function listFilesTheGameUses(adapter: FileAdapter): Promise<string[]> {
+    const decoder = new TextDecoder();
+    const libraries = Object.entries(await resolveLibraryCandidateFiles(adapter))
+        .filter(([, bytes]) => isLibraryAslxContent(decoder.decode(bytes)))
+        .map(([name]) => name);
+    return [...(await listPublishAssets(adapter)).map(a => a.key), ...libraries];
 }
 
 // Bundles the current game plus its assets into a downloadable .zip — the local
@@ -1177,25 +1919,34 @@ export async function saveGameAs(): Promise<void> {
 // to save as. Uses a plain zip (not the .quest publish format): .quest packaging
 // bundles included libraries into the .aslx itself, which is right for playback
 // but would fork the game from its templates if re-imported for further editing.
+//
+// Saves any edits to the draft first, the usual way. It used to take the game from Save(), which
+// clears the bridge's dirty flag without writing the draft, so the last edits went into the
+// backup but not the draft, and with nothing marked unsaved, closing the tab lost them there.
+// GetGameXml leaves the dirty flag alone, so if the save failed, autosave still retries it.
 export async function backupGame(): Promise<void> {
-    if (!_bridge || !(_adapter instanceof LocalDraftAdapter)) return;
-    cancelPendingAutosave();
-    const gameXml = _bridge.Save(); // Save() clears _isDirty in the bridge
-    isDirty.set(false);
-    saveError.set(null);
+    const bridge = _bridge;
+    const adapter = _adapter;
+    if (!bridge || !(adapter instanceof LocalDraftAdapter)) return;
+    await saveGame();
+    if (_saveInFlight) await _saveInFlight;
+    if (_bridge !== bridge || _adapter !== adapter) return;
+    // Before reading anything: a change saved while the backup reads the assets may not be in it.
+    const backedUpAt = Date.now();
+    const gameXml = bridge.GetGameXml();
     const zipEntries: Record<string, Uint8Array> = {
-        [_adapter.filename]: new TextEncoder().encode(gameXml),
+        [adapter.filename]: new TextEncoder().encode(gameXml),
     };
-    for (const asset of await _adapter.listAssets()) {
-        const blob = await _adapter.getAsset(asset.key);
+    for (const asset of await adapter.listAssets()) {
+        const blob = await adapter.getAsset(asset.key);
         if (blob) zipEntries[asset.key] = new Uint8Array(await blob.arrayBuffer());
     }
     const zipBytes = zipSync(zipEntries);
-    const backupName = _adapter.filename.replace(/\.aslx$/i, "") + ".zip";
-    triggerDownload(zipBytes, backupName);
+    triggerDownload(zipBytes, backupZipName(adapter.filename));
     // Written before the reminder goes, so leaving the page straight after can't lose it.
-    await markBackupReminderResolved(_adapter.gameId);
+    await markDraftBackedUp(adapter.gameId, backedUpAt);
     showBackupReminder.set(false);
+    await refreshNeedsBackup();
 }
 
 // The reminder's own "Remind me later" action — distinct from backupGame() above, which
@@ -1325,7 +2076,7 @@ function buildEmbeddedPlayerHtml(template: string, packageBytes: Uint8Array, emb
 }
 
 // Small HTML that embeds the game and loads the WasmPlayer runtime from jsDelivr —
-// see docs/wasmplayer-single-file-export.md. Only works in a deployed build (needs a
+// see docs/archive/wasmplayer-single-file-export.md. Only works in a deployed build (needs a
 // published npm version to pin).
 async function exportHtmlCdn(signal: AbortSignal): Promise<void> {
     // PUBLIC_APPSHELL_VERSION is the release tag (e.g. "v6.0.0-beta.49") in a real deployed
@@ -1488,8 +2239,7 @@ export async function undo() {
     refreshSelectedData();
     refreshUndoRedo();
     refreshCutElementKeys();
-    _lastScriptChange = null;
-    scriptVersion.update(n => n + 1);
+    bumpEveryScript();
     void warnAboutDetachedAssetOwners(beforeKeys);
 }
 
@@ -1500,8 +2250,7 @@ export function redo() {
     refreshSelectedData();
     refreshUndoRedo();
     refreshCutElementKeys();
-    _lastScriptChange = null;
-    scriptVersion.update(n => n + 1);
+    bumpEveryScript();
     void warnAboutDetachedAssetOwners(beforeKeys);
 }
 
@@ -1548,12 +2297,49 @@ export function parseAssetSource(source: string | null | undefined): AssetFilter
     };
 }
 
-export async function refreshAssets(): Promise<void> {
-    assets.set(_adapter ? await _adapter.listAssets() : []);
+// Also after every asset change, which counts as a change to a local draft (needsBackup). A file
+// that's gone, or changed outside the app (its size or modified time is different), has its cached
+// URL released, so pictures show what's in it now (issue #3470). So does a cached file the list
+// doesn't name, such as one in a subfolder (images/room.png), which can't be checked that way.
+//
+// Refreshes can overlap (an upload's, and one from the editor getting the focus back), so only the
+// latest sets the list, and an earlier one waits for it.
+let _assetRefreshSeq = 0;
+let _assetRefresh: Promise<void> = Promise.resolve();
+
+export function refreshAssets(): Promise<void> {
+    const seq = ++_assetRefreshSeq;
+    const run = (async (): Promise<void> => {
+        const adapter = _adapter;
+        let list: AssetInfo[] = [];
+        try {
+            if (adapter) list = await adapter.listAssets();
+        } catch {
+            return; // The folder can't be read just now: keep what's known
+        }
+        if (seq !== _assetRefreshSeq) return _assetRefresh;
+        if (adapter !== _adapter) return;
+        const now = new Map(list.map(a => [a.key, a]));
+        for (const before of get(assets)) {
+            const after = now.get(before.key);
+            if (!after || after.size !== before.size || after.modified !== before.modified) releaseAssetUrl(before.key);
+        }
+        for (const key of [...assetUrlCache.keys()]) {
+            if (!now.has(key)) releaseAssetUrl(key);
+        }
+        assets.set(list);
+        await refreshNeedsBackup();
+    })();
+    _assetRefresh = run;
+    return run;
 }
 
 export async function uploadAsset(file: File): Promise<void> {
     if (!_adapter) return;
+    // Would write over the game itself (#3262).
+    if (file.name.toLowerCase() === _adapter.filename.toLowerCase()) {
+        throw new Error(t("editorStore.uploadOverGame", { name: file.name }));
+    }
     await _adapter.putAsset(file.name, file);
     releaseAssetUrl(file.name); // in case this overwrote an asset with a cached object URL
     await refreshAssets();
@@ -1619,33 +2405,42 @@ export async function deleteAssetByKey(key: string): Promise<void> {
     await refreshAssets();
 }
 
-const assetUrlCache = new Map<string, string>();
+// The lookup, not just its result, so two callers asking at once share one object URL. A key is
+// released by dropping its lookup, whose URL is revoked once it's found: a caller still waiting on
+// it gets a dead URL, but the change that released it also changes the asset list, and callers
+// look their URLs up again when that happens (issue #3449).
+const assetUrlCache = new Map<string, Promise<string | null>>();
+
+function revokeWhenFound(lookup: Promise<string | null>) {
+    lookup.then(url => { if (url) URL.revokeObjectURL(url); }, () => {});
+}
 
 function releaseAssetUrl(key: string) {
     const cached = assetUrlCache.get(key);
     if (cached) {
-        URL.revokeObjectURL(cached);
         assetUrlCache.delete(key);
+        revokeWhenFound(cached);
     }
 }
 
 function clearAssetUrlCache() {
-    for (const url of assetUrlCache.values()) URL.revokeObjectURL(url);
+    for (const lookup of assetUrlCache.values()) revokeWhenFound(lookup);
     assetUrlCache.clear();
 }
 
 // Resolves an asset key to something usable as an <img src>: the asset is
 // read as a Blob and turned into a cached object URL (released when the
 // asset changes or a new game is opened).
-export async function resolveAssetUrl(key: string): Promise<string | null> {
-    if (!key || !_adapter) return null;
+export function resolveAssetUrl(key: string): Promise<string | null> {
+    if (!key || !_adapter) return Promise.resolve(null);
     const cached = assetUrlCache.get(key);
     if (cached) return cached;
-    const blob = await _adapter.getAsset(key);
-    if (!blob) return null;
-    const url = URL.createObjectURL(blob);
-    assetUrlCache.set(key, url);
-    return url;
+    const lookup = _adapter.getAsset(key).then(blob => blob ? URL.createObjectURL(blob) : null);
+    assetUrlCache.set(key, lookup);
+    // A file that isn't there, or can't be read, is looked for again next time
+    const forget = () => { if (assetUrlCache.get(key) === lookup) assetUrlCache.delete(key); };
+    lookup.then(url => { if (!url) forget(); }, forget);
+    return lookup;
 }
 
 // ── List editor functions ────────────────────────────────────────────────────
@@ -1692,6 +2487,21 @@ export function getFeatureLeftovers(elementKey: string, featureAttribute: string
 export function turnOffFeature(elementKey: string, featureAttribute: string, removeLeftovers: boolean): string {
     if (!_bridge) return "error";
     const result = _bridge.TurnOffFeature(elementKey, featureAttribute, removeLeftovers);
+    refreshSelectedData();
+    refreshUndoRedo();
+    return result;
+}
+
+// An "orderedlist" control's items in order, each shown or hidden (EditorCore's OrderedLists): the
+// panes on the Interface tab, the lines of the room description
+export function getOrderedList(elementKey: string, source: string): OrderedListItem[] {
+    if (!_bridge) return [];
+    return JSON.parse(_bridge.GetOrderedList(elementKey, source)) as OrderedListItem[];
+}
+
+export function setOrderedList(elementKey: string, source: string, items: OrderedListItem[]): string {
+    if (!_bridge) return "error";
+    const result = _bridge.SetOrderedList(elementKey, source, JSON.stringify(items));
     refreshSelectedData();
     refreshUndoRedo();
     return result;
@@ -1829,12 +2639,22 @@ export function getScriptCode(elementKey: string, attribute: string): string {
     return _bridge?.GetScriptCode(elementKey, attribute) ?? "";
 }
 
+// The code with any curly quotes (“ ”) that SetScriptCode would read as straight ones made straight.
+export function straightenScriptQuotes(code: string): string {
+    return _bridge?.StraightenScriptQuotes(code) ?? code;
+}
+
 export function setScriptCode(elementKey: string, attribute: string, code: string): string {
     if (!_bridge) return "error";
     const result = _bridge.SetScriptCode(elementKey, attribute, code);
     if (result === "ok") bumpScriptVersion(elementKey, attribute);
     refreshUndoRedo();
     return result;
+}
+
+// The code of the scripts at these indexes in one block of a script (the root block when containerPath is "")
+export function getScriptsCode(elementKey: string, attribute: string, containerPath: string, indices: number[]): string {
+    return _bridge?.GetScriptsCode(elementKey, attribute, containerPath, JSON.stringify(indices)) ?? "";
 }
 
 export function copyScripts(elementKey: string, attribute: string, containerPath: string, indices: number[]): string {
@@ -1877,7 +2697,7 @@ export function getScriptData(elementKey: string, attribute: string): ScriptBloc
 
 // Which script the latest scriptVersion bump changed, so a root ScriptEditor showing some
 // other script can skip reloading its whole tree (#2747). null means it could be any script
-// (undo/redo), so every editor reloads.
+// (undo/redo, or the game reloaded from disk), so every editor reloads.
 let _lastScriptChange: { elementKey: string; attribute: string } | null = null;
 
 // Whether the latest scriptVersion bump could have changed this script. A script dictionary's
@@ -1892,6 +2712,18 @@ export function scriptChangeAffects(elementKey: string, attribute: string): bool
 function bumpScriptVersion(elementKey: string, attribute: string) {
     _lastScriptChange = { elementKey, attribute };
     scriptVersion.update(n => n + 1);
+}
+
+// Any script may have changed (undo/redo, or the game reloaded from disk), so every script editor
+// on screen reloads.
+function bumpEveryScript() {
+    _lastScriptChange = null;
+    scriptVersion.update(n => n + 1);
+}
+
+// Whether the latest scriptVersion bump was bumpEveryScript's, not an edit to one script.
+export function everyScriptChanged(): boolean {
+    return _lastScriptChange === null;
 }
 
 export function setScriptParameter(elementKey: string, attribute: string, containerPath: string, scriptIndex: number, paramName: string, value: string): string {
@@ -2061,6 +2893,13 @@ export function getExitNames(): string[] | null {
     } catch { return null; }
 }
 
+export function getTimerNames(): string[] | null {
+    if (!_bridge) return null;
+    try {
+        return JSON.parse(_bridge.GetTimerNames());
+    } catch { return null; }
+}
+
 // Object names inheriting the dialoguepage type, for dictionary controls declaring
 // <sourcetype>dialoguepage</sourcetype> (the TA page tab's options control).
 export function getPageNames(): string[] | null {
@@ -2116,7 +2955,57 @@ async function refreshSelectedDataAsync() {
 
 function refreshTree() {
     if (!_bridge) return;
+    modelVersion.update(n => n + 1);
     treeNodes.set(JSON.parse(_bridge.GetTreeNodes()));
+}
+
+// ── Map ─────────────────────────────────────────────────────────────────────
+
+// Goes up whenever the game may have changed (every refreshUndoRedo and refreshTree), for views
+// that redraw from the whole game, such as the map. Nothing else about it means anything.
+export const modelVersion = writable(0);
+export const mapPanelOpen = writable(false);
+
+// Opens or closes the map for the game just opened, as it was last left, or else as
+// map-open-store.ts's mapOpenByDefault says, which is then remembered as how it was left. On a
+// narrow window the map is a view of its own, which opening it would switch to, so there it's left
+// closed, and isn't remembered either: going on from it to the properties closes it there.
+let _applyingMapOpen = false;
+function isNarrowWindow(): boolean {
+    return typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+}
+async function applyMapOpen(): Promise<void> {
+    const gameId = _loadedGameId;
+    let open = false;
+    if (!get(isGamebook) && !isNarrowWindow()) {
+        const stored = gameId ? await loadMapOpen(gameId) : null;
+        if (stored !== null) {
+            open = stored;
+        } else {
+            try {
+                open = mapOpenByDefault(getMapData());
+            } catch (e) {
+                // The map is never a reason for a game not to open
+                console.error("Couldn't work out whether to open the map", e);
+            }
+            if (gameId) saveMapOpen(gameId, open);
+        }
+    }
+    // Another game may have been opened meanwhile
+    if (gameId !== _loadedGameId) return;
+    _applyingMapOpen = true;
+    mapPanelOpen.set(open);
+    _applyingMapOpen = false;
+}
+mapPanelOpen.subscribe(open => {
+    if (_applyingMapOpen || !_loadedGameId || get(isGamebook) || isNarrowWindow()) return;
+    saveMapOpen(_loadedGameId, open);
+});
+
+// Every room and exit, for the map (MapPanel.svelte): the input to ui-v2's map layout.
+export function getMapData(): MapData | null {
+    if (!_bridge) return null;
+    return JSON.parse(_bridge.GetMapData()) as MapData | null;
 }
 
 // ── Element creation / deletion ─────────────────────────────────────────────
@@ -2210,6 +3099,14 @@ export function createWalkthrough(name: string, parent: string | null = null): s
     return afterCreate(_bridge.CreateWalkthrough(name, parent ?? ""));
 }
 
+// The Preview pane's Save as walkthrough, once the author has named it (see savePreviewAsWalkthrough)
+export function createWalkthroughFromPreview(name: string, parent: string | null, fromPreview: { steps: string[]; seed: number }): string {
+    if (!_bridge) return "error:not loaded";
+    const result = afterCreate(_bridge.CreateWalkthroughWithSteps(name, parent ?? "", JSON.stringify(fromPreview.steps), fromPreview.seed));
+    if (result.startsWith("error:")) showToast(t("previewPane.saveFailed", { error: result.slice(6) }), "error");
+    return result;
+}
+
 export function createTemplate(name: string): string {
     if (!_bridge) return "error:not loaded";
     return afterCreate(_bridge.CreateTemplate(name));
@@ -2259,6 +3156,23 @@ const NO_FILENAME_PLACEHOLDER = "(filename not set)"; // EditorController.GetDis
 export async function deleteElement(key: string): Promise<void> {
     if (!_bridge) return;
     const node = get(treeNodes).find(n => n.key === key);
+    // An exit with a matching exit back offers to delete both, as the Exits tab does
+    if (node?.nodeType === "exit") {
+        const back = getReturnExit(key);
+        if (back) {
+            const room = get(treeNodes).find(n => n.key === back)?.parent ?? "";
+            const choice = await chooseDialog(t("editorStore.deleteReturnExitConfirm", { room }), [
+                { label: t("common.cancel"), value: "cancel" as const },
+                { label: t("exitsEditor.justThisOne"), value: "this" as const },
+                { label: t("exitsEditor.deleteBoth"), value: "both" as const, danger: true },
+            ]);
+            if (choice === null || choice === "cancel") return;
+            if (choice === "both") {
+                performDeleteElements([back, key]);
+                return;
+            }
+        }
+    }
     // Model edits are covered by Quest's own Undo, but an asset file lives outside that — its
     // deletion is permanent, so confirm before an element delete would take one out with it. Both
     // owning types are lockedaftercreate and only ever created with a real uploaded file (see
@@ -2294,18 +3208,25 @@ export async function deleteAssetAndOwner(key: string): Promise<void> {
 }
 
 function performDeleteElement(key: string) {
+    performDeleteElements([key]);
+}
+
+// More than one in one transaction, so one Undo brings them all back
+function performDeleteElements(keys: string[]) {
     if (!_bridge) return;
     // Same staleness as adding one (see createIncludedLibrary above): a removed library's
     // <editor> panes stay registered in _editorDefinitions until Initialise() re-runs, so a
     // deleted library can leave the editor showing panes for elements that no longer exist.
-    if (get(treeNodes).find(n => n.key === key)?.nodeType === "include") showLibraryReloadBanner.set(true);
-    _bridge.DeleteElement(key);
+    if (keys.some(key => get(treeNodes).find(n => n.key === key)?.nodeType === "include")) showLibraryReloadBanner.set(true);
+    if (keys.length === 1) _bridge.DeleteElement(keys[0]);
+    else _bridge.DeleteElements(JSON.stringify(keys));
     selectedKey.set(null);
     selectedData.set(null);
-    // Drop the deleted element from Back/Forward history too — it no longer resolves to
-    // anything, so leaving it in would let navigateBack/Forward select a dead key.
-    const keptBefore = _navHistory.slice(0, _navIndex + 1).filter(k => k !== key).length;
-    _navHistory = _navHistory.filter(k => k !== key);
+    // Drop the deleted elements from Back/Forward history too — they no longer resolve to
+    // anything, so leaving them in would let navigateBack/Forward select a dead key.
+    const deleted = new Set(keys);
+    const keptBefore = _navHistory.slice(0, _navIndex + 1).filter(k => !deleted.has(k)).length;
+    _navHistory = _navHistory.filter(k => !deleted.has(k));
     _navIndex = keptBefore - 1;
     updateNavFlags();
     refreshTree();
@@ -2318,6 +3239,19 @@ function performDeleteElement(key: string) {
 // always clears the selection, which is right when the deleted item might itself be selected, but
 // briefly nulling it out here would make PropertyEditor treat the reselect as a "different node"
 // and jump back to its first tab.
+// Makes an exit's map length and offsets match its return exit's, as one Undo (the map's fix for
+// an exit and its return exit that disagree)
+export function matchReturnExit(exitKey: string): void {
+    if (!_bridge?.MatchReturnExit(exitKey)) return;
+    refreshSelectedData();
+    refreshUndoRedo();
+}
+
+// The exit back from where an exit leads, the opposite way, or null (EditorCore's ExitPairs)
+export function getReturnExit(exitKey: string): string | null {
+    return _bridge?.GetReturnExit(exitKey) || null;
+}
+
 export function deleteChildElement(key: string) {
     if (!_bridge) return;
     _bridge.DeleteElement(key);
@@ -2338,7 +3272,12 @@ export function deleteChildElements(keys: string[]) {
 export function swapElements(key1: string, key2: string): string {
     if (!_bridge) return "error";
     const result = _bridge.SwapElements(key1, key2);
-    if (result === "ok") refreshTree();
+    if (result === "ok") {
+        refreshTree();
+        // The swap is an undoable transaction that marks the game dirty, so pick that up here
+        // too, or nothing autosaves it and closing the editor doesn't offer to save it.
+        refreshUndoRedo();
+    }
     return result;
 }
 
@@ -2498,6 +3437,18 @@ export function createExitInDirection(roomKey: string, direction: string, to: st
     return result;
 }
 
+// An exit in a direction to a new room, made there and then beside this one (with the same parent),
+// with the exit back if createInverse, as one Undo. The exit's key, or "error:{message}".
+export function createExitToNewRoom(roomKey: string, direction: string, newRoomName: string, createInverse: boolean): string {
+    if (!_bridge) return "error:not loaded";
+    const result = _bridge.CreateExitToNewRoom(roomKey, direction, newRoomName.trim(), createInverse);
+    if (!result.startsWith("error:")) {
+        refreshTree();
+        refreshUndoRedo();
+    }
+    return result;
+}
+
 export function createLookExitInDirection(roomKey: string, direction: string): string {
     if (!_bridge) return "error:not loaded";
     const result = _bridge.CreateLookExitInDirection(roomKey, direction);
@@ -2513,6 +3464,12 @@ export function createLookExitInDirection(roomKey: string, direction: string): s
 export function getVerbAttributesInfo(): VerbInfo[] {
     if (!_bridge) return [];
     try { return JSON.parse(_bridge.GetVerbAttributesInfo()); }
+    catch { return []; }
+}
+
+export function getTextProcessorCommands(): TextProcessorCommand[] {
+    if (!_bridge) return [];
+    try { return JSON.parse(_bridge.GetTextProcessorCommandsJson()); }
     catch { return []; }
 }
 

@@ -14,7 +14,10 @@ First, let's create the "bee" object. We don't want this object to appear anywhe
 
 Now, add a window object to the kitchen and give it a sensible description.
 
-We want the player to be able to open the window. That's a job for the _Container_ tab, as in [Containers, locks and doors](/tutorial/containers-locks-and-doors) - but a window isn't really a container, because you can't put anything in it. That's what the **Openable/Closable** container type is for: an object that opens and closes and holds nothing. Tick "Container" on the window's _Features_ tab, then choose "Openable/Closable" on its _Container_ tab.
+We want the player to be able to open the window. That's a job for the _Container_ tab, as in [Containers, locks and doors](/tutorial/containers-locks-and-doors) - but a window isn't really a container, because you can't put anything in it. That's what the **Openable/Closable** container type is for: an object that opens and closes and holds nothing.
+
+1. Tick "Container" on the window's _Features_ tab.
+2. Choose "Openable/Closable" on its _Container_ tab.
 
 Opening the window will now work, with Quest Viva's usual "You open it." Let's say something more fitting: set "Message to print when opening" to "You open the window."
 
@@ -48,6 +51,6 @@ Now cut and paste the existing "print a message" ("A bee flies in...") and "move
 
 ## Removing an object during play
 
-As well as bringing an object into play, you can also remove an object from play using the "Remove object" command from the Objects category. This will set the object's parent to "null", so you can always bring it back into play again later. To destroy an object entirely, use the "Destroy an object" command - the object will be completely removed from the game. It is more efficient to simply remove the object from play though - it is less work for Quest Viva to simply unset the object's parent than it is to remove *all* the object's attributes and destroy it - so it is recommended that you use "remove" in preference to "destroy".
+As well as bringing an object into play, you can also remove an object from play using the "Remove object" command from the Objects category. This will set the object's parent to "null", so you can always bring it back into play again later. To destroy an object entirely, use the "Destroy object" command - the object will be completely removed from the game. It is more efficient to simply remove the object from play though - it is less work for Quest Viva to simply unset the object's parent than it is to remove *all* the object's attributes and destroy it - so it is recommended that you use "remove" in preference to "destroy".
 
 As an exercise, add an "apple" object, with a sensible description. Add an "eat" verb to the object which will print a message saying "You eat the apple. Tasty." and then remove the apple from play (though it is worth noting that items can be set to be edible via the Edible tab).

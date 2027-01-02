@@ -41,6 +41,10 @@ jobs:
         run: npm run check-docs-index
         working-directory: site
 
+      - name: Check STE-lite pages keep to the docs style guide
+        run: npm run check-style
+        working-directory: site
+
       - name: Build
         run: npm run build
         working-directory: site
@@ -106,6 +110,12 @@ jobs:
         run: npm run check
         working-directory: src/AppShell
 
+      # Unit tests for AppShell's own TypeScript, such as the Safari draft-save path. Node runs
+      # the TypeScript directly.
+      - name: Test
+        run: npm test
+        working-directory: src/AppShell
+
   build_electron:
     runs-on: ubuntu-latest
 
@@ -153,6 +163,10 @@ jobs:
 
       - name: Build ElectronApp
         run: npm run build
+        working-directory: src/ElectronApp
+
+      - name: Test ElectronApp
+        run: npm test
         working-directory: src/ElectronApp
 
   i18n_audit:
@@ -229,3 +243,28 @@ jobs:
       # Run tests
       - name: Test
         run: dotnet test --no-build --configuration Release --verbosity normal
+
+      # The docs site's example games, which its pages play (site/src/components/QuestDemo.astro)
+      # and offer to download, checked against this engine so they can't drift from it. A game
+      # with walkthroughs is played through them too, so it still does what its page says.
+      - name: Check the docs site's example games
+        run: |
+          for game in site/public/examples/*.aslx; do
+            echo "::group::$game"
+            dotnet src/Cli/bin/Release/net11.0/qv.dll check "$game"
+            if grep -q '<walkthrough' "$game"; then
+              dotnet src/Cli/bin/Release/net11.0/qv.dll walkthrough --quiet "$game"
+            fi
+            echo "::endgroup::"
+          done
+
+      # Player UI v2's own tests, such as the editor map's layout against the CoreGrid fixtures
+      # the Test step checks. Node runs the TypeScript directly, so they need no npm install.
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Test player UI v2
+        run: npm run test:v2
+        working-directory: src/WasmPlayer

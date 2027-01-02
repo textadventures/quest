@@ -1,7 +1,7 @@
 // Checks player UI v2's picture frame (#2613, PR 4) by playing fixtures/v2-picture-frame-test.aslx
 // (610) under ?ui=v2. The game is loaded as if from textadventures.co.uk (?id=, with the API
-// mocked), so its pictures come over the network from a resourceRoot, where page.route serves the
-// cellar's picture slower than wasm-player.js's preload waits:
+// mocked), so its pictures come over the network from a resourceRoot, where page.route holds the
+// cellar's picture back until the test lets it go, past wasm-player.js's preload timeout:
 //
 // - The room's picture (SetFramePicture) shows in the picture-frame part, above the output and
 //   part of the sticky header, marked decorative.
@@ -20,15 +20,20 @@ import { test } from '@playwright/test';
 import { createRequire } from 'node:module';
 import { deflateSync, crc32 } from 'node:zlib';
 import { chromium } from 'playwright';
+import { runAxe } from '../lib/axe.mjs';
 
 test('v2-picture-frame', async ({ baseURL }) => {
     const require = createRequire(import.meta.url);
     const axePath = require.resolve('axe-core/axe.min.js');
     const baseUrl = baseURL;
     const resourceRoot = 'https://images.example.test/res/';
-    // Longer than wasm-player.js's IMAGE_PRELOAD_TIMEOUT_MS (3000), so the picture is still loading
-    // when it's put in the frame.
-    const SLOW_DELAY_MS = 5000;
+    // The cellar's picture is held back until the test has checked the turn doesn't scroll while
+    // it's loading, so it's put in the frame unloaded (once wasm-player.js's preload gives up
+    // after IMAGE_PRELOAD_TIMEOUT_MS) and stays that way however slow the machine is. A fixed
+    // delay didn't: on a busy runner the turn ran so long that the picture arrived during the
+    // check, and the scroll that rightly follows it failed the check.
+    let releaseCellar;
+    const cellarReleased = new Promise((r) => { releaseCellar = r; });
     const input = 'qv-command-bar input';
 
     function check(condition, what) {
@@ -86,7 +91,7 @@ test('v2-picture-frame', async ({ baseURL }) => {
             await page.route(`${resourceRoot}**`, async (route) => {
                 const url = route.request().url();
                 if (url.endsWith('cellar.png')) {
-                    await new Promise((r) => setTimeout(r, SLOW_DELAY_MS));
+                    await cellarReleased;
                     await route.fulfill({ contentType: 'image/png', body: cellarPng });
                 } else {
                     await route.fulfill({ contentType: 'image/png', body: hallPng });
@@ -110,12 +115,17 @@ test('v2-picture-frame', async ({ baseURL }) => {
                 .catch(() => { throw new Error(`"${command}" never printed "${expect}"`); });
         }
         async function audit(page, state) {
-            const violations = await page.evaluate(async () => {
-                const result = await window.axe.run(document, {
-                    runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
-                });
-                return result.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')})`);
-            });
+            // The "More below" button fades in (v2.css's qv-more-in) once a turn leaves output
+            // below the fold, as the narrow layout's picture can. axe sampling it part-way through
+            // sees its text at part opacity and reports its contrast. Reduced motion shows it at
+            // once, and the audit checks the colours it settles on.
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            let violations;
+            try {
+                violations = (await runAxe(page)).map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')})`);
+            } finally {
+                await page.emulateMedia({ reducedMotion: null });
+            }
             if (violations.length) throw new Error(`axe found WCAG violations ${state}:\n    ${violations.join('\n    ')}`);
             console.log(`PASS: no WCAG A/AA violations ${state}`);
         }
@@ -172,6 +182,7 @@ test('v2-picture-frame', async ({ baseURL }) => {
             const during = await page.evaluate(() => window.scrollY);
             check(during === before, `the turn doesn't scroll while the frame's picture is loading (${before} → ${during})`);
 
+            releaseCellar();
             await frameLoaded(page, 'cellar.png');
             // Wait for the smooth scroll that follows the picture to get there and stop. (Waiting a
             // fixed time for it to start wasn't enough on a busy machine: the page hadn't moved yet,
@@ -252,6 +263,7 @@ test('v2-picture-frame', async ({ baseURL }) => {
         console.error(`FAIL: ${err.message}`);
         throw err;
     } finally {
+        releaseCellar();
         await browser?.close();
     }
 });

@@ -9,6 +9,10 @@
 
 window.QuestPlayerUis = window.QuestPlayerUis || {};
 
+// A Preview's Replay to here notice (addReplayNotice), the same in both UIs (see ui-v2's main.ts).
+const REPLAY_NOTICE_STYLE = "margin: 0.5em 0; padding: 0.25em 0.75em; border-left: 3px solid #d97706; "
+    + "background: rgba(217, 119, 6, 0.12); font-style: italic;";
+
 window.QuestPlayerUis.legacy = {
     // Engine calls (WasmPlayerBridge's JSImports).
     addTextAndScroll: (html) => addTextAndScroll(html),
@@ -27,6 +31,7 @@ window.QuestPlayerUis.legacy = {
     setBackground: (colour) => setBackground(colour),
     setForeground: (colour) => setForeground(colour),
     updateList: (listName, items) => updateList(listName, items),
+    updatePaneList: (paneId, items) => window.updatePaneList?.(paneId, items),
     updateCompass: (data) => updateCompass(data),
     updateObjectLinks: (verbs) => updateObjectLinks(verbs),
     gameFinished: () => gameFinished(),
@@ -39,6 +44,9 @@ window.QuestPlayerUis.legacy = {
     loadHtml: (html) => loadHtml(html),
     markScrollPosition: () => markScrollPosition(),
     scrollToEnd: () => scrollToEnd(),
+    // Legacy scrolls to a timer's output as Quest 5 did: to the start of the last command's turn.
+    beginTick() {},
+    endTick() {},
     requestSave: () => saveGame(),
     // Only QV7 games send their interface settings as data, and they always play on v2.
     applyInterface: () => {},
@@ -53,23 +61,56 @@ window.QuestPlayerUis.legacy = {
     useManualClock() {
         window.startTimer = () => {};
     },
+    stopClock: () => stopTimer(),
 
     // Saving.
     getOutputHtml: () => $("#divOutput").html(),
     getLocation: () => $("#location").text().trim(),
+    getOutputElement: () => document.getElementById("divOutput"),
     gameSaved() {
-        addText(`${window.WebPlayer?.chromeStrings?.GameSaved ?? "Game saved."}<br>`);
-        clearUnsavedProgress();
+        addText(`<span data-qv-save-notice>${window.WebPlayer?.chromeStrings?.GameSaved ?? "Game saved."}<br></span>`);
+    },
+    addSaveNotice() {
+        // Added here, not with addText, which a game can replace (a typewriter effect, say) with
+        // one that adds the text later, or not at all.
+        if (getCurrentDiv() == null) createNewDiv("left");
+        const notice = $("<span data-qv-save-notice></span>").appendTo(getCurrentDiv())[0];
+        return (html) => {
+            if (!notice) return;
+            notice.innerHTML = html;
+            writeToTranscript(html);
+        };
+    },
+    addReplayNotice(text) {
+        if (getCurrentDiv() == null) createNewDiv("left");
+        $("<div class=\"qv-replay-notice\" role=\"note\"></div>")
+            .attr("style", REPLAY_NOTICE_STYLE)
+            .text(text)
+            .appendTo(getCurrentDiv());
+        scrollToEnd();
     },
     clearUnsavedProgress: () => clearUnsavedProgress(),
+    markUnsavedProgress: () => markUnsavedProgress(),
     setCanSave(value) {
         canSave = value;
-        if (!value) window.saveGame = () => addText("Disabled");
     },
 
     // The host's wait, pause and sound plumbing.
     waitEnded: () => waitEnded(),
     pauseEnded: () => pauseEnded(),
+    dismissPrompt() {
+        if (_waitMode) {
+            _waitMode = false;
+            $("#endWaitLink").hide();
+            waitEnded();
+        }
+        if (_pauseMode) {
+            // Its timer finds _pauseMode false, and so sends nothing.
+            _pauseMode = false;
+            pauseEnded();
+        }
+        dismissDialogs();
+    },
     // A synchronous sound holds the turn like a wait: hide the command bar until it ends.
     // Returns whether to show it again afterwards. Counts a pause whose restore is still pending
     // as visible - see _pauseRestorePending - or the bar would stay hidden for good.

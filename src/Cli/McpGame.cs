@@ -13,7 +13,8 @@ namespace QuestViva.Cli;
 //
 // Unless textOnly, a step also gives what a browser player sees beside the text: the exits when the
 // game shows its compass (many games leave them out of their room descriptions for that reason),
-// and the status pane, such as score and health, when it shows its panes.
+// and, when it shows its panes, the status pane, such as score and health, and the objects in each of
+// the game's own object panes (AddObjectPane).
 internal sealed class McpGame(FileInfo? game, int? seed, bool textOnly = false)
 {
     private const string NoGame =
@@ -119,7 +120,7 @@ internal sealed class McpGame(FileInfo? game, int? seed, bool textOnly = false)
                     result.Append(StepText.Format(step.Response, step.Step));
                 }
             }
-        });
+        }, checkOutput: _seed == (session.Game.Walkthroughs.Walkthroughs[name].Seed ?? HeadlessSession.DefaultSeed));
 
         // Without the transcript, the last step's response: where the game was left, or what it
         // said at the step that failed.
@@ -134,6 +135,11 @@ internal sealed class McpGame(FileInfo? game, int? seed, bool textOnly = false)
         }
 
         result.Append(WalkthroughCommand.Summary(outcome)).Append('\n');
+        // The tools can't change the game file: the author keeps new output in the editor, or with
+        // `qv walkthrough --accept`.
+        const string hint = "If the new output is right, keep it with the editor's Accept new output, or `qv walkthrough --accept`.";
+        result.Append(WalkthroughCommand.OutputDifference(outcome, hint) ??
+                      WalkthroughCommand.UnrecordedNote(outcome, "The editor's Accept new output, or `qv walkthrough --accept`, keeps it."));
         return result.ToString();
     });
 
@@ -334,9 +340,17 @@ internal sealed class McpGame(FileInfo? game, int? seed, bool textOnly = false)
             result.Append("[Exits: ").AppendJoin(", ", step.Exits).Append("]\n");
         }
 
-        if (!textOnly && step is { PanesVisible: true, Finished: false, Status.Count: > 0 })
+        if (!textOnly && step is { Finished: false, VisibleStatus.Count: > 0 })
         {
-            result.Append("[Status: ").AppendJoin(" | ", step.Status).Append("]\n");
+            result.Append("[Status: ").AppendJoin(" | ", step.VisibleStatus).Append("]\n");
+        }
+
+        if (!textOnly && step is { PanesVisible: true, Finished: false })
+        {
+            foreach (var pane in step.ObjectPanes.Where(p => p.Objects.Count > 0))
+            {
+                result.Append('[').Append(pane.Title).Append(": ").AppendJoin(", ", pane.Objects).Append("]\n");
+            }
         }
 
         if (step.PendingMenu is { Inline: false } menu)

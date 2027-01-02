@@ -11,6 +11,7 @@
 // Requires the AppShell dev server (5174).
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { closeMap } from '../lib/open-map.mjs';
 import { join } from 'node:path';
 
 test('appearance-preview', async ({ baseURL }) => {
@@ -25,11 +26,14 @@ test('appearance-preview', async ({ baseURL }) => {
         page.on('pageerror', err => errors.push(err.message));
 
         await page.goto(`${baseUrl}/open`);
-        await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+        await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Appearance Preview Test ${Date.now()}`);
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('button:has-text("Create local draft")');
+        await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="More"]', { timeout: 30000 });
+        // Close the map: it takes width from the properties, and the padding boxes are checked at
+        // the window's set width
+        await closeMap(page);
         await page.locator('[data-value="game"][data-part="branch-control"]').click();
         await page.getByRole('button', { name: 'Appearance', exact: true }).click();
 

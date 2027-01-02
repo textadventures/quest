@@ -43,7 +43,7 @@ GetAttribute (object, string attribute name)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-Returns the value of the specified object attribute. The return type will be the attribute type. Returns [null](/reference/attributes/types#null) if the attribute does not exist.
+Returns the value of the specified object attribute. The return type will be the attribute type. Returns [null](/reference/attributes/types#null) if the attribute doesn't exist.
 
 ## GetAttributeNames
 ```quest
@@ -61,7 +61,7 @@ GetBoolean (object, string attribute name)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-Returns a [boolean](/reference/attributes/types#boolean) - **true** if the object has that boolean attribute set to true, or **false** if the attribute is set to false, null or some other non-boolean value.
+Returns a [boolean](/reference/attributes/types#boolean). It is **true** if the object has that attribute set to true. It is **false** if the attribute is false, null or not a boolean.
 
 See also [HasBoolean](#hasboolean)
 
@@ -94,7 +94,7 @@ GetString (object, string attribute name)
 
 <a href="/reference/functions/hardcoded" class="qv-badge">hard-coded</a>
 
-Returns the [string](/reference/attributes/types#string) value of the specified object attribute. Returns [null](/reference/attributes/types#null) if the attribute does not exist, or is not a string.
+Returns the [string](/reference/attributes/types#string) value of the specified object attribute. Returns [null](/reference/attributes/types#null) if the attribute doesn't exist, or isn't a string.
 
 See also [ToString](/reference/functions/variables#tostring) and [HasString](#hasstring)
 

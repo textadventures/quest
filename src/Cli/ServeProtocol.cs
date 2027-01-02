@@ -88,10 +88,19 @@ internal sealed class ServeProtocol
             ["menu"] = null,
             ["question"] = null,
             ["finished"] = step.Finished,
+            ["restarted"] = step.Restarted,
             ["exits"] = Strings(step.Exits),
             ["objects"] = Strings(step.Objects),
             ["inventory"] = Strings(step.Inventory),
             ["status"] = Strings(step.Status),
+            ["objectPanes"] = new JsonArray(step.ObjectPanes
+                .Select(p => (JsonNode?) new JsonObject
+                {
+                    ["id"] = p.Id,
+                    ["title"] = p.Title,
+                    ["objects"] = Strings(p.Objects)
+                })
+                .ToArray()),
             ["panesVisible"] = step.PanesVisible,
             ["compassVisible"] = step.CompassVisible
         };

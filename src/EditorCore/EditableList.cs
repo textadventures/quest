@@ -58,9 +58,10 @@ public class EditableList<T> : IEditableList<T>, IDataWrapper, INotifyCollection
             throw new InvalidOperationException("Unknown list type");
         }
 
-        _controller.WorldModel.UndoLogger.StartTransaction(undoEntry);
-        AddInternal(item);
-        _controller.WorldModel.UndoLogger.EndTransaction();
+        InTransaction(undoEntry, () =>
+        {
+            AddInternal(item);
+        });
     }
 
     public void Remove(params string[] keys)
@@ -76,14 +77,13 @@ public class EditableList<T> : IEditableList<T>, IDataWrapper, INotifyCollection
             throw new InvalidOperationException("Unknown list type");
         }
 
-        _controller.WorldModel.UndoLogger.StartTransaction(undoEntry);
-
-        foreach (var key in keys)
+        InTransaction(undoEntry, () =>
         {
-            _source.RemoveByIndex(_wrappedItemKeys.IndexOf(key), UpdateSource.User);
-        }
-
-        _controller.WorldModel.UndoLogger.EndTransaction();
+            foreach (var key in keys)
+            {
+                _source.RemoveByIndex(_wrappedItemKeys.IndexOf(key), UpdateSource.User);
+            }
+        });
     }
 
     public void Update(int index, T item)
@@ -99,10 +99,11 @@ public class EditableList<T> : IEditableList<T>, IDataWrapper, INotifyCollection
             throw new InvalidOperationException("Unknown list type");
         }
 
-        _controller.WorldModel.UndoLogger.StartTransaction(undoEntry);
-        _source.Remove(_source[index], UpdateSource.User, index);
-        _source.Add(item, UpdateSource.User, index);
-        _controller.WorldModel.UndoLogger.EndTransaction();
+        InTransaction(undoEntry, () =>
+        {
+            _source.Remove(_source[index], UpdateSource.User, index);
+            _source.Add(item, UpdateSource.User, index);
+        });
     }
 
     public void Update(string key, T item)
@@ -183,6 +184,30 @@ public class EditableList<T> : IEditableList<T>, IDataWrapper, INotifyCollection
     private void OnSourceRemoved(object? sender, QuestListUpdatedEventArgs<T> e)
     {
         RemoveWrappedItem(_wrappedItems[_wrappedItemKeys[e.Index]], (EditorUpdateSource) e.Source, e.Index);
+    }
+
+    // Runs this edit in a transaction of its own, unless the caller already has one open (for
+    // example to copy an inherited value onto the element first), in which case the edit joins
+    // it. The transaction ends even if the edit throws, so a failed edit can't leave it open for
+    // every later edit to join.
+    private void InTransaction(string description, Action edit)
+    {
+        var logger = _controller.WorldModel.UndoLogger;
+        if (logger.InTransaction)
+        {
+            edit();
+            return;
+        }
+
+        logger.StartTransaction(description);
+        try
+        {
+            edit();
+        }
+        finally
+        {
+            logger.EndTransaction();
+        }
     }
 
     #region Static DataWrapper

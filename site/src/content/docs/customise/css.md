@@ -3,13 +3,13 @@ title: Styling the player with CSS
 description: Add your own CSS to the game's stylesheet, change the player's colours, fonts and spacing with its --qv- properties, and target its parts by name, on a phone and in light and dark mode
 ---
 
-The Appearance and Interface tabs of the `game` object cover most of what you'll want to change about how your game looks - see [Look and feel](/customise/look-and-feel). When they don't go far enough, you can add your own CSS, because the player is a web page. This page shows where your CSS goes, the two things it can rely on - the player's **custom properties** and its **part names** - and some recipes that work on a phone and in light and dark mode.
+The Appearance and Interface tabs of the `game` object cover most of what you'll want to change about how your game looks (see [Look and feel](/customise/look-and-feel)). When they don't go far enough, you can add your own CSS, because the player is a web page. This page shows where your CSS goes and the two things that it can rely on: the player's **custom properties** and its **part names**. It also has some recipes that work on a phone and in light and dark mode.
 
 This page is about the new interface. For a game that uses the classic interface, see [Styling the classic interface](/customise/classic/css).
 
 ## Where your CSS goes
 
-The stylesheet has a page of its own: expand **Advanced** in the tree and select **Stylesheet** (the Advanced section at the bottom of the game's _Appearance_ tab links to it too). Type your CSS into it, for example:
+The stylesheet has its own page. To open it, expand **Advanced** in the tree and select **Stylesheet**. The Advanced section at the bottom of the game's _Appearance_ tab also links to it. Type your CSS into it, for example:
 
 ```css
 qv-player {
@@ -22,11 +22,13 @@ qv-player {
 }
 ```
 
-The stylesheet is applied whenever the game starts, and again whenever the player loads a saved game, so you don't need a script for it. Changes show in Preview straight away, without restarting the game.
+The game applies the stylesheet when it starts, and again whenever the player loads a saved game, so you don't need a script for it. Changes show in Preview straight away, without restarting the game.
 
-Your rules always win over the player's own styles, whatever their specificity, so you never need `!important` to beat them. (The player keeps all its own CSS in cascade layers, and the stylesheet isn't in one.) The one exception is an option you've set on the Appearance or Interface tab, which the player applies to the element itself: change the option instead of overriding it.
+Your rules always win over the player's own styles, whatever their specificity, so you never need `!important` to beat them. (The player keeps all its own CSS in cascade layers, and the stylesheet isn't in one.) The one exception is an option that you've set on the Appearance or Interface tab, which the player applies to the element itself: change the option instead of overriding it.
 
-A `url(...)` in the stylesheet can't name a file in your game folder. For a picture in the margins or the location bar, use **Margin image** or the location bar's **Background image** on the Appearance tab. Anything else needs a full `https://` address. For a font of your own, don't embed it in the stylesheet: add it with **Fonts...** on the Appearance tab, which takes your own font files too (see [The game's own fonts](/customise/look-and-feel#the-games-own-fonts)), and then any CSS can name it.
+A `url(...)` in the stylesheet can't name a file in your game folder. For a picture in the margins or the location bar, use **Margin image** or the location bar's **Background image** on the Appearance tab. Anything else needs a full `https://` address.
+
+Don't embed a font of your own in the stylesheet: add it with **Fonts...** on the Appearance tab, which also takes your own font files (see [The game's own fonts](/customise/look-and-feel#the-games-own-fonts)). Then any CSS can name it.
 
 ## Custom properties
 
@@ -43,8 +45,8 @@ Most of them are also set by an option on the Appearance or Interface tab, so yo
 
 | Property | What it is | Option |
 |---|---|---|
-| `--qv-font-body`, `--qv-font-size` | The game text's font and size | **Base font**, **Web font**, **Font size** |
-| `--qv-font-ui` | The font of the location bar, panes, menus and buttons | **Interface font** |
+| `--qv-font-body`, `--qv-font-size` | The game text's font and size | **Text font**, **Web font**, **Font size** |
+| `--qv-font-ui` | The font of the location bar, panes, menus and buttons. With **Same as text font**, it is `var(--qv-font-body)` | **Interface font** |
 | `--qv-font-size-ui` | The size of the location bar and panes. Their headings and buttons are drawn in proportion to it | **Font size**, beside **Interface font** |
 | `--qv-text`, `--qv-bg`, `--qv-link` | Text, page and link colours | **Text colour**, **Page colour**, **Link colour** |
 | `--qv-accent` | The highlight colour: links, the compass, the command prompt, the menu's hover, the player on the map | **Accent colour** |
@@ -57,8 +59,10 @@ Most of them are also set by an option on the Appearance or Interface tab, so yo
 | `--qv-output-width` | The width of the column of text | **Set a custom display width** |
 | `--qv-padding-top`, `-bottom`, `-left`, `-right` | The space around the text | **Set custom padding** |
 | `--qv-status-fg`, `--qv-status-bg`, `--qv-status-border` | The location bar's text, background and border | The location bar's colours |
-| `--qv-pane-fg`, `--qv-pane-bg`, `--qv-pane-heading-fg`, `--qv-pane-heading-bg` | The panes' text and background, and their headings' | |
+| `--qv-pane-fg`, `--qv-pane-bg` | The panes' text and background. The buttons in the panes are tints over `--qv-pane-bg`, and the command pane's links are in `--qv-pane-fg` | |
+| `--qv-pane-heading-fg`, `--qv-pane-heading-bg` | The text and background of the panes' headings | The pane headings' colours |
 | `--qv-pane-highlight` | The fill of a status attribute's bar | |
+| `--qv-pane-accent` | The colour of the compass's buttons and of an item's verbs. These buttons are a tint of this colour over `--qv-pane-bg`. Set it when you set `--qv-pane-bg`, so the buttons can be read on the pane | |
 | `--qv-menu-fg`, `--qv-menu-bg`, `--qv-menu-hover-fg`, `--qv-menu-hover-bg` | A verb menu's colours, and the colours of the verb under the pointer | |
 | `--qv-menu-font`, `--qv-menu-font-size` | A verb menu's font and size | The verb menu's **Font** and **Font size** |
 | `--qv-command-fg`, `--qv-command-bg` | The command bar's text and background | |
@@ -66,11 +70,11 @@ Most of them are also set by an option on the Appearance or Interface tab, so yo
 
 Colours can be any CSS colour, and lengths need units, such as `12pt`, `700px` or `2rem`.
 
-`--qv-surface`, `--qv-page-bg` and `--qv-border-colour` are mixed from the text and page colours unless you set them, so they suit whatever colours the game has, in light and dark mode. The panes and the menu follow the text and page colours the same way.
+Unless you set `--qv-surface`, `--qv-page-bg` and `--qv-border-colour`, the player mixes them from the text and page colours, so they suit whatever colours the game has, in light and dark mode. The panes and the menu follow the text and page colours in the same way.
 
 ## Part names
 
-Each part of the player carries a `data-qv-part` attribute, which you can select on. These are the only names in the player's markup that are sure to stay the same: its classes, IDs and element names may change in any version.
+Each part of the player has a `data-qv-part` attribute, which you can use in a selector. These are the only names in the player's markup that are sure to stay the same: its classes, IDs and element names might change in any version.
 
 | Part | What it is |
 |---|---|
@@ -81,9 +85,9 @@ Each part of the player carries a `data-qv-part` attribute, which you can select
 | `picture-frame` | The picture frame above the text |
 | `map` | The map, above the game or in the panes |
 | `panes` | All the panes together: beside the game, or in the drawer or sheet on a phone |
-| `pane` | One pane. Its `data-qv-pane` says which: `inventory`, `objects` (Places and Objects), `status`, `compass`, `commands` (the command pane), `customstatus`, `map`, or the ID of a pane you've [added yourself](/customise/panes#adding-your-own-panes) |
+| `pane` | One pane. Its `data-qv-pane` says which: `inventory`, `objects` (Places and Objects), `status`, `compass`, `commands` (the command pane), `customstatus`, `map`, or the ID of your [own pane](/customise/panes#adding-your-own-panes) |
 | `exits` | The strip of exits under the text, shown on a phone instead of the compass |
-| `status-bar` | The status attributes kept in view on a phone (see [Status attributes as bars](/customise/panes#status-attributes-as-bars)) |
+| `status-bar` | The status attributes kept in view in the location bar (see [Status attributes as bars](/customise/panes#status-attributes-as-bars)) |
 | `menu` | A verb menu, or a menu of choices |
 
 So `[data-qv-part="output"]` is the game text, and `[data-qv-pane="inventory"]` is the Inventory pane:
@@ -96,11 +100,11 @@ So `[data-qv-part="output"]` is the game text, and `[data-qv-pane="inventory"]` 
 
 Links in the text are `a` elements with the class `cmdlink`. Object links also have the class `elementmenu`, exit links `exitlink`, and links you write with `{command:...}` `commandlink`.
 
-The player sizes and positions its parts itself, differently on a wide screen and on a phone. Don't set a `width`, `height` or `position` on the `border`, `panes` or `command-bar` parts: it might look right on your screen and break the phone layout. Change the width with `--qv-output-width`, or **Set a custom display width** on the Appearance tab.
+The player sizes and positions its parts itself, differently on a wide screen and on a phone. Do not set a `width`, `height` or `position` on the `border`, `panes` or `command-bar` parts. It might look right on your screen and still break the phone layout. To change the width, use `--qv-output-width`, or **Set a custom display width** on the Appearance tab.
 
 ## Phones and narrow windows
 
-When the player is narrower than 900 pixels - on a phone, say - `qv-player` has a `data-qv-narrow` attribute, and the panes move to where **On a phone** puts them. Start a rule with `[data-qv-narrow]` to apply it only then:
+When the player is narrower than 900 pixels, for example on a phone, `qv-player` has a `data-qv-narrow` attribute. The panes then move to where **On a phone** puts them. To apply a rule only then, start it with `[data-qv-narrow]`:
 
 ```css
 [data-qv-narrow] [data-qv-part="location"] {

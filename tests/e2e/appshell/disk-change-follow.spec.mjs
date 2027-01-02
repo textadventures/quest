@@ -86,9 +86,11 @@ test('disk-change-follow', async ({ baseURL }) => {
 
     try {
         await page.goto(`${baseURL}/open`);
+        await page.getByTestId('new-game').click();
         await page.fill('input[placeholder="Game name"]', 'Follow Test');
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('button:has-text("Save to folder…")');
+        await page.check('input[name="where"][value="folder"]');
+        await page.getByTestId('create-game').click();
         await page.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
 
         // --- 1. Reloads by itself, keeping the selection and tab ---

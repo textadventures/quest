@@ -4,7 +4,7 @@
 
 import type { QvCommandBar } from './command-bar';
 import { updateExitStrip } from './compass';
-import { updateStatusBar } from './status';
+import { renderStatus } from './status';
 import { handleClick, handleKeyDown, updateLinks } from './links';
 import { setMapVisible, toggleMapCollapsed, updateMap } from './map';
 import type { QvOutput } from './output';
@@ -44,6 +44,8 @@ export class QvPlayer extends HTMLElement {
     #listening = false;
     #widePreset = 'sidepanes';
     #narrowPreset = 'sidepanes';
+    /** Whether --qv-pane-accent is the pane text colour filled in by setTokens. */
+    #paneAccentFromFg = false;
 
     connectedCallback(): void {
         if (this.#listening) return;
@@ -82,7 +84,7 @@ export class QvPlayer extends HTMLElement {
             if (name) button.title = name;
         });
         this.#updateLayout();
-        this.#updatePanesButton();
+        this.updatePanesButton();
     }
 
     get topbar(): HTMLElement | null {
@@ -103,7 +105,7 @@ export class QvPlayer extends HTMLElement {
         return this.querySelector('[data-qv-part="exits"]');
     }
 
-    /** The pinned status bar in the top bar, in the drawer and sheet layouts (status.ts). */
+    /** The pinned status bar in the top bar (status.ts). */
     get statusBar(): HTMLElement | null {
         return this.querySelector('[data-qv-part="status-bar"]');
     }
@@ -164,9 +166,8 @@ export class QvPlayer extends HTMLElement {
         // A map kept in the panes goes back to the header in a layout without them.
         updateMap();
         requestAnimationFrame(() => requestAnimationFrame(() => this.removeAttribute('data-qv-layout-changing')));
-        // The exits strip and pinned status bar show only where the panes aren't beside the game.
+        // The exits strip shows only where the panes aren't beside the game.
         updateExitStrip();
-        updateStatusBar();
         this.updateTopbar();
     }
 
@@ -248,7 +249,7 @@ export class QvPlayer extends HTMLElement {
                 this.#setHidden(this.output, !visible);
                 break;
             case 'command-bar':
-                this.#setHidden(this.commandBar, !visible);
+                this.commandBar?.setShown(visible);
                 break;
             case 'location':
                 this.#setHidden(this.location, !visible);
@@ -274,23 +275,26 @@ export class QvPlayer extends HTMLElement {
                 this.#setHidden(this.panes, !visible);
                 if (!visible) setDrawerOpen(false, { restoreFocus: false });
                 updateMap();
-                this.#updatePanesButton();
+                this.updatePanesButton();
                 break;
             default:
                 // A pane by name: built-in, or one an author added.
                 if (builtInPanes.includes(part) || pane(part)) {
                     this.#setHidden(pane(part), !visible);
-                    this.#updatePanesButton();
+                    this.updatePanesButton();
                 }
         }
-        // The exits strip follows the compass, and the pinned status bar the status pane: hiding
-        // either pane, or all of them, hides those too.
+        // The exits strip follows the compass: hiding it, or all the panes, hides the strip too.
+        // Hiding the pinned status bar puts its items back in the status pane.
         updateExitStrip();
-        updateStatusBar();
+        renderStatus();
     }
 
-    // A panes button only makes sense while the region and at least one pane in it show.
-    #updatePanesButton(): void {
+    /**
+     * A panes button only makes sense while the region and at least one pane in it show. The status
+     * pane empties when every status attribute is pinned (status.ts), which calls this too.
+     */
+    updatePanesButton(): void {
         const region = this.panes;
         if (!region) return;
         const anyPane = [...region.querySelectorAll<HTMLElement>('qv-pane')]
@@ -299,6 +303,24 @@ export class QvPlayer extends HTMLElement {
             button.hidden = region.hidden || !anyPane;
         }
         this.updateTopbar();
+    }
+
+    /**
+     * A pane theme's colours without --qv-pane-accent (sent by Core from 6.2, so a game published
+     * with an older Core has none) would leave the pane buttons in the page's accent on the
+     * pane's background. They take the pane's text colour instead, which reads on it.
+     */
+    #fillPaneAccent(accentSent: boolean): void {
+        if (accentSent) this.#paneAccentFromFg = false;
+        if (!this.#paneAccentFromFg && this.style.getPropertyValue('--qv-pane-accent')) return;
+        const fg = this.style.getPropertyValue('--qv-pane-fg');
+        if (fg && this.style.getPropertyValue('--qv-pane-bg')) {
+            this.style.setProperty('--qv-pane-accent', fg);
+            this.#paneAccentFromFg = true;
+        } else if (this.#paneAccentFromFg) {
+            this.style.removeProperty('--qv-pane-accent');
+            this.#paneAccentFromFg = false;
+        }
     }
 
     #setHidden(element: HTMLElement | null, hidden: boolean): void {
@@ -320,6 +342,7 @@ export class QvPlayer extends HTMLElement {
             if (lengthTokens.has(name) && /^-?(\d+\.?\d*|\.\d+)$/.test(value)) value += 'px';
             this.style.setProperty(name, value);
         }
+        this.#fillPaneAccent('--qv-pane-accent' in tokens);
         // Under the dark scheme, a game's own accent for both schemes is lightened (v2.css).
         this.toggleAttribute('data-qv-own-accent', !!this.style.getPropertyValue('--qv-accent'));
         this.toggleAttribute('data-qv-own-background', ['--qv-bg', '--qv-bg-light', '--qv-bg-dark']
@@ -343,11 +366,21 @@ export class QvPlayer extends HTMLElement {
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /**
- * The host's Restart button (editor previews) arrives as text, like legacy's toolbar buttons; on
+ * The host's Restart and Replay to here buttons (editor previews) arrive as text, like legacy's toolbar buttons; on
  * v2 it gets an icon, with its text kept as the label, as player.htm's buttons have.
  */
+const HOST_BUTTON_ICONS: Record<string, string[]> = {
+    // Lucide's rotate-ccw and fast-forward.
+    cmdRestart: ['M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8', 'M3 3v5h5'],
+    cmdReplay: ['M13 19 22 12 13 5z', 'M2 19 11 12 2 5z'],
+};
+
 function decorateRestartButton(toolbar: Element): void {
-    const button = toolbar.querySelector<HTMLButtonElement>('#cmdRestart');
+    for (const [id, paths] of Object.entries(HOST_BUTTON_ICONS)) decorateHostButton(toolbar, id, paths);
+}
+
+function decorateHostButton(toolbar: Element, id: string, paths: string[]): void {
+    const button = toolbar.querySelector<HTMLButtonElement>(`#${id}`);
     if (!button || button.querySelector('.qv-icon')) return;
     const label = document.createElement('span');
     label.className = 'qv-button-label';
@@ -356,7 +389,7 @@ function decorateRestartButton(toolbar: Element): void {
     icon.setAttribute('class', 'qv-icon');
     icon.setAttribute('viewBox', '0 0 24 24');
     icon.setAttribute('aria-hidden', 'true');
-    for (const d of ['M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8', 'M3 3v5h5']) {
+    for (const d of paths) {
         const path = document.createElementNS(SVG_NS, 'path');
         path.setAttribute('d', d);
         icon.append(path);

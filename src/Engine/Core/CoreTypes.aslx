@@ -26,6 +26,7 @@
     <turnoffcompass type="boolean">false</turnoffcompass>
     <turnoffinventory type="boolean">false</turnoffinventory>
     <turnoffplacesandobjects type="boolean">false</turnoffplacesandobjects>
+    <turnoffstatus type="boolean">false</turnoffstatus>
     <borderlesscursor type="boolean">false</borderlesscursor>
     <colourblend type="boolean">false</colourblend>
     <commandpane type="boolean">false</commandpane>
@@ -73,7 +74,61 @@
     <versioncode type="int">1</versioncode>
     <gridmap type="boolean">false</gridmap>
     <mapscale type="int">30</mapscale>
+    <mapzoom type="double">1.0</mapzoom>
+    <changedmapzoom type="script">
+      if (game.gridmap) {
+        JS.QuestUI.map.setZoom (game.mapzoom)
+      }
+    </changedmapzoom>
     <mapsize type="int">300</mapsize>
+    <changedmapplayerimage type="script"><![CDATA[
+      if (game.gridmap and game.pov <> null) {
+        // Only once the room is on the map: before then it may have no coordinates, and the map
+        // draws the player with the new picture when it draws the room.
+        if (game.pov.parent <> null) {
+          if (Grid_GetRoomBooleanForPlayer(game.pov, game.pov.parent, "grid_isdrawn")) {
+            Grid_DrawPlayerInRoom (game.pov.parent)
+          }
+        }
+      }
+    ]]></changedmapplayerimage>
+    <!-- The map's background picture (#3205), in grid squares from the top-left corner of the
+         room the player starts in, on one level -->
+    <mapbackgroundx type="double">-5.0</mapbackgroundx>
+    <mapbackgroundy type="double">-5.0</mapbackgroundy>
+    <mapbackgroundwidth type="double">10.0</mapbackgroundwidth>
+    <mapbackgroundheight type="double">10.0</mapbackgroundheight>
+    <mapbackgroundlevel type="int">0</mapbackgroundlevel>
+    <changedmapbackgroundimage type="script">
+      if (game.gridmap) {
+        Grid_DrawBackground
+      }
+    </changedmapbackgroundimage>
+    <changedmapbackgroundx type="script">
+      if (game.gridmap) {
+        Grid_DrawBackground
+      }
+    </changedmapbackgroundx>
+    <changedmapbackgroundy type="script">
+      if (game.gridmap) {
+        Grid_DrawBackground
+      }
+    </changedmapbackgroundy>
+    <changedmapbackgroundwidth type="script">
+      if (game.gridmap) {
+        Grid_DrawBackground
+      }
+    </changedmapbackgroundwidth>
+    <changedmapbackgroundheight type="script">
+      if (game.gridmap) {
+        Grid_DrawBackground
+      }
+    </changedmapbackgroundheight>
+    <changedmapbackgroundlevel type="script">
+      if (game.gridmap) {
+        Grid_DrawBackground
+      }
+    </changedmapbackgroundlevel>
     <changedpov type="script">
       InitPOV (oldvalue, game.pov)
     </changedpov>
@@ -84,6 +139,7 @@
     <feature_annotations type="boolean">false</feature_annotations>
     <feature_advancedwearables type="boolean">false</feature_advancedwearables>
     <feature_advancedscripts type="boolean">false</feature_advancedscripts>
+    <feature_beforecommand type="boolean">false</feature_beforecommand>
     <deactivatecommandlinks type="boolean">false</deactivatecommandlinks>
     <donotclearmenus type="boolean">false</donotclearmenus>
     <showmenuresponses type="boolean">false</showmenuresponses>
@@ -470,7 +526,21 @@
             }
           }
           case ("null") {
-            if (this.defaulttext <> null) {
+            // A verb with a pageattribute (SPEAK TO's is "speakpage") lets an object name a
+            // dialogue page to start instead of having a script of its own. Only reached when
+            // the object has no attribute for the verb itself, so a speak script always wins.
+            // The flags default to the usual conversation behaviour: other commands end the
+            // conversation, and turn scripts don't run for each choice.
+            startpage = null
+            if (HasString(this, "pageattribute")) {
+              if (HasObject(object, this.pageattribute)) {
+                startpage = GetAttribute(object, this.pageattribute)
+              }
+            }
+            if (startpage <> null) {
+              ShowPage (startpage, not GetBoolean(object, this.pageattribute + "mustchoose"), GetBoolean(object, this.pageattribute + "turnscripts"))
+            }
+            else if (this.defaulttext <> null) {
               msg (this.defaulttext)
             }
             else if (this.defaulttemplate <> null) {

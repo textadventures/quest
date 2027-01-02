@@ -1,4 +1,4 @@
-/* Player UI v2 (docs/ui-v2-plan.md).
+/* Player UI v2 (docs/archive/ui-v2-plan.md).
  *
  * All of v2's own CSS is in cascade layers, declared lowest first, so a game's stylesheet (which
  * isn't in a layer) always wins without !important:
@@ -75,9 +75,15 @@
         /* Panes and menus: defined now so the whole token set exists; used from Phase 2. */
         --qv-pane-fg: var(--qv-text);
         --qv-pane-bg: transparent;
-        --qv-pane-heading-fg: var(--qv-muted);
-        --qv-pane-heading-bg: transparent;
+        /* A tint of the accent, so each pane's heading stands out from its contents. A game sets
+           its own with paneheadingcolour and paneheadingtextcolour (--qv-pane-heading-bg-light,
+           --qv-pane-heading-bg-dark, ...). */
+        --qv-pane-heading-fg: var(--qv-pane-heading-fg-light, var(--qv-text));
+        --qv-pane-heading-bg: var(--qv-pane-heading-bg-light, color-mix(in srgb, var(--qv-accent-shown) 14%, var(--qv-bg)));
         --qv-pane-highlight: #f59e0b;
+        /* The colour of the panes' buttons (the compass, an item's verbs), the page's accent unless
+           a pane theme or a stylesheet sets it. Their background follows --qv-pane-bg. */
+        --qv-pane-accent: var(--qv-accent-shown);
         --qv-menu-fg: var(--qv-text);
         --qv-menu-bg: var(--qv-bg);
         --qv-menu-hover-fg: var(--qv-bg);
@@ -120,6 +126,8 @@
         --qv-status-fg: var(--qv-status-fg-dark, var(--qv-text));
         --qv-status-bg: var(--qv-status-bg-dark, var(--qv-bg));
         --qv-status-border: var(--qv-status-border-dark, none);
+        --qv-pane-heading-fg: var(--qv-pane-heading-fg-dark, var(--qv-text));
+        --qv-pane-heading-bg: var(--qv-pane-heading-bg-dark, color-mix(in srgb, var(--qv-accent-shown) 14%, var(--qv-bg)));
         --qv-focus-ring: #60a5fa;
 
         color-scheme: dark;
@@ -140,6 +148,24 @@
 
     body:has(> qv-player) {
         margin: 0;
+    }
+
+    /* Firefox on Android won't scroll the page further than its height less 100lvh (the window
+       with the toolbar hidden), but while the toolbar shows the window is only 100dvh tall, so the
+       last toolbar's height of the page can't be reached by script: not by the scroll at the end
+       of a turn, nor by "More below" (more.ts). Only scrolling by hand gets there, because that
+       hides the toolbar. Padding the page by the difference makes the end reachable: the furthest
+       it scrolls becomes its height less 100dvh. With the toolbar hidden, and in desktop Firefox,
+       the two are equal and the padding is 0; as the toolbar slides away the padding shrinks as
+       the window grows, so the end stays put. Firefox only (-moz-appearance; the Firefox run of
+       v2-firefox-scroll-padding.spec.mjs fails if that stops matching): elsewhere it would be
+       empty space at the bottom of the page. A short page, whose column is already 100dvh tall,
+       becomes 100lvh tall while the toolbar shows, so dragging it hides the toolbar, after which
+       the padding is 0 and it fits again. */
+    @supports (-moz-appearance: none) {
+        qv-player {
+            padding-bottom: calc(100lvh - 100dvh);
+        }
     }
 
     qv-player [hidden] {
@@ -449,6 +475,12 @@
         overflow-wrap: break-word;
     }
 
+    /* The command bar's own padding is the space under the output, so with the command bar hidden
+       (a gamebook, or setVisible) the output keeps it instead. */
+    [data-qv-part="border"]:has([data-qv-part="command-bar"][hidden]) [data-qv-part="output"] {
+        padding-bottom: var(--qv-padding-bottom);
+    }
+
     /* A text effect (text-effects.ts): its full text for screen readers, hidden from view, and
        the animated copy everyone else sees. */
     .qv-text-effect-full {
@@ -721,8 +753,8 @@
 
     /* ── Panes ── */
 
-    /* Sections divided by hairlines rather than boxes, each headed by a small label. A pane theme
-       colours the sections and their headings. */
+    /* Sections divided by hairlines rather than boxes, each headed by a small label on a tint of
+       the accent. A game's own pane heading colours, or a stylesheet, colour the headings. */
     [data-qv-part="panes"] {
         box-sizing: border-box;
         width: var(--qv-pane-width);
@@ -742,6 +774,10 @@
         border-bottom: 1px solid var(--qv-hairline);
         background-color: var(--qv-pane-bg);
         color: var(--qv-pane-fg);
+        /* Its buttons are in the pane's colours (the button rule below). */
+        --qv-button-accent: var(--qv-pane-accent);
+        --qv-button-text: var(--qv-pane-fg);
+        --qv-button-under: var(--qv-pane-bg);
     }
 
     qv-pane + qv-pane {
@@ -754,15 +790,26 @@
         align-items: center;
         justify-content: space-between;
         gap: 0.5ch;
+        position: relative;
+        isolation: isolate;
         padding: 0 0.5rem;
-        border-radius: calc(var(--qv-radius) - 2px);
-        background-color: var(--qv-pane-heading-bg);
         color: var(--qv-pane-heading-fg);
         font-size: calc(0.75 * var(--qv-font-size-ui));
         font-weight: 600;
         letter-spacing: 0.08em;
         text-transform: uppercase;
         cursor: pointer;
+    }
+
+    /* The heading's colour is a band narrower than the heading itself, which is 44px tall to be
+       easy to tap: filling all of it crowds the pane's contents. */
+    .qv-pane-heading::before {
+        content: "";
+        position: absolute;
+        inset: 7px 0;
+        z-index: -1;
+        border-radius: calc(var(--qv-radius) - 2px);
+        background-color: var(--qv-pane-heading-bg);
     }
 
     .qv-pane-heading::-webkit-details-marker {
@@ -828,14 +875,45 @@
         cursor: pointer;
     }
 
-    .qv-pane-item:hover,
-    .qv-pane-item[aria-expanded="true"] {
+    /* 44px is a touch target. With a mouse, a list item is as tall as its line of text and its
+       padding, still above WCAG 2.5.8's 24px, so a long inventory fits without scrolling. */
+    @media (pointer: fine) {
+        .qv-pane-item {
+            min-height: 0;
+        }
+    }
+
+    .qv-pane-item:hover {
         background-color: color-mix(in srgb, currentColor 8%, transparent);
+    }
+
+    /* An expanded item and its verbs share one shaded block, so the verbs plainly belong to it.
+       The item's own hover shading is left off inside the block. */
+    .qv-pane-list li:has(> .qv-pane-item[aria-expanded="true"]) {
+        border-radius: calc(var(--qv-radius) - 2px);
+        background-color: color-mix(in srgb, currentColor 7%, transparent);
+    }
+
+    .qv-pane-item[aria-expanded="true"] {
+        background: none;
+        font-weight: 600;
     }
 
     .qv-pane-item:focus-visible {
         outline: 2px solid var(--qv-focus-ring);
         outline-offset: -2px;
+    }
+
+    /* An expanded pane item's verbs (panes.ts), a row of buttons under it that wraps as needed. */
+    .qv-pane-verbs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+        padding: 0 0.5rem 0.5rem;
+    }
+
+    .qv-pane-verbs[hidden] {
+        display: none;
     }
 
     .qv-pane-empty {
@@ -880,10 +958,41 @@
         background-color: var(--qv-pane-highlight);
     }
 
-    /* The pinned status bar: a second row of the top bar, shown only where the status pane isn't
-       beside the game (Layouts, below). */
+    /* The pinned status bar, in every layout but a gamebook's: on a wide screen it sits in the top
+       bar between the location and the buttons, and on a narrow one it's a second row under them. */
     .qv-status-bar {
         display: none;
+    }
+
+    qv-player:not([data-qv-gamebook]) .qv-status-bar.qv-status-bar-active {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+        font-size: calc(0.9 * var(--qv-font-size-ui));
+    }
+
+    qv-player:not([data-qv-narrow]) .qv-status-bar {
+        order: 1;
+        min-width: 0;
+    }
+
+    qv-player:not([data-qv-narrow]) .qv-toolbar {
+        order: 2;
+    }
+
+    /* With the location hidden, the pinned attributes rather than the buttons take the spare
+       space at the start of the bar. */
+    qv-player:not([data-qv-narrow]) .qv-topbar:has(.qv-status-bar-active) [data-qv-part="location"][hidden] + .qv-toolbar {
+        margin-inline-start: 0;
+    }
+
+    qv-player:not([data-qv-narrow]) [data-qv-part="location"][hidden] ~ .qv-status-bar {
+        margin-inline-start: auto;
+    }
+
+    qv-player[data-qv-narrow] .qv-status-bar {
+        flex-basis: 100%;
+        padding-bottom: 0.25rem;
     }
 
     /* The command pane's links, as buttons in a row. */
@@ -893,16 +1002,10 @@
         gap: 0.25rem;
     }
 
+    /* Drawn like the compass's buttons, in the text colour like the same commands in the exits
+       strip (both below). */
     qv-pane[data-qv-pane="commands"] a.cmdlink {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
-        padding: 0 0.75rem;
-        border: 1px solid var(--qv-border-colour);
-        border-radius: calc(var(--qv-radius) - 2px);
-        color: var(--qv-link);
         text-decoration: none;
-        cursor: pointer;
     }
 
     qv-pane a.cmdlink.disabled {
@@ -950,9 +1053,20 @@
     }
 
     /* A way the player can go is tinted with the accent. One they can't is just a faint arrow or
-       word, with no button drawn round it. */
+       word, with no button drawn round it. Every other button in a pane (an item's verbs, the
+       command pane's links) is drawn the same way, so the panes have one look for a button.
+       The tint is a see-through layer of the button's colour (--qv-button-ink) over the pane's
+       background, over the page's: with a pane theme or a stylesheet's --qv-pane-bg the buttons
+       are tints of the pane, and otherwise (--qv-pane-bg is transparent) of the page, as in the
+       exits strip. In a pane, qv-pane sets the colours to its own; the exits strip, outside the
+       panes, keeps the page's. The border is see-through too, so it shows over the tint: 26% over
+       a 12% tint is 35% of the colour in all. */
     .qv-compass-button,
-    .qv-exit {
+    .qv-exit,
+    .qv-pane-verb,
+    qv-pane[data-qv-pane="commands"] a.cmdlink {
+        --qv-button-ink: var(--qv-button-accent, var(--qv-accent-shown));
+        --qv-button-tint: 12%;
         box-sizing: border-box;
         display: inline-flex;
         align-items: center;
@@ -961,10 +1075,13 @@
         min-width: 44px;
         min-height: 44px;
         padding: 0 0.5rem;
-        border: 1px solid color-mix(in srgb, var(--qv-accent-shown) 35%, var(--qv-bg));
+        border: 1px solid color-mix(in srgb, var(--qv-button-ink) 26%, transparent);
         border-radius: var(--qv-radius);
-        background-color: color-mix(in srgb, var(--qv-accent-shown) 12%, var(--qv-bg));
-        color: var(--qv-accent-shown);
+        background-color: var(--qv-bg);
+        background-image:
+            linear-gradient(color-mix(in srgb, var(--qv-button-ink) var(--qv-button-tint), transparent) 0 0),
+            linear-gradient(var(--qv-button-under, transparent) 0 0);
+        color: var(--qv-button-ink);
         font: inherit;
         font-size: calc(0.875 * var(--qv-font-size-ui));
         font-weight: 600;
@@ -972,22 +1089,45 @@
     }
 
     .qv-compass-button:hover:not(:disabled),
-    .qv-exit:hover {
-        background-color: color-mix(in srgb, var(--qv-accent-shown) 22%, var(--qv-bg));
+    .qv-exit:hover,
+    .qv-pane-verb:hover,
+    qv-pane[data-qv-pane="commands"] a.cmdlink:hover {
+        /* The border, not a stronger tint, shows the pointer is over it: a stronger tint would take
+           a pane theme's text below 4.5:1 (Blood's orange on dark red, Nature's green). */
+        border-color: var(--qv-button-ink);
     }
 
-    .qv-compass-button:disabled {
+    .qv-compass-button:disabled,
+    qv-pane[data-qv-pane="commands"] a.cmdlink.disabled {
+        opacity: 1;
         border-color: transparent;
-        background-color: transparent;
+        background: transparent;
         color: color-mix(in srgb, var(--qv-pane-fg) 30%, transparent);
         font-weight: normal;
         cursor: default;
     }
 
     .qv-compass-button:focus-visible,
-    .qv-exit:focus-visible {
+    .qv-exit:focus-visible,
+    .qv-pane-verb:focus-visible,
+    qv-pane[data-qv-pane="commands"] a.cmdlink:focus-visible {
         outline: 2px solid var(--qv-focus-ring);
         outline-offset: 1px;
+    }
+
+    /* With a mouse an item's verbs can be shorter, so the row under it isn't a big step down
+       the pane. */
+    @media (pointer: fine) {
+        .qv-pane-verb {
+            min-height: 0;
+            padding-block: 0.25rem;
+        }
+    }
+
+    /* On a phone, words in the panes are at least 16px, like the pane items. */
+    qv-player[data-qv-narrow] .qv-pane-verb,
+    qv-player[data-qv-narrow] qv-pane[data-qv-pane="commands"] a.cmdlink {
+        font-size: max(calc(0.875 * var(--qv-font-size-ui)), 1rem);
     }
 
     .qv-direction-arrow {
@@ -1004,8 +1144,8 @@
          sheet   bottombar: the panes are a sheet from a button in a bar at the bottom, which
                  keeps the exits strip and the command bar in view together
          none    nopanes: no panes, and nothing standing in for them
-       Wherever the panes aren't beside the game, the exits strip under the output and the pinned
-       status bar under the top bar stand in for the compass and the status pane. */
+       Wherever the panes aren't beside the game, the exits strip under the output stands in for
+       the compass. */
 
     /* The exits strip scrolls sideways rather than wrapping, so a room with many exits costs one
        row. */
@@ -1026,13 +1166,25 @@
         font-family: var(--qv-font-ui);
     }
 
-    qv-player:is([data-qv-layout="drawer"], [data-qv-layout="sheet"]) .qv-status-bar.qv-status-bar-active {
-        display: flex;
-        flex-basis: 100%;
-        flex-wrap: wrap;
-        gap: 0.25rem 1rem;
-        padding-bottom: 0.25rem;
-        font-size: calc(0.9 * var(--qv-font-size-ui));
+    /* The command pane's commands, when the game puts them in the strip too, come after the exits,
+       a little apart from them and in the text colour rather than the accent, so they don't read
+       as more ways out. The command pane's links are drawn the same way, in the pane's text
+       colour. The border is 20% over a 6% tint, 25% in all. */
+    .qv-exit-command,
+    qv-pane[data-qv-pane="commands"] a.cmdlink {
+        --qv-button-ink: var(--qv-button-text, var(--qv-text));
+        --qv-button-tint: 6%;
+        border-color: color-mix(in srgb, var(--qv-button-ink) 20%, transparent);
+    }
+
+    .qv-exit-command:hover,
+    qv-pane[data-qv-pane="commands"] a.cmdlink:hover {
+        --qv-button-tint: 12%;
+        border-color: var(--qv-button-ink);
+    }
+
+    .qv-exit-command-first {
+        margin-left: 8px;
     }
 
     .qv-status-bar .qv-status-item {
@@ -1170,6 +1322,67 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
+    }
+
+    /* "More below" (more.ts): a pill just above the command bar, centred on the transcript, while
+       the transcript carries on below the fold. more.ts works out where that is. Under the drawer
+       and sheet, which cover it when they're open. */
+    qv-more {
+        display: contents;
+    }
+
+    .qv-more {
+        position: fixed;
+        bottom: var(--qv-more-bottom, 5rem);
+        left: var(--qv-more-x, 50%);
+        z-index: 2;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        box-sizing: border-box;
+        min-height: 2.25rem;
+        padding: 0.25rem 0.9rem 0.25rem 0.7rem;
+        border: 1px solid color-mix(in srgb, var(--qv-accent-shown) 35%, var(--qv-bg));
+        border-radius: 999px;
+        background-color: var(--qv-bg);
+        box-shadow: 0 2px 10px color-mix(in srgb, var(--qv-text) 20%, transparent);
+        color: var(--qv-accent-shown);
+        font-family: var(--qv-font-ui);
+        font-size: calc(0.9 * var(--qv-font-size-ui));
+        cursor: pointer;
+        transform: translateX(-50%);
+        animation: qv-more-in 150ms ease;
+    }
+
+    .qv-more[hidden] {
+        display: none;
+    }
+
+    .qv-more .qv-icon {
+        width: 16px;
+        height: 16px;
+    }
+
+    .qv-more:hover {
+        background-color: color-mix(in srgb, var(--qv-accent-shown) 12%, var(--qv-bg));
+    }
+
+    .qv-more:focus-visible {
+        outline: 2px solid var(--qv-focus-ring);
+        outline-offset: 2px;
+    }
+
+    /* A touchscreen gets a 44px target. */
+    @media (pointer: coarse) {
+        .qv-more {
+            min-height: 44px;
+        }
+    }
+
+    @keyframes qv-more-in {
+        from {
+            opacity: 0;
+        }
     }
 
     /* ShowMenu and Ask for games before 600, as a modal <dialog>. */
@@ -1356,6 +1569,10 @@
         [data-qv-part="panes"].qv-drawer-open,
         .qv-pane-heading::before {
             transition: none;
+        }
+
+        .qv-more {
+            animation: none;
         }
     }
 }

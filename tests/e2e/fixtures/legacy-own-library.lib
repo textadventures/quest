@@ -1,0 +1,6 @@
+!library
+!asl-version <410>
+
+define procedure <greet>
+	msg <Hello from the game's own library.>
+end define

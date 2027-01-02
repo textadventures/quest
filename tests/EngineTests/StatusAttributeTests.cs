@@ -116,4 +116,40 @@ public class StatusAttributeTests
         byName["gold"].Contains("max").ShouldBeFalse();
         byName["gold"]["text"].ShouldBe("Gold: 5");
     }
+
+    // A game with a maximum score shows Core's default score line as "Score: 3/10", and keeps
+    // up with changes to either number. A score with no format gets it too; a score
+    // format of the author's own is left alone.
+    [TestMethod]
+    [DataRow("statusattributemaxscoretest.aslx", "Score: 3/10", "Score: 5/12", "Score: 5/20")]
+    [DataRow("statusattributemaxscorecustomtest.aslx", "Points: 3", "Points: 5", "Points: 5")]
+    [DataRow("statusattributemaxscoreblanktest.aslx", "Score: 3/10", "Score: 5/12", "Score: 5/20")]
+    public async Task MaxScoreShowsInDefaultScoreText(string file, string first, string later, string maxOnly)
+    {
+        var gameData = new GameData(File.ReadAllBytes(file), file);
+        var worldModel = Helpers.CreateWorldModel(gameData);
+
+        var errors = new List<string>();
+        worldModel.LogError += ex => errors.Add(ex.Message);
+
+        var status = new List<string>();
+        var player = new Mock<IPlayer>();
+        player.Setup(p => p.RunScriptAsync("QuestUI.setStatusAttributes", It.IsAny<object[]>()))
+            .Callback<string, object[]>((_, parameters) => status.Add(StatusText(parameters[0])))
+            .Returns(Task.CompletedTask);
+
+        var success = await worldModel.Initialise(player.Object);
+        Assert.IsTrue(success, "Initialisation failed");
+        await worldModel.Begin();
+        errors.ShouldBeEmpty();
+        status.Last().ShouldBe(first);
+
+        await worldModel.SendCommand("raise");
+        errors.ShouldBeEmpty();
+        status.Last().ShouldBe(later);
+
+        await worldModel.SendCommand("expand");
+        errors.ShouldBeEmpty();
+        status.Last().ShouldBe(maxOnly);
+    }
 }

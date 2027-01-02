@@ -58,88 +58,88 @@ internal partial class GameLoader
         }
     }
 
-    // TO DO: Would be good for ScriptDictionary to use the same <item><key>...</key><value>...</value></item>
-    // format as the other dictionary types, then this can simply derive from DictionaryLoaderBase
+    // A scriptdictionary item can be written either way:
+    //   <item key="knife">script</item>                              (what GameSaver writes)
+    //   <item><key>knife</key><value>script</value></item>          (the shape every other dictionary uses)
     private class ScriptDictionaryLoader : ExtendedAttributeLoaderBase, IValueLoader
     {
+        private const string ExpectedShape =
+            "<item key=\"name\">script</item> or <item><key>name</key><value>script</value></item>";
+
         public override string AppliesTo => "scriptdictionary";
 
         public object GetValue(XElement xml)
         {
-            var xmlReader = xml.CreateReader();
-            // move to first sub-element
-            xmlReader.Read();
-            return new LazyScriptDictionary(LoadScriptDictionary(xmlReader, null, "value"));
+            return new LazyScriptDictionary(LoadScriptDictionary(xml, "(nested scriptdictionary)"));
         }
 
         public override void Load(XmlReader reader, Element current, string attributeName)
         {
-            var currentXmlElementName = reader.Name;
-            var result = LoadScriptDictionary(reader, current, currentXmlElementName);
+            var xmlElementName = reader.Name;
+            var xml = XElement.Load(reader.ReadSubtree());
+            var result = LoadScriptDictionary(xml, $"{current.Name}.{xmlElementName}");
             current.Fields.LazyFields.AddScriptDictionary(attributeName, result);
         }
 
-        private Dictionary<string, string> LoadScriptDictionary(XmlReader reader, Element? current,
-            string xmlElementName)
+        private static Dictionary<string, string?> LoadScriptDictionary(XElement xml, string errorSource)
         {
-            var newDictionary = new Dictionary<string, string>();
-            if (reader.IsEmptyElement)
-            {
-                return newDictionary;
-            }
+            var newDictionary = new Dictionary<string, string?>();
 
-            var nestCount = 1;
-            string? key = null;
-            var value = string.Empty;
-
-            while (reader.Read())
+            foreach (var item in xml.Elements())
             {
-                // ReSharper disable once SwitchStatementMissingSomeEnumCasesNoDefault
-                switch (reader.NodeType)
+                if (item.Name != "item")
                 {
-                    case XmlNodeType.Element:
-                        nestCount++;
-                        if (reader.Name == "item")
-                        {
-                            key = reader.GetAttribute("key");
-                            value = string.Empty;
-                        }
-                        else
-                        {
-                            throw new InvalidOperationException(
-                                $"Invalid element '{reader.Name}' in scriptdictionary block for '{(current == null ? "(nested)" : current.Name)}.{xmlElementName}' - expected only 'item' elements");
-                        }
+                    throw InvalidShape(item.Name.ToString(), errorSource);
+                }
 
-                        break;
-                    case XmlNodeType.EndElement:
-                        if (reader.Name == "item")
-                        {
-                            newDictionary.Add(key!, value);
-                        }
+                string key;
+                string? value;
+                var keyAttribute = item.Attribute("key");
 
-                        nestCount--;
+                if (keyAttribute != null)
+                {
+                    var unexpected = item.Elements().FirstOrDefault();
+                    if (unexpected != null)
+                    {
+                        throw InvalidShape(unexpected.Name.ToString(), errorSource);
+                    }
 
-                        if (nestCount == 0)
-                        {
-                            // Finished reading this XML block. Sanity check that we are
-                            // closing the element that we opened with.
-                            if (reader.Name == xmlElementName)
-                            {
-                                return newDictionary;
-                            }
+                    key = keyAttribute.Value;
+                    // A null script is saved as <item key="..." type="null"/> (FieldSaver)
+                    value = IsNullValue(item) ? null : item.Value;
+                }
+                else
+                {
+                    var unexpected = item.Elements().FirstOrDefault(e => e.Name != "key" && e.Name != "value");
+                    if (unexpected != null)
+                    {
+                        throw InvalidShape(unexpected.Name.ToString(), errorSource);
+                    }
 
-                            throw new InvalidOperationException($"Expected closing tag '{xmlElementName}'");
-                        }
+                    var keyElement = item.Element("key")
+                                     ?? throw new InvalidOperationException(
+                                         $"Missing key in scriptdictionary block for '{errorSource}' - expected {ExpectedShape}");
+                    key = keyElement.Value;
+                    var valueElement = item.Element("value");
+                    value = valueElement == null ? string.Empty
+                        : IsNullValue(valueElement) ? null
+                        : valueElement.Value;
+                }
 
-                        break;
-                    case XmlNodeType.Text:
-                    case XmlNodeType.CDATA:
-                        value = reader.Value;
-                        break;
+                if (!newDictionary.TryAdd(key, value))
+                {
+                    throw new InvalidOperationException(
+                        $"Duplicate key '{key}' in scriptdictionary block for '{errorSource}'");
                 }
             }
 
-            throw new Exception("Unexpected end of XML data");
+            return newDictionary;
+        }
+
+        private static InvalidOperationException InvalidShape(string elementName, string errorSource)
+        {
+            return new InvalidOperationException(
+                $"Invalid element '{elementName}' in scriptdictionary block for '{errorSource}' - expected {ExpectedShape}");
         }
     }
 
@@ -149,15 +149,25 @@ internal partial class GameLoader
 
         public object GetValue(XElement xml)
         {
-            return new QuestList<string>(xml.Elements("value").Select(e => e.Value));
+            return new QuestList<string?>(LoadValues(xml));
         }
 
         public override void Load(XmlReader reader, Element current, string attributeName)
         {
             var xml = XElement.Load(reader.ReadSubtree());
-            var values = xml.Elements("value").Select(e => e.Value);
-            current.Fields.Set(attributeName, new QuestList<string>(values));
+            current.Fields.Set(attributeName, new QuestList<string?>(LoadValues(xml)));
         }
+
+        // A null item is saved as <value type="null"/> (FieldSaver.WriteNull)
+        private static IEnumerable<string?> LoadValues(XElement xml)
+        {
+            return xml.Elements("value").Select(e => IsNullValue(e) ? null : e.Value);
+        }
+    }
+
+    private static bool IsNullValue(XElement xmlValue)
+    {
+        return xmlValue.Attribute("type")?.Value == "null";
     }
 
     private class ListLoader : ExtendedAttributeLoaderBase, IValueLoader
@@ -216,7 +226,7 @@ internal partial class GameLoader
                 {
                     GameLoader.AddError($"Missing key in dictionary for '{errorSource}'");
                 }
-                else if (value == null)
+                else if (value == null && !MissingValueIsNull)
                 {
                     GameLoader.AddError($"Missing value in dictionary for '{errorSource}'");
                 }
@@ -224,6 +234,10 @@ internal partial class GameLoader
                 {
                     GameLoader.AddError(string.Format("Duplicate key '{1}' in dictionary for '{0}'", errorSource,
                         key.Value));
+                }
+                else if (value == null)
+                {
+                    result.Add(key.Value, default);
                 }
                 else
                 {
@@ -241,6 +255,11 @@ internal partial class GameLoader
 
             return result;
         }
+
+        // True when an <item> with no <value> holds a null. Before #3213 was fixed, a null in a
+        // dictionary was saved that way, so this lets those saved games load. Only saved games:
+        // in a game file a missing <value> is still an error the author should see.
+        protected virtual bool MissingValueIsNull => false;
 
         protected abstract void
             AddResultToDictionary(IDictionary<string, T?> dictionary, string key, XElement xmlValue);
@@ -264,7 +283,8 @@ internal partial class GameLoader
         protected override void AddResultToDictionary(IDictionary<string, string?> dictionary, string key,
             XElement xmlValue)
         {
-            var value = GameLoader.GetTemplate(xmlValue.Value);
+            // A null value is saved as <value type="null"/> (FieldSaver.WriteNull)
+            var value = IsNullValue(xmlValue) ? null : GameLoader.GetTemplate(xmlValue.Value);
             dictionary.Add(key, value);
         }
     }
@@ -287,13 +307,16 @@ internal partial class GameLoader
         protected override void AddResultToDictionary(IDictionary<string, string?> dictionary, string key,
             XElement xmlValue)
         {
-            dictionary.Add(key, xmlValue.Value);
+            // A null object is saved as <value type="null"/> (FieldSaver.WriteNull)
+            dictionary.Add(key, IsNullValue(xmlValue) ? null : xmlValue.Value);
         }
     }
 
     private class DictionaryLoader : DictionaryLoaderBase<object>, IValueLoader
     {
         public override string AppliesTo => "dictionary";
+
+        protected override bool MissingValueIsNull => GameLoader.IsSavedGame;
 
         public object GetValue(XElement xml)
         {

@@ -1,0 +1,249 @@
+---
+title: Time, turns and timers
+description: Run scripts every turn, a number of turns later, or after a number of real seconds, and keep a turn counter or game clock
+---
+
+import QuestDemo from "../../../../components/QuestDemo.astro";
+
+A game that only ever reacts to the player can feel static. This page shows how to make things happen by themselves. For example, a guard might come back three turns after leaving. You could have hunger that grows every turn, a clock that moves on as the player acts, or a bee that buzzes past every 20 seconds.
+
+Quest Viva measures time in two ways: in turns, which pass when the player does something, and in real seconds, which pass whatever the player is doing.
+
+| You want | Use | In the editor |
+|---|---|---|
+| Something to happen every turn | A turn script | "+ Add Turn Script" in the turn scripts list on a _Scripts_ tab |
+| Something to happen once, a number of turns from now | `SetTurnTimeout` or `SetTurnTimeoutID` | "Run script after a number of turns", in the Turn Scripts category |
+| Something to happen every few seconds of real time | A timer | "+ Add Timer", when you select "Advanced" in the tree |
+| Something to happen once, a number of seconds from now | `SetTimeout` or `SetTimeoutID` | "Run script after a number of seconds", in the Timers category |
+
+Turns are usually the better choice. A player who stops to think, reads slowly or uses a screen reader loses nothing, and the game behaves the same way every time that it's played.
+
+The example game below has each of the examples on this page. Play it to try them, or download it and open it in the editor.
+
+<QuestDemo src="/examples/time.aslx" title="Time, turns and timers" />
+
+## Turn scripts
+
+A turn script runs at the end of every turn, after Quest Viva has handled the player's command. Hunger, a burning candle, the weather and other characters taking their turns are all jobs for a turn script. To step in *before* a command runs, and perhaps stop it, use a [Before command script](/howto/commands/before-command).
+
+Where you create a turn script decides when it runs:
+
+- **For the full game**, add it to the list at the bottom of the game's _Scripts_ tab: "Turn scripts - run after every turn the player takes in this game". It runs every turn, wherever the player is. You can also select "game" in the tree, and then add the turn script with "+ Add" on the toolbar.
+- **For one room**, add it to the list at the bottom of that room's _Scripts_ tab. It only runs while the player is in that room. If a turn script never seems to run, check that it hasn't ended up in a room by mistake.
+
+The turn script editor has three settings:
+
+- **Name**: optional, but you need one to turn the turn script on and off from a script.
+- **Enabled when the game begins**: turn scripts start off unless you select this.
+- **Script**: what to do each turn.
+
+To turn a named turn script on or off during the game, use "Enable turn script" and "Disable turn script" from the Turn Scripts category:
+
+```quest
+EnableTurnScript (hungerturnscript)
+DisableTurnScript (hungerturnscript)
+```
+
+When more than one turn script is on, they run in alphabetical order of their names.
+
+Turn scripts first run at the end of the player's first turn, not when the game starts. If you need them to run once before the player types anything, call `RunTurnScripts` at the end of the game's start script. This runs every turn script that's on, not just the one that you're thinking of.
+
+### What counts as a turn
+
+Most commands count as a turn, including LOOK, INVENTORY and WAIT. These don't, and turn scripts don't run after them:
+
+- A command that Quest Viva doesn't understand ("I don't understand your command.").
+- A command that refers to something that isn't there ("I can't see that.").
+- HELP, SAVE, UNDO, OOPS, VERSION, RESTART and the transcript commands.
+- A comment: anything that starts with `*`.
+
+UNDO also takes back everything that the previous turn changed, including any counter that a turn script increased.
+
+In a [Pages](/tutorial/using-pages) dialogue, turn scripts don't run at all by default, either for the command that starts the conversation or for the choices. To make every choice count as a turn:
+
+- For a character's start page, select "Run turn scripts after each choice" on the character's _Setup_ tab.
+- For the "Show a page" script command, select "Run turn scripts during the dialogue". In code, this is the third parameter of `ShowPage`.
+
+### Commands that shouldn't take a turn
+
+If you add your own command that shouldn't count as a turn, such as HINTS or CREDITS, add "Suppress turn scripts" from the Turn Scripts category to the command's script:
+
+```quest
+msg ("This game was written by...")
+SuppressTurnscripts
+```
+
+This only affects the turn that you call it in.
+
+### What the player did this turn
+
+A turn script can check which command the player just typed with `IsCurrentCommand`. Give it the command itself: its name, without quotes. For example, a turn script in a dark room prints a noise every turn, except after LISTEN, which describes the room's sounds itself:
+
+```quest
+if (not IsCurrentCommand(Listen)) {
+  msg ("You can hear something moving in the dark.")
+}
+```
+
+Here, `Listen` is the name of the game's LISTEN command. A command needs a name to be checked like this. Core's own commands already have one, such as `look` and `inventory`. You don't need to set a flag in the command and clear it again at the end of the turn.
+
+`IsCurrentCommand` stays true until another command runs. So it's also true in a turn script that runs after the player answers a menu that the command showed. Input that doesn't run a command, such as a command that the game doesn't understand, doesn't change it.
+
+## Something happening a number of turns later
+
+To make something happen once, a set number of turns from now, use "Run script after a number of turns". Here, the player lights a fuse:
+
+```quest
+msg ("You light the fuse.")
+SetTurnTimeout (3) {
+  msg ("BANG!")
+}
+```
+
+When you call `SetTurnTimeout` from a command or verb, that turn counts as the first of the three, so the bang comes at the end of the player's second command after lighting the fuse. `SetTurnTimeout (1)` runs the script at the end of the current turn. Turns that don't count (see above) don't count towards this either.
+
+Behind the scenes, `SetTurnTimeout` makes a turn script that counts down, runs your script, and then deletes itself. To chain events, with one thing happening and another two turns later, call `SetTurnTimeout (2)` again inside the script. Called from inside a turn script like this, the count starts from the next turn.
+
+### Cancelling it
+
+To be able to cancel the event, give it a name with "Run script after a number of turns (with name)":
+
+```quest
+msg ("The guard leaves, saying he'll be back soon.")
+SetTurnTimeoutID (3, "guardreturns") {
+  msg ("The guard comes back.")
+}
+```
+
+Then cancel it with "Cancel a turn timeout set up with a name", from the same category:
+
+```quest
+CancelTurnTimeout ("guardreturns")
+```
+
+Cancelling an event that has already happened, or was never set up, does nothing.
+
+The name becomes the name of the turn script that counts down, so it mustn't be used by any other object in the game. To check whether the event is still waiting, use `GetObject("guardreturns") <> null`.
+
+If you set up an event with the same name again while it's still waiting, the new one replaces it, and the count starts again. An event can also set itself up again by name, inside its own script, to repeat.
+
+## Counting turns
+
+Quest Viva doesn't keep a turn count for you, but a turn script can:
+
+1. On the game's _Attributes_ tab, add an integer attribute called `turns`.
+2. Add a game turn script, and select "Enabled when the game begins".
+3. Give it this script:
+
+```quest
+game.turns = game.turns + 1
+```
+
+To show the count to the player, add `turns` to the game's [status attributes](/reference/attributes/status). Because it's a turn script, it only counts commands that really are turns.
+
+## A game clock
+
+A clock is a turn counter that also works out the time of day. Here, each turn is one minute, and `game.clock` holds the number of minutes since midnight.
+
+1. On the game's _Attributes_ tab, add an integer attribute called `clock`, and set it to 600. This is 10 am (10 × 60).
+2. Add a string attribute called `timeofday`, and set it to "10:00 am".
+3. Add a function called `ClockTime`, with one parameter, `clock`.
+4. Set its "Return type" to string, and give it this script:
+
+```quest
+hours = (clock / 60) % 24
+minutes = clock % 60
+if (hours < 12) {
+  suffix = "am"
+}
+else {
+  suffix = "pm"
+}
+hours = hours % 12
+if (hours = 0) {
+  hours = 12
+}
+return (hours + ":" + Right("0" + minutes, 2) + " " + suffix)
+```
+
+This gives times like "10:05 am", "12:30 pm", and "12:00 am" for midnight. `Right("0" + minutes, 2)` makes sure that the minutes always have two digits.
+
+Then add a game turn script that is on at the start:
+
+```quest
+game.clock = game.clock + 1
+game.timeofday = ClockTime(game.clock)
+```
+
+To show the clock, add `timeofday` to the game's status attributes with the format "Time: !". Or use `{game.timeofday}` in any text.
+
+Some actions take longer than others. To make mending the car take ten minutes, add the extra time in its script, and the turn script adds the last minute:
+
+```quest
+msg ("You spend ten minutes mending the car.")
+game.clock = game.clock + 9
+```
+
+To stop a command taking any time at all, use `SuppressTurnscripts`, as described above.
+
+## Real-time timers
+
+A timer runs a script after a number of real seconds, whatever the player is doing. To add one, select "Advanced" in the tree, and click "+ Add Timer". The timer editor has:
+
+- **Start timer when the game begins**: keep this clear to start the timer from a script instead.
+- **Interval (sec)**: the number of seconds between each run.
+- **Script**: what to do each time.
+
+A timer keeps running its script after every interval until you stop it. Use "Enable timer" and "Disable timer" from the Timers category:
+
+```quest
+EnableTimer (beetimer)
+DisableTimer (beetimer)
+```
+
+Enabling a timer starts its interval again from that moment. A timer running doesn't count as a turn, so it doesn't run turn scripts.
+
+A timer runs wherever the player is. If its message only makes sense in one room, check where the player is in its script:
+
+```quest
+if (game.pov.parent = kitchen) {
+  msg ("The bee buzzes past you.")
+}
+```
+
+### A time-limited puzzle
+
+To run a script once after a number of seconds, use "Run script after a number of seconds". Here, opening a cupboard wakes a hungry alien, and the player has ten seconds to deal with it. On the cupboard's _Container_ tab, add this to "After opening the object":
+
+```quest
+msg ("A hungry alien wakes up and stares at you.")
+SetTimeoutID (10, "alienattack") {
+  if (ListContains(ScopeVisible(), alien)) {
+    msg ("The alien leaps at you. It really was very hungry.")
+    finish
+  }
+}
+```
+
+Then give the player a way to win:
+
+1. On the flame thrower's _Use/Give_ tab, find "Use this on (other object)".
+2. Add a script for the alien that shows a message and removes the alien with `RemoveObject (alien)`.
+
+When the ten seconds are up, the script checks whether the alien is still there, so a player who got rid of it, or ran away, survives.
+
+Like `SetTurnTimeoutID`, `SetTimeoutID` gives a name to the timer that it makes:
+
+- To cancel the timer before it runs, use `CancelTimeout ("alienattack")`. In the Timers category, this is "Cancel a timeout set up with a name".
+- To check whether it's still waiting, use `GetTimer("alienattack") <> null`.
+- If you set it up again with the same name, the new timer replaces the old one, and the count starts again.
+
+`SetTimeout` does the same, but without a name.
+
+Think twice before using real time for a puzzle like this. Players who read slowly, use a screen reader or step away from the keyboard can lose through no fault of their own. The same puzzle with `SetTurnTimeout (3)`, which gives three turns to act, is just as tense, and fairer.
+
+## See also
+
+- [Turns and timers](/tutorial/turns-and-timers) - the tutorial's step-by-step introduction
+- [Change scripts](/reference/attributes/change-scripts) - run a script whenever an attribute changes, rather than checking every turn
+- [When scripts run](/understanding/when-scripts-run)

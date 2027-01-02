@@ -1,0 +1,49 @@
+<asl version="600">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="preventleavingtest"/>
+  <object name="hall">
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+    <exit alias="north" to="kitchen">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+  <object name="kitchen">
+    <exit alias="south" to="hall">
+      <inherit name="southdirection" />
+    </exit>
+  </object>
+  <command name="tieup" pattern="tie up">
+    PreventPlayerLeaving ("You're tied to the chair.")
+  </command>
+  <command name="tieupdefault" pattern="tie up default">
+    PreventPlayerLeaving ("")
+  </command>
+  <command name="untie" pattern="untie">
+    AllowPlayerLeaving ()
+  </command>
+
+  <walkthrough name="verify">
+    <steps>
+      <![CDATA[
+      tie up
+      assert:player.notallowedtoexit = "You're tied to the chair."
+      north
+      assert:player.parent = hall
+      untie
+      assert:player.notallowedtoexit = null
+      north
+      assert:player.parent = kitchen
+      tie up default
+      assert:Instr(player.notallowedtoexit, "go anywhere right now") > 0
+      south
+      assert:player.parent = kitchen
+      untie
+      south
+      assert:player.parent = hall
+      ]]>
+    </steps>
+  </walkthrough>
+</asl>

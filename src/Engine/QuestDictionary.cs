@@ -365,6 +365,12 @@ public class QuestDictionary<T> : IDictionary<string, T>, IDictionary, IMutableF
     public void Add(object key, object? value, int index)
     {
         CheckNotLocked();
+        if (value is not T && !(value == null && default(T) == null))
+        {
+            throw new Exception(
+                $"Cannot add {Functions.ExpressionOwner.DescribeValue(value)} to a dictionary of type {WorldModel.ConvertTypeToTypeName(typeof(QuestDictionary<T>))}");
+        }
+
         try
         {
             _dictionary.Insert(index, (string) key, (T) value!);

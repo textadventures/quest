@@ -1,14 +1,27 @@
+<script lang="ts" module>
+    type SortColumn = "name" | "value" | "source";
+
+    // Shared by every AttributesEditor, and kept while the editor is open, so
+    // a sort chosen on one element is still on for the next, as in the old editor
+    const sortState = $state<{ column: SortColumn | null; descending: boolean }>({ column: null, descending: false });
+
+    const sortCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+</script>
+
 <script lang="ts">
     import type { Snippet } from "svelte";
     import { fullAttributeData, selectedKey, removeAttribute, addInheritedType, removeInheritedType, getTypeNames, setAttribute, setObjectReference, changeAttributeType, setPatternAttribute, getObjectNames, listAttributeFocus } from "#lib/editor-store.js";
     import type { AttributeDataItem } from "#lib/types.js";
     import { Switch } from "@skeletonlabs/skeleton-svelte";
     import X from "@lucide/svelte/icons/x";
+    import ArrowUp from "@lucide/svelte/icons/arrow-up";
+    import ArrowDown from "@lucide/svelte/icons/arrow-down";
     import ScriptEditor from "./ScriptEditor.svelte";
     import ListEditor from "./ListEditor.svelte";
     import DictionaryEditor from "./DictionaryEditor.svelte";
     import ScriptDictionaryEditor from "./ScriptDictionaryEditor.svelte";
     import { t } from "#lib/i18n/index.js";
+    import { attributesPanelWidth, MIN_LIST_WIDTH } from "#lib/split-panel.svelte.js";
 
     // Some elements (e.g. the game element's "Status attributes" string
     // dictionary) have other controls alongside the "attributes" control on
@@ -102,30 +115,9 @@
         objectNames = getObjectNames() ?? [];
     });
 
-    // Resizable splitter (pointer events, not mouse — same pattern as
-    // routes/edit/+page.svelte's handleSplitterPointerDown, so iPad-width
-    // touch devices can drag it too)
-    let panelWidth = $state(360);
-
+    // Resizable splitter (shared with VerbsEditor), its width remembered
     function onSplitterPointerDown(e: PointerEvent) {
-        e.preventDefault();
-        const startX = e.clientX;
-        const startWidth = panelWidth;
-        document.body.style.cursor = "col-resize";
-        document.body.style.userSelect = "none";
-
-        function onMove(moveEvent: PointerEvent) {
-            const next = startWidth + (startX - moveEvent.clientX);
-            panelWidth = Math.max(180, Math.min(900, next));
-        }
-        function onUp() {
-            document.removeEventListener("pointermove", onMove);
-            document.removeEventListener("pointerup", onUp);
-            document.body.style.cursor = "";
-            document.body.style.userSelect = "";
-        }
-        document.addEventListener("pointermove", onMove);
-        document.addEventListener("pointerup", onUp);
+        if (panelEl) attributesPanelWidth.drag(e, panelEl);
     }
 
     // Scroll the (possibly stacked-below) assignment panel into view whenever
@@ -161,6 +153,60 @@
 
     let attrTbodyEl = $state<HTMLTableSectionElement | null>(null);
 
+    // Clicking a column header sorts by it: ascending, then descending, then
+    // back to the engine's own order. The state lives at module level (see
+    // the module script above) so it survives selecting another element,
+    // which resets PropertyEditor to its first tab and unmounts this editor.
+    function onSortHeaderClick(column: SortColumn) {
+        if (sortState.column !== column) {
+            sortState.column = column;
+            sortState.descending = false;
+        } else if (!sortState.descending) {
+            sortState.descending = true;
+        } else {
+            sortState.column = null;
+            sortState.descending = false;
+        }
+    }
+
+    function ariaSort(column: SortColumn): "ascending" | "descending" | "none" {
+        if (sortState.column !== column) return "none";
+        return sortState.descending ? "descending" : "ascending";
+    }
+
+    function sortText(attr: AttributeDataItem, column: SortColumn): string {
+        if (column === "name") return attr.name;
+        if (column === "source") return attr.source;
+        return displayValue(attr);
+    }
+
+    // The sorted order of attribute names. It is worked out again only when
+    // the sort, the element or the set of attributes changes, not when a value
+    // does: otherwise editing a value while sorted by Value moves its row as
+    // the field commits on blur, and the click that blurred it lands on
+    // whichever row has moved under the pointer. Plain (not $state) on
+    // purpose: it is a cache that the derived below fills in.
+    let sortOrderCache: { key: string; names: string[] } | null = null;
+
+    let sortedAttributes = $derived.by(() => {
+        const attrs = $fullAttributeData?.attributes ?? [];
+        const column = sortState.column;
+        if (!column) return attrs;
+        const descending = sortState.descending;
+        const key = [column, descending, $selectedKey, ...attrs.map(a => a.name)].join("\0");
+        if (sortOrderCache?.key !== key) {
+            const direction = descending ? -1 : 1;
+            // Work out each row's sort text once, not in every comparison
+            const keyed = attrs.map(a => ({ name: a.name, text: sortText(a, column) }));
+            // Ties fall back to the name, so rows with equal values keep a stable order
+            keyed.sort((a, b) =>
+                direction * (sortCollator.compare(a.text, b.text) || sortCollator.compare(a.name, b.name)));
+            sortOrderCache = { key, names: keyed.map(k => k.name) };
+        }
+        const byName = new Map(attrs.map(a => [a.name, a]));
+        return sortOrderCache.names.map(name => byName.get(name)).filter(a => a !== undefined);
+    });
+
     function onSelectAttribute(attr: AttributeDataItem) {
         selectedAttrName = attr.name;
     }
@@ -172,7 +218,7 @@
     }
 
     function onAttrRowKeydown(e: KeyboardEvent, attr: AttributeDataItem) {
-        const attrs = $fullAttributeData?.attributes ?? [];
+        const attrs = sortedAttributes;
         const idx = attrs.findIndex(a => a.name === attr.name);
         if (e.key === "ArrowDown") {
             e.preventDefault();
@@ -315,6 +361,25 @@
 
 </script>
 
+{#snippet sortHeader(column: SortColumn, label: string, extraClass: string)}
+    <th class="{extraClass} text-left py-0 px-0 font-medium" aria-sort={ariaSort(column)}>
+        <button
+            type="button"
+            class="w-full flex items-center gap-1 py-1 px-3 text-left hover:text-surface-950-50"
+            onclick={() => onSortHeaderClick(column)}
+        >
+            <span>{label}</span>
+            {#if sortState.column === column}
+                {#if sortState.descending}
+                    <ArrowDown size={12} aria-hidden="true" />
+                {:else}
+                    <ArrowUp size={12} aria-hidden="true" />
+                {/if}
+            {/if}
+        </button>
+    </th>
+{/snippet}
+
 <div class="flex flex-col flex-1 min-h-0 text-xs">
     <!-- Attributes section: split pane. Stacks list-above-panel below the
          @2xl container breakpoint (the properties pane's own width, not the
@@ -402,16 +467,16 @@
                 <table class="w-full">
                     <thead class="sticky top-0 bg-surface-50-950 z-10">
                         <tr class="text-surface-600-400 border-b border-surface-200-800">
-                            <th class="text-left py-1 px-3 font-medium">{t("addElementModal.nameLabel")}</th>
-                            <th class="text-left py-1 px-3 font-medium">{t("propertyEditor.valueFallback")}</th>
-                            <th class="hidden @lg:table-cell text-left py-1 px-3 font-medium">{t("attributesEditor.sourceColumn")}</th>
+                            {@render sortHeader("name", t("addElementModal.nameLabel"), "")}
+                            {@render sortHeader("value", t("propertyEditor.valueFallback"), "")}
+                            {@render sortHeader("source", t("attributesEditor.sourceColumn"), "hidden @lg:table-cell")}
                             <th class="w-6"></th>
                         </tr>
                     </thead>
                     <tbody bind:this={attrTbodyEl}>
-                        {#each $fullAttributeData?.attributes ?? [] as attr (attr.name)}
-                            {@const dimmed = attr.isInherited || attr.isDefaultType}
-                            {@const isSelected = selectedAttrName === attr.name}
+                        {#each sortedAttributes as attr (attr.name)}
+                            {const dimmed = $derived(attr.isInherited || attr.isDefaultType);}
+                            {const isSelected = $derived(selectedAttrName === attr.name);}
                             <tr
                                 class="border-b border-surface-100-900 cursor-pointer outline-none
                                     focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500
@@ -449,7 +514,7 @@
              breakpoint, where there's a row to drag between) -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
-            class="hidden @2xl:block w-1 flex-shrink-0 cursor-col-resize bg-surface-200-800 hover:bg-primary-400 transition-colors"
+            class="hidden @2xl:block w-1 flex-shrink-0 cursor-col-resize touch-none bg-surface-200-800 hover:bg-primary-400 transition-colors"
             onpointerdown={onSplitterPointerDown}
         ></div>
 
@@ -463,11 +528,8 @@
              space up front. -->
         <div
             bind:this={panelEl}
-            class="w-full @2xl:w-[var(--panel-width)] @2xl:flex-shrink-0 @2xl:min-h-0 flex flex-col overflow-hidden"
-            class:flex-1={!!selectedAttr}
-            class:min-h-0={!!selectedAttr}
-            class:flex-shrink-0={!selectedAttr}
-            style="--panel-width: {panelWidth}px"
+            class={["w-full @2xl:w-[var(--panel-width)] @2xl:max-w-[calc(100%_-_var(--min-list-width))] @2xl:flex-shrink-0 @2xl:min-h-0 flex flex-col overflow-hidden", selectedAttr ? "flex-1 min-h-0" : "flex-shrink-0"]}
+            style="--panel-width: {attributesPanelWidth.current}px; --min-list-width: {MIN_LIST_WIDTH}px"
         >
             <div class="px-3 py-1.5 border-b border-surface-100-900 font-semibold text-surface-600-400 uppercase tracking-wide flex-shrink-0 flex items-center justify-between">
                 <span>{t("attributesEditor.assignmentHeader")}</span>
@@ -482,7 +544,7 @@
                 {/if}
             </div>
             {#if selectedAttr}
-                {@const attr = selectedAttr}
+                {const attr = $derived(selectedAttr);}
                 <div class="p-3 flex flex-col gap-2 overflow-y-auto flex-1 min-h-0">
                     <div class="font-medium text-surface-700-300 truncate flex-shrink-0" title={attr.name}>{attr.name}</div>
 
@@ -521,9 +583,7 @@
 
                     <!-- Value editor -->
                     <div
-                        class="flex flex-col gap-1"
-                        class:flex-1={attr.type === "string" || attr.type === "simplepattern"}
-                        class:min-h-0={attr.type === "string" || attr.type === "simplepattern"}
+                        class={["flex flex-col gap-1", (attr.type === "string" || attr.type === "simplepattern") && "flex-1 min-h-0"]}
                     >
                         <span class="text-surface-600-400 uppercase tracking-wide text-xs flex-shrink-0">{t("propertyEditor.valueFallback")}</span>
                         {#if attr.type === "null"}

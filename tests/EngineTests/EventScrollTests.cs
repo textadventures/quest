@@ -41,7 +41,7 @@ public class EventScrollTests
     private static List<string> ScrollCalls(GameDriver driver) =>
         driver.PlayerMock.Invocations
             .Where(i => i.Method.Name == nameof(IPlayer.RunScriptAsync))
-            .Select(i => (string)i.Arguments[0])
+            .Select(i => (string)i.Arguments[0]!)
             .Where(fn => fn is "scrollToEnd" or "markScrollPosition")
             .ToList();
 

@@ -82,11 +82,31 @@ internal class TimerRunner
             {
                 Debug.Print("     - TRIGGER");
                 scripts.Add(timer, timer.Fields[FieldDefinitions.Script]!);
-                timer.Fields[FieldDefinitions.Trigger] += timer.Fields[FieldDefinitions.Interval];
+                timer.Fields[FieldDefinitions.Trigger] = NextTrigger(timer);
             }
         }
 
         return scripts;
+    }
+
+    // The first trigger after the current time, keeping to the timer's interval. A timer that
+    // fell behind (a long gap between ticks) runs once and catches up, rather than running on
+    // every tick until it has made up the lost intervals.
+    private int NextTrigger(Element timer)
+    {
+        int interval = timer.Fields[FieldDefinitions.Interval];
+        if (interval < 1)
+        {
+            interval = 1;
+        }
+
+        int trigger = timer.Fields[FieldDefinitions.Trigger] + interval;
+        if (trigger <= TimeElapsed)
+        {
+            trigger += ((TimeElapsed - trigger) / interval + 1) * interval;
+        }
+
+        return trigger;
     }
 
     public int GetTimeUntilNextTimerRuns()
@@ -108,6 +128,8 @@ internal class TimerRunner
             return 0;
         }
 
-        return nextTrigger - TimeElapsed;
+        // 0 tells the host there's no timer to wait for, so a timer that's due now asks for the
+        // next tick rather than stopping the clock.
+        return Math.Max(1, nextTrigger - TimeElapsed);
     }
 }

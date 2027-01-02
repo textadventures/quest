@@ -6,14 +6,15 @@
   "scripts": {
     "build": "tailwindcss -i styles/chrome.css -o wwwroot/chrome.css --minify && node scripts/scope-css.mjs wwwroot/chrome.css && node scripts/build-icons.mjs && node scripts/inject-version.mjs && npm run build:v2 && npm run build:qv7",
     "build:v2": "tsc -p ui-v2 && node ui-v2/build.mjs",
-    "build:qv7": "node scripts/build-qv7.mjs"
+    "build:qv7": "node scripts/build-qv7.mjs",
+    "test:v2": "node --test \"ui-v2/test/*.test.mjs\""
   },
   "devDependencies": {
-    "@skeletonlabs/skeleton": "^5.0.6",
+    "@skeletonlabs/skeleton": "^5.0.7",
     "@tailwindcss/cli": "^4.3.5",
     "esbuild": "0.28.2",
-    "lucide-static": "^1.77.0",
+    "lucide-static": "^1.96.0",
     "tailwindcss": "^4.2.4",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   }
 }

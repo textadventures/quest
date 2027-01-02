@@ -2,28 +2,40 @@
     // A font setting on the Appearance tab (a "font" control): the game's text font, or its
     // interface font. A list of fonts each shown in its own font: the game's own (added with the
     // Fonts dialog), the ones built into the player and the ones most computers have. Add fonts…
-    // under the game's own opens the Fonts dialog. Custom… is for typing a CSS font-family list,
+    // under the game's own opens the Fonts dialog. The interface font can also be the text font
+    // (TEXT_FONT), so it changes with it. Custom… is for typing a CSS font-family list,
     // and a setting that's none of those shows as one. See lib/fonts.ts.
     import { tick } from "svelte";
     import ChevronDown from "@lucide/svelte/icons/chevron-down";
     import Check from "@lucide/svelte/icons/check";
     import Plus from "@lucide/svelte/icons/plus";
-    import { BUILT_IN_FONTS, SYSTEM_FONTS, findFont, firstFamily, fontsDialogOpen, type FontChoice, type GameFont } from "#lib/fonts.js";
+    import { BUILT_IN_FONTS, SYSTEM_FONTS, SYSTEM_UI_FONT, TEXT_FONT, findFont, firstFamily, fontsDialogOpen, isTextFont, type FontChoice, type GameFont } from "#lib/fonts.js";
     import { t } from "#lib/i18n/index.js";
     import "#lib/builtin-fonts.js";
 
-    let { value, fonts, allowDefault = false, label, onchange }: {
+    // A CSS font-family list, the same in every language
+    const CUSTOM_FONT_EXAMPLE = "'My Font', Georgia, serif";
+
+    let { value, fonts, allowDefault = false, defaultLabel, defaultFont = SYSTEM_UI_FONT, textLabel, textFont = "inherit", label, onchange }: {
         value: string;
         // The game's own fonts
         fonts: GameFont[];
         // Whether there's a Default choice, which empties the setting (the interface font)
         allowDefault?: boolean;
+        // What the Default choice is called, saying what it means ("System font")
+        defaultLabel?: string;
+        // The font the Default choice means, which it's shown in
+        defaultFont?: string;
+        // What the choice of the game's text font is called, for a setting that has one (the
+        // interface font)
+        textLabel?: string;
+        // The game's text font, which that choice is shown in
+        textFont?: string;
         // The control's caption, for the list's name
         label: string;
         onchange: (value: string) => void;
     } = $props();
 
-    const DEFAULT_UI_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     const id = `font-picker-${Math.random().toString(36).slice(2)}`;
 
     interface Option {
@@ -38,10 +50,22 @@
     }
     interface Group { heading: string | null; options: Option[] }
 
-    const choice = (prefix: string) => (f: FontChoice): Option => ({ key: `${prefix}:${f.stack}`, label: f.family, stack: f.stack, font: f.stack });
+    const fontName = (f: FontChoice) => f.labelKey ? t(f.labelKey) : f.family;
+    const choice = (prefix: string) => (f: FontChoice): Option => ({ key: `${prefix}:${f.stack}`, label: fontName(f), stack: f.stack, font: f.stack });
+    const normalised = (stack: string) => stack.replace(/"/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
+    const sameFont = (a: string, b: string) => normalised(a) === normalised(b);
+    let defaultName = $derived(defaultLabel || t("fontPicker.default"));
+    // A listed font the Default choice already is (the system font, for the interface font) is
+    // left out, unless it's the setting
+    const notDefault = (f: FontChoice) => !allowDefault || !sameFont(f.stack, defaultFont) || sameFont(f.stack, value);
 
+    let firstOptions = $derived<Option[]>([
+        ...(allowDefault ? [{ key: "default", label: defaultName, stack: "", font: defaultFont }] : []),
+        ...(textLabel ? [{ key: "text", label: textLabel, stack: TEXT_FONT, font: textFont }] : []),
+    ]);
+    let isText = $derived(!!textLabel && isTextFont(value));
     let groups = $derived<Group[]>([
-        ...(allowDefault ? [{ heading: null, options: [{ key: "default", label: t("fontPicker.default"), stack: "", font: DEFAULT_UI_FONT }] }] : []),
+        ...(firstOptions.length ? [{ heading: null, options: firstOptions }] : []),
         {
             heading: t("fontPicker.gameFonts"),
             options: [
@@ -50,7 +74,7 @@
             ],
         },
         { heading: t("fontPicker.builtIn"), options: BUILT_IN_FONTS.map(choice("builtin")) },
-        { heading: t("fontPicker.system"), options: SYSTEM_FONTS.map(choice("system")) },
+        { heading: t("fontPicker.system"), options: SYSTEM_FONTS.filter(notDefault).map(choice("system")) },
         { heading: null, options: [{ key: "custom", label: t("fontPicker.custom"), stack: null, font: "inherit" }] },
     ]);
     let options = $derived(groups.flatMap(g => g.options));
@@ -58,16 +82,17 @@
     let found = $derived(value.trim() ? findFont(value, fonts) : null);
     // Typing a font list in, chosen with Custom… or because the setting is none of the fonts here
     let customChosen = $state(false);
-    let custom = $derived(customChosen || (value.trim() !== "" && !found) || (value.trim() === "" && !allowDefault));
+    let custom = $derived(customChosen || (value.trim() !== "" && !found && !isText) || (value.trim() === "" && !allowDefault));
     let selectedKey = $derived(
         custom ? "custom"
             : !value.trim() ? "default"
+            : isText ? "text"
             : options.find(o => o.stack !== null && o.stack.trim() === value.trim())?.key
                 ?? options.find(o => o.stack && firstFamily(o.stack).toLowerCase() === firstFamily(value).toLowerCase())?.key
                 ?? "custom");
 
-    let shownLabel = $derived(custom ? t("fontPicker.customLabel") : !value.trim() ? t("fontPicker.default") : found?.font.family ?? value);
-    let shownFont = $derived(custom ? "inherit" : !value.trim() ? DEFAULT_UI_FONT : value);
+    let shownLabel = $derived(custom ? t("fontPicker.customLabel") : !value.trim() ? defaultName : isText ? textLabel! : found ? fontName(found.font) : value);
+    let shownFont = $derived(custom ? "inherit" : !value.trim() ? defaultFont : isText ? textFont : value);
 
     let open = $state(false);
     let active = $state(0);
@@ -174,7 +199,7 @@
             type="text"
             class="input text-xs py-0.5 px-1.5 font-picker-custom"
             aria-label={t("fontPicker.customInput", { label })}
-            placeholder="'My Font', Georgia, serif"
+            placeholder={CUSTOM_FONT_EXAMPLE}
             value={value}
             data-font-picker-custom
             onchange={(e) => onchange((e.target as HTMLInputElement).value.trim())}
@@ -198,14 +223,13 @@
                     <div class="font-picker-divider" role="presentation"></div>
                 {/if}
                 {#each group.options as option (option.key)}
-                    {@const index = options.indexOf(option)}
+                    {const index = $derived(options.indexOf(option));}
                     <div
                         id={`${id}-${index}`}
                         role="option"
                         tabindex="-1"
                         aria-selected={option.key === selectedKey}
-                        class="font-picker-option"
-                        class:active={index === active}
+                        class={["font-picker-option", { active: index === active }]}
                         data-index={index}
                         data-font-option={option.label}
                         onclick={(e) => {

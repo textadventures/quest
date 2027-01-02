@@ -55,25 +55,36 @@ public static partial class Utility
 
     public static string GetScript(string script, out string? afterScript)
     {
-        afterScript = null;
-        var obscuredScript = ObscureStrings(script);
-        var bracePos = obscuredScript.IndexOf('{');
-        var crlfPos = obscuredScript.IndexOf('\n');
-        var commentPos = obscuredScript.IndexOf("//", StringComparison.Ordinal);
+        var result = GetScript(script, ObscureStrings(script), 0, out var afterStart);
+        afterScript = afterStart < 0 ? null : script[afterStart..];
+        return result;
+    }
+
+    // The first script in script[start..], given the whole script with its strings obscured
+    // (ObscureStrings), and where the rest of it starts, or -1 if there's no more. ScriptFactory
+    // walks a script one line or block at a time this way: obscuring what was left on every step
+    // made loading a long script quadratic in its length. Obscuring the whole script once gives
+    // the same answer for every step, since each step ends outside any string.
+    internal static string GetScript(string script, string obscuredScript, int start, out int afterStart)
+    {
+        afterStart = -1;
+        var bracePos = obscuredScript.IndexOf('{', start);
+        var crlfPos = obscuredScript.IndexOf('\n', start);
+        var commentPos = obscuredScript.IndexOf("//", start, StringComparison.Ordinal);
         if (crlfPos == -1)
         {
-            return script;
+            return start == 0 ? script : script[start..];
         }
 
         if (bracePos == -1 || crlfPos < bracePos || (commentPos != -1 && commentPos < bracePos && commentPos < crlfPos))
         {
-            afterScript = script[(crlfPos + 1)..];
-            return script[..crlfPos];
+            afterStart = crlfPos + 1;
+            return script[start..crlfPos];
         }
 
-        var beforeBrace = script[..bracePos];
+        var beforeBrace = script[start..bracePos];
         // Never null here, as the script is known to contain a '{'
-        var insideBraces = GetParameterInt(script, '{', '}', out afterScript)!;
+        var insideBraces = GetParameterInt(script, obscuredScript, start, '{', '}', out afterStart)!;
 
         string result;
 
@@ -92,9 +103,18 @@ public static partial class Utility
 
     private static string? GetParameterInt(string text, char open, char close, out string? afterParameter)
     {
-        afterParameter = null;
-        var obscuredText = ObscureStrings(text);
-        var start = obscuredText.IndexOf(open);
+        var result = GetParameterInt(text, ObscureStrings(text), 0, open, close, out var afterStart);
+        afterParameter = result == null ? null : text[afterStart..];
+        return result;
+    }
+
+    // What's between the first open bracket in text[from..] and its matching close, given the
+    // whole text with its strings obscured, and where the text after the close starts.
+    private static string? GetParameterInt(string text, string obscuredText, int from, char open, char close,
+        out int afterStart)
+    {
+        afterStart = -1;
+        var start = obscuredText.IndexOf(open, from);
         if (start == -1)
         {
             return null;
@@ -148,7 +168,7 @@ public static partial class Utility
             throw new ScriptParseException("missingBracket", ("bracket", close));
         }
 
-        afterParameter = text[(pos + 1)..];
+        afterStart = pos + 1;
         return text.Substring(start + 1, pos - start - 1);
     }
 
@@ -460,31 +480,44 @@ public static partial class Utility
 
     public static string ObscureStrings(string input)
     {
-        var sections = SplitQuotes(input);
-        var result = new StringBuilder();
-
-        var insideQuote = false;
-        for (var i = 0; i <= sections.Length - 1; i++)
+        // Without a quote there's nothing to obscure (a backslash only matters before one).
+        if (!input.Contains('"'))
         {
-            var section = sections[i];
-            if (insideQuote)
-            {
-                result.Append(new string('-', section.Length));
-            }
-            else
-            {
-                result.Append(section);
-            }
-
-            if (i < sections.Length - 1)
-            {
-                result.Append('"');
-            }
-
-            insideQuote = !insideQuote;
+            return input;
         }
 
-        return result.ToString();
+        // Each character inside a string becomes '-', quotes included as they were split by
+        // SplitQuotes: a backslash escapes the character after it, inside a string or out.
+        return string.Create(input.Length, input, static (result, input) =>
+        {
+            var insideQuote = false;
+            var escaped = false;
+            for (var i = 0; i < input.Length; i++)
+            {
+                var c = input[i];
+                if (escaped)
+                {
+                    escaped = false;
+                }
+                else if (c == '\\')
+                {
+                    escaped = true;
+                }
+                else if (c == '"')
+                {
+                    insideQuote = !insideQuote;
+                    result[i] = '"';
+                    continue;
+                }
+
+                result[i] = insideQuote ? '-' : c;
+            }
+
+            if (insideQuote)
+            {
+                throw new MismatchingQuotesException(input);
+            }
+        });
     }
 
     public static bool IsRegexMatch(string regexPattern, string input)

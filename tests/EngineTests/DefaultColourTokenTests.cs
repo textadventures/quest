@@ -13,23 +13,23 @@ public class DefaultColourTokenTests
     private static Dictionary<string, string> Tokens(GameDriver driver) =>
         driver.PlayerMock.Invocations
             .Where(i => i.Method.Name == nameof(IPlayer.RunScriptAsync)
-                        && (string)i.Arguments[0] == "QuestUI.setTokens")
-            .SelectMany(i => (IDictionary<string, string>)((object[])i.Arguments[1])[0])
+                        && (string)i.Arguments[0]! == "QuestUI.setTokens")
+            .SelectMany(i => (IDictionary<string, string>)((object[])i.Arguments[1]!)[0])
             .GroupBy(pair => pair.Key)
             .ToDictionary(group => group.Key, group => group.Last().Value);
 
     private static string LastCommandBarStyle(GameDriver driver) =>
         driver.PlayerMock.Invocations
             .Where(i => i.Method.Name == nameof(IPlayer.RunScriptAsync)
-                        && (string)i.Arguments[0] == "QuestUI.setCommandBarStyle")
-            .Select(i => (string)((object[])i.Arguments[1])[0])
+                        && (string)i.Arguments[0]! == "QuestUI.setCommandBarStyle")
+            .Select(i => (string)((object[])i.Arguments[1]!)[0])
             .Last();
 
     private static string LastLineContaining(GameDriver driver, string text) =>
         driver.PlayerMock.Invocations
             .Where(i => i.Method.Name == nameof(IPlayer.RunScriptAsync)
-                        && (string)i.Arguments[0] == "QuestUI.addText")
-            .Select(i => (string)((object[])i.Arguments[1])[0])
+                        && (string)i.Arguments[0]! == "QuestUI.addText")
+            .Select(i => (string)((object[])i.Arguments[1]!)[0])
             .Last(html => html.Contains(text));
 
     private static readonly string[] ColourTokens =

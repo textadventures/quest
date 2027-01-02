@@ -117,13 +117,35 @@ public class MultiScript : ScriptBase, IScriptParent, IMultiScript
 
     public override async Task ExecuteAsync(Context c)
     {
-        foreach (var script in _scripts)
+        // The statement this block belongs to (an 'if', a 'while'), which is running again once
+        // the block is done: its condition can call a function too.
+        var outer = c.CurrentStatement;
+        try
         {
-            await script.ExecuteAsync(c);
-            if (c.IsReturned)
+            foreach (var script in _scripts)
             {
-                break;
+                c.CurrentStatement = script;
+                try
+                {
+                    await script.ExecuteAsync(c);
+                }
+                catch (Exception ex)
+                {
+                    // The innermost statement is the one that failed: a nested block's MultiScript
+                    // gets here first, and the ones around it leave its statement in place.
+                    RuntimeError.NoteStatement(ex, script);
+                    throw;
+                }
+
+                if (c.IsReturned)
+                {
+                    break;
+                }
             }
+        }
+        finally
+        {
+            c.CurrentStatement = outer;
         }
     }
 
@@ -179,6 +201,12 @@ public class MultiScript : ScriptBase, IScriptParent, IMultiScript
         // drops that line from the result. Collect those too, so e.g. pasting one valid command
         // plus one garbled trailing fragment fails the whole load instead of quietly keeping only
         // the part it understood.
+        //
+        // lazy: false only covers the script as a whole: each command, and each block nested in
+        // it, follows the factory, so the factory parses eagerly too while this runs (Eager).
+        // Otherwise a command whose arguments are wrong, such as msg ("a", "b"), would become an
+        // "@failed" script once this had stopped listening (#3432). That includes a line that was
+        // already "@failed" in the loaded game: an edit to its script is refused until it's fixed.
         var errors = new List<string>();
         void OnError(object? sender, ScriptFactory.AddErrorEventArgs e) => errors.Add(e.Error);
 
@@ -186,6 +214,7 @@ public class MultiScript : ScriptBase, IScriptParent, IMultiScript
         IMultiScript newScript;
         try
         {
+            using var eager = ScriptFactory.Eager();
             newScript = (IMultiScript) ScriptFactory.CreateScript(code, new ScriptContext(_worldModel), false, false);
         }
         finally

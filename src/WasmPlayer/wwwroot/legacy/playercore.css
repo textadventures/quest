@@ -363,6 +363,8 @@ body.qv-gamebook #divOutput .qv-gamebook-choice {
 div.jjmenu {
     font-size: 12px;
     position: absolute;
+    /* Above #sidebar, so the menu of an object link in a pane isn't under the panes */
+    z-index: 1001;
     background: #fffef0;
     border-bottom: 2px solid gray;
     border-right: 1px solid gray;

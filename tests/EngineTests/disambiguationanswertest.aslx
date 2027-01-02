@@ -1,0 +1,98 @@
+<asl version="620">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="disambiguationanswertest"/>
+  <command name="authormenu">
+    <pattern>authormenu</pattern>
+    <script>
+      ShowMenu ("Where?", Split("Behind the curtain;Under the rug", ";"), true) {
+        msg ("author menu: " + result)
+      }
+    </script>
+  </command>
+  <function name="ReplaceMenu" parameters="param">
+    idols = NewObjectList()
+    list add (idols, smallidol)
+    list add (idols, largeidol)
+    ShowMenu ("Which idol?", idols, true) {
+      msg ("author menu: " + result)
+    }
+  </function>
+  <function name="CloseMenu" parameters="param">
+    ClearMenu
+  </function>
+  <command name="join">
+    <pattern>join #object1# to #object2#</pattern>
+    <script>
+      msg ("joined " + object1.name + " to " + object2.name)
+    </script>
+  </command>
+  <turnscript name="turns">
+    <enabled />
+    <script>
+      msg ("turn script ran")
+    </script>
+  </turnscript>
+  <object name="hall">
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+    <object name="barker">
+      <alias>Ronnie Barker</alias>
+      <alt type="stringlist"><value>corner shop owner</value></alt>
+      <look>You see the shop owner.</look>
+    </object>
+    <object name="corbett">
+      <alias>Ronnie Corbett</alias>
+      <alt type="stringlist"><value>comedian</value></alt>
+      <look>You see the comedian.</look>
+    </object>
+    <object name="northdoor">
+      <alias>north door</alias>
+      <look>You see the north door.</look>
+    </object>
+    <object name="southdoor">
+      <alias>south door</alias>
+      <look>You see the south door.</look>
+    </object>
+    <object name="bluegreen">
+      <alias>blue-green key</alias>
+      <look>You see the blue-green key.</look>
+    </object>
+    <object name="red">
+      <alias>red key</alias>
+      <look>You see the red key.</look>
+    </object>
+    <object name="darkred">
+      <alias>dark red key</alias>
+      <alt type="stringlist"><value>crimson</value></alt>
+      <look>You see the dark red key.</look>
+    </object>
+    <object name="crimson">
+      <alias>pale crimson key</alias>
+      <look>You see the pale crimson key.</look>
+    </object>
+    <object name="smith">
+      <alias>Smith, John</alias>
+      <alt type="stringlist"><value>person</value></alt>
+      <look>You see Smith.</look>
+    </object>
+    <object name="watson">
+      <alias>Dr. Watson (old)</alias>
+      <alt type="stringlist"><value>person</value></alt>
+      <look>You see Watson.</look>
+    </object>
+    <exit alias="north" to="yard">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+  <object name="yard" />
+  <object name="shop">
+    <object name="smallidol">
+      <alias>small idol</alias>
+    </object>
+    <object name="largeidol">
+      <alias>large idol</alias>
+    </object>
+  </object>
+</asl>

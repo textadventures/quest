@@ -3,9 +3,14 @@ title: Scope
 description: Control which objects a command can find - backdrop scenery present in every room, commands that reach into another room, and objects the player can see but not touch
 ---
 
-When the player types LOOK AT WALL, Quest Viva has to work out which object "wall" means. The set of objects it is willing to consider is that command's **scope**. By default it is everything the player can see in the room they are in, plus everything they are carrying. Anything else gets "I can't see that."
+When the player types LOOK AT WALL, Quest Viva has to work out which object "wall" means. The objects that it will consider are that command's **scope**. By default, this is everything that the player can see in their room, plus everything that they're carrying. For anything else, the player gets "I can't see that."
 
-That default is right most of the time, and wrong in some familiar situations: walls and a sky that belong in every room, a barmaid behind a counter you have modelled as a separate room, spells that live in a spellbook, stock in a shop's back room.
+That default is right most of the time, but not always. For example, you might have:
+
+- walls and a sky that belong in every room
+- a barmaid behind a counter, which you made as a separate room
+- spells that are in a spellbook
+- things for sale in a shop's back room
 
 | You want | Use |
 |---|---|
@@ -17,20 +22,20 @@ That default is right most of the time, and wrong in some familiar situations: w
 
 ## Visible and reachable
 
-Quest Viva keeps two questions apart: can the player *see* an object, and can they *touch* it.
+Quest Viva keeps two questions apart: can the player *see* an object, and can they *touch* it?
 
-- An object is **visible** if nothing opaque stands between it and the player. The contents of an open container are visible; so are the contents of a closed container that is transparent, like a glass case.
-- An object is **reachable** if nothing closed stands in the way. The glass case's contents are visible but not reachable until it is opened.
+- An object is **visible** if nothing opaque is between it and the player. The contents of an open container are visible, and so are the contents of a closed container that's transparent, such as a glass case.
+- An object is **reachable** if nothing closed is in the way. The contents of the glass case are visible, but not reachable until the player opens it.
 
-An object whose `visible` attribute you have set to false is in neither list. Neither is anything in a dark room, apart from the player and anything flagged as a light source.
+If you set an object's `visible` attribute to false, it's neither visible nor reachable. In a dark room, the player can only see themselves, the things that they're carrying, and light sources.
 
-Scenery makes no difference here. An object marked **Scenery (do not display in room description)** on its _Setup_ tab is left out of the room description and the Places and Objects pane, but it is still in scope, which is exactly what you want for a mural the player can examine.
+Scenery makes no difference here. If you select **Scenery (do not display in room description)** on an object's _Setup_ tab, the room description and the Places and Objects pane leave it out, but it's still in scope. That's just what you want for a mural that the player can look at.
 
 ## What a command looks at by default
 
-An `#object#` in a command pattern matches anything **visible**. An `#exit#` matches the exits the player can use. That is all a command does for you: matching an object is no promise that the player can touch it.
+An `#object#` in a command pattern matches anything **visible**. An `#exit#` matches the exits that the player can use. That's all a command does for you: matching an object doesn't mean that the player can touch it.
 
-So with a pearl inside a closed glass showcase, LOOK AT PEARL works - but a command that actually moves the pearl has to check. The built-in commands do it like this, and so should yours:
+So if there's a pearl inside a closed glass showcase, LOOK AT PEARL works, but a command that actually moves the pearl has to check. The built-in commands do it like this, and yours need to as well:
 
 ```quest
 if (not ListContains(ScopeReachable(), object)) {
@@ -41,9 +46,9 @@ else {
 }
 ```
 
-`BlockingMessage` finds the thing that is in the way and produces "The showcase is not open." - or the `blockingmessage` you set on the showcase yourself.
+`BlockingMessage` finds the thing that's in the way, and gives "The showcase is not open.", or the `blockingmessage` if you've set one on the showcase.
 
-A few built-in commands narrow their scope rather than widening it:
+A few built-in commands narrow their scope:
 
 | Command | Scope |
 |---|---|
@@ -56,7 +61,7 @@ Everything else, including every verb, uses the default.
 
 ## Setting the scope on a command
 
-Select the command in the tree. On its _Command_ tab there is a box labelled **Scope ("inventory", "notheld", room name or object attribute, Blank for everywhere)**. Verbs have the same box on their _Verb_ tab. It takes one of these:
+Select the command in the tree. Its _Command_ tab has a box called **Scope ("inventory", "notheld", room name or object attribute, Blank for everywhere)**. Verbs have the same box on their _Verb_ tab. It accepts one of these values:
 
 | Value | What it matches |
 |---|---|
@@ -70,11 +75,22 @@ Select the command in the tree. On its _Command_ tab there is a box labelled **S
 | an object name | Everything inside that object, however deeply nested |
 | an attribute name | See below |
 
-If the text is not one of the keywords and not an object name, Quest Viva looks for an attribute of that name on the room the player is in, and then on the player. If the attribute holds an object, the contents of that object are used; if it holds an object list, the objects in the list are used.
+If the text isn't one of the keywords or an object's name, Quest Viva looks for an attribute with that name on the player's room:
 
-That is how you scope a spell list. Keep the spell objects in a room the player never visits, give the player an object list attribute called `knownspells` holding the ones they have learned, and give a command with the pattern `cast #object#` the scope `knownspells`. Now CAST FIREBALL works if the player knows fireball, and CAST ICEBOLT gets "I can't see that." A shop works the same way with an attribute on the room: give the shop an object attribute `stock` pointing at the storeroom, and set the BUY command's scope to `stock`.
+- If the attribute holds an object, it uses the contents of that object.
+- If the attribute holds an object list, it uses the objects in the list.
 
-Separate several values with a semicolon to combine them - `contents;storeroom` matches anything inside a container the player can see, and anything in the storeroom. Order does not matter. For a command with more than one object, give each variable its own scope, separated by a vertical bar:
+If the room doesn't have the attribute, Quest Viva looks on the player. On the player, the attribute must be an object list.
+
+That's how you can set up a list of spells:
+
+1. Keep the spell objects in a room that the player never goes to.
+2. Give the player an object list attribute called `knownspells`, with the spells that they've learned.
+3. Give a command with the pattern `cast #object#` the scope `knownspells`.
+
+Now CAST FIREBALL works if the player knows fireball, and CAST ICEBOLT gets "I can't see that." A shop works in the same way, with an attribute on the room: give the shop an object attribute `stock` that points to the storeroom, then set the BUY command's scope to `stock`.
+
+To use more than one value, put semicolons between them. For example, `contents;storeroom` matches anything in a container that the player can see, and anything in the storeroom. The order doesn't matter. For a command with more than one object, give each variable its own scope, with a vertical bar between them:
 
 ```
 object1=inventory|object2=notheld
@@ -82,7 +98,7 @@ object1=inventory|object2=notheld
 
 ### Scope is a preference, not a restriction
 
-If nothing in the scope matches what the player typed, Quest Viva tries again against everything visible. So `inventory` on WEAR means "if the player is holding a hat, mean that one rather than the hat on the floor" - it does not stop them wearing the hat on the floor. Even `none` falls back this way.
+If nothing in the scope matches what the player typed, Quest Viva tries again with everything visible. So `inventory` on WEAR means "if the player is holding a hat, use that one rather than the hat on the floor". It doesn't stop the player from wearing the hat on the floor. Even `none` falls back in this way.
 
 To refuse an object outright, test it in the command's script:
 
@@ -92,15 +108,17 @@ if (not ListContains(ScopeInventory(), object)) {
 }
 ```
 
-Be careful with `world`. It is every object in the game, ignoring darkness, containers and the `visible` attribute, so a command scoped to `world` will happily match an object you meant to keep hidden.
+Be careful with `world`. It's every object in the game, and it ignores darkness, containers and the `visible` attribute, so a command with the scope `world` will happily match an object that you meant to keep hidden.
 
 ## Objects present in every room
 
-Walls, a floor, a ceiling, the sky, the river that runs past several rooms - you do not want a copy of these in every room, but the player will still type LOOK AT WALLS. The game's backdrop scope script adds objects to every scope Quest Viva works out, wherever the player is.
+Some things are in many rooms, such as walls, a floor, a ceiling, the sky, or a river that runs past several rooms. You don't want a copy of these in every room, but the player will still type LOOK AT WALLS. The game's backdrop scope script adds objects to every scope, wherever the player is.
 
-On the game object's _Features_ tab, tick **Show advanced scripts for the game object**. That reveals the _Advanced Scripts_ tab, whose last box is **Backdrop scope script (add objects to the "items" object list variable)**.
+1. On the game object's _Features_ tab, select **Show advanced scripts for the game object**.
+2. Open the _Advanced Scripts_ tab.
+3. Find the last box, **Backdrop scope script (add objects to the "items" object list variable)**.
 
-Put the objects themselves in a room the player can never get to - call it `backdrops` - mark each one as scenery on its _Setup_ tab, and write:
+Put the objects in a room that the player can never get to, called `backdrops` for example, and make each one scenery on its _Setup_ tab. Then write:
 
 ```quest
 foreach (obj, GetDirectChildren(backdrops)) {
@@ -108,13 +126,13 @@ foreach (obj, GetDirectChildren(backdrops)) {
 }
 ```
 
-Three things to know:
+There are three things to know:
 
-- **Add to the list you were given.** `items = ListCombine(items, ...)` builds a new list and throws it away, so nothing happens and there is no error to tell you.
-- **Backdrops are never listed in a room description**, because that listing only looks at the room's own children. They do show up in the Places and Objects pane, though, so mark them as scenery unless you want "sky" in the pane in every room.
-- **This script runs several times a turn**, so keep it short.
+- **Add to the list that you're given.** `items = ListCombine(items, ...)` makes a new list and then throws it away, so nothing happens, and there's no error to tell you.
+- **A room description never lists backdrops**, because it only looks at the room's own children. The Places and Objects pane does show them, though, so make them scenery, unless you want "sky" in the pane in every room.
+- **This script runs several times each turn**, so keep it short.
 
-To vary the backdrops by place, test `room`, which holds the room whose objects are being worked out:
+To use different backdrops in different places, test `room`, which holds the room whose objects Quest Viva is working out:
 
 ```quest
 list add (items, walls)
@@ -123,9 +141,9 @@ if (GetBoolean(room, "outdoors")) {
 }
 ```
 
-Use `room` rather than `game.pov.parent`. Usually they are the same, but when a script asks what is in some other room, with `ScopeVisibleForRoom` for example, `room` is that other room.
+Use `room`, not `game.pov.parent`. Usually they're the same, but when a script asks what's in some other room, with `ScopeVisibleForRoom` for example, `room` is that other room.
 
-To add something only when another object is present, test `items` itself. It already holds every object in the room that the player can reach, apart from what they are carrying:
+To add something only when another object is there, test `items`. It already holds every object in the room that the player can reach, apart from what they're carrying:
 
 ```quest
 if (ListContains (items, car)) {
@@ -134,13 +152,25 @@ if (ListContains (items, car)) {
 }
 ```
 
-Calling a scope function such as `ScopeReachable` from inside this script does not work. Working out the scope is what runs this script in the first place, so the inner call gets the objects without any of your backdrops.
+Do not call a scope function, such as `ScopeReachable`, in this script. Working out the scope is what runs this script in the first place, so the function gives the objects without any of your backdrops.
 
 ## Scope that changes as the game goes on
 
-For anything the Scope field cannot express - scope that depends on which room the player is in, or on what they have done - add a `changecommandscope` script. There is no control for it, so add it on the _Attributes_ tab of the command, the room or the game object: **Add attribute...**, name it `changecommandscope`, and set its type to **Script**.
+If the Scope field can't do what you need, for example if the scope depends on the player's room, or on what the player has done, add a `changecommandscope` script. There's no control for it, so add it on the _Attributes_ tab of the command, the room or the game object:
 
-The script runs after the Scope field has been dealt with, so it adds to whatever that produced. Quest Viva runs every one it finds, in this order: the command or verb itself, the player, the room the player is in, each room containing that one, and the game object. Inside the script you have:
+1. Click **Add attribute...**.
+2. Call it `changecommandscope`.
+3. Set its type to **Script**.
+
+The script runs after Quest Viva has applied the Scope field, so it adds to whatever that produced. Quest Viva runs every one of these scripts that it finds, in this order:
+
+1. the command or verb itself
+2. the player
+3. the room that the player is in
+4. every room that contains that room
+5. the game object
+
+In the script, you have these variables:
 
 | Variable | Holds |
 |---|---|
@@ -150,7 +180,7 @@ The script runs after the Scope field has been dealt with, so it adds to whateve
 | `objtype` | `object` or `exit` |
 | `matched` | A dictionary of the object variables already resolved for this command |
 
-The barmaid behind the counter is a room script. Put this on the bar:
+For the barmaid behind the counter, use a room script. Put this on the bar:
 
 ```quest
 foreach (obj, GetDirectChildren(behind_the_counter)) {
@@ -158,9 +188,9 @@ foreach (obj, GetDirectChildren(behind_the_counter)) {
 }
 ```
 
-Now a command typed in the bar can reach the barmaid, and the same command typed anywhere else cannot.
+Now a command typed in the bar can reach the barmaid, and the same command typed anywhere else can't.
 
-Use `command` when only one command should reach further - this one on the game object lets BUY see the storeroom from anywhere:
+Use `command` when only one command should reach further. This script on the game object lets BUY see the storeroom from anywhere:
 
 ```quest
 if (command.name = "cmd_buy") {
@@ -170,11 +200,13 @@ if (command.name = "cmd_buy") {
 }
 ```
 
-Use `variable` to scope each object of a two-object command differently, and `matched` when the second object depends on the first - to offer only the keys that fit the lock the player already named, say.
+Use `variable` to give each object of a two-object command a different scope. Use `matched` when the second object depends on the first, for example to offer only the keys that fit the lock that the player has already named.
 
 ## The scope functions
 
-These return an object list, possibly empty, of what the player can currently see or reach. Use them in your own scripts rather than walking the object tree yourself. The `...ForRoom` versions take a room; the others use the room the player is in. Full details are in the [scope function reference](/reference/functions/scope).
+These functions give an object list, possibly empty, of what the player can see or touch right now. Use them in your own scripts, rather than searching through the objects yourself.
+
+The `...ForRoom` functions take a room, and the others use the player's room. For all the details, see the [scope function reference](/reference/functions/scope).
 
 **What the player can touch**
 

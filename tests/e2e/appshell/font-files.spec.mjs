@@ -14,6 +14,7 @@
 // Requires the AppShell dev server (5174), with WasmPlayer on the next port.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { openPreview } from '../lib/open-preview.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -57,14 +58,14 @@ test('font files', async ({ baseURL }) => {
         const expect = (what, ok, detail) => { if (!ok) throw new Error(`${what}: ${detail}`); };
 
         await page.goto(`${baseURL}/open`);
-        await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+        await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Font Files Test ${Date.now()}`);
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('button:has-text("Create local draft")');
+        await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="More"]', { timeout: 30000 });
         await page.locator('[data-value="game"][data-part="branch-control"]').click();
         await page.getByRole('button', { name: 'Appearance', exact: true }).click();
-        const textFont = page.getByRole('button', { name: /^Font: / });
+        const textFont = page.getByRole('button', { name: /^Text font: / });
         await textFont.waitFor({ timeout: 10000 });
 
         // Offline: adding a font from a file mustn't need the internet
@@ -112,7 +113,7 @@ test('font files', async ({ baseURL }) => {
         await dialog.getByRole('button', { name: 'Close' }).click();
         await context.setOffline(false);
 
-        expect('the text font', (await textFont.getAttribute('aria-label')) === 'Font: Grimoire', await textFont.getAttribute('aria-label'));
+        expect('the text font', (await textFont.getAttribute('aria-label')) === 'Text font: Grimoire', await textFont.getAttribute('aria-label'));
         const css = await page.evaluate(() => document.head.querySelector('style[data-game-font="grimoire.font.css"]')?.textContent ?? '');
         const rules = css.match(/@font-face \{[^}]*\}/g) ?? [];
         expect('the font file\'s first line', css.startsWith("/* Grimoire, a sans-serif font from the author's own files: Grimoire-Regular.woff2, Grimoire-BoldItalic.woff2, gr-semi.ttf"), css.slice(0, 200));
@@ -126,13 +127,13 @@ test('font files', async ({ baseURL }) => {
         console.log('PASS: Add to game writes one file with a rule for each file, of the kind chosen, and makes it the text font');
 
         // The Preview's player loads it from the game's own file
-        const [player] = await Promise.all([context.waitForEvent('page'), page.click('button[title="Preview game"]')]);
+        const player = await openPreview(page);
         await player.waitForFunction(() => [...document.fonts].some(f => f.family.replace(/["']/g, '') === 'Grimoire' && f.status === 'loaded'),
             null, { timeout: 60000 }).catch(async () => {
             const families = await player.evaluate(() => [...document.fonts].map(f => `${f.family}:${f.weight}:${f.status}`));
             throw new Error(`the Preview never loaded Grimoire: ${JSON.stringify(families)}`);
         });
-        await player.close();
+        await page.click('.preview-pane button[title="Close the Preview"]');
         console.log('PASS: the Preview\'s player loads the font');
 
         expect('page errors', errors.length === 0, errors.join('\n'));

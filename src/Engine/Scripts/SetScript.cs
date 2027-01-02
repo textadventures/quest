@@ -200,6 +200,21 @@ public abstract class SetScriptBase : ScriptBase
         return base.GetDefinedVariables();
     }
 
+    // The object in "obj.property = value". Without this check, setting an attribute on null gives
+    // the author a bare "Object reference not set to an instance of an object".
+    protected async Task<Element> GetObjectAsync(IFunction<Element> appliesTo, Context c)
+    {
+        var obj = await appliesTo.ExecuteAsync(c);
+        if (obj == null)
+        {
+            var objectExpression = appliesTo.Save();
+            throw new Exception(
+                $"Cannot set '{objectExpression}.{Property}', as '{objectExpression}' is null");
+        }
+
+        return obj;
+    }
+
     protected abstract string GetSaveString();
     protected abstract object GetValue();
     protected abstract void SetValue(string newValue);
@@ -232,7 +247,7 @@ public class SetExpressionScript : SetScriptBase
         if (AppliesTo != null)
         {
             // we're setting an object property
-            var obj = await AppliesTo.ExecuteAsync(c);
+            var obj = await GetObjectAsync(AppliesTo, c);
             await obj.SetFieldAsync(Property, result);
         }
         else
@@ -283,16 +298,20 @@ public class SetScriptScript : SetScriptBase
 
     public override async Task ExecuteAsync(Context c)
     {
+        // Each assignment gets its own copy, as a firsttime inside it remembers whether it has run. Otherwise every
+        // object given this script would share one firsttime, until a saved game loaded them as separate scripts.
+        var script = (IScript) _script.Clone();
+
         if (AppliesTo != null)
         {
             // we're setting an object property
-            var obj = await AppliesTo.ExecuteAsync(c);
-            await obj.SetFieldAsync(Property, _script);
+            var obj = await GetObjectAsync(AppliesTo, c);
+            await obj.SetFieldAsync(Property, script);
         }
         else
         {
             // we're setting a local variable
-            c.Parameters![Property] = _script;
+            c.Parameters![Property] = script;
         }
     }
 

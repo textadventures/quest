@@ -6,7 +6,7 @@ namespace QuestViva.Cli;
 internal static class McpInstructions
 {
     private const string Play = """
-        qv plays Quest text adventure games. Call start_game to begin, then send_command with what a player would type: a command such as "look" or "take lamp", or the answer to a menu or yes/no question the game is waiting on. Each response is the game's own text. Lines in square brackets aren't part of it: [Exits: ...] and [Status: ...] show what a browser player sees beside the text, and others say what the game is waiting for.
+        qv plays Quest text adventure games. Call start_game to begin, then send_command with what a player would type: a command such as "look" or "take lamp", or the answer to a menu or yes/no question the game is waiting on. Each response is the game's own text. Lines in square brackets aren't part of it: [Exits: ...], [Status: ...] and a line for each of the game's own object panes, such as [Hold-all: comb, lamp], show what a browser player sees beside the text, and others say what the game is waiting for.
         """;
 
     private const string Debug = """

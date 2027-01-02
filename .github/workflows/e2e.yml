@@ -228,7 +228,8 @@ jobs:
 
       - run: npm ci
         working-directory: tests/e2e
-      - run: npx playwright install --with-deps chromium
+      # Firefox for v2-firefox-scroll-padding.spec.mjs, which checks a Firefox-only rule.
+      - run: npx playwright install --with-deps chromium firefox
         working-directory: tests/e2e
 
       - name: Start WasmPlayer dev server (5175, Release)

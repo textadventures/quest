@@ -50,11 +50,26 @@
                 || window.QuestVivaConfig?.defaultGameUrl) {
                 document.documentElement.classList.add('qv-booting');
             }
+            // A restart that loaded this page (restartInFreshPage in wasm-player.js): show
+            // "Restarting…" again at once, as the page before it did.
+            if (history.state?.questRestart) {
+                document.documentElement.classList.add('qv-restart-page');
+            }
+            // Embedded mode (see `embedded` in wasm-player.js), set here so the start screen
+            // never paints with its branding.
+            if (params.get('embed') === '1') {
+                document.documentElement.classList.add('qv-embed');
+                // The page around it says light or dark (the editor's own setting), which stands
+                // in for the device's (chrome.css, ui-v2's scheme.ts)
+                var scheme = params.get('scheme');
+                if (scheme === 'light' || scheme === 'dark') document.documentElement.setAttribute('data-qv-host-scheme', scheme);
+            }
         })();
     </script>
     <style type="text/css">
         html.qv-booting #qv-pickers { display: none; }
         html.qv-booting #qv-loading-msg { display: flex; }
+        html.qv-restart-page #qv-restarting { display: flex; }
     </style>
     <!-- The player UI a game plays on (legacy/ or v2/) isn't loaded here: wasm-player.js loads
          just the one the game gets, once it's known (see preparePlayerUi), and puts its
@@ -68,6 +83,8 @@
          files are only downloaded once something uses it. See scripts/fetch-builtin-fonts.mjs. -->
     <link rel="stylesheet" type="text/css" href="fonts/fonts.css" />
     <script type="text/javascript" src="game-saver.js"></script>
+    <!-- Playing with a game controller; wasm-player.js attaches it. -->
+    <script type="text/javascript" src="gamepad.js"></script>
     <!-- VERSION_SCRIPT: spliced in at build time by scripts/inject-version.mjs
          (into wwwroot/index.html) — sets window.QuestVivaVersion from the
          repo-root VERSION file before wasm-player.js runs. -->
@@ -101,8 +118,8 @@
                     <svg class="qv-icon" aria-hidden="true"><use href="#folder-open"></use></svg>
                     Choose file (.qvg, .quest, .aslx, .asl, .cas)
                 </button>
-                <input type="file" id="qv-file-input" class="hidden" accept=".qvg,.quest,.aslx,.asl,.cas" multiple>
-                <p class="text-xs text-surface-500 mt-2">If an .aslx game uses library files of its own, choose them together with the game.</p>
+                <input type="file" id="qv-file-input" class="hidden" accept=".qvg,.quest,.aslx,.asl,.cas,.lib,.qlb" multiple>
+                <p class="text-xs text-surface-500 mt-2">If a game uses library files of its own (.aslx or .lib), choose them together with the game.</p>
             </div>
 
             <div class="flex items-center gap-3 text-surface-500 text-xs">
@@ -190,6 +207,10 @@
 
         <div id="qv-saves-error" class="hidden card preset-tonal-error p-3 text-sm"></div>
 
+        <!-- The game's reason for refusing saves right now (game.cansave false), set by
+             updateSaveRefusal in wasm-player.js. Saving is hidden then; loading isn't. -->
+        <p id="qv-saves-refused" class="qv-manage-only card preset-tonal p-3 text-sm"></p>
+
         <!-- Manage: save the game as it is now, into a new slot. The name is optional: an unnamed
              save is shown by where the player was and when (renderSavesList in wasm-player.js). -->
         <form id="qv-saves-save-form" class="qv-manage-only flex gap-2">
@@ -226,13 +247,49 @@
              wasm-player.js. A popover, so it sits above the dialog and closes on Escape or a click
              elsewhere. -->
         <div id="qv-saves-menu" class="qv-saves-menu" popover role="menu">
-            <button type="button" role="menuitem" data-menu-action="overwrite"><svg class="qv-icon qv-icon-sm" aria-hidden="true"><use href="#save"></use></svg><span data-chrome-key="OverwriteSave">Overwrite</span></button>
+            <button type="button" role="menuitem" data-menu-action="overwrite" class="qv-saves-menu-save"><svg class="qv-icon qv-icon-sm" aria-hidden="true"><use href="#save"></use></svg><span data-chrome-key="OverwriteSave">Overwrite</span></button>
             <button type="button" role="menuitem" data-menu-action="rename"><svg class="qv-icon qv-icon-sm" aria-hidden="true"><use href="#pencil"></use></svg><span data-chrome-key="RenameSave">Rename</span></button>
             <button type="button" role="menuitem" data-menu-action="download"><svg class="qv-icon qv-icon-sm" aria-hidden="true"><use href="#download"></use></svg><span data-chrome-key="SaveToFile">Save to file</span></button>
             <button type="button" role="menuitem" data-menu-action="delete" class="qv-saves-menu-danger"><svg class="qv-icon qv-icon-sm" aria-hidden="true"><use href="#trash"></use></svg><span data-chrome-key="DeleteSave">Delete</span></button>
         </div>
     </div>
 </dialog>
+
+<!-- Playing with a game controller (gamepad.js): the menu its Start button opens, and the guide to
+     its buttons. The guide's rows are filled in by gamepad.js, named as the connected controller
+     names its buttons. Both are kept across the player UI swap, as #qv-saves is. -->
+<dialog id="qv-controller-menu" class="qv-chrome qv-controller-dialog" aria-labelledby="qv-controller-menu-heading">
+    <div class="card preset-filled-surface-100-900 w-full p-5 space-y-4" data-theme="wintry">
+        <div class="flex items-center justify-between gap-4">
+            <h2 class="h4" id="qv-controller-menu-heading" data-chrome-key="ControllerMenuTitle">Controller menu</h2>
+            <button type="button" class="qv-controller-close btn-icon btn-icon-sm hover:preset-tonal" aria-label="Close" data-chrome-key-aria-label="CloseDialog">
+                <svg class="qv-icon" aria-hidden="true"><use href="#x"></use></svg>
+            </button>
+        </div>
+        <div class="space-y-2">
+            <button id="qv-controller-menu-saves" type="button" class="btn preset-filled-primary-700-300 w-full" data-chrome-key="SavedGamesHeading">Saved games</button>
+            <button id="qv-controller-menu-help" type="button" class="btn preset-tonal w-full" data-chrome-key="ControllerHelpTitle">Controller buttons</button>
+        </div>
+    </div>
+</dialog>
+
+<dialog id="qv-controller-help" class="qv-chrome qv-controller-dialog" aria-labelledby="qv-controller-help-heading">
+    <div class="card preset-filled-surface-100-900 w-full p-5 space-y-4" data-theme="wintry">
+        <div class="flex items-center justify-between gap-4">
+            <h2 class="h4" id="qv-controller-help-heading" data-chrome-key="ControllerHelpTitle">Controller buttons</h2>
+            <button type="button" class="qv-controller-close btn-icon btn-icon-sm hover:preset-tonal" aria-label="Close" data-chrome-key-aria-label="CloseDialog">
+                <svg class="qv-icon" aria-hidden="true"><use href="#x"></use></svg>
+            </button>
+        </div>
+        <ul id="qv-controller-help-list" class="qv-controller-help-list"></ul>
+    </div>
+</dialog>
+
+<!-- Shown for a few seconds when a controller connects. Screen readers hear the same words from
+     gamepad.js's live region, so this one is hidden from them. -->
+<div id="qv-controller-toast" class="qv-chrome qv-controller-toast hidden" aria-hidden="true">
+    <div class="card preset-filled-surface-900-100 px-4 py-2 text-sm" data-theme="wintry"></div>
+</div>
 
 <!-- Debugger — only ever shown in editor-preview sessions (see wasm-player.js's
      WebPlayer.setCanDebug call in initWasmPlayer). #cmdDebug (in playercore.htm,
@@ -243,7 +300,7 @@
      wasm-player.js applies them right after every open, before the
      first paint) rather than left to the browser's default dialog centering,
      so the whole card is a flex column filling exactly the applied
-     width/height — #qv-debugger-panes (and List/Detail inside it) flex-fill
+     width/height — #qv-debugger-body (and the Debugger inside it) flex-fills
      the remaining vertical space rather than a fixed rem height. -->
 <dialog id="questVivaDebugger" class="qv-chrome" aria-labelledby="qv-debugger-heading">
     <div class="card preset-filled-surface-100-900 p-6 flex flex-col h-full" id="qv-debugger-card" data-theme="wintry">
@@ -254,18 +311,8 @@
             </button>
         </div>
 
-        <div id="qv-debugger-tabs" class="flex flex-wrap gap-2 mb-4"></div>
-
-        <div class="flex flex-1" id="qv-debugger-panes" style="min-height:0">
-            <div id="qv-debugger-list" class="shrink-0">
-                <button type="button" id="qv-debugger-list-sort"><span class="qv-debugger-sort-label">Name</span></button>
-                <ul id="qv-debugger-list-items" class="space-y-1"></ul>
-            </div>
-            <div id="qv-debugger-splitter" role="separator" aria-orientation="vertical" aria-label="Resize object list"></div>
-            <div id="qv-debugger-detail" class="flex-1 overflow-y-auto text-sm">
-                <p class="text-surface-700-300">Select an item to view details.</p>
-            </div>
-        </div>
+        <!-- The shared Debugger (ui-v2/src/debugger) renders its tabs, list and detail here -->
+        <div id="qv-debugger-body" class="flex-1"></div>
 
         <div id="qv-debugger-resize-handle" aria-hidden="true"></div>
     </div>

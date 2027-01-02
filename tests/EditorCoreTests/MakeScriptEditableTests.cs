@@ -24,7 +24,7 @@ public class MakeScriptEditableTests
     // changedparent is the reported case (its body calls OnEnterRoom/MergePOVCoordinates); the
     // other two are inherited from the same type and contain no function-call statements, so they
     // were never affected and act as the control.
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("changedparent")]
     [DataRow("changedisopen")]
     [DataRow("changedlocked")]

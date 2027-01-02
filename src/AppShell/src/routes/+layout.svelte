@@ -9,12 +9,19 @@
     import { PUBLIC_APPSHELL_VERSION, PUBLIC_BETA_SITE } from "$app/env/public";
     import { isLoaded, saveGame, saveGameAs, applyPendingCodeViewEdits, undo, redo, canUndo, canRedo, checkForExternalChanges } from "#lib/editor-store.js";
     import { isElectron } from "#lib/runtime.js";
+    import { playElectronFile } from "#lib/filesystem/local-play.js";
+    import { describeElectronError } from "#lib/filesystem/electron-adapter.js";
+    import { showToast } from "#lib/toast.js";
     import { initI18n, localeReady } from "#lib/i18n/index.js";
     import { initTheme } from "#lib/theme-store.js";
     import { initDefaultCodeView } from "#lib/code-view-store.js";
+    import { initMapDock } from "#lib/map-dock-store.js";
+    import { initPreviewTarget } from "#lib/preview-target-store.js";
     import HomeHeader from "#components/HomeHeader.svelte";
     import HomeTabs from "#components/HomeTabs.svelte";
     import BetaBanner from "#components/BetaBanner.svelte";
+    import UpdateBanner from "#components/UpdateBanner.svelte";
+    import { availableUpdate, fetchCatalog } from "#lib/home-catalog.js";
     import ConfirmDialog from "#components/ConfirmDialog.svelte";
     import Toast from "#components/Toast.svelte";
     import SettingsModal from "#components/SettingsModal.svelte";
@@ -71,8 +78,24 @@
         void initTheme();
     });
 
+    // The desktop app's update check: the catalog response says whether a
+    // newer release is out (see UpdateInfo). Started here, not only by the
+    // Play tab, so the banner also shows when the app opens on Create, or
+    // once it leaves the editor it opened in (the editor has no tab bar, so
+    // no banner). Not in the Microsoft Store build: the Store
+    // updates the app itself, and the banner's link is the GitHub installer,
+    // a different install.
+    const checksForUpdates = isElectron() && !window.electronApp?.windowsStore;
+    onMount(() => {
+        if (!checksForUpdates) return;
+        // No banner is the right outcome when the check fails (offline, say).
+        fetchCatalog().catch(() => { /* ignored */ });
+    });
+
     onMount(() => {
         void initDefaultCodeView();
+        void initMapDock();
+        void initPreviewTarget();
     });
 
     onMount(() => {
@@ -92,7 +115,7 @@
                         // nonce guarantees a real navigation every time; routes/open/+page.svelte
                         // reacts to it via $app/state's page (not onMount), which re-runs on
                         // every navigation, remount or not.
-                        const query = action === "open-file" ? `?action=open&t=${Date.now()}` : "";
+                        const query = `?action=${action === "open-file" ? "open" : "new"}&t=${Date.now()}`;
                         void goto(`${base}/open${query}`);
                     })();
                     break;
@@ -134,11 +157,22 @@
         // window already exists (ElectronApp's main.ts routeOpenedFile, via
         // preload.ts's player.onOpenPlayFile) — routed to root with the same
         // query shape a cold-start open uses (see main.ts's initialUrlPath),
-        // so PlayCatalog.svelte's own $effect handles both. Never touches
-        // the editor's own loaded game, so no saveGame() flush first.
+        // so PlayCatalog.svelte's own $effect handles both, with its busy
+        // state and inline errors. Anywhere else (the editor, Create, a game
+        // page) the player window is launched from here and this window stays
+        // where it is: navigating away from the editor made the game being
+        // edited look like it had vanished. The player handoff lives in
+        // local-play.ts, not PlayCatalog, so it doesn't need the Play tab
+        // mounted. Never touches the editor's loaded game either way.
         const unsubscribePlayFile = window.electronApp!.player.onOpenPlayFile((file) => {
-            const query = `?action=play-file&dir=${encodeURIComponent(file.dirPath)}&file=${encodeURIComponent(file.filename)}&t=${Date.now()}`;
-            void goto(`${rootPath}${query}`);
+            if (page.url.pathname === rootPath) {
+                const query = `?action=play-file&dir=${encodeURIComponent(file.dirPath)}&file=${encodeURIComponent(file.filename)}&t=${Date.now()}`;
+                void goto(`${rootPath}${query}`);
+                return;
+            }
+            playElectronFile(file.dirPath, file.filename).catch((err: unknown) => {
+                showToast(describeElectronError(err));
+            });
         });
         // Main-process file watcher (ElectronApp's ipc/file-watch.ts, armed by
         // electron-adapter.ts): the game or a library changed outside the editor,
@@ -155,10 +189,18 @@
 
 {#if $localeReady}
     {#if showTabs}
-        <!-- The beta banner goes inside the measured bar, so /open's centering
-             allows for it. It isn't shown in the editor (/edit), which fills
+        <!-- The update and beta banners go inside the measured bar, so /open's
+             centering allows for them. It isn't shown in the editor (/edit), which fills
              the whole window. -->
         <div class={isPlayContext ? "bg-surface-950" : ""} bind:clientHeight={homeBarHeight}>
+            {#if checksForUpdates && $availableUpdate}
+                <!-- Keyed so a newer release (Play refetches the catalog)
+                     remounts it: a fresh banner rechecks its dismissal
+                     against the new version instead of staying hidden. -->
+                {#key $availableUpdate.latestVersion}
+                    <UpdateBanner update={$availableUpdate} />
+                {/key}
+            {/if}
             {#if isBetaSite}
                 <BetaBanner />
             {/if}

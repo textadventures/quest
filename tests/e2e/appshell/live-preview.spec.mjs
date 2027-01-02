@@ -1,5 +1,5 @@
 // Checks the editor's live Preview (#2650 part 5): with a game running in Preview, changing the
-// accent colour (Appearance tab), the stylesheet (its own node) and the layout (Interface tab) in the editor shows
+// accent colour (Appearance tab), the stylesheet (its own node), and the layout and list of panes (Interface tab) in the editor shows
 // in the Preview straight away, without it restarting or losing what's been played so far.
 // Turning an option back off takes it away again, since the Preview sets up a fresh UI each time.
 // In dark mode, a text colour of the game's own makes the Preview light (#2725).
@@ -8,6 +8,7 @@
 // so BroadcastChannel (same-origin only) reaches the Preview tab.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { openPreview } from '../lib/open-preview.mjs';
 
 test('live-preview', async ({ baseURL }) => {
     const baseUrl = baseURL;
@@ -23,17 +24,16 @@ test('live-preview', async ({ baseURL }) => {
         page.on('pageerror', err => console.log('[editor pageerror]', err.message));
 
         await page.goto(`${baseUrl}/open`);
-        await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+        await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Live Preview Test ${Date.now()}`);
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('button:has-text("Create local draft")');
+        await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="Preview game"]', { timeout: 30000 });
         await page.waitForSelector('.save-chip-saved', { timeout: 10000 });
 
-        const [preview] = await Promise.all([
-            ctx.waitForEvent('page'),
-            page.click('button[title="Preview game"]'),
-        ]);
+        // In a tab of its own: this switches the device to dark mode under the Preview, which the
+        // Preview pane doesn't follow (it follows the editor's setting)
+        const preview = await openPreview(page, { mode: 'tab' });
         const previewErrors = [];
         preview.on('pageerror', err => previewErrors.push(err.message));
         preview.on('console', msg => { if (msg.type() === 'error') previewErrors.push(msg.text()); });
@@ -175,6 +175,25 @@ test('live-preview', async ({ baseURL }) => {
         await waitForPreview(() => document.querySelector('qv-player')?.dataset.qvLayout === 'side', 'the default layout');
         await assertKept('changing the layout back');
         console.log('PASS: going back to the default layout shows in Preview too');
+
+        // The list of panes: the compass first and the inventory hidden, each its own change, and
+        // undoing one puts its pane back.
+        for (let i = 0; i < 3; i++) {
+            await page.getByRole('button', { name: 'Move Compass up', exact: true }).click();
+            await settle();
+        }
+        await page.locator('[data-ordered-list="panes"] li[data-item="inventory"] input[type="checkbox"]').uncheck();
+        await settle();
+        await waitForPreview(() => [...document.querySelectorAll('qv-pane[data-qv-pane]')]
+            .filter(pane => pane.checkVisibility()).map(pane => pane.dataset.qvPane).join() === 'compass,objects', 'the list of panes');
+        await assertKept('changing the list of panes');
+        await page.getByRole('button', { name: 'Undo', exact: true }).click();
+        await settle();
+        await waitForPreview(() => [...document.querySelectorAll('qv-pane[data-qv-pane]')]
+            .filter(pane => pane.checkVisibility()).map(pane => pane.dataset.qvPane).join() === 'compass,inventory,objects', 'undoing hiding a pane');
+        const inventoryShown = await page.locator('[data-ordered-list="panes"] li[data-item="inventory"] input[type="checkbox"]').isChecked();
+        if (!inventoryShown) throw new Error('after undoing, the inventory is still unticked');
+        console.log('PASS: the list of panes shows in Preview without restarting it, and undo puts a pane back');
 
         // The game carries on as before.
         await commandInput.fill('look');

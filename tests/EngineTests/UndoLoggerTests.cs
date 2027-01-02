@@ -48,6 +48,6 @@ public class UndoLoggerTests
         Assert.AreEqual(0, _object.Fields.Get("count"));
 
         // Everything has been undone, so there must be nothing left
-        await Assert.ThrowsExceptionAsync<Exception>(UndoCommand);
+        await Assert.ThrowsExactlyAsync<Exception>(UndoCommand);
     }
 }

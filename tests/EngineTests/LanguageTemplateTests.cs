@@ -1,0 +1,261 @@
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using QuestViva.Common;
+using QuestViva.Engine;
+using Shouldly;
+
+namespace QuestViva.EngineTests;
+
+// The mistakes that are easy to make in Core/Languages, which nothing else reports: a dynamic template's
+// expression isn't evaluated until a player triggers it, and a template whose name or kind doesn't match
+// English.aslx (which every language includes) is silently ignored. See #3608.
+[TestClass]
+public class LanguageTemplateTests
+{
+    private static readonly string LanguagesDirectory = Path.Combine(AppContext.BaseDirectory, "Core", "Languages");
+
+    private static readonly string[] Directions =
+        ["NW", "N", "NE", "W", "E", "SW", "S", "SE", "Up", "Down", "In", "Out"];
+
+    // Languages that join an ending, a pronoun or a preposition to an object's article or gender, as in
+    // the Spanish "cogerlo", the Portuguese "fechado" and the Russian "на него".
+    private static readonly string[] JoinsToPronoun = ["Espanol", "Greek", "Portugues", "Portugues-Portugal", "Russian"];
+
+    public static IEnumerable<object[]> Languages =>
+        Directory.GetFiles(LanguagesDirectory, "*.aslx")
+            .Select(f => Path.GetFileNameWithoutExtension(f)!)
+            .Where(f => !f.StartsWith("Editor"))
+            .Order()
+            .Select(f => new object[] { f });
+
+    private static XElement Load(string language) =>
+        XDocument.Load(Path.Combine(LanguagesDirectory, language + ".aslx")).Root!;
+
+    private static string Name(XElement element) => element.Attribute("name")!.Value;
+
+    private static bool IsCommand(XElement element) => element.Attribute("templatetype")?.Value == "command";
+
+    private static string Text(string language, string template) =>
+        Load("English").Elements("template").Concat(Load(language).Elements("template"))
+            .Last(t => Name(t) == template).Value;
+
+    private static Task<GameDriver> LoadGameAsync(string language, string objects)
+    {
+        var xml = $"""
+            <asl version="620">
+              <include ref="{language}.aslx"/>
+              <include ref="Core.aslx"/>
+              <game name="test"/>
+              <object name="room">
+                <inherit name="editor_room"/>
+                <object name="player"><inherit name="editor_object"/><inherit name="editor_player"/></object>
+                {objects}
+              </object>
+              {string.Concat(Directions.Select(d => $"<object name=\"to{d}\"><inherit name=\"editor_room\"/></object>"))}
+            </asl>
+            """;
+        return GameDriver.LoadAsync(new GameData(Encoding.UTF8.GetBytes(xml), "test.aslx"));
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(Languages))]
+    public async Task DynamicTemplatesGiveWellFormedText(string language)
+    {
+        var root = Load(language);
+        var english = Load("English").Elements("dynamictemplate").ToDictionary(Name, e => e.Value);
+        var translated = root.Elements("dynamictemplate").Select(Name).ToHashSet();
+        string[] types = ["namedmale", "namedfemale", "plural", .. root.Elements("type").Select(Name)];
+        var objects = types.Distinct().ToDictionary(t => "a_" + t, t => $"<inherit name=\"{t}\"/>");
+        objects["plain"] = "";
+        objects["internalname"] = "";
+        // Words that can't be mistaken for anything in the template
+        objects["marked"] = "<gender>GGG</gender><article>AAA</article>";
+        var driver = await LoadGameAsync(language, string.Concat(objects.Select(
+            o => $"<object name=\"{o.Key}\"><inherit name=\"editor_object\"/>{o.Value}<alias>NNN</alias></object>")));
+        driver.StartError.ShouldBeNull();
+
+        var problems = new List<string>();
+        // All of them, as the ones a language doesn't translate still use its functions. The English expression
+        // also shows which parameters Core passes.
+        foreach (var (name, expression) in english)
+        {
+            foreach (var key in objects.Keys)
+            {
+                var obj = driver.Model.Elements.Get(ElementType.Object, key);
+                string text;
+                try
+                {
+                    text = Regex.IsMatch(expression, @"\btext\b")
+                        ? await driver.Model.Template.GetDynamicTextAsync(name, "TTT")
+                        : Regex.IsMatch(expression, @"\bobject[12]\b")
+                            ? await driver.Model.Template.GetDynamicTextAsync(name, obj, obj)
+                            : await driver.Model.Template.GetDynamicTextAsync(name, obj);
+                }
+                catch (Exception ex)
+                {
+                    problems.Add($"{name} ({key}): {ex.Message}");
+                    continue;
+                }
+
+                if (!translated.Contains(name)) continue;
+                var malformed = key == "marked"
+                    ? Regex.IsMatch(text, @"(GGG|AAA|NNN|TTT)\p{L}")
+                      || !JoinsToPronoun.Contains(language) && Regex.IsMatch(text, @"\p{L}(GGG|AAA|NNN|TTT)")
+                    : text.Contains("  ") || Regex.IsMatch(text, @" [.,](\s|$)") || text.Contains("Object: ")
+                      // Russian adds case endings to an object's name, so there it has to be the word's stem
+                      || language != "Russian" && text.Contains("internalname", StringComparison.OrdinalIgnoreCase);
+                if (malformed) problems.Add($"{name} ({key}): {text}");
+            }
+        }
+
+        problems.ShouldBeEmpty();
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(Languages))]
+    public void StaticTemplatesDoNotContainExpressions(string language)
+    {
+        // The editor's default for a new verb is an expression, which the author can change
+        Load(language).Elements("template")
+            .Where(t => !IsCommand(t) && Name(t) != "EditorVerbDefaultExpression")
+            .Where(t => Regex.IsMatch(t.Value, "\" *\\+|\\+ *\"|\\bobject\\.|^\".*\"$"))
+            .Select(t => $"{Name(t)}: {t.Value}")
+            .ShouldBeEmpty();
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(Languages))]
+    public void TemplatesOverrideTheEnglishOnes(string language)
+    {
+        var english = Load("English").Elements().Where(e => e.Attribute("name") != null)
+            .Select(e => (Kind(e), Name(e))).ToHashSet();
+
+        Load(language).Elements()
+            .Where(e => e.Name.LocalName is "template" or "dynamictemplate" or "verbtemplate")
+            .Select(e => (Kind(e), Name(e))).Distinct()
+            .Where(e => !english.Contains(e))
+            .ShouldBeEmpty();
+
+        static string Kind(XElement e) => IsCommand(e) ? "command" : e.Name.LocalName;
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(Languages))]
+    public void CommandsCaptureTheSameNamesAsInEnglish(string language)
+    {
+        var english = Load("English").Elements("template").Where(IsCommand).ToDictionary(Name, Groups);
+
+        foreach (var command in Load(language).Elements("template").Where(IsCommand))
+        {
+            if (english.TryGetValue(Name(command), out var groups))
+            {
+                Groups(command).ShouldBe(groups, $"{Name(command)}: {command.Value}");
+            }
+        }
+
+        static string Groups(XElement e) => string.Join(",", new Regex(e.Value).GetGroupNames()
+            .Where(n => !char.IsDigit(n[0])).Order());
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(Languages))]
+    public async Task EveryDirectionCanBeTyped(string language)
+    {
+        var typeNames = new Dictionary<string, string>
+        {
+            ["NW"] = "northwest", ["N"] = "north", ["NE"] = "northeast", ["W"] = "west", ["E"] = "east",
+            ["SW"] = "southwest", ["S"] = "south", ["SE"] = "southeast",
+            ["Up"] = "up", ["Down"] = "down", ["In"] = "in", ["Out"] = "out"
+        };
+        // The editor saves a direction's name on the exit too
+        var driver = await LoadGameAsync(language, string.Concat(Directions.Select(
+            d => $"<exit alias=\"{Text(language, "Compass" + d)}\" to=\"to{d}\"><inherit name=\"{typeNames[d]}direction\"/></exit>")));
+        driver.StartError.ShouldBeNull();
+        var player = driver.Model.Elements.Get(ElementType.Object, "player");
+        var room = driver.Model.Elements.Get(ElementType.Object, "room");
+
+        var problems = new List<string>();
+        foreach (var direction in Directions)
+        {
+            foreach (var template in new[] { "Compass" + direction, "Compass" + direction + "Short" })
+            {
+                var typed = Text(language, template);
+                if (typed == "") continue;
+                player.Parent = room;
+                var reply = await driver.SendCommandAsync(typed);
+                var reached = player.Parent?.Name;
+                // In Russian, "в" is both "in" and short for east
+                if (language == "Russian" && typed == "в" && reached == "room") continue;
+                if (reached != "to" + direction) problems.Add($"{template} \"{typed}\" went to {reached}: {string.Join(" / ", reply)}");
+            }
+        }
+
+        problems.ShouldBeEmpty();
+    }
+
+    // Clicking a verb on an object sends the verb's text and the object's name as a command
+    [TestMethod]
+    [DynamicData(nameof(Languages))]
+    public async Task DisplayVerbsAreUnderstood(string language)
+    {
+        string[] verbs = ["LookAt", "Take", "Drop", "Use", "SpeakTo", "Open", "Close", "SwitchOn", "SwitchOff",
+            "Eat", "Wear", "Remove"];
+        var driver = await LoadGameAsync(language,
+            "<object name=\"thing\"><inherit name=\"editor_object\"/><alias>xyz</alias></object>");
+        driver.StartError.ShouldBeNull();
+
+        var problems = new List<string>();
+        foreach (var verb in verbs)
+        {
+            var command = Text(language, verb) + " xyz";
+            var reply = (await driver.SendCommandAsync(command)).Skip(1).ToList();
+            if (reply.Count == 0 || reply.Contains(Text(language, "UnrecognisedCommand")))
+            {
+                problems.Add($"{verb}: {command}: {string.Join(" / ", reply)}");
+            }
+        }
+
+        problems.ShouldBeEmpty();
+    }
+
+    [TestMethod]
+    // A direction that's also the start or end of another word
+    [DataRow("Esperanto", "iru norden", "toN")]
+    [DataRow("Esperanto", "orient", "toE")]
+    [DataRow("Esperanto", "iru en", "room")]
+    public async Task DirectionForms(string language, string command, string expected)
+    {
+        var driver = await LoadGameAsync(language, $"""
+            <exit alias="{Text(language, "CompassN")}" to="toN"><inherit name="northdirection"/></exit>
+            <exit alias="{Text(language, "CompassE")}" to="toE"><inherit name="eastdirection"/></exit>
+            """);
+
+        await driver.SendCommandAsync(command);
+
+        driver.Model.Elements.Get(ElementType.Object, "player").Parent?.Name.ShouldBe(expected);
+    }
+
+    [TestMethod]
+    [DataRow("Norsk", "gi rød ball", "Du kan ikke gi det.")]
+    [DataRow("Norsk", "gi rød ball til bob", "Han vil ikke ha det.")]
+    [DataRow("Deutsch", "bitte bob zu gehen", "Es passiert nichts.")]
+    [DataRow("Deutsch", "bitte bob, das Buch zu nehmen", "Es passiert nichts.")]
+    [DataRow("Espanol", "dar rød ball a bob", "El bob no lo quiere.")]
+    [DataRow("Italiano", "indossa hat", "Indossi un hat.")]
+    public async Task CommandReplies(string language, string command, string expected)
+    {
+        var driver = await LoadGameAsync(language, """
+            <object name="guard_1"><inherit name="editor_object"/><inherit name="namedmale"/><alias>bob</alias></object>
+            <object name="ball_1"><inherit name="editor_object"/><alias>rød ball</alias></object>
+            <object name="hat_1"><inherit name="editor_object"/><feature_wearable/><inherit name="wearable"/><alias>hat</alias></object>
+            """);
+        var player = driver.Model.Elements.Get(ElementType.Object, "player");
+        foreach (var name in new[] { "ball_1", "hat_1" })
+        {
+            driver.Model.Elements.Get(ElementType.Object, name).Parent = player;
+        }
+
+        (await driver.SendCommandAsync(command)).Skip(1).ShouldBe([expected]);
+    }
+}

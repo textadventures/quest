@@ -97,6 +97,133 @@ public class ExpressionTests
         }
     }
 
+    // The string functions and cast() give the same answer whatever the player's locale.
+    [TestMethod]
+    [DataRow("sv-SE", "cast(1.5, string)", "1.5")]
+    [DataRow("sv-SE", "cast(\"1.5\", double)", 1.5)]
+    [DataRow("sv-SE", "cast(\"1.5\", int)", 1)]
+    [DataRow("sv-SE", "IsNumeric(\"1.5\")", true)]
+    [DataRow("sv-SE", "IsNumeric(\"1,5\")", true)]
+    [DataRow("sv-SE", "IsNumeric(\"1.5.\")", false)]
+    [DataRow("sv-SE", "IsNumeric(\"&H1F\")", true)]
+    [DataRow("sv-SE", "IsNumeric(\"Infinity\")", false)]
+    [DataRow("sv-SE", "IsNumeric(\"NaN\")", false)]
+    [DataRow("sv-SE", "IsNumeric(\"\u00a45\")", false)]
+    [DataRow("sv-SE", "IsInt(\"\u22125\")", false)]
+    [DataRow("sv-SE", "IsInt(\"-5\")", true)]
+    [DataRow("tr-TR", "LCase(\"TITLE\")", "title")]
+    [DataRow("tr-TR", "UCase(\"title\")", "TITLE")]
+    [DataRow("tr-TR", "CapFirst(\"in\")", "In")]
+    [DataRow("tr-TR", "IsNumeric(\"1.5\")", true)]
+    public async Task StringFunctionsIgnoreThePlayersLocale(string culture, string expression, object expectedResult)
+    {
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo(culture);
+            (await RunExpressionGeneric(expression)).ShouldBe(expectedResult);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+    }
+
+    // ru-RU and el-GR have ANSI code pages other than 1252, so VB's Asc/Chr would give other answers there
+    [TestMethod]
+    [DataRow("en-US")]
+    [DataRow("sv-SE")]
+    [DataRow("ru-RU")]
+    [DataRow("el-GR")]
+    public async Task AscAndChrUseWindows1252InEveryCulture(string culture)
+    {
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo(culture);
+            (await RunExpression<int>("Asc(\"A\")")).ShouldBe(65);
+            (await RunExpression<int>("Asc(\"abc\")")).ShouldBe(97);
+            (await RunExpression<int>("Asc(\"é\")")).ShouldBe(233);
+            (await RunExpression<int>("Asc(\"–\")")).ShouldBe(150);
+            (await RunExpression<int>("Asc(\"€\")")).ShouldBe(128);
+            (await RunExpression<int>("Asc(\"Ω\")")).ShouldBe(0x3A9);
+            (await RunExpression<string>("Chr(65)")).ShouldBe("A");
+            (await RunExpression<string>("Chr(233)")).ShouldBe("é");
+            (await RunExpression<string>("Chr(150)")).ShouldBe("–");
+            (await RunExpression<string>("Chr(937)")).ShouldBe("Ω");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+    }
+
+    // Not for every code the other way round: Chr(338) is "Œ", whose Asc is its Windows-1252 code, 140. And
+    // most C1 controls (U+0080 to U+009F) share their code with a Windows-1252 character, so they don't
+    // round-trip either: Asc of U+0096 is 150, and Chr(150) is an en dash.
+    [TestMethod]
+    public void ChrOfAscRoundTrips()
+    {
+        for (var i = 0; i <= 0x10FFFF; i++)
+        {
+            if (i is >= 0xD800 and <= 0xDFFF or >= 0x80 and <= 0x9F)
+            {
+                continue;
+            }
+
+            var c = char.ConvertFromUtf32(i);
+            StringFunctions.Chr(StringFunctions.Asc(c)).ShouldBe(c);
+        }
+
+        for (var i = 0; i <= 255; i++)
+        {
+            StringFunctions.Asc(StringFunctions.Chr(i)).ShouldBe(i);
+        }
+    }
+
+    [TestMethod]
+    [DataRow(-1)]
+    [DataRow(0x110000)]
+    [DataRow(0xD800)]
+    [DataRow(0xDFFF)]
+    public void ChrRejectsCodesWithNoCharacter(int code)
+    {
+        Should.Throw<ArgumentOutOfRangeException>(() => StringFunctions.Chr(code));
+    }
+
+    [TestMethod]
+    [DataRow("😀", 0x1F600)]
+    [DataRow("😀 and more", 0x1F600)]
+    [DataRow("𝄞", 0x1D11E)]
+    [DataRow("\U0010FFFF", 0x10FFFF)]
+    public async Task AscAndChrUseTheCodePointOfASurrogatePair(string character, int codePoint)
+    {
+        (await RunExpression<int>($"Asc(\"{character}\")")).ShouldBe(codePoint);
+        (await RunExpression<string>($"Chr({codePoint})")).ShouldBe(character[..2]);
+    }
+
+    // Only half of a pair: Asc gives that half's own code, and Chr refuses it, as it can't make half a pair.
+    // The input is given as code units, because MSTest turns a lone surrogate in a DataRow string into U+FFFD.
+    [TestMethod]
+    [DataRow(new[] { 0xD83D })]
+    [DataRow(new[] { 0xD83D, 'x' })]
+    [DataRow(new[] { 0xDE00 })]
+    [DataRow(new[] { 0xDE00, 0xD83D })]
+    public void AscOfALoneSurrogateGivesItsCodeUnit(int[] codeUnits)
+    {
+        var input = new string(codeUnits.Select(u => (char)u).ToArray());
+        char.IsSurrogate(input[0]).ShouldBeTrue();
+        var code = StringFunctions.Asc(input);
+        code.ShouldBe(codeUnits[0]);
+        Should.Throw<ArgumentOutOfRangeException>(() => StringFunctions.Chr(code));
+    }
+
+    [TestMethod]
+    public void AscRejectsEmptyString()
+    {
+        Should.Throw<ArgumentException>(() => StringFunctions.Asc(""));
+    }
+
     [TestMethod]
     public void ExpressionResultFormatsDoublesInvariantly()
     {
@@ -127,7 +254,7 @@ public class ExpressionTests
         return expr.ExecuteAsync(c);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("\"hello world\"", "hello world")]
     [DataRow($"{ObjectName}.{AttributeName}", AttributeValue)]
     [DataRow($"{ChildName}.{AttributeName}", ChildAttributeValue)]
@@ -194,7 +321,7 @@ public class ExpressionTests
         (await RunExpression<bool>($"{trueObjectName} <> null and true")).ShouldBeTrue();
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("1", 1)]
     [DataRow("1 + 2", 3)]
     [DataRow($"{ObjectName}.{IntAttributeName}", IntAttributeValue)]
@@ -222,13 +349,40 @@ public class ExpressionTests
     [DataRow("not 5 and 0xFF", 250)]
     [DataRow("12 and not 4", 8)]
     [DataRow("not not 5", 5)]
+    // NCalc's own shifts and bitwise operators return UInt64 (issue #3537)
+    [DataRow("1 << 3", 8)]
+    [DataRow("24 >> 3", 3)]
+    [DataRow("-8 >> 1", -4)]
+    [DataRow("-8 << 1", -16)]
+    [DataRow($"{ObjectName}.{IntAttributeName} << 1", IntAttributeValue << 1)]
+    [DataRow($"1 << {ObjectName}.{IntAttributeName}", 1 << (IntAttributeValue & 31))]
+    [DataRow("1 << 31", int.MinValue)]
+    [DataRow("1 << 31 >> 31", -1)]
+    [DataRow("1 << 32", 1)]
+    [DataRow("0xFFFFFFFF >> 28", 15)]
+    [DataRow("1 << 2 + 1", 8)]
+    [DataRow("(1 << 3) + 1", 9)]
+    [DataRow("12 & 10", 8)]
+    [DataRow("12 | 10", 14)]
+    [DataRow("-8 & 0xFF", 248)]
+    [DataRow("-8 | 1", -7)]
+    [DataRow("1 | 6 & 3", 3)]
+    [DataRow("~5", -6)]
+    [DataRow("~-6", 5)]
+    [DataRow("~~5", 5)]
+    [DataRow("12 & ~4", 8)]
+    [DataRow($"~{ObjectName}.{IntAttributeName}", ~IntAttributeValue)]
+    [DataRow("GetRandomInt(8, 1 << 3)", 8)]
+    // A decimal number is rounded, as NCalc does
+    [DataRow("6.0 >> 1", 3)]
+    [DataRow("~5.0", -6)]
     public async Task TestIntExpressions(string expression, int expectedResult)
     {
         var result = await RunExpression<int>(expression);
         result.ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("1.0", 1.0)]
     [DataRow("1.1 + 2", 3.1)]
     [DataRow("1.1 + 2.2", 3.3)]
@@ -248,7 +402,7 @@ public class ExpressionTests
         Math.Abs(result - expectedResult).ShouldBeLessThan(0.000001);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("true", true)]
     [DataRow("false", false)]
     [DataRow("True", true)]
@@ -267,6 +421,17 @@ public class ExpressionTests
     [DataRow("false xor true", true)]
     [DataRow("false xor false", false)]
     [DataRow("true and true xor true", false)]
+    // & and | combine booleans as "and" and "or" do, and ~ is "not"
+    [DataRow("true & true", true)]
+    [DataRow("true & false", false)]
+    [DataRow("false | true", true)]
+    [DataRow("false | false", false)]
+    [DataRow("1 = 1 & 2 = 3", false)]
+    [DataRow("1 = 1 | 2 = 3", true)]
+    [DataRow("true & 5", true)]
+    [DataRow("0 | false", false)]
+    [DataRow("~true", false)]
+    [DataRow("~false", true)]
     // FLEE precedence, tightest first: not > and > or > xor
     [DataRow("true or false and false", true)]
     [DataRow("false and false or true", true)]
@@ -337,7 +502,7 @@ public class ExpressionTests
         result.ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("game", "game")]
     [DataRow("object", "object")]
     [DataRow("object.parent", "null")]
@@ -355,7 +520,7 @@ public class ExpressionTests
         result.ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("1 < 2", true)]
     [DataRow("2 < 1", false)]
     [DataRow("1 < 1", false)]
@@ -378,7 +543,7 @@ public class ExpressionTests
         result.ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("LCase(\"ABC\")", "abc")]
     [DataRow("LCase(\"Hello World\")", "hello world")]
     [DataRow("LengthOf(\"hello\")", 5)]
@@ -402,7 +567,7 @@ public class ExpressionTests
         result.ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow($"GetBoolean({ObjectName}, \"{BoolAttributeName}\")", true)]
     [DataRow($"GetString({ObjectName}, \"{AttributeName}\")", AttributeValue)]
     [DataRow($"GetInt({ObjectName}, \"{IntAttributeName}\")", IntAttributeValue)]
@@ -419,7 +584,7 @@ public class ExpressionTests
         ((double)result!).ShouldBe(DoubleAttributeValue, 0.000001);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow($"DictionaryContains({ObjectName}.{DictAttributeName}, \"key1\")", true)]
     [DataRow($"DictionaryContains({ObjectName}.{DictAttributeName}, \"missing\")", false)]
     [DataRow($"DictionaryCount({ObjectName}.{DictAttributeName})", 2)]
@@ -431,7 +596,7 @@ public class ExpressionTests
         result.ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("ToInt(\"42\")", 42)]
     [DataRow("ToDouble(\"3.14\")", 3.14)]
     [DataRow("ToString(42)", "42")]
@@ -444,7 +609,7 @@ public class ExpressionTests
 
     // IsInt and IsDouble take any value, so a variable that might hold a number or a string can be
     // checked, and whenever one says yes, ToInt or ToDouble accepts the same value.
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("IsInt(5)", true)]
     [DataRow("IsInt(\"5\")", true)]
     [DataRow("IsInt(\"abc\")", false)]
@@ -464,7 +629,7 @@ public class ExpressionTests
         (await RunExpression<bool>(expression)).ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("ToInt(5)", 5)]
     [DataRow($"ToInt({ObjectName}.{IntAttributeName})", IntAttributeValue)]
     [DataRow("ToInt(4.9)", 4)]
@@ -480,7 +645,7 @@ public class ExpressionTests
     }
 
     // ToInt truncates a double the same way cast does.
-    [DataTestMethod]
+    [TestMethod]
     [DataRow(4.9)]
     [DataRow(-4.9)]
     [DataRow(4.0)]
@@ -492,7 +657,7 @@ public class ExpressionTests
         toInt.ShouldBe(cast);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("ToInt(1e20)")]
     [DataRow("ToInt(-1e20)")]
     [DataRow("ToInt(2147483648.0)")]
@@ -516,7 +681,7 @@ public class ExpressionTests
         GetExceptionMessages(ex).ShouldContain(m => m.Contains("LCase function can't take an object"));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("Left(\"abc\", 1.5)", "Left function can't take a string and a double")]
     [DataRow("Left(null, 1.5)", "Left function can't take null and a double")]
     [DataRow("Left(\"abc\", 1, 2)", "Left function can't take a string, an int and an int")]
@@ -689,7 +854,7 @@ public class ExpressionTests
         (await expr.ExecuteAsync(c)).ShouldBe("x,y,z");
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("cast(3.7, int)", 3)]
     [DataRow("cast(3, double)", 3.0)]
     [DataRow("cast(3, single)", 3.0f)]
@@ -699,7 +864,7 @@ public class ExpressionTests
         (await RunExpressionGeneric(expression)).ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("if(true, \"yes\", \"no\")", "yes")]
     [DataRow("if(false, \"yes\", \"no\")", "no")]
     [DataRow("if(1 = 1, \"yes\", \"no\")", "yes")]
@@ -707,6 +872,112 @@ public class ExpressionTests
     public async Task TestIfFunction(string expression, string expectedResult)
     {
         (await RunExpression<string>(expression)).ShouldBe(expectedResult);
+    }
+
+    // The conditional operator: like the "if" function, but accepted by authors who know it from
+    // other languages. Core uses it too (English.aslx's TranscriptEnabledMessage).
+    [TestMethod]
+    [DataRow("true ? \"yes\" : \"no\"", "yes")]
+    [DataRow("false ? \"yes\" : \"no\"", "no")]
+    [DataRow("true?\"yes\":\"no\"", "yes")]
+    [DataRow("true ? \"a:b\" : \"c?d\"", "a:b")]
+    [DataRow($"{ObjectName}.{IntAttributeName} > 40 and not false ? \"yes\" : \"no\"", "yes")]
+    [DataRow($"HasString({ObjectName}, \"{AttributeName}\") ? {ObjectName}.{AttributeName} : \"none\"", AttributeValue)]
+    [DataRow($"HasString({ObjectName}, \"unset\") ? {ObjectName}.unset : \"none\"", "none")]
+    [DataRow("\"Hello, \" + (false ? \"you\" : \"Adventurer\") + \"!\"", "Hello, Adventurer!")]
+    [DataRow("true ? 1 + 2 : 3 * 4", 3)]
+    [DataRow("false ? 1 + 2 : 3 * 4", 12)]
+    [DataRow("false ? 1 : (true ? 2 : 3)", 2)]
+    [DataRow("true ? (false ? 1 : 2) : 3", 2)]
+    public async Task TestConditionalOperator(string expression, object expectedResult)
+    {
+        (await RunExpressionGeneric(expression)).ShouldBe(expectedResult);
+    }
+
+    [TestMethod]
+    [DataRow("true ? 1 : 1 / 0")]
+    [DataRow("false ? 1 / 0 : 1")]
+    [DataRow("if(true, 1, 1 / 0)")]
+    [DataRow("if(false, 1 / 0, 1)")]
+    public async Task TestConditionalsOnlyEvaluateTheChosenValue(string expression)
+    {
+        (await RunExpression<int>(expression)).ShouldBe(1);
+    }
+
+    // Unlike an "if" statement, which gives an error for an unset attribute
+    [TestMethod]
+    [DataRow($"{ObjectName}.unset ? \"yes\" : \"no\"")]
+    [DataRow($"if({ObjectName}.unset, \"yes\", \"no\")")]
+    public async Task TestConditionalsTreatUnsetAttributeAsFalse(string expression)
+    {
+        (await RunExpression<string>(expression)).ShouldBe("no");
+    }
+
+    [TestMethod]
+    [DataRow("1 == 1", true)]
+    [DataRow("1 == 2", false)]
+    [DataRow("1 != 2", true)]
+    [DataRow("1 != 1", false)]
+    [DataRow($"{ObjectName}.parent == null", true)]
+    [DataRow($"{ChildName} != {ObjectName}", true)]
+    [DataRow("true && false", false)]
+    [DataRow("true && true", true)]
+    [DataRow("false || true", true)]
+    [DataRow("!true", false)]
+    [DataRow($"!{ObjectName}.{BoolAttributeName}", false)]
+    [DataRow("!(1 = 2)", true)]
+    // As for "not", a comparison comes first
+    [DataRow("!1 = 2", true)]
+    public async Task TestAlternativeOperatorSpellings(string expression, bool expectedResult)
+    {
+        (await RunExpression<bool>(expression)).ShouldBe(expectedResult);
+    }
+
+    [TestMethod]
+    [DataRow("2 in (1, 2, 3)", true)]
+    [DataRow("4 in (1, 2, 3)", false)]
+    [DataRow("4 not in (1, 2, 3)", true)]
+    [DataRow("2 not in (1, 2, 3)", false)]
+    [DataRow("not 4 in (1, 2, 3)", true)]
+    [DataRow("\"b\" in Split(\"a;b\", \";\")", true)]
+    [DataRow("\"c\" not in Split(\"a;b\", \";\")", true)]
+    [DataRow($"\"key1\" not in {ObjectName}.{DictAttributeName}", false)]
+    [DataRow($"\"missing\" not in {ObjectName}.{DictAttributeName}", true)]
+    [DataRow("\"ell\" in \"hello\"", true)]
+    [DataRow("\"ELL\" in \"hello\"", false)]
+    [DataRow("\"xyz\" not in \"hello\"", true)]
+    public async Task TestInAndNotInOperators(string expression, bool expectedResult)
+    {
+        (await RunExpression<bool>(expression)).ShouldBe(expectedResult);
+    }
+
+    [TestMethod]
+    [DataRow("-2 ^ 2", -4.0)]
+    [DataRow("2 ^ 3 ^ 2", 512.0)]
+    [DataRow("2 * 3 ^ 2", 18.0)]
+    [DataRow("1e3", 1000.0)]
+    [DataRow("1.5e-3", 0.0015)]
+    [DataRow(".5", 0.5)]
+    [DataRow("Log(8, 2)", 3.0)]
+    [DataRow("Log2(8)", 3.0)]
+    [DataRow("Cbrt(27)", 3.0)]
+    [DataRow("Clamp(1.5, 2.0, 3.0)", 2.0)]
+    [DataRow("Atan2(1, 1)", Math.PI / 4)]
+    [DataRow("tau", Math.Tau)]
+    [DataRow("Clamp(15, 1, 10)", 10)]
+    [DataRow("Clamp(-5, 1, 10)", 1)]
+    [DataRow("Clamp(5, 1, 10)", 5)]
+    public async Task TestNumberSyntaxAndMathsFunctions(string expression, object expectedResult)
+    {
+        var result = await RunExpressionGeneric(expression);
+        if (expectedResult is double expected)
+        {
+            result.ShouldBeOfType<double>().ShouldBe(expected, 1e-9);
+        }
+        else
+        {
+            result.ShouldBe(expectedResult);
+        }
     }
 
     [TestMethod]
@@ -775,7 +1046,7 @@ public class ExpressionTests
         (await expr.ExecuteAsync(c)).ShouldBe(15);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("0xFF", 255)]
     [DataRow("0x10", 16)]
     [DataRow("0xABCDEF", 11259375)]
@@ -785,7 +1056,7 @@ public class ExpressionTests
         (await RunExpression<int>(expression)).ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("0x10u", 16)]
     [DataRow("42u", 42)]
     [DataRow("100L", 100)]
@@ -794,7 +1065,7 @@ public class ExpressionTests
         (await RunExpression<int>(expression)).ShouldBe(expectedResult);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("1.5f", 1.5)]
     [DataRow("3.14d", 3.14)]
     public async Task TestFleeCompatRealSuffixes(string expression, double expectedResult)
@@ -867,7 +1138,7 @@ public class ExpressionTests
         result.ShouldBe(["a", "b", "c", "d"]);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("5 / 2", 2)]
     [DataRow("6 / 2", 3)]
     [DataRow("7 / 2", 3)]
@@ -920,6 +1191,44 @@ public class ExpressionTests
         var ex2 = await Should.ThrowAsync<Exception>(() => RunExpression<int>($"5 - {ObjectName}.unsetattribute"));
         ex2.Message.ShouldNotContain("Object reference not set");
         ex2.Message.ShouldContain($"'{ObjectName}.unsetattribute' is null");
+    }
+
+    [TestMethod]
+    [DataRow("{0} << 1")]
+    [DataRow("1 << {0}")]
+    [DataRow("{0} >> 1")]
+    [DataRow("1 >> {0}")]
+    [DataRow("{0} & 1")]
+    [DataRow("true & {0}")]
+    [DataRow("{0} | 1")]
+    [DataRow("true | {0}")]
+    [DataRow("~{0}")]
+    public async Task TestUnsetAttribute_UsedInBitwiseOperators_ThrowsFriendlyError(string expression)
+    {
+        var ex = await Should.ThrowAsync<Exception>(() =>
+            RunExpressionGeneric(string.Format(expression, $"{ObjectName}.unsetattribute")));
+        ex.Message.ShouldContain($"'{ObjectName}.unsetattribute' is null");
+        ex.Message.ShouldContain("cannot be used in this calculation");
+    }
+
+    [TestMethod]
+    [DataRow("1 << 3")]
+    [DataRow("8 >> 1")]
+    [DataRow("5 & 4")]
+    [DataRow("5 | 4")]
+    [DataRow("~5")]
+    public async Task TestBitwiseOperators_GiveAnInt(string expression)
+    {
+        (await RunExpressionGeneric(expression)).ShouldBeOfType<int>();
+        (await RunExpression<string>($"TypeOf({expression})")).ShouldBe("int");
+    }
+
+    [TestMethod]
+    public async Task TestShiftAsListIndex()
+    {
+        var expr = new Expression<string>("mylist[1 << 1]", _scriptContext);
+        var c = new Context { Parameters = new Parameters { { "mylist", new QuestList<string>(["a", "b", "c"]) } } };
+        (await expr.ExecuteAsync(c)).ShouldBe("c");
     }
 
     [TestMethod]

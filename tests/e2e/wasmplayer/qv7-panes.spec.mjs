@@ -34,12 +34,17 @@ test('qv7-panes', async ({ baseURL }) => {
         }
         expectEqual(what, await read(), expected);
     };
-    // Opens an item's verb menu, in a pane or a link in the text, and clicks a verb.
-    async function chooseVerb(item, verb) {
-        await item.click();
-        const menu = page.locator('qv-verb-menu [role="menuitem"]', { hasText: verb });
-        await menu.first().waitFor({ state: 'visible', timeout: 5000 });
-        await menu.first().click();
+    // Opens a link's verb menu and clicks a verb.
+    async function chooseVerb(link, verb) {
+        await link.click();
+        await page.locator('qv-verb-menu [role="menuitem"]', { hasText: verb }).first().click({ timeout: 5000 });
+        await idle();
+    }
+    // Expands a pane's item and clicks one of its verbs.
+    async function choosePaneVerb(pane, name, verb) {
+        const entry = page.locator(`qv-pane[data-qv-pane="${pane}"] li`, { hasText: name });
+        await entry.locator('.qv-pane-item').click();
+        await entry.locator('.qv-pane-verb', { hasText: verb }).click({ timeout: 5000 });
         await idle();
     }
 
@@ -65,12 +70,12 @@ test('qv7-panes', async ({ baseURL }) => {
         expectEqual('places and objects after TAKE', await list('objects'), ['blue key']);
         expectEqual('status after TAKE', await status(), 'Turns: 1');
 
-        // An object's verb in a pane runs it: Take, from the blue key's menu.
-        await chooseVerb(page.locator('qv-pane[data-qv-pane="objects"] .qv-pane-item', { hasText: 'blue key' }), 'Take');
+        // An object's verb in a pane runs it: Take, from the blue key's buttons.
+        await choosePaneVerb('objects', 'blue key', 'Take');
         expectEqual('after choosing Take', await lastLine(), 'You pick it up.');
         await until('inventory after choosing Take', () => list('inventory'), ['red key', 'blue key']);
         // A held object's verbs are its inventory verbs.
-        await chooseVerb(page.locator('qv-pane[data-qv-pane="inventory"] .qv-pane-item', { hasText: 'red key' }), 'Look at');
+        await choosePaneVerb('inventory', 'red key', 'Look at');
         expectEqual('after choosing Look at', await lastLine(), 'A small key, painted red.');
 
         // The {object door} link in the room description opens the door's verbs.

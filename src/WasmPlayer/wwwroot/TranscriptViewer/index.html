@@ -39,6 +39,10 @@
         return (fixme.replace(/ /g, "___SPACE___").replace(/'/g, "___SINGLE_QUOTE___").replace(/"/g, "___DOUBLE_QUOTE___").replace(/:/g, "___COLON___").replace(/\./g, "___DOT___").replace(/\#/g, "___HASH___"));
     }
 
+    function escapeHtml(text) {
+        return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
     function reverseSafeHtmlId(unfixme) {
         return (unfixme.replace(/___SPACE___/g, " ").replace(/___SINGLE_QUOTE___/g, "'").replace(/___DOUBLE_QUOTE___/g, "\"").replace(/___COLON___/g, ":").replace(/___DOT___/g, ".").replace(/___HASH___/g, "#"));
     }
@@ -67,8 +71,41 @@
         var raw = await getTranscriptData(name);
         var tscriptData = (raw || "No transcript data found.").replace(/@@@NEW_LINE@@@/g, "<br/>");
         wnd = window.open("about:blank", "", "_blank");
-        wnd.document.write(tscriptData);
-        wnd.document.title = name + " - Transcript";
+        if (!wnd) return;
+        // The transcript's HTML comes from the game (writeToTranscript), so
+        // it is untrusted. This about:blank popup is same-origin with this
+        // page, so the transcript must not run in it: a script there could
+        // reach opener, and in the desktop app opener.electronTranscripts,
+        // which reads and deletes every game's transcripts. Show it in an
+        // iframe sandboxed without allow-scripts, so its scripts and event
+        // handlers never run. allow-same-origin without allow-scripts gives
+        // the transcript nothing (it can't run code), but lets this page
+        // size the frame to its content, so the popup scrolls and prints
+        // the whole transcript rather than one screenful.
+        var doc = wnd.document;
+        doc.open();
+        doc.write("<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><title></title>" +
+            "<style>html,body{margin:0;}iframe{display:block;border:0;width:100%;height:100vh;}</style>" +
+            "</head><body></body></html>");
+        doc.close();
+        doc.title = name + " - Transcript";
+        var frame = doc.createElement("iframe");
+        frame.setAttribute("sandbox", "allow-same-origin");
+        frame.setAttribute("title", name + " - Transcript");
+        function fitFrame() {
+            var inner = frame.contentDocument && frame.contentDocument.documentElement;
+            if (!inner) return;
+            frame.style.height = "0";
+            frame.style.height = inner.scrollHeight + "px";
+        }
+        frame.addEventListener("load", function () {
+            fitFrame();
+            // So Ctrl+A selects the transcript, not the empty outer page.
+            frame.contentWindow.focus();
+        });
+        wnd.addEventListener("resize", fitFrame);
+        frame.srcdoc = tscriptData;
+        doc.body.appendChild(frame);
     }
 
     async function removeTscript(tscript) {
@@ -109,7 +146,13 @@
         for (var i = 0; i < names.length; i++) {
             var eName = names[i];
             var safeName = getSafeHtmlId(eName);
-            choices[safeName] = tScriptTemplate.replace(/TRANSCRIPT_NAME/g, safeName).replace(/TRANSCRIPT_DISPLAYED_NAME/g, eName);
+            // The game picks the transcript's name, and this window holds
+            // the desktop app's transcript bridge, so escape it before it
+            // goes into innerHTML. Function replacers, so "$&" in a name
+            // isn't read as a replacement pattern.
+            choices[safeName] = tScriptTemplate
+                .replace(/TRANSCRIPT_NAME/g, function () { return escapeHtml(safeName); })
+                .replace(/TRANSCRIPT_DISPLAYED_NAME/g, function () { return escapeHtml(eName); });
         }
         if (Object.keys(choices).length > 0) {
             document.getElementById("transcript-table-header").innerHTML = "Your Transcripts";

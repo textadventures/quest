@@ -1,0 +1,219 @@
+<asl version="610">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+  <game name="enterroommovetest">
+    <haspass type="boolean">false</haspass>
+    <trapfirst type="int">0</trapfirst>
+    <room2first type="int">0</room2first>
+    <room2enter type="int">0</room2enter>
+    <chutebefore type="int">0</chutebefore>
+    <chuteenter type="int">0</chuteenter>
+    <room3first type="int">0</room3first>
+    <room3enter type="int">0</room3enter>
+    <vaultbounced type="int">0</vaultbounced>
+    <vaultfirst type="int">0</vaultfirst>
+    <vaultenter type="int">0</vaultenter>
+    <pitfirst type="int">0</pitfirst>
+    <loopfirst type="int">0</loopfirst>
+    <loopenter type="int">0</loopenter>
+    <sidebounced type="int">0</sidebounced>
+    <!-- Sends the player back out of the pit until they have the pass. -->
+    <roomenter type="script">
+      if (game.pov.parent = pit and not game.haspass) {
+        MoveObject (player, room3)
+      }
+    </roomenter>
+  </game>
+  <command name="getpass">
+    <pattern>getpass</pattern>
+    <script>
+      game.haspass = true
+    </script>
+  </command>
+  <object name="hall">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+    <exit alias="north" to="trap">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+  <!-- Its firstenter moves the player on to room2. -->
+  <object name="trap">
+    <inherit name="editor_room" />
+    <firstenter type="script">
+      game.trapfirst = game.trapfirst + 1
+      MoveObject (player, room2)
+    </firstenter>
+    <exit alias="north" to="room2">
+      <inherit name="northdirection" />
+    </exit>
+    <exit alias="east" to="chute">
+      <inherit name="eastdirection" />
+    </exit>
+  </object>
+  <object name="room2">
+    <inherit name="editor_room" />
+    <firstenter type="script">
+      game.room2first = game.room2first + 1
+    </firstenter>
+    <enter type="script">
+      game.room2enter = game.room2enter + 1
+    </enter>
+    <exit alias="south" to="trap">
+      <inherit name="southdirection" />
+    </exit>
+  </object>
+  <!-- Its beforefirstenter moves the player on to room3 before they get in, every time. -->
+  <object name="chute">
+    <inherit name="editor_room" />
+    <beforefirstenter type="script">
+      game.chutebefore = game.chutebefore + 1
+      MoveObject (player, room3)
+    </beforefirstenter>
+    <enter type="script">
+      game.chuteenter = game.chuteenter + 1
+    </enter>
+  </object>
+  <object name="room3">
+    <inherit name="editor_room" />
+    <firstenter type="script">
+      game.room3first = game.room3first + 1
+    </firstenter>
+    <enter type="script">
+      game.room3enter = game.room3enter + 1
+    </enter>
+    <exit alias="west" to="chute">
+      <inherit name="westdirection" />
+    </exit>
+    <exit alias="east" to="vault">
+      <inherit name="eastdirection" />
+    </exit>
+    <exit alias="north" to="pit">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+  <!-- Its beforeenter sends the player back until they have the pass. -->
+  <object name="vault">
+    <inherit name="editor_room" />
+    <beforeenter type="script">
+      if (not game.haspass) {
+        game.vaultbounced = game.vaultbounced + 1
+        MoveObject (player, room3)
+      }
+    </beforeenter>
+    <firstenter type="script">
+      game.vaultfirst = game.vaultfirst + 1
+    </firstenter>
+    <enter type="script">
+      game.vaultenter = game.vaultenter + 1
+    </enter>
+    <exit alias="west" to="room3">
+      <inherit name="westdirection" />
+    </exit>
+  </object>
+  <!-- The game's roomenter sends the player back until they have the pass. -->
+  <object name="pit">
+    <inherit name="editor_room" />
+    <firstenter type="script">
+      game.pitfirst = game.pitfirst + 1
+    </firstenter>
+    <exit alias="south" to="loop">
+      <inherit name="southdirection" />
+    </exit>
+  </object>
+
+  <!--
+    Its firstenter moves the player to side, whose beforefirstenter sends them
+    straight back, before loop's own entry gets to its next step. The move back
+    starts a new entry into loop, so the first one must stop, even though the
+    player is in loop again when it resumes; otherwise loop's enter runs twice.
+  -->
+  <object name="loop">
+    <inherit name="editor_room" />
+    <firstenter type="script">
+      game.loopfirst = game.loopfirst + 1
+      MoveObject (player, side)
+    </firstenter>
+    <enter type="script">
+      game.loopenter = game.loopenter + 1
+    </enter>
+    <exit alias="north" to="room3">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+  <object name="side">
+    <inherit name="editor_room" />
+    <beforefirstenter type="script">
+      if (game.sidebounced = 0) {
+        game.sidebounced = game.sidebounced + 1
+        MoveObject (player, loop)
+      }
+    </beforefirstenter>
+  </object>
+
+  <walkthrough name="verify">
+    <steps>
+      <![CDATA[
+      n
+      assert:player.parent = room2
+      assert:game.trapfirst = 1
+      assert:game.room2first = 1
+      assert:game.room2enter = 1
+      assert:GetBoolean(trap, "visited")
+      s
+      assert:player.parent = trap
+      assert:game.trapfirst = 1
+      n
+      s
+      assert:game.trapfirst = 1
+      assert:game.room2enter = 2
+      e
+      assert:player.parent = room3
+      assert:game.chutebefore = 1
+      assert:game.chuteenter = 0
+      assert:game.room3first = 1
+      assert:game.room3enter = 1
+      assert:not GetBoolean(chute, "visited")
+      w
+      assert:player.parent = room3
+      assert:game.chutebefore = 2
+      assert:game.chuteenter = 0
+      assert:game.room3first = 1
+      assert:game.room3enter = 2
+      e
+      assert:player.parent = room3
+      assert:game.vaultbounced = 1
+      assert:game.vaultfirst = 0
+      assert:game.vaultenter = 0
+      assert:not GetBoolean(vault, "visited")
+      assert:game.room3enter = 3
+      n
+      assert:player.parent = room3
+      assert:game.pitfirst = 0
+      assert:not GetBoolean(pit, "visited")
+      assert:game.room3enter = 4
+      getpass
+      e
+      assert:player.parent = vault
+      assert:game.vaultbounced = 1
+      assert:game.vaultfirst = 1
+      assert:game.vaultenter = 1
+      assert:GetBoolean(vault, "visited")
+      w
+      n
+      assert:player.parent = pit
+      assert:game.pitfirst = 1
+      assert:GetBoolean(pit, "visited")
+      s
+      assert:player.parent = loop
+      assert:game.sidebounced = 1
+      assert:game.loopfirst = 1
+      assert:game.loopenter = 1
+      assert:GetBoolean(loop, "visited")
+      assert:not GetBoolean(side, "visited")
+      ]]>
+    </steps>
+  </walkthrough>
+</asl>

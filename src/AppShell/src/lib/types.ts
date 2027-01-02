@@ -103,6 +103,20 @@ export interface ControlInfo {
   darkAttribute?: string | null
   // <placeholder> - on a "csseditor" control: example text shown while it's empty.
   placeholder?: string | null
+  // <blanklineafter> - on an "orderedlist" control: the boolean attribute that puts a blank line
+  // after an item, with "{id}" for the item's ID.
+  blankLineAfter?: string | null
+  // <defaultcaption> - on a nullable "font" control: what its empty choice is called.
+  defaultCaption?: string | null
+  // <defaultfont> - on a nullable "font" control: the font its empty choice is shown in, when
+  // that's not the device's system font.
+  defaultFont?: string | null
+  // <defaultfrom> - on a nullable "font" control: another font control's attribute, whose font
+  // the empty choice means, and is shown in, once that one is set.
+  defaultFrom?: string | null
+  // <textfontcaption> - on the interface font's "font" control: what its choice of the game's
+  // text font (TEXT_FONT) is called.
+  textFontCaption?: string | null
 }
 
 // A theme's look (EditorController.GetDropdownTypePreviews). A null colour is the player's own,
@@ -327,4 +341,12 @@ export interface ProblemText {
   code: string
   args: Record<string, string>
   reason: ProblemText | null
+}
+
+// An item in an "orderedlist" control (WasmEditorBridge.GetOrderedList)
+export interface OrderedListItem {
+  id: string
+  shown: boolean
+  // Always shown, with no checkbox (the map, among the panes)
+  fixed?: boolean
 }

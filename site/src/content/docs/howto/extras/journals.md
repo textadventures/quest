@@ -3,7 +3,10 @@ title: Journals and player notes
 description: Give the player a journal that the game and the player can both write in, and a REMEMBER command that looks up what the character already knows
 ---
 
-Long games ask a lot of the player's memory. This page shows two ways to help: a journal that the game writes in when something important happens and the player can add their own notes to, and a `REMEMBER` command that tells the player what their character already knows about the world.
+Long games ask a lot of the player's memory. This page shows two ways to help:
+
+- A journal. The game writes in it when something important happens, and the player can add their own notes.
+- A `REMEMBER` command. It tells the player what their character already knows about the world.
 
 | You want | Use |
 |---|---|
@@ -13,17 +16,20 @@ Long games ask a lot of the player's memory. This page shows two ways to help: a
 
 ## The journal
 
-The journal is an ordinary object that the player carries, with a list of entries.
+The journal is an ordinary object that the player carries. It has a list of entries.
 
-1. Select the player object in the tree and click Add Object in "player". Call the new object "journal".
-2. On its _Inventory_ tab, untick "Object can be dropped", so the player always has it. You can type something like "You'd better keep your journal." in "Drop message".
-3. On its _Attributes_ tab, add an attribute called "entries" and set its type to "String List". Leave the list empty.
+1. Select the player object in the tree.
+2. On the toolbar, click "+ Add", and then 'Add Object in "player"'. Call the new object "journal".
+3. On its _Inventory_ tab, clear "Object can be dropped", so that the player always has it.
+4. In "Drop message", you can type a message, such as "You'd better keep your journal."
+5. On its _Attributes_ tab, add an attribute called "entries".
+6. Set its type to "String List". Do not add items to the list.
 
-If your game shows object links or the Inventory pane, you may also want to remove "Drop" from the "Inventory verbs" list on the journal's _Object_ tab, so the player isn't offered it.
+If your game shows object links or the Inventory pane, you might also want to remove "Drop" from the "Inventory verbs" list on the journal's _Object_ tab, so that the player isn't offered it.
 
 ### Reading the journal
 
-On the journal's _Verbs_ tab, add a "read" verb, set it to "Run a script", and enter:
+On the journal's _Verbs_ tab, add a "read" verb. Set it to "Run a script", and type:
 
 ```quest
 if (ListCount(this.entries) = 0) {
@@ -37,15 +43,20 @@ else {
 }
 ```
 
-The player can now type `READ JOURNAL`. Each entry is printed in italics - change the `msg` line if you'd like it to look different.
+Now the player can type `READ JOURNAL`. Each entry shows in italics. If you want it to look different, change the `msg` line.
 
-It's worth adding a shorter `JOURNAL` command too. Click "Add Command", and in "Pattern" type `journal;notes`. For its script, run the journal's "read" verb:
+It's worth adding a shorter `JOURNAL` command too:
+
+1. In the tree, select "Commands" (below "game").
+2. Click "+ Add Command".
+3. In "Pattern", type `journal;notes`.
+4. For its script, run the journal's "read" verb:
 
 ```quest
 do (journal, "read")
 ```
 
-Now there's only one script that reads the journal, so if you change how it looks, you only have to change it once.
+Now only one script reads the journal, so if you change how it looks, you only have to change it once.
 
 ### Writing to the journal from the game
 
@@ -56,17 +67,17 @@ list add (journal.entries, "The old man said the treasure is buried under the oa
 msg ("(You make a note of that in your journal.)")
 ```
 
-Where to do this is up to you - in the script that runs when the player talks to a character, finds a clue, or solves a puzzle. Telling the player that the journal has been updated reminds them it's there.
+Where to do this is up to you, for example in the script that runs when the player talks to a character, finds a clue or solves a puzzle. Telling the player that the journal has a new entry reminds them that it's there.
 
 ## Letting the player write notes
 
-To let the player add their own notes, add a command with the pattern:
+To let the player add their own notes, add a command with this pattern:
 
 ```
 note #text#;write #text#;-#text#
 ```
 
-`#text#` matches anything the player types, and puts it in a variable called `text` (see [Commands](/howto/commands/how-commands-work)). The last pattern means that any line starting with a dash is treated as a note, so the player can type `-the guard is lying` without typing a command at all. The script is:
+`#text#` matches anything that the player types, and puts it in a variable called `text` (see [Commands](/howto/commands/how-commands-work)). The last pattern means that any line starting with a dash is a note, so the player can type `-the guard is lying` with no command word at all. The script is:
 
 ```quest
 list add (journal.entries, text)
@@ -87,7 +98,7 @@ the door code might be 1847
 Bob is lying about the ring
 ```
 
-If the player types `NOTE` on its own, that command doesn't match - `#text#` needs something to match. Add a second command with the pattern `note;write` that asks what to write, using [`GetInput()`](/howto/scripting/asking-the-player#typed-input):
+If the player types just `NOTE`, this command doesn't match, because `#text#` needs something to match. So add a second command with the pattern `note;write` that asks what to write, with [`GetInput()`](/howto/scripting/asking-the-player#typed-input):
 
 ```quest
 msg ("What do you want to write?")
@@ -101,16 +112,19 @@ else {
 }
 ```
 
-`Trim` removes spaces from each end, so the `if` catches an answer that's empty or only spaces, and doesn't add a blank entry.
+`Trim` removes the spaces from each end, so the `if` catches an answer that's empty or only spaces, and the script doesn't add a blank entry.
 
-Mention these commands somewhere the player will see them, such as the game's introduction - players won't guess that a line starting with a dash is a note.
+Mention these commands somewhere the player will see them, such as the game's introduction, because players won't guess that a line starting with a dash is a note.
 
 ## Remembering and looking things up
 
-In a game set in a detailed world, the player character knows things the player doesn't. If a character mentions the Weddle-Hoots, the player should be able to find out who they are. A `REMEMBER` command can look topics up in a string dictionary, where each key is the topic and each value is what the character remembers.
+In a game set in a detailed world, the player character knows things that the player doesn't. If a character mentions the Weddle-Hoots, the player should be able to find out who they are. A `REMEMBER` command can look topics up in a string dictionary, where each key is a topic and each value is what the character remembers.
 
-1. Select "game" in the tree, and on its _Attributes_ tab add an attribute called "knowledge". Set its type to "String dictionary".
-2. Add an entry for each topic. For the key, type the words the player might use for it, separated by semicolons, in lower case - `weddle;hoots`. For the value, type what the player should see - "The Weddle-Hoots are an old aristocratic family, and not to be trusted."
+1. Select "game" in the tree, and open its _Attributes_ tab.
+2. Add an attribute called "knowledge".
+3. Set its type to "String dictionary".
+4. Add an entry for each topic. For the key, type the words that the player can use for it, in lower case. Put semicolons between them, such as `weddle;hoots`.
+5. For the value, type what the player sees, such as "The Weddle-Hoots are an old aristocratic family, and not to be trusted."
 
 Then add a command with the pattern `remember #text#;recall #text#`, and this script:
 
@@ -129,7 +143,7 @@ if (not found) {
 }
 ```
 
-The script goes through each topic, and each word in its key, and checks whether that word appears anywhere in what the player typed. The first topic that matches is shown.
+The script goes through each topic, and each word in its key, and checks whether that word appears anywhere in what the player typed. It shows the first topic that matches.
 
 ```
 > remember the Weddle Hoots
@@ -142,9 +156,9 @@ The Weddle-Hoots are an old aristocratic family, and not to be trusted.
 You don't remember anything about bananas.
 ```
 
-Each keyword is matched anywhere in the typed text, so a short keyword like "ring" also matches "string". Choose keywords that are distinctive. A keyword can be a phrase, such as `gold ring`, which only matches when the player types those words together.
+A keyword matches anywhere in the typed text, so a short keyword such as "ring" also matches "string". Choose keywords that don't appear inside other words. A keyword can be a phrase, such as `gold ring`, which only matches when the player types those words together.
 
-The same approach works for any lookup command - just change the pattern and the messages. A science-fiction game might have `wiki #text#`, and a game with complicated commands could add `help #text#` for help topics. Core's `HELP` command only matches `HELP` on its own, so `HELP MAGIC` reaches your command instead.
+The same method works for any command that looks things up: just change the pattern and the messages. A science fiction game might have `wiki #text#`, and a game with complicated commands could add `help #text#` for help topics. Core's `HELP` command only matches `HELP` on its own, so `HELP MAGIC` goes to your command instead.
 
 ### Adding topics during the game
 
@@ -156,16 +170,16 @@ if (not DictionaryContains(game.knowledge, "dagger;letros")) {
 }
 ```
 
-The `if` stops the script failing if it runs a second time - a dictionary can't have the same key twice.
+The `if` stops the script failing if it runs a second time, because a dictionary can't have the same key twice.
 
-To change what the player remembers about a topic, remove it and add it again with the new text. The key must be exactly the same as the one you used before:
+To change what the player remembers about a topic, remove the topic, and add it again with the new text. The key must be exactly the same as the one that you used before:
 
 ```quest
 dictionary remove (game.knowledge, "weddle;hoots")
 dictionary add (game.knowledge, "weddle;hoots", "The Weddle-Hoots have lost their fortune.")
 ```
 
-Be careful about hiding topics until later in the game. A player who gets "You don't remember anything" once may not think to try again. For things the player discovers, a journal entry is often clearer.
+Be careful about hiding topics until later in the game. A player who gets "You don't remember anything" once might not think to try again. For things that the player discovers, a journal entry is often clearer.
 
 ## See also
 

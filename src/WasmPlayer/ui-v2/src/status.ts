@@ -1,6 +1,6 @@
 // Status attributes: the status pane, and the pinned status bar (the "status-bar" part) that keeps
-// the attributes a game pins in view under the top bar wherever the pane is in the drawer or
-// sheet.
+// the attributes a game pins in view in the top bar instead, whatever the layout: beside the
+// location on a wide screen, and under it on a narrow one.
 //
 // 610 Core sends structured items (QuestUI.setStatusAttributes): each has the formatted text, and
 // may have a numeric value, a max (drawn as a bar) and pinned. Older games send pre-formatted
@@ -68,31 +68,34 @@ function itemElement(item: StatusAttribute, tag: 'li' | 'span'): HTMLElement {
     return element;
 }
 
+/**
+ * Draws the status pane and the pinned status bar. The pinned items live in the bar, in the top bar
+ * in every layout but a gamebook's (v2.css), and the pane lists the rest. The bar is a part of its
+ * own, hidden with setVisible("status-bar") (which puts the pinned items back in the pane), and
+ * doesn't follow the status pane or the panes: a game can hide those and keep its score in view.
+ */
 export function renderStatus(): void {
+    const root = player();
+    const bar = root?.statusBar ?? null;
+    const barShown = !!bar && !bar.hidden && !root?.hasAttribute('data-qv-gamebook');
+    const pinned = barShown ? items.filter((item) => item.pinned) : [];
+    const listed = barShown ? items.filter((item) => !item.pinned) : items;
     const statusPane = pane('status');
     if (statusPane) {
         const list = document.createElement('ul');
         list.className = 'qv-status-list';
-        list.append(...items.map((item) => itemElement(item, 'li')));
+        list.append(...listed.map((item) => itemElement(item, 'li')));
         statusPane.body.replaceChildren(list);
         // With nothing to show the pane goes, as legacy's does; the game's setVisible still wins.
-        statusPane.toggleAttribute('data-qv-empty', items.length === 0);
+        // The panes button goes too if that leaves no pane to open.
+        if (statusPane.hasAttribute('data-qv-empty') !== (listed.length === 0)) {
+            statusPane.toggleAttribute('data-qv-empty', listed.length === 0);
+            root?.updatePanesButton();
+        }
     }
-    updateStatusBar();
-}
-
-/**
- * The pinned status bar: the pinned items only, shown in the drawer and sheet layouts while the
- * status pane would be showing (the game hasn't hidden it or the panes).
- */
-export function updateStatusBar(): void {
-    const root = player();
-    const bar = root?.statusBar;
-    if (!root || !bar) return;
-    const statusPane = pane('status');
-    const shown = !!statusPane && !statusPane.hidden && !root.panes?.hidden;
-    const pinned = shown ? items.filter((item) => item.pinned) : [];
-    bar.replaceChildren(...pinned.map((item) => itemElement(item, 'span')));
-    bar.classList.toggle('qv-status-bar-active', pinned.length > 0);
-    root.updateTopbar();
+    if (bar) {
+        bar.replaceChildren(...pinned.map((item) => itemElement(item, 'span')));
+        bar.classList.toggle('qv-status-bar-active', pinned.length > 0);
+    }
+    root?.updateTopbar();
 }

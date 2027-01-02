@@ -5,7 +5,8 @@
 // - Wide, the bottom bar: the panes are a sheet opened from a button beside the command bar, the
 //   exits strip and pinned status bar show, and the top bar has no panes button. The sheet
 //   closes on Escape, back to its button.
-// - Narrow, no panes: no panes, no panes buttons, no exits strip and no pinned status bar.
+// - Narrow, no panes: no panes, no panes buttons and no exits strip, but the pinned status bar,
+//   which shows in every layout (#2903).
 // - setLayoutPreset("sidepanes") from script gives the default layouts: a column when wide and
 //   the drawer when narrow, following the width as the window is resized.
 // - setLayoutPreset(wide, narrow) sets the two widths separately; an unknown preset changes
@@ -17,6 +18,7 @@
 import { test } from '@playwright/test';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
+import { runAxe } from '../lib/axe.mjs';
 
 test('v2-layout', async ({ baseURL }) => {
     const require = createRequire(import.meta.url);
@@ -57,12 +59,7 @@ test('v2-layout', async ({ baseURL }) => {
                 .catch(() => { throw new Error(`"${command}" never printed "${expect}"`); });
         }
         async function audit(page, state) {
-            const violations = await page.evaluate(async () => {
-                const result = await window.axe.run(document, {
-                    runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
-                });
-                return result.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')})`);
-            });
+            const violations = (await runAxe(page)).map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')})`);
             if (violations.length) throw new Error(`axe found WCAG violations ${state}:\n    ${violations.join('\n    ')}`);
             console.log(`PASS: no WCAG A/AA violations ${state}`);
         }
@@ -119,8 +116,8 @@ test('v2-layout', async ({ baseURL }) => {
 
             await send(page, 'sidepanes', 'Side panes.');
             l = await layout(page);
-            check(l.layout === 'side' && l.panesBeside && !l.topButton && !l.bottomButton && !l.exits && !l.statusBar,
-                'setLayoutPreset("sidepanes") puts the panes beside the game, with no strip or pinned bar');
+            check(l.layout === 'side' && l.panesBeside && !l.topButton && !l.bottomButton && !l.exits && l.statusBar,
+                'setLayoutPreset("sidepanes") puts the panes beside the game, with no strip, keeping the pinned bar');
 
             await send(page, 'nosuchpreset', 'Unknown preset.');
             check((await layout(page)).layout === 'side', 'an unknown preset changes nothing');
@@ -146,8 +143,8 @@ test('v2-layout', async ({ baseURL }) => {
         {
             const { page, errors } = await open(390);
             let l = await layout(page);
-            check(l.layout === 'none' && !l.panes && !l.topButton && !l.bottomButton && !l.exits && !l.statusBar,
-                `narrowlayoutpreset nopanes leaves out the panes and everything standing in for them (${l.layout})`);
+            check(l.layout === 'none' && !l.panes && !l.topButton && !l.bottomButton && !l.exits && l.statusBar,
+                `narrowlayoutpreset nopanes leaves out the panes and the exits strip, but not the pinned bar (${l.layout})`);
             await audit(page, 'with no panes');
 
             await page.setViewportSize({ width: 1200, height: 700 });

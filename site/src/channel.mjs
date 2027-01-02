@@ -1,5 +1,5 @@
 // Which docs site this build is for. questviva.com documents the current stable release and is built
-// from its release branch (release/6.0); beta.questviva.com documents the next release and is built
+// from its release branch (release/6.2); beta.questviva.com documents the next release and is built
 // from main. Cloudflare Pages sets PUBLIC_BETA_SITE=true for the beta build; see "Docs site" in
 // docs/release-channels.md.
 

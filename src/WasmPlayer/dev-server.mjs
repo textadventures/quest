@@ -15,6 +15,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { allowStale, checkBundle, describeProblems } from '../../tools/build-freshness.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isRelease = process.argv.includes('--release');
@@ -116,10 +117,10 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Serves e2e regression-test fixture games (tests/e2e/fixtures/*.aslx) the
-  // same way /examples/ does. Also checked as a fallback for bare resource
-  // requests below (e.g. a fixture's <javascript src="foo.js">) — the
-  // ?url= boot path never sets a resourceRoot, so those resolve relative to
-  // this server's own origin rather than alongside the .aslx file.
+  // same way /examples/ does. A ?url= game's own resources (e.g. a fixture's
+  // <javascript src="foo.js">) load from beside it, so from here too; the
+  // fallback below also serves them for a request made bare, relative to this
+  // server's own origin.
   if (urlPath.startsWith('/e2e-fixtures/')) {
     const relPath = decodePath(urlPath.slice('/e2e-fixtures/'.length));
     if (relPath === null) { badRequest(res); return; }
@@ -153,7 +154,9 @@ const server = http.createServer(async (req, res) => {
             json.sourceGameUrl = `/game-resource/${encodeURIComponent(json.sourceGameUrl)}`;
           }
           if (json.resourceRoot) {
-            json.resourceRoot = `/game-resource/${encodeURIComponent(json.resourceRoot)}`;
+            // The trailing / lets the player resolve a file name against it (new URL(name, root)),
+            // which /game-resource/ below appends to the real resource root.
+            json.resourceRoot = `/game-resource/${encodeURIComponent(json.resourceRoot)}/`;
           }
           body = JSON.stringify(json);
         } catch { /* leave body as-is if JSON parse fails */ }
@@ -169,8 +172,14 @@ const server = http.createServer(async (req, res) => {
 
   // Proxy /game-resource/<encoded-url> → fetch the actual game file.
   // Used because the direct game file URL may also be blocked by CORS in dev.
+  // /game-resource/<encoded-resource-root>/<file> is a file under a game's resourceRoot (see /api/ above).
   if (urlPath.startsWith('/game-resource/')) {
-    const targetUrl = decodeURIComponent(urlPath.slice('/game-resource/'.length));
+    const rest = urlPath.slice('/game-resource/'.length);
+    const slash = rest.indexOf('/');
+    let targetUrl;
+    try {
+      targetUrl = slash === -1 ? decodeURIComponent(rest) : decodeURIComponent(rest.slice(0, slash)) + rest.slice(slash + 1);
+    } catch { badRequest(res); return; }
     try {
       const gameRes = await fetch(targetUrl);
       res.writeHead(gameRes.status, {
@@ -185,9 +194,9 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // A fixture's own external resources (e.g. restart-test.js) are requested
-  // bare, relative to this server's origin — see the /e2e-fixtures/ comment
-  // above. Check there before falling back to the AppBundle.
+  // A fixture's own external resources requested bare, relative to this
+  // server's origin (see the /e2e-fixtures/ comment above). Checked before
+  // falling back to the AppBundle.
   const filePathPart = decodePath(urlPath);
   if (filePathPart === null) { badRequest(res); return; }
   const fixtureFilePath = path.join(e2eFixturesDir, filePathPart);
@@ -200,6 +209,14 @@ const server = http.createServer(async (req, res) => {
   if (!filePath.startsWith(appBundleDir)) { res.writeHead(403); res.end(); return; }
   serveFile(res, filePath);
 });
+
+// This serves the AppBundle as it was last built, so refuse one that is older than its
+// source: after a branch switch, or in a reused worktree, it would be running old code.
+const stale = describeProblems([checkBundle('wasmplayer', { config })]);
+if (stale) {
+  console.error(stale);
+  if (!allowStale()) process.exit(1);
+}
 
 server.listen(port, () => {
   console.log(`WasmPlayer dev server (${config}) running at http://localhost:${port}/`);

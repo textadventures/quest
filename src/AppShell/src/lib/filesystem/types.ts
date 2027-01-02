@@ -4,14 +4,35 @@ export interface AssetInfo {
     key: string;
     // Byte size, when the adapter can get it without reading the file (the Publish dialog's summary).
     size?: number;
+    // When the file last changed (ms since 1970), when the adapter can get it without reading the
+    // file. With size, it tells refreshAssets that a file changed outside the app (issue #3470). A
+    // copy that keeps both (cp -p, rsync -t, unzipping) isn't noticed until the game is reopened:
+    // telling would mean reading every file each time the editor gets the focus.
+    modified?: number;
+}
+
+export interface SaveAsResult {
+    filename: string;
+    // The file was saved as a copy, and the editor carries on editing the game where it was. File
+    // System Access can't give the folder of a file picked outside the game's own folder, so the
+    // editor can neither follow it there nor copy the game's other files to it.
+    copyOnly?: boolean;
+    // Files that weren't copied because the new folder already had a different file of that name.
+    notCarried?: string[];
+    // Files that couldn't be written to the new folder.
+    notCopied?: string[];
 }
 
 export interface FileAdapter {
     readonly filename: string;
     readonly canSaveAs: boolean;
     saveFile(data: Uint8Array | string): Promise<void>;
-    // Returns the filename that was saved to, or null if the user cancelled.
-    saveFileAs(data: Uint8Array | string, suggestedName?: string): Promise<string | null>;
+    // Returns what was saved, or null if the user cancelled. listCarryFiles gives the files next to
+    // the game that it uses (its assets and Included Libraries): an adapter over a real folder
+    // copies them along when the game is saved into a different folder, so the game still finds
+    // them. A callback, so it's only listed once a new folder has been picked: in the browser, the
+    // file picker has to open while the click that asked for it still counts.
+    saveFileAs(data: Uint8Array | string, listCarryFiles?: () => Promise<string[]>): Promise<SaveAsResult | null>;
     putAsset(key: string, data: Blob): Promise<void>;
     getAsset(key: string): Promise<Blob | null>;
     listAssets(): Promise<AssetInfo[]>;
@@ -41,10 +62,13 @@ export interface FileAdapter {
     // with no user interaction (no picker/dialog), so it's always implemented.
     reload(): Promise<Uint8Array>;
     // Compares the game file with what this adapter last read or wrote, so the editor can
-    // refuse to save over a change made outside it (editor-store.ts's doPersist). Only adapters
-    // over a real folder something else can write to implement it (BrowserFileAdapter,
-    // ElectronFileAdapter): nothing outside the editor can change an OPFS draft.
+    // refuse to save over a change made outside it (editor-store.ts's doPersist): by another program
+    // for a real folder (BrowserFileAdapter, ElectronFileAdapter), or by the editor in another tab
+    // for a local draft (LocalDraftAdapter).
     checkDisk?(): Promise<DiskState>;
+    // Runs fn while nothing else writes the game file, so doPersist's disk check and its save
+    // happen as one step. Only LocalDraftAdapter has it: another tab can save the same draft.
+    writeLock?<T>(fn: () => Promise<T>): Promise<T>;
 }
 
 export interface LoadedFile {

@@ -315,6 +315,10 @@ function showCustomLayer(visible) {
     }
 }
 
+gridApi.setLevel = function (z) {
+    activateLayer(z);
+};
+
 gridApi.showCustomLayer = function (visible) {
     showCustomLayer(visible);
 };

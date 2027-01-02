@@ -29,6 +29,8 @@ export interface StaticServerRoots {
 
 export interface StaticServerHandle {
     port: number;
+    // Serves only /player/, for the editor's Preview pane: see startStaticServer
+    playerPort: number;
     close(): Promise<void>;
 }
 
@@ -60,59 +62,115 @@ async function resolveFile(root: string, urlPath: string, spaFallback: boolean):
     return null;
 }
 
-export function startStaticServer(roots: StaticServerRoots): Promise<StaticServerHandle> {
-    const server = http.createServer((req, res) => {
+type Resolver = (urlPath: string) => Promise<string | null>;
+
+type Listening = { port: number; close(): Promise<void> };
+
+function createServer(resolve: Resolver, headers: Record<string, string>): http.Server {
+    return http.createServer((req, res) => {
         void (async () => {
             const urlPath = (req.url ?? "/").split("?")[0] ?? "/";
             try {
-                let filePath: string | null;
-                if (urlPath === "/AppBundle" || urlPath.startsWith("/AppBundle/")) {
-                    filePath = await resolveFile(roots.appBundle, urlPath.slice("/AppBundle".length), false);
-                } else if (urlPath === "/player" || urlPath.startsWith("/player/")) {
-                    filePath = await resolveFile(roots.player, urlPath.slice("/player".length), false);
-                } else {
-                    filePath = await resolveFile(roots.editor, urlPath, true);
-                }
-
+                const filePath = await resolve(urlPath);
                 if (!filePath) {
-                    res.writeHead(404);
+                    res.writeHead(404, headers);
                     res.end("Not found");
                     return;
                 }
 
                 const data = await readFile(filePath);
-                res.writeHead(200, { "Content-Type": MIME_TYPES[path.extname(filePath)] ?? "application/octet-stream" });
+                res.writeHead(200, { ...headers, "Content-Type": MIME_TYPES[path.extname(filePath)] ?? "application/octet-stream" });
                 res.end(data);
             } catch (err) {
-                res.writeHead(500);
+                res.writeHead(500, headers);
                 res.end(String(err));
             }
         })();
     });
+}
 
-    function listen(port: number): Promise<StaticServerHandle> {
-        return new Promise((resolve, reject) => {
-            const onError = (err: NodeJS.ErrnoException) => {
-                server.removeListener("listening", onListening);
-                reject(err);
-            };
-            const onListening = () => {
-                server.removeListener("error", onError);
-                const address = server.address();
-                if (!address || typeof address === "string") {
-                    reject(new Error("Failed to determine static server port"));
-                    return;
-                }
-                resolve({
-                    port: address.port,
-                    close: () => new Promise((res) => server.close(() => res())),
-                });
-            };
-            server.once("error", onError);
-            server.once("listening", onListening);
-            server.listen(port, "127.0.0.1");
-        });
+function listen(server: http.Server, port: number, host: string): Promise<Listening> {
+    return new Promise((resolvePromise, reject) => {
+        const onError = (err: NodeJS.ErrnoException) => {
+            server.removeListener("listening", onListening);
+            reject(err);
+        };
+        const onListening = () => {
+            server.removeListener("error", onError);
+            const address = server.address();
+            if (!address || typeof address === "string") {
+                reject(new Error("Failed to determine static server port"));
+                return;
+            }
+            resolvePromise({
+                port: address.port,
+                close: () => new Promise((res) => server.close(() => res())),
+            });
+        };
+        server.once("error", onError);
+        server.once("listening", onListening);
+        server.listen(port, host);
+    });
+}
+
+function serve(resolve: Resolver, headers: Record<string, string> = {}): Promise<Listening> {
+    return listen(createServer(resolve, headers), 0, "127.0.0.1");
+}
+
+// As serve, and on ::1 at the same port too, where the machine has IPv6, for a server loaded as
+// http://localhost:<port>. Chromium may try ::1 first, and on Windows a refused connection there
+// takes a while before it goes on to 127.0.0.1. Listening on both also means no other program
+// listening on ::1 at that port is what the editor loads. If ::1's port is taken, it tries
+// another.
+async function serveLocalhost(resolve: Resolver): Promise<Listening> {
+    for (let attempt = 0; ; attempt++) {
+        const v4 = await serve(resolve);
+        try {
+            const v6 = await listen(createServer(resolve, {}), v4.port, "::1");
+            return { port: v4.port, close: async () => { await Promise.all([v4.close(), v6.close()]); } };
+        } catch (err) {
+            const code = (err as NodeJS.ErrnoException).code;
+            if (code === "EADDRNOTAVAIL" || code === "EAFNOSUPPORT") return v4;
+            await v4.close();
+            if (code !== "EADDRINUSE" || attempt >= 9) throw err;
+        }
     }
+}
 
-    return listen(0);
+function isUnder(urlPath: string, prefix: string): boolean {
+    return urlPath === prefix || urlPath.startsWith(prefix + "/");
+}
+
+// Two servers. The editor, the WASM editor and the player are on `port`. The
+// second, `playerPort`, serves only the player, for the editor's Preview pane
+// (docs/preview-pane-and-replay.md, decision 5): the editor window loads it as
+// http://localhost:<playerPort>, which is another origin and another site from the editor's
+// http://127.0.0.1:<port>. So the game in the pane can't reach the editor's window.electronApp,
+// and Chromium runs it in a process of its own, so a game starting doesn't freeze the editor.
+// The first listens on 127.0.0.1, the second on 127.0.0.1 and ::1 (see serveLocalhost).
+export async function startStaticServer(roots: StaticServerRoots): Promise<StaticServerHandle> {
+    const main = await serve(async (urlPath) => {
+        if (isUnder(urlPath, "/AppBundle")) return resolveFile(roots.appBundle, urlPath.slice("/AppBundle".length), false);
+        if (isUnder(urlPath, "/player")) return resolveFile(roots.player, urlPath.slice("/player".length), false);
+        return resolveFile(roots.editor, urlPath, true);
+    }, {
+        // Nothing on this port is ever framed. The game in the Preview pane could otherwise frame
+        // a page from it, such as the player, inside the editor window, where it would be the same
+        // origin as the editor and could reach window.top.electronApp.
+        "Content-Security-Policy": "frame-ancestors 'none'",
+    });
+    let player;
+    try {
+        player = await serveLocalhost(async (urlPath) => (isUnder(urlPath, "/player") ? resolveFile(roots.player, urlPath.slice("/player".length), false) : null));
+    } catch (err) {
+        await main.close();
+        throw err;
+    }
+    return {
+        port: main.port,
+        playerPort: player.port,
+        close: async () => {
+            await Promise.all([main.close(), player.close()]);
+        },
+    };
 }

@@ -18,6 +18,24 @@
     </control>
   </editor>
 
+  <editor>
+    <appliesto>(function)DisplayHttpLink</appliesto>
+    <display>Display link '#0' to http(s)://#1</display>
+    <category>Output</category>
+    <create>DisplayHttpLink ("", "", false)</create>
+    <add>Print a link to a website</add>
+    <control>
+      <controltype>expression</controltype>
+      <caption>Link text</caption>
+      <attribute>0</attribute>
+    </control>
+    <control>
+      <controltype>expression</controltype>
+      <caption>URL</caption>
+      <attribute>1</attribute>
+    </control>
+  </editor>
+
   <object name="testobj">
     <listattr type="simplestringlist">one; two; three; four; five</listattr>
   </object>

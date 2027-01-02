@@ -1,18 +1,26 @@
 <script lang="ts">
-    import { onMount } from "svelte";
+    import { onDestroy, onMount } from "svelte";
     import { tick } from "svelte";
     import { goto } from "$app/navigation";
     import { base } from "#lib/base-path.js";
     import { get } from "svelte/store";
-    import { isLoaded, isDirty, isEditingField, watchForExternalChanges, markFieldEditing, clearFieldEditing, saveGame, loadingStatus, addElementModal, addJavascriptModalOpen, addLibraryModalOpen, assetManagerOpen, publishModalOpen, codeViewPanelOpen, checkPanelOpen, lastOpenGameError, lastFailedGameBytes, createRoom, createObject, createPage, createFunction, createTimer, createWalkthrough, createTemplate, createDynamicTemplate, createObjectType, createJavascript, createIncludedLibrary, moveElementModal, moveElement, moveToFolderModal, setFunctionFolder, treePanelVisible, backupReminderFocusPending, codeViewCloseRequested } from "#lib/editor-store.js";
+    import { isLoaded, isDirty, isEditingField, watchForExternalChanges, markFieldEditing, clearFieldEditing, saveGame, loadingStatus, addElementModal, addJavascriptModalOpen, addLibraryModalOpen, assetManagerOpen, publishModalOpen, codeViewPanelOpen, checkPanelOpen, lastOpenGameError, lastFailedGameBytes, createRoom, createObject, createPage, createFunction, createTimer, createWalkthrough, createWalkthroughFromPreview, createTemplate, createDynamicTemplate, createObjectType, createJavascript, createIncludedLibrary, moveElementModal, moveElement, moveToFolderModal, setFunctionFolder, treePanelVisible, backupReminderFocusPending, codeViewCloseRequested, mapPanelOpen, isGamebook, previewPane, closePreviewPane, debuggerPanelOpen, needsBackup, openDraftGameId } from "#lib/editor-store.js";
+    import { holdDraftLock } from "#lib/filesystem/draft-lock.js";
+    import { warnBeforeCloseWithoutBackup } from "#lib/backup-warning-store.js";
     import Toolbar from "#components/Toolbar.svelte";
     import UpgradeBanner from "#components/UpgradeBanner.svelte";
     import LibraryReloadBanner from "#components/LibraryReloadBanner.svelte";
+    import GamebookSquiffyBanner from "#components/GamebookSquiffyBanner.svelte";
     import FileChangedExternallyBanner from "#components/FileChangedExternallyBanner.svelte";
     import TreePanel from "#components/TreePanel.svelte";
     import PropertyEditor from "#components/PropertyEditor.svelte";
     import CodeViewPanel from "#components/CodeViewPanel.svelte";
     import CheckPanel from "#components/CheckPanel.svelte";
+    import MapPanel from "#components/MapPanel.svelte";
+    import PreviewPane from "#components/PreviewPane.svelte";
+    import DebuggerPanel from "#components/DebuggerPanel.svelte";
+    import { storedPaneSize, loadPaneSize, savePaneSize } from "#lib/pane-sizes.js";
+    import { mapDock } from "#lib/map-dock-store.js";
     import SafeModeEditor from "#components/SafeModeEditor.svelte";
     import { isNarrow } from "#lib/layout.svelte.js";
     import AddElementModal from "#components/AddElementModal.svelte";
@@ -47,7 +55,93 @@
     // isNarrow flips (e.g. rotating a tablet past the breakpoint) — resuming
     // on whichever pane was active is less surprising than snapping back to
     // the tree.
-    let mobilePane = $state<"tree" | "props">("tree");
+    let mobilePane = $state<"tree" | "props" | "map" | "preview">("tree");
+
+    // The map (MapPanel), for text adventures: on a wide window, beside the properties or above
+    // their tabs (#3146, chosen from the map's header and remembered: map-dock-store.ts), and on a
+    // narrow one a view of its own, which opening it switches to. Going on from it to the
+    // properties closes it there, so the ⋯ menu's Map, which only opens it, can bring it back.
+    // While the Preview pane is open, it takes the side and the map goes above the tabs.
+    const showMap = $derived($mapPanelOpen && !$isGamebook);
+    const showPreview = $derived(!!$previewPane);
+    const mapBeside = $derived(showMap && !isNarrow.current && $mapDock === "side" && !showPreview);
+    const mapAbove = $derived(showMap && !isNarrow.current && ($mapDock === "top" || showPreview));
+    let mapWidth = $state(420);
+    const MAP_MIN_WIDTH = 240;
+    const MAP_MAX_WIDTH = 1000;
+    // Above the tabs it can't take more than 70% of the column (a max-height on it), so the
+    // properties always keep some room. It starts tall enough for most games' maps to be drawn at
+    // full size (a typical map is a little wider than it is tall), and a height it's dragged to is
+    // remembered, like the Preview pane's width (pane-sizes.ts).
+    const MAP_MIN_HEIGHT = 120;
+    const MAP_MAX_HEIGHT = 1000;
+    function mapHeightOrDefault(stored: number | null): number {
+        return stored !== null && stored >= MAP_MIN_HEIGHT && stored <= MAP_MAX_HEIGHT ? stored : 320;
+    }
+    let mapHeight = $state(mapHeightOrDefault(storedPaneSize("mapHeight")));
+    $effect(() => {
+        if ($mapPanelOpen && isNarrow.current) mobilePane = "map";
+    });
+    $effect(() => {
+        if (!showMap && mobilePane === "map") mobilePane = "tree";
+    });
+
+    // The Preview pane (PreviewPane): on a wide window, docked on the right, its width remembered
+    // (pane-sizes.ts); on a narrow one a view of its own, which opening it switches to and going
+    // back closes, like the map's.
+    const PREVIEW_MIN_WIDTH = 280;
+    const PREVIEW_MAX_WIDTH = 1400;
+    function previewWidthOrDefault(stored: number | null): number {
+        return stored !== null && stored >= PREVIEW_MIN_WIDTH && stored <= PREVIEW_MAX_WIDTH ? stored : 480;
+    }
+    // While the editor shows a local draft, other tabs can tell it's open here (#3481): opening or
+    // replacing it there warns first.
+    $effect(() => {
+        void holdDraftLock($isLoaded ? $openDraftGameId : null);
+    });
+    onDestroy(() => { void holdDraftLock(null); });
+    let previewWidth = $state(previewWidthOrDefault(storedPaneSize("previewWidth")));
+    // In Electron the sizes come through IPC, a moment after the page starts. A size dragged to
+    // before then wins.
+    let paneSizeDragged = { mapHeight: false, previewWidth: false, debuggerHeight: false };
+    onMount(() => {
+        void loadPaneSize("mapHeight").then(size => {
+            if (size !== null && !paneSizeDragged.mapHeight) mapHeight = mapHeightOrDefault(size);
+        });
+        void loadPaneSize("previewWidth").then(size => {
+            if (size !== null && !paneSizeDragged.previewWidth) previewWidth = previewWidthOrDefault(size);
+        });
+        void loadPaneSize("debuggerHeight").then(size => {
+            if (size !== null && !paneSizeDragged.debuggerHeight) debuggerHeight = debuggerHeightOrDefault(size);
+        });
+    });
+    function handlePreviewSplitterPointerDown(e: PointerEvent) {
+        paneSizeDragged.previewWidth = true;
+        dragSplitter(e, previewWidth, -1, width => { previewWidth = Math.min(PREVIEW_MAX_WIDTH, Math.max(PREVIEW_MIN_WIDTH, width)); }, "x", () => savePaneSize("previewWidth", previewWidth));
+    }
+    $effect(() => {
+        if ($previewPane && isNarrow.current) mobilePane = "preview";
+    });
+    $effect(() => {
+        if (!showPreview && mobilePane === "preview") mobilePane = "tree";
+    });
+
+    // The Debugger panel (DebuggerPanel), opened from the Preview pane's header on a wide window:
+    // docked below the panels, across the whole window, its height remembered (pane-sizes.ts). On a
+    // narrow window the pane's button opens the player's own Debugger in the frame instead, as the
+    // frame fills the window there (docs/debugger-in-editor.md).
+    const DEBUGGER_MIN_HEIGHT = 120;
+    const DEBUGGER_MAX_HEIGHT = 1000;
+    function debuggerHeightOrDefault(stored: number | null): number {
+        return stored !== null && stored >= DEBUGGER_MIN_HEIGHT && stored <= DEBUGGER_MAX_HEIGHT ? stored : 340;
+    }
+    let debuggerHeight = $state(debuggerHeightOrDefault(storedPaneSize("debuggerHeight")));
+    function handleDebuggerSplitterPointerDown(e: PointerEvent) {
+        paneSizeDragged.debuggerHeight = true;
+        // It can't take more than 70% of the window (a max-height on it), so start from what's drawn
+        const drawn = (e.currentTarget as HTMLElement).nextElementSibling?.getBoundingClientRect().height ?? debuggerHeight;
+        dragSplitter(e, drawn, -1, height => { debuggerHeight = Math.min(DEBUGGER_MAX_HEIGHT, Math.max(DEBUGGER_MIN_HEIGHT, height)); }, "y", () => savePaneSize("debuggerHeight", debuggerHeight));
+    }
 
     // The toolbar shows the backup reminder on its "Saved" chip while the tree (and so the
     // reminder card at its foot) isn't on screen.
@@ -63,24 +157,47 @@
     });
 
     function handleSplitterPointerDown(e: PointerEvent) {
+        dragSplitter(e, treeWidth, 1, width => { treeWidth = Math.min(TREE_MAX_WIDTH, Math.max(TREE_MIN_WIDTH, width)); });
+    }
+
+    // The map's splitter is on its left, so dragging left widens it
+    function handleMapSplitterPointerDown(e: PointerEvent) {
+        dragSplitter(e, mapWidth, -1, width => { mapWidth = Math.min(MAP_MAX_WIDTH, Math.max(MAP_MIN_WIDTH, width)); });
+    }
+
+    // Above the tabs, its splitter is below it, so dragging down makes it taller. It's measured
+    // from the height it's drawn at, which its max-height may have made less than mapHeight.
+    function handleMapHeightSplitterPointerDown(e: PointerEvent) {
+        const drawn = (e.currentTarget as HTMLElement).previousElementSibling?.getBoundingClientRect().height ?? mapHeight;
+        paneSizeDragged.mapHeight = true;
+        dragSplitter(e, drawn, 1, height => { mapHeight = Math.min(MAP_MAX_HEIGHT, Math.max(MAP_MIN_HEIGHT, height)); }, "y", () => savePaneSize("mapHeight", mapHeight));
+    }
+
+    function dragSplitter(e: PointerEvent, startSize: number, direction: 1 | -1, setSize: (size: number) => void, axis: "x" | "y" = "x", onDone?: () => void) {
         e.preventDefault();
-        const startX = e.clientX;
-        const startWidth = treeWidth;
-        document.body.style.cursor = "col-resize";
+        const start = axis === "x" ? e.clientX : e.clientY;
+        document.body.style.cursor = axis === "x" ? "col-resize" : "row-resize";
         document.body.style.userSelect = "none";
+        // A frame under the pointer (the Preview's) would take the pointer events
+        document.body.classList.add("dragging-splitter");
 
         function onMove(moveEvent: PointerEvent) {
-            const next = startWidth + (moveEvent.clientX - startX);
-            treeWidth = Math.min(TREE_MAX_WIDTH, Math.max(TREE_MIN_WIDTH, next));
+            setSize(startSize + direction * ((axis === "x" ? moveEvent.clientX : moveEvent.clientY) - start));
         }
+        // pointercancel too: a touch drag the browser takes over (a pan) ends without a pointerup,
+        // which would leave the Preview's frame unclickable (dragging-splitter)
         function onUp() {
             document.removeEventListener("pointermove", onMove);
             document.removeEventListener("pointerup", onUp);
+            document.removeEventListener("pointercancel", onUp);
             document.body.style.cursor = "";
             document.body.style.userSelect = "";
+            document.body.classList.remove("dragging-splitter");
+            onDone?.();
         }
         document.addEventListener("pointermove", onMove);
         document.addEventListener("pointerup", onUp);
+        document.addEventListener("pointercancel", onUp);
     }
 
     // Delegated at the panel level so every field-editing component (property
@@ -104,8 +221,11 @@
     // awaited here — the page may already be gone by the time an async write
     // settles — so the beforeunload warning below stays as the real safety net
     // for that narrow window.
+    // The same question also comes up for a local draft with changes no backup has, when the
+    // author has asked for that in Settings (backup-warning-store.ts). Nothing to save then, but
+    // saveGame() is a no-op without unsaved edits.
     $effect(() => {
-        if (!$isDirty && !$isEditingField) return;
+        if (!$isDirty && !$isEditingField && !($warnBeforeCloseWithoutBackup && $needsBackup)) return;
         function handleBeforeUnload(e: BeforeUnloadEvent) {
             void saveGame();
             e.preventDefault();
@@ -149,6 +269,7 @@
             if (!key.startsWith("error:") && target) setFunctionFolder(key, target);
         }
         else if (mode.type === "timer") createTimer(name);
+        else if (mode.type === "walkthrough" && mode.fromPreview) createWalkthroughFromPreview(name, mode.parent, mode.fromPreview);
         else if (mode.type === "walkthrough") createWalkthrough(name, mode.parent);
         else if (mode.type === "template") createTemplate(name);
         else if (mode.type === "dynamictemplate") createDynamicTemplate(name);
@@ -179,6 +300,7 @@
         <Toolbar />
         <UpgradeBanner />
         <LibraryReloadBanner />
+        <GamebookSquiffyBanner />
         <FileChangedExternallyBanner />
         <div id="workspace-content" tabindex="-1" class="flex flex-1 overflow-hidden" oninput={handleFieldInput} onfocusout={clearFieldEditing}>
             {#if $codeViewPanelOpen}
@@ -197,15 +319,72 @@
                     <div
                         role="separator"
                         aria-orientation="vertical"
-                        class="w-1 shrink-0 cursor-col-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
+                        class="w-1 shrink-0 touch-none cursor-col-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
                         onpointerdown={handleSplitterPointerDown}
                     ></div>
                 {/if}
-                <div class={isNarrow.current && mobilePane !== "props" ? "hidden" : "contents"}>
+                <!-- A column on a wide window, so the map can go above the tabs. The same element
+                     either way, so switching where the map goes keeps the properties' state. -->
+                <div class={isNarrow.current ? (mobilePane !== "props" ? "hidden" : "contents") : "flex flex-1 min-w-0 flex-col overflow-hidden"}>
+                    {#if mapAbove}
+                        <div class="map-dock-top flex shrink-0 max-h-[70%] border-b border-surface-200-800" style:height="{mapHeight}px">
+                            <MapPanel onclose={() => mapPanelOpen.set(false)} />
+                        </div>
+                        <div
+                            role="separator"
+                            aria-orientation="horizontal"
+                            class="h-1 shrink-0 touch-none cursor-row-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
+                            onpointerdown={handleMapHeightSplitterPointerDown}
+                        ></div>
+                    {/if}
                     <PropertyEditor onback={isNarrow.current ? () => { mobilePane = "tree"; } : undefined} />
                 </div>
+                {#if mapBeside}
+                    <div
+                        role="separator"
+                        aria-orientation="vertical"
+                        class="w-1 shrink-0 touch-none cursor-col-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
+                        onpointerdown={handleMapSplitterPointerDown}
+                    ></div>
+                    <div class="map-dock-side flex shrink-0 border-l border-surface-200-800" style:width="{mapWidth}px">
+                        <MapPanel onclose={() => mapPanelOpen.set(false)} />
+                    </div>
+                {:else if showMap && isNarrow.current && mobilePane === "map"}
+                    <MapPanel
+                        onclose={() => mapPanelOpen.set(false)}
+                        onback={() => { mapPanelOpen.set(false); mobilePane = "tree"; }}
+                        onactivate={() => { mobilePane = "props"; mapPanelOpen.set(false); }}
+                    />
+                {/if}
+            {/if}
+            <!-- Outside Code View's branch, so opening Code View doesn't stop the game -->
+            {#if showPreview && !isNarrow.current}
+                <div
+                    role="separator"
+                    aria-orientation="vertical"
+                    class="w-1 shrink-0 touch-none cursor-col-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
+                    onpointerdown={handlePreviewSplitterPointerDown}
+                ></div>
+                <div class="preview-dock flex shrink-0 border-l border-surface-200-800" style:width="{previewWidth}px" style:max-width="60%">
+                    <PreviewPane />
+                </div>
+            {:else if showPreview && isNarrow.current && mobilePane === "preview" && !$codeViewPanelOpen}
+                <!-- Not with Code View, which takes the whole of a narrow window: the pane's frame
+                     goes, and Preview loads a fresh one -->
+                <PreviewPane onback={() => { closePreviewPane(); mobilePane = "tree"; }} />
             {/if}
         </div>
+        {#if $debuggerPanelOpen && !isNarrow.current}
+            <div
+                role="separator"
+                aria-orientation="horizontal"
+                class="h-1 shrink-0 touch-none cursor-row-resize hover:bg-primary-500/50 active:bg-primary-500/70 transition-colors"
+                onpointerdown={handleDebuggerSplitterPointerDown}
+            ></div>
+            <div class="debugger-dock flex shrink-0 max-h-[70%] border-t border-surface-200-800" style:height="{debuggerHeight}px">
+                <DebuggerPanel onclose={() => debuggerPanelOpen.set(false)} />
+            </div>
+        {/if}
         <!-- Hidden while Code View is open: its unapplied edits aren't in what was checked, and a
              problem can't be shown there. -->
         {#if $checkPanelOpen && !$codeViewPanelOpen}
@@ -218,6 +397,8 @@
             elementType={$addElementModal.type}
             parent={$addElementModal.parent}
             folder={$addElementModal.folder}
+            inParent={$addElementModal.inParent}
+            saveFromPreview={!!$addElementModal.fromPreview}
             onconfirm={handleAddConfirm}
             oncancel={() => addElementModal.set(null)}
         />

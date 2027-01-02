@@ -271,6 +271,9 @@
         setInteractive: function (on) { setMapInteractive(on); },
         respondToClicks: function (on) { respondToGridClicks(!!on); },
         setScale: function () { Grid_SetScale.apply(null, arguments); },
+        setZoom: function (zoom) { Grid_SetZoom(zoom); },
+        // Not drawn on legacy, whose map is frozen (#2437): 610's background picture (#3205) is v2's.
+        setBackground: function () { },
         setCentre: function () { Grid_SetCentre.apply(null, arguments); },
         drawBox: function () { Grid_DrawBox.apply(null, arguments); },
         drawLabel: function () { Grid_DrawLabel.apply(null, arguments); },
@@ -286,7 +289,9 @@
         drawGridLines: function () { Grid_DrawGridLines.apply(null, arguments); },
         showCustomLayer: function (visible) { Grid_ShowCustomLayer(visible); },
         clearCustomLayer: function () { Grid_ClearCustomLayer(); },
-        clearAllLayers: function () { Grid_ClearAllLayers(); }
+        clearAllLayers: function () { Grid_ClearAllLayers(); },
+        // Not a Grid_* function: CoreGrid uses it to replay a saved game's drawings (#3124).
+        setLevel: function (z) { Grid_SetLevel(z); }
     };
 
     function setMapInteractive(on) {
@@ -302,8 +307,6 @@
         disable: function () { disableTranscript(); },
         kill: function () { killTranscript(); },
         revive: function () { reviveTranscript(); },
-        // playercore.js's transcriptName is an implicit global, which strict code can't assign
-        // by its bare name.
         setName: function (name) { window.transcriptName = name; },
         setPrefix: function (text) { replaceTranscriptString(text); },
         stampDateAndTime: function () { printTranscriptDateAndTime(); },
@@ -345,7 +348,40 @@
         });
         $("#gamePanesRunning").append(label, content);
         authorPanes[id] = ["#" + domId + "-label", "#" + domId];
+        if (paneLists[id]) drawPaneList(id, paneLists[id]);
     }
+
+    // The game's own object panes (AddObjectPane). The classic Inventory pane's list and verb
+    // buttons are tied to its own elements, so here each object is an object link, as in the
+    // transcript, whose pop-up menu has its verbs. The last list is kept for a pane made after it.
+    var paneLists = {};
+
+    function drawPaneList(id, listData) {
+        if (!authorPanes[id]) return;
+        var $list = $("<ul/>", { "class": "qv-pane-objects" }).css({ "list-style": "none", margin: 0, padding: "2px 4px" });
+        $.each(listData, function (key, value) {
+            var data = JSON.parse(value);
+            var verbs = (data.Verbs || []).map(String).join("/");
+            var $link = $("<a/>", {
+                "class": "cmdlink elementmenu",
+                tabindex: "0",
+                "data-elementid": data.ElementId == null ? "" : data.ElementId,
+                // The verb menu's commands name it by this, as the Inventory pane's verb buttons do
+                "data-elementname": data.ElementName == null ? "" : data.ElementName,
+                "data-verbs": verbs
+            }).html(data.Text == null ? "" : data.Text);
+            if (!verbs) $link.addClass("disabled");
+            $list.append($("<li/>").append($link));
+        });
+        // Empty, as the classic Inventory pane is with nothing in it
+        $("#" + paneDomId(id)).empty().append($list);
+    }
+
+    window.updatePaneList = function (id, listData) {
+        if (!id || builtInPanes[id]) return;
+        paneLists[id] = listData;
+        drawPaneList(id, listData);
+    };
 
     // ── QuestUI ─────────────────────────────────────────────────────────────
 
@@ -470,13 +506,16 @@
         setPaneContent: function (id, html) {
             if (id === "customstatus") {
                 setCustomStatus(html);
-            } else if (authorPanes[id]) {
+            } else if (authorPanes[id] && !paneLists[id]) {
+                // An object pane (AddObjectPane) keeps its list
                 $("#" + paneDomId(id)).html(html);
             }
         },
         setCommands: function (list) {
             setCommands(Array.isArray(list) ? list.join(";") : list);
         },
+        // The classic interface has no exits strip, so its command pane stays where it is.
+        setCommandsInExitStrip: function () { },
         setAutoScroll: function (on) { autoScroll = !!on; },
         setContinueOnClick: function (on) { continueOnClick = !!on; },
         fadePreviousOutput: function (on) {
@@ -500,6 +539,7 @@
     // this up afresh, so anything kept from the previous run would be applied twice.
     window.resetQuestUIState = function () {
         authorPanes = {};
+        paneLists = {};
         listeners = {};
         resetLists();
         autoScroll = true;

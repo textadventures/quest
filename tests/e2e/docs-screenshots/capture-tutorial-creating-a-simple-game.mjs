@@ -10,6 +10,7 @@ import {
     runCapture, createLocalDraft, selectTreeNode, addElement, openTab,
     setLabeledField, selectLabeledField, addVerb, capture,
 } from './lib.mjs';
+import { openMap, closeMap } from '../lib/open-map.mjs';
 
 const imagesDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'site', 'public', 'images');
 const out = name => join(imagesDir, name);
@@ -53,6 +54,18 @@ await runCapture(async ({ page, baseUrl }) => {
     await capture(page, out('Addexit2.png'), { untilLocator: lookExitLink });
     await page.click('button:has-text("Create exit")');
     await page.waitForSelector('text=south → kitchen', { timeout: 10000 });
+
+    // --- TutorialMap.png: the editor's map, with the kitchen drawn below the lounge ---
+    // createLocalDraft closes the map that a new game opens with, so open it again here.
+    // At the usual 960px the map's default width squashes the Exits tab, so this one is taken
+    // at a typical laptop width, where the properties get the room they normally have.
+    const normalViewport = page.viewportSize();
+    await page.setViewportSize({ width: 1280, height: 640 });
+    await openMap(page);
+    await page.locator('.map-panel').getByText('kitchen', { exact: true }).first().waitFor({ timeout: 10000 });
+    await capture(page, out('TutorialMap.png'));
+    await closeMap(page);
+    await page.setViewportSize(normalViewport);
 
     // --- Add the TV object to the lounge ---
     await addElement(page, 'Add Object in "lounge"', 'TV');

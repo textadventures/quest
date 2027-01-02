@@ -10,9 +10,18 @@ var seedOption = new Option<int?>("--seed")
     Description = "Seed the game's random numbers, so the same commands give the same results"
 };
 
-var play = new Command("play", "Play a game in the terminal") { gameArgument, seedOption };
-play.SetAction((parseResult, _) =>
-    PlayCommand.RunAsync(parseResult.GetValue(gameArgument)!, parseResult.GetValue(seedOption)));
+var playGameArgument = new Argument<FileInfo>("game")
+{
+    Description = "The game to play: a .quest or .aslx file, or an .asl or .cas file from Quest 4 or earlier. " +
+                  "A .quest-save carries on from that saved game"
+};
+var loadOption = new Option<FileInfo?>("--load")
+{
+    Description = "Carry on from this saved game of the game: a .quest-save, or a .qsg for Quest 4 or earlier"
+};
+var play = new Command("play", "Play a game in the terminal") { playGameArgument, seedOption, loadOption };
+play.SetAction((parseResult, _) => PlayCommand.RunAsync(parseResult.GetValue(playGameArgument)!,
+    parseResult.GetValue(seedOption), parseResult.GetValue(loadOption)));
 
 var serve = new Command("serve", "Play a game over a JSON-lines protocol on stdin/stdout, for programs to drive");
 serve.SetAction((_, _) => ServeCommand.RunAsync());
@@ -50,14 +59,18 @@ var walkthroughSeedOption = new Option<int?>("--seed")
 {
     Description = $"Seed the game's random numbers (default {QuestViva.PlayerCore.HeadlessSession.DefaultSeed}, so every run gives the same results)"
 };
+var acceptOption = new Option<bool>("--accept")
+{
+    Description = "Keep each walkthrough's output in the game file as its recorded output, which later runs compare with"
+};
 var walkthrough = new Command("walkthrough",
     "Run a game's built-in walkthroughs, exiting non-zero if any fails, for example in CI")
 {
-    gameArgument, walkthroughNameArgument, walkthroughSeedOption, quietOption
+    gameArgument, walkthroughNameArgument, walkthroughSeedOption, quietOption, acceptOption
 };
 walkthrough.SetAction((parseResult, _) => WalkthroughCommand.RunAsync(parseResult.GetValue(gameArgument)!,
     parseResult.GetValue(walkthroughNameArgument), parseResult.GetValue(walkthroughSeedOption),
-    parseResult.GetValue(quietOption)));
+    parseResult.GetValue(quietOption), parseResult.GetValue(acceptOption)));
 
 var checkGameArgument = new Argument<FileInfo>("game")
 {
@@ -122,13 +135,18 @@ var playerOption = new Option<DirectoryInfo?>("--player")
 {
     Description = "Serve the WasmPlayer bundle in this folder instead of the one built into qv"
 };
-var preview = new Command("preview",
-    "Play a game in your browser, served by qv on this computer only, reloading it when its files change")
+var hostOption = new Option<bool>("--host")
 {
-    previewGameArgument, portOption, seedOption, playerOption
+    Description = "Serve to other devices on your network too, such as a phone, not just this computer"
+};
+var preview = new Command("preview",
+    "Play a game in your browser, served by qv on this computer, reloading it when its files change")
+{
+    previewGameArgument, portOption, seedOption, playerOption, hostOption
 };
 preview.SetAction((parseResult, _) => PreviewCommand.RunAsync(parseResult.GetValue(previewGameArgument)!,
-    parseResult.GetValue(portOption), parseResult.GetValue(seedOption), parseResult.GetValue(playerOption)));
+    parseResult.GetValue(portOption), parseResult.GetValue(seedOption), parseResult.GetValue(playerOption),
+    parseResult.GetValue(hostOption)));
 
 var root = new RootCommand("Quest Viva command-line tools") { play, serve, mcp, walkthrough, check, publish, preview };
 return await root.Parse(args).InvokeAsync();

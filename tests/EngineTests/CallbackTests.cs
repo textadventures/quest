@@ -328,6 +328,35 @@ public class CallbackTests
         afterAnswer.ShouldContain(afterPrompt);
     }
 
+    // Restarting, or loading a save, ends the game while its script is still waiting. The script is
+    // abandoned, and that's not an error to report (#3504).
+    [TestMethod]
+    [DataRow("blockwait")]
+    [DataRow("blockpause")]
+    [DataRow("blockask")]
+    [DataRow("blockmenu")]
+    [DataRow("getinput")]
+    [DataRow("blockpauseinfunction")]
+    public async Task BlockingPrompt_GameEndsWhileWaiting_IsNotAnError(string command)
+    {
+        var driver = await GameDriver.LoadAsync("callbacktest.aslx");
+        await driver.SendCommandAsync(command);
+        var errors = new List<string>();
+        driver.Model.LogError += ex => errors.Add(ex.Message);
+        driver.PlayerMock.Invocations.Clear();
+
+        driver.Model.Finish();
+
+        errors.ShouldBeEmpty();
+        // Neither an error nor the rest of the script
+        var printed = string.Join("\n", driver.PlayerMock.Invocations
+            .SelectMany(i => i.Arguments.OfType<object?[]>())
+            .SelectMany(args => args));
+        printed.ShouldNotContain("Error running script");
+        printed.ShouldNotContain("after blocking");
+        printed.ShouldNotContain("got: ");
+    }
+
     // An answer can reach the engine after its prompt is over: a sound can end twice, for one.
     // Nothing is left to run, so nothing would resolve a new turn signal, and the next command,
     // which waits for the turn before it, would never start.
@@ -513,6 +542,24 @@ public class CallbackTests
         output.ShouldContain("command ran");
         var list = output.ToList();
         list.IndexOf("timer ran").ShouldBeLessThan(list.IndexOf("command ran"));
+    }
+
+    // A timer that fell behind (a long gap between ticks) runs once and then waits a whole
+    // interval again. It used to move on by one interval per run, so the next delay came back
+    // negative, the host's clock stopped, and the timer ran once per command until it caught up.
+    [TestMethod]
+    public async Task Tick_TimerFarBehind_RunsOnceAndAsksForAPositiveDelay()
+    {
+        var driver = await GameDriver.LoadAsync("callbacktest.aslx");
+
+        var output = await driver.TickAsync(600);
+
+        output.Count(o => o == "timer ran").ShouldBe(1);
+        driver.RequestedTimerTicks.ShouldBe([5]);
+
+        (await driver.SendCommandAsync("testtimerrace")).ShouldNotContain("timer ran");
+        (await driver.TickAsync(4)).ShouldNotContain("timer ran");
+        (await driver.TickAsync(1)).ShouldContain("timer ran");
     }
 
     // An 'on ready' encountered inside another 'on ready' callback should be queued

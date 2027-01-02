@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-There is no English in Quest Viva's engine. Every word the game says to the player - "You pick it up.", "I can't see that.", the compass directions, even the words the parser recognises as verbs - comes from a **language library**, a file of [templates](/howto/text/messages) that Core.aslx looks up as it runs. Swap the library and the whole game speaks a different language. Fifteen ship with Quest Viva, contributed by the community over many years.
+There is no English in Quest Viva's engine. Every word that the game says to the player, such as "You pick it up.", "I can't see that.", the compass directions and even the verbs that the parser knows, comes from a **language library**. This is a file of [templates](/howto/text/messages) that Core.aslx looks up as it runs. Swap the library and the whole game speaks a different language. Fifteen ship with Quest Viva, contributed by the community over many years.
 
 | You want to | Go to |
 |---|---|
@@ -39,19 +39,19 @@ Every one of these includes `English.aslx`, so anything a translator hasn't got 
 
 ## Starting a game in another language
 
-Pick the language when you create the game - that's all there is to it:
+Choose the language when you make the game, and that's all there is to it:
 
-1. On the Create tab, under "Create new game", type your game's name.
+1. On the Create tab, click "New game" and type your game's name.
 2. Under "Game type", choose "Text Adventure" or "Gamebook".
 3. Pick the language from the dropdown underneath. The list uses each language's own name.
-4. Click "Create local draft" (or "Save to folder…").
+4. Click "Create".
 
-Gamebooks offer English, Deutsch and Español only. A gamebook has no parser and few standard messages, so its text comes from the editor libraries rather than a game language library - see [the editor's own language](#the-editors-own-language) below.
+Gamebooks offer only English, Deutsch and Español. A gamebook has no parser and few standard messages, so its text comes from the editor libraries rather than a game language library. See [the editor's own language](#the-editors-own-language) below.
 
 The only difference in the resulting game file is the first `include` line:
 
 ```xml
-<asl version="600">
+<asl version="620">
   <include ref="Francais.aslx" />
   <include ref="Core.aslx" />
 ```
@@ -69,11 +69,11 @@ The languages that ship with Quest Viva are built in rather than files you can u
 
 For a language library of your own (see [Writing a language library](#writing-a-language-library)), use "Add Library" and upload the file. The editor recognises it as a language library from its `LanguageId` template and puts it before `Core.aslx` for you.
 
-Text you have already written stays as you wrote it. Exits you created before the change keep their old direction names, because each exit stores its own name as its alias - the same problem as [renaming the compass directions](/howto/text/messages#custom-directions).
+Text that you've already written stays as you wrote it. Exits that you made before the change keep their old direction names, because each exit stores its own name as its alias. This is the same problem as [renaming the compass directions](/howto/text/messages#custom-directions).
 
 ## Gendered objects
 
-English doesn't give inanimate objects a gender, so the "Type" dropdown on an object's Setup tab normally offers "Inanimate object", "Inanimate objects (plural)" and the character types. Languages that do have gender add their own entries there. In a French game the dropdown gains "Inanimate object (masculine)" and "Inanimate object (feminine)", which set the object's [article](/reference/attributes/all#article) to *le* or *la* and its [gender](/reference/attributes/all#gender) to *il* or *elle*. The library's messages are written in terms of those two attributes, so everything follows:
+English doesn't give inanimate objects a gender, so the "Type" dropdown on an object's Setup tab usually offers "Inanimate object", "Inanimate objects (plural)" and the character types. Languages that have gender add their own entries there. In a French game, the dropdown also has "Inanimate object (masculine)" and "Inanimate object (feminine)". These set the object's [article](/reference/attributes/all#article) to *le* or *la* and its [gender](/reference/attributes/all#gender) to *il* or *elle*. The library's messages are written in terms of those two attributes, so they're always correct:
 
 ```
 > prendre pomme
@@ -83,15 +83,15 @@ Vous la prenez.
 Vous le prenez.
 ```
 
-Which types a language offers is up to its library: Greek has masculine, feminine and neuter, each with a plural, and Русский has nine, one per declension pattern. Some libraries have none yet, in which case every object uses the library's default wording. Adding them is a good first contribution - see [language-specific object types](#language-specific-object-types).
+Each language's library decides which types it offers. Greek has masculine, feminine and neuter, each with a plural. Русский has nine, one for each declension pattern. Some libraries don't have any yet, so every object uses the library's default wording. Adding them is a good first contribution. See [language-specific object types](#language-specific-object-types).
 
 ## Verbs and commands
 
 The library translates the commands and verbs that Core defines, so `prendre`, `regarder` and `inventaire` work in a French game without you doing anything.
 
-Your own [verbs](/howto/commands/verbs) need a little more care. When the player clicks a verb button next to an object, Quest Viva sends the verb's name followed by the object's - "wear" plus "hat" gives "wear hat", which works in English but not everywhere. The German for "wear hat" is "ziehe Hut an", with the verb split in two.
+Your own [verbs](/howto/commands/verbs) need a little more care. When the player clicks a verb button next to an object, Quest Viva sends the verb's name and then the object's name. So "wear" and "hat" give "wear hat". This works in English, but not in all languages. The German for "wear hat" is "ziehe Hut an", with the verb in two parts.
 
-The fix is to give the verb more than one pattern. A verb's "Pattern" field takes semicolon-separated [patterns](/howto/commands/regular-expressions), so `ziehe #object# an; anziehen #object#` accepts both. The second is clumsy German, but the player never types it - it's only there so the verb button has something to send.
+The fix is to give the verb more than one pattern. A verb's "Pattern" field takes [patterns](/howto/commands/regular-expressions) separated by semicolons. So `ziehe #object# an; anziehen #object#` accepts both. The second is clumsy German, but the player never types it: it's only there so that the verb button has something to send.
 
 ## Names in other alphabets
 
@@ -101,7 +101,7 @@ Object, room, function and command *names* can be written in any alphabet, and s
 πέτρα.isheavy = true
 ```
 
-Attribute and variable names are the exception: they must **start** with a Latin letter (`A`-`Z`, `a`-`z`) or an underscore, although the rest of the name can be anything. `πέτρα.ωραία` is rejected when the game loads, with "Invalid attribute name"; `πέτρα.xωραία` is accepted. Keeping attribute names in English is the simplest way round it.
+Attribute and variable names are different. They must **start** with a Latin letter (`A`-`Z`, `a`-`z`) or an underscore, but the rest of the name can be anything. When the game loads, `πέτρα.ωραία` gives the error "Invalid attribute name", but `πέτρα.xωραία` is accepted. Keeping attribute names in English is the simplest way around it.
 
 Some of the older language libraries advise naming every object in Latin characters and putting the real name in the alias. That's no longer necessary.
 
@@ -137,7 +137,7 @@ In your copy, include `English.aslx` instead of `EditorEnglish.aslx`, and change
 
 The `LanguageId` template is also how the editor's "Add Library" knows your file is a language library, and so includes it before `Core.aslx`.
 
-Including `English.aslx` means every template you haven't translated yet still has a value, so a half-finished library never causes a "No template named…" error - the player just sees some English. `LanguageId` also becomes `game.languageid`, which is how a published game tells a catalogue what language it's in.
+Including `English.aslx` means that every template you haven't translated yet still has a value, so a half-finished library never causes a "No template named…" error. The player just sees some English. `LanguageId` also becomes `game.languageid`, which tells a catalogue the language of a published game.
 
 ### Templates and dynamic templates
 
@@ -183,7 +183,7 @@ Commands are [regular expressions](/howto/commands/regular-expressions), because
 <template templatetype="command" name="put"><![CDATA[^put (?<object1>.*) (on|in) (?<object2>.*)$]]></template>
 ```
 
-Leave `templatetype="command"` alone - it tells the editor this is a command pattern, not a message - and keep the `<![CDATA[ … ]]>` wrapper, which is only there because the pattern contains `<` and `>`. The `^` and `$` mean it has to match the whole of what the player typed, and `(?<object1>.*)` captures a chunk of text under the name `object1`. Everything else is yours to translate:
+Do not change `templatetype="command"`: it tells the editor that this is a command pattern, not a message. Keep the `<![CDATA[ … ]]>` wrapper too, which is only there because the pattern has `<` and `>` in it. The `^` and `$` mean that it has to match the whole of what the player typed, and `(?<object1>.*)` captures part of the text under the name `object1`. Everything else is yours to translate:
 
 ```xml
 <template templatetype="command" name="put"><![CDATA[^mettre (?<object1>.*) (dessus|dedans|sur|dans) (?<object2>.*)$]]></template>
@@ -213,7 +213,17 @@ The names on the left of each `=` must match the types you defined, or the edito
 
 ### Testing it
 
-Translate, then play. Create a small game from your language's template - two rooms, a few objects of each gender, something takeable, a character to talk to - and work through the standard commands: look, the compass directions, take, drop, inventory, examine, open, speak to, and a command that fails so you see the parser's error messages. Untranslated templates show up as English in the transcript, which is the quickest way to see what's left. Then open the same game in the editor: a mistake in `LanguageSpecificObjectTypes` shows up in the object "Type" dropdown.
+Translate, then play:
+
+1. Make a small game from your language's template. Give it:
+   - two rooms
+   - some objects of each gender
+   - an object that the player can take
+   - a character to talk to
+2. Try the standard commands: look, the compass directions, take, drop, inventory, examine, open and speak to.
+3. Try a command that fails, to see the parser's error messages.
+4. Look for English in the transcript. It shows the templates that you haven't translated yet.
+5. Open the same game in the editor. A mistake in `LanguageSpecificObjectTypes` shows in the object "Type" dropdown.
 
 ### Contributing your work
 

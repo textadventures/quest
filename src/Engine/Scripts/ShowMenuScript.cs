@@ -71,7 +71,8 @@ public class ShowMenuScript : ScriptBase
         if (options is IList<string> stringListOptions)
         {
             if (stringListOptions.Count == 0) throw new Exception("No menu options specified");
-            optionsDictionary = stringListOptions.ToDictionary(o => o);
+            // The same option twice (two objects with the same alias) needs only one entry.
+            optionsDictionary = stringListOptions.Distinct().ToDictionary(o => o);
         }
         else if (options is IDictionary<string, string> stringDictionaryOptions)
         {
@@ -106,13 +107,14 @@ public class ShowMenuScript : ScriptBase
     private async Task AwaitResponseAndRunCallbackAsync(Context c, IDictionary<string, string> optionsDictionary)
     {
         var resolved = false;
+        string? response = null;
         try
         {
-            var response = await _worldModel._menuTcs!.Task;
+            response = await _worldModel._menuTcs!.Task;
             resolved = true;
             _worldModel.SignalCallbackResolving();
             if (response != null)
-                await _worldModel.PrintAsync(" - " + optionsDictionary[response]);
+                await _worldModel.PrintInlinePromptResponseAsync(optionsDictionary[response], echoBefore620: true);
             c.Parameters!["result"] = response;
             await _worldModel.RunScriptAsync(_callbackScript, c);
         }
@@ -121,7 +123,7 @@ public class ShowMenuScript : ScriptBase
         finally
         {
             if (!resolved) _worldModel.SignalCallbackResolving();
-            await _worldModel.EndInlinePromptAsync();
+            await _worldModel.EndInlinePromptAsync(answered: response != null);
             await _worldModel.EndPendingCallbackAsync();
             _worldModel.SignalTurnSuspended();
         }

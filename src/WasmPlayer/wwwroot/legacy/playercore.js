@@ -29,8 +29,11 @@ function clearUnsavedProgress() {
     hasUnsavedProgress = false;
 }
 
+// Not in an embedded player (html.qv-embed, see wasm-player.js's embedded): it's part of a page
+// such as the docs', and leaving that page is the reader's business, not the game's.
 window.addEventListener("beforeunload", function (e) {
     if (!hasUnsavedProgress || !canSave) return;
+    if (document.documentElement.classList.contains("qv-embed")) return;
     e.preventDefault();
     e.returnValue = "";
 });
@@ -234,7 +237,7 @@ function initPlayerUI() {
             cmdShowPanes.style.display = "none";
             gamePanes.style.left = "50%";
             gamePanes.style.marginLeft = (gameWidth / 2 - 220) + "px";
-            gameContent.style.width = (gameWidth - 250) + "px";
+            if (!gameContent.dataset.qvGameWidth) gameContent.style.width = (gameWidth - 250) + "px";
             gamePanel.style.width = (gameWidth - 220) + "px";
             gridPanel.style.width = (gameWidth - 220) + "px";
             if (window.paper && paper.view) paper.view.viewSize.width = gameWidth - 220;
@@ -249,7 +252,7 @@ function initPlayerUI() {
             cmdShowPanes.style.display = arePanesVisible ? "inline" : "none";
             gamePanes.style.left = "initial";
             gamePanes.style.marginLeft = "0";
-            gameContent.style.width = "initial";
+            if (!gameContent.dataset.qvGameWidth) gameContent.style.width = "initial";
             gamePanel.style.width = "100%";
             gridPanel.style.width = "100%";
             // "100%" here resolves to whichever is smaller: the actual window
@@ -279,14 +282,17 @@ function initPlayerUI() {
 
     window.setGameWidth = function (width) {
         const gameBorder = document.getElementById("gameBorder");
-        gameBorder.style.maxWidth = width + "px";
+        // A game that set #gameBorder's width itself keeps it - see noteGameLayoutWidths().
+        if (!gameBorder.dataset.qvGameWidth) {
+            gameBorder.style.maxWidth = width + "px";
 
-        // playercore.css gives #qv-status box-sizing: border-box, so this cap is
-        // the bar's whole width including its 1px borders - matching #gameBorder's
-        // content box, which is what "width" is there (it's content-box, with its
-        // own 1px borders outside that).
-        const status = document.getElementById("qv-status");
-        status.style.maxWidth = width + "px";
+            // playercore.css gives #qv-status box-sizing: border-box, so this cap is
+            // the bar's whole width including its 1px borders - matching #gameBorder's
+            // content box, which is what "width" is there (it's content-box, with its
+            // own 1px borders outside that).
+            const status = document.getElementById("qv-status");
+            status.style.maxWidth = width + "px";
+        }
 
         gameWidth = width;
         doLayout();
@@ -350,6 +356,7 @@ function initPlayerUI() {
 
 function loadHtml(html) {
     $("#divOutput").html(html);
+    outputAddedSinceScroll = true;
     makeCmdlinksFocusable($("#divOutput"));
     // The injected HTML carries its own divOutputAlign<N> ids from whenever the
     // game was saved, but _currentDiv/_divCount (used by addText/createNewDiv)
@@ -398,6 +405,7 @@ function setGameName(text) {
 
 var _waitMode = false;
 var _pauseMode = false;
+var _pauseTimer = null;
 
 // True between endPause() and pauseEnded(), i.e. while the command bar is
 // hidden only because a finished pause hasn't been able to restore it yet.
@@ -437,7 +445,7 @@ function beginPause(ms) {
     _pauseMode = true;
     $("#txtCommandDiv").hide();
     updateExitStrip();
-    window.setTimeout(function () {
+    _pauseTimer = window.setTimeout(function () {
         endPause()
     }, ms);
 }
@@ -802,9 +810,25 @@ function verbMenuHasFocus() {
     return !!(active && active.closest && active.closest("div[id^=jjmenu]"));
 }
 
+// What scrollToEnd() last scrolled for, so it can leave the page alone when
+// nothing has been added since: an event an author's script sends in the
+// background, say, which shouldn't pull a player who has scrolled up to read
+// back down to the end. The height catches output an author's script adds to
+// the page itself; the flag, output added through addText() after something
+// was taken away (a cleared screen, or a ShowMenu's options).
+var outputAddedSinceScroll = true;
+var outputHeightAtLastScroll = 0;
+
 // beginningOfCurrentTurnScrollPosition is set by markScrollPosition() before
 // the turn began (see its own doc comment).
 function scrollToEnd() {
+    var height = $("#gameContent").height();
+    if (!outputAddedSinceScroll && height <= outputHeightAtLastScroll + 1) {
+        focusCommandInput();
+        return;
+    }
+    outputAddedSinceScroll = false;
+    outputHeightAtLastScroll = height;
     scrollToTurnStart(beginningOfCurrentTurnScrollPosition);
 }
 
@@ -1279,6 +1303,9 @@ function addTextAndScroll(text) {
 // Added by KV for the transcript
 var savingTranscript = false;
 var noTranscript = false;
+// The transcript's name, once it has one. Core before 6.1 sets it through JS.eval; 610 Core can turn
+// the transcript on without naming it, so it has to be declared here (#3502).
+var transcriptName;
 var transcriptString = ""; /* Added in Quest 5.8, but never worked properly */
 
 
@@ -1292,6 +1319,7 @@ function addText(text) {
     }
     var $div = getCurrentDiv();
     $div.append(text);
+    outputAddedSinceScroll = true;
     makeCmdlinksFocusable($div);
     applyKnownImageSizes($div);
     $("#divOutput").css("min-height", $("#divOutput").height());
@@ -1379,7 +1407,8 @@ function buildMenuOptions(verbs, text, elementId) {
 }
 
 function updateObjectLinks(data) {
-    $(".elementmenu").each(function (index, e) {
+    // An object pane's links (questui.js's updatePaneList) carry their own verbs, sent with the pane.
+    $(".elementmenu").not(".qv-pane-objects .elementmenu").each(function (index, e) {
         var $e = $(e);
         var verbs = data[$e.data("elementid")];
         if (verbs) {
@@ -1438,6 +1467,8 @@ function clearScreen() {
         $("#divOutput").html("");
         createNewDiv("left");
         beginningOfCurrentTurnScrollPosition = 0;
+        outputAddedSinceScroll = true;
+        outputHeightAtLastScroll = 0;
         // scrollToTurnStart(0), not a bare scrollTop(0) — the new page's
         // content starts at #gameContent height 0, but #gameContent itself
         // isn't necessarily at the very top of the *page*: a static picture
@@ -1462,6 +1493,8 @@ function clearScreen() {
         $('#divOutput').css('min-height', 0);
         createNewDiv('left');
         beginningOfCurrentTurnScrollPosition = 0;
+        outputAddedSinceScroll = true;
+        outputHeightAtLastScroll = 0;
         setTimeout(function () {
             scrollToTurnStart(0, true);
         }, 100);
@@ -1480,9 +1513,34 @@ function resetGameOutput() {
     saveClearedText = false;
     clearedOnce = false;
     beginningOfCurrentTurnScrollPosition = 0;
+    outputAddedSinceScroll = true;
+    outputHeightAtLastScroll = 0;
     $("#divOutput").css("min-height", 0).html("");
     createNewDiv("left");
     clearUnsavedProgress();
+
+    // What the last game left in this file's and player.js's globals, which outlive the markup a
+    // restart or a loaded save replaces (#3504). InitInterface and the engine set up the new game's
+    // own afterwards. Not a function of its own: a game's script could have one of the same name.
+    _waitMode = false;
+    window.clearTimeout(_pauseTimer);
+    _pauseMode = false;
+    _pauseRestorePending = false;
+    _turnPending = true;
+    _gameFinished = false;
+    _waitingForSoundToFinish = false;
+    // The dialogs themselves went with the old markup, so there's no answer to come.
+    _dialogCount++;
+    _dialogPending = false;
+
+    savingTranscript = false;
+    noTranscript = false;
+    transcriptName = undefined;
+
+    _backgroundOpacity = 1;
+    _sidebarBackground = "";
+    _showGrid = false;
+    _exitStripDirections = [];
 }
 
 // Scrollback functions added by KV
@@ -1966,10 +2024,35 @@ function endsWith(str, suffix) {
 function setCss(element, cssString) {
     el = $(element);
     ary = cssString.split(";");
+    var setsWidth = false;
     for (i = 0; i < ary.length; i++) {
         ary2 = ary[i].split(':');
         el.css(ary2[0], ary2[1]);
+        if (ary2[0].trim().toLowerCase() === "width") setsWidth = true;
     }
+    if (setsWidth) noteGameLayoutWidths(el);
+}
+
+// Quest 5 laid the page out at fixed widths, and a game could set its own with
+// setCss("#gameBorder", "width:1150px") and fit #gameContent and the panes to
+// it. Quest Viva's responsive layout caps those with max-width and resets
+// #gameContent's width in doLayout(), which squeezed such a game back to 950px
+// and ran its text under its own panes. A width the game sets itself wins, and
+// the status bar keeps to the border as it does at the default width.
+function noteGameLayoutWidths(el) {
+    el.each(function () {
+        if (!this.style || !this.style.width) return;
+        if (this.id === "gameBorder") {
+            // setGameWidth() leaves the cap off from now on, too.
+            this.dataset.qvGameWidth = "true";
+            this.style.maxWidth = "none";
+            if (/^\d+(\.\d+)?px$/.test(this.style.width.trim())) {
+                document.getElementById("qv-status").style.maxWidth = this.style.width;
+            }
+        } else if (this.id === "gameContent") {
+            this.dataset.qvGameWidth = "true";
+        }
+    });
 }
 
 function addScript(text) {
@@ -2212,33 +2295,12 @@ function getTimeAndDateForLog() {
 // **********************************
 // TRANSCRIPT FUNCTIONS
 
+// The host's text conversion (wasm-player.js's transcriptText), the same as v2's: it parses in a
+// <template>, so an <img onerror> in the output doesn't run a second time (#3371), and swaps each
+// picture for its alt text in the parsed output, not in the HTML as a string.
 function writeToTranscript(text) {
     if (!noTranscript && savingTranscript) {
-        var faker = document.createElement('div');
-        faker.innerHTML = text;
-        text = faker.innerHTML;
-        for (var key in Object.keys(faker.getElementsByTagName('img'))) {
-            var elem = faker.getElementsByTagName('img')[key];
-            if (elem != null) {
-                var altProp = $(faker.getElementsByTagName('img')[key]).attr('alt') || "";
-                text = text.replace(elem.outerHTML, altProp) || text;
-            }
-        }
-        for (var key in Object.keys(faker.getElementsByTagName('area'))) {
-            var elem = faker.getElementsByTagName('area')[key];
-            if (elem != null) {
-                var altProp = $(faker.getElementsByTagName('area')[key]).attr('alt') || "";
-                text = text.replace(elem.outerHTML, altProp) || text;
-            }
-        }
-        for (var key in Object.keys(faker.getElementsByTagName('input'))) {
-            var elem = faker.getElementsByTagName('input')[key];
-            if (elem != null) {
-                var altProp = $(faker.getElementsByTagName('input')[key]).attr('alt') || "";
-                text = text.replace(elem.outerHTML, altProp) || text;
-            }
-        }
-        WriteToTranscript(transcriptName + "___SCRIPTDATA___" + $("<div>" + text.replace(/<br\/>/g, "@@@NEW_LINE@@@").replace(/<br>/g, "@@@NEW_LINE@@@").replace(/<br \/>/g, "@@@NEW_LINE@@@").replace("&nbsp;", " ") + "</div>").text());
+        WriteToTranscript(transcriptName + "___SCRIPTDATA___" + WebPlayer.transcriptText(text));
     }
 }
 
@@ -2332,8 +2394,10 @@ function loadTranscriptNameInputVal() {
 
 // ***********************************
 
+// Marked deactivated, as disableAllCommandLinks does, so updateCommandLinks doesn't turn a command
+// link back on: a kept ShowMenu() or Ask() menu's options are {command:} links naming no command.
 function disableMenuOutputSection(el) {
-    $('.' + el + ' .cmdlink').addClass('disabled').attr('onclick', null);
+    $('.' + el + ' .cmdlink').addClass('disabled').attr('onclick', null).data('deactivated', true);
 }
 
 
@@ -2356,6 +2420,13 @@ function Grid_DrawGridLines(minX, minY, maxX, maxY, border) {
 function Grid_SetScale(scale) {
     if (!_canvasSupported) return;
     gridApi.setScale(parseInt(scale));
+}
+
+function Grid_SetZoom(zoom) {
+    if (!_canvasSupported) return;
+    // Kept in the range v2's zoom buttons have (0.1 to 10), as on v2
+    zoom = parseFloat(zoom);
+    if (zoom > 0) gridApi.setZoom(Math.min(10, Math.max(0.1, zoom)));
 }
 
 function Grid_DrawBox(x, y, z, width, height, border, borderWidth, fill, sides) {
@@ -2382,6 +2453,11 @@ function Grid_DrawLabel(x, y, z, text, col) {
     if (col === undefined) col = "black";
     if (!_canvasSupported) return;
     gridApi.drawLabel(parseFloat(x), parseFloat(y), parseFloat(z), text, col);
+}
+
+function Grid_SetLevel(z) {
+    if (!_canvasSupported) return;
+    gridApi.setLevel(parseFloat(z));
 }
 
 function Grid_ShowCustomLayer(visible) {
@@ -2817,7 +2893,8 @@ function Grid_DrawShape(id, border, fill, opacity) {
                 // than crashing on an undefined verb list.
                 return;
             }
-            var text = el.html();
+            // An object pane's link gives the name its commands use, which its text might not be
+            var text = el.attr("data-elementname") || el.html();
             var elementId = el.data("elementid");
             param = buildMenuOptions(verbs, text, elementId);
         }

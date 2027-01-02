@@ -1,0 +1,70 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- The command pane's commands in player UI v2's exits strip (wasmplayer/v2-strip-commands.spec.mjs):
+       a hall with one exit, a command pane of Look and Inv set by the start script, a wait (when
+       the strip must go), and commands that hide the command pane and turn the option off. -->
+  <game name="V2StripCommandsTest">
+    <commandpane />
+    <commandsinexitstrip />
+    <start type="script">
+      SetCommandPane ("Look;Inv:inventory")
+    </start>
+  </game>
+
+  <object name="hall">
+    <inherit name="editor_room" />
+    <description>A hall.</description>
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+    <exit alias="north" to="kitchen">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+
+  <object name="kitchen">
+    <inherit name="editor_room" />
+    <description>A kitchen.</description>
+    <exit alias="south" to="hall">
+      <inherit name="southdirection" />
+    </exit>
+  </object>
+
+  <command name="waitcmd">
+    <pattern>waitcmd</pattern>
+    <script>
+      msg ("Waiting.")
+      wait {
+        msg ("Done waiting.")
+      }
+    </script>
+  </command>
+
+  <command name="hidecommands">
+    <pattern>hidecommands</pattern>
+    <script>
+      SetPaneVisible ("commands", false)
+      msg ("Commands hidden.")
+    </script>
+  </command>
+
+  <command name="showcommands">
+    <pattern>showcommands</pattern>
+    <script>
+      SetPaneVisible ("commands", true)
+      msg ("Commands shown.")
+    </script>
+  </command>
+
+  <command name="nostrip">
+    <pattern>nostrip</pattern>
+    <script>
+      SetCommandsInExitStrip (false)
+      msg ("Strip commands off.")
+    </script>
+  </command>
+
+</asl>

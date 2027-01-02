@@ -12,7 +12,7 @@ interface ElectronFileFilter {
 interface ElectronFsApi {
     readFile(path: string): Promise<Uint8Array>;
     writeFile(path: string, data: Uint8Array | string): Promise<void>;
-    readDir(path: string): Promise<{ name: string; isFile: boolean; size: number | null }[]>;
+    readDir(path: string): Promise<{ name: string; isFile: boolean; size: number | null; modified: number | null }[]>;
     exists(path: string): Promise<boolean>;
     mkdir(path: string): Promise<void>;
     unlink(path: string): Promise<void>;
@@ -146,6 +146,14 @@ interface ElectronPublishTargetApi {
     set(gameId: string, target: string): Promise<void>;
 }
 
+// One-off editor notices dismissed for good, by id — persisted to a userData
+// file (ElectronApp's dismissed-notices-store.ts), not localStorage — see
+// dismissed-notices.ts for why.
+interface ElectronDismissedNoticesApi {
+    get(): Promise<string[]>;
+    add(id: string): Promise<void>;
+}
+
 // Whether ScriptEditor instances default to raw code view — persisted to a
 // userData file (ElectronApp's default-code-view-store.ts), not localStorage
 // — see code-view-store.ts for why.
@@ -154,12 +162,58 @@ interface ElectronDefaultCodeViewApi {
     set(enabled: boolean): Promise<void>;
 }
 
-// id: catalog game (textadventures.co.uk id); omitted: a locally-picked
-// file, whose bytes/resources the caller hands over separately via the
-// 'quest-play-local' BroadcastChannel — see ipc/player.ts and
-// components/PlayCatalog.svelte.
+// Where the editor's map docks — persisted to a userData file (ElectronApp's
+// map-dock-store.ts), not localStorage — see map-dock-store.ts for why.
+interface ElectronMapDockApi {
+    get(): Promise<"side" | "top" | null>;
+    set(dock: "side" | "top"): Promise<void>;
+}
+
+// Whether the editor's Preview button opens the pane or a window — persisted to a userData file
+// (ElectronApp's preview-target-store.ts), not localStorage — see map-dock-store.ts for why.
+interface ElectronPreviewTargetApi {
+    get(): Promise<"pane" | "tab" | null>;
+    set(target: "pane" | "tab"): Promise<void>;
+}
+
+interface ElectronPaneSizesApi {
+    get(): Promise<{ mapHeight?: number; previewWidth?: number; debuggerHeight?: number; verbsPanelWidth?: number; attributesPanelWidth?: number }>;
+    set(name: "mapHeight" | "previewWidth" | "debuggerHeight" | "verbsPanelWidth" | "attributesPanelWidth", value: number): Promise<void>;
+}
+
+interface ElectronStartTabApi {
+    get(): Promise<"play" | "create">;
+    set(tab: "play" | "create"): Promise<void>;
+}
+
+interface ElectronHardwareAccelerationState {
+    enabled: boolean;
+    restartNeeded: boolean;
+}
+
+interface ElectronHardwareAccelerationApi {
+    get(): Promise<ElectronHardwareAccelerationState>;
+    set(enabled: boolean): Promise<ElectronHardwareAccelerationState>;
+}
+
+interface ElectronForceX11State {
+    // False except in a Linux Wayland session with XWayland running.
+    available: boolean;
+    forced: boolean;
+    restartNeeded: boolean;
+}
+
+interface ElectronForceX11Api {
+    get(): Promise<ElectronForceX11State>;
+    set(forced: boolean): Promise<ElectronForceX11State>;
+}
+
+// id: catalog game (textadventures.co.uk id). local: a game on disk, which
+// main hands to the window itself, with the files beside it — see
+// ElectronApp's ipc/player.ts and ipc/local-game.ts. One or the other is
+// required.
 interface ElectronPlayerApi {
-    openWindow(request?: { id?: string }): Promise<boolean>;
+    openWindow(request: { id?: string; local?: { dirPath: string; filename: string } }): Promise<boolean>;
     // Fired by a file-association open of a play-kind file (.quest/.asl/.cas)
     // while a window already exists — see ElectronApp's main.ts
     // (routeOpenedFile) and preload.ts. PlayCatalog.svelte's listener
@@ -180,7 +234,16 @@ interface ElectronApi {
     catalogPlays: ElectronCatalogPlaysApi;
     updateDismiss: ElectronUpdateDismissApi;
     uiState: ElectronUiStateApi;
+    dismissedNotices: ElectronDismissedNoticesApi;
     defaultCodeView: ElectronDefaultCodeViewApi;
+    mapDock: ElectronMapDockApi;
+    previewTarget: ElectronPreviewTargetApi;
+    paneSizes: ElectronPaneSizesApi;
+    startTab: ElectronStartTabApi;
+    hardwareAcceleration: ElectronHardwareAccelerationApi;
+    forceX11: ElectronForceX11Api;
+    // Quits and starts again, unless the user cancels leaving unsaved changes.
+    relaunch(): Promise<void>;
     publishTarget: ElectronPublishTargetApi;
     fileWatch: ElectronFileWatchApi;
     menu: ElectronMenuApi;
@@ -200,6 +263,16 @@ interface ElectronApi {
     // itself, so PlayCatalog hides the "new version, download it" banner.
     // Absent in desktop builds older than this field.
     windowsStore?: boolean;
+    // Where the editor's Preview pane loads the player from: the desktop app's
+    // player-only port, as http://localhost:<port>/player/, so the game is on
+    // another site from the editor and can't reach window.electronApp (see
+    // ElectronApp's static-server.ts). Absent in desktop builds older than the
+    // pane, which keep the Preview window.
+    previewPlayerUrl?: string;
+    // Fired when a Preview window this editor opened closes, with the handoff
+    // token in its URL — see ElectronApp's main.ts and editor-store.ts. Absent
+    // in desktop builds older than per-window Preview links.
+    onPreviewWindowClosed?(callback: (handoff: string) => void): () => void;
 }
 
 declare global {

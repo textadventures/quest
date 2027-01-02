@@ -31,8 +31,8 @@ public class LayoutPresetTests
     private static List<string> Presets(GameDriver driver) =>
         driver.PlayerMock.Invocations
             .Where(i => i.Method.Name == nameof(IPlayer.RunScriptAsync)
-                        && (string)i.Arguments[0] == "QuestUI.setLayoutPreset")
-            .Select(i => string.Join(", ", (object[])i.Arguments[1]))
+                        && (string)i.Arguments[0]! == "QuestUI.setLayoutPreset")
+            .Select(i => string.Join(", ", (object[])i.Arguments[1]!))
             .ToList();
 
     [TestMethod]

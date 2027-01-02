@@ -5,7 +5,7 @@ sidebar:
   order: 8
 ---
 
-If your library adds a [type](/customise/object-types) or some functions, anyone using it has to know which attributes to set and which functions to call. You can do better than that: a library can add its own **tab** to the object editor, and its own **script commands** to the "Add Script Command" list, so its features are used by filling in boxes like any built-in feature.
+If your library adds a [type](/customise/object-types) or some functions, anyone using it has to know which attributes to set and which functions to call. You can do better than that: a library can add its own **tab** to the object editor, and its own **script commands** to the "Add Script Command" list. Then authors can use its features by filling in boxes, as they do for built-in features.
 
 | You want | Add |
 |---|---|
@@ -15,14 +15,19 @@ If your library adds a [type](/customise/object-types) or some functions, anyone
 Both are written as XML, so some familiarity with XML (or HTML) is useful, and both use the same `<control>` elements. The core library is built the same way: `src/Engine/Core/CoreEditor*.aslx` in the [source code](/contribute/building-from-source) is one long worked example of everything on this page.
 
 :::caution
-Put these in a library, not in your main game file. Quest Viva does not save `<tab>` or `<editor>` elements that belong to the built-in editors, so a tab you add to your game file works until you next save, and is then silently gone. In a library it is safe, because libraries aren't rewritten when the game is saved.
+Put these in a library, not in your main game file. Quest Viva does not save `<tab>` or `<editor>` elements that belong to the built-in editors. So a tab that you add to your game file works until you next save, and then it's silently gone. In a library it's safe, because saving the game doesn't change libraries.
 :::
 
 ## Put your type in a library
 
-Libraries are covered in [Using and creating libraries](/customise/libraries) - in short, create a text file with a `<library>` root element, then add it to your game by clicking **Advanced** at the bottom of the tree and then **Add Library**, and reload the editor when the banner asks you to.
+[Using and creating libraries](/customise/libraries) covers libraries. In short:
 
-It is worth putting an XML declaration first, so you can check the file with an online XML validator if the code ever gets so broken that Quest Viva cannot load it:
+1. Click **Advanced** at the bottom of the tree.
+2. Click **Add Library**.
+3. Choose **Create a new library** and give it a filename.
+4. When the banner asks you to reload the editor, click **Reload**.
+
+The new library starts with an XML declaration, so if the code ever gets so broken that Quest Viva can't load it, you can check the file with an online XML validator. If you write a library in a text editor, it's worth starting it the same way:
 
 ```xml
 <?xml version="1.0"?>
@@ -30,7 +35,7 @@ It is worth putting an XML declaration first, so you can check the file with an 
 </library>
 ```
 
-The examples on this page build a "spell" type and a specialised "attackspell" that inherits from it. Everything goes between the `<library>` tags. If the type already exists in your game, cut it out of the [raw XML code view](/howto/scripting/raw-xml) and paste it here - taking everything from the opening tag to the closing tag, whole lines only:
+The examples on this page make a "spell" type, and an "attackspell" type that inherits from it. Everything goes between the `<library>` tags. If the type already exists in your game, cut it from the [raw XML code view](/howto/scripting/raw-xml) and paste it here, taking whole lines from the opening tag to the closing tag:
 
 ```xml
 <?xml version="1.0"?>
@@ -90,7 +95,9 @@ Attack spells use different elements and have different power ratings, so they n
 - `<mustnotinherit>` keeps the tab off rooms and the player object. The types are separated by semicolons.
 - The one control is a dropdown letting the author say whether this object is a spell, an attack spell, or neither. `*` is the "none of them" choice, and it has to be there.
 
-Quest Viva reads libraries when the game is loaded, so after editing the library you need to reload the editor before the tab appears - click "Reload" in the banner. Select an object and you should see a new "Spell" tab.
+If your library has documentation of its own, add `<helpurl>https://example.com/my-library/</helpurl>` to the tab, and a "Help: Spell" link to it appears above the tab's contents. The URL must start with `https://` or `http://`.
+
+Quest Viva reads libraries when the game loads, so after you edit the library, you need to click "Reload" in the banner before the tab appears. Select an object and you should see a new "Spell" tab.
 
 ## More controls
 
@@ -108,7 +115,10 @@ A tab can have as many controls as you like. Here is one for the power rating:
 </control>
 ```
 
-`<attribute>` names the attribute the control sets - every control that edits a value needs one. `<width>` is the control's width in pixels; leave it out and the control fills the space available. `<mustinherit>` means this one is only shown for attack spells. `<minimum>` and `<maximum>` bound the spinner, but they only apply to this control - a script, or a hand-edited attribute, can still put the value outside that range, so don't rely on it.
+- `<attribute>` is the attribute that the control sets. Each control that edits a value needs one.
+- `<width>` is the control's width in pixels. If you leave it out, the control fills the available space.
+- `<mustinherit>` shows this control only for attack spells.
+- `<minimum>` and `<maximum>` set the limits of the spinner. They only apply to this control, though. A script, or an attribute edited by hand, can still set a value outside that range, so don't rely on them.
 
 A text box for the description, shown for both kinds of spell because `attackspell` inherits `spell`:
 
@@ -173,7 +183,7 @@ Used inside a control, these let the author pick a type on your `dropdowntypes` 
 <onlydisplayif>(GetBoolean(this, "locked") or not GetBoolean(this, "visible"))</onlydisplayif>
 ```
 
-Add `<advanced/>` to a control to tuck it into the collapsed **Advanced** section at the bottom of the tab, rather than hide it altogether. That is the right home for anything most authors won't need.
+Add `<advanced/>` to a control to tuck it into the collapsed **Advanced** section at the bottom of the tab, rather than hide it altogether. That's the right home for anything most authors won't need.
 
 ## Control types
 
@@ -294,7 +304,9 @@ A plain `dropdown` sets a string attribute from `<validvalues>`. Add `<freetext/
 
 `<validvalues>` can also be a string dictionary, in which case the key is stored in the attribute and the value is what the author sees.
 
-A `colour` control sets a string attribute to a colour. It's a box that takes any HTML colour, with a swatch of what's typed, suggesting the names in `<validvalues>` as the author types (its ▾ button lists them all), and a button beside it that opens the system colour picker. `[HTMLColorNames]` is the list of standard colour names. Leaving it empty means the attribute isn't set, and the author can clear it by emptying the box or with its × button. Add `<playertheme/>` if an empty value means the player's own light or dark mode colour, as it does for the game's text, link and page colours, and the empty state says so. Add `<nullable/>` to have clearing it remove the attribute, so it goes back to what the object's types give it:
+A `colour` control sets a string attribute to a colour. It's a box that takes any HTML colour, with a swatch of what's typed. As the author types, it suggests the names in `<validvalues>`, and its ▾ button lists them all. The button beside it opens the system colour picker. `[HTMLColorNames]` is the list of standard colour names.
+
+If the box is empty, the attribute isn't set, and the author can clear it by emptying the box or with its × button. Add `<playertheme/>` if an empty value means the player's own light or dark mode colour, as it does for the game's text, link and page colours, and the empty box says so. Add `<nullable/>` to have clearing it remove the attribute, so that it goes back to the value from the object's types:
 
 ```xml
 <control>
@@ -305,7 +317,9 @@ A `colour` control sets a string attribute to a colour. It's a box that takes an
 </control>
 ```
 
-A colour with a separate dark mode version can name it with `<darkattribute>`, the attribute of another `colour` control on the same tab. The two are then shown side by side, in a table with a **Light** and a **Dark** column, and consecutive pairs share the table. The dark control keeps its own caption, which names its box, and its own hints. Where it's hidden, its cell is left empty, and where every dark control in the tab is hidden, the light ones are shown as ordinary rows:
+A colour can have a different dark mode version. Name it with `<darkattribute>`, the attribute of another `colour` control on the same tab.
+
+The two controls then show side by side, in a table with a **Light** column and a **Dark** column, and consecutive pairs share the table. The dark control keeps its own caption, which names its box, and its own hints. If a dark control is hidden, its cell is left empty, and if all the dark controls on the tab are hidden, the light controls show as ordinary rows:
 
 ```xml
 <control>
@@ -370,7 +384,7 @@ When one of the types is `boolean`, use `<checkbox>` to give the checkbox its ow
 </control>
 ```
 
-The types a `multi` control can offer are `null`, `string`, `boolean`, `script`, `scriptdictionary` and `simplepattern`. `<selfcaption>` labels the type dropdown itself rather than the control as a whole, and `<source>object</source>` makes a `scriptdictionary` option pick its keys from the game's objects rather than free text:
+The types that a `multi` control can offer are `null`, `string`, `boolean`, `script`, `scriptdictionary` and `simplepattern`. `<selfcaption>` labels the type dropdown itself, not the control as a whole, and `<source>object</source>` makes a `scriptdictionary` option take its keys from the game's objects instead of free text:
 
 ```xml
 <control>
@@ -395,7 +409,7 @@ The types a `multi` control can offer are `null`, `string`, `boolean`, `script`,
 
 ### Element lists
 
-An `elementslist` control lists the object's child *elements* rather than an attribute - the turn scripts or commands defined inside it, say - and lets the author add and remove them:
+An `elementslist` control lists the object's child *elements* rather than an attribute, such as the turn scripts or commands defined inside it, and lets the author add and remove them:
 
 ```xml
 <control>
@@ -410,7 +424,7 @@ This is what the built-in Objects and Room tabs use. It is rarely what a library
 
 ## Script commands for your functions
 
-The other half of the job is the script adder. If your library defines a function, an `<editor>` element puts it in the "Add Script Command" list, with controls for its parameters, so it can be added without writing code.
+The other half of the job is the script adder. If your library has a function, an `<editor>` element puts it in the "Add Script Command" list, with controls for its parameters. Then authors can add it without writing code.
 
 This is how the core library's own script commands are defined. Here is the one for `EnableTimer`:
 
@@ -456,7 +470,16 @@ And the two controls - a label reading "Enable timer" and an expression control 
 
 Inside an `<editor>`, a control's `<attribute>` is the **parameter number**, counting from zero, rather than an attribute name. A control with no `<attribute>` (a `label`) is just text.
 
-Most controls in a script command are `expression`, because any parameter can be given an arbitrary expression. `<simple>` is the label for the friendlier alternative offered next to it, and `<simpleeditor>` says what that alternative looks like: `textbox`, `boolean`, `dropdown` (with `<validvalues>`, optionally `<freetext/>`), `colour` (with `<validvalues>`, as for a `colour` control), `number`, `numberdouble` (both with `<minimum>`, `<maximum>` and `<increment>`), `objects` or `file`. With `objects`, `<source>` narrows the list to elements of one kind, such as `timer` above. The other control types that work in a script command are `label`, `textbox`, `richtext`, `checkbox`, `dropdown`, `list`, `scriptdictionary` and `script`.
+Most controls in a script command are `expression`, because any parameter can be given an arbitrary expression. `<simple>` is the label for the friendlier alternative offered next to it, and `<simpleeditor>` sets what that alternative is:
+
+- `textbox` or `boolean`
+- `dropdown`, with `<validvalues>`, and optionally `<freetext/>`
+- `colour`, with `<validvalues>`, as for a `colour` control
+- `number` or `numberdouble`, both with `<minimum>`, `<maximum>` and `<increment>`
+- `objects`, where `<source>` limits the list to one kind of element, such as `timer` above
+- `file`
+
+The other control types that work in a script command are `label`, `textbox`, `richtext`, `checkbox`, `dropdown`, `list`, `scriptdictionary` and `script`.
 
 ## See also
 

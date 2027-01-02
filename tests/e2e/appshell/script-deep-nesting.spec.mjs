@@ -10,6 +10,7 @@
 // instead of hanging.
 import { test } from '@playwright/test';
 import { chromium } from '../lib/tracked-chromium.mjs';
+import { closeMap } from '../lib/open-map.mjs';
 
 test('script-deep-nesting', async ({ baseURL }) => {
     const baseUrl = baseURL;
@@ -41,11 +42,13 @@ test('script-deep-nesting', async ({ baseURL }) => {
         page.on('pageerror', err => console.log('[pageerror]', err.message));
 
         await page.goto(`${baseUrl}/open`);
-        await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+        await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Deep Nesting Test ${Date.now()}`);
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('button:has-text("Create local draft")');
+        await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('text=Game name:', { timeout: 30000 });
+        // Measured at a set width, so without the map beside the properties
+        await closeMap(page);
 
         await page.getByText('room', { exact: true }).first().click();
         await page.getByRole('button', { name: /^Scripts$/ }).click();

@@ -37,18 +37,19 @@ NuGet needs nothing: its "latest" is always the highest version. `deploy-play.ym
 
 ## Branches
 
-- `main` is where development happens. After 6.0.0 it becomes the 6.1 line and keeps producing prereleases (`prerelease-type: beta`).
-- `release/6.1` is the stable release branch, created from the `v6.1.0` tag, and produces 6.1.x patch releases. Like each release branch, it has its own `release-please-config.json` with the `always-bump-patch` versioning strategy and `prerelease: false`. Fixes land on `main` first and are cherry-picked back.
+- `main` is where development happens. It produces the prereleases of the next version, now 6.3 (`prerelease-type: beta`).
+- `release/6.2` is the stable release branch, created from the `v6.2.0` tag, and produces 6.2.x patch releases. Like each release branch, it has its own `release-please-config.json` with the `always-bump-patch` versioning strategy and `prerelease: false`. Fixes land on `main` first and are cherry-picked back.
 - `release/6.0`, created from `v6.0.0`, carries on for textadventures.co.uk's editor, which stays on 6.0. A 6.0.x released now is a maintenance release (see "Maintenance releases" above).
+- `release/6.1` was the stable release branch until 6.2.0, and gets no more releases.
 - `release-please.yml` needs to run on pushes to both `main` and `release/**`, passing `target-branch: ${{ github.ref_name }}`, so each branch keeps its own release PR.
-- A tag push runs the workflow files as they are in the tagged commit, so a `v6.1.x` tag runs `release/6.1`'s copies and a `v6.0.x` tag `release/6.0`'s. Fixes to the release workflows need backporting to both.
+- A tag push runs the workflow files as they are in the tagged commit, so a `v6.2.x` tag runs `release/6.2`'s copies and a `v6.0.x` tag `release/6.0`'s. Fixes to the release workflows need backporting to both.
 
 ## Backporting
 
-Fixes land on `main` first, then go to the stable release branch, `release/6.1`, through a PR of their own (or to `release/6.0`, the same way, for a fix textadventures.co.uk's editor needs):
+Fixes land on `main` first, then go to the stable release branch, `release/6.2`, through a PR of their own (or to `release/6.0`, the same way, for a fix textadventures.co.uk's editor needs):
 
-1. Branch from `release/6.1` and `git cherry-pick -x` the squash commit from `main`. Several related fixes can go in one PR.
-2. Title the PR `chore(release/6.1): backport #1234` (listing every PR it brings in).
+1. Branch from `release/6.2` and `git cherry-pick -x` the squash commit from `main`. Several related fixes can go in one PR.
+2. Title the PR `chore(release/6.2): backport #1234` (listing every PR it brings in).
 3. Put the original PR titles, each followed by its PR number, in a commit override block in the PR description, separated by blank lines:
 
    ```
@@ -69,6 +70,7 @@ Don't merge a backport with a merge commit instead. release-please applies the o
 
 ## Keeping 6.0 users safe from betas
 
+- **Search engines:** play-beta.questviva.com sends `X-Robots-Tag: noindex` on every response (`.github/scripts/beta-headers`, appended to its `_headers` by `deploy-play.yml`), so search results go to play.questviva.com.
 - **Browser storage:** play-beta.questviva.com is a separate origin, so it has its own OPFS drafts, IndexedDB saves and localStorage. A beta can't migrate or damage data that 6.0 needs to read. The flip side is that beta users don't see their stable drafts, so the beta site should say so.
 - **Electron:** prerelease builds are packaged as a separate app, "Quest Viva Beta", with its own app ID, install location and user-data directory, so a beta never replaces the stable app or touches its data. See "Beta builds" in [electron-desktop-app.md](./electron-desktop-app.md).
 - **ASL version:** if 6.1 introduces a new ASL version, games saved with the beta editor won't open in 6.0 players, including textadventures.co.uk's. The catalog's `maxAslVersion` filter covers the reading side, not authors uploading such games. Only raise the ASL version when a feature actually needs it, and warn authors about this when they publish from the beta editor.
@@ -79,14 +81,15 @@ The docs have the same two channels as the player (decided in #2720, replacing a
 
 | Site | Built from | Documents |
 |---|---|---|
-| questviva.com | the stable release branch (`release/6.0`, then `release/6.1` and so on) | what's in the current stable release |
+| questviva.com | the stable release branch (now `release/6.2`) | what's in the current stable release |
 | beta.questviva.com | `main` | the next release, as it's being built |
 
 So docs for a new feature are written on `main` as if it already shipped: pages are changed in place, with no version markers. The stable site keeps describing the current release until the next one is stable and questviva.com moves to its branch. The homepage and `/download` come from the stable branch, which suits them, since their download links point at the latest stable release.
 
 Both are one Cloudflare Pages project, set up in its dashboard (nothing in the repo sets this):
 
-- **Production branch:** `release/6.1`, serving questviva.com (`release/6.0` until 6.1.0). When a new stable release branch is cut, point production at it.
+- **Production branch:** `release/6.2`, serving questviva.com. When a new stable release branch is cut, point production at it. That doesn't start a build by itself: the next push to the branch does.
+- **Skipped builds:** a push that changes nothing under `site/` is skipped (shown with a ⏩ in the deployments list).
 - **`main`**, serving beta.questviva.com through a custom domain on the `main` branch deployment.
 - **`PUBLIC_BETA_SITE=true`** in the Preview environment's variables, so every non-production build is a beta build: `main`, and PR previews.
 
@@ -102,7 +105,7 @@ The editor links to its own channel's docs. AppShell's help links (`docs-links.t
 
 ### Backporting docs fixes
 
-A docs fix that applies to the stable release lands on `main` first and is backported like a code fix (see "Backporting" above). To have it done for you, add the **`backport release/6.1`** label to the PR, before or after merging it. `backport.yml` then cherry-picks the squash commit onto `release/6.1` and opens `chore(release/6.1): backport #N` with the override block already in its description, which you squash-merge. If the cherry-pick conflicts, or the push is refused, it comments on the PR with the steps to do it by hand. The label works for code fixes too, and any `backport <branch>` label targets that branch. It pushes with the `RELEASE_PAT` secret, which needs the Workflows permission: many fixes change `.github/workflows/e2e.yml`, and GitHub refuses those pushes without it.
+A docs fix that applies to the stable release lands on `main` first and is backported like a code fix (see "Backporting" above). To have it done for you, add the **`backport release/6.2`** label to the PR, before or after merging it. `backport.yml` then cherry-picks the squash commit onto `release/6.2` and opens `chore(release/6.2): backport #N` with the override block already in its description, which you squash-merge. If the cherry-pick conflicts, or the push is refused, it comments on the PR with the steps to do it by hand. The label works for code fixes too, and any `backport <branch>` label targets that branch. It pushes with the `RELEASE_PAT` secret, which needs the Workflows permission: many fixes change `.github/workflows/e2e.yml`, and GitHub refuses those pushes without it. It runs on `pull_request_target`, so that it has the secret for PRs from forks too, and GitHub blocks that event in public repositories unless an Actions policy allows it. The repository's "Allow pull_request_target for backport.yml" policy (Settings → Actions → Policies) allows it for `.github/workflows/backport.yml` only. Without it, every Backport run is a startup failure.
 
 ## 6.0.0 cut runbook
 
@@ -124,7 +127,7 @@ A docs fix that applies to the stable release lands on `main` first and is backp
 
 ## 6.1.0 cut runbook
 
-The 6.1.0 cut is mostly the 6.0.0 one again, with one difference: `release/6.0` doesn't stop. textadventures.co.uk's editor stays on 6.0 (see [deployment-domains.md](./deployment-domains.md)), so 6.0.x releases can still come after 6.1.0, and today's workflows would treat each one as the newest stable release.
+The 6.1.0 cut is mostly the 6.0.0 one again, with one difference: `release/6.0` doesn't stop. textadventures.co.uk's editor stays on 6.0 (see [deployment-domains.md](./archive/deployment-domains.md)), so 6.0.x releases can still come after 6.1.0, and today's workflows would treat each one as the newest stable release.
 
 ### Before the cut
 
@@ -161,3 +164,46 @@ Done on 2026-11-27: 6.1.0 was released from #2969, `release/6.1` set up in #2972
 
 - [ ] textadventures.co.uk repo: raise `QuestStablePlayerMaxAslVersion` in `appsettings.json` from 600 to 610. Until then, its game pages send ASL 610 games to play-beta.questviva.com instead of play.questviva.com (`Config.QuestPlayerUrl`).
 - [ ] Submit the Microsoft Store package from the `electron-publish.yml` run's artifacts to Partner Center.
+
+## 6.2.0 cut runbook
+
+6.2 saves games as ASL 620, which the 6.1 player and `qv` can't open, and which the `QuestViva.PlayerCore` 6.1.x that textadventures.co.uk reads uploads with can't load either. Until 6.2.0 ships, anything that sends authors or games to the stable release has to stay on 610.
+
+### Before the cut
+
+- [x] **Clear the milestone.** Every issue in the Quest Viva 6.2 milestone is closed, and so is #3499 (a transcript leaves out commands when command echo is off), which has no milestone. A Core bug matters more than any other here: a game keeps the Core it was published with, so 6.2.1 can't fix one in a game published from 6.2.0.
+- [x] **Docs pass on `main`.** `whats-new.md` covers all of 6.2, and nothing in the docs only makes sense on a beta. Check `whats-new.md` again for anything merged after this.
+- [x] **Test the build that ships.** Run all of these against the same commit on `main`, after the last change that isn't docs:
+  - a full e2e run (`gh workflow run e2e.yml --ref main`). The runs on PRs and on the release PR only do the quick checks, so they don't count.
+  - the quest-e2e-tests corpus, both headless and in the browser. Its games are published ones, with their own copy of Core, so it tests the engine and the player but not changes to Core.
+  - `node tests/e2e/upgrade-check.mjs --stable-app="/Applications/Quest Viva.app"`, which makes a draft and saved games with the current stable release and opens them in this build (see its header).
+
+  All three passed on 7c2e635db on 2026-12-23. The headless corpus ran on 7f7bc1791, and nothing in the engine changed between the two.
+- [x] **Get textadventures.co.uk's PR ready** (the first step after the release below), so uploads from 6.2 aren't refused for long.
+
+There's no need for a last beta first. Betas get little use, so problems are more likely to turn up after the release, and to be fixed in a 6.2.x.
+
+### The cut
+
+Done on 2026-12-23: 6.2.0 was released from #3500, `release/6.2` set up in #3524 and #3525, and steps 8–10 done in the PR that added this line.
+
+1. Merge a PR whose squash commit message carries a `Release-As: 6.2.0` footer. GitHub's default squash message won't keep the footer, so type it in by hand when merging. The PR can be any change, for example the docs pass. It turns the open `6.2.0-beta.N` release PR into `chore(main): release 6.2.0`.
+2. Merge that release PR, and check that the release landed everywhere in the table at the top of this page:
+   - play.questviva.com serves 6.2.0, and so does play-beta.questviva.com, whose banner says there's no beta just now.
+   - `v6.2.0` is GitHub's Latest release, with its installers and `qv` binaries attached.
+   - npm's `latest` and NuGet (including `QuestViva.Cli` and `QuestViva.PlayerCore`) have 6.2.0. npm can take 15 minutes to show it.
+   - `finalize-release.yml` logged "textadventures.co.uk stays on 6.0" and didn't redeploy it.
+   - `electron-publish.yml`'s `store-submit` job sent the package to the Microsoft Store. It can fail without failing the workflow, so look at the job itself.
+   - A 6.1 desktop app is offered the update.
+3. textadventures.co.uk repo, as soon as NuGet has 6.2.0, both in one PR:
+   - update `QuestViva.PlayerCore` to 6.2.0. Until then, uploading a `.quest` published from 6.2 fails with "Failed to load file".
+   - raise `QuestStablePlayerMaxAslVersion` in `appsettings.json` and `appsettings.Development.json` from 610 to 620. Until then, game pages send ASL 620 games to play-beta.questviva.com, which plays them too.
+
+   Then upload a game published from play.questviva.com, and play it from its page.
+4. Create `release/6.2` from `v6.2.0`. Give it `release/6.1`'s `release-please-config.json` (`versioning: always-bump-patch`, `prerelease: false`) and a `.release-please-manifest.json` of `6.2.0`. Protect the branch as `release/6.1` is protected.
+5. In the docs site's Cloudflare Pages project, point the production branch at `release/6.2`, then merge a PR into `release/6.2` that changes something under `site/`. Neither changing the setting nor a push that leaves `site/` alone builds the site: #3524 was skipped, so it took #3525. Check that questviva.com shows the 6.2 docs with no beta banner, and that beta.questviva.com is still built from `main` and still shows the banner.
+6. Create the `backport release/6.2` label. Fixes for the stable release are backported to `release/6.2` from now on.
+7. Close `release/6.1`'s open release PR (#3413, 6.1.5) without merging it. 6.2.0 already has its fix. `release/6.1` gets no more releases: unlike `release/6.0`, nothing stays on it.
+8. Claude Code plugin: change 610 to 620 in the example and the text of `plugins/questviva/skills/questviva/references/asl-primer.md`, and in the example in `references/gamebooks.md`. The plugin is installed from `main` (`/plugin marketplace add textadventures/quest`) but tells authors to install the stable `qv`, so it can't say 620 before 6.2.0 ships: an agent would write games that the stable `qv` won't load.
+9. Seed the next prerelease line on `main` with a commit carrying a `Release-As: 6.3.0-beta.1` footer. It opens the `6.3.0-beta.1` release PR straight away. Leave that unmerged until there's something to ship.
+10. Update `CLAUDE.md` for the new stable branch: the "Documentation Site", "Git Workflow" and "Releasing" sections, and the release dates and prerelease version. On this page, update "Branches", "Backporting" and "Docs site".

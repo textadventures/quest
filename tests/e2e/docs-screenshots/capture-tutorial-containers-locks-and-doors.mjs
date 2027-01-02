@@ -21,10 +21,6 @@ await runCapture(async ({ page, baseUrl }) => {
     await setLabeledField(page, 'Name:', 'kitchen');
     await openTab(page, 'Room');
     await page.waitForSelector('[data-value="kitchen"]', { timeout: 10000 });
-    // Add the garden from the "game" node, not from the kitchen - "Add Room" with a room
-    // selected offers to nest the new room inside it, which isn't what the chapter describes.
-    await selectTreeNode(page, 'game');
-    await addElement(page, 'Add Room', 'garden');
 
     await selectTreeNode(page, 'kitchen');
     await addElement(page, 'Add Object in "kitchen"', 'cupboard');
@@ -54,15 +50,13 @@ await runCapture(async ({ page, baseUrl }) => {
     await page.waitForTimeout(300);
     await capture(page, out('TutorialListChildren.png'), { untilLocator: listChildren, padding: 24 });
 
-    // --- Create the south exit from the kitchen to the garden ---
+    // --- Create the garden and the south exit to it in one go, as the chapter does: the
+    // Exits tab's "A new room" ---
     await selectTreeNode(page, 'kitchen');
     await openTab(page, 'Exits');
     await page.getByRole('button', { name: 'south', exact: true }).click();
-    const destCombobox = page.locator('[role="combobox"]');
-    await destCombobox.click();
-    await destCombobox.fill('garden');
-    await page.waitForSelector('[role="option"]:has-text("garden")', { timeout: 5000 });
-    await page.click('[role="option"]:has-text("garden")');
+    await page.locator('.exits-new-room-choice').check();
+    await page.locator('.exits-new-room-name').fill('garden');
     await page.click('button:has-text("Create exit")');
     await page.waitForSelector('text=south → garden', { timeout: 10000 });
 

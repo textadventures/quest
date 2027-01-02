@@ -82,7 +82,11 @@
         // (always earlier in the list) and anything held by an NPC.
         // Scenery and anything flagged "not_all" will already be excluded
         if (not multiple or (not Contains(game.pov, obj.parent) and not DoesInherit(obj.parent, "npc_type"))) {
-          DoTake (obj, multiple)
+          // An object whose beforecommand script stops the command has said why, so it still
+          // counts as something taken as far as "There's nothing here to take" is concerned
+          if (RunObjectBeforeCommand(obj, MultipleObjectPrefix(obj, multiple))) {
+            DoTake (obj, multiple)
+          }
           took_something = true
         }
       }
@@ -212,7 +216,9 @@
       else {
         foreach (obj, object) {
           if (not multiple or Contains(game.pov, obj)) {
-            DoDrop (obj, multiple)
+            if (RunObjectBeforeCommand(obj, MultipleObjectPrefix(obj, multiple))) {
+              DoDrop (obj, multiple)
+            }
           }
         }
       }
@@ -342,6 +348,7 @@
   ]]></command>
 
   <command name="undo">
+    <nobeforecommand/>
     <pattern type="string">[undo]</pattern>
     <script>
       undo
@@ -399,7 +406,10 @@
   </command>
 
   <command name="quit" pattern="[quit]">
-    finish
+    <nobeforecommand/>
+    <script>
+      finish
+    </script>
   </command>
 
   <command name="go" pattern="[go]" unresolved="[UnresolvedLocation]">
@@ -445,6 +455,37 @@
     else {
       return (true)
     }
+  </function>
+
+  <function name="PreventPlayerLeaving" parameters="message">
+    // An empty message would block the player without saying why, so fall back to the default
+    if (not TypeOf(message) = "string") {
+      message = ""
+    }
+    if (message = "") {
+      message = Template("NotAllowedToExit")
+    }
+    game.pov.notallowedtoexit = message
+  </function>
+
+  <function name="AllowPlayerLeaving">
+    game.pov.notallowedtoexit = null
+  </function>
+
+  <!-- Refuses saves until AllowSaving, for example while the player is in a dungeon: the save
+       command prints the message instead, and the player's saves dialog shows it and only offers
+       loading. An empty message uses the default (SaveRefused). See WorldModel.GetSaveRefusal. -->
+  <function name="PreventSaving" parameters="message">
+    if (not TypeOf(message) = "string") {
+      message = ""
+    }
+    game.cansave = false
+    game.cansavemessage = message
+  </function>
+
+  <function name="AllowSaving">
+    game.cansave = true
+    game.cansavemessage = null
   </function>
 
   <function name="TryOpenClose" parameters="doopen, object">
@@ -662,12 +703,31 @@
   </command>
 
   <command name="give" pattern="[give]">
-    HandleGiveTo (object1, object2)
+    <scope>object1=inventory|object2=all</scope>
+    <changecommandscope type="script">
+      // The "all" scope leaves out the player, so without this "me" could mean someone called Merlin
+      if (variable = "object2") {
+        list add (items, game.pov)
+      }
+    </changecommandscope>
+    <script>
+      HandleGiveTo (object1, object2)
+    </script>
   </command>
 
   <function name="HandleGiveTo" parameters="object1, object2">
     handled = false
-    if (not TestDropGlobal(object1, "")) {
+    // must be carrying object1
+    if (not ListContains(ScopeInventory(), object1)) {
+      msg (DynamicTemplate("NotCarrying", object1))
+      handled = true
+    }
+    // object1 must not be inside a closed container
+    else if (not ListContains(ScopeReachable(), object1)) {
+      msg (BlockingMessage(object1, ""))
+      handled = true
+    }
+    else if (not TestDropGlobal(object1, "")) {
       handled = true
     }
     else if (HasString(object2, "give")) {
@@ -858,6 +918,7 @@
   </function>
 
   <command name="oops" pattern="[oops]">
+    <nobeforecommand/>
     <isoops/>
     <script><![CDATA[
         hasoops = false
@@ -870,17 +931,59 @@
           msg (Template("DefaultOops"))
         }
         else {
+          corrected = _OopsCorrectedCommand(text)
           dictionary remove (game.unresolvedcommandvarlist, game.unresolvedcommandkey)
           dictionary add (game.unresolvedcommandvarlist, game.unresolvedcommandkey, text)
+          // The command runs with "" so that it doesn't start an undo transaction of its own:
+          // OOPS has already started one. Once the command is resolved and about to run, the parser
+          // makes the corrected text the current command, so that AGAIN repeats it.
+          if (LengthOf(corrected) > 0) {
+            game.oopscommandtext = corrected
+          }
+          else {
+            game.oopscommandtext = null
+          }
           HandleSingleCommandPattern ("", game.unresolvedcommand, game.unresolvedcommandvarlist)
         }
         game.suppressturnscripts = true
     ]]></script>
   </command>
 
+  <!--
+  For OOPS: the command that couldn't be understood, with the word that wasn't recognised replaced by newtext.
+  Returns "" if that isn't known.
+  -->
+  <function name="_OopsCorrectedCommand" parameters="newtext" type="string"><![CDATA[
+      if (not HasString(game, "unresolvedcommandtext")) {
+        return ("")
+      }
+      // The text that OOPS replaces: the whole value of the variable, as OOPS itself does
+      // (for TAKE APPLE AND LMAP, that is "apple and lmap")
+      oldtext = StringDictionaryItem(game.unresolvedcommandvarlist, game.unresolvedcommandkey)
+      if (LengthOf(game.unresolvedcommandtext) = 0 or LengthOf(oldtext) = 0) {
+        return ("")
+      }
+      command = " " + game.unresolvedcommandtext + " "
+      // Prefer the words on their own, so that "x a" with OOPS BOX doesn't change the "x". Search from
+      // the end: objects come after the verb, so in "light light" the second one is the object.
+      pos = InstrRev(LCase(command), " " + LCase(oldtext) + " ")
+      if (pos > 0) {
+        return (Trim(Left(command, pos) + newtext + Mid(command, pos + 1 + LengthOf(oldtext))))
+      }
+      pos = InstrRev(LCase(command), LCase(oldtext))
+      if (pos > 0) {
+        return (Trim(Left(command, pos - 1) + newtext + Mid(command, pos + LengthOf(oldtext))))
+      }
+      return ("")
+  ]]></function>
+
   <!-- The object name for a verb defaults to the same thing as its property, unless we explictly specify a name,
        as we do here e.g. to prevent a clash with the "sit" command -->
-  <verb template="speakto" property="speak" response="DefaultSpeakTo"/>
+  <!-- pageattribute: an object can name a dialogue page to start in "speakpage" instead
+       of having a speak script (see defaultverb in CoreTypes.aslx) -->
+  <verb template="speakto" property="speak" response="DefaultSpeakTo">
+    <pageattribute>speakpage</pageattribute>
+  </verb>
   <verb template="buy" property="buy" response="DefaultBuy"/>
   <verb template="climb" property="climb" response="DefaultClimb"/>
   <verb template="drink" property="drink" response="DefaultDrink"/>
@@ -923,6 +1026,7 @@
 
   <!-- Modified to suppress turn scripts -->
   <command name="help" pattern="[help]">
+    <nobeforecommand/>
     <script>
       msg (Template("DefaultHelp"))
       game.suppressturnscripts = true
@@ -930,6 +1034,7 @@
   </command>
 
   <command name="save">
+    <nobeforecommand/>
     <pattern type="string">^save$</pattern>
     <script>
       request(RequestSave, "")
@@ -938,6 +1043,7 @@
   </command>
 
   <command name="version_cmd" pattern="[version_cmd]">
+    <nobeforecommand/>
     <script><![CDATA[
         s = "<b>TITLE: </b>" + game.gamename + "<br/>"
         if (HasAttribute (game, "author")) {
@@ -956,6 +1062,7 @@
   </command>
 
   <command name="view_transcript_cmd" pattern="[view_transcript_cmd]">
+    <nobeforecommand/>
     <script>
       if (not GetBoolean(game, "notranscript")){
         JS.QuestUI.transcript.show (Template("TranscriptViewerMessage"), Template("TranscriptViewerLinkText"))
@@ -968,6 +1075,7 @@
   </command>
 
   <command name="transcript_on_cmd" pattern="[transcript_on_cmd]">
+    <nobeforecommand/>
     <script>
       <![CDATA[
         if (not GetBoolean(game, "notranscript")) {
@@ -998,11 +1106,13 @@
   </command>
 
   <command name="transcript_off_cmd" pattern="[transcript_off_cmd]">
+    <nobeforecommand/>
     <script>
       if (not GetBoolean(game, "notranscript")) {
         if (GetBoolean(game,"savetranscript")) {
-          DisableTranscript
+          // Printed first, so the transcript ends with it.
           msg (Template("TranscriptDisabled"))
+          DisableTranscript
         }
         else {
           msg (Template("TranscriptAlreadyDisabled"))
@@ -1016,6 +1126,7 @@
   </command>
 
   <command name="restart" pattern="^restart$">
+    <nobeforecommand/>
     <script>
       Ask (Template("WantRestartGame")){
         if (result){

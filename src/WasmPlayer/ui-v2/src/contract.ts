@@ -53,6 +53,14 @@ export interface QuestUIMap {
     respondToClicks(on: unknown): void;
     setInteractive(on: unknown): void;
     setScale(...args: unknown[]): void;
+    /** How far in the map is zoomed: 1 is the size setScale gives (#3203). Not a Grid_* function before 610. */
+    setZoom(zoom: unknown): void;
+    /**
+     * The game's background picture (610, #3205): setBackground(url, x, y, width, height, z),
+     * stretched over those grid squares on level z, under the rooms; "" takes it away. Not a
+     * Grid_* function before 610.
+     */
+    setBackground(...args: unknown[]): void;
     setCentre(...args: unknown[]): void;
     drawBox(...args: unknown[]): void;
     drawLabel(...args: unknown[]): void;
@@ -68,7 +76,11 @@ export interface QuestUIMap {
     drawGridLines(...args: unknown[]): void;
     showCustomLayer(visible: unknown): void;
     clearCustomLayer(): void;
+    /** Takes away the drawing with this id, whatever it is (610, #3127). */
+    removeDrawing(id: unknown): void;
     clearAllLayers(): void;
+    /** Makes level z current, so drawing goes there (#3124). Not a Grid_* function. */
+    setLevel(z: unknown): void;
 }
 
 export interface QuestUITranscript {
@@ -130,6 +142,7 @@ export interface QuestUIContract {
     addPane(id: string, title?: string, html?: string): void;
     setPaneContent(id: string, html: string): void;
     setCommands(list: string[] | string): void;
+    setCommandsInExitStrip(on: unknown): void;
     setAutoScroll(on: unknown): void;
     setContinueOnClick(on: unknown): void;
     fadePreviousOutput(on: unknown): void;

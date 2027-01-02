@@ -2,6 +2,10 @@
 @import '@skeletonlabs/skeleton';
 @import '@skeletonlabs/skeleton-svelte';
 @import '@skeletonlabs/skeleton/themes/wintry';
+/* The Debugger panel (DebuggerPanel.svelte) is the player's own Debugger (#lib/debugger.ts): its
+   rules, and the utility classes its markup uses, which live outside this project. */
+@import '../../WasmPlayer/ui-v2/src/debugger/debugger.css';
+@source '../../WasmPlayer/ui-v2/src/debugger';
 
 /* Dark mode is class-driven rather than Tailwind's default
    prefers-color-scheme media query, so the Settings modal's Light/Dark/Match
@@ -205,8 +209,8 @@ input.input:not([type='color']):not([type='range']):active {
    their roots with this class), so their form controls must stay dark too.
    The input/select rules above and Skeleton's .input ring otherwise force the
    theme-adaptive paired tokens (surface-200-800) on them, which would show a
-   light-mode edge around the dark controls. Same fixed-shade rationale as
-   UpdateBanner's own comment: the Play tab never switches themes. */
+   light-mode edge around the dark controls. Fixed shades, since the Play tab
+   never switches themes. */
 .play-dark input.input:not([type='color']):not([type='range']),
 .play-dark select.input,
 .play-dark select.select {
@@ -231,6 +235,17 @@ input.input:not([type='color']):not([type='range']):active {
 @theme inline {
     --color-surface-600-400: light-dark(var(--color-surface-600), var(--color-surface-300));
     --color-primary-600-400: light-dark(var(--color-primary-700), var(--color-primary-400));
+    /* Text on the pressed and hovered button fill below (Replay, the map's + and − zoom
+       buttons), which primary-700 misses by a little (4.4:1); primary-800 is 5.9:1. In dark
+       mode primary-400 is 3.8:1 on the fill, so it's primary-300, 4.9:1 */
+    --color-primary-800-400: light-dark(var(--color-primary-800), var(--color-primary-300));
+    /* The fill behind a pressed or hovered icon button. On light mode's surface-200
+       the blue icon was 1.9:1 (primary-500), below WCAG's 3:1, and even primary-700 only just
+       reaches it (3.2:1), so the fill is surface-100, on which primary-600-400 is 4.4:1. In dark
+       mode surface-800 is the toolbar's own background, so a pressed button there looked like an
+       unpressed one; surface-700 shows on it and on the panels' surface-950, and primary-400
+       icons on it are 3.8:1 */
+    --color-surface-100-800: light-dark(var(--color-surface-100), var(--color-surface-700));
     --color-secondary-600-400: light-dark(var(--color-secondary-800), var(--color-secondary-400));
     --color-tertiary-600-400: light-dark(var(--color-tertiary-700), var(--color-tertiary-400));
     --color-success-600-400: light-dark(var(--color-success-900), var(--color-success-400));
@@ -265,4 +280,10 @@ input.input:not([type='color']):not([type='range']):active {
    Play pages (see .play-dark above), so they use the dark-mode one */
 .play-dark .anchor {
     color: var(--typo-anchor--color-dark);
+}
+
+/* While a splitter is dragged (routes/edit/+page.svelte), a frame under the pointer, the Preview
+   pane's, would take the pointer events and stop the drag. */
+body.dragging-splitter iframe {
+    pointer-events: none;
 }

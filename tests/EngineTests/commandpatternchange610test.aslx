@@ -1,0 +1,33 @@
+<asl version="610">
+  <include ref="English.aslx" />
+  <include ref="Core.aslx" />
+
+  <!--
+  The same game as commandpatternchangetest.aslx, but ASL 610, where assigning a command's
+  pattern during play has no effect once the parser has cached it (#2373).
+  -->
+  <game name="commandpatternchange610test">
+  </game>
+
+  <object name="hall">
+    <inherit name="editor_room" />
+    <object name="player">
+      <inherit name="editor_player" />
+    </object>
+  </object>
+
+  <command name="zap">
+    <pattern>zap</pattern>
+    <script>
+      msg ("Zapped.")
+    </script>
+  </command>
+
+  <command name="renamezap">
+    <pattern>rename zap</pattern>
+    <script>
+      zap.pattern = "^frob$"
+      msg ("Renamed.")
+    </script>
+  </command>
+</asl>

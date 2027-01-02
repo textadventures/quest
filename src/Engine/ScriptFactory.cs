@@ -13,13 +13,15 @@ public interface IScriptFactory
 public partial class ScriptFactory : IScriptFactory
 {
     private readonly bool _lazyLoadingEnabled;
+    private int _eagerDepth;
     private readonly FunctionCallScriptConstructor _procConstructor;
 
     private readonly Dictionary<string, IScriptConstructor> _scriptConstructors = [];
     private readonly SetScriptConstructor _setConstructor;
 
     // lazy is false only for GameChecker, which parses every script up front to find errors that
-    // would otherwise only show when the script first runs.
+    // would otherwise only show when the script first runs. Code view parses eagerly too, but
+    // only while it applies an edit (Eager).
     public ScriptFactory(WorldModel worldModel, bool lazy = true)
     {
         WorldModel = worldModel;
@@ -76,6 +78,33 @@ public partial class ScriptFactory : IScriptFactory
 
     internal WorldModel WorldModel { get; }
 
+    // Whether each command, and each block nested in one, is parsed only when it first runs.
+    private bool Lazy => _lazyLoadingEnabled && _eagerDepth == 0;
+
+    // Until disposed, parses every command now, nested blocks included, so a command whose
+    // constructor throws (such as msg ("a", "b")) is reported through ErrorHandler. Lazily,
+    // the editor would turn it into an "@failed" script later, with nothing listening (#3432).
+    // Scripts built meanwhile keep this factory, and parse lazily again afterwards.
+    public IDisposable Eager()
+    {
+        _eagerDepth++;
+        return new EagerScope(this);
+    }
+
+    private sealed class EagerScope(ScriptFactory factory) : IDisposable
+    {
+        private bool _disposed;
+
+        public void Dispose()
+        {
+            if (!_disposed)
+            {
+                _disposed = true;
+                factory._eagerDepth--;
+            }
+        }
+    }
+
     public IScript CreateScript(string line)
     {
         return CreateScript(line, new ScriptContext(WorldModel));
@@ -83,7 +112,7 @@ public partial class ScriptFactory : IScriptFactory
 
     public IScript CreateScript(string line, ScriptContext scriptContext)
     {
-        return CreateScript(line, scriptContext, _lazyLoadingEnabled);
+        return CreateScript(line, scriptContext, Lazy);
     }
 
     public IScript CreateScript(string line, ScriptContext scriptContext, bool lazy, bool addExceptionsToLog = true)
@@ -94,27 +123,34 @@ public partial class ScriptFactory : IScriptFactory
         IScript? lastComment = null;
         IScript? lastFirstTime = null;
         IfScriptConstructor? ifConstructor = null;
+        // The keyword of a block command on the line before that failed to parse, so its else or
+        // otherwise isn't reported as unexpected too.
+        string? failedBlock = null;
 
         if (lazy)
         {
             return new LazyLoadScript(this, line, scriptContext);
         }
 
-        line = Utility.RemoveSurroundingBraces(line);
-        line = Utility.RemoveComments(line, WorldModel.EditMode);
+        var script = Utility.RemoveComments(Utility.RemoveSurroundingBraces(line), WorldModel.EditMode);
+        // Strings are obscured once for the whole script, not again for what's left of it on each
+        // line (see Utility.GetScript). An unmatched quote anywhere still fails on the first line.
+        string? obscuredScript = null;
+        var start = 0;
 
         while (!finished)
         {
-            string? remainingScript;
+            int remainingStart;
             try
             {
-                line = Utility.GetScript(line, out remainingScript);
+                obscuredScript ??= Utility.ObscureStrings(script);
+                line = Utility.GetScript(script, obscuredScript, start, out remainingStart);
             }
             catch (Exception ex)
             {
                 if (addExceptionsToLog)
                 {
-                    AddError(ScriptError(line, ex));
+                    AddError(ScriptError(script[start..], ex));
                     break;
                 }
 
@@ -133,7 +169,10 @@ public partial class ScriptFactory : IScriptFactory
                 {
                     if (lastIf == null)
                     {
-                        AddError(ProblemText.Of("unexpectedElse", ("script", line)));
+                        if (failedBlock != "if")
+                        {
+                            AddError(ProblemText.Of("unexpectedElse", ("script", line)));
+                        }
                     }
                     else
                     {
@@ -154,7 +193,10 @@ public partial class ScriptFactory : IScriptFactory
                 {
                     if (lastFirstTime == null)
                     {
-                        AddError(ProblemText.Of("unexpectedOtherwise", ("script", line)));
+                        if (failedBlock != "firsttime")
+                        {
+                            AddError(ProblemText.Of("unexpectedOtherwise", ("script", line)));
+                        }
                     }
                     else
                     {
@@ -185,12 +227,13 @@ public partial class ScriptFactory : IScriptFactory
                         lastIf = null;
                         lastComment = null;
                         lastFirstTime = null;
+                        failedBlock = null;
 
                         if (constructor != null)
                         {
                             try
                             {
-                                if (_lazyLoadingEnabled)
+                                if (Lazy)
                                 {
                                     newScript = new LazyLoadScript(this, constructor, line, scriptContext);
                                 }
@@ -214,6 +257,7 @@ public partial class ScriptFactory : IScriptFactory
                             {
                                 AddError(ScriptError(line, ex));
                                 addedError = true;
+                                failedBlock = constructor.Keyword;
                             }
                         }
 
@@ -242,7 +286,10 @@ public partial class ScriptFactory : IScriptFactory
                     }
                     else
                     {
-                        if (!_lazyLoadingEnabled)
+                        // A LazyLoadScript keeps its own line, to parse later. A function call or
+                        // an assignment is made at once even when loading lazily, and needs it
+                        // set, for a runtime error to quote it.
+                        if (newScript is not LazyLoadScript)
                         {
                             newScript.Line = line;
                         }
@@ -252,13 +299,13 @@ public partial class ScriptFactory : IScriptFactory
                 }
             }
 
-            if (string.IsNullOrEmpty(remainingScript))
+            if (remainingStart < 0 || remainingStart >= script.Length)
             {
                 finished = true;
             }
             else
             {
-                line = remainingScript;
+                start = remainingStart;
             }
         }
 

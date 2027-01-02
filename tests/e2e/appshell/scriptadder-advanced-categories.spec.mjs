@@ -1,4 +1,4 @@
-// Verifies workstream 3 of docs/editor-progressive-disclosure.md: script
+// Verifies workstream 3 of docs/archive/editor-progressive-disclosure.md: script
 // command categories where *every* visible command is <advanced/> (mirroring
 // v5's GetCategories filter in reverse) are demoted below a divider in
 // AddScriptModal's category sidebar, instead of presented as peers of
@@ -32,10 +32,10 @@ test('scriptadder-advanced-categories', async ({ baseURL }) => {
         page.on('console', msg => { if (msg.type() === 'error') console.log('[console.error]', msg.text()); });
 
         await page.goto(`${baseUrl}/open`);
-        await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+        await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `ScriptAdder Advanced Cats Test ${Date.now()}`);
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('button:has-text("Create local draft")');
+        await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="More"]', { timeout: 30000 });
 
         // "game" is auto-selected but doesn't push into the mobile properties pane; tap it.

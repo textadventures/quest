@@ -19,10 +19,11 @@ test('advanced-tree', async ({ baseURL }) => {
 
     async function run() {
         await page.goto(`${BASE}/open`, { waitUntil: "networkidle" });
+        await page.getByRole("button", { name: /New game/ }).click();
         await page.getByPlaceholder("Game name").fill("Advanced Tree Test");
         await page.waitForSelector("select");
         await page.waitForTimeout(1000);
-        await page.getByText("Create local draft").click();
+        await page.locator('[role="dialog"] button:has-text("Create")').click();
         await page.waitForSelector("text=Advanced", { timeout: 15000 });
         await page.waitForTimeout(500);
         console.log("PASS: local draft created, editor loaded");
@@ -31,16 +32,18 @@ test('advanced-tree', async ({ baseURL }) => {
         // button when open - scope the check to it, not the whole page, since
         // "Add Function" etc. legitimately appear elsewhere (the Advanced panel).
         // A text adventure offers both "Add Room" and "Add Page" here; the
-        // advanced element types are what got trimmed out, not Pages.
+        // advanced element types are what got trimmed out, not Pages. The game is
+        // selected, so there's also a turn script for the game.
         const addToolbarBtn = page.locator('button[title="Add element"]');
         await addToolbarBtn.click();
         await page.waitForTimeout(300);
         const addMenu = addToolbarBtn.locator("xpath=following-sibling::div[1]");
         const addMenuText = (await addMenu.innerText()).trim();
-        if (addMenuText !== "Add Room\nAdd Page") {
-            throw new Error(`Expected toolbar Add menu to contain only "Add Room" and "Add Page", got: ${JSON.stringify(addMenuText)}`);
+        const expectedAddMenu = 'Add Room\nAdd Turn Script to "game"\nAdd Page';
+        if (addMenuText !== expectedAddMenu) {
+            throw new Error(`Expected toolbar Add menu to be ${JSON.stringify(expectedAddMenu)}, got: ${JSON.stringify(addMenuText)}`);
         }
-        console.log('PASS: toolbar Add dropdown is trimmed to "Add Room" and "Add Page"');
+        console.log('PASS: toolbar Add dropdown is trimmed to "Add Room", "Add Turn Script" and "Add Page"');
         await page.keyboard.press("Escape");
 
         // Select the Advanced tree node and confirm its panel offers the element

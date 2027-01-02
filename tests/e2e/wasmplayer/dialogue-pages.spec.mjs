@@ -13,6 +13,7 @@
 //   node src/WasmPlayer/dev-server.mjs
 import { test } from '@playwright/test';
 import { chromium } from 'playwright';
+import { typeCommand } from '../lib/type-command.mjs';
 
 test('dialogue-pages', async ({ baseURL }) => {
     const baseUrl = baseURL;
@@ -27,16 +28,7 @@ test('dialogue-pages', async ({ baseURL }) => {
     }
 
     async function sendCommand(command) {
-        await waitUntilCanSendCommand();
-        await page.fill('#txtCommand', command);
-        await page.press('#txtCommand', 'Enter');
-        // runCommand (legacy/playercore.js) clears the box as it accepts a command, so text still
-        // there means it was refused, and the waits and checks after this would be timing a turn that
-        // never started.
-        const leftOver = await page.inputValue('#txtCommand');
-        if (leftOver !== '') {
-            throw new Error(`command ${JSON.stringify(command)} was not accepted (still in the command box)`);
-        }
+        await typeCommand(page, command);
         await waitUntilCanSendCommand();
     }
 

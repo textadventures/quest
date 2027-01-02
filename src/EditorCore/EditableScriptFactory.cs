@@ -34,7 +34,23 @@ public class EditableScriptData
     public string? CommonButton { get; private set; }
     public int Order { get; private set; }
 
+    // A command whose <onlydisplayif> can't be evaluated (say, it reads a game attribute with no
+    // default) is hidden, as EditorVisibilityHelper hides a tab or control, rather than throwing and
+    // taking the whole Add script list down with it.
     public async Task<bool> IsVisible()
+    {
+        try
+        {
+            return await EvaluateVisibility();
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    // Lets tests see the error that IsVisible hides.
+    internal async Task<bool> EvaluateVisibility()
     {
         return _visibilityExpression == null || await _visibilityExpression.ExecuteAsync(new Context());
     }

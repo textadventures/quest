@@ -8,7 +8,7 @@
 import { sendCommand } from './engine';
 import { isDisabled, supportsPopover } from './links';
 
-// The object's name as commands use it: a pane item's element name, or an object link's text.
+// The object's name as commands use it: an author link's data-qv-name, or the link's text.
 function menuName(link: HTMLElement): string {
     return (link.dataset.qvName ?? link.textContent ?? '').trim();
 }

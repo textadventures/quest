@@ -177,6 +177,7 @@
                 disabled={applying || saving}
             >
                 <optgroup label={t("codeViewPanel.gameFileGroup")}>
+                    <!-- eslint-disable-next-line local/no-raw-ui-text -- a file name -->
                     <option value={0}>{files[0]?.filename ?? "game.aslx"}</option>
                 </optgroup>
                 {#if files.length > 1}

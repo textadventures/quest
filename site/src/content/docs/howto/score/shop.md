@@ -3,25 +3,37 @@ title: Setting up a shop
 description: Let the player buy and sell items using the built-in money feature, with stock kept in a stockroom
 ---
 
-This page shows you how to build a shop where the player can see what's for sale, buy things if they can afford them, and sell things back. It uses Quest Viva's built-in money feature, a stockroom the player can never reach, and three commands: BUY, BROWSE and SELL. The same three commands work for every shop in your game.
+This page shows you how to build a shop where the player can see what's for sale, buy things if they can afford them, and sell things back.
+
+It uses Quest Viva's built-in money feature, a stockroom that the player can never get to, and three commands: BUY, BROWSE and SELL. The same three commands work for every shop in your game.
 
 As an example, we'll build a bakery selling a lamington, a Victoria sponge and a fairy cake.
 
 ## Turn on money
 
-1. On the game object's _Features_ tab, tick "Money". The player's money now appears in the status pane.
-2. On the game object's _Player_ tab, set "Format for money". The `!` stands for the amount, so `£!` shows 10 as "£10". Money is always a whole number, so decide whether your unit is pounds or pence. See [DisplayMoney](/reference/functions/string#displaymoney) for more formats.
+1. On the game object's _Features_ tab, select "Money". The player's money now shows in the status pane.
+2. On the game object's _Player_ tab, set "Format for money". The `!` is the amount, so `£!` shows 10 as "£10".
 3. On the player object's _Player_ tab, set "Starting money". If you leave it, the player starts with nothing.
 
-There's more about money, and the "Increase money" and "Decrease money" script commands, in [Score, health and money](/howto/score/score-health-money).
+Money is always a whole number, so decide whether your unit is pounds or pence. For more formats, see [DisplayMoney](/reference/functions/string#displaymoney).
+
+For more about money, and the "Increase money" and "Decrease money" script commands, see [Score, health and money](/howto/score/score-health-money).
 
 ## The shop and its stockroom
 
-Create the shop as an ordinary room, "bakery", with exits to and from it as usual.
+1. Make the shop as an ordinary room, "bakery", with exits to and from it as usual.
+2. Make a second room, "bakery stock", with no exits. This is the stockroom.
+3. Put everything that the bakery sells in the stockroom.
+4. On each item's _Inventory_ tab, set its "Price".
 
-Then create a second room, "bakery stock", and give it no exits. This is the stockroom. Put everything the bakery sells inside it, and on each item's _Inventory_ tab, set its "Price". Because the player can never get to the stockroom, they can't see or take anything in it - the only way to get stock out is to buy it.
+The player can never get to the stockroom, so they can't see or take anything in it. The only way to get stock out is to buy it.
 
-Finally, link the shop to its stockroom. On the bakery's _Attributes_ tab, add an attribute called `stock`, set its type to "Object", and choose "bakery stock". Every room with a `stock` attribute is a shop, and the commands below look in whichever stockroom it points to.
+Then connect the shop to its stockroom:
+
+1. On the bakery's _Attributes_ tab, add an attribute called `stock`.
+2. Set its type to "Object", and select "bakery stock".
+
+Every room with a `stock` attribute is a shop, and the commands below look in whichever stockroom it refers to.
 
 You can also set it in a script, such as the game's start script on the _Scripts_ tab:
 
@@ -31,15 +43,15 @@ bakery.stock = bakery stock
 
 ## Buying
 
-Add a command with the "Add Command" button, and set:
+To add a command, select "Commands" (below "game") in the tree, and click "+ Add Command". Then set:
 
 - **Pattern**: "Command pattern", `buy #object#; purchase #object#`
 - **Scope**: `stock`
 - **Unresolved object text**: "Text", `That isn't for sale here.`
 
-Setting the scope to `stock` tells Quest Viva to look for `#object#` among the contents of the stockroom that the current room's `stock` attribute points to. Anywhere that isn't a shop, there's no `stock` attribute, so BUY finds nothing for sale.
+Setting the scope to `stock` tells Quest Viva to look for `#object#` in the stockroom that the current room's `stock` attribute refers to. Anywhere that isn't a shop has no `stock` attribute, so BUY finds nothing for sale there.
 
-Then paste this into the command's script (click "Code view" in the script editor first):
+Then click "Code view" in the script editor, and paste this into the command's script:
 
 ```quest
 if (not HasObject(game.pov.parent, "stock")) {
@@ -63,11 +75,11 @@ else {
 
 The checks run in order:
 
-1. The player isn't in a shop. If Quest Viva can't find the object in a stockroom, it also looks in the room and the player's inventory, so BUY LAMINGTON outside the shop can still match a lamington the player is carrying.
-2. The player already has the item - for example, BUY SPONGE after buying the only sponge.
-3. The item is somewhere else, such as lying on the shop floor, rather than in this shop's stockroom.
-4. The player can't afford it. Because the purchase only happens when the price is no more than the player's money, money can never go below zero. A player with exactly enough money can buy the item and is left with nothing.
-5. Otherwise, the item is sold. `DecreaseMoney` takes the price off the player's money, and the item moves from the stockroom to the player.
+1. **The player isn't in a shop.** If there's no match in a stockroom, Quest Viva also looks in the room and inventory. So outside the shop, BUY LAMINGTON can match a lamington that the player is carrying.
+2. **The player already has the item.** For example, they type BUY SPONGE after buying the only sponge.
+3. **The item is somewhere else.** It might be lying on the shop floor, say, rather than in this shop's stockroom.
+4. **The player can't afford it.** The sale only happens if the player has enough, so their money can't go below zero. A player with exactly enough can buy the item, and is left with nothing.
+5. **Otherwise, the player buys the item.** `DecreaseMoney` takes the price from the player's money, and the item moves from the stockroom to the player.
 
 Here's how it plays, starting with £10:
 
@@ -85,11 +97,15 @@ You buy a fairy cake for £2.
 You already have it.
 ```
 
-Your BUY command takes the place of the built-in BUY verb, which only ever tells the player they can't buy the object.
+Your BUY command takes the place of the built-in BUY verb, which only ever tells the player that they can't buy the object.
 
 ## Seeing what's for sale
 
-The player can't see into the stockroom, so give them a way to list it. Add a second command with the pattern `browse; list stock; wares`, leave the scope blank, and paste in this script:
+The player can't see into the stockroom, so give them a way to list it. Add a second command:
+
+1. Set the pattern to `browse; list stock; wares`.
+2. Keep the scope empty.
+3. Paste in this script:
 
 ```quest
 if (not HasObject(game.pov.parent, "stock")) {
@@ -117,7 +133,7 @@ For sale:
 - Fairy cake, £2
 ```
 
-Items the player has bought are no longer in the stockroom, so they drop off the list. You can also mention the command in the shop's description so the player knows it's there, for example "A sign says: BROWSE to see what's for sale."
+Items that the player has bought aren't in the stockroom any more, so they drop off the list. You can also mention the command in the shop's description so that the player knows about it, with something like "A sign says: BROWSE to see what's for sale."
 
 ## Selling
 
@@ -147,9 +163,9 @@ else {
 }
 ```
 
-The shop pays half the item's price, so the player can't make money by buying and selling the same thing. Dividing one whole number by another gives a whole number, rounded down, so a £3 lamington sells for £1. Items with no price, such as a pebble the player picked up, can't be sold.
+The shop pays half of the item's price, so the player can't make money by buying and selling the same thing. Dividing one whole number by another gives a whole number, rounded down, so a £3 lamington sells for £1. Items with no price, such as a pebble that the player picked up, can't be sold.
 
-Sold items go into the shop's stockroom, so they appear in BROWSE and the player can buy them back at the full price:
+Sold items go into the shop's stockroom, so they show in BROWSE, and the player can buy them back at the full price:
 
 ```
 > sell lamington
@@ -166,19 +182,25 @@ If you don't want the player to sell anything at all, leave this command out.
 
 ## Adding more shops
 
-For each new shop, create its room and a stockroom, put the stock in the stockroom, and give the shop a `stock` attribute pointing to it. You don't need to change the commands.
+For each new shop:
+
+1. Make its room and a stockroom.
+2. Put the stock in the stockroom.
+3. Give the shop a `stock` attribute that refers to the stockroom.
+
+You don't need to change the commands.
 
 ## Variation: shops that never run out
 
-To let the player buy as many of an item as they like, sell them a copy - a [clone](/howto/scripting/clones) - and leave the original in the stockroom. In the BUY script, replace the `MoveObject` line with:
+To let the player buy as many of an item as they like, sell them a copy (a [clone](/howto/scripting/clones)), and leave the original in the stockroom. In the BUY script, replace the `MoveObject` line with:
 
 ```quest
 CloneObjectAndMove (object, game.pov)
 ```
 
-The original never leaves the stockroom, so it stays in BROWSE, and BUY LAMINGTON always finds it before any lamington the player is carrying.
+The original never leaves the stockroom, so it stays in BROWSE, and BUY LAMINGTON always finds it before a lamington that the player carries.
 
-Selling a clone back would then leave two lamingtons in the stockroom. Instead, in the SELL script, get rid of clones and only move originals into the stockroom. Replace the `MoveObject` line with:
+Selling a clone back would then leave two lamingtons in the stockroom, though. So in the SELL script, get rid of clones and only move originals into the stockroom. Replace the `MoveObject` line with:
 
 ```quest
 if (HasObject(object, "prototype")) {
@@ -189,7 +211,7 @@ else {
 }
 ```
 
-Every clone has a `prototype` attribute pointing to the object it was copied from, so this is how you tell them apart.
+Every clone has a `prototype` attribute that refers to the object it was copied from, so that's how the script tells them apart.
 
 ## See also
 

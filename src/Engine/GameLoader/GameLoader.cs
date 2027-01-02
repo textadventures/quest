@@ -25,7 +25,8 @@ internal partial class GameLoader
         {"550", WorldModelVersion.v550},
         {"580", WorldModelVersion.v580},
         {"600", WorldModelVersion.v600},
-        {"610", WorldModelVersion.v610}
+        {"610", WorldModelVersion.v610},
+        {"620", WorldModelVersion.v620}
     };
 
     private readonly Stack<FileData> _currentFile = new();
@@ -67,6 +68,8 @@ internal partial class GameLoader
 
     private async Task<bool> LoadInternal(GameData gameData, Stream? saveData)
     {
+        // Not every path below reads this to the end and closes it, and it may be an open file.
+        await using var gameDataStream = gameData.Data;
         Stream dataStream;
         Stream gameDataScanStream;
 
@@ -77,9 +80,19 @@ internal partial class GameLoader
         }
         else
         {
-            if (Path.GetExtension(gameData.Filename) == ".quest")
+            if (string.Equals(Path.GetExtension(gameData.Filename), ".quest", StringComparison.OrdinalIgnoreCase))
             {
-                dataStream = await LoadCompiledFile(gameData);
+                try
+                {
+                    dataStream = await LoadCompiledFile(gameData);
+                }
+                catch (InvalidDataException e)
+                {
+                    // Not a zip, or a zip with no game.aslx: a load error, like a bad .aslx.
+                    AddError($"Invalid game file: {e.Message}");
+                    return false;
+                }
+
                 gameDataScanStream = gameData.Data;
             }
             else
@@ -124,13 +137,14 @@ internal partial class GameLoader
 
                 var originalFile = reader.GetAttribute("original");
 
-                if (!string.IsNullOrEmpty(originalFile) && Path.GetExtension(originalFile) == ".quest")
+                if (!string.IsNullOrEmpty(originalFile) && string.Equals(Path.GetExtension(originalFile), ".quest", StringComparison.OrdinalIgnoreCase))
                 {
                     await LoadCompiledFile(gameData);
                 }
 
                 if (!string.IsNullOrEmpty(originalFile))
                 {
+                    IsSavedGame = true;
                     FilenameUpdated?.Invoke(originalFile);
                 }
 
@@ -187,9 +201,11 @@ internal partial class GameLoader
         return Errors.Count == 0;
     }
 
+    // True when the file is a saved game (its <asl> element names the original game file)
+    private bool IsSavedGame { get; set; }
+
     private async Task<Stream> LoadCompiledFile(GameData gameData)
     {
-        var packageReader = new PackageReader();
         var result = await PackageReader.LoadPackage(gameData);
         WorldModel.ResourceGetter = result.GetFile;
         WorldModel.GetResourceNames = result.GetFileNames;

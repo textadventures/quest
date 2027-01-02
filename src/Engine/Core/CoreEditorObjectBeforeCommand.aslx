@@ -1,0 +1,35 @@
+<library>
+  <tab>
+    <parent>_ObjectEditor</parent>
+    <caption>[EditorObjectBeforeCommandTab]</caption>
+    <helpurl>/howto/commands/before-command/</helpurl>
+    <mustnotinherit>dialoguepage</mustnotinherit>
+    <onlydisplayif>game.feature_beforecommand</onlydisplayif>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorObjectBeforeCommandObjectHelp]</caption>
+      <mustinherit>editor_object</mustinherit>
+      <mustnotinherit>editor_player</mustnotinherit>
+    </control>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorObjectBeforeCommandPlayerHelp]</caption>
+      <mustinherit>editor_player</mustinherit>
+    </control>
+
+    <control>
+      <controltype>label</controltype>
+      <caption>[EditorObjectBeforeCommandRoomHelp]</caption>
+      <mustinherit>editor_room</mustinherit>
+    </control>
+
+    <control>
+      <controltype>script</controltype>
+      <caption>[EditorObjectBeforeCommandScript]</caption>
+      <attribute>beforecommand</attribute>
+      <expand/>
+    </control>
+  </tab>
+</library>

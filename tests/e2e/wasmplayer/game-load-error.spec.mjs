@@ -1,5 +1,5 @@
 // Ad-hoc manual verification: a game whose contents the engine rejects (e.g. an
-// unknown function in a script) must show the load error on the start screen
+// attribute naming an object that doesn't exist) must show the load error on the start screen
 // instead of hanging on the loading spinner forever. Previously initWasmPlayer
 // wrote the errors to the game output pane (hidden under the #qv-start overlay)
 // then threw before the overlay was removed, so every boot path without a catch
@@ -22,7 +22,7 @@ test('game-load-error', async ({ baseURL }) => {
         // visibility, not the class.
         await page.waitForSelector('#qv-error', { state: 'visible', timeout: 30000 });
         const errorText = await page.$eval('#qv-error', el => el.textContent);
-        if (!errorText.includes("Function not found: 'missing_function'")) {
+        if (!errorText.includes("Element not found: 'missing_object'")) {
             throw new Error(`${label}: expected the engine error text on the start screen, got: ${errorText}`);
         }
         console.log(`PASS: ${label}`);
@@ -47,7 +47,8 @@ test('game-load-error', async ({ baseURL }) => {
     // bullets, with a blank line before the message), and must NOT show the
     // pickers or "You can try a different file below".
     async function expectAppLaunchedError(label, channelName) {
-        await page.goto(`${baseUrl}/?source=${channelName === 'quest-preview' ? 'editor' : 'local'}`);
+        // The channel is named after the handoff token in the page's URL (#3352, #3359).
+        await page.goto(`${baseUrl}/?source=${channelName === 'quest-preview' ? 'editor' : 'local'}&handoff=0123456789abcdef0123456789abcdef`);
         await page.evaluate(async ({ fixtureUrl, channelName, filename }) => {
             // Simulates the app side of the handoff: fetch the fixture and post it
             // over the same channel the player window is listening on. The player
@@ -55,7 +56,7 @@ test('game-load-error', async ({ baseURL }) => {
             // lands after that handler is live.
             const resp = await fetch(fixtureUrl);
             const bytes = new Uint8Array(await resp.arrayBuffer());
-            const bc = new BroadcastChannel(channelName);
+            const bc = new BroadcastChannel(`${channelName}:0123456789abcdef0123456789abcdef`);
             bc.postMessage({ type: 'game', bytes, filename, adjacentFiles: null });
         }, { fixtureUrl: `${baseUrl}/e2e-fixtures/load-error-test.aslx`, channelName, filename: 'load-error-test.aslx' });
 
@@ -64,7 +65,7 @@ test('game-load-error', async ({ baseURL }) => {
         if (!errorText.includes('Failed to load game due to the following errors:')) {
             throw new Error(`${label}: expected the editor-style error header, got: ${JSON.stringify(errorText)}`);
         }
-        if (!errorText.includes("* Error: Error adding script attribute 'speak' to element 'person': Function not found: 'missing_function'")) {
+        if (!errorText.includes("* Error: Error adding attribute 'friend' to element 'person': Element not found: 'missing_object'")) {
             throw new Error(`${label}: expected the editor-style bulleted error, got: ${JSON.stringify(errorText)}`);
         }
         if (!errorText.includes('errors:\n\n')) {

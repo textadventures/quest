@@ -7,8 +7,9 @@ name: release-please
 # the other tag-triggered workflows — no manual release.sh run needed.
 on:
   push:
-    # Each branch keeps its own release PR: main produces 6.1 prereleases,
-    # release/6.0 produces 6.0.x patch releases. See docs/release-channels.md.
+    # Each branch keeps its own release PR: main produces the next version's
+    # prereleases, and each release branch its own patch releases (release/6.2
+    # produces 6.2.x). See docs/release-channels.md.
     branches: [main, 'release/**']
 
 permissions:

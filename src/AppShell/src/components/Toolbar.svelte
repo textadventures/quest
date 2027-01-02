@@ -8,26 +8,28 @@
     import { get } from "svelte/store";
     import { goto } from "$app/navigation";
     import { base } from "#lib/base-path.js";
-    import { PUBLIC_WASM_PLAYER_URL } from "$app/env/public";
     import {
         gameFilename, isLoaded, isDirty, isSaving, isEditingField, getLastEditedElement, saveError, retrySave, saveGame, saveGameAs, canSaveAs, backupGame, canBackup,
         publishModalOpen,
         openCheckPanel,
-        previewInWasmPlayer,
+        startPreview,
+        previewPaneAvailable,
         undo, redo, canUndo, canRedo,
         navigateBack, navigateForward, canGoBack, canGoForward,
         treeNodes, selectedKey, isGamebook, openAddModal,
         createExit, createTurnScript, createCommand, createVerb,
         deleteElement,
         assetManagerOpen,
-        codeViewPanelOpen,
+        codeViewPanelOpen, mapPanelOpen,
         codeViewCloseRequested,
         applyPendingCodeViewEdits,
-        showBackupReminder, treePanelVisible, revealBackupReminder,
+        showBackupReminder, treePanelVisible, revealBackupReminder, needsBackup,
     } from "#lib/editor-store.js";
     import { hasActiveCmView, cmUndo, cmRedo } from "#lib/code-editor-registry.js";
     import { settingsModalOpen } from "#lib/settings-store.js";
     import { t } from "#lib/i18n/index.js";
+    import { isElectron } from "#lib/runtime.js";
+    import { previewTarget } from "#lib/preview-target-store.js";
     import type { TreeNode } from "#lib/types.js";
     import Home from "@lucide/svelte/icons/home";
     import ArrowLeft from "@lucide/svelte/icons/arrow-left";
@@ -37,20 +39,24 @@
     import Redo2 from "@lucide/svelte/icons/redo-2";
     import Plus from "@lucide/svelte/icons/plus";
     import ChevronDown from "@lucide/svelte/icons/chevron-down";
+    import PanelRight from "@lucide/svelte/icons/panel-right";
     import Trash2 from "@lucide/svelte/icons/trash-2";
     import Save from "@lucide/svelte/icons/save";
     import Download from "@lucide/svelte/icons/download";
     import Package from "@lucide/svelte/icons/package";
     import ListChecks from "@lucide/svelte/icons/list-checks";
     import Play from "@lucide/svelte/icons/play";
+    import ExternalLink from "@lucide/svelte/icons/external-link";
     import Check from "@lucide/svelte/icons/check";
     import LoaderCircle from "@lucide/svelte/icons/loader-circle";
     import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
     import Circle from "@lucide/svelte/icons/circle";
     import Ellipsis from "@lucide/svelte/icons/ellipsis";
     import FileCode from "@lucide/svelte/icons/file-code";
+    import MapIcon from "@lucide/svelte/icons/map";
     import SettingsIcon from "@lucide/svelte/icons/settings";
     import BookOpen from "@lucide/svelte/icons/book-open";
+    import MessagesSquare from "@lucide/svelte/icons/messages-square";
     import DiscordIcon from "#components/DiscordIcon.svelte";
     import GithubIcon from "#components/GithubIcon.svelte";
     import DropdownMenu from "#components/DropdownMenu.svelte";
@@ -59,12 +65,11 @@
     import { DOCS_URL } from "#lib/docs-links.js";
 
     const DISCORD_URL = "https://textadventures.co.uk/community/discord";
+    const FORUM_URL = "https://textadventures.co.uk/forum";
     const GITHUB_URL = "https://github.com/textadventures/quest";
     function openLink(url: string) {
         window.open(url, "_blank", "noopener,noreferrer");
     }
-
-    const wasmPlayerUrl = PUBLIC_WASM_PLAYER_URL || "/player/";
 
     let saving = $state(false);
 
@@ -90,6 +95,16 @@
         try { await saveGameAs(); } finally { saving = false; }
     }
 
+    // Nothing unsaved, saving or failed, any of which takes the save chip's place first.
+    const saveStateQuiet = $derived(!$saveError && !$isSaving && !$isDirty && !$isEditingField);
+    // When the "Saved" chip stands in for the backup reminder card.
+    const reminderChipShown = $derived(
+        saveStateQuiet && !!$gameFilename && $showBackupReminder && !$treePanelVisible,
+    );
+    // The "Not backed up" chip. Below lg there's room for only one chip: there it takes the
+    // "Saved" chip's place (it says the game is saved too), and gives way to the other states.
+    const notBackedUpChipShown = $derived(!!$gameFilename && $needsBackup && !reminderChipShown);
+
     async function handleBackup() {
         if (!(await applyPendingCodeViewEdits())) return;
         saving = true;
@@ -101,17 +116,26 @@
         publishModalOpen.set(true);
     }
 
-    async function handlePreview() {
-        // Without this, a field the author is still mid-typing in (not yet blurred) never
-        // commits into the bridge at all — Preview would open showing stale content, since text
-        // inputs commit on blur/change, not on every keystroke. Same flush saveGame() already
-        // does before navigating home/away; Preview just never called it. Unapplied raw XML
-        // code view edits are the same problem one level up, so those are applied first — and
-        // if they're invalid the panel shows why and there's nothing worth previewing yet.
-        if (!(await applyPendingCodeViewEdits())) return;
-        await saveGame();
-        await previewInWasmPlayer(wasmPlayerUrl);
+    // Applies Code View's edits and saves first (startPreview). The main action opens the Preview
+    // where it was last opened (previewTarget, #3402): the pane (or restarts it), or a new tab.
+    function handlePreview() {
+        void startPreview({ newTab: !previewPaneAvailable || $previewTarget === "tab" });
     }
+
+    // The split button's menu offers the other place, and choosing it makes that the main action's
+    function handlePreviewElsewhere() {
+        void startPreview({ newTab: $previewTarget !== "tab", remember: true });
+    }
+
+    const newTabLabel = isElectron() ? "toolbar.previewInNewWindow" : "toolbar.previewInNewTab";
+    const previewMenuItems: DropdownMenuItem[] = $derived([
+        $previewTarget === "tab"
+            ? { label: t("toolbar.previewInPane"), action: handlePreviewElsewhere, icon: PanelRight }
+            : { label: t(newTabLabel), action: handlePreviewElsewhere, icon: ExternalLink },
+    ]);
+    const previewTitle = $derived(previewPaneAvailable && $previewTarget === "tab"
+        ? t(isElectron() ? "toolbar.previewGameInNewWindow" : "toolbar.previewGameInNewTab")
+        : t("toolbar.previewGame"));
 
     // While a CodeEditor (per-script Code view, or the raw XML panel) is on screen and editable,
     // Undo/Redo act on its own CodeMirror history instead of Quest's model — otherwise these
@@ -169,12 +193,16 @@
             { label: t("toolbar.addObjectIn", { name: selectedNode!.text }), action: () => openAddModal("object", selectedNode!.key) },
         ] : []),
         ...(!selectedNode?.isLibrary && nt === "room" ? [
-            { label: t("toolbar.addRoomIn", { name: selectedNode!.text }), action: () => openAddModal("room", selectedNode!.key) },
+            { label: t("toolbar.addRoomIn", { name: selectedNode!.text }), action: () => openAddModal("room", selectedNode!.key, null, true) },
             { label: t("toolbar.addExitFrom", { name: selectedNode!.text }), action: () => createExit(selectedNode!.key) },
         ] : []),
         ...(!selectedNode?.isLibrary && (nt === "room" || nt === "object") ? [
             { label: t("toolbar.addCommandTo", { name: selectedNode!.text }), action: () => createCommand(selectedNode!.key) },
             { label: t("toolbar.addVerbTo", { name: selectedNode!.text }), action: () => createVerb(selectedNode!.key) },
+            { label: t("toolbar.addTurnScriptTo", { name: selectedNode!.text }), action: () => createTurnScript(selectedNode!.key) },
+        ] : []),
+        // A turn script under the game runs everywhere (the game's Scripts tab has the same adder).
+        ...(nt === "game" ? [
             { label: t("toolbar.addTurnScriptTo", { name: selectedNode!.text }), action: () => createTurnScript(selectedNode!.key) },
         ] : []),
         // Text Adventure dialogue pages. Created under the selected room/object/page
@@ -206,6 +234,7 @@
         const links: DropdownMenuItem[] = [
             { label: t("toolbar.documentation"), action: () => openLink(DOCS_URL), icon: BookOpen },
             { label: t("toolbar.discord"), action: () => openLink(DISCORD_URL), icon: DiscordIcon },
+            { label: t("toolbar.forum"), action: () => openLink(FORUM_URL), icon: MessagesSquare },
             { label: t("toolbar.github"), action: () => openLink(GITHUB_URL), icon: GithubIcon },
             { label: t("common.settings"), action: () => settingsModalOpen.set(true), icon: SettingsIcon },
         ];
@@ -221,6 +250,7 @@
             { label: $hasActiveCmView ? t("toolbar.undoInCodeEditor") : t("toolbar.undo"), action: handleUndo, icon: Undo2, disabled: $hasActiveCmView ? false : !$canUndo },
             { label: $hasActiveCmView ? t("toolbar.redoInCodeEditor") : t("toolbar.redo"), action: handleRedo, icon: Redo2, disabled: $hasActiveCmView ? false : !$canRedo },
             { label: t("toolbar.rawXmlCodeView"), action: handleToggleCodeView, icon: FileCode },
+            ...(!$isGamebook ? [{ label: t("toolbar.map"), action: () => mapPanelOpen.set(true), icon: MapIcon, disabled: $codeViewPanelOpen }] : []),
             ...fileItems,
             ...links,
         ];
@@ -277,7 +307,7 @@
                             onclick={handleSaveNow}
                             title={t("toolbar.saveNow")}
                         ><Circle size={8} fill="currentColor" /> <span class="hidden lg:inline">{t("toolbar.unsaved")}</span></button>
-                    {:else if $gameFilename && $showBackupReminder && !$treePanelVisible}
+                    {:else if reminderChipShown}
                         <!-- Stands in for the backup reminder card while the tree isn't shown. The
                              download icon takes the check's place, so the chip keeps its width. -->
                         <button
@@ -288,9 +318,22 @@
                             aria-label={t("backupReminder.chipTitle")}
                         ><Download size={13} /> <span class="hidden lg:inline">{t("toolbar.saved")}</span></button>
                     {:else if $gameFilename}
-                        <span class="save-chip save-chip-saved shrink-0"><Check size={13} /> <span class="hidden lg:inline">{t("toolbar.saved")}</span></span>
+                        <span class={["save-chip save-chip-saved shrink-0", { "save-chip-wide-only": notBackedUpChipShown }]}><Check size={13} /> <span class="hidden lg:inline">{t("toolbar.saved")}</span></span>
                     {/if}
                 </span>
+                <!-- A local draft with changes no backup has: saved, but only in this browser,
+                     which may clear it (see backup-warning-store.ts). Downloads a backup. Not while
+                     the "Saved" chip stands in for the reminder card, which says the same. Outside
+                     the status region, so it isn't read out after every save. -->
+                {#if notBackedUpChipShown}
+                    <button
+                        type="button"
+                        class={["save-chip save-chip-not-backed-up shrink-0", { "save-chip-wide-only": !saveStateQuiet }]}
+                        onclick={handleBackup}
+                        disabled={saving}
+                        title={t("toolbar.notBackedUpTitle")}
+                    ><Download size={13} /> <span class="hidden xl:inline">{t("toolbar.notBackedUp")}</span></button>
+                {/if}
             </div>
         </AppBar.Lead>
         <AppBar.Trail>
@@ -342,9 +385,26 @@
                 <button type="button" class="toolbar-icon-btn !hidden md:!inline-flex" onclick={handleUndo} disabled={$hasActiveCmView ? false : !$canUndo} title={$hasActiveCmView ? t("toolbar.undoInCodeEditor") : t("toolbar.undo")} aria-label={$hasActiveCmView ? t("toolbar.undoInCodeEditor") : t("toolbar.undo")}><Undo2 size={16} /></button>
                 <button type="button" class="toolbar-icon-btn !hidden md:!inline-flex" onclick={handleRedo} disabled={$hasActiveCmView ? false : !$canRedo} title={$hasActiveCmView ? t("toolbar.redoInCodeEditor") : t("toolbar.redo")} aria-label={$hasActiveCmView ? t("toolbar.redoInCodeEditor") : t("toolbar.redo")}><Redo2 size={16} /></button>
                 <button type="button" class="toolbar-icon-btn !hidden md:!inline-flex" onclick={handleToggleCodeView} title={t("toolbar.rawXmlCodeView")} aria-label={t("toolbar.rawXmlCodeView")}><FileCode size={16} /></button>
+                {#if !$isGamebook}
+                    <!-- The room map, beside the properties (MapPanel). Not while the raw XML panel
+                         is open, which takes the place of the whole workspace. -->
+                    <button type="button" class={["toolbar-icon-btn toolbar-map-btn !hidden md:!inline-flex", { "toolbar-icon-btn-on": $mapPanelOpen }]} onclick={() => mapPanelOpen.update(open => !open)} disabled={$codeViewPanelOpen} title={t("toolbar.map")} aria-label={t("toolbar.map")} aria-pressed={$mapPanelOpen}><MapIcon size={16} /></button>
+                {/if}
                 <div class="toolbar-divider hidden md:block"></div>
                 {#if $gameFilename}
-                    <button type="button" class="btn btn-xs preset-filled-primary-500" onclick={handlePreview} title={t("toolbar.previewGame")}><Play size={14} /> <span class="hidden md:inline">{t("toolbar.preview")}</span></button>
+                    {#if previewPaneAvailable}
+                        <!-- A split button: the Preview where it was last opened, or the other place from the menu -->
+                        <div class="inline-flex">
+                            <button type="button" class="btn btn-xs preset-filled-primary-500 rounded-r-none" onclick={handlePreview} title={previewTitle}><Play size={14} /> <span class="hidden min-[800px]:inline">{t("toolbar.preview")}</span></button>
+                            <DropdownMenu items={previewMenuItems} align="left">
+                                {#snippet trigger(toggle, open)}
+                                    <button type="button" class="btn btn-xs preset-filled-primary-500 rounded-l-none border-l border-primary-700 px-1 min-w-6 h-full" onclick={toggle} title={t("toolbar.previewOptions")} aria-label={t("toolbar.previewOptions")} aria-haspopup="menu" aria-expanded={open}><ChevronDown size={14} /></button>
+                                {/snippet}
+                            </DropdownMenu>
+                        </div>
+                    {:else}
+                        <button type="button" class="btn btn-xs preset-filled-primary-500" onclick={handlePreview} title={t("toolbar.previewGame")}><Play size={14} /> <span class="hidden md:inline">{t("toolbar.preview")}</span></button>
+                    {/if}
                 {/if}
                 <!-- Overflow menu: community links + Settings on desktop; also Delete/Assets/
                      Undo/Redo/File-menu items on mobile (see overflowItems) -->
@@ -369,8 +429,12 @@
         color: var(--color-surface-600-400);
     }
     .toolbar-icon-btn:hover:not(:disabled) {
-        background-color: var(--color-surface-200-800);
-        color: var(--color-primary-500);
+        background-color: var(--color-surface-100-800);
+        color: var(--color-primary-600-400);
+    }
+    .toolbar-icon-btn-on {
+        background-color: var(--color-surface-100-800);
+        color: var(--color-primary-600-400);
     }
     .toolbar-icon-btn:disabled {
         opacity: 0.4;
@@ -408,6 +472,9 @@
         .save-chip-unsaved {
             min-width: 0;
         }
+        .save-chip-wide-only {
+            display: none;
+        }
     }
     .save-chip-saved {
         color: var(--color-success-600-400);
@@ -426,6 +493,23 @@
     }
     .save-chip-backup {
         cursor: pointer;
+    }
+    /* Not a warning, but not the all-clear green either. Next to the "Saved" chip, so it doesn't
+       need that chip's left margin. */
+    .save-chip-not-backed-up {
+        margin-left: 0.375rem;
+        color: var(--color-primary-700-300);
+        background-color: color-mix(in srgb, var(--color-primary-500) 12%, transparent);
+        cursor: pointer;
+    }
+    .save-chip-not-backed-up:hover {
+        text-decoration: underline;
+    }
+    /* Alone below lg (see notBackedUpChipShown), so it keeps the other chips' margin there */
+    @media (max-width: 1023px) {
+        .save-chip-not-backed-up {
+            margin-left: 0.75rem;
+        }
     }
     .save-chip-backup:hover {
         text-decoration: underline;

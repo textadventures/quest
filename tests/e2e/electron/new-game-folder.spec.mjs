@@ -13,12 +13,12 @@
 // whole run — otherwise the "default location" cases would actually write
 // into the real user's ~/Documents/Quest Games on whatever machine runs this.
 //
-// Uses Playwright's _electron launcher against the already-built
+// Uses Playwright's Electron launcher (through ../lib/electron.mjs) against the already-built
 // src/ElectronApp/dist — run the build steps in electron.sh once first
 // (dotnet build WasmEditor/WasmPlayer Debug, npm run build in AppShell and
 // ElectronApp) so dist/ and resources/app-static exist.
 import { test } from '@playwright/test';
-import { _electron as electron } from 'playwright';
+import { electron } from '../lib/electron.mjs';
 import { mkdtempSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -73,22 +73,34 @@ test('new-game-folder', async () => {
         // as if that were also choosable.
         await win.waitForSelector('a:has-text("Create")', { timeout: 30000 });
         await win.click('a:has-text("Create")');
-        await win.waitForSelector('button:has-text("Open game…")', { timeout: 30000 });
+        await win.getByTestId('open-game').waitFor({ timeout: 30000 });
+        await win.getByTestId('new-game').click();
         await win.fill('input[placeholder="Game name"]', 'Game A');
-        const previewLocator = win.locator('text=Will be created as a new folder in:');
-        await previewLocator.waitFor({ timeout: 10000 });
+        await win.locator('text=Will be created as a new folder in:').waitFor({ timeout: 10000 });
+        const previewLocator = win.getByTestId('new-game-path');
+        await win.waitForFunction(() => !document.querySelector('[data-testid="new-game-path"]')?.textContent?.includes('…'), null, { timeout: 10000 });
         const previewText = await previewLocator.innerText();
         console.log('Preview text:', previewText);
         const previewLooksRight = previewText.includes('Quest Games') && previewText.includes(fakeDocumentsDir) && !previewText.includes('Game A');
         console.log('PASS: preview shows only the parent Documents/Quest Games dir, not a "Game A" child:', previewLooksRight);
         if (!previewLooksRight) throw new Error(`Unexpected preview text: ${previewText}`);
 
-        // 2. Create it — no dialog stub in place for this step, so if the code
-        // wrongly popped a real native picker, this would hang and time out
-        // rather than silently pass.
+        // 2. Create it. Creating at the default location must not open a folder
+        // picker: the stub counts any call, and the step fails if there was one.
+        // (lib/electron.mjs's hook would answer a real picker as cancelled, so
+        // this can't rely on one hanging the test.)
+        await app.evaluate(({ dialog }) => {
+            globalThis.__pickerCalls = 0;
+            dialog.showOpenDialog = async () => {
+                globalThis.__pickerCalls++;
+                return { canceled: true, filePaths: [] };
+            };
+        });
         await win.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await win.click('button:has-text("Create")');
+        await win.getByTestId('create-game').click();
         await win.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
+        const pickerCalls = await app.evaluate(() => globalThis.__pickerCalls);
+        if (pickerCalls !== 0) throw new Error(`Creating at the default location opened a folder picker ${pickerCalls} time(s)`);
 
         const questGamesDir = join(fakeDocumentsDir, 'Quest Games');
         const gameAAslx = join(questGamesDir, 'Game A', 'Game A.aslx');
@@ -97,16 +109,16 @@ test('new-game-folder', async () => {
         if (!gameACreated) throw new Error(`Expected ${gameAAslx} to exist`);
 
         // 3. Creating "Game A" again at the same (default) location should
-        // error, not overwrite.
+        // error, not overwrite. File > New Game… opens the New game dialog straight away.
         await clickMenuItem('File', 'New Game…');
-        await win.waitForSelector('input[placeholder="Game name"]', { timeout: 10000 });
+        await win.waitForSelector('[role="dialog"] input[placeholder="Game name"]', { timeout: 10000 });
         await win.fill('input[placeholder="Game name"]', 'Game A');
         await win.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await win.click('button:has-text("Create")');
+        await win.getByTestId('create-game').click();
         const errorLocator = win.locator('text=already exists');
         await errorLocator.waitFor({ timeout: 10000 });
         console.log('PASS: creating "Game A" again at the default location shows an "already exists" error');
-        const stillOnOpenPage = await win.isVisible('button:has-text("Open game…")');
+        const stillOnOpenPage = await win.getByTestId('open-game').isVisible();
         if (!stillOnOpenPage) throw new Error('Expected to remain on /open after the collision error');
 
         // 4. "Change location…" opens a real picker (stubbed here) and overrides
@@ -122,7 +134,7 @@ test('new-game-folder', async () => {
             { timeout: 10000 },
         );
         await win.fill('input[placeholder="Game name"]', 'Game B');
-        await win.click('button:has-text("Create")');
+        await win.getByTestId('create-game').click();
         await win.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
         const gameBAslx = join(customLocationDir, 'Game B', 'Game B.aslx');
         const gameBCreated = existsSync(gameBAslx);

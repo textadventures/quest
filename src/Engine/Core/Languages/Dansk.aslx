@@ -46,7 +46,7 @@
   <template name="Open">Åben</template>
   <template name="Close">luk</template>
   <template name="Eat">Spis</template>
-  <dynamictemplate name="ObjectNotOpen">CapFirst(GetDisplayAlias(object)) + " " + Conjugate(object, "er") + " ikke åbne."</dynamictemplate>
+  <dynamictemplate name="ObjectNotOpen">CapFirst(GetDisplayAlias(object)) + " er ikke åben."</dynamictemplate>
   <template name="NeutralGender">den</template>
   <template name="MaleGender">han</template>
   <template name="FemaleGender">hun</template>
@@ -71,7 +71,7 @@
   <template name="SelfAlias">mig</template>
   <template name="SelfAlt">mig selv; mig</template>
   <template name="AllObjects">alt; det hele</template>
-  <template name="ParserIgnorePrefixes">the; a; an</template>
+  <template name="ParserIgnorePrefixes">en; et; den; det; de</template>
   <template name="Score">Score</template>
   <template name="Health">Helbred</template>
   <template name="Money">Penge</template>
@@ -82,7 +82,7 @@
   <dynamictemplate name="OpenSuccessful">"Du åbner " + object.article + "."</dynamictemplate>
   <dynamictemplate name="CloseSuccessful">"Du lukker " + object.article + "."</dynamictemplate>
   <template name="CannotDoThat">Det kan du ikke.</template>
-  <dynamictemplate name="AlreadyThere">WriteVerb(object, "be") + " er der allerede."</dynamictemplate>
+  <dynamictemplate name="AlreadyThere">WriteVerb(object, "be") + " der allerede."</dynamictemplate>
   <template name="Done">Færdig.</template>
   <template name="ContainerContentsPrefix">indeholdende</template>
   <template name="SurfaceContentsPrefix">på hvilket der er</template>
@@ -91,8 +91,8 @@
   <dynamictemplate name="DisambiguateMenu">"Vælg venligst hvilken '" + text + "' du mener:"</dynamictemplate>
   <dynamictemplate name="UndoTurn">"Fortryd: " + text</dynamictemplate>
   <template name="LockedExit">Den vej er låst.</template>
-  <dynamictemplate name="DefaultAsk">WriteVerb(object, "do") + " svarer ikke."</dynamictemplate>
-  <dynamictemplate name="DefaultTell">WriteVerb(object, "do") + " svarer ikke."</dynamictemplate>
+  <dynamictemplate name="DefaultAsk">CapFirst(object.gender) + " svarer ikke."</dynamictemplate>
+  <dynamictemplate name="DefaultTell">CapFirst(object.gender) + " svarer ikke."</dynamictemplate>
   <template name="NoKey">Du har ikke nøglen.</template>
   <template name="UnlockMessage">Ulåst.</template>
   <template name="LockMessage">Låst.</template>
@@ -100,16 +100,16 @@
   <dynamictemplate name="AlreadyLocked">WriteVerb(object, "be") + " allerede låst."</dynamictemplate>
   <dynamictemplate name="AlreadyUnlocked">WriteVerb(object, "be") + " allerede låst op."</dynamictemplate>
   <dynamictemplate name="CannotLockOpen">"Du kan ikke låse " + object.article + " når " + object.gender + " " + Conjugate(object, "er") + " åben."</dynamictemplate>
-  <dynamictemplate name="AlreadySwitchedOn">WriteVerb(object, "be") + " allerede tændt."</dynamictemplate>"
-  <dynamictemplate name="AlreadySwitchedOff">WriteVerb(object, "be") + " allerede slukket."</dynamictemplate>"
+  <dynamictemplate name="AlreadySwitchedOn">WriteVerb(object, "be") + " allerede tændt."</dynamictemplate>
+  <dynamictemplate name="AlreadySwitchedOff">WriteVerb(object, "be") + " allerede slukket."</dynamictemplate>
   <dynamictemplate name="SwitchedOn">"Du tænder " + object.article + "."</dynamictemplate>
-  <dynamictemplate name="SwitchedOff">"Du slukker " + object.article + " ."</dynamictemplate>
+  <dynamictemplate name="SwitchedOff">"Du slukker " + object.article + "."</dynamictemplate>
   <dynamictemplate name="Eaten">"Du spiser " + object.article + "."</dynamictemplate>
   <template name="DefaultOops">Der er ikke noget at rette.</template>
-  <dynamictemplate name="ObjectDoesNotContain">CapFirst(GetDisplayAlias(object1)) + " " + Conjugate(object1, "") + " indeholder ikke " + GetDisplayAlias(object2) + "."</dynamictemplate>
+  <dynamictemplate name="ObjectDoesNotContain">CapFirst(GetDisplayAlias(object1)) + " indeholder ikke " + GetDisplayAlias(object2) + "."</dynamictemplate>
   <dynamictemplate name="YouLooking">"Du ser mod " + text +"."</dynamictemplate>
   <dynamictemplate name="LookAtDarkness">"Det er for mørkt til at se."</dynamictemplate>
-  <template name="VerbObjectSeparator">med; using</template>
+  <template name="VerbObjectSeparator">med; ved hjælp af</template>
   <template name="DefaultMultiObjectVerb">Det virker ikke.</template>
   <template name="MultiObjectVerbMenu">Med hvad?</template>
   <template name="UseOnMenu">På hvad?</template>
@@ -146,8 +146,8 @@
   <template name="CompassSShort">s</template>
   <template name="CompassSEShort">sø</template>
   <template name="CompassUpShort">o</template>
-  <template name="CompassDownShort">n</template>
-  <template name="CompassInShort">i</template>
+  <template name="CompassDownShort"></template>
+  <template name="CompassInShort"></template>
   <template name="CompassOutShort">u</template>
 
   <template name="InventoryLabel">Grej</template>
@@ -190,7 +190,6 @@
   <verbtemplate name="close">luk</verbtemplate>
   <template templatetype="command" name="put"><![CDATA[^placer (?<object1>.*) (på|i) (?<object2>.*)$]]></template>
   <template templatetype="command" name="removefrom"><![CDATA[^(tag|fjern) (?<object1>.*) (af|fra) (?<object2>.*)$]]></template>
-  <template templatetype="command" name="remove"><![CDATA[^fjern (?<object1>.*) fra (?<object2>.*)$]]></template>
   <template templatetype="command" name="ask"><![CDATA[^spørg (?<object>.*) om (?<text>.*)$]]></template>
   <template templatetype="command" name="tell"><![CDATA[^fortæl (?<object>.*) om (?<text>.*)$]]></template>
   <template templatetype="command" name="tellto"><![CDATA[^(bed) (?<object>.*) om at (?<text>.*)$]]></template>
@@ -206,8 +205,8 @@
   <verbtemplate name="eat">spis</verbtemplate>
   <dynamictemplate name="DefaultEat">"Du kan ikke spise " + object.article + "."</dynamictemplate>
   <verbtemplate name="givesingle">giv</verbtemplate>
-  <template templatetype="command" name="give"><![CDATA[^give (?<object1>.*) til (?<object2>.*)$]]></template>
-  <dynamictemplate name="DefaultGive">WriteVerb(object1, "do") + " ikke have " + object2.article + "."</dynamictemplate>
+  <template templatetype="command" name="give"><![CDATA[^(giv|give) (?<object1>.*) til (?<object2>.*)$]]></template>
+  <dynamictemplate name="DefaultGive">CapFirst(object1.gender) + " vil ikke have " + object2.article + "."</dynamictemplate>
   <verbtemplate name="hit">slå</verbtemplate>
   <dynamictemplate name="DefaultHit">"Du kan ikke slå " + object.article + "."</dynamictemplate>
   <verbtemplate name="kill">dræb</verbtemplate>
@@ -224,7 +223,7 @@
   <verbtemplate name="lie">lig på</verbtemplate>
   <dynamictemplate name="DefaultLie">"Du kan ikke ligge på " + object.article + "."</dynamictemplate>
   <verbtemplate name="listento">lyt til</verbtemplate>
-  <dynamictemplate name="DefaultListenTo">"Du lytter, men " + object.article + " laver ingen lyd."</dynamictemplate>
+  <dynamictemplate name="DefaultListenTo">"Du lytter, men " + object.gender + " laver ingen lyd."</dynamictemplate>
   <verbtemplate name="lock">lås</verbtemplate>
   <dynamictemplate name="DefaultLock">"Du kan ikke låse " + object.article + "."</dynamictemplate>
   <verbtemplate name="move">flyt</verbtemplate>
@@ -243,10 +242,10 @@
   <verbtemplate name="sit">sid ovenpå</verbtemplate>
   <verbtemplate name="sit">sid på</verbtemplate>
   <verbtemplate name="sit">sæt dig på</verbtemplate>
-  <dynamictemplate name="DefaultSit">"Du kan ikke sidde på" + object.article + "."</dynamictemplate>
+  <dynamictemplate name="DefaultSit">"Du kan ikke sidde på " + object.article + "."</dynamictemplate>
   <verbtemplate name="smell">lugt</verbtemplate>
   <verbtemplate name="smell">duft</verbtemplate>
-  <dynamictemplate name="DefaultSmell">"Du lugter til " + object.article + ", men " + object.article + " dufter ikke af meget."</dynamictemplate>
+  <dynamictemplate name="DefaultSmell">"Du lugter til " + object.article + ", men " + object.gender + " dufter ikke af meget."</dynamictemplate>
   <verbtemplate name="taste">smag</verbtemplate>
   <dynamictemplate name="DefaultTaste">"Du kan ikke smage på " + object.article + "."</dynamictemplate>
   <verbtemplate name="throw">kast</verbtemplate>
@@ -259,12 +258,12 @@
   <verbtemplate name="turnon">tænd #object#</verbtemplate>
   <verbtemplate name="turnon">tænd</verbtemplate>
   <verbtemplate name="turnon">tænd #object#</verbtemplate>
-  <dynamictemplate name="DefaultTurnOn">"Du kan ikke tænde " + object.article + " on."</dynamictemplate>
+  <dynamictemplate name="DefaultTurnOn">"Du kan ikke tænde " + object.article + "."</dynamictemplate>
   <verbtemplate name="turnoff">sluk</verbtemplate>
   <verbtemplate name="turnoff">sluk #object#</verbtemplate>
   <verbtemplate name="turnoff">sluk</verbtemplate>
   <verbtemplate name="turnoff">sluk #object#</verbtemplate>
-  <dynamictemplate name="DefaultTurnOff">"Du kan ikke slukke " + object.article + " off."</dynamictemplate>
+  <dynamictemplate name="DefaultTurnOff">"Du kan ikke slukke " + object.article + "."</dynamictemplate>
   <verbtemplate name="turn">drej</verbtemplate>
   <dynamictemplate name="DefaultTurn">"Du kan ikke dreje " + object.article + "."</dynamictemplate>
   <verbtemplate name="unlock">lås op</verbtemplate>
@@ -327,9 +326,8 @@
   <template name="DefaultXyzzy">Overraskende nok sker der ikke noget som helst.</template>
   <template templatetype="command" name="help">^hjælp$|^\?$</template>
   <template templatetype="command" name="save">^gem$</template>
-  <dynamictemplate name="DefaultTellTo">WriteVerb(object, "do") + " ingenting."</dynamictemplate>
+  <dynamictemplate name="DefaultTellTo">CapFirst(object.gender) + " gør ingenting."</dynamictemplate>
 
-  <template templatetype="command" name="log_cmd">^log$|^se log$|^vis log$</template>
   <template templatetype="command" name="transcript_on_cmd">^scriptet$</template>
   <template templatetype="command" name="transcript_off_cmd">^scriptet off$</template>
   <template templatetype="command" name="view_transcript_cmd">^(se |vis |)(scriptet)$</template>
@@ -365,15 +363,10 @@
   <!--><template name="LanguageSpecificObjectTypes">masculine=Inanimate object (masculine); feminine=Inanimate object (feminine); </template>-->
   <!-- and then add <type>s masculine and feminine to the language .aslx file. The final "; " is important, don't delete it! -->
 
-  <template name="EditorVerbDefaultExpression">"You can't #verb# " + object.article + "."</template>
+  <template name="EditorVerbDefaultExpression">"Du kan ikke #verb# " + object.article + "."</template>
 
   <function name="GetDefaultPrefix" type="string" parameters="obj">
-    if (Instr("aeiou", LCase(Left(GetDisplayAlias(obj), 1))) > 0) {
-      return ("an")
-    }
-    else {
-      return ("a")
-    }
+    return ("en")
   </function>
 
   <function name="WriteVerb" type="string" parameters="obj, verb">

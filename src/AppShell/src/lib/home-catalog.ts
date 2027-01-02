@@ -1,4 +1,6 @@
 import { PUBLIC_APPSHELL_VERSION } from "$app/env/public";
+import { get, writable } from "svelte/store";
+import { locale } from "./i18n";
 import { isElectron } from "./runtime";
 
 export interface CatalogGame {
@@ -61,23 +63,31 @@ export interface GameDetails {
     language: string;
 }
 
-// Friendly display name for a game's ISO language code (e.g. "de" -> "German"),
-// falling back to the raw code if the runtime can't resolve it (Intl.DisplayNames
-// is broadly supported, but not guaranteed for every code the server sends).
+// Display name for a game's ISO language code, in the app's own language (e.g. "de" is
+// "German" in English and "Deutsch" in German), falling back to the raw code if the runtime
+// can't resolve it (Intl.DisplayNames is broadly supported, but not guaranteed for every
+// code the server sends).
 export function languageName(code: string): string {
     try {
-        return new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? code;
+        return new Intl.DisplayNames([get(locale)], { type: "language" }).of(code) ?? code;
     } catch {
         return code;
     }
 }
 
-const API_ROOT = "https://textadventures.co.uk/api";
+const SITE_ROOT = "https://textadventures.co.uk";
+const API_ROOT = `${SITE_ROOT}/api`;
+
+// textadventures.co.uk's form for reporting a game to its moderators. It takes the game's
+// public ID (GameDetails.id), and anyone can use it without logging in.
+export function reportGameUrl(id: string): string {
+    return `${SITE_ROOT}/report/game/${encodeURIComponent(id)}`;
+}
 
 // The highest ASL version this build's WasmPlayer can load — must track the
 // `Versions` dictionary in src/Engine/GameLoader/GameLoader.cs (currently maxing
-// out at 610); bump this alongside any Engine change that adds a new version.
-const MAX_ASL_VERSION = 610;
+// out at 620); bump this alongside any Engine change that adds a new version.
+const MAX_ASL_VERSION = 620;
 
 // Attached to catalog/details requests as analytics metadata (see ClientInfo
 // on textadventures.co.uk's ApiController). source/platform are free strings,
@@ -94,13 +104,35 @@ function clientInfoParams(): URLSearchParams {
     return params;
 }
 
-export async function fetchCatalog(): Promise<{ categories: CatalogCategory[]; update: UpdateInfo | null }> {
+export interface CatalogResult {
+    categories: CatalogCategory[];
+    update: UpdateInfo | null;
+}
+
+// The newest release, when this desktop build is older (see UpdateInfo).
+// Every catalog fetch sets it, and the layout shows UpdateBanner from it, so
+// the banner is on Create and game pages too, not just on Play.
+export const availableUpdate = writable<UpdateInfo | null>(null);
+
+// A fetch already under way is shared, so the layout's update check and the
+// Play tab's catalog don't make two requests when the app starts on Play. It
+// isn't kept once it settles: the Play tab fetches afresh each time it opens.
+let catalogInFlight: Promise<CatalogResult> | null = null;
+
+export function fetchCatalog(): Promise<CatalogResult> {
+    catalogInFlight ??= fetchCatalogFromServer().finally(() => { catalogInFlight = null; });
+    return catalogInFlight;
+}
+
+async function fetchCatalogFromServer(): Promise<CatalogResult> {
     const params = clientInfoParams();
     params.set("maxAslVersion", String(MAX_ASL_VERSION));
     const response = await fetch(`${API_ROOT}/Catalog?${params}`);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json() as { categories: CatalogCategory[]; update: UpdateInfo | null };
-    return { categories: data.categories, update: data.update ?? null };
+    const update = data.update ?? null;
+    availableUpdate.set(update);
+    return { categories: data.categories, update };
 }
 
 export async function fetchGameDetails(id: string): Promise<GameDetails> {

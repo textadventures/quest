@@ -794,6 +794,9 @@ public sealed class EditorController : IDisposable
 
     // The seed a walkthrough's Play and Record use: its own, or its parent's (see Walkthrough.GetSeed),
     // or null when neither sets one.
+    public bool IsWalkthrough(string elementKey) =>
+        WorldModel.Elements.ContainsKey(elementKey) && WorldModel.Elements.Get(elementKey).ElemType == ElementType.Walkthrough;
+
     public int? GetWalkthroughSeed(string elementKey) =>
         WorldModel.Elements.ContainsKey(elementKey) && WorldModel.Elements.Get(elementKey) is { ElemType: ElementType.Walkthrough } e
             ? Walkthrough.GetSeed(e)
@@ -891,8 +894,10 @@ public sealed class EditorController : IDisposable
             .SelectMany(name => GetEditorDefinition(name).Tabs.Values)
             .Where(tab => tab.IsLiveInterface)
             .SelectMany(tab => tab.Controls)
-            .Select(control => control.Attribute)
-            .OfType<string>();
+            // An ordered list is made from several attributes (OrderedLists)
+            .SelectMany(control => control.ControlType == "orderedlist"
+                ? OrderedLists.Get(control.GetString("source"))?.Attributes ?? []
+                : control.Attribute is { } attribute ? [attribute] : []);
         foreach (var attribute in attributes)
         {
             var value = WorldModel.Game.Fields.Get(attribute);
@@ -908,6 +913,92 @@ public sealed class EditorController : IDisposable
 
         return result;
     }
+
+    /// <summary>
+    /// The exit back from where this exit leads, the opposite way (see <see cref="ExitPairs"/>), or
+    /// null if there isn't exactly one.
+    /// </summary>
+    public string? GetReturnExit(string exitKey) =>
+        WorldModel.Elements.ContainsKey(ElementType.Object, exitKey)
+            ? ExitPairs.FindReturnExit(WorldModel, WorldModel.Elements.Get(ElementType.Object, exitKey))?.Name
+            : null;
+
+    /// <summary>
+    /// After an exit's map length or offset has been set (in the same transaction, so one Undo
+    /// takes back both), sets its return exit's to match, if they matched before. Returns the
+    /// return exit, or null if it was left alone.
+    /// </summary>
+    public string? KeepReturnExitInStep(string exitKey, string attribute, object? oldValue)
+    {
+        if (!ExitPairs.IsKeptInStep(attribute) || !WorldModel.Elements.ContainsKey(ElementType.Object, exitKey))
+        {
+            return null;
+        }
+
+        var exit = WorldModel.Elements.Get(ElementType.Object, exitKey);
+        var returnExit = ExitPairs.FindReturnExit(WorldModel, exit);
+        if (returnExit == null ||
+            ExitPairs.Number(oldValue) is not { } before ||
+            ExitPairs.Number(exit.Fields.Get(attribute)) is not { } after ||
+            ExitPairs.Number(returnExit.Fields.Get(attribute)) is not { } current ||
+            ExitPairs.ReturnValue(attribute, before, after, current) is not { } value)
+        {
+            return null;
+        }
+
+        // Whole numbers stay ints, as the Map tab's number boxes set them
+        object typed = Math.Abs(value - Math.Round(value)) < 1e-9 ? (object)(int)Math.Round(value) : value;
+        GetEditorData(returnExit.Name)!.SetAttribute(attribute, typed);
+        return returnExit.Name;
+    }
+
+    /// <summary>
+    /// Makes an exit's map length and offsets match its return exit's (the same length, opposite
+    /// offsets), as one undoable change, for an exit and return exit that disagree on the map.
+    /// False if it has no return exit.
+    /// </summary>
+    public bool MatchReturnExit(string exitKey)
+    {
+        if (!WorldModel.Elements.ContainsKey(ElementType.Object, exitKey))
+        {
+            return false;
+        }
+
+        var exit = WorldModel.Elements.Get(ElementType.Object, exitKey);
+        var returnExit = ExitPairs.FindReturnExit(WorldModel, exit);
+        if (returnExit == null)
+        {
+            return false;
+        }
+
+        var data = GetEditorData(exitKey)!;
+        StartTransaction("Match the exit back");
+        try
+        {
+            foreach (var (attribute, value) in ExitPairs.MatchingValues(returnExit))
+            {
+                if (ExitPairs.Number(exit.Fields.Get(attribute)) is { } current && Math.Abs(current - value) < 1e-9)
+                {
+                    continue;
+                }
+
+                data.SetAttribute(attribute,
+                    Math.Abs(value - Math.Round(value)) < 1e-9 ? (object)(int)Math.Round(value) : value);
+            }
+        }
+        finally
+        {
+            EndTransaction();
+        }
+
+        return true;
+    }
+
+    /// <summary>The game's rooms and exits, for the editor's map (see <see cref="MapData"/>).</summary>
+    public MapData GetMapData() => MapDataBuilder.Build(WorldModel);
+
+    /// <summary><see cref="GetMapData"/> as JSON, in the shape the map's layout reads.</summary>
+    public string GetMapDataJson() => MapDataBuilder.ToJson(GetMapData());
 
     public IEditorData? GetEditorData(string elementKey)
     {
@@ -983,14 +1074,41 @@ public sealed class EditorController : IDisposable
         WorldModel.UndoLogger.EndTransaction();
     }
 
-    public Task Undo()
+    // Undo and Redo change the model without committing a transaction, so TransactionCommitted
+    // (which raises Dirty for every other edit) doesn't fire. Raise it here, or the host thinks
+    // the game is still saved and never writes the undone/redone change (#3256). It's raised in a
+    // finally block because the logger pops the transaction before applying it, so an Undo/Redo
+    // that throws partway through has still changed the model, and that change must be saved.
+    public async Task Undo()
     {
-        return WorldModel.UndoLogger.Undo();
+        var hadUndo = WorldModel.UndoLogger.UndoList().Any();
+        try
+        {
+            await WorldModel.UndoLogger.Undo();
+        }
+        finally
+        {
+            if (hadUndo)
+            {
+                Dirty?.Invoke(this, EventArgs.Empty);
+            }
+        }
     }
 
     public void Redo()
     {
-        WorldModel.UndoLogger.Redo();
+        var hadRedo = WorldModel.UndoLogger.RedoList().Any();
+        try
+        {
+            WorldModel.UndoLogger.Redo();
+        }
+        finally
+        {
+            if (hadRedo)
+            {
+                Dirty?.Invoke(this, EventArgs.Empty);
+            }
+        }
     }
 
     public IEnumerable<string> GetUndoItems()
@@ -1124,6 +1242,90 @@ public sealed class EditorController : IDisposable
         return newValue;
     }
 
+    /// <summary>
+    /// If the element gets this list from a type, copies it onto the element so it can be edited
+    /// there, and returns the copy. Otherwise returns the list as it is. Call it inside the same
+    /// transaction as the edit, so one Undo takes back both and the element inherits the type's
+    /// list again (#3257).
+    /// </summary>
+    public IEditableList<string> EnsureLocalList(IEditorData data, string attribute, IEditableList<string> list)
+    {
+        RequireTransaction();
+        if (!IsInheritedAttribute(data, attribute))
+        {
+            return list;
+        }
+
+        var copy = new QuestList<string>();
+        foreach (var item in list.ItemsList)
+        {
+            copy.Add(item.Value);
+        }
+
+        data.SetAttribute(attribute, copy);
+        return (IEditableList<string>)data.GetAttribute(attribute)!;
+    }
+
+    /// <summary>
+    /// <see cref="EnsureLocalList"/> for an edit to one item, given by its key in
+    /// <paramref name="list"/>. Returns that item's key in the list to edit, as a copy's items
+    /// have keys of their own.
+    /// </summary>
+    public (IEditableList<string> List, string Key) EnsureLocalList(IEditorData data, string attribute,
+        IEditableList<string> list, string key)
+    {
+        var index = list.ItemsList.Select(i => i.Key).ToList().IndexOf(key);
+        if (index < 0)
+        {
+            throw new ArgumentException($"Key '{key}' not found", nameof(key));
+        }
+
+        var local = EnsureLocalList(data, attribute, list);
+        return (local, local.ItemsList.ElementAt(index).Key);
+    }
+
+    /// <summary>
+    /// The dictionary version of <see cref="EnsureLocalList"/>.
+    /// </summary>
+    public IEditableDictionary<string> EnsureLocalDictionary(IEditorData data, string attribute,
+        IEditableDictionary<string> dictionary)
+    {
+        RequireTransaction();
+        if (!IsInheritedAttribute(data, attribute))
+        {
+            return dictionary;
+        }
+
+        var copy = new QuestDictionary<string>();
+        foreach (var kvp in dictionary.Items)
+        {
+            copy.Add(kvp.Key, kvp.Value.Value);
+        }
+
+        data.SetAttribute(attribute, copy);
+        return (IEditableDictionary<string>)data.GetAttribute(attribute)!;
+    }
+
+    // Without one, the copy onto the element isn't recorded, and Undo can't take it back (#3257)
+    private void RequireTransaction()
+    {
+        if (!WorldModel.UndoLogger.InTransaction)
+        {
+            throw new InvalidOperationException("Copying an inherited value onto an element needs a transaction");
+        }
+    }
+
+    private static bool IsInheritedAttribute(IEditorData data, string attribute)
+    {
+        if (data is not IEditorDataExtendedAttributeInfo extended)
+        {
+            return false;
+        }
+
+        var attrInfo = extended.GetAttributeData().FirstOrDefault(a => a.AttributeName == attribute);
+        return attrInfo is {IsInherited: true} or {IsDefaultType: true};
+    }
+
     public IEditableDictionary<string> CreateNewEditableStringDictionary(string? parent, string attribute, string? key,
         string item, bool useTransaction)
     {
@@ -1254,6 +1456,13 @@ public sealed class EditorController : IDisposable
     public IEnumerable<string> GetElementNames(string elementType)
     {
         return GetElements(elementType).Select(e => e.Name);
+    }
+
+    // The game's own timers, leaving out any that a library defines, as the object and exit
+    // pickers do.
+    public IEnumerable<string> GetTimerNames()
+    {
+        return GetElements("timer").Where(e => !e.MetaFields[MetaFieldDefinitions.Library]).Select(e => e.Name);
     }
 
     public IEnumerable<string> GetAddableTypeNames()
@@ -1643,6 +1852,71 @@ public sealed class EditorController : IDisposable
         WorldModel.UndoLogger.EndTransaction();
     }
 
+    /// <summary>
+    /// Makes a new room beside fromRoom (with the same parent) and an exit to it in a direction,
+    /// and the exit back if inverseAlias is given, as one Undo: the Exits tab's "a new room" and,
+    /// later, the map's. Returns the new exit's key.
+    /// </summary>
+    public string CreateRoomWithExit(string fromRoom, string newRoom, string alias, string type,
+        string? inverseAlias, string? inverseType)
+    {
+        var parent = WorldModel.Elements.Get(ElementType.Object, fromRoom).Parent?.Name;
+        WorldModel.UndoLogger.StartTransaction($"Create room '{newRoom}' {alias} of {fromRoom}");
+        try
+        {
+            CreateNewObject(newRoom, parent, "editor_room", null);
+            var exit = CreateNewExitInternal(fromRoom, newRoom, alias, false, type, false);
+            if (inverseAlias != null && inverseType != null)
+            {
+                CreateNewExitInternal(newRoom, fromRoom, inverseAlias, false, inverseType, false);
+            }
+
+            SizeRoomThroughInOrOut(fromRoom, newRoom, type);
+            return exit;
+        }
+        finally
+        {
+            WorldModel.UndoLogger.EndTransaction();
+        }
+    }
+
+    // The map puts a room an in or out exit leads to centred on the same square as the room it's
+    // from (Grid_CalculateMapCoordinates), so a new one the same size would hide it. So the room
+    // "in" goes to is made smaller, a square in from each side, and the room grows to fit it if it
+    // has to (it's only a whole number of squares, at least 1); the room "out" goes to is made
+    // bigger, a square out from each side.
+    private void SizeRoomThroughInOrOut(string fromRoom, string newRoom, string type)
+    {
+        var from = GetEditorData(fromRoom)!;
+        var to = GetEditorData(newRoom)!;
+        foreach (var attribute in new[] { "grid_width", "grid_length" })
+        {
+            var size = (int)Math.Round(ExitPairs.Number(from.GetAttribute(attribute)) ?? 1);
+            if (type == "indirection")
+            {
+                if (size < 3)
+                {
+                    from.SetAttribute(attribute, 3);
+                    size = 3;
+                }
+
+                SetSize(to, attribute, size - 2);
+            }
+            else if (type == "outdirection")
+            {
+                SetSize(to, attribute, size + 2);
+            }
+        }
+
+        static void SetSize(IEditorData room, string attribute, int size)
+        {
+            if (ExitPairs.Number(room.GetAttribute(attribute)) != size)
+            {
+                room.SetAttribute(attribute, size);
+            }
+        }
+    }
+
     public string CreateNewExit(string parent)
     {
         return CreateNewAnonymousObject(parent, "exit", ObjectType.Exit);
@@ -1808,6 +2082,24 @@ public sealed class EditorController : IDisposable
     public void CreateNewWalkthrough(string name, string? parent)
     {
         CreateNewElement(ElementType.Walkthrough, "walkthrough", name, parent);
+    }
+
+    // A walkthrough with steps already, as one undo step: the editor Preview's Save as walkthrough.
+    // seed is the random seed the Preview's game started with, or null to use the parent's.
+    public void CreateNewWalkthrough(string name, string? parent, IEnumerable<string> steps, int? seed)
+    {
+        if (parent != null && !IsWalkthrough(parent))
+        {
+            throw new InvalidOperationException($"The game has no walkthrough called \"{parent}\"");
+        }
+
+        var fields = new Dictionary<string, object> { { "steps", new QuestList<string>(steps) } };
+        if (seed != null)
+        {
+            fields.Add("seed", seed.Value);
+        }
+
+        CreateNewElement(ElementType.Walkthrough, "walkthrough", name, parent, fields);
     }
 
     // content is the library's file, when the caller has it: a library the author has just
@@ -2387,6 +2679,20 @@ public sealed class EditorController : IDisposable
         }
 
         if (parent.MetaFields[MetaFieldDefinitions.Library])
+        {
+            return false;
+        }
+
+        // A cut element is pasted under its own name, replacing the original and everything
+        // inside it. Pasting it onto something it contains would parent it to an element that
+        // the paste has just replaced, and the room and its contents would be lost on save
+        // (#3255). CanMoveElement refuses the same move for drag and drop. A copy gets new
+        // names, so pasting it inside the original is fine. The parent can also be a cut element
+        // itself, when the clipboard holds a room and an object inside it and the paste target is
+        // that object (GetPasteParent then gives the room).
+        if (_lastelementscutout &&
+            _clipboardElements.Any(clipboardElement =>
+                clipboardElement == parent || WorldModel.ObjectContains(clipboardElement, parent)))
         {
             return false;
         }
@@ -3076,6 +3382,154 @@ public sealed class EditorController : IDisposable
         // TO DO: Use MergeLists
         walkthrough.Fields[FieldDefinitions.Steps] = walkthrough.Fields[FieldDefinitions.Steps] + newSteps;
         EndTransaction();
+    }
+
+    // Keeps a run's output as the walkthrough's recorded output, which its runs compare with (see
+    // PlayerCore's WalkthroughOutput): one entry for each of its own steps. One undo step: what the
+    // walkthrough's Accept does after its Play.
+    public void SetWalkthroughOutput(string name, IEnumerable<string> entries)
+    {
+        if (!IsWalkthrough(name))
+        {
+            throw new InvalidOperationException($"The game has no walkthrough called \"{name}\"");
+        }
+
+        StartTransaction("Keep walkthrough output");
+        WorldModel.Elements.Get(ElementType.Walkthrough, name).Fields
+            .Set(Walkthrough.OutputAttribute, new QuestList<string>(entries));
+        EndTransaction();
+    }
+
+    // Branch from here (#3320, part 3): splits a walkthrough after its own step `step` (0-based), so
+    // the walkthroughs make a tree of playthroughs like Inform's Skein. The walkthrough keeps its
+    // steps up to and including that one. The steps after it move into a new sub-walkthrough (Moved),
+    // which also takes the walkthrough's sub-walkthroughs, as they played those steps first. A
+    // second, empty sub-walkthrough (Branch) is the new branch for the author to record into. The
+    // two get the next free names "<name>_<n>". Neither has a seed of its own, so both play with the
+    // walkthrough's random numbers (Walkthrough.GetSeed), and so do the moved sub-walkthroughs
+    // without a seed of their own. Every run of every walkthrough plays the same steps as before.
+    // One undo step.
+    public (string Moved, string Branch) BranchWalkthrough(string name, int step)
+    {
+        if (!IsWalkthrough(name))
+        {
+            throw new InvalidOperationException($"The game has no walkthrough called \"{name}\"");
+        }
+
+        var walkthrough = WorldModel.Elements.Get(ElementType.Walkthrough, name);
+        var steps = walkthrough.Fields[FieldDefinitions.Steps]?.ToList() ?? [];
+        // At the last step there's nothing to move: that's adding a sub-walkthrough.
+        if (step < 0 || step >= steps.Count - 1)
+        {
+            throw new InvalidOperationException("A walkthrough can branch only after one of its steps but the last");
+        }
+
+        var (keptOutput, restOutput) = SplitWalkthroughOutput(walkthrough, steps, step + 1);
+        var children = WorldModel.Elements.GetElements(ElementType.Walkthrough)
+            .Where(e => e.Parent == walkthrough).ToList();
+        var restName = NextBranchName(name, null);
+        var branchName = NextBranchName(name, restName);
+
+        StartTransaction($"Branch walkthrough '{name}'");
+        walkthrough.Fields[FieldDefinitions.Steps] = new QuestList<string>(steps.Take(step + 1));
+        if (keptOutput is { Count: > 0 })
+        {
+            walkthrough.Fields.Set(Walkthrough.OutputAttribute, new QuestList<string>(keptOutput));
+        }
+        else if (keptOutput != null)
+        {
+            walkthrough.Fields.RemoveField(Walkthrough.OutputAttribute);
+        }
+
+        var rest = WorldModel.GetElementFactory(ElementType.Walkthrough).Create(restName);
+        rest.Parent = walkthrough;
+        rest.Fields[FieldDefinitions.Steps] = new QuestList<string>(steps.Skip(step + 1));
+        if (restOutput is { Count: > 0 })
+        {
+            rest.Fields.Set(Walkthrough.OutputAttribute, new QuestList<string>(restOutput));
+        }
+
+        foreach (var child in children)
+        {
+            child.Parent = rest;
+        }
+
+        var branch = WorldModel.GetElementFactory(ElementType.Walkthrough).Create(branchName);
+        branch.Parent = walkthrough;
+        EndTransaction();
+
+        return (restName, branchName);
+    }
+
+    private string NextBranchName(string name, string? taken)
+    {
+        for (var n = 1; ; n++)
+        {
+            var candidate = $"{name}_{n}";
+            if (candidate != taken && !WorldModel.Elements.ContainsKey(candidate))
+            {
+                return candidate;
+            }
+        }
+    }
+
+    // Splits a walkthrough's recorded output (PlayerCore's WalkthroughOutput: one entry for each of
+    // its own steps, each starting with the step's line) where its steps split: the first `at`
+    // entries stay, and the rest go with the steps after them. Only the entries a run would compare
+    // with move, those up to the first whose step line isn't its step's; entries after that are
+    // stale. Output printed after a wait: or pause: step is recorded with the step that began the
+    // wait (skipping tick: steps between), so if the moved steps start with such a wait, the entry
+    // of the step that began it - which stays - holds output that the walkthrough's own runs no
+    // longer print, and it and the entries after it are dropped. Returns null for the first when
+    // the walkthrough has no recorded output, which then stays as it is.
+    private static (List<string>? Kept, List<string>? Moved) SplitWalkthroughOutput(Element walkthrough, List<string> steps, int at)
+    {
+        if (walkthrough.Fields.Get(Walkthrough.OutputAttribute) is not IEnumerable<string?> output)
+        {
+            return (null, null);
+        }
+
+        var entries = output.Select(e => e ?? "").ToList();
+        var matching = 0;
+        while (matching < steps.Count && matching < entries.Count &&
+               EntryStep(entries[matching]) == steps[matching].Trim())
+        {
+            matching++;
+        }
+
+        var keep = Math.Min(at, matching);
+        var next = at;
+        while (next < steps.Count && steps[next].Trim().StartsWith("tick:", StringComparison.Ordinal))
+        {
+            next++;
+        }
+
+        if (next < steps.Count && IsWaitEnd(steps[next]))
+        {
+            var began = at - 1;
+            while (began >= 0 && (IsWaitEnd(steps[began]) || steps[began].Trim().StartsWith("tick:", StringComparison.Ordinal)))
+            {
+                began--;
+            }
+
+            // began < 0: the wait began in the parent's steps, and its output was never this
+            // walkthrough's
+            if (began >= 0)
+            {
+                keep = Math.Min(keep, began);
+            }
+        }
+
+        return (entries.Take(keep).ToList(), entries.Skip(at).Take(Math.Max(matching - at, 0)).ToList());
+
+        static string EntryStep(string entry)
+        {
+            entry = entry.Replace("\r\n", "\n");
+            var newline = entry.IndexOf('\n');
+            return newline < 0 ? entry : entry[..newline];
+        }
+
+        static bool IsWaitEnd(string step) => step.Trim() is "wait:" or "pause:";
     }
 
     public void Uninitialise()

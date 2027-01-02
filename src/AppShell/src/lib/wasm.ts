@@ -52,6 +52,8 @@ export interface WasmBridge {
   // Script editor API
   GetScriptCode(elementKey: string, attribute: string): string
   SetScriptCode(elementKey: string, attribute: string, code: string): string
+  StraightenScriptQuotes(code: string): string
+  GetScriptsCode(elementKey: string, attribute: string, containerPath: string, indicesJson: string): string
   CopyScripts(elementKey: string, attribute: string, containerPath: string, indicesJson: string): string
   CutScripts(elementKey: string, attribute: string, containerPath: string, indicesJson: string): string
   DeleteScripts(elementKey: string, attribute: string, containerPath: string, indicesJson: string): string
@@ -72,6 +74,7 @@ export interface WasmBridge {
   GetScriptCommandCategories(): Promise<string>
   GetObjectNames(): string
   GetExitNames(): string
+  GetTimerNames(): string
   GetExpressionTemplates(expressionType: string): string
   GetExpressionTemplateData(expression: string, expressionType: string): string | null
   // List editor API
@@ -92,6 +95,8 @@ export interface WasmBridge {
   RemoveAttribute(elementKey: string, attribute: string): string
   GetFeatureLeftovers(elementKey: string, featureAttribute: string): string
   TurnOffFeature(elementKey: string, featureAttribute: string, removeLeftovers: boolean): string
+  GetOrderedList(elementKey: string, source: string): string
+  SetOrderedList(elementKey: string, source: string, itemsJson: string): string
   RemoveFeatureLeftovers(elementKey: string, featureAttribute: string): string
   AddInheritedType(elementKey: string, typeName: string): string
   RemoveInheritedType(elementKey: string, typeName: string): string
@@ -119,10 +124,20 @@ export interface WasmBridge {
   CreateTimer(name: string): string
   CreateExit(parent: string): string
   GetExitsData(roomKey: string): string
+  // Every room and exit, for the editor's map: EditorCore's MapData as JSON, or "null"
+  GetMapData(): string
+  // An exit and its return exit (EditorCore's ExitPairs): the exit back, or "", and the return
+  // exit the last SetAttribute changed to keep its map length or offset in step, once, or ""
+  GetReturnExit(exitKey: string): string
+  TakeKeptReturnExit(): string
+  MatchReturnExit(exitKey: string): boolean
   CreateExitInDirection(roomKey: string, direction: string, to: string, createInverse: boolean): string
   CreateLookExitInDirection(roomKey: string, direction: string): string
+  // An exit in a direction to a room it makes there and then, beside this one, as one Undo
+  CreateExitToNewRoom(roomKey: string, direction: string, newRoomName: string, createInverse: boolean): string
   // Verbs editor API
   GetVerbAttributesInfo(): string
+  GetTextProcessorCommandsJson(): string
   GetExpressionFunctions(): string
   GetAttributeNames(): string
   AddVerb(elementKey: string, verbPattern: string): string
@@ -131,8 +146,14 @@ export interface WasmBridge {
   CreateVerb(parent: string): string
   CreateWalkthrough(name: string, parent: string): string
   RecordWalkthroughSteps(name: string, stepsJson: string): string
+  // Keeps a walkthrough run's output (a JSON array of entries) as its recorded output
+  SetWalkthroughOutput(name: string, entriesJson: string): string
+  CreateWalkthroughWithSteps(name: string, parent: string, stepsJson: string, seed: number): string
+  // Branch from here after a walkthrough's own step (0-based); returns the new branch's name
+  BranchWalkthrough(name: string, step: number): string
   // The walkthrough's own seed or its parent's, or -1 when neither sets one
   GetWalkthroughSeed(elementKey: string): number
+  IsWalkthrough(elementKey: string): boolean
   CreateTemplate(name: string): string
   CreateDynamicTemplate(name: string): string
   CreateObjectType(name: string): string

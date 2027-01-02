@@ -1,0 +1,9 @@
+---
+// /demo/: plays the docs' example games, framed by QuestDemo.astro. The whole page is the
+// player's own, rewritten by src/demo-page.mjs; nothing of Starlight's is in it.
+import { fetchDemoPage } from "../../demo-page.mjs";
+
+const html = await fetchDemoPage();
+---
+
+<Fragment set:html={html} />

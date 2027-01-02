@@ -1,11 +1,13 @@
 <script lang="ts">
-    import { fullAttributeData, scriptVersion, setAttribute, removeAttribute, changeAttributeType, getVerbAttributesInfo, addVerb, listAttributeFocus } from "#lib/editor-store.js";
+    import { fullAttributeData, scriptVersion, setAttribute, removeAttribute, changeAttributeType, getVerbAttributesInfo, addVerb, listAttributeFocus, getTextProcessorCommands } from "#lib/editor-store.js";
     import type { AttributeDataItem } from "#lib/types.js";
     import ScriptEditor from "./ScriptEditor.svelte";
     import ScriptDictionaryEditor from "./ScriptDictionaryEditor.svelte";
     import Combobox from "./Combobox.svelte";
+    import TextProcessorToolbar from "./TextProcessorToolbar.svelte";
     import X from "@lucide/svelte/icons/x";
     import { t } from "#lib/i18n/index.js";
+    import { verbsPanelWidth, MIN_LIST_WIDTH } from "#lib/split-panel.svelte.js";
 
     interface Props {
         elementKey: string;
@@ -78,14 +80,21 @@
     let editingMessage = $state("");
     let editingMessageOriginal = $state("");
 
+    // Like an object's Description, the message is saved as richtext: each line break is stored
+    // as a <br/> tag (which the player renders) rather than a raw newline (which it collapses),
+    // and shown here as a real line break.
     function syncMessageBuffer(attr: AttributeDataItem | null) {
-        editingMessage = attr && attr.type === "string" ? (attr.value ?? "") : "";
+        editingMessage = attr && attr.type === "string" ? (attr.value ?? "").replace(/<br\s*\/>/g, "\n") : "";
         editingMessageOriginal = editingMessage;
     }
 
+    // Same toolbar as an object's Description. The command list comes from the game's editor
+    // library, so it is fixed for as long as this tab is open.
+    const textProcessorCommands = getTextProcessorCommands();
+
     function commitMessage() {
         if (!selectedAttr || editingMessage === editingMessageOriginal) return;
-        setAttribute(elementKey, selectedAttr.name, "textbox", editingMessage);
+        setAttribute(elementKey, selectedAttr.name, "richtext", editingMessage);
         editingMessageOriginal = editingMessage;
     }
 
@@ -111,32 +120,9 @@
         }
     }
 
-    // Resizable splitter (matches AttributesEditor's, pointer events not mouse
-    // so iPad-width touch devices can drag it) — defaults wider than that one
-    // since the verbs list only needs a couple of narrow columns, so most of
-    // the width is better spent on the Behaviour panel (script/dictionary
-    // editors) rather than left as blank space.
-    let panelWidth = $state(480);
-
+    // Resizable splitter (shared with AttributesEditor), its width remembered
     function onSplitterPointerDown(e: PointerEvent) {
-        e.preventDefault();
-        const startX = e.clientX;
-        const startWidth = panelWidth;
-        document.body.style.cursor = "col-resize";
-        document.body.style.userSelect = "none";
-
-        function onMove(moveEvent: PointerEvent) {
-            const next = startWidth + (startX - moveEvent.clientX);
-            panelWidth = Math.max(180, Math.min(900, next));
-        }
-        function onUp() {
-            document.removeEventListener("pointermove", onMove);
-            document.removeEventListener("pointerup", onUp);
-            document.body.style.cursor = "";
-            document.body.style.userSelect = "";
-        }
-        document.addEventListener("pointermove", onMove);
-        document.addEventListener("pointerup", onUp);
+        if (panelEl) verbsPanelWidth.drag(e, panelEl);
     }
 
     // Scroll the (possibly stacked-below) behaviour panel into view whenever a
@@ -197,14 +183,23 @@
                 </thead>
                 <tbody>
                     {#each verbs as attr (attr.name)}
-                        {@const isSelected = selectedAttrName === attr.name}
-                        {@const display = verbPatternByAttribute.get(attr.name) ?? attr.name}
+                        {const isSelected = $derived(selectedAttrName === attr.name);}
+                        {const display = $derived(verbPatternByAttribute.get(attr.name) ?? attr.name);}
+                        <!-- The attribute name is what do and HasScript take, and often differs from
+                             what the author typed ("sit on" is stored as sit), so show it. -->
+                        {const storedAs = $derived(display === attr.name ? null : t("verbsEditor.storedAs", { name: attr.name }));}
                         <tr
                             class="border-b border-surface-100-900 cursor-pointer
                                 {isSelected ? "bg-primary-100-900" : "hover:bg-surface-100-900"}"
                             onclick={() => onSelectVerb(attr)}
                         >
-                            <td class="py-0.5 px-3 font-medium truncate max-w-36" title={display}>{display}</td>
+                            <!-- The pattern truncates first, so a long list of patterns doesn't hide the attribute name. -->
+                            <td class="py-0.5 px-3 max-w-36" title={storedAs ? `${display} (${storedAs})` : display}>
+                                <div class="flex items-baseline min-w-0">
+                                    <span class="font-medium truncate min-w-0">{display}</span>
+                                    {#if storedAs}<span class="text-surface-600-400 text-xs ml-1.5 flex-shrink-0 whitespace-nowrap">{storedAs}</span>{/if}
+                                </div>
+                            </td>
                             <td class="py-0.5 px-3 text-surface-600-400">
                                 {TYPE_OPTIONS.find(opt => opt.value === attr.type)?.label ?? attr.type}
                             </td>
@@ -250,15 +245,15 @@
     <!-- Splitter: desktop only -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
-        class="hidden @2xl:block w-1 flex-shrink-0 cursor-col-resize bg-surface-200-800 hover:bg-primary-400 transition-colors"
+        class="hidden @2xl:block w-1 flex-shrink-0 cursor-col-resize touch-none bg-surface-200-800 hover:bg-primary-400 transition-colors"
         onpointerdown={onSplitterPointerDown}
     ></div>
 
     <!-- Right: selected verb's behaviour -->
     <div
         bind:this={panelEl}
-        class="w-full @2xl:w-[var(--panel-width)] @2xl:flex-shrink-0 flex flex-col overflow-hidden border-l border-surface-200-800"
-        style="--panel-width: {panelWidth}px"
+        class="w-full @2xl:w-[var(--panel-width)] @2xl:max-w-[calc(100%_-_var(--min-list-width))] @2xl:flex-shrink-0 flex flex-col overflow-hidden border-l border-surface-200-800"
+        style="--panel-width: {verbsPanelWidth.current}px; --min-list-width: {MIN_LIST_WIDTH}px"
     >
         <div class="px-3 py-1.5 border-b border-surface-100-900 font-semibold text-surface-600-400 uppercase tracking-wide flex-shrink-0 flex items-center justify-between">
             <span>{t("verbsEditor.behaviour")}</span>
@@ -273,10 +268,13 @@
             {/if}
         </div>
         {#if selectedAttr}
-            {@const attr = selectedAttr}
+            {const attr = $derived(selectedAttr);}
             <div class="p-3 flex flex-col gap-2 overflow-y-auto">
                 <div class="font-medium text-surface-700-300 truncate flex-shrink-0" title={verbPatternByAttribute.get(attr.name) ?? attr.name}>
                     {verbPatternByAttribute.get(attr.name) ?? attr.name}
+                    {#if (verbPatternByAttribute.get(attr.name) ?? attr.name) !== attr.name}
+                        <span class="font-normal text-surface-600-400 text-xs ml-1">{t("verbsEditor.storedAs", { name: attr.name })}</span>
+                    {/if}
                 </div>
 
                 <div class="flex flex-col gap-1 flex-shrink-0">
@@ -301,14 +299,21 @@
                     {:else if attr.type === "scriptdictionary"}
                         <ScriptDictionaryEditor elementKey={elementKey} attribute={attr.name} value={attr.value} keySource="object" />
                     {:else}
+                        {#if textProcessorCommands.length}
+                            <TextProcessorToolbar
+                                commands={textProcessorCommands}
+                                textareaId="verb-message"
+                                onchange={(v) => { editingMessage = v; commitMessage(); }}
+                            />
+                        {/if}
                         <textarea
+                            id="verb-message"
                             autocapitalize="off"
                             class="input text-xs py-1 px-1.5 w-full resize-none"
                             rows="4"
                             value={editingMessage}
                             oninput={(e) => { editingMessage = (e.target as HTMLTextAreaElement).value; }}
                             onblur={commitMessage}
-                            onkeydown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); commitMessage(); } }}
                         ></textarea>
                     {/if}
                 </div>

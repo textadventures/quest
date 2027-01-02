@@ -1,15 +1,24 @@
 ---
 title: Items that can be switched on and off
-description: Use the Switchable feature for lamps, machines and radios - messages, state-dependent descriptions, and scripts that run when the player flicks the switch
+description: Use the Switchable feature for lamps, machines and radios. Set the messages, the descriptions for each state, and the scripts that run when the player switches the object on or off.
 sidebar:
   order: 4
 ---
 
-Lamps, radios, generators, control panels - anything the player can turn on and off uses the built-in **Switchable** feature.
+Lamps, radios, generators, control panels: for anything that the player can turn on and off, use the **Switchable** feature.
 
-Tick "Switchable: object can be switched on and off" on the object's [_Features_ tab](/howto/objects/features#object-features), then go to the _Switchable_ tab that appears and change the dropdown from "Cannot be switched on/off" to "Can be switched on/off".
+To make an object switchable:
 
-That gives the object the `TURN ON` and `TURN OFF` verbs, adds "Switch on" and "Switch off" to its verb lists, and gives it a `switchedon` boolean attribute that Quest Viva keeps up to date.
+1. Open the object's [_Features_ tab](/howto/objects/features#object-features).
+2. Select "Switchable: object can be switched on and off".
+3. Open the _Switchable_ tab.
+4. In the dropdown, select "Can be switched on/off".
+
+The object then has these properties:
+
+- The player can use the `TURN ON` and `TURN OFF` commands on it.
+- Its verb lists contain "Switch on" and "Switch off".
+- It has a `switchedon` boolean attribute. Quest Viva sets this attribute when the state changes.
 
 ![The Switchable tab](/images/switchbasic.png)
 
@@ -17,33 +26,33 @@ That gives the object the `TURN ON` and `TURN OFF` verbs, adds "Switch on" and "
 
 | Option | What it does |
 | --- | --- |
-| Switched on at the start of the game | Sets `switchedon` to true before play begins. |
-| Message to print when switching on | Replaces the default "You switch it on." |
-| Message to print when switching off | Replaces the default "You switch it off." |
-| Leave blank to allow the object to be turned on; give a message if it cannot be turned on | The `cannotswitchon` attribute. While it holds a string, `TURN ON` prints that string instead of switching the object on. |
-| Extra object description when switched on | Text appended to the object's description while it is on. |
-| Extra object description when switched off | Text appended while it is off. |
-| After switching on the object | A script that runs once the object has been switched on. |
-| After switching off the object | A script that runs once it has been switched off. |
+| Switched on at the start of the game | Sets `switchedon` to true before the game starts. |
+| Message to print when switching on | Replaces the default message "You switch it on." |
+| Message to print when switching off | Replaces the default message "You switch it off." |
+| Leave blank to allow the object to be turned on; give a message if it cannot be turned on | Sets the `cannotswitchon` attribute. When this attribute contains a string, `TURN ON` shows that string. The object stays off. |
+| Extra object description when switched on | Adds this text to the end of the object description when the object is on. |
+| Extra object description when switched off | Adds this text to the end of the object description when the object is off. |
+| After switching on the object | A script that runs after the object switches on. |
+| After switching off the object | A script that runs after the object switches off. |
 
-If the player tries to switch on something that is already on, they get "It is already switched on." - you do not need to guard against that yourself.
+If the player switches on an object that's already on, Quest Viva shows "It is already switched on.", so you don't need to check for that yourself.
 
 ## Descriptions that change with state
 
-The two "Extra object description" boxes are the quickest way to reflect the state. With a description of "A funny looking machine." and "It is chugging away to itself." in the switched-on box:
+The two "Extra object description" boxes are the quickest way to show the state. For example, say the description is "A funny looking machine." and the switched-on box contains "It is chugging away to itself."
 
 ```
 > look at machine
 A funny looking machine. It is chugging away to itself.
 ```
 
-That always tacks a sentence on the end. For better prose, leave both boxes blank and use the [text processor](/howto/text/text-processor) in the description itself, on the _Setup_ tab - naming the object, since `this` is only reliable in scripts:
+These boxes always tack a sentence on to the end of the description. For better prose, leave both boxes empty and use the [text processor](/howto/text/text-processor) in the description on the _Setup_ tab. Use the object's name rather than `this`, which is only reliable in scripts.
 
 ```quest
 A funny looking machine{if machine.switchedon: chugging away}.
 ```
 
-Both boxes are ignored if you set the description to a script rather than text. There, test the attribute directly:
+If the description is a script, Quest Viva ignores both boxes, so check the attribute in the script:
 
 ```quest
 if (this.switchedon) {
@@ -56,31 +65,33 @@ else {
 
 ## When it cannot be switched on
 
-Put a message in the "give a message if it cannot be turned on" box and the object refuses to switch on, printing that message instead - useful for something with no power, a missing part or a need for repair:
+You might not want the object to switch on, because it has no power, say, or a part is missing, or it's broken. To do that, type a message in the "give a message if it cannot be turned on" box. When the player tries to switch on the object, Quest Viva shows that message and the object stays off.
 
 ```
 > turn on machine
 The machine is dead; it has no power.
 ```
 
-Clear it from whatever script fixes the problem, and set it again if the object becomes unusable later - remembering that it stops the object being switched on but does not stop anything already running:
+When the problem is repaired, clear the attribute in the script that repairs it:
 
 ```quest
 machine.cannotswitchon = null
 ```
+
+If the object becomes unusable again, set the attribute again. It only stops the player from switching the object on, though, and doesn't switch off one that's already on. To do that, set `switchedon` to false too:
 
 ```quest
 machine.cannotswitchon = "No power!"
 machine.switchedon = false
 ```
 
-Do not use "After switching on the object" to refuse a switch-on. That script runs *after* the success message has been printed, so the player would see "You turn the machine on. You can't turn it on, it has no power." `cannotswitchon` is checked first, before any message.
+Do not use "After switching on the object" to stop the player from switching the object on. That script runs *after* Quest Viva has shown the success message, so the player would see "You turn the machine on. You can't turn it on, it has no power." Quest Viva checks `cannotswitchon` before it shows any message.
 
 ## Reacting to the switch
 
 There are two ways to make the state matter.
 
-**Have other things check the attribute.** Best for anything that happens at the moment the player acts, and safest, because the state lives in one place. A crystal ball that only works while the machine is running:
+**Other objects check the attribute.** This is best for anything that happens at the moment the player acts, and it's the safest, because the state is only kept in one place. For example, a crystal ball that only works while the machine is on:
 
 ```quest
 if (machine.switchedon) {
@@ -91,7 +102,7 @@ else {
 }
 ```
 
-**Have the switch change other objects.** Better for an ongoing situation, such as a generator powering a lamp and the machine. For the generator, "After switching on the object":
+**The switch changes other objects.** This is better for an ongoing situation, such as a generator that supplies power to a light and to the machine. Put this script in "After switching on the object" on the generator:
 
 ```quest
 light.lightsource = true
@@ -99,7 +110,7 @@ light.look = "A light, shining brightly."
 machine.cannotswitchon = null
 ```
 
-and this in "After switching off the object":
+Put this script in "After switching off the object":
 
 ```quest
 light.lightsource = false
@@ -111,33 +122,40 @@ if (machine.switchedon) {
 machine.switchedon = false
 ```
 
-Note the check before the last line: the message only appears if the machine was actually running.
+Note the `if` before the last line, so that the message only shows if the machine was actually on.
 
 ## Switching things from a script
 
-`SwitchOn (object)` and `SwitchOff (object)` change the state without printing anything - they simply set `switchedon`, which you can also do yourself. Either way the "After switching on/off" scripts still run, so anything hung off them stays consistent.
+`SwitchOn (object)` and `SwitchOff (object)` change the state without showing a message. They simply set `switchedon`, which you can also do yourself. Either way, the "After switching on/off" scripts run, so the objects that those scripts change stay correct.
 
-That makes a one-shot machine - one that does its job and turns itself straight off - easy. In "After switching on the object":
+That makes it easy to create a machine that does its job and then switches itself straight off. Put this script in "After switching on the object":
 
 ```quest
 CloneObjectAndMove (rabbit, game.pov.parent)
 SwitchOff (this)
 ```
 
-The player sees only the switch-on message and whatever the script prints. Delete "Switch off" from the verb lists on the _Object_ tab: it is never on long enough to be switched off.
+The player only sees the switch-on message and whatever the script shows. The machine is never on long enough for them to switch it off, so remove "Switch off" from the verb lists on the _Object_ tab.
 
 ## Changing the display verbs
 
-The verb lists are not updated for you, so a switchable object offers both "Switch on" and "Switch off" whatever state it is in. To show only the one that applies, delete "Switch off" from both verb lists on the _Object_ tab (the object starts off), then set the lists from the switch scripts:
+Quest Viva doesn't update the verb lists for you, so a switchable object offers both "Switch on" and "Switch off" whatever state it's in. To show only the one that applies:
 
-```quest
-this.displayverbs = Split("Look at;Switch off", ";")
-```
+1. On the _Object_ tab, remove "Switch off" from the two verb lists. The object is off at the start.
+2. In "After switching on the object", set the list:
 
-```quest
-this.displayverbs = Split("Look at;Switch on", ";")
-```
+   ```quest
+   this.displayverbs = Split("Look at;Switch off", ";")
+   ```
 
-If the object can be taken, keep "Take" in `displayverbs` and set `inventoryverbs` too, with "Drop" in place of "Take". And if anything else can change the state - a generator cutting the power to the machine - set that object's verbs there as well, because the switch scripts only run for the object that was actually switched.
+3. In "After switching off the object", set the list:
 
-Switch your object on and off several times in a row, and out of the expected order, to check descriptions and verbs still match the state.
+   ```quest
+   this.displayverbs = Split("Look at;Switch on", ";")
+   ```
+
+If the player can take the object, keep "Take" in `displayverbs`. Also set `inventoryverbs`, with "Drop" in place of "Take".
+
+Something else might change the state, such as a generator cutting the power to the machine. When a script sets `switchedon`, the object's own "After switching" scripts run too, so the machine's verbs stay correct without the generator's script having to set them.
+
+To test the object, switch it on and off several times in a row, and out of the expected order. Check that the descriptions and verbs still match the state.

@@ -53,12 +53,14 @@ public static class GameChecker
 {
     // Functions the expression evaluator handles itself, before looking for a game function.
     private static readonly string[] EvaluatorFunctions =
-        ["__Quest_MethodCall__", "__Quest_PropertyAccess__", "__Quest_Index__", "cast", "if", "IsDefined"];
+        ["__Quest_MethodCall__", "__Quest_PropertyAccess__", "__Quest_Index__", "__Quest_BitwiseNot__", "cast", "if",
+            "IsDefined"];
 
     // The .NET methods expressions can call by name, which the evaluator tries before game functions.
+    // Math methods that Quest 5 didn't have come after game functions, so they aren't here.
     private static readonly HashSet<string> BuiltInFunctions = new(
         typeof(ExpressionOwner).GetMethods()
-            .Concat(typeof(Math).GetMethods())
+            .Concat(typeof(Math).GetMethods().Where(m => !Quest5Math.IsNewMethod(m.Name)))
             .Concat(typeof(StringFunctions).GetMethods())
             .Concat(typeof(DateTimeFunctions).GetMethods())
             .Select(m => m.Name),
@@ -217,13 +219,13 @@ public static class GameChecker
         }
     }
 
-    private static bool IsBuiltIn(Element element) =>
+    internal static bool IsBuiltIn(Element element) =>
         element.MetaFields[MetaFieldDefinitions.Library] &&
         element.MetaFields[MetaFieldDefinitions.Filename] is { } filename &&
         WorldModel.IsBuiltInLibrary(Path.GetFileName(filename));
 
     // The library an element comes from, or null for the game file itself.
-    private static string? LibraryFilename(Element element) =>
+    internal static string? LibraryFilename(Element element) =>
         element.MetaFields[MetaFieldDefinitions.Library]
             ? Path.GetFileName(element.MetaFields[MetaFieldDefinitions.Filename])
             : null;
@@ -231,7 +233,7 @@ public static class GameChecker
     private static CheckProblem Where(Element element, string attribute, string? filename) =>
         new("", Kind(element), element.Name, attribute, filename);
 
-    private static string Kind(Element element) => element.ElemType switch
+    internal static string Kind(Element element) => element.ElemType switch
     {
         ElementType.Object => element.Type switch
         {
@@ -291,15 +293,18 @@ public static class GameChecker
             return;
         }
 
+        // A name with spaces has "___SPACE___" in place of each one by now
+        var shownExpression = Utility.ResolveElementName(expression);
+
         LogicalExpression parsed;
         try
         {
-            parsed = QuestNCalcExpressionFactory.GetInstance().Create(expression, ExpressionOptions.NoStringTypeCoercion);
+            parsed = QuestNCalcExpressionFactory.GetInstance().Create(expression);
         }
         catch (Exception ex)
         {
             var reason = ex.InnerException?.Message ?? ex.Message;
-            problems.Add(where.Saying(ProblemText.Of("unparseableExpression", ("expression", expression),
+            problems.Add(where.Saying(ProblemText.Of("unparseableExpression", ("expression", shownExpression),
                 ("reason", reason))));
             return;
         }
@@ -308,15 +313,16 @@ public static class GameChecker
         {
             var name = function.Identifier.Name;
             var argCount = function.Parameters.Count;
-            if (IsEngineFunction(name))
+            var procedure = world.Procedure(name);
+            if (IsEngineFunction(name) || (procedure == null && Quest5Math.IsNewMethod(name)))
             {
                 continue;
             }
 
-            var procedure = world.Procedure(name);
             if (procedure == null)
             {
-                problems.Add(where.Saying(ProblemText.Of("unknownFunction", ("name", name), ("expression", expression))));
+                problems.Add(where.Saying(ProblemText.Of("unknownFunction",
+                    ("name", Utility.ResolveElementName(name)), ("expression", shownExpression))));
                 continue;
             }
 
@@ -324,7 +330,7 @@ public static class GameChecker
             if (argCount > paramCount)
             {
                 problems.Add(where.Saying(ProblemText.Of("expressionArgumentCount", ("name", name),
-                    ("count", paramCount), ("arguments", argCount), ("expression", expression))));
+                    ("count", paramCount), ("arguments", argCount), ("expression", shownExpression))));
             }
         }
     }

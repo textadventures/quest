@@ -1,4 +1,4 @@
-// Verifies the Documentation/Discord/GitHub links appear in both places
+// Verifies the Documentation/Discord/Forum/GitHub links appear in both places
 // they're wired up:
 //   - HomeHeader.svelte, top-right, on the Play (/) and Create (/open) tabs,
 //     as plain <a> elements
@@ -15,6 +15,7 @@ test('home-header-links', async ({ baseURL }) => {
     const baseUrl = baseURL;
     const expectedDocsHref = 'https://questviva.com/intro/';
     const expectedDiscordHref = 'https://textadventures.co.uk/community/discord';
+    const expectedForumHref = 'https://textadventures.co.uk/forum';
     const expectedGithubHref = 'https://github.com/textadventures/quest';
 
     const browser = await chromium.launch();
@@ -26,6 +27,7 @@ test('home-header-links', async ({ baseURL }) => {
         const expected = {
             Documentation: [expectedDocsHref, 'a[title="Documentation"]'],
             Discord: [expectedDiscordHref, 'a[title="Join us on Discord"]'],
+            Forum: [expectedForumHref, 'a[title="Visit the forum"]'],
             GitHub: [expectedGithubHref, 'a[title="View on GitHub"]'],
         };
         for (const [name, [href, selector]] of Object.entries(expected)) {
@@ -35,7 +37,7 @@ test('home-header-links', async ({ baseURL }) => {
             const actual = await page.getAttribute(selector, 'href');
             if (actual !== href) throw new Error(`[${label}] unexpected ${name} href: ${actual} (expected ${href})`);
         }
-        console.log(`PASS: [${label}] Documentation, Discord and GitHub links present with correct hrefs`);
+        console.log(`PASS: [${label}] Documentation, Discord, Forum and GitHub links present with correct hrefs`);
     }
 
     // The toolbar items call openLink() -> window.open(), so the URL only shows up
@@ -70,10 +72,10 @@ test('home-header-links', async ({ baseURL }) => {
         // Toolbar — inside the editor (/edit), reached by creating a local draft.
         // waitForURL matters: without it the assertions below race the SPA
         // navigation and can run against /open's HomeHeader instead.
-        await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+        await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', 'Toolbar Icons Test');
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('button:has-text("Create local draft")');
+        await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForURL('**/edit', { timeout: 30000 });
         await page.waitForSelector('button[aria-label="More"]', { timeout: 30000 });
 
@@ -83,6 +85,7 @@ test('home-header-links', async ({ baseURL }) => {
 
         await checkToolbarMenuItem('Editor toolbar (/edit)', 'Documentation', expectedDocsHref);
         await checkToolbarMenuItem('Editor toolbar (/edit)', 'Discord', expectedDiscordHref);
+        await checkToolbarMenuItem('Editor toolbar (/edit)', 'Forum', expectedForumHref);
         await checkToolbarMenuItem('Editor toolbar (/edit)', 'GitHub', expectedGithubHref);
 
         console.log('PASS');

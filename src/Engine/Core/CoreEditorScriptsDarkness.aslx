@@ -1,7 +1,7 @@
 <library>
   <editor>
     <appliesto>(function)SetDark</appliesto>
-    <display>Make room (#1) dark</display>
+    <display>Make room (#0) dark</display>
     <category>[EditorScriptsDarknessDarkness]</category>
     <create>SetDark()</create>
     <add>[EditorScriptsDarknessMakeroomdark]</add>
@@ -22,7 +22,7 @@
 
   <editor>
     <appliesto>(function)SetLight</appliesto>
-    <display>Make room (#1) light</display>
+    <display>Make room (#0) light</display>
     <category>[EditorScriptsDarknessDarkness]</category>
     <create>SetLight()</create>
     <add>[EditorScriptsDarknessMakeroomlight]</add>

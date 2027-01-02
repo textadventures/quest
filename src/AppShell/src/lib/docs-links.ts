@@ -56,6 +56,17 @@ export function docsUrlForPath(path: string): string {
 }
 
 /**
+ * Where an editor tab's <helpurl> links to: a site-relative path is a page on
+ * this docs site (Core's are all of this kind), and an http(s) URL is used as
+ * it is, which is how a library points at its own documentation. Anything else
+ * (a javascript: URL, say) gets no link.
+ */
+export function helpUrlHref(helpUrl: string): string | null {
+    if (helpUrl.startsWith("/") && !helpUrl.startsWith("//")) return docsUrlForPath(helpUrl);
+    return /^https?:\/\//i.test(helpUrl) ? helpUrl : null;
+}
+
+/**
  * The command's name as an author would write it in code — the editor keyword
  * minus the "(function)" marker that distinguishes a function call from a
  * built-in script command. "(function)MoveObject" -> "MoveObject", "msg" -> "msg".

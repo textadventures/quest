@@ -25,6 +25,10 @@ test('drafts-rekey-backup', async ({ baseURL }) => {
     await ignoreFileChooserCancel(page);
     page.on('pageerror', err => console.log('[pageerror]', err.message));
     page.on('console', msg => { if (msg.type() === 'error') console.log('[console.error]', msg.text()); });
+    // Firefox warns before leaving a draft that isn't backed up (backup-warning-store.ts), and
+    // Playwright would dismiss the question, which stays on the page. Going back to the Create
+    // tab with goto() is meant to leave, so say yes.
+    page.on('dialog', dialog => { if (dialog.type() === 'beforeunload') void dialog.accept(); });
 
     // /open in vite dev is hundreds of unbundled modules, and the nightly once took more than
     // goto's default 30s to reach "load" for the first one in a fresh Firefox. Every step after a
@@ -35,9 +39,10 @@ test('drafts-rekey-backup', async ({ baseURL }) => {
 
     async function createDraft(name) {
         await gotoOpen();
+        await page.getByTestId('new-game').click({ timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', name);
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('button:has-text("Create local draft")');
+        await page.getByTestId('create-game').click();
         await page.waitForSelector('button[title="Manage assets"]', { timeout: 30000 });
     }
 
@@ -58,15 +63,28 @@ test('drafts-rekey-backup', async ({ baseURL }) => {
         // collapsed "Advanced" <details> expander since PropertyEditor.svelte's
         // progressive-disclosure rework (#1934) — open it before the button is clickable.
         await page.locator('summary', { hasText: 'Advanced' }).click();
+        // No explicit Save button anymore (debounced autosave-on-edit replaced it, see
+        // appshell/autosave.spec.mjs), so wait for the save chip to go through saving to saved.
+        // "Saving…" is only up for about 300ms (editor-store.ts's MIN_SAVING_VISIBLE_MS), so on
+        // a busy runner a wait started after the click can begin once it has already gone. The
+        // page records the chip's states from before the click instead, which can't miss one.
+        await page.evaluate(() => {
+            const states = window.__saveStates = [];
+            const record = () => {
+                const state = ['error', 'saving', 'unsaved', 'saved'].find(s => document.querySelector(`.save-chip-${s}`));
+                if (state && state !== states.at(-1)) states.push(state);
+            };
+            record();
+            new MutationObserver(record).observe(document.body, { subtree: true, childList: true, attributes: true });
+        });
         await page.click('button:has-text("Generate")'); // regenerate gameid
-        // No explicit Save button anymore (debounced autosave-on-edit replaced
-        // it — see appshell/autosave.spec.mjs) — wait for the pill to cycle
-        // through the same Saving…/Saved lifecycle instead of clicking one. The
-        // debounce-to-save-start latency varies more than the ~300ms the pill
-        // itself stays visible for (editor-store.ts's MIN_SAVING_VISIBLE_MS); a
-        // tighter budget here measurably flaked (confirmed on main too).
-        await page.waitForSelector('text=Saving…', { timeout: 8000 });
-        await page.waitForSelector('text=Saved', { timeout: 10000 });
+        await page.waitForFunction(() => {
+            const saving = window.__saveStates.indexOf('saving');
+            return saving !== -1 && window.__saveStates.indexOf('saved', saving) !== -1;
+        }, null, { timeout: 20000 }).catch(async err => {
+            const states = await page.evaluate(() => window.__saveStates);
+            throw new Error(`The new gameid was never saved; the save chip went: ${states.join(', ')}`, { cause: err });
+        });
 
         const after = await draftCount();
         console.log('drafts after rekey + save (expect 1, not 2):', after);

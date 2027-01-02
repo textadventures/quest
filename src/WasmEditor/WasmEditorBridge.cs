@@ -86,7 +86,23 @@ internal record ControlInfo(
     // table with Light and Dark columns, rather than as two separate rows.
     string? DarkAttribute = null,
     // <placeholder> - on a "csseditor" control: example text shown while it's empty.
-    string? Placeholder = null);
+    string? Placeholder = null,
+    // <blanklineafter> - on an "orderedlist" control: the boolean attribute that puts a blank line
+    // after an item, with "{id}" for the item's ID. Each shown row gets a button to turn it on.
+    string? BlankLineAfter = null,
+    // <defaultcaption> - on a <nullable/> "font" control: what its empty choice is called, which
+    // says what the setting is when it's not set ("System font", "Same as interface font").
+    string? DefaultCaption = null,
+    // <defaultfont> - on a <nullable/> "font" control: the font its empty choice is shown in, when
+    // that's not the device's system font.
+    string? DefaultFont = null,
+    // <defaultfrom> - on a <nullable/> "font" control: another font control's attribute, whose
+    // font the empty choice means, and is shown in, once that one is set.
+    string? DefaultFrom = null,
+    // <textfontcaption> - on the interface font's "font" control: what its choice of the game's
+    // text font is called. Choosing it sets "text", which Core's InitInterface turns into the
+    // text font.
+    string? TextFontCaption = null);
 
 // LeftoverFeature is set when the tab is shown only because its feature (a "feature_..."
 // checkbox, on the game when LeftoverFeatureOnGame) is turned off while the element still has
@@ -273,11 +289,13 @@ internal partial class ScriptDataJsonContext : JsonSerializerContext;
 [JsonSerializable(typeof(List<GameTemplateInfo>))]
 [JsonSerializable(typeof(ExitsData))]
 [JsonSerializable(typeof(List<VerbInfo>))]
+[JsonSerializable(typeof(List<TextProcessorCommand>))]
 [JsonSerializable(typeof(List<ExpressionFunctionData>))]
 [JsonSerializable(typeof(LocalCoverResult))]
 [JsonSerializable(typeof(List<FeatureLeftoverInfo>))]
 [JsonSerializable(typeof(SetDropdownTypeResponse))]
 [JsonSerializable(typeof(Dictionary<string, string>))]
+[JsonSerializable(typeof(List<OrderedListItem>))]
 [JsonSerializable(typeof(IReadOnlyList<LegacyUiHack>))]
 [JsonSerializable(typeof(IReadOnlyList<CheckProblem>))]
 internal partial class WasmEditorJsonContext : JsonSerializerContext
@@ -709,6 +727,8 @@ public partial class WasmEditorBridge
 
         _pendingRenameNewKey = null;
         _pendingRetitle = false;
+        _keptReturnExit = null;
+        var oldValue = data.GetAttribute(attribute);
         _controller.StartTransaction($"Set {attribute}");
         try
         {
@@ -717,6 +737,9 @@ public partial class WasmEditorBridge
             {
                 return $"error:{EditorController.GetValidationError(result, typedValue)}";
             }
+
+            // An exit's length or offset on the map: its return exit follows, if it was in step
+            _keptReturnExit = _controller.KeepReturnExitInStep(elementKey, attribute, oldValue);
 
             if (_pendingRenameNewKey != null)
             {
@@ -730,6 +753,25 @@ public partial class WasmEditorBridge
             _controller.EndTransaction();
         }
     }
+
+    private static string? _keptReturnExit;
+
+    // The return exit the last SetAttribute changed to match (KeepReturnExitInStep), once, or "".
+    [JSExport]
+    public static string TakeKeptReturnExit()
+    {
+        var key = _keptReturnExit ?? "";
+        _keptReturnExit = null;
+        return key;
+    }
+
+    // Makes an exit's map length and offsets match its return exit's, as one undoable change.
+    [JSExport]
+    public static bool MatchReturnExit(string exitKey) => _controller?.MatchReturnExit(exitKey) ?? false;
+
+    // The exit back from where an exit leads (ExitPairs), or "" if there isn't exactly one.
+    [JSExport]
+    public static string GetReturnExit(string exitKey) => _controller?.GetReturnExit(exitKey) ?? "";
 
     [JSExport]
     public static string SetMultiType(string elementKey, string attribute, string newType)
@@ -831,6 +873,11 @@ public partial class WasmEditorBridge
     // int?), for editor-store.ts's walkthrough Play and Record.
     [JSExport]
     public static int GetWalkthroughSeed(string elementKey) => _controller?.GetWalkthroughSeed(elementKey) ?? -1;
+
+    // Whether the game still has this walkthrough, for the Preview's Save as walkthrough: the
+    // walkthrough the Preview started by playing may have been renamed or deleted since.
+    [JSExport]
+    public static bool IsWalkthrough(string elementKey) => _controller?.IsWalkthrough(elementKey) ?? false;
 
     [JSExport]
     public static string GetGameId() => _controller?.GameId ?? string.Empty;
@@ -1172,14 +1219,24 @@ public partial class WasmEditorBridge
             }
             else
             {
-                existing = EnsureLocalList(data, attribute, existing);
+                // One transaction for the copy onto the element and the edit, so one Undo takes
+                // back both (#3257). The list's own Add joins it.
+                // Checked first, so a rejected edit doesn't copy the list onto the element
                 var validation = existing.CanAdd(value);
                 if (!validation.Valid)
                 {
                     return validation.Message.ToString();
                 }
 
-                existing.Add(value);
+                _controller.StartTransaction($"Add '{value}'");
+                try
+                {
+                    _controller.EnsureLocalList(data, attribute, existing).Add(value);
+                }
+                finally
+                {
+                    _controller.EndTransaction();
+                }
             }
 
             return "ok";
@@ -1204,20 +1261,29 @@ public partial class WasmEditorBridge
             return "error";
         }
 
-        if (data.GetAttribute(attribute) is not IEditableList<string> list)
+        // Checked first, so a bad key doesn't copy the list onto the element
+        if (data.GetAttribute(attribute) is not IEditableList<string> list || !list.Items.ContainsKey(key))
         {
             return "error";
         }
 
+        // One transaction for the copy onto the element and the edit, so one Undo takes back both
+        // (#3257)
+        _controller.StartTransaction("Remove items from list");
         try
         {
-            list = EnsureLocalList(data, attribute, list);
-            list.Remove(key);
+            // The copy's items have keys of their own
+            var (local, localKey) = _controller.EnsureLocalList(data, attribute, list, key);
+            local.Remove(localKey);
             return "ok";
         }
         catch (Exception ex)
         {
             return ex.Message;
+        }
+        finally
+        {
+            _controller.EndTransaction();
         }
     }
 
@@ -1235,20 +1301,29 @@ public partial class WasmEditorBridge
             return "error";
         }
 
-        if (data.GetAttribute(attribute) is not IEditableList<string> list)
+        // Checked first, so a bad key doesn't copy the list onto the element
+        if (data.GetAttribute(attribute) is not IEditableList<string> list || !list.Items.ContainsKey(key))
         {
             return "error";
         }
 
+        // One transaction for the copy onto the element and the edit, so one Undo takes back both
+        // (#3257)
+        _controller.StartTransaction($"Update '{value}'");
         try
         {
-            list = EnsureLocalList(data, attribute, list);
-            list.Update(key, value);
+            // The copy's items have keys of their own
+            var (local, localKey) = _controller.EnsureLocalList(data, attribute, list, key);
+            local.Update(localKey, value);
             return "ok";
         }
         catch (Exception ex)
         {
             return ex.Message;
+        }
+        finally
+        {
+            _controller.EndTransaction();
         }
     }
 
@@ -1295,8 +1370,8 @@ public partial class WasmEditorBridge
             return "error";
         }
 
-        // No StartTransaction/EndTransaction here — EditableList<T>.Add already opens its own
-        // UndoLogger transaction, and nesting one throws ("previous transaction not finished").
+        // No StartTransaction/EndTransaction here: EditableList<T>.Add opens its own transaction
+        // when none is open.
         try
         {
             list.Add(value);
@@ -1556,53 +1631,6 @@ public partial class WasmEditorBridge
         return result;
     }
 
-    private static IEditableList<string> EnsureLocalList(IEditorData data, string attribute, IEditableList<string> list)
-    {
-        if (data is not IEditorDataExtendedAttributeInfo extended)
-        {
-            return list;
-        }
-
-        var attrInfo = extended.GetAttributeData().FirstOrDefault(a => a.AttributeName == attribute);
-        if (attrInfo is not {IsInherited: true} and not {IsDefaultType: true})
-        {
-            return list;
-        }
-
-        var copy = new QuestList<string>();
-        foreach (var item in list.ItemsList)
-        {
-            copy.Add(item.Value);
-        }
-
-        data.SetAttribute(attribute, copy);
-        return (data.GetAttribute(attribute) as IEditableList<string>)!;
-    }
-
-    private static IEditableDictionary<string> EnsureLocalDict(IEditorData data, string attribute,
-        IEditableDictionary<string> dict)
-    {
-        if (data is not IEditorDataExtendedAttributeInfo extended)
-        {
-            return dict;
-        }
-
-        var attrInfo = extended.GetAttributeData().FirstOrDefault(a => a.AttributeName == attribute);
-        if (attrInfo is not {IsInherited: true} and not {IsDefaultType: true})
-        {
-            return dict;
-        }
-
-        var copy = new QuestDictionary<string>();
-        foreach (var kvp in dict.Items)
-        {
-            copy.Add(kvp.Key, kvp.Value.Value);
-        }
-
-        data.SetAttribute(attribute, copy);
-        return (data.GetAttribute(attribute) as IEditableDictionary<string>)!;
-    }
-
     private static void AddDropdownTypeValues(Dictionary<string, string?> attrs, List<IEditorControl> controls,
         string elementKey, IEditorData data)
     {
@@ -1676,6 +1704,11 @@ public partial class WasmEditorBridge
         return editableScripts.Code;
     }
 
+    // What SetScriptCode will make of the code's curly quotes, so Code view can show the author
+    // the code as it was applied.
+    [JSExport]
+    public static string StraightenScriptQuotes(string code) => CurlyQuotes.Straighten(code);
+
     [JSExport]
     public static string SetScriptCode(string elementKey, string attribute, string code)
     {
@@ -1713,6 +1746,16 @@ public partial class WasmEditorBridge
         {
             return ex.Message;
         }
+    }
+
+    // The code of the scripts at these indexes in one block of a script, as Code view would show them
+    [JSExport]
+    public static string GetScriptsCode(string elementKey, string attribute, string containerPath, string indicesJson)
+    {
+        var scripts = GetScripts(elementKey, attribute);
+        var container = scripts == null ? null : ResolveContainer(scripts, containerPath);
+        var indices = JsonSerializer.Deserialize(indicesJson, WasmEditorJsonContext.Default.Int32Array);
+        return container == null || indices == null ? string.Empty : container.CodeOf(indices);
     }
 
     [JSExport]
@@ -2401,6 +2444,18 @@ public partial class WasmEditorBridge
     }
 
     [JSExport]
+    public static string GetTimerNames()
+    {
+        if (_controller == null)
+        {
+            return "[]";
+        }
+
+        var names = SortNames(_controller.GetTimerNames());
+        return JsonSerializer.Serialize(names, WasmEditorJsonContext.Default.ListString);
+    }
+
+    [JSExport]
     public static string GetExpressionTemplates(string expressionType)
     {
         if (_controller == null)
@@ -2732,6 +2787,11 @@ public partial class WasmEditorBridge
             .FirstOrDefault(c => c.ControlType == "exits");
     }
 
+    // Every room and exit in the game, for the editor's map (issue #2917): the input to
+    // ui-v2/src/map/layout.ts, as EditorCore's MapData.
+    [JSExport]
+    public static string GetMapData() => _controller?.GetMapDataJson() ?? "null";
+
     [JSExport]
     public static string GetExitsData(string roomKey)
     {
@@ -2830,6 +2890,48 @@ public partial class WasmEditorBridge
             }
 
             return _controller.CreateNewExit(roomKey, to, direction, inverseDirection, type, inverseType);
+        }
+        catch (Exception ex)
+        {
+            return $"error:{ex.Message}";
+        }
+    }
+
+    // Like CreateExitInDirection, but to a room it makes there and then, beside this one, as one
+    // Undo. Returns the new exit's key, or "error:{message}" (a name that's taken, say).
+    [JSExport]
+    public static string CreateExitToNewRoom(string roomKey, string direction, string newRoomName, bool createInverse)
+    {
+        if (_controller == null)
+        {
+            return "error:Not initialised";
+        }
+
+        var nameCheck = _controller.CanAdd(newRoomName);
+        if (!nameCheck.Valid)
+        {
+            return $"error:{EditorController.GetValidationError(nameCheck, newRoomName)}";
+        }
+
+        var exitsControl = FindExitsControl(roomKey);
+        if (exitsControl == null)
+        {
+            return "error:No exits control found";
+        }
+
+        var directions = exitsControl.GetListString("compass")!.ToList();
+        var types = exitsControl.GetDictionary("compasstypes")!;
+        var dirIndex = directions.IndexOf(direction);
+        if (dirIndex < 0)
+        {
+            return "error:Unknown direction";
+        }
+
+        var inverseDirection = createInverse ? directions[OppositeDirs[dirIndex]] : null;
+        try
+        {
+            return _controller.CreateRoomWithExit(roomKey, newRoomName, direction, types[direction],
+                inverseDirection, inverseDirection != null ? types[inverseDirection] : null);
         }
         catch (Exception ex)
         {
@@ -2946,6 +3048,36 @@ public partial class WasmEditorBridge
         }
     }
 
+    // The editor Preview's Save as walkthrough: a new walkthrough (a sub-walkthrough of parent, when
+    // the Preview started by playing that) with the Preview's steps and, unless seed is -1, its
+    // random seed. Returns the walkthrough's name, or error:<why>.
+    [JSExport]
+    public static string CreateWalkthroughWithSteps(string name, string? parent, string stepsJson, int seed)
+    {
+        if (_controller == null)
+        {
+            return "error:Not initialised";
+        }
+
+        var validation = _controller.CanAdd(name);
+        if (!validation.Valid)
+        {
+            return $"error:{EditorController.GetValidationError(validation, name)}";
+        }
+
+        try
+        {
+            var steps = JsonSerializer.Deserialize(stepsJson, WasmEditorJsonContext.Default.ListString) ?? [];
+            _controller.CreateNewWalkthrough(name, string.IsNullOrEmpty(parent) ? null : parent, steps,
+                seed < 0 ? null : seed);
+            return name;
+        }
+        catch (Exception ex)
+        {
+            return $"error:{ex.Message}";
+        }
+    }
+
     // Appends steps captured by WasmPlayer's walkthrough recorder (see wasm-player.js's
     // recordWalkthroughName/recordedSteps) onto an existing walkthrough element — the same
     // append-not-replace behaviour as EditorController.RecordWalkthrough, which this just exposes
@@ -2962,6 +3094,48 @@ public partial class WasmEditorBridge
         {
             var steps = JsonSerializer.Deserialize(stepsJson, WasmEditorJsonContext.Default.ListString);
             _controller.RecordWalkthrough(name, steps ?? []);
+            return "ok";
+        }
+        catch (Exception ex)
+        {
+            return $"error:{ex.Message}";
+        }
+    }
+
+    // Branch from here on a walkthrough's step (0-based, among its own steps): see
+    // EditorController.BranchWalkthrough. Returns the new, empty branch's name.
+    [JSExport]
+    public static string BranchWalkthrough(string name, int step)
+    {
+        if (_controller == null)
+        {
+            return "error:Not initialised";
+        }
+
+        try
+        {
+            return _controller.BranchWalkthrough(name, step).Branch;
+        }
+        catch (Exception ex)
+        {
+            return $"error:{ex.Message}";
+        }
+    }
+
+    // Keeps a walkthrough run's output, a JSON array of entries, as the walkthrough's recorded
+    // output (EditorController.SetWalkthroughOutput): the walkthrough's Accept after its Play.
+    [JSExport]
+    public static string SetWalkthroughOutput(string name, string entriesJson)
+    {
+        if (_controller == null)
+        {
+            return "error:Not initialised";
+        }
+
+        try
+        {
+            var entries = JsonSerializer.Deserialize(entriesJson, WasmEditorJsonContext.Default.ListString);
+            _controller.SetWalkthroughOutput(name, entries ?? []);
             return "ok";
         }
         catch (Exception ex)
@@ -3368,6 +3542,20 @@ public partial class WasmEditorBridge
         return JsonSerializer.Serialize(verbs, WasmEditorJsonContext.Default.ListVerbInfo);
     }
 
+    // The text processor toolbar's commands, for a richtext box that isn't an editor control
+    // with its own TextProcessorCommands (e.g. a verb's "Print a message" on the Verbs tab).
+    [JSExport]
+    public static string GetTextProcessorCommandsJson()
+    {
+        if (_controller == null)
+        {
+            return "[]";
+        }
+
+        return JsonSerializer.Serialize(GetTextProcessorCommands() ?? [],
+            WasmEditorJsonContext.Default.ListTextProcessorCommand);
+    }
+
     // Feeds the expression-insert helper's Functions list — built-in engine functions plus the
     // game's own (non-library) Function elements, both with real parameter names.
     [JSExport]
@@ -3560,6 +3748,39 @@ public partial class WasmEditorBridge
         catch (Exception ex)
         {
             return ex.Message;
+        }
+        finally
+        {
+            _controller.EndTransaction();
+        }
+    }
+
+    // An "orderedlist" control's items (EditorCore's OrderedLists), in order, as [{"id", "shown"}]
+    [JSExport]
+    public static string GetOrderedList(string elementKey, string source) =>
+        _controller?.GetEditorData(elementKey) is { } data && OrderedLists.Get(source) is { } list
+            ? JsonSerializer.Serialize(list.Get(data).ToList(), WasmEditorJsonContext.Default.ListOrderedListItem)
+            : "[]";
+
+    // Keeps a new order for an "orderedlist" control's items, as one undo step
+    [JSExport]
+    public static string SetOrderedList(string elementKey, string source, string itemsJson)
+    {
+        if (_controller?.GetEditorData(elementKey) is not { } data || OrderedLists.Get(source) is not { } list)
+        {
+            return "error";
+        }
+
+        _controller.StartTransaction($"Reorder {source}");
+        try
+        {
+            var items = JsonSerializer.Deserialize(itemsJson, WasmEditorJsonContext.Default.ListOrderedListItem) ?? [];
+            list.Set(data, items);
+            return "ok";
+        }
+        catch (Exception ex)
+        {
+            return $"error:{ex.Message}";
         }
         finally
         {
@@ -3811,14 +4032,24 @@ public partial class WasmEditorBridge
             }
             else
             {
-                existing = EnsureLocalDict(data, attribute, existing);
+                // One transaction for the copy onto the element and the edit, so one Undo takes
+                // back both (#3257). The dictionary's own Add joins it.
+                // Checked first, so a rejected edit doesn't copy the dictionary onto the element
                 var validation = existing.CanAdd(key);
                 if (!validation.Valid)
                 {
                     return validation.Message.ToString();
                 }
 
-                existing.Add(key, value);
+                _controller.StartTransaction($"Add '{key}={value}'");
+                try
+                {
+                    _controller.EnsureLocalDictionary(data, attribute, existing).Add(key, value);
+                }
+                finally
+                {
+                    _controller.EndTransaction();
+                }
             }
 
             return "ok";
@@ -3843,20 +4074,28 @@ public partial class WasmEditorBridge
             return "error";
         }
 
-        if (data.GetAttribute(attribute) is not IEditableDictionary<string> dict)
+        // Checked first, so a bad key doesn't copy the dictionary onto the element
+        if (data.GetAttribute(attribute) is not IEditableDictionary<string> dict || !dict.Items.ContainsKey(key))
         {
             return "error";
         }
 
+        // One transaction for the copy onto the element and the edit, so one Undo takes back both
+        // (#3257)
+        _controller.StartTransaction($"Remove '{key}'");
         try
         {
-            dict = EnsureLocalDict(data, attribute, dict);
+            dict = _controller.EnsureLocalDictionary(data, attribute, dict);
             dict.Remove(key);
             return "ok";
         }
         catch (Exception ex)
         {
             return ex.Message;
+        }
+        finally
+        {
+            _controller.EndTransaction();
         }
     }
 
@@ -3874,20 +4113,28 @@ public partial class WasmEditorBridge
             return "error";
         }
 
-        if (data.GetAttribute(attribute) is not IEditableDictionary<string> dict)
+        // Checked first, so a bad key doesn't copy the dictionary onto the element
+        if (data.GetAttribute(attribute) is not IEditableDictionary<string> dict || !dict.Items.ContainsKey(key))
         {
             return "error";
         }
 
+        // One transaction for the copy onto the element and the edit, so one Undo takes back both
+        // (#3257)
+        _controller.StartTransaction($"Update '{key}={value}'");
         try
         {
-            dict = EnsureLocalDict(data, attribute, dict);
+            dict = _controller.EnsureLocalDictionary(data, attribute, dict);
             dict.Update(key, value);
             return "ok";
         }
         catch (Exception ex)
         {
             return ex.Message;
+        }
+        finally
+        {
+            _controller.EndTransaction();
         }
     }
 
@@ -3907,20 +4154,35 @@ public partial class WasmEditorBridge
             return "error";
         }
 
-        if (data.GetAttribute(attribute) is not IEditableDictionary<string> dict)
+        // Checked first, so a bad key, or a move to where it already is, doesn't copy the
+        // dictionary onto the element
+        if (data.GetAttribute(attribute) is not IEditableDictionary<string> dict || !dict.Items.ContainsKey(key)
+            || newIndex < 0 || newIndex >= dict.Items.Count)
         {
             return "error";
         }
 
+        if (dict.Items.Keys.ToList().IndexOf(key) == newIndex)
+        {
+            return "ok";
+        }
+
+        // One transaction for the copy onto the element and the edit, so one Undo takes back both
+        // (#3257)
+        _controller.StartTransaction($"Move '{key}'");
         try
         {
-            dict = EnsureLocalDict(data, attribute, dict);
+            dict = _controller.EnsureLocalDictionary(data, attribute, dict);
             dict.Move(key, newIndex);
             return "ok";
         }
         catch (Exception ex)
         {
             return ex.Message;
+        }
+        finally
+        {
+            _controller.EndTransaction();
         }
     }
 
@@ -4631,7 +4893,8 @@ public partial class WasmEditorBridge
 
         // A "colour" control (ColourInput.svelte) offers its <validvalues> - the CSS colour names - the
         // same way, as suggestions alongside its swatch and native picker; free text is implied.
-        if (ctrl.ControlType is "dropdown" or "colour")
+        // An "orderedlist" control (OrderedList.svelte) captions its items in its <validvalues>.
+        if (ctrl.ControlType is "dropdown" or "colour" or "orderedlist")
         {
             freetext = ctrl.GetBool("freetext");
             var list = ctrl.GetListString("validvalues");
@@ -4683,15 +4946,23 @@ public partial class WasmEditorBridge
         else if (ctrl.ControlType == "objects")
         {
             // Dialogue Pages opt out of world scoping (see CorePages.aslx) - they're data, not
-            // physical objects, so they never belong in an attribute-level object picker. An
+            // physical objects, so they never belong in an attribute-level object picker,
+            // unless the control asks for pages with <objecttype>page</objecttype> (a
+            // character's conversation start page), in which case it lists only pages. An
             // exit's "to" destination is further narrowed to rooms only.
-            var names = _controller!.GetObjectNames("object", false).Where(n => !_controller.IsDialoguePage(n));
+            var wantsPages = ctrl.GetString("objecttype") == "page";
+            var names = _controller!.GetObjectNames("object", false).Where(n => _controller.IsDialoguePage(n) == wantsPages);
             if (ctrl.Attribute == "to" && _controller.GetObjectType(key) == "exit")
             {
                 names = names.Where(n => _controller.IsRoom(n));
             }
 
             options = SortNames(names).Select(n => new ControlOption(n, n)).ToList();
+            // <nullable/>: an empty choice, shown as "(none)", that removes the attribute
+            if (ctrl.GetBool("nullable"))
+            {
+                options.Insert(0, new ControlOption("", ""));
+            }
         }
         else if (ctrl.ControlType == "multi")
         {
@@ -4731,7 +5002,7 @@ public partial class WasmEditorBridge
         var addPrompt = ctrl.ControlType == "list" ? ctrl.GetString("editprompt") : null;
         var isWalkthrough = ctrl.ControlType == "list" && ctrl.GetBool("iswalkthrough");
         var isDictionary = ctrl.ControlType is "stringdictionary" or "gamebookoptions";
-        var source = ctrl.ControlType == "file" || isDictionary ? ctrl.GetString("source") : null;
+        var source = ctrl.ControlType is "file" or "orderedlist" || isDictionary ? ctrl.GetString("source") : null;
         var newFile = ctrl.ControlType == "file" ? ctrl.GetString("newfile") : null;
         var lockedAfterCreate = ctrl.ControlType == "file" && ctrl.GetBool("lockedaftercreate");
         var keyPrompt = isDictionary ? ctrl.GetString("keyprompt") : null;
@@ -4775,7 +5046,12 @@ public partial class WasmEditorBridge
                 ? _controller!.GetDropdownTypePreviews(ctrl)
                 : null,
             DarkAttribute: ctrl.ControlType == "colour" ? ctrl.GetString("darkattribute") : null,
-            Placeholder: ctrl.ControlType == "csseditor" ? ctrl.GetString("placeholder") : null);
+            Placeholder: ctrl.ControlType == "csseditor" ? ctrl.GetString("placeholder") : null,
+            BlankLineAfter: ctrl.ControlType == "orderedlist" ? ctrl.GetString("blanklineafter") : null,
+            DefaultCaption: ctrl.ControlType == "font" ? ctrl.GetString("defaultcaption") : null,
+            DefaultFont: ctrl.ControlType == "font" ? ctrl.GetString("defaultfont") : null,
+            DefaultFrom: ctrl.ControlType == "font" ? ctrl.GetString("defaultfrom") : null,
+            TextFontCaption: ctrl.ControlType == "font" ? ctrl.GetString("textfontcaption") : null);
     }
 
     // The attributes by their captions on the editor, where it has a control for them.

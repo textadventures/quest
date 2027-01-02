@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Runtime.InteropServices.JavaScript;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
@@ -67,7 +70,9 @@ public partial class WasmPlayerBridge
 
     private static Dictionary<string, byte[]> TakePendingAdjacentFiles()
     {
-        var files = new Dictionary<string, byte[]>(PendingAdjacentFiles);
+        // Found whatever the case the game asks for them in, as on the Windows disk Quest 4 games
+        // and most Quest 5 games were written on
+        var files = new Dictionary<string, byte[]>(PendingAdjacentFiles, StringComparer.OrdinalIgnoreCase);
         PendingAdjacentFiles.Clear();
         return files;
     }
@@ -80,6 +85,86 @@ public partial class WasmPlayerBridge
 
     [JSExport]
     public static void SetRandomSeed(int seed) => _randomSeed = seed;
+
+    // Back to letting each Initialise pick a seed of its own. Replay to here sets the seed of the
+    // game it replays, and doesn't keep it for later Restarts.
+    [JSExport]
+    public static void ClearRandomSeed() => _randomSeed = null;
+
+    // Set by wasm-player.js for the Editor's play-test (?source=editor), which follows each script
+    // error with where it happened and a "Show in editor" link (see ScriptErrorLocationHtml).
+    private static bool _editorPlayTest;
+
+    [JSExport]
+    public static void SetEditorPlayTest() => _editorPlayTest = true;
+
+    // Set by wasm-player.js when the author is the one playing: the Editor's play-test, or an .aslx
+    // (their source file) played with Debug on. Such a session also shows, in the game's output,
+    // a <javascript> file that failed to load (see AddGameResourcesAsync).
+    private static bool _authorSession;
+
+    [JSExport]
+    public static void SetAuthorSession() => _authorSession = true;
+
+    // The <javascript> files this game session has already reported as failing to load, so a UI
+    // rebuilt for an Interface change in the Preview doesn't report them again.
+    private static readonly HashSet<string> ReportedScriptFailures = new(StringComparer.Ordinal);
+
+    // "In talker › speak (for cindy), at: msg (x.alias) · Show in editor", the link carrying the
+    // element and attribute for wasm-player.js to send to the Editor, then a line for each script
+    // that called it: "called from greet › script, at: do (cindy, "speak") · Show in editor". Null
+    // when none of it is known.
+    internal static string? ScriptErrorLocationHtml(RuntimeError error)
+    {
+        var frames = error.CalledFrom ?? [];
+        if (error.Element is null && frames.Length == 0) return null;
+
+        var html = new StringBuilder("<span class=\"qv-error-location\">");
+        var first = true;
+        if (error.Element is { } element)
+        {
+            AppendLocation(html, "In", element, error.Attribute, error.Object, error.Filename, error.Statement);
+            first = false;
+        }
+
+        foreach (var frame in frames)
+        {
+            if (!first) html.Append("<br/>");
+            first = false;
+            AppendLocation(html, "called from", frame.Element, frame.Attribute, frame.Object, frame.Filename,
+                frame.Statement);
+        }
+
+        html.Append("</span><br/>");
+        return html.ToString();
+    }
+
+    private static void AppendLocation(StringBuilder html, string lead, string element, string? attribute,
+        string? obj, string? filename, string? statement)
+    {
+        static string Encode(string text) => WebUtility.HtmlEncode(text);
+        var where = attribute is not null ? $"{element} › {attribute}" : element;
+        html.Append($"{lead} <b>{Encode(where)}</b>");
+        if (obj is not null) html.Append($" (for {Encode(obj)})");
+        if (filename is not null) html.Append($" in {Encode(filename)}");
+        if (statement is not null) html.Append($", at: <code>{Encode(statement)}</code>");
+        html.Append($" · <a href=\"#\" class=\"qv-show-in-editor\" data-element=\"{Encode(element)}\"");
+        if (attribute is not null) html.Append($" data-attribute=\"{Encode(attribute)}\"");
+        html.Append(">Show in editor</a>");
+    }
+
+    // The errors this play session has reported, for the Debugger's Errors view. A restart starts
+    // a new session, so InitialiseCore clears them.
+    private static readonly RecentErrors SessionErrors = new();
+
+    // For the Errors tab's label, which is redrawn after every turn while the Debugger is open.
+    [JSExport]
+    public static int GetRecentErrorCount() => SessionErrors.Total;
+
+    [JSExport]
+    public static string GetRecentErrorsJson() =>
+        JsonSerializer.Serialize(new RecentErrorsData(SessionErrors.Total, SessionErrors.ToArray()),
+            WasmJsonContext.Default.RecentErrorsData);
 
     [JSExport]
     public static void StartTranscriptCapture() => _transcript = [];
@@ -133,16 +218,36 @@ public partial class WasmPlayerBridge
 
     // Records what the engine emitted, before any player-side formatting, matching what the
     // headless harness's IPlayer sees.
-    private static void CaptureTranscript(string type, string text) =>
+    // A Preview also keeps the game's text for each step the player takes, which Replay to here
+    // compares its own output with (wasm-player.js's captureOutput). It goes through the UI
+    // buffer, so it reaches the player in order with the rest of the turn's calls.
+    private static void CaptureTranscript(string type, string text)
+    {
         _transcript?.Add(new TranscriptChunk(type, text));
+        if (_editorPlayTest && type == "text") _ui?.BufferStepOutput(text);
+        if (type == "text") _walkthroughStepHtml?.Add(text);
+    }
 
     private static async Task<bool> InitialiseCore(GameData gameData, Stream? saveData)
     {
         _game?.Finish();
+        // Cleared first: a file that isn't a game returns below without loading, and mustn't show
+        // the last failed game's errors.
+        _initialiseErrors = [];
 
         var launcher = new GameLauncher(new WorldModelFactory());
-        _game = launcher.GetGame(gameData, saveData);
-        if (_game == null) return false;
+        try
+        {
+            _game = launcher.GetGame(gameData, saveData);
+        }
+        catch (NotSupportedException ex)
+        {
+            // A file no engine plays (a .zip): say so, rather than the start screen's bare
+            // "Unknown error" (#3387).
+            _game = null;
+            _initialiseErrors = [ex.Message];
+            return false;
+        }
 
         if (_randomSeed is { } seed) _game.SetRandomSeed(seed);
 
@@ -151,13 +256,26 @@ public partial class WasmPlayerBridge
         _ui.SetHelper(_helper);
 
         _game.PrintText += text => CaptureTranscript("text", text);
+        SessionErrors.Clear();
+        ReportedScriptFailures.Clear();
         _game.LogError += ex =>
         {
+            SessionErrors.Add(new RuntimeError(ex.Message));
             CaptureTranscript("error", ex.Message);
             _ui.OutputText("[Sorry, an error occurred]");
             JsConsoleError(ex.Message);
         };
+        if (_game is WorldModel worldModel)
+        {
+            worldModel.RuntimeErrorPrinted += error =>
+            {
+                SessionErrors.Locate(error);
+                if (_editorPlayTest && ScriptErrorLocationHtml(error) is { } html) _ui.OutputText(html);
+            };
+        }
+
         _game.UpdateList += (listType, items) => _ui.HandleUpdateList(listType, items);
+        _game.UpdatePaneList += (paneId, items) => _ui.HandleUpdatePaneList(paneId, items);
         _game.Finished += () => _ui.HandleFinished();
         _lastTimerRequest = 0;
         _game.RequestNextTimerTick += seconds =>
@@ -184,14 +302,25 @@ public partial class WasmPlayerBridge
             // alone leaves them hidden under the #qv-start overlay while the JS side
             // still thinks the game is loading.
             _initialiseErrors = errors.ToArray();
-            _ui.OutputText(string.Join("<br/>", errors) + "<br/>");
+            // Encoded: they quote names and values from the game file, and the game hasn't been
+            // let run anything, so markup in them mustn't (#3361).
+            _ui.OutputText(string.Join("<br/>", errors.Select(WebUtility.HtmlEncode)) + "<br/>");
             await _ui.FlushBufferAndYieldAsync();
             return false;
         }
-        _initialiseErrors = [];
         await AddGameResourcesAsync(_game, _ui);
         return true;
     }
+
+    // How long the game's <javascript> files may take to load, all together, before the game starts
+    // without the ones still loading (#3349): a server that takes the request and then stalls fires
+    // neither load nor error. A game's scripts are small (tens of KB; a big library is a few
+    // hundred), and they load after the game file, which came over the same connection and is
+    // usually bigger, so a connection that delivered the game delivers its scripts well inside
+    // this. Each still gets ScriptLoadMinimum, so a script after a stalled one isn't given up on
+    // before it has had a chance; a stalled host then costs ScriptLoadMinimum more for each script.
+    private static readonly TimeSpan ScriptLoadBudget = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan ScriptLoadMinimum = TimeSpan.FromSeconds(5);
 
     // The game's own scripts and stylesheets, added to a UI that has just been swapped in.
     private static async Task AddGameResourcesAsync(IGame game, WasmPlayerUi ui)
@@ -199,8 +328,23 @@ public partial class WasmPlayerBridge
         var scripts = game.GetExternalScripts();
         if (scripts != null)
         {
+            var loading = Stopwatch.StartNew();
             foreach (var script in scripts)
-                await JsAddExternalScript(await ui.GetUrlAsync(script));
+            {
+                var timeout = ScriptLoadBudget - loading.Elapsed;
+                if (timeout < ScriptLoadMinimum) timeout = ScriptLoadMinimum;
+                try
+                {
+                    await JsAddExternalScript(await ui.GetUrlAsync(script), (int)timeout.TotalMilliseconds);
+                }
+                catch (JSException ex)
+                {
+                    // A missing, broken or stalled file: the game starts without it, as it did in
+                    // Quest 5, rather than staying on "Loading…" (#3346, #3349). wasm-player.js's
+                    // addExternalScript says which.
+                    ReportScriptLoadFailure(script, ui, timedOut: ex.Message.Contains("Timed out loading script"));
+                }
+            }
         }
 
         var stylesheets = game.GetExternalStylesheets();
@@ -213,6 +357,26 @@ public partial class WasmPlayerBridge
         // Every Initialise, so a restart or a restored save gets it back, and a game without one
         // clears what the last game had.
         JsSetGameStylesheet(game.GetGameStylesheet() ?? "");
+    }
+
+    // Logs a <javascript> file that didn't load and lists it in the Debugger's Errors view. The
+    // author also sees it in the game's output; a player gets only the console, as in Quest 5, which
+    // went on without the script and said nothing.
+    private static void ReportScriptLoadFailure(string script, WasmPlayerUi ui, bool timedOut)
+    {
+        if (!ReportedScriptFailures.Add(script)) return;
+        // A file that timed out may still arrive, and then runs (see addExternalScript).
+        var message = timedOut
+            ? $"The JavaScript file \"{script}\" is taking too long to load. The game is running without it, and runs it if it arrives later."
+            : $"Could not load the JavaScript file \"{script}\". The game is running without it.";
+        SessionErrors.Add(new RuntimeError(message));
+        // Not in the transcript: it's about the page the game runs in, not the game, and a
+        // headless session, which never loads <javascript> files, has no such entry to compare.
+        JsConsoleError(message);
+        if (_authorSession)
+        {
+            ui.OutputText($"<span class=\"qv-script-load-error\">{WebUtility.HtmlEncode(message)}</span><br/>");
+        }
     }
 
     // ── The editor's live Preview ────────────────────────────────────────────
@@ -271,7 +435,7 @@ public partial class WasmPlayerBridge
     private const string LegacyPlayerUi = "legacy";
     private const string V2PlayerUi = "v2";
 
-    // Which player UI a game gets (docs/ui-v2-plan.md, "How a game gets its UI"): v2 for a game
+    // Which player UI a game gets (docs/archive/ui-v2-plan.md, "How a game gets its UI"): v2 for a game
     // saved as ASL 610 or later, unless it opts out with game.classicinterface; legacy for
     // everything older, including Quest 4 games. ?ui= overrides it (wasm-player.js's
     // preparePlayerUi).
@@ -322,6 +486,11 @@ public partial class WasmPlayerBridge
     [JSExport]
     public static string GetLanguageId() => (_game as WorldModel)?.LanguageId ?? string.Empty;
 
+    // The word to send for one of the game's built-in commands ("look", "inventory", "wait"), in
+    // its own language, for gamepad.js's buttons; empty when there's none to use (a Quest 4 game).
+    [JSExport]
+    public static string GetCommandWord(string commandName) => CommandWords.Get(_game, commandName) ?? string.Empty;
+
     [JSExport]
     // Returns once the game's start has finished or is waiting on the player, whichever is first.
     // A Quest 5+ game's Begin() already does that, but a Quest 4 game's doesn't return until its
@@ -369,6 +538,7 @@ public partial class WasmPlayerBridge
     public static async Task FinishWait()
     {
         if (_game == null || _ui == null) return;
+        _ui.PromptAnswered();
         await _game.FinishWait();
         await _ui.FlushBufferAndYieldAsync();
     }
@@ -377,6 +547,7 @@ public partial class WasmPlayerBridge
     public static async Task FinishPause()
     {
         if (_game == null || _ui == null) return;
+        _ui.PromptAnswered();
         await _game.FinishPause();
         await _ui.FlushBufferAndYieldAsync();
     }
@@ -385,6 +556,7 @@ public partial class WasmPlayerBridge
     public static async Task SetMenuResponse(string? response)
     {
         if (_game == null || _ui == null) return;
+        _ui.PromptAnswered();
         await _game.SetMenuResponse(response);
         await _ui.FlushBufferAndYieldAsync();
     }
@@ -393,6 +565,7 @@ public partial class WasmPlayerBridge
     public static async Task SetQuestionResponse(bool response)
     {
         if (_game == null || _ui == null) return;
+        _ui.PromptAnswered();
         await _game.SetQuestionResponse(response);
         await _ui.FlushBufferAndYieldAsync();
     }
@@ -424,6 +597,12 @@ public partial class WasmPlayerBridge
 
     [JSExport]
     public static byte[] GetSaveGameBytes() => _pendingSaveBytes ?? [];
+
+    // Why the game won't be saved right now (game.cansave is false), or null when it can be. The
+    // saves dialog asks before offering to save, and GameSaver again before it saves. Quest 1–4
+    // games have no such attribute.
+    [JSExport]
+    public static string? GetSaveRefusal() => (_game as WorldModel)?.GetSaveRefusal();
 
     // ── Debugger ─────────────────────────────────────────────────────────────
     // Surfaces IGameDebug's data as JSON strings for a plain-JS dialog (see
@@ -480,23 +659,132 @@ public partial class WasmPlayerBridge
     [JSExport]
     public static async Task<string?> RunWalkthrough(string name)
     {
+        // Until this run's own: a walkthrough that can't run has none
+        _lastWalkthroughOutput = null;
         if (_ui == null || GameDebug == null) return "Debugging is not available for this game";
         if (_ui.Runner != null) return "A walkthrough is already running";
 
         var runner = new WalkthroughRunner(GameDebug, name);
+        WalkthroughOutputCheck check;
         try
         {
             if (runner.Steps == 0) return $"Walkthrough \"{name}\" was not found or has no steps";
+            check = new WalkthroughOutputCheck(GameDebug.Walkthroughs.Walkthroughs[name]);
         }
         catch (InvalidOperationException ex)
         {
             return ex.Message;
         }
 
-        _ui.Runner = runner;
+        // Each step's output, to compare with the walkthrough's recorded output (WalkthroughOutput).
+        runner.StepStarting += _ =>
+        {
+            _walkthroughStepHtml = [];
+            return Task.CompletedTask;
+        };
+        runner.StepFinished += index =>
+        {
+            check.Step(index, WalkthroughOutput.FromHtml(_walkthroughStepHtml ?? []));
+            _walkthroughStepHtml = null;
+            return Task.CompletedTask;
+        };
         try
         {
+            return await RunRunner(_ui, runner);
+        }
+        finally
+        {
+            _walkthroughStepHtml = null;
+            _lastWalkthroughOutput = OutputData(name, check, _lastRunCompleted);
+        }
+    }
+
+    // The HTML the game has printed during the walkthrough step that's running, while RunWalkthrough
+    // collects it.
+    private static List<string>? _walkthroughStepHtml;
+
+    private static WalkthroughOutputData? _lastWalkthroughOutput;
+
+    // How the output of the last walkthrough RunWalkthrough ran compares with its recorded output,
+    // as JSON, or "null" (WalkthroughOutputData). The editor's Play shows it, and offers to keep the
+    // new output when every step ran.
+    [JSExport]
+    public static string GetLastWalkthroughOutputJson() => _lastWalkthroughOutput == null
+        ? "null"
+        : JsonSerializer.Serialize(_lastWalkthroughOutput, WasmJsonContext.Default.WalkthroughOutputData);
+
+    private static WalkthroughOutputData OutputData(string name, WalkthroughOutputCheck check, bool completed)
+    {
+        var changed = check.ChangedStep;
+        return new WalkthroughOutputData(
+            name,
+            check.OwnStepLines,
+            completed && check.AllStepsRan,
+            check.HasRecordedOutput,
+            changed,
+            changed is { } c ? check.RecordedText(c) : null,
+            changed is { } a ? check.ActualText(a) : null,
+            check.Unrecorded,
+            completed && check.AllStepsRan ? check.Entries.ToArray() : null);
+    }
+
+    // Replay to here in an editor Preview (docs/preview-pane-and-replay.md, decision 6): runs the
+    // steps the player recorded, as a JSON array of { text, elapsedTime, metadata }, with tick:N
+    // for the game time that passed between inputs. Tells the player when each step starts and
+    // finishes (replayStep), so it can compare each step's output with the recorded output.
+    // Returns null once every step has run, or why it stopped.
+    [JSExport]
+    public static async Task<string?> RunSteps(string stepsJson)
+    {
+        if (_ui == null || GameDebug == null) return "Replay is not available for this game";
+        if (_ui.Runner != null) return "A walkthrough is already running";
+
+        WalkthroughRunner.Step[] steps;
+        try
+        {
+            steps = JsonSerializer.Deserialize(stepsJson, WasmJsonContext.Default.StepArray) ?? [];
+        }
+        catch (JsonException ex)
+        {
+            return ex.Message;
+        }
+
+        var ui = _ui;
+        var runner = new WalkthroughRunner(GameDebug, steps) { Echo = false };
+        runner.StepStarting += index =>
+        {
+            ui.FlushBuffer();
+            JsReplayStep(index, false);
+            return Task.CompletedTask;
+        };
+        runner.StepFinished += index =>
+        {
+            ui.FlushBuffer();
+            JsReplayStep(index, true);
+            return Task.CompletedTask;
+        };
+        return await RunRunner(ui, runner);
+    }
+
+    // Whether the last walkthrough or step list that ran ran every step: it wasn't cancelled, and
+    // no assert failed. A Preview whose walkthrough Play ran to the end can replay on top of it.
+    private static bool _lastRunCompleted;
+
+    [JSExport]
+    public static bool LastRunCompleted() => _lastRunCompleted;
+
+    private static async Task<string?> RunRunner(WasmPlayerUi ui, WalkthroughRunner runner)
+    {
+        _lastRunCompleted = false;
+        ui.Runner = runner;
+        try
+        {
+            // A wait, pause, menu or question the game was already holding the turn on when the
+            // walkthrough started (a start script's wait, say) is the runner's to answer first:
+            // its steps would otherwise run alongside the suspended script (#3042).
+            ui.HandPromptToRunner(runner);
             await runner.Run();
+            _lastRunCompleted = runner.Completed;
             return null;
         }
         catch (Exception ex)
@@ -505,8 +793,9 @@ public partial class WasmPlayerBridge
         }
         finally
         {
-            _ui.Runner = null;
-            await _ui.FlushBufferAndYieldAsync();
+            ui.Runner = null;
+            ui.ReturnPromptsFrom(runner);
+            await ui.FlushBufferAndYieldAsync();
         }
     }
 
@@ -539,6 +828,15 @@ public partial class WasmPlayerBridge
     [JSImport("beginPause", "wasm-player")]
     internal static partial void JsBeginPause(int ms);
 
+    [JSImport("stepOutput", "wasm-player")]
+    internal static partial void JsStepOutput(string html);
+
+    [JSImport("replayStep", "wasm-player")]
+    internal static partial void JsReplayStep(int index, bool finished);
+
+    [JSImport("dismissPrompt", "wasm-player")]
+    internal static partial void JsDismissPrompt();
+
     [JSImport("updateLocation", "wasm-player")]
     internal static partial void JsUpdateLocation(string location);
 
@@ -562,6 +860,9 @@ public partial class WasmPlayerBridge
 
     [JSImport("updateList", "wasm-player")]
     internal static partial void JsUpdateList(string listName, string itemsJson);
+
+    [JSImport("updatePaneList", "wasm-player")]
+    internal static partial void JsUpdatePaneList(string paneId, string itemsJson);
 
     [JSImport("updateObjectLinks", "wasm-player")]
     internal static partial void JsUpdateObjectLinks(string verbsJson);
@@ -600,7 +901,7 @@ public partial class WasmPlayerBridge
     internal static partial Task JsPreparePlayerUi(string ui);
 
     [JSImport("addExternalScript", "wasm-player")]
-    internal static partial Task JsAddExternalScript(string url);
+    internal static partial Task JsAddExternalScript(string url, int timeoutMs);
 
     [JSImport("setGameStylesheet", "wasm-player")]
     internal static partial void JsSetGameStylesheet(string css);
@@ -668,6 +969,38 @@ public partial class WasmPlayerBridge
         // the runner's own recorded steps.
         private WalkthroughRunner? _runner;
 
+        // The wait, pause or pre-600 menu/question dialog the player is being shown, as the call
+        // that hands it to a walkthrough runner instead; null once the player has answered it.
+        // v600+ inline menus and questions aren't tracked: they're answered by an ordinary
+        // command (a typed or clicked number), which a walkthrough step already sends.
+        private Action<WalkthroughRunner>? _promptOnScreen;
+
+        public void PromptAnswered() => _promptOnScreen = null;
+
+        // A walkthrough or replay that stopped part way (a step failed, or it was cancelled) may
+        // leave the game holding the turn on a prompt the runner took from the player: show it to
+        // the player again, or nothing could answer it.
+        public void ReturnPromptsFrom(WalkthroughRunner runner)
+        {
+            var player = (IPlayer) this;
+            if (runner.OpenMenu is { } menu) player.ShowMenu(menu);
+            if (runner.OpenQuestion is { } question) player.ShowQuestion(question.Caption, question.Inline);
+            if (runner.OpenWait) player.DoWait();
+            if (runner.OpenPause) player.DoPause(0);
+        }
+
+        public void BufferStepOutput(string text) => _uiBuffer.Add(() => JsStepOutput(text));
+
+        public void HandPromptToRunner(WalkthroughRunner runner)
+        {
+            var prompt = _promptOnScreen;
+            if (prompt == null) return;
+            _promptOnScreen = null;
+            FlushBuffer();
+            JsDismissPrompt();
+            prompt(runner);
+        }
+
         public WalkthroughRunner? Runner
         {
             get => _runner;
@@ -713,6 +1046,14 @@ public partial class WasmPlayerBridge
                 {
                     var json = JsonSerializer.Serialize(items, WasmJsonContext.Default.DictionaryStringString);
                     _uiBuffer.Add(() => JsUpdateList(listName, json));
+                }
+                else if (identifier == "updatePaneList"
+                         && args?.Length == 2
+                         && args[0] is string paneId
+                         && args[1] is Dictionary<string, string> paneItems)
+                {
+                    var json = JsonSerializer.Serialize(paneItems, WasmJsonContext.Default.DictionaryStringString);
+                    _uiBuffer.Add(() => JsUpdatePaneList(paneId, json));
                 }
                 else if (identifier == "updateCompass"
                          && args?.Length == 1
@@ -827,6 +1168,9 @@ public partial class WasmPlayerBridge
         public void HandleUpdateList(ListType listType, List<ListData> items) =>
             _listHandler.UpdateList(listType, items);
 
+        public void HandleUpdatePaneList(string paneId, List<ListData> items) =>
+            _listHandler.UpdatePaneList(paneId, items);
+
         public void ResetLists() => _listHandler.Reset();
 
         public void HandleFinished()
@@ -866,6 +1210,7 @@ public partial class WasmPlayerBridge
             // (WorldModel.ShowInlinePromptAsync), so there is no dialog to open here.
             if (menuData.Inline) return;
 
+            _promptOnScreen = runner => runner.ShowMenu(menuData);
             FlushBeforeInteraction();
             JsShowMenu(menuData.Caption,
                 JsonSerializer.Serialize(
@@ -882,6 +1227,7 @@ public partial class WasmPlayerBridge
                 return;
             }
 
+            _promptOnScreen = runner => runner.BeginWait();
             FlushBeforeInteraction();
             JsBeginWait();
         }
@@ -894,6 +1240,7 @@ public partial class WasmPlayerBridge
                 return;
             }
 
+            _promptOnScreen = runner => runner.BeginPause();
             FlushBeforeInteraction();
             JsBeginPause(ms);
         }
@@ -908,6 +1255,7 @@ public partial class WasmPlayerBridge
 
             if (inline) return;
 
+            _promptOnScreen = runner => runner.ShowQuestion(caption, inline);
             FlushBeforeInteraction();
             JsShowQuestion(caption);
         }
@@ -1121,7 +1469,14 @@ public partial class WasmPlayerBridge
 
         void IPlayer.Speak(string text) { }
 
-        void IPlayer.RequestSave(string? html) => JsRequestSave();
+        // In order with the turn's output, like ClearScreen, so the UI's "Game saved." comes after
+        // what the script printed before asking and before what it prints after. Sent straight
+        // away instead, it raced the rest of the turn's buffered text (#2985).
+        void IPlayer.RequestSave(string? html)
+        {
+            FlushText();
+            _uiBuffer.Add(JsRequestSave);
+        }
 
         void IPlayer.Show(string element)
         {
@@ -1156,7 +1511,28 @@ public partial class WasmPlayerBridge
 [JsonSerializable(typeof(string))]
 [JsonSerializable(typeof(DebugData))]
 [JsonSerializable(typeof(TranscriptChunk[]))]
+[JsonSerializable(typeof(RecentErrorsData))]
+[JsonSerializable(typeof(WalkthroughRunner.Step[]))]
+[JsonSerializable(typeof(WalkthroughOutputData))]
+[JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true)]
 internal partial class WasmJsonContext : JsonSerializerContext { }
+
+// How a walkthrough's output compared with its recorded output (WalkthroughOutputCheck). Steps are
+// its own steps, which ChangedStep (0-based) indexes, as the editor's walkthrough list shows them.
+// Completed: every step ran, so Entries, the output to keep if the author accepts it, is set.
+internal record WalkthroughOutputData(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("steps")] string[] Steps,
+    [property: JsonPropertyName("completed")] bool Completed,
+    [property: JsonPropertyName("hadRecordedOutput")] bool HadRecordedOutput,
+    [property: JsonPropertyName("changedStep")] int? ChangedStep,
+    [property: JsonPropertyName("recorded")] string? Recorded,
+    [property: JsonPropertyName("actual")] string? Actual,
+    [property: JsonPropertyName("unrecorded")] int Unrecorded,
+    [property: JsonPropertyName("entries")] string[]? Entries);
+
+// Errors is oldest first; Total counts the ones that have dropped off the front too.
+internal record RecentErrorsData(int Total, RuntimeError[] Errors);
 
 internal record TranscriptChunk(
     [property: JsonPropertyName("type")] string Type,

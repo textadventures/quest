@@ -34,15 +34,16 @@ test('scripteditor-selection-toolbar', async ({ baseURL }) => {
         page.on('console', msg => { if (msg.type() === 'error') console.log('[console.error]', msg.text()); });
 
         await page.goto(`${baseUrl}/open`);
-        await page.waitForSelector('button:has-text("Create local draft")', { timeout: 30000 });
+        await page.click('button:has-text("New game")', { timeout: 30000 });
         await page.fill('input[placeholder="Game name"]', `Selection Toolbar Test ${Date.now()}`);
         await page.waitForSelector('text=Text adventure', { timeout: 10000 });
-        await page.click('button:has-text("Create local draft")');
+        await page.click('[role="dialog"] button:has-text("Create")');
         await page.waitForSelector('button[title="More"]', { timeout: 30000 });
 
         await selectOneRootScript(page);
 
-        const toolbar = page.locator('text=selected').locator('..');
+        // Deselect all sits directly in the toolbar (the count is inside its menu's wrapper)
+        const toolbar = page.getByRole('button', { name: 'Deselect all' }).locator('..');
         const widths = await toolbar.evaluate(el => ({ scroll: el.scrollWidth, client: el.clientWidth }));
         if (widths.scroll > widths.client) throw new Error(`Expected the selection toolbar to fit at 375px width without scrolling, needed ${widths.scroll}px of ${widths.client}px`);
         console.log(`PASS: selection toolbar fits at mobile width (${widths.scroll}px of ${widths.client}px)`);

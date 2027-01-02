@@ -6,6 +6,7 @@ public class ListHandler(Action<string, object?[]?> addJavaScriptToBuffer)
 {
     private readonly ListDataComparer _comparer = new();
     private readonly Dictionary<ListType, List<ListData>> _lists = [];
+    private readonly Dictionary<string, List<ListData>> _paneLists = [];
     private Action<string, object?[]?> AddJavaScriptToBuffer { get; } = addJavaScriptToBuffer;
 
     public void UpdateList(ListType listType, List<ListData> items)
@@ -41,11 +42,27 @@ public class ListHandler(Action<string, object?[]?> addJavaScriptToBuffer)
         SendUpdatedList(listType);
     }
 
+    /// <summary>The objects in one of the game's own object panes (AddObjectPane), sent only when they change.</summary>
+    public void UpdatePaneList(string paneId, List<ListData> items)
+    {
+        if (_paneLists.TryGetValue(paneId, out var list) && list.SequenceEqual(items, _comparer))
+        {
+            return;
+        }
+
+        _paneLists[paneId] = items;
+        AddJavaScriptToBuffer("updatePaneList", [paneId, PlayerHelper.ListDataParameter(items)]);
+    }
+
     /// <summary>
     /// Forgets what each list last sent, so the next update sends it in full: for a UI swapped in
     /// afresh while the game carries on.
     /// </summary>
-    public void Reset() => _lists.Clear();
+    public void Reset()
+    {
+        _lists.Clear();
+        _paneLists.Clear();
+    }
 
     private void SendUpdatedList(ListType listType)
     {

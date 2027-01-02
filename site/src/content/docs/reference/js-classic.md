@@ -9,7 +9,7 @@ These are the [classic interface](/customise/classic/)'s own JavaScript function
 
 ## Calling JS functions
 
-The `JS` object is how Quest Viva exposes the user interface. What this means is that we can use the JS object to call JavaScript functions that will modify what the player sees. The basic format is to append the JavaScript function name with a dot, so to call `addText` (the JavaScript function Quest Viva uses to show text on the screen), use something like this:
+The `JS` object is how Quest Viva gives you the user interface, so you can use it to call JavaScript functions that change what the player sees. Put a dot and the JavaScript function name after `JS`. For example, to call `addText`, the JavaScript function that Quest Viva uses to show text, use something like this:
 
 ```quest
 JS.addText("You are in a deep hole.")
@@ -29,7 +29,7 @@ Adds a `<link rel="stylesheet">` for the given URL to the page, loading an exter
 JS.addScript (string text)
 ```
 
-Inserts the text into the HTML document. This can be used for adding JavaScript or CSS, or for adding HTML that will be out of the normal sequence, such as a custom pane or dialogue panel. Use [addText](#addtext) for game text.
+Puts the text into the HTML document. Use it to add JavaScript or CSS. You can also use it to add HTML outside the usual game text, such as a custom pane or dialogue panel. Use [addText](#addtext) for game text.
 
 ```xml
 JS.addScript("<script>function setNumber(n) { number = n; }</script>")
@@ -69,7 +69,7 @@ JS.colourBlend("red", "#ff0080")
 JS.eval (string JavaScript code)
 ```
 
-Causes the given string to be evaluated by the JavaScript engine. This is a way to run any JavaScript code in your game, which can be used to move around the components of the UI or add new ones, among other things.
+The JavaScript engine runs the given string, so you can run any JavaScript code in your game. For example, you can move parts of the interface, or add new ones.
 
 ## Grid_ClearAllLayers
 
@@ -121,7 +121,7 @@ Sets the background colour of the game area.
 JS.setCommands(string commands, string colour)
 ```
 
-Sets the commands to be displayed on the command pane (tick "Show a command pane" on the game object's _Interface_ tab). See [Panes](/customise/classic/#panes). Commands should be sent as a string, separated by semi-colons. The colour of the text can be specified, but is optional.
+Sets the commands to be displayed on the command pane (tick "Command pane" in the Panes list on the game object's _Interface_ tab). See [Panes](/customise/classic/#panes). Commands should be sent as a string, separated by semi-colons. The colour of the text can be specified, but is optional.
 
 ```quest
 JS.setCommands("Wait;Look")
@@ -134,7 +134,7 @@ JS.setCommands("Wait;Look;Get apple", "red")
 JS.setCompassDirections (string directions)
 ```
 
-Takes a semicolon-separated list of names for the twelve compass directions - northwest, north, northeast, west, east, southwest, south, southeast, up, down, in, out, in that order - and uses them as the tooltip text for the compass buttons. These names also then stop appearing as exits in the "Places and Objects" list.
+Takes a list of names for the twelve compass directions, with semicolons between them, in this order: northwest, north, northeast, west, east, southwest, south, southeast, up, down, in, out. It uses them as the tooltip text for the compass buttons, and exits with these names then don't show in the "Places and Objects" list.
 
 ```quest
 JS.setCompassDirections("northwest;north;northeast;west;east;southwest;south;southeast;up;down;in;out")
@@ -148,7 +148,7 @@ The compass directions must be specified in the same order and with the same num
 JS.setCss (string element name, string css styling)
 ```
 
-Sets the CSS styling for the given element. If the element name is for an ID, this should be prefixed with a #. CSS styling should be given as a serious of name-value pairs, each pair separated by a semi-colon, with a colon between the name and the value.
+Sets the CSS styling for the given element. If the element name is an ID, put a # in front of it. Give the CSS styling as name-value pairs. Put a semicolon between pairs, and a colon between the name and the value.
 
 This example sets the `<body>` element to have the "serif" font.
 
@@ -168,7 +168,7 @@ JS.setCss ("#qv-status", "background-image:none; background-color: green;")
 JS.setCustomStatus(string html)
 ```
 
-Sets the HTML text to be displayed on the custom status pane (tick "Show a custom status pane" on the game object's _Interface_ tab). See [Panes](/customise/panes) for an example.
+Sets the HTML text to be displayed on the custom status pane (tick "Custom status pane" in the Panes list on the game object's _Interface_ tab). See [Panes](/customise/panes) for an example.
 
 ## setGameName
 
@@ -274,7 +274,7 @@ JS.setPanes (string text, string background, string text2, string background2, s
 
 Sets the colours for the panes on the right. You can use either two, four or five parameters.
 
-The text will be in `fore`, whilst the background will be in `back`. When an object is selected, it will be in `secFore` on a `secBack` background, if given, otherwise it will be `back` on a `fore` background (i.e., reversed colours). When a player is clicking on an object, the background will be the `highlight` colour, or orange if not given.
+The text is in `fore`, and the background is in `back`. A selected object is in `secFore` on a `secBack` background, if you give them. If you don't, it's `back` on a `fore` background, so the colours are reversed. While the player is clicking an object, the background is the `highlight` colour, or orange if you don't give one.
 
 ```quest
 JS.setPanes("black", "white")
@@ -288,7 +288,7 @@ JS.setPanes("black", "white", "white", "#444", blue)
 JS.ShowGrid (int height)
 ```
 
-Sets the height for the grid map. Setting this to zero turns the map off, setting it to any other values turns it on.
+Sets the height for the grid map. Setting this to zero turns the map off, and any other value turns it on.
 
 ## showPopup
 
@@ -296,7 +296,7 @@ Sets the height for the grid map. Setting this to zero turns the map off, settin
 JS.showPopup(title, text)
 ```
 
-Shows a pop up, with an okay button, which the player can click to close. This version has a fixed width (of 300 px at the time of writing), and the height will expand up to the full Quest Viva windows size to accommodate the text.
+Shows a pop-up with an OK button. The player clicks the button to close it. This version has a fixed width (currently 300 px), and the height grows to fit the text, up to the full size of the window.
 
 ```quest
 JS.showPopup("Hi!", "This is where it all begins")

@@ -10,11 +10,11 @@
 // file picker opens immediately, matching the existing file-association
 // cold-start pattern in initialUrlPath) when there isn't one already.
 //
-// Uses Playwright's _electron launcher against the already-built
+// Uses Playwright's Electron launcher (through ../lib/electron.mjs) against the already-built
 // src/ElectronApp/dist — run electron.sh once first (or the build steps
 // inside it) so dist/ and resources/app-static exist.
 import { test } from '@playwright/test';
-import { _electron as electron } from 'playwright';
+import { electron } from '../lib/electron.mjs';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -82,10 +82,11 @@ test('open-game-no-window', async () => {
         ]);
         await newWinForNew.waitForLoadState();
         console.log('[editor] "New Game…" with no window recreated one at:', newWinForNew.url());
-        if (!newWinForNew.url().includes('/open') || newWinForNew.url().includes('action=open')) {
-            throw new Error(`FAIL: expected the new window to land on plain /open (no action=open), got ${newWinForNew.url()}`);
+        if (!newWinForNew.url().includes('/open') || !newWinForNew.url().includes('action=new')) {
+            throw new Error(`FAIL: expected the new window to land on /open?action=new, got ${newWinForNew.url()}`);
         }
-        console.log('PASS: "New Game…" with no window open recreates a window and lands on /open');
+        await newWinForNew.getByRole('dialog').waitFor({ timeout: 30000 });
+        console.log('PASS: "New Game…" with no window open recreates a window on /open with the New game dialog open');
 
         console.log('PASS: all checks passed');
     } catch (err) {

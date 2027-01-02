@@ -60,14 +60,13 @@
 
 <div class="theme-picker">
     {#each options as opt, i (opt.value)}
-        {@const preview = previewOf.get(opt.value)}
-        {@const font = preview?.font ?? "Georgia, serif"}
-        {@const chosen = opt.value === value}
+        {const preview = $derived(previewOf.get(opt.value));}
+        {const font = $derived(preview?.font ?? "Georgia, serif");}
+        {const chosen = $derived(opt.value === value);}
         <button
             bind:this={buttons[i]}
             type="button"
-            class="theme-card"
-            class:chosen
+            class={["theme-card", { chosen }]}
             aria-pressed={chosen}
             tabindex={i === tabIndex ? 0 : -1}
             data-theme-value={opt.value}
@@ -78,7 +77,9 @@
             <span class="theme-swatch" aria-hidden="true">
                 {#each halves(preview) as half, h (h)}
                     <span class="theme-half" style:background-color={half.background} style:color={half.text} style:font-family={font}>
+                        <!-- eslint-disable-next-line local/no-raw-ui-text -- a type sample in an aria-hidden swatch -->
                         <span class="theme-aa">Aa</span>
+                        <!-- eslint-disable-next-line local/no-raw-ui-text -- a type sample in an aria-hidden swatch -->
                         <span class="theme-link" style:color={half.link}>link</span>
                     </span>
                 {/each}

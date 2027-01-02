@@ -23,6 +23,7 @@ public interface IEditableScripts : IDataWrapper
     int Count { get; }
     string? Owner { get; }
     string Code { get; set; }
+    string CodeOf(int[] indexes);
     // index: where to insert the new script; null (or past the end) adds it at the end.
     void AddNew(string keyword, string elementName, int? index = null);
     event EventHandler<EditableScriptsUpdatedEventArgs> Updated;

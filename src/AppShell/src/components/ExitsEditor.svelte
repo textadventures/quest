@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { selectNode, deleteChildElement, deleteChildElements, swapElements, createExit, getExitsData, createExitInDirection, createLookExitInDirection, scriptVersion } from "#lib/editor-store.js";
+    import { selectNode, deleteChildElement, deleteChildElements, swapElements, createExit, getExitsData, createExitInDirection, createExitToNewRoom, createLookExitInDirection, scriptVersion, getReturnExit } from "#lib/editor-store.js";
     import { chooseDialog } from "#lib/confirm.js";
     import type { ExitsData, CompassDirectionInfo } from "#lib/types.js";
     import Combobox from "./Combobox.svelte";
@@ -15,6 +15,9 @@
     let data = $state<ExitsData | null>(null);
     let openDirection = $state<string | null>(null);
     let createTo = $state("");
+    // The exit can lead to an existing room, or to a new one made there and then
+    let createToNew = $state(false);
+    let newRoomName = $state("");
     let createInverse = $state(true);
     let warning = $state<string | null>(null);
 
@@ -32,26 +35,15 @@
         data = getExitsData(key);
     }
 
-    // Exits aren't stored as linked pairs — "also create the return exit" is a one-time
-    // convenience at creation time, not a persisted relationship — so the best a "return exit"
-    // can do is match by shape: the destination room having its own exit aliased to the inverse
-    // direction that points back to this room. Returns null for non-directional aliases (no
-    // inverse to look for) and for look exits (one-way by definition, no return exit possible).
-    function findReciprocalExit(alias: string | null, to: string | null, lookOnly: boolean): string | null {
-        if (!data || lookOnly || !alias || !to) return null;
-        const inverseDirection = data.compass.find(d => d.direction === alias)?.inverseDirection;
-        if (!inverseDirection) return null;
-        const destData = getExitsData(to);
-        const reciprocal = destData?.allExits.find(e => e.alias === inverseDirection && e.to === elementKey && !e.lookOnly);
-        return reciprocal?.key ?? null;
-    }
-
     // deleteChildElement()/deleteChildElements() leave the current selection alone (unlike
     // deleteElement(), which always clears it) — the exit being deleted here is always a child of
     // elementKey (the room), never the room itself, so there's nothing to reselect, and the room's
     // own tabs/attributes don't depend on which exits it has.
-    async function deleteExit(exitKey: string, alias: string | null, to: string | null, lookOnly: boolean) {
-        const reciprocalKey = findReciprocalExit(alias, to, lookOnly);
+    // Exits aren't stored as linked pairs, so the exit back is matched by its shape: the
+    // destination's exit back to this room, the opposite way (EditorCore's ExitPairs, which the
+    // tree's Delete and the map length and offset use too).
+    async function deleteExit(exitKey: string, to: string | null) {
+        const reciprocalKey = getReturnExit(exitKey);
         if (reciprocalKey) {
             const choice = await chooseDialog(t("exitsEditor.reciprocalDeleteConfirm", { name: to ?? "" }), [
                 { label: t("common.cancel"), value: "cancel" as const },
@@ -89,14 +81,19 @@
         } else {
             openDirection = direction;
             createTo = "";
+            newRoomName = "";
+            // With no other room to go to, a new one is the only choice
+            createToNew = (data?.objects.length ?? 0) === 0;
             createInverse = true;
             warning = null;
         }
     }
 
     function doCreate(direction: string) {
-        if (!createTo) return;
-        const result = createExitInDirection(elementKey, direction, createTo, createInverse);
+        if (createToNew ? !newRoomName.trim() : !createTo) return;
+        const result = createToNew
+            ? createExitToNewRoom(elementKey, direction, newRoomName, createInverse)
+            : createExitInDirection(elementKey, direction, createTo, createInverse);
         if (result.startsWith("error:")) {
             warning = result.slice("error:".length);
             return;
@@ -156,12 +153,12 @@
                     class="btn btn-xs preset-outlined-error-500 px-1 py-0 text-xs leading-none flex-shrink-0"
                     title={t("common.delete")}
                     aria-label={t("common.delete")}
-                    onclick={() => void deleteExit(dir.exitKey!, dir.direction, dir.to, dir.lookOnly)}
+                    onclick={() => void deleteExit(dir.exitKey!, dir.to)}
                 >×</button>
             </div>
         </div>
     {:else}
-        {@const isOpen = openDirection === dir.direction}
+        {const isOpen = $derived(openDirection === dir.direction);}
         <button
             type="button"
             class="border rounded p-1.5 min-h-14 min-w-0 flex items-center text-left text-xs transition-colors
@@ -202,12 +199,37 @@
                         onclick={() => { openDirection = null; }}
                     >✕</button>
                 </div>
-                <Combobox
-                    value={createTo}
-                    options={data.objects}
-                    onchange={(v) => { createTo = v; }}
-                    class="input text-xs py-0.5 px-1.5 w-full"
-                />
+                <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs" role="radiogroup" aria-label={t("exitsEditor.leadsTo")}>
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input type="radio" class="radio size-3.5" name="exit-to-{elementKey}" checked={!createToNew} disabled={data.objects.length === 0} onchange={() => { createToNew = false; warning = null; }} />
+                        {t("exitsEditor.toExistingRoom")}
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input type="radio" class="radio size-3.5 exits-new-room-choice" name="exit-to-{elementKey}" checked={createToNew} onchange={() => { createToNew = true; warning = null; }} />
+                        {t("exitsEditor.toNewRoom")}
+                    </label>
+                </div>
+                {#if createToNew}
+                    <!-- svelte-ignore a11y_autofocus -->
+                    <input
+                        type="text"
+                        class="exits-new-room-name input text-xs py-0.5 px-1.5 w-full"
+                        placeholder={t("exitsEditor.newRoomName")}
+                        aria-label={t("exitsEditor.newRoomName")}
+                        bind:value={newRoomName}
+                        oninput={() => { warning = null; }}
+                        autofocus
+                        data-staging
+                        onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); doCreate(openDirection!); } }}
+                    />
+                {:else}
+                    <Combobox
+                        value={createTo}
+                        options={data.objects}
+                        onchange={(v) => { createTo = v; }}
+                        class="input text-xs py-0.5 px-1.5 w-full"
+                    />
+                {/if}
                 <label class="flex items-center gap-1.5 text-xs cursor-pointer">
                     <input type="checkbox" class="checkbox size-3.5" bind:checked={createInverse} />
                     {t("exitsEditor.alsoCreateReturnExit")}
@@ -216,7 +238,7 @@
                     <button
                         type="button"
                         class="btn btn-xs preset-outlined-primary-500 text-xs py-0.5"
-                        disabled={!createTo}
+                        disabled={createToNew ? !newRoomName.trim() : !createTo}
                         onclick={() => doCreate(openDirection!)}
                     >{t("exitsEditor.createExitButton")}</button>
                     <button
@@ -283,7 +305,7 @@
                                 class="btn btn-xs preset-tonal-error px-1 py-0 text-xs leading-none"
                                 title={t("common.delete")}
                                 aria-label={t("common.delete")}
-                                onclick={() => void deleteExit(exit.key, exit.alias, exit.to, exit.lookOnly)}
+                                onclick={() => void deleteExit(exit.key, exit.to)}
                             >×</button>
                         </div>
                     </div>

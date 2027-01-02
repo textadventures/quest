@@ -151,4 +151,14 @@ public class V4GameTests
             CultureInfo.CurrentCulture = original;
         }
     }
+
+    [TestMethod]
+    public async Task TestOperatorPrecedence()
+    {
+        // Once a * or / had been worked out, Quest 4 never looked for + or - again, so 2+3*4 failed
+        _player.ClearBuffer();
+        await _game.SendCommand("precedence");
+        var output = Enumerable.Range(0, _player.BufferLength).Select(_player.Buffer).Where(line => line.StartsWith("Precedence:")).ToList();
+        CollectionAssert.AreEqual(new[] { "Precedence: 14", "Precedence: 23" }, output);
+    }
 }

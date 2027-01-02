@@ -48,9 +48,9 @@ await runCapture(async ({ page, baseUrl }) => {
     await selectTreeNode(page, 'room');
     await addElement(page, 'Add Object in "room"', 'button');
     await selectTreeNode(page, 'room');
-    await addElement(page, 'Add Room in "room"', 'Hall of Silence');
+    await addElement(page, 'Add Room', 'Hall of Silence');
     await selectTreeNode(page, 'room');
-    await addElement(page, 'Add Room in "room"', 'Sound Effects Room');
+    await addElement(page, 'Add Room', 'Sound Effects Room');
 
     // Rename the default room to "Hub" to match the doc's narrative.
     await selectTreeNode(page, 'room');

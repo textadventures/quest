@@ -20,6 +20,9 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
     private readonly ExpressionOwner _expressionOwner;
     private readonly string _expression;
 
+    private static readonly ExpressionConfiguration Configuration =
+        ExpressionConfiguration.FromOptions(ExpressionOptions.NoStringTypeCoercion);
+
     public NcalcExpressionEvaluator(string expression, ScriptContext scriptContext)
     {
         ScriptDispatchRoots.EnsureRooted();
@@ -29,13 +32,10 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
         scriptContext.WorldModel.ExpressionCreated?.Invoke(expression);
 
         _nCalcExpression = new QuestNCalcExpression(expression,
+            Configuration,
             // Invariant so "text" + 100.4 prints "100.4" whatever the host's locale (the default is
             // CultureInfo.CurrentCulture, which gives "100,4" on e.g. a Swedish machine).
-            new ExpressionContext
-            {
-                Options = ExpressionOptions.NoStringTypeCoercion,
-                CultureInfo = CultureInfo.InvariantCulture
-            },
+            CultureInfo.InvariantCulture,
             QuestNCalcExpressionFactory.GetInstance(),
             LogicalExpressionCache.GetInstance());
 
@@ -51,8 +51,11 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
 
     public async Task<T> EvaluateAsync(Context c)
     {
-        _context = c;
-        _lastNullPropertyAccessDescription = null;
+        // Setting an AsyncLocal inside this async method only affects this evaluation's own async
+        // flow: the caller's value comes back when it returns, and NCalc's event handlers below
+        // see this evaluation's state, not the state of a nested one.
+        var state = new EvaluationState(c);
+        _state.Value = state;
         try
         {
             var result = CoerceLong(await _nCalcExpression.EvaluateAsync());
@@ -67,8 +70,8 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             if (result is null && default(T) is not null)
             {
                 var usage = typeof(T) == typeof(bool) ? "as true or false" : "here";
-                throw new Exception(_lastNullPropertyAccessDescription != null
-                    ? $"'{_lastNullPropertyAccessDescription}' is null (it has not been set) and cannot be used {usage}."
+                throw new Exception(state.LastNullPropertyAccessDescription != null
+                    ? $"'{state.LastNullPropertyAccessDescription}' is null (it has not been set) and cannot be used {usage}."
                     : $"This value cannot be used {usage} because it has not been set - check whether an attribute or variable has been assigned a value before using it.");
             }
 
@@ -89,48 +92,76 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
         return value is long l ? (int) l : value;
     }
 
+    // The state of one evaluation. Every call of a script line shares this evaluator, so a
+    // function that calls itself from an expression ("Fact(n - 1) * n") evaluates it again while
+    // the outer evaluation is still running. Each evaluation therefore keeps its own state rather
+    // than sharing instance fields, or the outer one reads the inner call's variables (#3218).
+    // An AsyncLocal rather than a save-and-restore around each evaluation, because evaluations need
+    // not finish in the order they started: a function can suspend on a wait or get input while
+    // another script evaluates the same line.
+    private sealed class EvaluationState(Context context)
+    {
+        public Context Context { get; } = context;
+
+        // Set to true while evaluating cast()'s type argument so EvaluateParameter
+        // returns the identifier name as a string rather than trying to resolve it as a variable.
+        public bool EvaluatingCastType { get; set; }
+
+        // Set by __Quest_PropertyAccess__ (see EvaluateAslFunctionAsync) whenever it resolves to null
+        // because the attribute has never been assigned, e.g. "object.unsetattribute". EvaluateBinaryAsync
+        // snapshots this right after evaluating each operand so a null-operand error can name the
+        // actual unset attribute instead of just saying "this value".
+        public string? LastNullPropertyAccessDescription { get; set; }
+    }
+
+    private readonly AsyncLocal<EvaluationState?> _state = new();
+
     // Set at the start of EvaluateAsync, before NCalc raises any of the evaluation events below
-    private Context _context = null!;
-
-    // Set to true while evaluating cast()'s type argument so EvaluateParameter
-    // returns the identifier name as a string rather than trying to resolve it as a variable.
-    private bool _evaluatingCastType;
-
-    // Set by __Quest_PropertyAccess__ (see EvaluateAslFunctionAsync) whenever it resolves to null
-    // because the attribute has never been assigned, e.g. "object.unsetattribute". EvaluateBinaryAsync
-    // snapshots this right after evaluating each operand so a null-operand error can name the
-    // actual unset attribute instead of just saying "this value".
-    private string? _lastNullPropertyAccessDescription;
+    private EvaluationState State => _state.Value!;
 
     private void EvaluateParameter(string name, ParameterEventArgs args)
     {
         var tryMath = EvaluateVariableFromType(typeof(Math), name);
+        if (tryMath.handled && Quest5Math.IsQuest5Constant(name))
+        {
+            args.Result = tryMath.result;
+            return;
+        }
+
+        if (State.EvaluatingCastType)
+        {
+            args.Result = name.ToLowerInvariant();
+            return;
+        }
+
+        if (TryResolveVariable(name, out var result))
+        {
+            args.Result = result;
+            return;
+        }
+
         if (tryMath.handled)
         {
             args.Result = tryMath.result;
             return;
         }
 
-        if (_evaluatingCastType)
-        {
-            args.Result = name.ToLowerInvariant();
-            return;
-        }
-
-        args.Result = ResolveVariable(name);
+        throw new Exception($"Unknown object or variable '{name}'");
     }
 
-    private object? ResolveVariable(string name)
+    private bool TryResolveVariable(string name, out object? result)
     {
-        if (name.Equals("null", StringComparison.InvariantCultureIgnoreCase)) return null;
+        result = null;
+        if (name.Equals("null", StringComparison.InvariantCultureIgnoreCase)) return true;
 
-        if (_context.Parameters?.ContainsKey(name) == true)
-            return _context.Parameters[name];
+        if (State.Context.Parameters?.TryGetValue(name, out result) == true)
+            return true;
 
-        if (_scriptContext.WorldModel.TryResolveExpressionElement(Utility.ResolveElementName(name), out var result))
-            return result;
+        if (!_scriptContext.WorldModel.TryResolveExpressionElement(Utility.ResolveElementName(name), out var element))
+            return false;
 
-        throw new Exception($"Unknown object or variable '{name}'");
+        result = element;
+        return true;
     }
 
     private async Task EvaluateFunctionAsync(string name, FunctionEventArgs args)
@@ -143,11 +174,16 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             return;
         }
 
-        var tryMath = await EvaluateFunctionFromTypeAsync(typeof(Math), null, name, args.Parameters);
-        if (tryMath.handled)
+        // A Math method that Quest 5 didn't have is only called when the game has no function of
+        // that name - see Quest5Math
+        if (!Quest5Math.IsNewMethod(name) || _scriptContext.WorldModel.Procedure(name) == null)
         {
-            args.Result = tryMath.result;
-            return;
+            var tryMath = await EvaluateFunctionFromTypeAsync(typeof(Math), null, name, args.Parameters);
+            if (tryMath.handled)
+            {
+                args.Result = tryMath.result;
+                return;
+            }
         }
 
         var tryStringFunctions = await EvaluateFunctionFromTypeAsync(typeof(StringFunctions), null, name, args.Parameters);
@@ -328,6 +364,9 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
         var isEquality = args.BinaryExpression.Type is BinaryExpressionType.Equal or BinaryExpressionType.NotEqual;
         var isInOperator = args.BinaryExpression.Type is BinaryExpressionType.In or BinaryExpressionType.NotIn;
 
+        var isBitwise = args.BinaryExpression.Type is BinaryExpressionType.LeftShift or BinaryExpressionType.RightShift
+            or BinaryExpressionType.BitwiseAnd or BinaryExpressionType.BitwiseOr;
+
         var operatorName = args.BinaryExpression.Type switch
         {
             BinaryExpressionType.Plus => "op_Addition",
@@ -338,15 +377,16 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             _ => null
         };
 
-        if (operatorName == null && !isEquality && !isInOperator) return;
+        if (operatorName == null && !isEquality && !isInOperator && !isBitwise) return;
 
-        _lastNullPropertyAccessDescription = null;
+        var state = State;
+        state.LastNullPropertyAccessDescription = null;
         var left = await args.LeftValueAsync();
-        var leftNullDescription = left is null ? _lastNullPropertyAccessDescription : null;
+        var leftNullDescription = left is null ? state.LastNullPropertyAccessDescription : null;
 
-        _lastNullPropertyAccessDescription = null;
+        state.LastNullPropertyAccessDescription = null;
         var right = await args.RightValueAsync();
-        var rightNullDescription = right is null ? _lastNullPropertyAccessDescription : null;
+        var rightNullDescription = right is null ? state.LastNullPropertyAccessDescription : null;
 
         // NCalc's built-in 'in' operator does a plain foreach over the right-hand IEnumerable,
         // which for IDictionary yields boxed KeyValuePairs rather than keys, so it can never
@@ -360,6 +400,17 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
                 args.Result = args.BinaryExpression.Type == BinaryExpressionType.In ? contains : !contains;
             }
 
+            return;
+        }
+
+        if (isBitwise)
+        {
+            if (left is null || right is null)
+            {
+                throw new Exception(NullInCalculationMessage(left is null ? leftNullDescription : rightNullDescription));
+            }
+
+            args.Result = EvaluateBitwise(args.BinaryExpression.Type, left, right);
             return;
         }
 
@@ -413,6 +464,46 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
         args.Result = type == BinaryExpressionType.BitwiseXOr ? leftBool != rightBool : rightBool;
     }
 
+    // NCalc converts the operands of "<<", ">>", "&" and "|" to UInt64, which isn't a Quest type and
+    // can't hold a negative number.
+    private static object EvaluateBitwise(BinaryExpressionType type, object left, object right)
+    {
+        // "&" and "|" mean the same as "and" and "or" when either side is a boolean, except that
+        // both sides are always evaluated.
+        if (type is BinaryExpressionType.BitwiseAnd or BinaryExpressionType.BitwiseOr && (left is bool || right is bool))
+        {
+            var leftBool = ToBoolean(left);
+            var rightBool = ToBoolean(right);
+            return type == BinaryExpressionType.BitwiseAnd ? leftBool && rightBool : leftBool || rightBool;
+        }
+
+        var l = ToInt64(left);
+        var r = ToInt64(right);
+        return type switch
+        {
+            BinaryExpressionType.BitwiseAnd => l & r,
+            BinaryExpressionType.BitwiseOr => l | r,
+            BinaryExpressionType.LeftShift => ShiftLeft(l, r),
+            _ => l >> ShiftCount(l, r)
+        };
+    }
+
+    // Whole-number literals reach here as longs, so the value rather than the type says whether
+    // this is an int. An int is shifted as 32 bits, as in FLEE, so "1 << 31 >> 31" is -1. Only a
+    // hexadecimal literal such as 0xFFFFFFFF, or a calculation on the way to a result, is bigger.
+    private static long ShiftLeft(long value, long count) =>
+        IsInt32(value) ? (int) value << ShiftCount(value, count) : value << ShiftCount(value, count);
+
+    private static int ShiftCount(long value, long count) => (int) (count & (IsInt32(value) ? 31 : 63));
+
+    private static bool IsInt32(long value) => value is >= int.MinValue and <= int.MaxValue;
+
+    private static long ToInt64(object value) => Convert.ToInt64(value, CultureInfo.InvariantCulture);
+
+    private static string NullInCalculationMessage(string? description) => description != null
+        ? $"'{description}' is null (it has not been set) and cannot be used in this calculation."
+        : "Cannot use this value in a calculation because it has not been set - check whether an attribute or variable has been assigned a value before using it.";
+
     private static bool ToBoolean(object? value) => Convert.ToBoolean(value, CultureInfo.InvariantCulture);
 
     // An attribute rather than #pragma: a pragma only silences the Roslyn analyzer, not the IL
@@ -457,10 +548,7 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             // script error.
             if (!isEquality && (left is null || right is null) && !IsStringConcatenation(args, left, right))
             {
-                var description = left is null ? leftNullDescription : rightNullDescription;
-                throw new Exception(description != null
-                    ? $"'{description}' is null (it has not been set) and cannot be used in this calculation."
-                    : "Cannot use this value in a calculation because it has not been set - check whether an attribute or variable has been assigned a value before using it.");
+                throw new Exception(NullInCalculationMessage(left is null ? leftNullDescription : rightNullDescription));
             }
 
             return;
@@ -595,7 +683,7 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
                     // Record what produced this null, so a guard further up the evaluation (e.g.
                     // arithmetic on a null operand) can name the actual unset attribute in its
                     // error message instead of just saying "this value".
-                    _lastNullPropertyAccessDescription = $"{element.Name}.{propertyName}";
+                    State.LastNullPropertyAccessDescription = $"{element.Name}.{propertyName}";
                     return null;
                 }
 
@@ -614,11 +702,28 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
         {
             if (args.Parameters.Count != 2)
                 throw new Exception("Subscript operator requires exactly 2 operands");
+            State.LastNullPropertyAccessDescription = null;
             var collection = await args.Parameters.EvaluateAsync(0);
+            if (collection == null)
+                throw new Exception(NullValueMessage("indexed"));
+            State.LastNullPropertyAccessDescription = null;
             var key = CoerceLong(await args.Parameters.EvaluateAsync(1));
             if (collection is IQuestList)
-                return _expressionOwner.ListItem(collection, (int) key!);
-            return _expressionOwner.DictionaryItem(collection, key?.ToString());
+                return _expressionOwner.ListItem(collection, ListIndex(key));
+            if (key == null)
+                throw new Exception(NullValueMessage("used as a dictionary key"));
+            return _expressionOwner.DictionaryItem(collection, key.ToString());
+        }
+
+        if (name == "__Quest_BitwiseNot__")
+        {
+            State.LastNullPropertyAccessDescription = null;
+            return await args.Parameters.EvaluateAsync(0) switch
+            {
+                null => throw new Exception(NullInCalculationMessage(State.LastNullPropertyAccessDescription)),
+                bool b => !b,
+                var value => ~ToInt64(value)
+            };
         }
 
         if (name.Equals("cast", StringComparison.InvariantCultureIgnoreCase))
@@ -626,10 +731,11 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             if (args.Parameters.Count != 2)
                 throw new Exception("cast() expects 2 parameters: value and type");
             var value = CoerceLong(await args.Parameters.EvaluateAsync(0));
-            _evaluatingCastType = true;
+            var state = State;
+            state.EvaluatingCastType = true;
             object? typeArg;
             try { typeArg = await args.Parameters.EvaluateAsync(1); }
-            finally { _evaluatingCastType = false; }
+            finally { state.EvaluatingCastType = false; }
             var typeName = typeArg as string
                 ?? throw new Exception("cast() second parameter must be a type name (int, double, string, bool)");
             return CastValue(value, typeName);
@@ -651,11 +757,36 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
                 throw new Exception("IsDefined function expects 1 parameter");
             if (await args.Parameters.EvaluateAsync(0) is not string variableName)
                 throw new Exception("IsDefined function expects a string parameter");
-            return _context.Parameters?.ContainsKey(variableName) == true;
+            return State.Context.Parameters?.ContainsKey(variableName) == true;
         }
 
         return await RunQuestProcedureAsync(name, args.Parameters.Count,
             i => args.Parameters.EvaluateAsync(i));
+    }
+
+    // The index in "list[index]". An index worked out with a division ("list[count / 2.0]") is a
+    // double, so a whole-number double is accepted too.
+    private int ListIndex(object? key)
+    {
+        switch (key)
+        {
+            case int i:
+                return i;
+            case double d when d == Math.Floor(d) && d is >= int.MinValue and <= int.MaxValue:
+                return (int) d;
+            case null:
+                throw new Exception(NullValueMessage("used as a list index"));
+            default:
+                throw new Exception($"A list index must be a whole number, but got {ExpressionOwner.DescribeValue(key)}.");
+        }
+    }
+
+    // Names the unset attribute when the null came from one, as EvaluateAsync's message does
+    private string NullValueMessage(string usage)
+    {
+        return State.LastNullPropertyAccessDescription != null
+            ? $"'{State.LastNullPropertyAccessDescription}' is null (it has not been set) and cannot be {usage}."
+            : $"This value is null and cannot be {usage} - check whether it has been assigned a value.";
     }
 
     private async Task<object?> RunQuestProcedureAsync(string name, int argCount, Func<int, Task<object?>> evaluateArgAsync)
@@ -667,11 +798,14 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
             throw new Exception($"Unknown function '{name}'");
         }
 
+        var paramNames = proc.Fields[FieldDefinitions.ParamNames];
+        ExpressionOwner.CheckArgumentCount(name, argCount, paramNames?.Count ?? 0);
+
         var parameters = new Parameters();
 
         for (var cnt = 0; cnt < argCount; cnt++)
         {
-            parameters.Add((string) proc.Fields[FieldDefinitions.ParamNames]![cnt]!, await evaluateArgAsync(cnt));
+            parameters.Add((string) paramNames![cnt]!, await evaluateArgAsync(cnt));
         }
 
         return await _scriptContext.WorldModel.RunProcedureAsync(name, parameters, true);
@@ -713,23 +847,25 @@ public class NcalcExpressionEvaluator<T> : IExpressionEvaluator<T>, IDynamicExpr
         return method.Invoke(receiver, methodArgs);
     }
 
+    // In the invariant culture, like the rest of the evaluator, so that cast(1.5, "string") is
+    // "1.5" whatever the player's locale.
     private static object? CastValue(object? value, string typeName) => typeName switch
     {
-        "boolean" => Convert.ToBoolean(value),
-        "byte" => Convert.ToByte(value),
-        "sbyte" => Convert.ToSByte(value),
-        "short" => Convert.ToInt16(value),
-        "ushort" => Convert.ToUInt16(value),
-        "int" => (int) Convert.ToDouble(value),
-        "uint" => Convert.ToUInt32(value),
-        "long" => Convert.ToInt64(value),
-        "ulong" => Convert.ToUInt64(value),
-        "single" => Convert.ToSingle(value),
-        "double" => Convert.ToDouble(value),
-        "decimal" => Convert.ToDecimal(value),
-        "char" => Convert.ToChar(value),
+        "boolean" => Convert.ToBoolean(value, CultureInfo.InvariantCulture),
+        "byte" => Convert.ToByte(value, CultureInfo.InvariantCulture),
+        "sbyte" => Convert.ToSByte(value, CultureInfo.InvariantCulture),
+        "short" => Convert.ToInt16(value, CultureInfo.InvariantCulture),
+        "ushort" => Convert.ToUInt16(value, CultureInfo.InvariantCulture),
+        "int" => (int) Convert.ToDouble(value, CultureInfo.InvariantCulture),
+        "uint" => Convert.ToUInt32(value, CultureInfo.InvariantCulture),
+        "long" => Convert.ToInt64(value, CultureInfo.InvariantCulture),
+        "ulong" => Convert.ToUInt64(value, CultureInfo.InvariantCulture),
+        "single" => Convert.ToSingle(value, CultureInfo.InvariantCulture),
+        "double" => Convert.ToDouble(value, CultureInfo.InvariantCulture),
+        "decimal" => Convert.ToDecimal(value, CultureInfo.InvariantCulture),
+        "char" => Convert.ToChar(value, CultureInfo.InvariantCulture),
         "object" => value,
-        "string" => Convert.ToString(value),
+        "string" => Convert.ToString(value, CultureInfo.InvariantCulture),
         _ => throw new Exception($"cast(): unknown type '{typeName}'")
     };
 }

@@ -1,0 +1,78 @@
+<asl version="610">
+
+  <include ref="English.aslx"/>
+  <include ref="Core.aslx"/>
+
+  <!-- Player UI v2's "More below" button (wasmplayer/v2-more-below.spec.mjs). long prints a turn
+       several screens tall, between start and end markers; short prints one line; cls clears the
+       screen. sidepanes and bottombar switch layouts from script. The hall has an exit and
+       something to pick up, so the panes have content. -->
+  <game name="V2MoreBelowTest">
+  </game>
+
+  <object name="hall">
+    <inherit name="editor_room" />
+    <description>A hall.</description>
+    <object name="player">
+      <inherit name="defaultplayer" />
+    </object>
+    <object name="lamp">
+      <inherit name="editor_object" />
+      <take />
+    </object>
+    <exit alias="north" to="kitchen">
+      <inherit name="northdirection" />
+    </exit>
+  </object>
+
+  <object name="kitchen">
+    <inherit name="editor_room" />
+    <description>A kitchen.</description>
+    <exit alias="south" to="hall">
+      <inherit name="southdirection" />
+    </exit>
+  </object>
+
+  <command name="long">
+    <pattern>long</pattern>
+    <script><![CDATA[
+      msg ("<span id='longstart'>The long turn begins here.</span>")
+      for (i, 1, 120) {
+        msg ("Line " + i + " of a turn too long to fit on one screen.")
+      }
+      msg ("<span id='longend'>The long turn ends here.</span>")
+    ]]></script>
+  </command>
+
+  <command name="short">
+    <pattern>short</pattern>
+    <script>
+      msg ("A short reply.")
+    </script>
+  </command>
+
+  <command name="cls">
+    <pattern>cls</pattern>
+    <script>
+      ClearScreen
+      msg ("Cleared.")
+    </script>
+  </command>
+
+  <command name="sidepanes">
+    <pattern>sidepanes</pattern>
+    <script>
+      JS.QuestUI.setLayoutPreset ("sidepanes")
+      msg ("Side panes.")
+    </script>
+  </command>
+
+  <command name="bottombar">
+    <pattern>bottombar</pattern>
+    <script>
+      JS.QuestUI.setLayoutPreset ("bottombar")
+      msg ("Bottom bar.")
+    </script>
+  </command>
+
+</asl>

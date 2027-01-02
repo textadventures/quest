@@ -5,9 +5,9 @@ sidebar:
   order: 4
 ---
 
-A list holds any number of values in order. Each value has a position, counting from zero: the first item is at position 0, the second at position 1, and so on.
+A list holds any number of values, in order. Each value has a position, counting from zero, so the first item is at position 0, the second at position 1, and so on.
 
-There are three kinds:
+There are three types:
 
 | Kind | Holds | Create with |
 |---|---|---|
@@ -15,13 +15,13 @@ There are three kinds:
 | Object list | Objects only | `NewObjectList()`, or a [scope function](/reference/functions/scope) |
 | List | Anything, including a mixture | `NewList()` |
 
-Use a string list or an object list whenever you can. The functions for them return the right type, so you can chain them together, and Quest Viva can tell you when something has gone wrong.
+Use a string list or an object list whenever you can. Their functions give the right type, so you can pass the result straight into the next function, and Quest Viva can tell you when something's gone wrong.
 
-In the editor, select an object, go to the _Attributes_ tab and add an attribute of type "String List". You can then add and remove items with the "Add item…" box. That's the only kind of list the editor stores as an attribute - object lists and general lists are usually built in a script and kept in a local variable.
+In the editor, select an object, open the _Attributes_ tab, and add an attribute of type "String List". You can then add and remove items with the "Add item…" box. That's the only type of list that the editor can store as an attribute. Object lists and general lists are usually built in a script and kept in a local variable.
 
 ## Adding and removing items
 
-Use the `list add` and `list remove` script commands. In the editor they're "Add a value to a list" and "Remove a value from a list", in the Variables category.
+Use the `list add` and `list remove` script commands. In the editor, they're "Add a value to a list" and "Remove a value from a list", in the Variables category.
 
 ```quest
 verbs = NewStringList()
@@ -30,9 +30,9 @@ list add (verbs, "Prod")
 list remove (verbs, "Poke")
 ```
 
-Adding something that's already in the list adds it a second time. Removing something that isn't in the list does nothing at all - no error. If a value appears more than once, `list remove` removes only the first one.
+If you add something that's already in the list, the list then has it twice. Removing something that isn't in the list does nothing, and there's no error. If a value is in the list more than once, `list remove` only removes the first one.
 
-Both commands change the list in place, so you can use them on an attribute directly:
+Both commands change the list itself, so you can use them directly on an attribute:
 
 ```quest
 list add (hat.inventoryverbs, "Poke")
@@ -40,17 +40,17 @@ list add (hat.inventoryverbs, "Poke")
 
 ### "Cannot modify the contents of this list"
 
-If the attribute belongs to a type the object inherits from rather than to the object itself, you'll get:
+If the attribute is on a type that the object inherits, rather than on the object itself, you get this error:
 
 > Error running script: Cannot modify the contents of this list as it is defined by an inherited type. Clone it before attempting to modify.
 
-The object needs its own copy of the list first. Assigning the list back to the object makes one:
+The object needs its own copy of the list first. To make one, set the attribute on the object:
 
 ```quest
 hat.inventoryverbs = hat.inventoryverbs + "Poke"
 ```
 
-After that, `list add` and `list remove` work on `hat.inventoryverbs` as normal. In the editor, adding the attribute on the object's own _Attributes_ tab has the same effect.
+After that, `list add` and `list remove` work on `hat.inventoryverbs` as usual. In the editor, you can also add the attribute on the object's own _Attributes_ tab.
 
 ## Getting items out
 
@@ -65,11 +65,11 @@ msg (ObjectListItem(ScopeInventory(), 1).name)
 
 > StringListItem: index 7 is out of range for this list (3 items, last index is 2)
 
-Remember that removing an item shifts everything after it down by one, so a position is only worth storing if nothing is ever removed from the list.
+Removing an item moves all the items after it down by one, so a position is only worth storing if nothing is ever removed from the list.
 
 ## Going through a list
 
-`foreach` runs a script once for each item, with the item in a variable you name. In the editor it's "For each…", in the Scripts category.
+`foreach` runs a script once for each item, with the item in a variable that you name. In the editor, it's "For each…" in the Scripts category.
 
 ```quest
 foreach (obj, ScopeInventory()) {
@@ -77,11 +77,11 @@ foreach (obj, ScopeInventory()) {
 }
 ```
 
-Adding to or removing from a list while you're looping over it is an error:
+Adding to a list or removing from it while `foreach` is going through it is an error:
 
 > Error running script: Collection was modified; enumeration operation may not execute.
 
-So collect the items you want to remove as you go, and remove them afterwards:
+So collect the items that you want to remove as you go, and remove them after the loop:
 
 ```quest
 dead = NewObjectList()
@@ -97,19 +97,19 @@ foreach (monster, dead) {
 
 ## Printing a list
 
-`msg` prints a list as `List: one; two; three;`. Joining it to a string doesn't do what you might expect - `+` on a list means "add an item", so `"You have: " + l` puts the string at the *front of the list*. Use `Join` instead, which turns a string list back into a string:
+`msg` prints a list as `List: one; two; three;`. Joining a list to a string might not do what you expect: `+` with a list means "add an item", so `"You have: " + l` puts the string at the *front of the list*. Use `Join` instead, which turns a string list into a string:
 
 ```quest
 msg ("You have: " + Join(l, ", "))
 ```
 
-`Join` needs a string list. For an object list, use `FormatList`, which uses each object's display name and lets you set the word before the last one:
+`Join` needs a string list. For an object list, use `FormatList`, which uses each object's display name and lets you set the word before the last item:
 
 ```quest
 msg ("You are carrying " + FormatList(ScopeInventory(), ",", "and", "nothing") + ".")
 ```
 
-`Split` goes the other way, and is the quickest way to write a string list out in full. The separator is optional and defaults to a semicolon:
+`Split` goes the other way, and it's the quickest way to write out a whole string list. The separator is optional, and by default it's a semicolon:
 
 ```quest
 flowers = Split("roses;lavender;lilies")
@@ -118,26 +118,26 @@ colours = Split("red|blue|green", "|")
 
 ## Lists of objects
 
-Most object lists come from a function rather than being built by hand. `ScopeVisible`, `ScopeReachable` and `ScopeInventory` are the common ones - see [Scope functions](/reference/functions/scope) for the full set. `GetDirectChildren(room)` gives what's immediately inside a room or container, and `GetAllChildObjects(room)` also looks inside the containers within it.
+Most object lists come from a function rather than being built item by item. `ScopeVisible`, `ScopeReachable` and `ScopeInventory` are the common ones, and [Scope functions](/reference/functions/scope) lists them all. `GetDirectChildren(room)` gives the objects directly inside a room or container, and `GetAllChildObjects(room)` also looks inside the containers in it.
 
 ### Filtering
 
-`FilterByType` returns just the objects of a given type:
+`FilterByType` gives only the objects of a type:
 
 ```quest
 characters = FilterByType(ScopeReachable(), "npc_type")
 ```
 
-`FilterByAttribute` and `FilterByNotAttribute` filter on an attribute's value, which can be of any type:
+`FilterByAttribute` and `FilterByNotAttribute` filter on the value of an attribute. The value can be of any type:
 
 ```quest
 scenery = FilterByAttribute(ScopeVisible(), "scenery", true)
 notgoblins = FilterByNotAttribute(ScopeVisible(), "alias", "goblin")
 ```
 
-Leave the value off altogether and you filter on whether the attribute is there at all: `FilterByAttribute(ScopeVisible(), "health")` gives you everything that has a `health` attribute, whatever its value, and `FilterByNotAttribute(ScopeVisible(), "health")` everything that hasn't.
+If you leave out the value, they filter on whether the object has the attribute at all. `FilterByAttribute(ScopeVisible(), "health")` gives everything that has a `health` attribute, whatever its value, and `FilterByNotAttribute(ScopeVisible(), "health")` gives everything that doesn't have one.
 
-All three return a new object list and leave the original alone, so you can filter a filtered list:
+All three functions give a new object list and leave the original alone, so you can filter a list that you've already filtered:
 
 ```quest
 wounded = FilterByAttribute(FilterByType(ScopeVisible(), "npc_type"), "health")
@@ -145,7 +145,7 @@ wounded = FilterByAttribute(FilterByType(ScopeVisible(), "npc_type"), "health")
 
 ## Counting and searching
 
-`ListCount` gives the number of items - so the last position is always `ListCount(l) - 1`. `ListContains` and the `in` operator both test whether an item is in a list, and `IndexOf` gives its position, or -1 if it isn't there:
+`ListCount` gives the number of items, so the last position is always `ListCount(l) - 1`. `ListContains` and the `in` operator both test whether an item is in a list, and `IndexOf` gives its position, or -1 if it isn't there:
 
 ```quest
 if (player in myList) {
@@ -154,11 +154,11 @@ if (player in myList) {
 msg (IndexOf(flowers, "lilies"))
 ```
 
-`in` works on anything that gives you a list, including a function call: `if (hat in ScopeVisible())`.
+`in` works on anything that gives a list, including a function call: `if (hat in ScopeVisible())`.
 
 ## Combining, sorting and de-duplicating
 
-None of these change the lists you give them - each returns a new list:
+None of these change the lists that you give them. Each one gives a new list instead:
 
 | | |
 |---|---|
@@ -172,11 +172,11 @@ None of these change the lists you give them - each returns a new list:
 | `StringListSort(a)`, `StringListSortDescending(a)` | `a` sorted alphabetically |
 | `ObjectListSort(a, "attribute")`, `ObjectListSortDescending(a, "attribute")` | `a` sorted by the value of an attribute |
 
-`ListCombine` needs both lists to be of the same kind. `ObjectListSort` takes more than one attribute name if you want to break ties: `ObjectListSort(l, "weight", "name")`.
+`ListCombine` needs two lists of the same type. `ObjectListSort` can take more than one attribute name, and uses the next one when two objects have the same value: `ObjectListSort(l, "weight", "name")`.
 
 ## Picking at random
 
-`PickOneString` and `PickOneObject` each return a random item, or an empty string or `null` if the list is empty. [Randomness](/howto/scripting/randomness) covers them and their relatives. To pick several without repeating yourself, remove each one as you take it:
+`PickOneString` and `PickOneObject` each give a random item, or an empty string or `null` if the list is empty. [Randomness](/howto/scripting/randomness) covers them and the functions like them. To pick several items without picking the same one twice, remove each one as you take it:
 
 ```quest
 remaining = Split("Ann;Bob;Cath;Dai")
@@ -187,13 +187,13 @@ while (ListCount(remaining) > 0) {
 }
 ```
 
-That also shuffles a list, if you add each pick to a second list instead of printing it.
+This also shuffles a list, if you add each pick to a second list instead of printing it.
 
 ## Lists in attributes
 
-A list stored in an attribute behaves differently from one in a local variable, in a way that's worth knowing before it surprises you.
+A list in an attribute behaves differently from one in a local variable, and it's worth knowing how before it surprises you.
 
-**Assigning a list to an attribute stores a copy of it.** Changing the original afterwards doesn't change the attribute:
+**When you set an attribute to a list, the attribute gets a copy of it**, so changing the original afterwards doesn't change the attribute:
 
 ```quest
 l = NewStringList()
@@ -204,9 +204,9 @@ msg (game.flowers)
 // -> List: alpha;
 ```
 
-The same goes for copying one attribute to another: `game.b = game.a` gives `game.b` its own list, and the two then change independently.
+The same goes for copying one attribute to another: after `game.b = game.a`, `game.b` has its own list, and the two change independently.
 
-**Reading an attribute gives you the real list, not a copy.** So this changes `game.flowers`:
+**When you read an attribute, you get the real list, not a copy.** So this changes `game.flowers`:
 
 ```quest
 l = game.flowers
@@ -215,9 +215,13 @@ msg (game.flowers)
 // -> List: alpha; gamma;
 ```
 
-That's usually what you want - it's what lets `list add (hat.inventoryverbs, "Poke")` work - but if you need a list you can safely pull apart, take a copy first with `ListExclude(game.flowers, NewStringList())` or by assigning it to another attribute.
+That's usually what you want, and it's why `list add (hat.inventoryverbs, "Poke")` works. But if you need a list that you can safely change, take a copy first, with `ListExclude(game.flowers, NewStringList())` or by setting another attribute to it.
 
-Assigning one local variable to another never copies: `l2 = l` leaves both names pointing at the same list.
+Setting one local variable to another never copies the list: after `l2 = l`, both names refer to the same list.
+
+**An object list in an attribute can't contain `null`**, because a saved game can't store one there. So if you add `null` to an object list in an attribute, or set an attribute to an object list that contains `null`, the script stops with an error. In a game for a Quest version before 6.2 (ASL 620), the script doesn't stop. Instead, you get the error when the game saves.
+
+An object list in a local variable can still contain `null`, and so can other lists and dictionaries, even in an attribute.
 
 ## See also
 
