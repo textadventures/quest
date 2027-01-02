@@ -134,6 +134,15 @@ test('v2-i18n', async ({ baseURL }) => {
         await wide.page.waitForFunction((t) => document.querySelector('qv-output').textContent.includes(t), german.saved, { timeout: 10000 })
             .catch(() => { throw new Error(`saving never printed "${german.saved}"`); });
         console.log('PASS: saving prints its message in German');
+        // An old save's made-up name isn't shown, including an English one from before the game's
+        // language translated it.
+        const oldTitles = await wide.page.evaluate(() => {
+            renderSavesList(['Spielstand — 13.8.2026, 14:30:00', 'Saved game — 13/08/2026, 14:30:00']
+                .map((name, slotIndex) => ({ slotIndex, name, location: 'Halle', timestamp: new Date() })), 'manage');
+            return [...document.querySelectorAll('#qv-saves-list .qv-save-title')].map((el) => el.textContent);
+        });
+        check(oldTitles.length === 2 && oldTitles.every((t) => t === 'Halle'),
+            `old saves' made-up names aren't shown in either language (got ${JSON.stringify(oldTitles)})`);
         await wide.page.evaluate(() => document.getElementById('qv-saves')?.close());
         await audit(wide.page, 'on a German game, wide');
 

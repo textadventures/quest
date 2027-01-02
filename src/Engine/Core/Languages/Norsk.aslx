@@ -215,6 +215,14 @@
   <dynamictemplate name="DefaultPush">"Du kan ikke skyve " + object.article + "."</dynamictemplate>
   <verbtemplate name="read">les</verbtemplate>
   <dynamictemplate name="DefaultRead">"Du kan ikke lese " + object.article + "."</dynamictemplate>
+  <verbtemplate name="lookin">se i</verbtemplate>
+  <verbtemplate name="lookin">se inn i</verbtemplate>
+  <verbtemplate name="lookin">se inni</verbtemplate>
+  <verbtemplate name="lookin">kikk i</verbtemplate>
+  <verbtemplate name="lookin">titt i</verbtemplate>
+  <dynamictemplate name="DefaultLookIn">"Du kan ikke se inni " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="LookInClosed">"Du må åpne " + object.article + " først."</dynamictemplate>
+  <dynamictemplate name="LookInEmpty">"Det er ingenting inni."</dynamictemplate>
   <verbtemplate name="search">gjennomsøk</verbtemplate>
   <dynamictemplate name="DefaultSearch">"Du kan ikke gjennomsøke " + object.article + "."</dynamictemplate>
   <verbtemplate name="show">vis</verbtemplate>
@@ -282,6 +290,97 @@
 <b>- Utstyr:</b>  Se hvilke ting du bærer på ved å skrive U, UTST eller UTSTYR.<br/>
 <b>- Flytt rundt:</b>  Trykk på kompassrosen, eller skriv GÅ NORD, SØR, ØST, N, NV, GÅ TIL...<br/>
 <b>- Snarveier:</b> Bruk piltastene for å bla gjennom kommandoer du allerede har skrevet inn. Prøv X... som snarvei til SE PÅ...]]></template>
+
+  <!-- The player's own text: transcripts, saving and loading, the map and game controllers. Keep words in
+       [square brackets] as they are. -->
+  <template name="WantRestartGame">Er du sikker på at du vil starte spillet på nytt?</template>
+  <template name="NotAllowedToExit">Du kan ikke gå noe sted akkurat nå.</template>
+  <template name="NoTranscriptFeature">Dette spillet har ingen utskriftsfunksjon.</template>
+  <template name="TranscriptAlreadyEnabled">Utskriften er allerede slått på.</template>
+  <template name="TranscriptDisabled">Slutt på utskriften.</template>
+  <template name="TranscriptAlreadyDisabled">Utskriften er allerede slått av.</template>
+  <template name="TranscriptEnterFilename">Skriv inn et navn på utskriften.</template>
+  <dynamictemplate name="TranscriptEnabledMessage"><![CDATA["<hr/>Start på utskrift av:<br/><b>TITTEL: </b>" + game.gamename + "<br/><b>FORFATTER: </b>" + game.author + "<br/><b>VERSJON: </b>" + game.version + (HasInt(game, "versioncode") ? (" (" + game.versioncode + ")") : "") + "<br/><b>IFID: </b>" + game.gameid]]></dynamictemplate>
+  <template name="TranscriptOffAllCaps">UTSKRIFT AV</template>
+  <template name="TranscriptViewerMessage">Utskriftene dine lagres på denne enheten. Du kan se, laste ned eller slette dem her:</template>
+  <template name="TranscriptViewerLinkText">Utskriftene dine</template>
+  <template name="Noted">Notert.</template>
+  <template name="PageDialogueChooseOption">Velg et av alternativene ovenfor.</template>
+  <template name="SaveLoadTitle">Lagre / Last inn</template>
+  <template name="ContinueYourGamePrompt">Vil du fortsette spillet?</template>
+  <template name="StartFromBeginning">Start fra begynnelsen</template>
+  <template name="SavedGamesHeading">Lagrede spill</template>
+  <template name="NoSavedGamesYet">Ingen lagrede spill ennå.</template>
+  <template name="SavingNotAvailable">Du kan ikke lagre her, fordi nettleseren blokkerer lagring (for eksempel i et privat vindu). Du kan fortsatt lagre til en fil og laste inn fra en fil.</template>
+  <template name="SaveFailed">Spillet kunne ikke lagres.</template>
+  <template name="SavingOff">Du kan ikke lagre her.</template>
+  <template name="DeleteSave">Slett</template>
+  <template name="SaveNameOptional">Navn (valgfritt)</template>
+  <template name="SaveButton">Lagre</template>
+  <template name="SaveToFile">Lagre til fil</template>
+  <template name="LoadFromFile">Last inn fra fil</template>
+  <template name="CopyBugReport">Kopier til en feilrapport</template>
+  <template name="BugReportCopied">Kopiert. Lim det inn i feilrapporten din.</template>
+  <template name="BugReportCopyFailed">Kopier dette inn i feilrapporten din:</template>
+  <template name="UnnamedSave">dette lagrede spillet</template>
+  <template name="SaveWrongGame">Dette lagrede spillet hører til et annet spill — åpne det spillet først, og prøv igjen.</template>
+  <template name="CloseDialog">Lukk</template>
+  <template name="SavingBusy">Lagrer…</template>
+  <template name="RestartingBusy">Starter på nytt…</template>
+  <template name="DeleteSaveConfirm">Slette «[name]»? Dette kan ikke angres.</template>
+  <template name="SavedGameDefaultLabel">Lagret spill — [timestamp]</template>
+  <template name="ContinueGame">Fortsett</template>
+  <template name="OtherSaves">Andre lagrede spill</template>
+  <template name="LoadSave">Last inn</template>
+  <template name="SaveOptions">Alternativer for «[name]»</template>
+  <template name="OverwriteSave">Overskriv</template>
+  <template name="RenameSave">Gi nytt navn</template>
+  <template name="RenameSaveLabel">Nytt navn</template>
+  <template name="StartAgain">Start på nytt</template>
+  <template name="SavedToday">I dag, [time]</template>
+  <template name="SavedYesterday">I går, [time]</template>
+  <template name="SavedGameTitle">Lagret spill</template>
+  <template name="LoadSaveConfirm">Laste inn «[name]»? Du mister alt du har gjort siden du sist lagret.</template>
+  <template name="StartAgainConfirm">Starte på nytt fra begynnelsen? Du mister alt du har gjort siden du sist lagret.</template>
+  <template name="OverwriteSaveConfirm">Overskrive «[name]»?</template>
+  <template name="CancelButton">Avbryt</template>
+  <template name="CommandInputLabel">Skriv inn kommandoen din</template>
+  <template name="ShowPanesButton">Vis paneler</template>
+  <template name="MapLabel">Kart</template>
+  <template name="ColourSchemeButton">Lyst eller mørkt</template>
+  <template name="ColourSchemeSystem">Som enheten min</template>
+  <template name="ColourSchemeLight">Lyst</template>
+  <template name="ColourSchemeDark">Mørkt</template>
+  <template name="MapZoomIn">Zoom inn</template>
+  <template name="MapZoomOut">Zoom ut</template>
+  <template name="MoreBelowButton">Mer nedenfor</template>
+  <template name="YouTubeVideoTitle">YouTube-video</template>
+  <template name="VimeoVideoTitle">Vimeo-video</template>
+  <template name="GameSaved">Spillet er lagret.</template>
+  <template name="ControllerConnected">Kontroller tilkoblet. Trykk på [button] for å åpne kontrollermenyen.</template>
+  <template name="ControllerDisconnected">Kontroller frakoblet.</template>
+  <template name="ControllerNotRecognised">Kontroller tilkoblet, men knappene gjenkjennes ikke.</template>
+  <template name="ControllerMenuTitle">Kontrollermeny</template>
+  <template name="ControllerHelpTitle">Kontrollerknapper</template>
+  <template name="ControllerDpad">Retningsknapper</template>
+  <template name="ControllerButtonCross">Kryss</template>
+  <template name="ControllerButtonCircle">Sirkel</template>
+  <template name="ControllerButtonSquare">Firkant</template>
+  <template name="ControllerButtonTriangle">Trekant</template>
+  <template name="ControllerHelpMove">Gå nord, sør, vest eller øst</template>
+  <template name="ControllerHelpMoveVertical">Gå opp, ned, ut eller inn</template>
+  <template name="ControllerHelpChoices">Forrige eller neste lenke eller knapp</template>
+  <template name="ControllerHelpUse">Bruk den valgte lenken eller knappen</template>
+  <template name="ControllerHelpCancel">Lukk en meny, eller avbryt</template>
+  <template name="ControllerHelpLook">Se deg rundt</template>
+  <template name="ControllerHelpInventory">Utstyr</template>
+  <template name="ControllerHelpWait">Vent</template>
+  <template name="ControllerHelpReadAgain">Les opp den siste teksten igjen</template>
+  <template name="ControllerHelpMenu">Åpne kontrollermenyen</template>
+  <template name="ControllerDpadCorner">To piler på retningsknappene</template>
+  <template name="ControllerHelpMoveDiagonal">Gå nordøst, nordvest, sørøst eller sørvest</template>
+  <template name="ControllerNoExit">Ingen utgang: [direction].</template>
+  <template name="SaveRefused">Du kan ikke lagre akkurat nå.</template>
 
   <!-- Editor-specific templates - should eventually be moved to e.g. EditorEnglish.aslx -->
   <!-- NOTE: To add a language-specific object type, fill in the template like this: -->

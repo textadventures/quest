@@ -2927,12 +2927,15 @@ function describeSave(save) {
 }
 
 // Saves made before saves could be unnamed were given a "Saved game — <date and time>" name.
-// Those are shown like unnamed saves, since the date is shown anyway.
+// Those are shown like unnamed saves, since the date is shown anyway. The name is in English if the
+// save was made before the game's language translated it.
 function isDefaultSaveLabel(name) {
     if (!name) return false;
-    const template = WebPlayer.chromeStrings?.SavedGameDefaultLabel ?? 'Saved game — [timestamp]';
-    const [before, after = ''] = template.split('[timestamp]');
-    return name.startsWith(before) && name.endsWith(after) && name.length > before.length + after.length;
+    const english = 'Saved game — [timestamp]';
+    return [WebPlayer.chromeStrings?.SavedGameDefaultLabel ?? english, english].some(template => {
+        const [before, after = ''] = template.split('[timestamp]');
+        return name.startsWith(before) && name.endsWith(after) && name.length > before.length + after.length;
+    });
 }
 
 // "Today, 12:57", "Yesterday, 21:14", or the date and time for anything older.

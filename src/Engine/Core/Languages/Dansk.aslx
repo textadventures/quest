@@ -234,6 +234,13 @@
   <dynamictemplate name="DefaultPush">"Du kan ikke skubbe " + object.article + "."</dynamictemplate>
   <verbtemplate name="read">læs</verbtemplate>
   <dynamictemplate name="DefaultRead">"Du kan ikke læse " + object.article + "."</dynamictemplate>
+  <verbtemplate name="lookin">kig i</verbtemplate>
+  <verbtemplate name="lookin">kig ind i</verbtemplate>
+  <verbtemplate name="lookin">se i</verbtemplate>
+  <verbtemplate name="lookin">se ind i</verbtemplate>
+  <dynamictemplate name="DefaultLookIn">"Du kan ikke kigge ind i " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="LookInClosed">"Du skal åbne " + object.article + " først."</dynamictemplate>
+  <dynamictemplate name="LookInEmpty">"Der er ikke noget indeni."</dynamictemplate>
   <verbtemplate name="search">led i</verbtemplate>
   <dynamictemplate name="DefaultSearch">"Du kan ikke finde " + object.article + "."</dynamictemplate>
   <verbtemplate name="show">vis</verbtemplate>
@@ -328,9 +335,9 @@
   <template templatetype="command" name="save">^gem$</template>
   <dynamictemplate name="DefaultTellTo">CapFirst(object.gender) + " gør ingenting."</dynamictemplate>
 
-  <template templatetype="command" name="transcript_on_cmd">^scriptet$</template>
-  <template templatetype="command" name="transcript_off_cmd">^scriptet off$</template>
-  <template templatetype="command" name="view_transcript_cmd">^(se |vis |)(scriptet)$</template>
+  <template templatetype="command" name="transcript_on_cmd">^scriptet$|^udskrift$</template>
+  <template templatetype="command" name="transcript_off_cmd">^scriptet off$|^udskrift fra$</template>
+  <template templatetype="command" name="view_transcript_cmd">^(se |vis |)(scriptet|udskrift|udskriften)$</template>
   <template templatetype="command" name="version_cmd">^(version|info|om)$</template>
 
   <dynamictemplate name="WearSuccessful">"Du tager " + object.article + " på."</dynamictemplate>
@@ -356,6 +363,97 @@
 <b>- Grej:</b>  Se hvad du bærer på ved at skrive I, INV eller INVENTORY eller se på panelet foroven til højre.<br/>
 <b>- Bevægelse:</b>  Tryk på kompasknapperne foroven til højre eller skriv GÅ MOD NORD, GÅ NORD, NORD eller N<br/>
 <b>- Genveje:</b>  Tryk på pil op eller pil ned tasterne for at vise de kommandoer du allerede har skrevet tidligere. X kan bruges som genvej til SE PÅ...]]></template>
+
+  <!-- The player's own text: transcripts, saving and loading, the map and game controllers. Keep words in
+       [square brackets] as they are. -->
+  <template name="WantRestartGame">Er du sikker på, at du vil starte spillet forfra?</template>
+  <template name="NotAllowedToExit">Du kan ikke gå nogen steder lige nu.</template>
+  <template name="NoTranscriptFeature">Dette spil har ingen udskriftsfunktion.</template>
+  <template name="TranscriptAlreadyEnabled">Udskriften er allerede slået til.</template>
+  <template name="TranscriptDisabled">Slut på udskriften.</template>
+  <template name="TranscriptAlreadyDisabled">Udskriften er allerede slået fra.</template>
+  <template name="TranscriptEnterFilename">Skriv et navn til udskriften.</template>
+  <dynamictemplate name="TranscriptEnabledMessage"><![CDATA["<hr/>Start på udskrift af:<br/><b>TITEL: </b>" + game.gamename + "<br/><b>FORFATTER: </b>" + game.author + "<br/><b>VERSION: </b>" + game.version + (HasInt(game, "versioncode") ? (" (" + game.versioncode + ")") : "") + "<br/><b>IFID: </b>" + game.gameid]]></dynamictemplate>
+  <template name="TranscriptOffAllCaps">UDSKRIFT FRA</template>
+  <template name="TranscriptViewerMessage">Dine udskrifter gemmes på denne enhed. Du kan se, downloade eller slette dem her:</template>
+  <template name="TranscriptViewerLinkText">Dine udskrifter</template>
+  <template name="Noted">Noteret.</template>
+  <template name="PageDialogueChooseOption">Vælg en af mulighederne ovenfor.</template>
+  <template name="SaveLoadTitle">Gem / Indlæs</template>
+  <template name="ContinueYourGamePrompt">Vil du fortsætte dit spil?</template>
+  <template name="StartFromBeginning">Start fra begyndelsen</template>
+  <template name="SavedGamesHeading">Gemte spil</template>
+  <template name="NoSavedGamesYet">Ingen gemte spil endnu.</template>
+  <template name="SavingNotAvailable">Du kan ikke gemme her, fordi browseren blokerer for lagring (for eksempel i et privat vindue). Du kan stadig gemme til en fil og indlæse fra en fil.</template>
+  <template name="SaveFailed">Spillet kunne ikke gemmes.</template>
+  <template name="SavingOff">Du kan ikke gemme her.</template>
+  <template name="DeleteSave">Slet</template>
+  <template name="SaveNameOptional">Navn (valgfrit)</template>
+  <template name="SaveButton">Gem</template>
+  <template name="SaveToFile">Gem til fil</template>
+  <template name="LoadFromFile">Indlæs fra fil</template>
+  <template name="CopyBugReport">Kopiér til en fejlrapport</template>
+  <template name="BugReportCopied">Kopieret. Indsæt det i din fejlrapport.</template>
+  <template name="BugReportCopyFailed">Kopiér dette ind i din fejlrapport:</template>
+  <template name="UnnamedSave">dette gemte spil</template>
+  <template name="SaveWrongGame">Dette gemte spil hører til et andet spil — åbn først det spil, og prøv så igen.</template>
+  <template name="CloseDialog">Luk</template>
+  <template name="SavingBusy">Gemmer…</template>
+  <template name="RestartingBusy">Starter forfra…</template>
+  <template name="DeleteSaveConfirm">Slet »[name]«? Det kan ikke fortrydes.</template>
+  <template name="SavedGameDefaultLabel">Gemt spil — [timestamp]</template>
+  <template name="ContinueGame">Fortsæt</template>
+  <template name="OtherSaves">Andre gemte spil</template>
+  <template name="LoadSave">Indlæs</template>
+  <template name="SaveOptions">Indstillinger for »[name]«</template>
+  <template name="OverwriteSave">Overskriv</template>
+  <template name="RenameSave">Omdøb</template>
+  <template name="RenameSaveLabel">Nyt navn</template>
+  <template name="StartAgain">Start forfra</template>
+  <template name="SavedToday">I dag, [time]</template>
+  <template name="SavedYesterday">I går, [time]</template>
+  <template name="SavedGameTitle">Gemt spil</template>
+  <template name="LoadSaveConfirm">Indlæs »[name]«? Du mister alt, hvad du har lavet, siden du sidst gemte.</template>
+  <template name="StartAgainConfirm">Start forfra? Du mister alt, hvad du har lavet, siden du sidst gemte.</template>
+  <template name="OverwriteSaveConfirm">Overskriv »[name]«?</template>
+  <template name="CancelButton">Annuller</template>
+  <template name="CommandInputLabel">Skriv din kommando</template>
+  <template name="ShowPanesButton">Vis paneler</template>
+  <template name="MapLabel">Kort</template>
+  <template name="ColourSchemeButton">Lyst eller mørkt</template>
+  <template name="ColourSchemeSystem">Som min enhed</template>
+  <template name="ColourSchemeLight">Lyst</template>
+  <template name="ColourSchemeDark">Mørkt</template>
+  <template name="MapZoomIn">Zoom ind</template>
+  <template name="MapZoomOut">Zoom ud</template>
+  <template name="MoreBelowButton">Mere nedenfor</template>
+  <template name="YouTubeVideoTitle">YouTube-video</template>
+  <template name="VimeoVideoTitle">Vimeo-video</template>
+  <template name="GameSaved">Spillet er gemt.</template>
+  <template name="ControllerConnected">Controller tilsluttet. Tryk på [button] for at åbne controllermenuen.</template>
+  <template name="ControllerDisconnected">Controller frakoblet.</template>
+  <template name="ControllerNotRecognised">Controller tilsluttet, men dens knapper genkendes ikke.</template>
+  <template name="ControllerMenuTitle">Controllermenu</template>
+  <template name="ControllerHelpTitle">Controllerknapper</template>
+  <template name="ControllerDpad">D-pad</template>
+  <template name="ControllerButtonCross">Kryds</template>
+  <template name="ControllerButtonCircle">Cirkel</template>
+  <template name="ControllerButtonSquare">Firkant</template>
+  <template name="ControllerButtonTriangle">Trekant</template>
+  <template name="ControllerHelpMove">Gå mod nord, syd, vest eller øst</template>
+  <template name="ControllerHelpMoveVertical">Gå op, ned, ud eller ind</template>
+  <template name="ControllerHelpChoices">Forrige eller næste link eller knap</template>
+  <template name="ControllerHelpUse">Brug det valgte link eller den valgte knap</template>
+  <template name="ControllerHelpCancel">Luk en menu, eller annuller</template>
+  <template name="ControllerHelpLook">Se dig omkring</template>
+  <template name="ControllerHelpInventory">Grej</template>
+  <template name="ControllerHelpWait">Vent</template>
+  <template name="ControllerHelpReadAgain">Læs den seneste tekst op igen</template>
+  <template name="ControllerHelpMenu">Åbn controllermenuen</template>
+  <template name="ControllerDpadCorner">To pile på D-pad'en</template>
+  <template name="ControllerHelpMoveDiagonal">Gå mod nordøst, nordvest, sydøst eller sydvest</template>
+  <template name="ControllerNoExit">Ingen udgang: [direction].</template>
+  <template name="SaveRefused">Du kan ikke gemme lige nu.</template>
 
   <!-- Editor-specific templates - should eventually be moved to e.g. EditorEnglish.aslx -->
   <template name="LanguageSpecificObjectTypes"></template>

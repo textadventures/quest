@@ -83,10 +83,18 @@ public class ChromeStringsTests
     }
 
     [TestMethod]
-    public async Task TestLanguageWithoutChromeTemplatesFallsBackToEnglish()
+    public async Task TestFrenchChrome()
     {
-        // Francais.aslx translates Core's own templates, such as CompassLabel, but not the chrome's.
         var resolved = ChromeStrings.Resolve(await LoadGame("Francais.aslx"));
+        Assert.AreEqual("Compas", resolved["CompassLabel"]);
+        Assert.AreEqual("Partie sauvegardée.", resolved["GameSaved"]);
+    }
+
+    // As in a game published before its language's library translated the chrome
+    [TestMethod]
+    public void TestLanguageWithoutChromeTemplatesFallsBackToEnglish()
+    {
+        var resolved = ChromeStrings.ResolveTemplates(key => key == "CompassLabel" ? "Compas" : null);
         Assert.AreEqual("Compas", resolved["CompassLabel"]);
         Assert.AreEqual("Game saved.", resolved["GameSaved"]);
     }
