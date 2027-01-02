@@ -1,3 +1,5 @@
+using System.Text;
+using QuestViva.Common;
 using Shouldly;
 
 namespace QuestViva.EngineTests;
@@ -56,6 +58,39 @@ public class GiveTests
         var driver = await LoadAsync();
 
         (await ReplyAsync(driver, "give rose to susan")).ShouldBe(["Susan looks at the red rose."]);
+    }
+
+    // As with DROP and PUT, any match among carried objects beats an exact match elsewhere
+    [TestMethod]
+    public async Task PartOfACarriedObjectsNameBeatsAnExactMatchNotCarried()
+    {
+        var driver = await LoadAsync();
+        await driver.SendCommandAsync("take daisy bush");
+
+        (await ReplyAsync(driver, "give daisy to susan")).ShouldBe(["Susan looks at the daisy bush."]);
+    }
+
+    [TestMethod]
+    public async Task MeIsThePlayerNotSomeoneWhoseNameStartsWithMe()
+    {
+        var driver = await LoadAsync();
+
+        (await ReplyAsync(driver, "give letter to me")).ShouldBe(["You do not want it."]);
+    }
+
+    // "testgive" calls HandleGiveTo itself, as the wording of GIVE is different in each language
+    [TestMethod]
+    [DataRow("Norsk", "flowers", "Du har dem ikke.")]
+    // The ending of "aperto" comes from the object's gender, which the jar doesn't have
+    [DataRow("Italiano", "marble", "Non e' apert.")]
+    [DataRow("Nederlands", "note", "Je draagt het niet.")]
+    [DataRow("Russian", "flowers", "У тебя пока их нет.")]
+    public async Task RefusalsInOtherLanguages(string language, string objectName, string expected)
+    {
+        var game = (await File.ReadAllTextAsync("givetest.aslx")).Replace("English.aslx", $"{language}.aslx");
+        var driver = await GameDriver.LoadAsync(new GameData(Encoding.UTF8.GetBytes(game), "givetest.aslx"));
+
+        (await ReplyAsync(driver, $"testgive {objectName}")).ShouldBe([expected]);
     }
 
     [TestMethod]

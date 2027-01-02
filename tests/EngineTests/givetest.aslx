@@ -2,6 +2,10 @@
   <include ref="English.aslx" />
   <include ref="Core.aslx" />
   <game name="givetest" />
+  <command name="testgive">
+    <pattern>testgive #text#</pattern>
+    <script>HandleGiveTo (GetObject(text), Susan)</script>
+  </command>
   <object name="room">
     <object name="player">
       <inherit name="defaultplayer" />
@@ -32,6 +36,15 @@
       <giveto type="scriptdictionary">
         <item key="Susan">msg ("Susan reads the note.")</item>
       </giveto>
+    </object>
+    <object name="bush">
+      <alias>daisy bush</alias>
+      <take />
+    </object>
+    <object name="daisy" />
+    <object name="Merlin">
+      <inherit name="namedmale" />
+      <give>Merlin takes it.</give>
     </object>
     <object name="Bob">
       <inherit name="namedmale" />

@@ -63,8 +63,7 @@
   <template name="Open">Apri</template>
   <template name="Close">Chiudi</template>
   <!-- riga sotto, da vedere -->
-  <dynamictemplate name="ObjectNotOpen">"Non " + Conjugate(object, "essere") + " apert"
-  GetSuffix (object) + "."</dynamictemplate>
+  <dynamictemplate name="ObjectNotOpen">"Non " + Conjugate(object, "essere") + " apert" + GetSuffix(object) + "."</dynamictemplate>
 
   <template name="NeutralGender">Esso</template>
   <template name="MaleGender">lui</template>

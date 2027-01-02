@@ -704,6 +704,12 @@
 
   <command name="give" pattern="[give]">
     <scope>object1=inventory|object2=all</scope>
+    <changecommandscope type="script">
+      // The "all" scope leaves out the player, so without this "me" could mean someone called Merlin
+      if (variable = "object2") {
+        list add (items, game.pov)
+      }
+    </changecommandscope>
     <script>
       HandleGiveTo (object1, object2)
     </script>
