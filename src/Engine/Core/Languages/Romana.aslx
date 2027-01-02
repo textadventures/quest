@@ -17,7 +17,7 @@
   <template name="GoListHeader">Poți merge spre</template>
   <template name="And">și</template>
   <template name="Or">sau</template>
-  <template name="NothingToUndo">Nimic de făcut!</template>
+  <template name="NothingToUndo">Nimic de anulat!</template>
   <template name="NotCarryingAnything">Nu ai nimic la tine.</template>
   <template name="CarryingListHeader">Ai la tine</template>
   <dynamictemplate name="DropSuccessful">CapFirst(object.article) + " lași jos."</dynamictemplate>
@@ -41,6 +41,7 @@
   <template name="Open">Deschizi</template>
   <template name="Close">Închizi</template>
   <template name="Eat">Mănânci</template>
+  <template name="Wear">Îmbraci</template>
   <dynamictemplate name="ObjectNotOpen">"Nu " + Conjugate(object, "este") + " " + Deschis(object) + "."</dynamictemplate>
   <template name="NeutralGender">el</template>
   <template name="MaleGender">el</template>
@@ -72,9 +73,9 @@
   <template name="ContainerContentsPrefix">ce conține</template>
   <template name="SurfaceContentsPrefix">pe care vezi</template>
   <dynamictemplate name="ObjectContains">WriteVerb(object, "contine")</dynamictemplate>
-  <dynamictemplate name="ContainerFull">WriteVerb(object, "este") + Plin(object) + "."</dynamictemplate>
+  <dynamictemplate name="ContainerFull">WriteVerb(object, "este") + " " + Plin(object) + "."</dynamictemplate>
   <dynamictemplate name="DisambiguateMenu">"Alege la care '" + text + "' te referi:"</dynamictemplate>
-  <dynamictemplate name="UndoTurn">"Undo: " + text</dynamictemplate>
+  <dynamictemplate name="UndoTurn">"Anulat: " + text</dynamictemplate>
   <template name="LockedExit">Drumul acesta este blocat.</template>
   <dynamictemplate name="DefaultAsk">CapFirst(object.gender) + " nu " + Conjugate(object, "raspunde") + " nimic."</dynamictemplate>
   <dynamictemplate name="DefaultTell">CapFirst(object.gender) + " nu " + Conjugate(object, "raspunde") + " nimic."</dynamictemplate>
@@ -85,8 +86,8 @@
   <dynamictemplate name="AlreadyLocked">WriteVerb(object, "este") + " deja " + Incuiat(object) + "."</dynamictemplate>
   <dynamictemplate name="AlreadyUnlocked">WriteVerb(object, "este") + " deja " + Descuiat(object) + "."</dynamictemplate>
   <dynamictemplate name="CannotLockOpen">"Nu poți să " + object.article + " încui pentru că " + LCase(WriteVerb(object, "este")) + " " + Deschis(object) + "."</dynamictemplate>
-  <dynamictemplate name="AlreadySwitchedOn">CapFirst(Conjugate(object, "este")) + " deja " + Pornit(object) + "."</dynamictemplate>"
-  <dynamictemplate name="AlreadySwitchedOff">CapFirst(Conjugate(object, "este")) + " deja " + Oprit(object) + "."</dynamictemplate>"
+  <dynamictemplate name="AlreadySwitchedOn">CapFirst(Conjugate(object, "este")) + " deja " + Pornit(object) + "."</dynamictemplate>
+  <dynamictemplate name="AlreadySwitchedOff">CapFirst(Conjugate(object, "este")) + " deja " + Oprit(object) + "."</dynamictemplate>
   <dynamictemplate name="SwitchedOn">CapFirst(object.article) + " pornești."</dynamictemplate>
   <dynamictemplate name="SwitchedOff">CapFirst(object.article) + " oprești."</dynamictemplate>
   <dynamictemplate name="Eaten">CapFirst(object.article) + " mănânci."</dynamictemplate>
@@ -146,9 +147,9 @@
   <template name="TypeHereLabel">Scrie aici...</template>
   <template name="ContinueLabel">Continuă...</template>
 
-  <template templatetype="command" name="go"><![CDATA[^mergi spre (?<exit>.*)$|^go (?<exit>.*)$|^(?<exit>nord|est|sud|vest|nord-est|nord-vest|sud-est|sud-vest|înăuntru|afară|sus|jos|n|e|s|v|ne|nv|se|sv)$]]></template>
-  <template templatetype="command" name="lookdir"><![CDATA[^te uiți spre (?<exit>.*)$|^(?<exit>nord|est|sud|vest|nord-est|nord-vest|sud-est|sud-vest|înăuntru|afară|sus|jos|n|e|s|v|ne|nv|se|sv)$]]></template>
-  <template templatetype="command" name="look">^l$|^te uiți spre$</template>
+  <template templatetype="command" name="go"><![CDATA[^mergi spre (?<exit>.*)$|^go (?<exit>.*)$|^(?<exit>nord|est|sud|vest|nord-est|nord-vest|sud-est|sud-vest|în|afară din|înăuntru|afară|sus|jos|n|e|s|v|ne|nv|se|sv)$]]></template>
+  <template templatetype="command" name="lookdir"><![CDATA[^te uiți spre (?<exit>.*)$|^te uiți (?<exit>nord|est|sud|vest|nord-est|nord-vest|sud-est|sud-vest|în|afară din|înăuntru|afară|sus|jos|n|e|s|v|ne|nv|se|sv)$]]></template>
+  <template templatetype="command" name="look">^l$|^te uiți$</template>
   <verbtemplate name="lookat">examinezi</verbtemplate>
   <verbtemplate name="lookat">x</verbtemplate>
   <verbtemplate name="take">iei</verbtemplate>
@@ -179,15 +180,16 @@
   <dynamictemplate name="DefaultEat">"Nu poți să " + object.article + " mănânci."</dynamictemplate>
   <verbtemplate name="givesingle">dai</verbtemplate>
   <template templatetype="command" name="give"><![CDATA[^dai (?<object1>.*) lui (?<object2>.*)$]]></template>
-  <dynamictemplate name="DefaultGive">CapFirst(object.gender) + " nu " + object2.article + " " + Conjugate(object, "vrea") + "."</dynamictemplate>
+  <dynamictemplate name="DefaultGive">CapFirst(object1.gender) + " nu " + object2.article + " " + Conjugate(object1, "vrea") + "."</dynamictemplate>
   <verbtemplate name="hit">lovești</verbtemplate>
   <dynamictemplate name="DefaultHit">"Nu poți să " + object.article + " lovești."</dynamictemplate>
   <verbtemplate name="kill">omori</verbtemplate>
   <dynamictemplate name="DefaultKill">"Nu poți să " + object.article + " omori."</dynamictemplate>
   <verbtemplate name="kiss">săruți</verbtemplate>
   <dynamictemplate name="DefaultKiss">"Nu poți să " + object.article + " săruți."</dynamictemplate>
+  <verbtemplate name="knock">bați la</verbtemplate>
   <verbtemplate name="knock">knock</verbtemplate>
-  <dynamictemplate name="DefaultKnock">"You can't knock " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="DefaultKnock">"Nu poți să bați la " + object.gender + "."</dynamictemplate>
   <verbtemplate name="lick">lingi</verbtemplate>
   <dynamictemplate name="DefaultLick">"Nu poți să " + object.article + " lingi."</dynamictemplate>
   <verbtemplate name="lie">te culci pe</verbtemplate>
@@ -270,25 +272,25 @@
   <template name="EditorVerbDefaultExpression">"Nu poți să faci asta."</template>
 
   <type name="maleobject">
-    <displayverbs type="list">[LookAt];[Take]</displayverbs>
+    <displayverbs type="simplestringlist">[LookAt];[Take]</displayverbs>
     <gender>[MaleGender]</gender>
     <article>[MaleArticle]</article>
   </type>
 
   <type name="femaleobject">
-    <displayverbs type="list">[LookAt];[Take]</displayverbs>
+    <displayverbs type="simplestringlist">[LookAt];[Take]</displayverbs>
     <gender>[FemaleGender]</gender>
     <article>[FemaleArticle]</article>
   </type>
 
   <type name="maleobjectplural">
-    <displayverbs type="list">[LookAt];[Take]</displayverbs>
+    <displayverbs type="simplestringlist">[LookAt];[Take]</displayverbs>
     <gender>[MalePluralGender]</gender>
     <article>[MalePluralArticle]</article>
   </type>
 
   <type name="femaleobjectplural">
-    <displayverbs type="list">[LookAt];[Take]</displayverbs>
+    <displayverbs type="simplestringlist">[LookAt];[Take]</displayverbs>
     <gender>[FemalePluralGender]</gender>
     <article>[FemalePluralArticle]</article>
   </type>
@@ -683,6 +685,10 @@
             return ("miroase")
           }
         }
+      }
+
+      default {
+        return (verb)
       }
     }
   </function>

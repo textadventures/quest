@@ -8,31 +8,31 @@
   <template name="DefaultObjectDescription">Ekkert óvenjulegt þarna.</template>
   <template name="DefaultSelfDescription">Flottur!</template>
   <dynamictemplate name="TakeSuccessful">"Þú tekur " + object.article + "."</dynamictemplate>
-  <dynamictemplate name="TakeUnsuccessful">"Þú getur ekki tekið" + object.article + "."</dynamictemplate>
+  <dynamictemplate name="TakeUnsuccessful">"Þú getur ekki tekið " + object.article + "."</dynamictemplate>
   <dynamictemplate name="FullInventory">WriteVerb(object, "er") + " of þungur."</dynamictemplate>
   <dynamictemplate name="MaxObjectsInInventory">"Þú getur ekki borið fleiri hluti."</dynamictemplate>
-  <dynamictemplate name="MaxObjectsInContainer">"Þú getur ekki sett meiri hluti í" + object.article + "."</dynamictemplate>
+  <dynamictemplate name="MaxObjectsInContainer">"Þú getur ekki sett meiri hluti í " + object.article + "."</dynamictemplate>
   <template name="SeeListHeader">Þú sérð</template>
   <template name="GoListHeader">Þú getur farið</template>
-  <template name="and">og</template>
-  <template name="or">eða</template>
-  <template name="NothingToUndo">Nothing to undo!</template>
+  <template name="And">og</template>
+  <template name="Or">eða</template>
+  <template name="NothingToUndo">Ekkert til að afturkalla!</template>
   <template name="NotCarryingAnything">Þú ert ekki með neitt.</template>
   <template name="CarryingListHeader">Þú ert með</template>
-  <dynamictemplate name="DropSuccessful">"Þú hendir" + object.article + "frá þér."</dynamictemplate>
+  <dynamictemplate name="DropSuccessful">"Þú hendir " + object.article + " frá þér."</dynamictemplate>
   <dynamictemplate name="DropUnsuccessful">"Þú getur ekki losað þig við " + object.article + "."</dynamictemplate>
   <dynamictemplate name="AlreadyTaken">"Þú ert þegar með " + object.article + "."</dynamictemplate>
   <dynamictemplate name="NotCarrying">"Þú hefur ekki " + object.article + "."</dynamictemplate>
-  <dynamictemplate name="CantUse">"Þú getur ekki notað " + object.article + "á þennan hátt."</dynamictemplate>
-  <dynamictemplate name="CantGive">"You can't give " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="CantUse">"Þú getur ekki notað " + object.article + " á þennan hátt."</dynamictemplate>
+  <dynamictemplate name="CantGive">"Þú getur ekki gefið " + object.article + "."</dynamictemplate>
   <dynamictemplate name="DefaultSpeakTo">WriteVerb(object, "sagði") + " ekkert."</dynamictemplate>
-  <template name="UnrecognisedCommand"></template>
+  <template name="UnrecognisedCommand">Ég skil ekki þessa skipun.</template>
   <template name="YouAreIn">Þú ert í</template>
   <template name="LookAt">Skoða</template>
   <template name="Take">Taka</template>
   <template name="SpeakTo">Tala við</template>
   <template name="Use">Nota</template>
-  <template name="Drop">setja niður</template>
+  <template name="Drop">Setja niður</template>
   <template name="GoTo">Fara til</template>
   <template name="Go">Fara</template>
   <template name="SwitchOn">Kveikja á</template>
@@ -40,7 +40,8 @@
   <template name="Open">Opna</template>
   <template name="Close">Loka</template>
   <template name="Eat">Borða</template>
-  <dynamictemplate name="ObjectNotOpen">CapFirst(GetDisplayAlias(object)) + " " + Conjugate(object, "be") + " not open."</dynamictemplate>
+  <template name="Wear">Klæðast</template>
+  <dynamictemplate name="ObjectNotOpen">CapFirst(GetDisplayAlias(object)) + " er ekki opinn."</dynamictemplate>
   <template name="NeutralGender">það</template>
   <template name="MaleGender">hann</template>
   <template name="FemaleGender">hún</template>
@@ -50,10 +51,10 @@
   <template name="FemalePluralGender">þær</template>
   <template name="NeutralArticle">það</template>
   <template name="MaleArticle">hann</template>
-  <template name="FemaleArticle">hún</template>
+  <template name="FemaleArticle">hana</template>
   <template name="SelfArticle">þú sjálfur</template>
   <template name="NeutralPluralArticle">þau</template>
-  <template name="MalePluralArticle">þeir</template>
+  <template name="MalePluralArticle">þá</template>
   <template name="FemalePluralArticle">þær</template>
   <template name="SelfAlias">Ég</template>
   <template name="SelfAlt">þú sjálfur; þú</template>
@@ -61,9 +62,9 @@
   <template name="ParserIgnorePrefixes">; a; an</template>
   <dynamictemplate name="AlreadyOpen">WriteVerb(object, "er") + " þegar opinn."</dynamictemplate>
   <dynamictemplate name="AlreadyClosed">WriteVerb(object, "er") + " þegar lokaður."</dynamictemplate>
-  <dynamictemplate name="CantOpen">"Þú getur ekki opnað  " + object.article + "."</dynamictemplate>
-  <dynamictemplate name="CantClose">"Ekki er hægt að loka" + object.article + "."</dynamictemplate>
-  <dynamictemplate name="OpenSuccessful">"Þú opnar" + object.article + "."</dynamictemplate>
+  <dynamictemplate name="CantOpen">"Þú getur ekki opnað " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="CantClose">"Ekki er hægt að loka " + object.article + "."</dynamictemplate>
+  <dynamictemplate name="OpenSuccessful">"Þú opnar " + object.article + "."</dynamictemplate>
   <dynamictemplate name="CloseSuccessful">"Þú lokar " + object.article + "."</dynamictemplate>
   <template name="CannotDoThat">Þú getur ekki gert þetta.</template>
   <dynamictemplate name="AlreadyThere">WriteVerb(object, "er") + " þegar hérna."</dynamictemplate>
@@ -73,7 +74,7 @@
   <dynamictemplate name="ObjectContains">WriteVerb(object, "inniheldur")</dynamictemplate>
   <dynamictemplate name="ContainerFull">WriteVerb(object, "er") + " troðfullur."</dynamictemplate>
   <dynamictemplate name="DisambiguateMenu">"Vinsamlegast veldu hvaða '" + text + "' þú meinar:"</dynamictemplate>
-  <dynamictemplate name="UndoTurn">"Undo: " + text</dynamictemplate>
+  <dynamictemplate name="UndoTurn">"Afturkallað: " + text</dynamictemplate>
   <template name="LockedExit">Lokað!.</template>
   <dynamictemplate name="DefaultAsk">WriteVerb(object, "svaraði") + " ekki."</dynamictemplate>
   <dynamictemplate name="DefaultTell">WriteVerb(object, "svaraði") + " ekki."</dynamictemplate>
@@ -84,8 +85,8 @@
   <dynamictemplate name="AlreadyLocked">WriteVerb(object, "er") + " þegar lokaður."</dynamictemplate>
   <dynamictemplate name="AlreadyUnlocked">WriteVerb(object, "er") + " þegar ólæstur."</dynamictemplate>
   <dynamictemplate name="CannotLockOpen">"þú getur ekki læst " + object.article + " þegar " + object.gender + " " + Conjugate(object, "er") + " opinn."</dynamictemplate>
-  <dynamictemplate name="AlreadySwitchedOn">WriteVerb(object, "er") + " þegar í gangi."</dynamictemplate>"
-  <dynamictemplate name="AlreadySwitchedOff">WriteVerb(object, "er") + " ekki í gangi nú þegar."</dynamictemplate>"
+  <dynamictemplate name="AlreadySwitchedOn">WriteVerb(object, "er") + " þegar í gangi."</dynamictemplate>
+  <dynamictemplate name="AlreadySwitchedOff">WriteVerb(object, "er") + " ekki í gangi nú þegar."</dynamictemplate>
   <dynamictemplate name="SwitchedOn">"Þú kveikir á " + object.article + "."</dynamictemplate>
   <dynamictemplate name="SwitchedOff">"þú slekkur á " + object.article + "."</dynamictemplate>
   <dynamictemplate name="Eaten">"Þú borðar " + object.article + "."</dynamictemplate>
@@ -124,7 +125,7 @@
   <template name="CompassNWShort">nv</template>
   <template name="CompassNShort">n</template>
   <template name="CompassNEShort">na</template>
-  <template name="CompassWShort">w</template>
+  <template name="CompassWShort">v</template>
   <template name="CompassEShort">a</template>
   <template name="CompassSWShort">sv</template>
   <template name="CompassSShort">s</template>
@@ -147,9 +148,9 @@
   <template name="TypeHereLabel">Skrifaðu hér...</template>
   <template name="ContinueLabel">...</template>
 
-  <template templatetype="command" name="fara"><![CDATA[^go to (?<exit>.*)$|^go (?<exit>.*)$|^(?<exit>norður|austur|suður|vestur|norðaustur|norðvestur|suðaustur|suðurvestur|inn í|út úr|upp|niður|n|a|s|v|na|nv|sa|sv|ú|í|u|ni)$]]></template>
-  <template templatetype="command" name="horfa í"><![CDATA[^look (?<exit>norður|austur|suður|vestur|norðaustur|norðvestur|suðaustur|suðurvastur|út úr|upp|niður|n|a|s|v|na|nv|sa|sv|ú|í|u|ni)$]]></template>
-  <template templatetype="command" name="horfa">^look$|^l$</template>
+  <template templatetype="command" name="go"><![CDATA[^fara til (?<exit>.*)$|^fara (?<exit>.*)$|^go to (?<exit>.*)$|^go (?<exit>.*)$|^(?<exit>norður|austur|suður|vestur|norðaustur|norðvestur|suðaustur|suðvestur|inn í|út úr|upp|niður|n|a|s|v|na|nv|sa|sv|ú|í|u|ni)$]]></template>
+  <template templatetype="command" name="lookdir"><![CDATA[^(horfa|look) (?<exit>norður|austur|suður|vestur|norðaustur|norðvestur|suðaustur|suðvestur|inn í|út úr|upp|niður|n|a|s|v|na|nv|sa|sv|ú|í|u|ni)$]]></template>
+  <template templatetype="command" name="look">^horfa$|^look$|^l$</template>
   <verbtemplate name="lookat">horfa á</verbtemplate>
   <verbtemplate name="lookat">sk</verbtemplate>
   <verbtemplate name="lookat">skoða</verbtemplate>
@@ -159,8 +160,9 @@
   <verbtemplate name="take">grípa</verbtemplate>
   <verbtemplate name="take">taka upp</verbtemplate>
   <template templatetype="command" name="undo">^undo$</template>
-  <template templatetype="command" name="hlutaskrá">^i$|^inv$|^inventory$</template>
+  <template templatetype="command" name="inventory">^hlutaskrá$|^i$|^inv$|^inventory$</template>
   <template templatetype="command" name="quit">^quit$</template>
+  <verbtemplate name="drop">setja niður</verbtemplate>
   <verbtemplate name="drop">fleygja</verbtemplate>
   <verbtemplate name="use">nota</verbtemplate>
   <verbtemplate name="speakto">tala við</verbtemplate>
@@ -171,10 +173,10 @@
   <verbtemplate name="close">loka</verbtemplate>
   <verbtemplate name="close">ljúka</verbtemplate>
   <verbtemplate name="close">skella</verbtemplate>
-  <template templatetype="command" name="setja í"><![CDATA[^setja (?<object1>.*) (í|á) (?<object2>.*)$]]></template>
-  <template templatetype="command" name="taka frá"><![CDATA[^taka (?<object1>.*) (frá|úr|af) (?<object2>.*)$]]></template>
-  <template templatetype="command" name="spyrja"><![CDATA[^spyrja (?<object>.*) um (?<text>.*)$]]></template>
-  <template templatetype="command" name="tell"><![CDATA[^segja (?<object>.*)  (?<text>.*)$]]></template>
+  <template templatetype="command" name="put"><![CDATA[^setja (?<object1>.*) (í|á) (?<object2>.*)$]]></template>
+  <template templatetype="command" name="removefrom"><![CDATA[^taka (?<object1>.*) (frá|úr|af) (?<object2>.*)$]]></template>
+  <template templatetype="command" name="ask"><![CDATA[^spyrja (?<object>.*) um (?<text>.*)$]]></template>
+  <template templatetype="command" name="tell"><![CDATA[^segja (?<object>.*) (frá|um) (?<text>.*)$]]></template>
   <template templatetype="command" name="oops"><![CDATA[^oops (?<text>.*)$]]></template>
 
   <verbtemplate name="buy">kaupa</verbtemplate>
@@ -184,10 +186,10 @@
   <verbtemplate name="drink">drekka</verbtemplate>
   <dynamictemplate name="DefaultDrink">"Þú getur ekki drukkið " + object.article + "."</dynamictemplate>
   <verbtemplate name="eat">borða</verbtemplate>
-  <dynamictemplate name="DefaultEat">""+ object.article + "er ekki ætur."</dynamictemplate>
+  <dynamictemplate name="DefaultEat">CapFirst(object.gender) + " er ekki ætur."</dynamictemplate>
   <verbtemplate name="givesingle">gefa</verbtemplate>
   <template templatetype="command" name="give"><![CDATA[^gefa (?<object1>.*) til (?<object2>.*)$]]></template>
-  <dynamictemplate name="DefaultGive">WriteVerb(object1, "vill") + " ekkert með " + object2.article + "hafa."</dynamictemplate>
+  <dynamictemplate name="DefaultGive">WriteVerb(object1, "vill") + " ekkert með " + object2.article + " hafa."</dynamictemplate>
   <verbtemplate name="hit">ráðast á</verbtemplate>
   <dynamictemplate name="DefaultHit">"Þú getur ekki ráðist á " + object.article + "."</dynamictemplate>
   <verbtemplate name="kill">drepa</verbtemplate>
@@ -197,17 +199,17 @@
   <verbtemplate name="knock">banka</verbtemplate>
   <dynamictemplate name="DefaultKnock">"Þú vilt ekki banka á " + object.article + " af ástæðulausu."</dynamictemplate>
   <verbtemplate name="lick">sleikja</verbtemplate>
-  <dynamictemplate name="DefaultLick">"Því að sleikja" + object.article + "?"</dynamictemplate>
+  <dynamictemplate name="DefaultLick">"Því að sleikja " + object.article + "?"</dynamictemplate>
   <verbtemplate name="lie">liggja á</verbtemplate>
   <verbtemplate name="lie">hvíla á</verbtemplate>
   <verbtemplate name="lie">leggjast niður á</verbtemplate>
-  <dynamictemplate name="DefaultLie">" " + object.article + "er ekki til að liggja á."</dynamictemplate>
+  <dynamictemplate name="DefaultLie">CapFirst(object.gender) + " er ekki til að liggja á."</dynamictemplate>
   <verbtemplate name="listento">hlusta á</verbtemplate>
-  <dynamictemplate name="DefaultListenTo">"Þú hlustar, en frá" + object.article + " heyrist ekki bofs."</dynamictemplate>
+  <dynamictemplate name="DefaultListenTo">"Þú hlustar, en frá " + object.article + " heyrist ekki bofs."</dynamictemplate>
   <verbtemplate name="lock">læsa</verbtemplate>
   <dynamictemplate name="DefaultLock">"Ekki er hægt að læsa " + object.article + ", nema þú kemur fyrir lás sjálfur auðvitað."</dynamictemplate>
   <verbtemplate name="move">hreyfa</verbtemplate>
-  <dynamictemplate name="DefaultMove">"Þú getur ekki hreyft" + object.article + "."</dynamictemplate>
+  <dynamictemplate name="DefaultMove">"Þú getur ekki hreyft " + object.article + "."</dynamictemplate>
   <verbtemplate name="pull">toga</verbtemplate>
   <dynamictemplate name="DefaultPull">"Þú getur ekki togað í " + object.article + "."</dynamictemplate>
   <verbtemplate name="push">ýta</verbtemplate>
@@ -217,7 +219,7 @@
   <verbtemplate name="search">leita</verbtemplate>
   <dynamictemplate name="DefaultSearch">"Ekki er hægt að leita á " + object.article + "."</dynamictemplate>
   <verbtemplate name="show">sína</verbtemplate>
-  <dynamictemplate name="DefaultShow">"Ekki er hægt að sína" + object.article + "."</dynamictemplate>
+  <dynamictemplate name="DefaultShow">"Ekki er hægt að sína " + object.article + "."</dynamictemplate>
   <verbtemplate name="sit">sitja á</verbtemplate>
   <verbtemplate name="sit">sitja ofan á</verbtemplate>
   <dynamictemplate name="DefaultSit">"Þú getur ekki setið á " + object.article + "."</dynamictemplate>
@@ -225,16 +227,16 @@
   <verbtemplate name="smell">lykta</verbtemplate>
   <verbtemplate name="smell">hnusa</verbtemplate>
   <verbtemplate name="smell">sniffa</verbtemplate>
-  <dynamictemplate name="DefaultSmell">"" + object.article + "er lyktarlaus."</dynamictemplate>
+  <dynamictemplate name="DefaultSmell">CapFirst(object.gender) + " er lyktarlaus."</dynamictemplate>
   <verbtemplate name="taste">smakka</verbtemplate>
-  <dynamictemplate name="DefaultTaste">"Þú getur ekki smakkað" + object.article + "."</dynamictemplate>
+  <dynamictemplate name="DefaultTaste">"Þú getur ekki smakkað " + object.article + "."</dynamictemplate>
   <verbtemplate name="throw">henda</verbtemplate>
-  <dynamictemplate name="DefaultThrow">"Ekki er hægt að henda" + object.article + "."</dynamictemplate>
+  <dynamictemplate name="DefaultThrow">"Ekki er hægt að henda " + object.article + "."</dynamictemplate>
   <verbtemplate name="tie">binda</verbtemplate>
   <verbtemplate name="tie">hnýta</verbtemplate>
   <dynamictemplate name="DefaultTie">"Það er ekki hægt að binda " + object.article + "."</dynamictemplate>
   <verbtemplate name="touch">snerta</verbtemplate>
-  <dynamictemplate name="DefaultTouch">"Þú getur ekki snert" + object.article + "."</dynamictemplate>
+  <dynamictemplate name="DefaultTouch">"Þú getur ekki snert " + object.article + "."</dynamictemplate>
   <verbtemplate name="turnon">kveikja á</verbtemplate>
   <verbtemplate name="turnon">kveikja á #object#</verbtemplate>
   <verbtemplate name="turnon">ræsa</verbtemplate>
@@ -246,19 +248,18 @@
   <verbtemplate name="turnoff">drepa á #object#</verbtemplate>
   <dynamictemplate name="DefaultTurnOff">"Þú getur ekki slökkt á " + object.article + "."</dynamictemplate>
   <verbtemplate name="turn">snúa</verbtemplate>
-  <dynamictemplate name="DefaultTurn">"Þú getur ekki snúið" + object.article + "."</dynamictemplate>
+  <dynamictemplate name="DefaultTurn">"Þú getur ekki snúið " + object.article + "."</dynamictemplate>
   <verbtemplate name="unlock">aflæsa</verbtemplate>
   <dynamictemplate name="DefaultUnlock">"Þú getur ekki aflæst " + object.article + "."</dynamictemplate>
   <verbtemplate name="untie">losa</verbtemplate>
-  <dynamictemplate name="DefaultUntie">"Þú getur ekki losað" + object.article + "."</dynamictemplate>
-  <template templatetype="command" name="nota á"><![CDATA[^nota (?<object1>.*) (á|með) (?<object2>.*)$]]></template>
-  <dynamictemplate name="DefaultUseOn">"Það virkar ekki að nota " + object2.article + "svona."</dynamictemplate>
+  <dynamictemplate name="DefaultUntie">"Þú getur ekki losað " + object.article + "."</dynamictemplate>
+  <template templatetype="command" name="useon"><![CDATA[^nota (?<object1>.*) (á|með) (?<object2>.*)$]]></template>
+  <dynamictemplate name="DefaultUseOn">"Það virkar ekki að nota " + object2.article + " svona."</dynamictemplate>
   <verbtemplate name="wear">klæðast</verbtemplate>
   <dynamictemplate name="DefaultWear">"Þú getur ekki klæðst " + object.article + "."</dynamictemplate>
   <template templatetype="command" name="listen">^hlusta$</template>
   <template name="DefaultListen">Þú heyrir ekki mikið.</template>
-  <template templatetype="command" name="jump">^hoppa$</template>
-  <template templatetype="command" name="jump">^stökkva$</template>
+  <template templatetype="command" name="jump">^hoppa$|^stökkva$</template>
   <template name="DefaultJump">Þú stekkur, en ekkert sérstakt gerist.</template>
   <template templatetype="command" name="sitdown">^setjast$|^setjast niður$</template>
   <template name="DefaultSitDown">Afhverju að setjast niður?</template>
@@ -277,26 +278,26 @@
 <b>- Objects:</b>  Prófaður horfa á..., tala við..., taka..., fleygja..., opna..., gefa... skoða..., nota hlut á hlut... sofa...<br/>
 <b>- Inventory:</b>  Skoðaðu hvaða hluti þú hefur með því að skrifa I eða hlutaskrá.<br/>
 <b>- Moving around:</b>  Skrifaðu norður,suður,vestur eða austur ef þú vilt fara í annað herbergi.<br/>
-<b>- Shortcuts:</b>  Til að skrifa aftur það sem þú skrifaðir áður, ýttu á örvatakkana upp eða niður.>]]></template>
+<b>- Shortcuts:</b>  Til að skrifa aftur það sem þú skrifaðir áður, ýttu á örvatakkana upp eða niður.]]></template>
 
   <template name="LanguageSpecificObjectTypes">hvorukyn=Inanimate object (hvorukyn); kvenkyn=Inanimate object (kvenkyn); karlkyn=Inanimate object (karlkyn); </template>
 
   <type name="hvorukyn">
     <gender>það</gender>
-    <article>ið</article>
+    <article>það</article>
   </type>
 
   <type name="kvenkyn">
     <gender>hún</gender>
-    <article>n</article>
+    <article>hana</article>
   </type>
 
   <type name="karlkyn">
     <gender>hann</gender>
-    <article>nn</article>
+    <article>hann</article>
   </type>
 
-  <template name="EditorVerbDefaultExpression">"You can't #verb# " + object.article + "."</template>
+  <template name="EditorVerbDefaultExpression">"Þú getur ekki #verb# " + object.article + "."</template>
 
   <function name="GetDefaultPrefix" type="string" parameters="obj">
     return ("")
